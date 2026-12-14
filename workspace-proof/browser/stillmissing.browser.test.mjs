@@ -4,7 +4,7 @@
 // Rich leads Quayside Lanterns (a fictional band) on a 390 px phone; Sam plays in it and joins by the invitation link.
 //   1. Rich Quick Pastes three songs, one with a title from before the Dec 8 capitals fix ("Don'T Stop Believin'": a list
 //      copied from the old app keeps its capitals, so pasting it is how a band gets one; no seeding).
-//   2. Songs: "Find missing details (3)" → it checks → Fill 1 ticked detail → the Still missing sheet: "Filled 1 detail
+//   2. Songs: "Find missing details (3)" → it checks → Fill 1 detail → the Still missing sheet: "Filled 1 detail
 //      in 1 song · 3 songs still need something.", one row per song naming its blanks.
 //      Before that, FIND-STAYS (Rich, Dec 12): he closes the first check without Fill; the button stays, and the next
 //      tap checks only the song whose found detail wasn't filled.
@@ -138,7 +138,8 @@ for (const mode of ['dark', 'light']) {
     await rp.click('#songs-find-missing');
     await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
     assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 1 of 1 song\b/, 'only the song whose found detail was not filled');
-    assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 1 ticked detail');
+    assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 1 detail');
+    await shot(rp, mode + '-1c-bulk-fill-button');   // REQUEST 124: the bulk-fill button's words
     await rp.click('#oot-bulk .bk-fill');
     await rp.waitForSelector('#oot-still .sm-row');
     await rp.waitForFunction(() => /Filled 1 detail in 1 song · 3 songs still need something\./.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });

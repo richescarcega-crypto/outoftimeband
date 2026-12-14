@@ -192,7 +192,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   await shoot(rp, dec, '#si-lkone', 'a-now', low);
   if (!OLD) {
     assert.deepEqual(await order(rp, '#si-lkone'), ['dur:diff', 'bpm:new', 'lyrics:set', 'title:set', 'artist:set'], 'Length, BPM and Lyrics first; every searched field has a card');
-    assert.equal(flat(await rp.innerText('#si-lkone .lk-head')), 'Found it 🙂 Tick what to add, then save');
+    assert.equal(flat(await rp.innerText('#si-lkone .lk-head')), 'Found it 🙂 Check what to add, then save');
     assert.equal(await cardText(rp, '#si-lkone', 'dur'), 'Length ≠ Different Yours 3:00 Found 2:57 from MusicBrainz, for the recording · yours is kept Replace with 2:57 ▶ Video runs 3:15 on YouTube · not used as the length (videos can add intros)');
     assert.equal(await cardText(rp, '#si-lkone', 'bpm'), 'BPM + Found 141 from Deezer · the record\'s tempo; your band\'s own wins Add it');
     assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/64844357', 'the source opens the track on Deezer');

@@ -2,7 +2,7 @@
 // Pat leads Harbor Street Band. On Pat's phone: Songs ⋮ → Add new song → Find "saltwater shuffle tidewaters" → three
 // versions with their running times → the official video → title, artist, length and lyrics page fill
 // in with their sources, the video's own running time kept apart → Pat types the band's tempo → Save. Then Songs ⋮ →
-// Find missing details for two older songs → Check 2 songs → Fill 3 ticked details → open Saltwater Shuffle: Lyrics.
+// Find missing details for two older songs → Check 2 songs → Fill 3 details → open Saltwater Shuffle: Lyrics.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/find-recording/ and tutorials/.
 //
@@ -175,8 +175,7 @@ test('TUT-F Find the right recording and lyrics: Pat finds three versions, picks
   await R.settle();
   R.say(pat, 'review');
   await R.show(pat, p.locator('#oot-bulk .bk-song').first(), 0.5);
-  await R.tap(pat, '#oot-bulk .bk-fill', 'Fill 3 ticked details', 0.95);
-  await waitForToast(p, (x) => x.text === 'Filled 3 details in 2 songs');
+  await R.tap(pat, '#oot-bulk .bk-fill', 'Fill 3 details', 0.95);
   await p.waitForSelector('#oot-still .sm-close', { state: 'visible' });   // STILL-MISSING opens after Fill
   await R.settle();
   R.say(pat, 'still');

@@ -1,0 +1,158 @@
+// Browser stories PROPOSAL-INK and ROW-DOT, dark and light, phone width.
+//
+// PROPOSAL-INK: rehearsal proposal cards keep their dark background in light mode, but the "N of M responded" count
+// and each date label had turned navy on it (the general light rule for inline white text), so they couldn't be read.
+// Pat starts a band, Sam joins, Pat proposes a date and Sam votes. Pat opens Calendar ⋮ (ROW-DOT: it carries the red
+// dot, and its "Rehearsal proposals" row a red count), taps that row, and on the proposal card the count and the date
+// label read at 4.5:1 or better against the card behind them, read from the screenshot itself.
+//
+// Shortcuts a customer can't take (named, per CLAUDE.md):
+//   - the accounts and band are made through the app's own sign-up in the emulator; the invitation link is handed from
+//     Pat's phone to Sam's by the test (a person would text it);
+//   - names, dates and times are filled with fill() (a phone opens its own keyboard and date pickers);
+//   - light mode is set in localStorage before the app loads (a person uses the menu's Light mode switch);
+//   - colours are read with page.evaluate (getComputedStyle); the background behind the text is the most common pixel
+//     in the element's own screenshot.
+// OOT_INK_SHOTS=<dir> saves the pictures at 390×844 into <dir>, named <mode>-<what>.png. The shots are taken before
+// anything is asserted, so the same file run on the old app gives the "before" pictures.
+// OOT_GRIP_SHOTS=<dir> saves the pictures at 390×844 into <dir>, named <mode>-<what>.png. The shots are taken before
+// anything is asserted, so the same file run on the old app gives the "before" pictures.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const BAND = 'Harbor Street Band';
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const OUT = process.env.OOT_INK_SHOTS || '';
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+const shot = async (page, name, clip) => {
+  if (!OUT) return;
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(OUT, name + '.png'), ...(clip ? { clip } : {}) });
+};
+const lightInit = (mode) => (mode === 'light' ? () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} } : null);   // shortcut (named above)
+
+/** The most common colour in a Chromium PNG screenshot (8-bit RGB/RGBA, non-interlaced), as rgb(). */
+function modePixel(png) {
+  const zlib = require('node:zlib');
+  let off = 8, w = 0, h = 0, ct = 6; const idat = [];
+  while (off < png.length) {
+    const len = png.readUInt32BE(off), type = png.toString('ascii', off + 4, off + 8), data = png.subarray(off + 8, off + 8 + len);
+    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); ct = data[9]; }
+    if (type === 'IDAT') idat.push(data);
+    off += 12 + len;
+  }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp;
+  const out = Buffer.alloc(h * stride), counts = new Map();
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0, c = x >= bpp && y ? out[(y - 1) * stride + x - bpp] : 0;
+      let v = src[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : (pb <= pc ? b : c); }
+      out[y * stride + x] = v & 255;
+    }
+  }
+  for (let i = 0; i < out.length; i += bpp) { const k = out[i] + ',' + out[i + 1] + ',' + out[i + 2]; counts.set(k, (counts.get(k) || 0) + 1); }
+  return 'rgb(' + [...counts].sort((m, n) => n[1] - m[1])[0][0].split(',').join(', ') + ')';
+}
+
+/** Contrast ratio of two CSS rgb() colours (WCAG). */
+function contrast(a, b) {
+  const lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+for (const mode of ['dark', 'light']) {
+  test('ROW-DOT ' + mode + ': once everyone has answered, Calendar ⋮ carries the red dot and its "Rehearsal proposals" row a red count', { timeout: 300000 }, async () => {
+    await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+    const pat = await J.phone('DOT-pat-' + mode, [], lightInit(mode), PHONE), p = pat.page;
+    p.on('dialog', (x) => x.dismiss().catch(() => {}));
+    await J.startBand(pat, 'Pat Rivera', 'pat.dot.' + mode + '@example.test', BAND);
+    const link = await J.inviteLink(p);
+    const sam = await J.phone('DOT-sam-' + mode, [], lightInit(mode), PHONE), sp = sam.page;
+    sp.on('dialog', (x) => x.dismiss().catch(() => {}));
+    await J.join(sam, link, 'Sam Okafor', 'sam.dot.' + mode + '@example.test', BAND);
+    // Pat proposes one date a week out: Calendar ⋮ → New rehearsal proposal → name, date, times → Post proposal.
+    const d = new Date(Date.now() + 7 * 864e5), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
+    await p.click('#cal-viewbar .cal-more');
+    await p.locator('#cal-more-menu [data-k="newprop"]').click();
+    await p.fill('#reh-sheet .reh-field-title', 'Run-through');
+    const row = p.locator('#reh-sheet .reh-date-row').first();
+    await row.locator('.reh-date').fill(ymd);
+    await row.locator('.reh-startTime').fill('19:00');
+    await row.locator('.reh-endTime').fill('21:00');
+    await p.click('#reh-sheet .reh-save-proposal');
+    await p.waitForFunction(() => !document.querySelector('#reh-sheet .reh-save-proposal'), null, { timeout: 15000 });
+    // Sam votes from Home: the cue → Vote → Yes → Save vote.
+    await J.openTab(sp, 'home', '#home-menu-btn');
+    const cue = sp.locator('#home-proposal-micro-cue');
+    await cue.waitFor({ state: 'visible', timeout: 20000 });
+    await cue.click();
+    await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
+    await sp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
+    await sp.click('#reh-sheet .reh-save-vote');
+    // Pat: the ⋮ dot, then the menu with its "Rehearsal proposals" row.
+    await J.closeOverlays(p);
+    await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
+    await p.waitForFunction(() => (document.querySelector('#cal-viewbar .cal-more') || {}).getAttribute?.('data-due') === '1', null, { timeout: 20000 });
+    await p.click('#cal-viewbar .cal-more');
+    const rowBtn = p.locator('#cal-more-menu [data-k="proposals"]');
+    await rowBtn.waitFor({ state: 'visible' });
+    await shot(p, mode + '-3-cal-menu');
+    assert.match(flat(await rowBtn.innerText()), /Rehearsal proposals 1 ready to confirm/);
+    assert.equal(await rowBtn.getAttribute('data-due'), '1');
+    // The row's own red count (it was already there: .oot-count.cmm-due), beside the ⋮ dot.
+    const badge = rowBtn.locator('.cmm-due');
+    assert.equal(flat(await badge.innerText()), '1', 'the row counts what waits for Pat');
+    assert.ok(await badge.isVisible(), 'the count shows');
+    const red = await badge.evaluate((b) => getComputedStyle(b).backgroundColor);   // shortcut (named above)
+    assert.equal(red, 'rgb(217, 38, 56)', 'the count is red (#d92638)');
+
+    // PROPOSAL-INK: Pat taps the row; on the proposal card the "N of M responded" count and the date label read at
+    // 4.5:1 or better against the card behind them (in light mode they had turned navy on the dark card).
+    await rowBtn.click();
+    const card = p.locator('#proposals-list .reh-card').first();
+    await card.waitFor({ state: 'visible', timeout: 15000 });
+    await card.scrollIntoViewIfNeeded();
+    await shot(p, mode + '-4-proposal-card');
+    for (const [sel, what] of [['.reh-status-lead .reh-count', 'the responded count'], ['.reh-opt .reh-opt-label', 'the date label']]) {
+      const el = card.locator(sel).first();
+      assert.ok(await el.isVisible(), what + ' shows');
+      // The background is read from the picture itself (the card's dark look comes from layers getComputedStyle can't
+      // see), as the most common pixel colour in the text's own box; the ink is the text's computed colour.
+      const color = await el.evaluate((e) => getComputedStyle(e).color);   // shortcut (named above)
+      const bg = modePixel(await el.screenshot());
+      const cr = contrast(color, bg);
+      assert.ok(cr >= 4.5, what + ' (' + color + ') reads at ' + cr.toFixed(2) + ':1 on ' + bg);
+    }
+  });
+}

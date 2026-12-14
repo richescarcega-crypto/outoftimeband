@@ -40,12 +40,12 @@
     {
       "id": "details",
       "who": "pat",
-      "text": "The app fills in what's blank: the title, the artist, the length for setlists and a lyrics page, and says where each one came from."
+      "text": "The app fills in what's blank: the title, the artist, the song length and a lyrics page, and says where each one came from."
     },
     {
       "id": "runtime",
       "who": "pat",
-      "text": "The video's own running time is kept apart, because videos often have an intro. The length for setlists comes from the studio recording. Change it if your arrangement runs longer."
+      "text": "The video's own running time is kept apart, because videos often have an intro. The song length comes from the studio recording. Change it if your arrangement runs longer."
     },
     {
       "id": "bpm",
@@ -80,14 +80,14 @@
       "id": "review",
       "who": "pat",
       "taps": [
-        "Fill 3 ticked details"
+        "Fill 3 details"
       ],
-      "text": "Blanks with a clear match come ticked. What your band already has stays as it is. Tap Fill 3 ticked details."
+      "text": "Blanks with a clear match come checked. What your band already has stays as it is. Tap Fill 3 details."
     },
     {
       "id": "still",
       "who": "pat",
-      "text": "Anything still missing is listed. Tap the X at the top right to finish."
+      "text": "Anything still missing is listed. Tap the X at the top right to close this screen."
     },
     {
       "id": "lyrics",

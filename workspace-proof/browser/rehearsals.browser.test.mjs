@@ -356,11 +356,11 @@ test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchange
   const dlg = await confirmDialog(finley.page, /Save changes\?/);
   assert.match(dlg, /Changed .* 6:00 PM–8:00 PM → .* 7:00 PM–9:00 PM/);
   assert.match(dlg, /Location: BRAVO Basement → BRAVO Basement B/);
-  assert.match(dlg, /These bandmates will need to respond again: Gray Bravo, Dana Both, Emery Bravo\. Answers for unchanged dates are kept\./);
+  assert.match(dlg, /These bandmates will need to respond again: Dana Both, Emery Bravo, Gray Bravo\. Answers for unchanged dates are kept\./);
   await waitForToast(finley.page, (t) => /Proposal updated — 3 need to respond again/.test(t.text) && isSuccess(t));
   c = await waitCard(dana.page, SAME_ID, (x) => x.edited.includes('Finley'));
   assert.equal(c.count, '0 of 4 responded');
-  assert.match(c.edited, /^✎ Edited by Finley Bravo · .*: Changed .* → .*; Location: BRAVO Basement → BRAVO Basement B Needs a new response from: Gray Bravo, Dana Both, Emery Bravo$/);
+  assert.match(c.edited, /^✎ Edited by Finley Bravo · .*: Changed .* → .*; Location: BRAVO Basement → BRAVO Basement B Needs a new response from: Dana Both, Emery Bravo, Gray Bravo$/);
   assert.deepEqual(c.options.map((o) => o.flag), ['', 'CHANGED']);
   assert.deepEqual(c.options[0].people, { b1: 'maybe', b2: 'none', b3: 'yes', b4: 'yes' }, 'answers for the unchanged date are kept');
   assert.deepEqual(c.options[1].people, { b1: 'none', b2: 'none', b3: 'none', b4: 'none' });
@@ -420,7 +420,7 @@ test('RS3 BRAVO: Remind nonresponders previews names, skips someone who just ans
   await card(emery.page, SAME_ID).locator('[data-reh-action="remind"]').click();
   await emery.page.waitForSelector('#reh-sheet .reh-remind-preview');
   const preview = await emery.page.evaluate(() => ({ count: document.querySelector('#reh-sheet .reh-remind-count').innerText, names: document.querySelector('#reh-sheet .reh-remind-names').innerText, btn: document.querySelector('#reh-sheet .reh-send-reminders').innerText }));
-  assert.deepEqual(preview, { count: '3 people haven\'t responded', names: 'Finley Bravo, Gray Bravo, Dana Both', btn: '🔔 Send nudge to 3' });
+  assert.deepEqual(preview, { count: '3 people haven\'t responded', names: 'Dana Both, Finley Bravo, Gray Bravo', btn: '🔔 Send nudge to 3' });
   await shot(emery.page, 'rs3-remind-preview');
   // Dana answers while the preview is open.
   await openProposals(dana.page);
@@ -524,9 +524,9 @@ test('RS5 Dana switches from ALPHA to BRAVO with a vote sheet open: same record 
   await page.evaluate((b) => ootSwitchBand(b), BRAVO);
   await page.waitForSelector('#reh-sheet', { state: 'detached', timeout: 5000 });
   assert.equal(await page.evaluate(() => document.getElementById('member-activity-modal').classList.contains('on')), false, 'activity dialog closed');
-  c = await waitCard(page, SAME_ID, (x) => x.title === 'BRAVO Horn Sectional' && x.owed === 'Still to respond: Finley Bravo, Gray Bravo, Dana Both', 15000);   // the roster arrives after the card: wait for both
+  c = await waitCard(page, SAME_ID, (x) => x.title === 'BRAVO Horn Sectional' && x.owed === 'Still to respond: Dana Both, Finley Bravo, Gray Bravo', 15000);   // the roster arrives after the card: wait for both
   assert.deepEqual(await onlyCardId(page), [SAME_ID]);
-  assert.equal(c.owed, 'Still to respond: Finley Bravo, Gray Bravo, Dana Both');
+  assert.equal(c.owed, 'Still to respond: Dana Both, Finley Bravo, Gray Bravo');
   assert.equal(c.options.length, 2);
   const body = await page.evaluate(() => document.body.innerText);
   for (const m of A_MARKS) assert.ok(!body.includes(m), 'ALPHA text left on screen after switching: ' + m);

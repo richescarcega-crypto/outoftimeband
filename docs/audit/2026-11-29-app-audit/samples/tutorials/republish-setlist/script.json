@@ -1,0 +1,150 @@
+{
+  "title": "Change the order and send it again",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'. Starts on Home (TUT-RECUT rule 10).",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Change a setlist's order after you've sent it, and send the band the new version."
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "Tap Setlists at the bottom."
+    },
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "Tap the setlist to open it."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "To change the order, tap the three dots for this setlist."
+    },
+    {
+      "id": "reorder",
+      "who": "pat",
+      "text": "Tap Reorder songs.",
+      "taps": [
+        "Reorder songs"
+      ]
+    },
+    {
+      "id": "drag",
+      "who": "pat",
+      "text": "Drag Last Call up by its handle, so it opens the set."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "taps": [
+        "Save order"
+      ],
+      "text": "Tap Save order."
+    },
+    {
+      "id": "saved",
+      "who": "pat",
+      "text": "A green note says the new order is saved as a draft."
+    },
+    {
+      "id": "draft2",
+      "who": "pat",
+      "speed": 0.9,
+      "text": "The band won't see it until you send the revised setlist."
+    },
+    {
+      "id": "samdraft",
+      "who": "sam",
+      "text": "Here it is on your bandmate Sam's phone: still the order you sent."
+    },
+    {
+      "id": "samnote",
+      "who": "sam",
+      "text": "A note says you're working on a new version."
+    },
+    {
+      "id": "dots2",
+      "who": "pat",
+      "text": "Back on your phone, to send the new order, tap the three dots again."
+    },
+    {
+      "id": "publish",
+      "who": "pat",
+      "taps": [
+        "Publish for the gig"
+      ],
+      "text": "Tap Publish for the gig."
+    },
+    {
+      "id": "changed",
+      "who": "pat",
+      "text": "This screen shows what changed: Last Call moved to the opener."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Choose who gets a notice. Sam, Ed, Jo and Dana start checked."
+    },
+    {
+      "id": "untick",
+      "who": "pat",
+      "text": "Clear the check mark by your bandmate Dana, and the count says 3 of 4."
+    },
+    {
+      "id": "still",
+      "who": "pat",
+      "text": "Only checked bandmates get a notice; everyone sees revision 2 in Setlists."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "taps": [
+        "Publish revision 2"
+      ],
+      "text": "Tap Publish revision 2."
+    },
+    {
+      "id": "sent",
+      "who": "pat",
+      "text": "A green note says it went to 3 bandmates."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "Here it is on Sam's phone: a banner on Home. Sam taps it."
+    },
+    {
+      "id": "rev2",
+      "who": "sam",
+      "text": "It says revision 2 is out, with what changed."
+    },
+    {
+      "id": "opengig",
+      "who": "sam",
+      "text": "Sam taps Open the gig in Harbor Street Band."
+    },
+    {
+      "id": "gotit",
+      "who": "sam",
+      "text": "Sam taps Got it, so you know it arrived."
+    },
+    {
+      "id": "acked",
+      "who": "sam",
+      "text": "A green note confirms it."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Stage view and other ways to share."
+    }
+  ]
+}

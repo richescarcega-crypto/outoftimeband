@@ -10,8 +10,8 @@
       { target: '#songs-action-sheet .ss-findmissing', text: 'Tap Find missing details.' },
       { target: '#oot-bulk .bk-go', text: 'Tap the Check songs button.' },
       { target: '#oot-bulk .bk-prog', text: 'Each song is being looked up. Keep the app open.' },
-      { target: '#oot-bulk .bk-list', text: 'Ticked details will be filled. Untick any you don’t want, then tap Next.', next: true },
-      { target: '#oot-bulk .bk-fill', text: 'Tap Fill ticked details.', done: function () { still = false; return !vis('#oot-bulk'); } },
+      { target: '#oot-bulk .bk-list', text: 'Checked details will be filled. Clear the check mark on any you don’t want, then tap Next.', next: true },
+      { target: '#oot-bulk .bk-fill', text: 'Tap Fill details.', done: function () { still = false; return !vis('#oot-bulk'); } },
       { target: '#oot-still .sm-ok', text: 'Tap Done.',
         done: function () { if (vis('#oot-still')) { still = true; return false; } return still; } },
       { target: '#library-list .song-lib-card', text: 'Done. Your songs now have their lengths, BPM and lyrics pages.', final: true }

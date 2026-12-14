@@ -5,7 +5,12 @@
 //   - `?accounts=1` and the emulator test build;
 //   - Calendar months change with a mouse drag (a swipe on phones);
 //   - setlist reorder uses Playwright's dragTo on the grip (a finger drag on phones);
-//   - downloads are saved by Playwright (a phone saves to Files/Downloads).
+//   - downloads are saved by Playwright (a phone saves to Files/Downloads);
+//   - Stage setlist → Print: window.print is stubbed to record the call (the phone's print screen can't be driven
+//     from a test), and page.emulateMedia({ media: 'print' }) shows what the printer gets;
+//   - light mode for screenshots is switched with the app's own toggleDarkMode through page.evaluate.
+//
+// OOT_THREE_SHOTS=<dir> saves dark and light screenshots of the Print button and the print-media screenshot there.
 //
 // Samples: OOT_WRITE_SETLIST_SAMPLES=1 writes the exports to docs/audit/2026-11-29-app-audit/samples/setlists/.
 // Run with: npm run test:browser
@@ -71,6 +76,19 @@ async function download(page, selector, expect = 1) {
   const out = [];
   for (const d of files) { const p = path.join(OUT, d.suggestedFilename()); await d.saveAs(p); out.push(p); }
   return out;
+}
+const SHOTS = process.env.OOT_THREE_SHOTS || '';
+/** Dark then light screenshots of one element (light via toggleDarkMode, named above), ending in dark. */
+async function themeShots(page, sel, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const mode of ['dark', 'light']) {
+    await page.evaluate((m) => { if (document.body.classList.contains('light') !== (m === 'light')) window.toggleDarkMode(); for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } }, mode);
+    await page.locator(sel).first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOTS, name + '-' + mode + '.png') });
+  }
+  await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
 }
 function pngSize(file) { const b = fs.readFileSync(file); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; }
 
@@ -219,6 +237,43 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   const [csv] = await download(dana.page, '#oot-stage .stg-csv');
   const c = fs.readFileSync(csv, 'utf8');
   assert.match(c, /^Band,ALPHA Crew\r\nGig,Harbor Night\r\n/); assert.match(c, /Version,"Published revision 2 · /); assert.match(c, /\r\n1,Set 1,Last Call,D,/);
+  // STAGE-PRINT: Print opens the phone's print screen (window.print is stubbed to record the call: a test can't
+  // press a printer's buttons). The print copy is every song, both set breaks, the band, gig and version on each
+  // page, black on white, and none of the app.
+  assert.deepEqual(await dana.page.$$eval('#oot-stage .oot-view-actions .oot-view-action', (bs) => bs.map((b) => b.textContent)), ['🖨 Print', 'Save as pictures', 'Text (.txt)', 'Spreadsheet (.csv)']);
+  await themeShots(dana.page, '#oot-stage .oot-view-actions', 'stage-print-buttons');
+  await dana.page.evaluate(() => { window.__printCalls = 0; window.print = () => { window.__printCalls++; }; });   // shortcut: window.print stubbed (named above)
+  await dana.page.click('#oot-stage .stg-print');
+  assert.equal(await dana.page.evaluate(() => window.__printCalls), 1, 'Print opened the print screen once');
+  await dana.page.emulateMedia({ media: 'print' });
+  const pr = await dana.page.evaluate(() => {
+    const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+    const root = document.getElementById('oot-stage-print');
+    const chrome = Array.from(document.body.children).filter((e) => e !== root && vis(e)).map((e) => e.id || e.className || e.tagName);
+    const song = root.querySelector('.sp-song');
+    const cs = getComputedStyle(song);
+    return { visible: vis(root), text: root.innerText, pages: root.querySelectorAll('.sp-page').length, heads: Array.from(root.querySelectorAll('.sp-title')).map((e) => e.textContent), revs: Array.from(root.querySelectorAll('.sp-rev')).map((e) => e.textContent),
+      songs: Array.from(root.querySelectorAll('.sp-song')).filter(vis).map((e) => e.querySelector('.sp-t').textContent), sections: Array.from(root.querySelectorAll('.sp-sec')).map((e) => e.textContent),
+      chrome, color: cs.color, bg: getComputedStyle(document.body).backgroundColor, fontPx: parseFloat(cs.fontSize) };
+  });
+  assert.ok(pr.visible, 'the print copy shows in print');
+  assert.deepEqual(pr.chrome, [], 'no app chrome in print: only the print copy shows');
+  assert.equal(pr.pages, 2);
+  assert.deepEqual(pr.songs, pubs[1].songs.filter((x) => !x.divider).map((x) => x.t), 'all 24 songs, in the published (rev 2) order');
+  assert.equal(pr.songs[0], 'Last Call');
+  assert.equal(pr.songs.length, 24);
+  assert.ok(pr.sections.includes('SET 2') && pr.sections.includes('ENCORE'), 'set breaks: ' + pr.sections.join(', '));
+  for (const h of pr.heads) assert.match(h, /^ALPHA Crew · Harbor Night · Fri, /);
+  for (const r of pr.revs) assert.match(r, /^Published revision 2 · /);
+  assert.match(pr.text, /Page 2 of 2 · Published revision 2 · /);
+  assert.ok(!/Watch Avery/.test(pr.text), 'no private cue in the printed band copy');
+  assert.equal(pr.color, 'rgb(0, 0, 0)'); assert.equal(pr.bg, 'rgb(255, 255, 255)');
+  assert.ok(pr.fontPx >= 26, 'large type: ' + pr.fontPx + 'px');
+  if (SHOTS) await dana.page.screenshot({ path: path.join(SHOTS, 'stage-print-media.png'), fullPage: true });
+  await dana.page.emulateMedia({ media: 'screen' });
+  assert.equal(await dana.page.evaluate(() => getComputedStyle(document.getElementById('oot-stage-print')).display), 'none', 'the print copy never shows on screen');
+  await dana.page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  assert.equal(await dana.page.evaluate(() => document.body.classList.contains('oot-stage-printing')), false, 'printing over: the app is back for any other print');
   // Her own copy, with her cue, is labelled as hers.
   await dana.page.check('#oot-stage .stg-inc[data-k="myCues"]');
   await dana.page.click('#oot-stage .stg-fmt[data-v="phone"]');

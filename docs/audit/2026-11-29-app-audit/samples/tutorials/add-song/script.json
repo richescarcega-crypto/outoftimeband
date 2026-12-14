@@ -1,0 +1,157 @@
+{
+  "title": "Add a song with its recording and lyrics",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times (the play button is pointed at, not opened) → the official video → Found it 🙂: title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → Tap tempo on the beat (120 BPM) → Save. Sam: the song is in his Songs. Made from find-recording lines 1–8 (TUT-RECUT row 9) and the bandleader's notes of Dec 12 (rules 12–13, Tap tempo). The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Ready to fill your band's song list? Let's add your first song."
+    },
+    {
+      "id": "tab",
+      "who": "pat",
+      "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "To add a song, use the big yellow Add new song button.",
+      "taps": [
+        "Add new song"
+      ]
+    },
+    {
+      "id": "also",
+      "who": "pat",
+      "text": "You'll also find it in the three dots menu."
+    },
+    {
+      "id": "tapadd",
+      "who": "pat",
+      "text": "Tap Add new song.",
+      "taps": [
+        "Add new song"
+      ]
+    },
+    {
+      "id": "find",
+      "who": "pat",
+      "text": "Type the song and who plays it."
+    },
+    {
+      "id": "go",
+      "who": "pat",
+      "text": "To look it up, tap Find.",
+      "taps": [
+        "Find"
+      ]
+    },
+    {
+      "id": "versions",
+      "who": "pat",
+      "text": "The app finds up to three versions, each with how long it runs."
+    },
+    {
+      "id": "listen",
+      "who": "pat",
+      "text": "To find the one your band will cover, tap each play button and listen."
+    },
+    {
+      "id": "pick",
+      "who": "pat",
+      "text": "Once you've found it, return here and tap the version you intend to cover."
+    },
+    {
+      "id": "lookup",
+      "who": "pat",
+      "text": "The app looks that recording up."
+    },
+    {
+      "id": "details",
+      "who": "pat",
+      "text": "The app fills in the length, the lyrics page, then the title and artist.",
+      "speed": 0.9
+    },
+    {
+      "id": "sources",
+      "who": "pat",
+      "text": "Each one says where it came from."
+    },
+    {
+      "id": "runtime",
+      "who": "pat",
+      "text": "Video running time is shown separately, as videos often have an intro."
+    },
+    {
+      "id": "length",
+      "who": "pat",
+      "text": "The song length comes from the studio recording. Change it if yours runs longer.",
+      "speed": 0.9
+    },
+    {
+      "id": "miss",
+      "who": "pat",
+      "text": "If a detail isn't found, its box stays empty, like this key."
+    },
+    {
+      "id": "typein",
+      "who": "pat",
+      "text": "You can always type it in yourself: tap the box and type the key."
+    },
+    {
+      "id": "tempo",
+      "who": "pat",
+      "text": "If no tempo is found, use Tap tempo and tap along with the beat."
+    },
+    {
+      "id": "tapping",
+      "who": "pat",
+      "text": "Each tap updates the tempo in beats per minute, so it follows the beat."
+    },
+    {
+      "id": "bpm",
+      "who": "pat",
+      "text": "The tempo box now shows the beats per minute you tapped."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "text": "Title, artist, key, tempo and length are all set."
+    },
+    {
+      "id": "tapsave",
+      "who": "pat",
+      "text": "To add it to Songs, tap Save.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "added",
+      "who": "pat",
+      "text": "A green note says Saltwater Shuffle is added, at 3:29."
+    },
+    {
+      "id": "result",
+      "who": "pat",
+      "text": "It's in Songs with its length, ready for a setlist.",
+      "speed": 0.9
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "Everyone gets it in Songs. Here it is on your bandmate Sam's phone."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Fill in missing details."
+    }
+  ]
+}

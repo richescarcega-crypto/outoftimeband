@@ -1,23 +1,22 @@
-// Browser story TUT-IMPORT (Dec 12): the lesson "Import your song list", on two phones, in template 2, paced by
-// tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera) and no songs.
-// Pat: Songs ⋮ → Quick paste → four songs typed one per line as Title - Artist → Preview import → Also find a YouTube
-// recording for each → Add 4 songs (the recordings are found) → Find missing details → every length, BPM and lyrics
-// page ticked with its source → Fill 12 ticked details → Still missing: Done → the list with lengths → a song's details.
-// Sam: his Songs tab has the four songs with their lengths.
+// Browser story TUT-IMPORT (TUT-RECUT lesson 10, Dec 12): "Import your song list", on two phones, in template 2, paced
+// by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera) and no songs.
+// Pat: Songs ⋮ → Quick paste → the paste box (pointed at) → Choose a file (.csv) → the preview of the file's four songs →
+// Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → the list, lengths still
+// needed (Rich, REQUESTS-LOG 47: a CSV file is the main path). Sam: his Songs tab has
+// the four songs. Ends: "Next: Fill in missing details." (that lesson, tutorial-filldetails, fills them in).
 //
-// It also proves what it shows: the four songs are stored with the YouTube recording, length, BPM and lyrics page the
-// lookup found, and nothing is left blank.
+// It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the lookups are answered by the test (tutorial-songfakes.mjs, context.route): MusicBrainz, GetSongBPM and YouTube
 //     with fictional songs by fictional artists, and the YouTube and BPM keys injected (addInitScript) as a deploy sets
 //     them; nothing leaves the machine;
-//   - the list is typed into the box by the test (a person pastes it);
+//   - the phone's file picker is answered by the test with a fictional CSV (Playwright's setFiles: setInputFiles);
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples, a toast is waited out, never hidden (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -27,7 +26,9 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
+import { toastLine, keepCut } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -48,10 +49,10 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-IMPORT Import your song list: Quick paste four songs with their recordings, Find missing details fills length, BPM and lyrics; Sam has the list', { timeout: 480000 }, async () => {
+test('TUT-IMPORT Import your song list: Quick paste four songs with their recordings; Sam has the list', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
-  const init = clockScript(CLOCK);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTIM-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   await songStandIns(pat.ctx);   // SHORTCUT: the lookups answered by the test
@@ -65,100 +66,81 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'songs', '#song-search');
-  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
   // ── Quick paste. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#library-list'));
+  await P.show(pat, p.locator('#tb-songs'));   // rule 18: the opening rings the button the next line taps
   await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-songs'));
+  await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
+  await RR.menu(pat, p.locator('#songs-action-sheet'), [['opts', 4], ['opts2', 3]], ['Add new song', 'Quick paste', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Delete songs']);
   R.say(pat, 'paste');
   await P.tap(pat, p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first(), 'Quick paste',
     p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first().locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#import-songs-textarea');
-  R.say(pat, 'format');
-  const help = p.locator('#import-songs-modal p').first();
-  assert.match(flat(await help.innerText()), /^Paste one song per line: Title - Artist, Title, Artist, or two columns copied from a spreadsheet\./);
-  await P.show(pat, help);
+  // Rich (REQUESTS-LOG 47, CSV-FILE): a spreadsheet saved as CSV is the main path; pasting a list is the alternative.
+  const box = p.locator('#import-songs-textarea');
+  assert.match(await box.getAttribute('placeholder'), /^Free Bird - Lynyrd Skynyrd\n/, 'the box shows an example, one song per line');
+  R.say(pat, 'box');
+  await P.show(pat, box);
   await P.settle(pat);
-  R.say(pat, 'typed');
-  await R.type(pat, '#import-songs-textarea', SONGS.map((s) => s.title + ' - ' + s.artist).join('\n'));   // SHORTCUT: typed, a person pastes
-  await P.settle(pat);
-  R.say(pat, 'preview');
-  await P.tap(pat, '#import-songs-preview-btn', 'Preview import');
+  const fileBtn = p.locator('#import-songs-file-btn');
+  assert.equal(flat(await fileBtn.innerText()), 'Choose a file (.csv)');
+  R.say(pat, 'file');
+  // SHORTCUT: the phone's file picker is answered by the test (Playwright's file chooser setFiles, i.e. setInputFiles)
+  // with a fictional CSV: a header row and the four songs, title and artist.
+  const CSV = ['Title,Artist', ...SONGS.map((x) => x.title + ',' + x.artist)].join('\r\n') + '\r\n';
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), P.quick(pat, fileBtn)]);
+  await chooser.setFiles({ name: 'harbor-street-songs.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });
   await p.waitForSelector('#import-songs-preview-list .ip-row');
+  assert.match(flat(await p.innerText('#import-songs-preview-summary')), /^harbor-street-songs\.csv · 4 songs\b/);
   assert.equal(await p.locator('#import-songs-preview-list .import-song-check:checked').count(), 4);
+  R.say(pat, 'picked');
+  // SHOW-EACH (rule 16): the file's name and count, then its songs.
+  await R.showEach(pat, [p.locator('#import-songs-preview-summary'), p.locator('#import-songs-preview-list')]);
   R.say(pat, 'check');
-  await P.show(pat, p.locator('#import-songs-preview-list .ip-row').first());
-  await P.settle(pat);
+  await R.showEach(pat, [p.locator('#import-songs-preview-list .import-song-check').first()]);
   R.say(pat, 'yt');
   await P.quick(pat, p.locator('#import-songs-preview-list .ip-lookup'));
   assert.equal(await p.isChecked('#import-songs-lookup'), true);
+  await RR.done(pat, p.locator('#import-songs-preview-list .ip-lookup'));   // the tick is seen
   R.say(pat, 'add');
+  // Rich, Dec 13: before the Add, what it adds is ringed as it's said.
+  await R.showEach(pat, [p.locator('#import-songs-preview-list'), p.locator('#import-songs-preview-list .ip-lookup')]);
+  // The recordings are found after the songs are added; the green note says so, said while it's up (toastLine).
+  const foundNote = p.locator('#app-toast').filter({ hasText: /^Found recordings for 4 songs/ });
+  R.afterNextTap(() => foundNote.waitFor({ state: 'visible', timeout: 30000 }));
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
-  await waitForToast(p, (t) => t.text === 'Found recordings for 4 songs. Check them in Song details.', 30000);
-  // The before: four songs, no lengths.
-  R.say(pat, 'before');
+  assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Check them in Song details.');
+  await toastLine(R, P, pat, 'found', /^Found recordings for 4 songs/);
   assert.match(flat(await p.innerText('#sc-songs')), /4 songs · lengths needed/);
-  await P.show(pat, p.locator('#library-list'));
-  await P.settle(pat);
-
-  // ── Find missing details. ──
-  R.say(pat, 'find');
-  assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (4)');
-  await P.quick(pat, p.locator('#songs-find-missing'));
-  R.say(pat, 'looking');
-  await P.show(pat, p.locator('#oot-bulk .bk-prog'), 900);
-  await P.settle(pat);
-  R.say(pat, 'waiting');   // the lookups take a while; a line while they run
-  await P.settle(pat);
-  await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
-  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 12 details ticked in 4 songs.');
-  await P.show(pat, p.locator('#oot-bulk .bk-prog'));
-  await P.settle(pat);
-  R.say(pat, 'results');
-  const first = p.locator('#oot-bulk .bk-song').first();
-  assert.match(flat(await first.innerText()), /^Harbor Lights · The Tidewaters ▶ video runs 4:11 Length 4:11 from MusicBrainz BPM 96 .*Lyrics page lyrics\.example\.test/);
-  await P.show(pat, first, 2500);
-  await P.settle(pat);
-  R.say(pat, 'untick');
-  await P.show(pat, first.locator('.bk-tick').first());
-  await P.settle(pat);
-  R.say(pat, 'fill');
-  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 12 ticked details');
-  await p.waitForSelector('#oot-still .sm-ok');
-  R.say(pat, 'done');
-  await P.tap(pat, '#oot-still .sm-ok', 'Done');
-  await p.waitForSelector('#oot-still', { state: 'hidden' }).catch(() => {});
-  // The after: every length, and the set's total.
-  R.say(pat, 'after');
-  await p.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText));
-  await P.show(pat, p.locator('#library-list'));
-  await P.settle(pat);
-  R.say(pat, 'song');
-  await P.quick(pat, p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().locator('.song-card-title'));
-  await p.waitForSelector('#song-info-modal.on');
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): where to check them, said while the note is still up.
   R.say(pat, 'details');
-  await P.show(pat, p.locator('#song-info-modal .mo, #song-info-modal').first(), 2500);
-  await P.settle(pat);
+  await R.until();
+
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
-  await sp.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /4 songs/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sam');
   await P.show(sam, sp.locator('#library-list'), 2000);
   await P.settle(sam);
+  await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-IMPORT taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: four songs, each with its recording, length, BPM and lyrics page.
+  // What it left behind: four songs, each with its recording (lengths, tempos and lyrics are the next lesson).
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const det = await listDocs(testEnv, `bands/${B}/songdetails`);
@@ -170,13 +152,12 @@ test('TUT-IMPORT Import your song list: Quick paste four songs with their record
     const d = det[String(row.id)] || {};
     const all = JSON.stringify(Object.assign({}, row, d));
     assert.ok(all.includes(s.vid), s.title + ' has its recording');
-    assert.ok(all.includes(s.bpm), s.title + ' has its BPM');
-    assert.ok(all.includes('lyrics.example.test'), s.title + ' has its lyrics page');
   }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
   if (RECORD) console.log('[TUT-IMPORT cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

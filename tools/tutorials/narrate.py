@@ -20,7 +20,8 @@ for v in voices:
     os.makedirs(os.path.join(out, v), exist_ok=True)
     durs[v] = {}
     for ln in lines:
-        a, sr = k.create(ln['text'], voice=v, speed=speed, lang='en-us')
+        # A line may ask to be said a touch slower or faster ("speed": 0.9); the lesson's own speed otherwise.
+        a, sr = k.create(ln['text'], voice=v, speed=float(ln.get('speed', speed)), lang='en-us')
         sf.write(os.path.join(out, v, ln['id'] + '.wav'), a, sr)
         durs[v][ln['id']] = round(len(a) / sr, 2)
 json.dump(durs, open(os.path.join(out, 'durations.json'), 'w'), indent=1)

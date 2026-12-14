@@ -1,7 +1,7 @@
 // Browser story GD-FILL ("Show me" Fill in missing details): Pat starts Harbor Street Band, invites Sam, and pastes four
 // songs with Songs ⋮ → Quick paste (with "Also find a YouTube recording for each"). Help → Songs & setlists → the
 // "Fill in missing details & fix capitals" row (a walkthrough, no video): Songs ⋮ → Find missing details → Check →
-// the results, ticked → Fill ticked details → Done → it ends on the songs with their lengths. Sam's Songs show the total.
+// the results, checked → Fill details → Done → it ends on the songs with their lengths. Sam's Songs show the total.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the account and band are made through the app's own sign-up in the emulator; the invitation link is handed from
@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast } from './app-page.mjs';
+import { configureHarness, waitForToast, toasts } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
@@ -76,7 +76,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   // Step 4 (Each song is being looked up) shows while the lookups run; the stand-ins answer fast, so it may pass by.
   await p.waitForFunction(() => +document.getElementById('oot-guide').getAttribute('data-step') >= 4, null, { timeout: 15000 });
   await onStep(p, 'fill-details', 5, S[4]);
-  assert.match((await p.innerText('#oot-bulk .bk-prog')).trim(), /^Checked 4 of 4 songs\. 12 details ticked in 4 songs\.$/);
+  assert.match((await p.innerText('#oot-bulk .bk-prog')).trim(), /^Checked 4 of 4 songs\. 12 details selected in 4 songs\.$/);
   await p.click('#oot-guide .gd-go');   // Next
   await onStep(p, 'fill-details', 6, S[5]);
   reds.push(...await goControls(p, 'GD-FILL', ['#oot-bulk .bk-fill']));
@@ -85,6 +85,10 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   // for about a second, then flip).
   await p.waitForSelector('#oot-still .sm-head');
   assert.equal(flat(await p.innerText('#oot-still .sm-head')), 'Filled 12 details in 4 songs · every song has its details.', 'Still missing is right the moment it opens');
+  // FILL-TOAST (Dec 13): no toast repeats the headline on top of it.
+  await p.waitForTimeout(800);
+  assert.deepEqual((await toasts(p)).filter((t) => /^Filled \d+ details? in \d+ songs?/.test(t.text)), [], 'no "Filled" toast over the Still missing headline');
+  assert.equal(await p.locator('#app-toast').filter({ hasText: /^Filled \d+ details? in \d+ songs?/ }).isVisible(), false, 'the headline is not covered');
   await onStep(p, 'fill-details', 7, S[6]);
   reds.push(...await goControls(p, 'GD-FILL', ['#oot-still .sm-ok']));
   await p.click('#oot-still .sm-ok');

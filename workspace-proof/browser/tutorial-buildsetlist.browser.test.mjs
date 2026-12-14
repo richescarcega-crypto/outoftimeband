@@ -1,41 +1,47 @@
-// Browser story TUT-S (VID-4c): the lesson "Build a timed setlist", as a bandleader does it.
-// Pat's Harbor Street Band has five songs and a gig that needs a setlist. On Pat's phone: Setlists → the gig's
-// Add setlist → name → Create setlist → Add songs → five songs in playing order → Add selected songs → close → the
-// card says lengths are needed → Find missing times (from the songs' recordings) → the card shows songs and total
-// playing time → ⋮ → Add set break → After Neon Tide → SET 2 divider.
+// Browser story TUT-S (TUT-RECUT lesson 12, Dec 12): "Build a timed setlist", in template 2, paced by
+// tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo, five songs (each with a
+// recording, no length yet) and a gig on Saturday Dec 19 that needs a setlist. On Pat's phone: Setlists → the gig's
+// Add setlist → name → Create setlist → Add songs → five songs in playing order → Add selected songs → close → the card
+// says lengths are needed → Find missing lengths (from the songs' recordings) → the card shows songs and total playing
+// time → ⋮ → Add set break → After Neon Tide → SET 2 divider. Ends: "Next: Send the setlist to the band."
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/build-setlist/ and tutorials/.
 //
 // Demo data only: The Tidewaters, their songs, recordings and lengths are made up.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - YouTube is answered by the test (page.route) with made-up recordings and lengths; the search key is injected;
-//   - off camera, through the app's own screens: the songs (Quick paste with "Also find a YouTube recording for each")
-//     and the gig (Calendar);
-//   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
-//   - footage only: tap rings and the gold outline (tutorial-kit.mjs).
+//   - YouTube is answered by the test (context.route) with made-up recordings and lengths; the search key is injected;
+//   - off camera, through the app's own screens: the songs (Quick paste with "Also find a YouTube recording for each";
+//     the list is filled in by the test) and the gig (Calendar);
+//   - the invitation links are handed between phones by the test, off camera; Sam, Ed, Jo and Dana join on phones that
+//     are closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { toastLine, toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, fakeYouTube, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
+import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
-const L = lesson('build-setlist');
-const BAND = 'Harbor Street Band';
+const L = lesson('build-setlist', { v2: true });
 const GIG = 'Pier Street Social';
 const SET = 'Pier Street Social set';
 const ART = 'The Tidewaters';
 // Playing order, each with its made-up recording's length.
-const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Last Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
+const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Neon Tide', 'PT4M14S', '4:14'], ['Ferry Home', 'PT4M05S', '4:05'], ['Saltwater Shuffle', 'PT3M29S', '3:29'], ['Pier Street Stomp', 'PT3M02S', '3:02']];
 const TOTAL = '19:02';
-const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ('Tide' + t.replace(/\W/g, '')).slice(0, 9) + String(i).padStart(2, '0'), yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
+const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ['qT3vX8nLw2E', 'Rb7Kd1sYp0M', 'h5GzNw9cQaU', 'Vx2mPf6tJ4k', 'aL8yC3eWr1Z'][i], yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -50,126 +56,157 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-S Build a timed setlist: from the gig that needs one, five songs in playing order, Find missing times, total playing time, a set break', { timeout: 300000 }, async () => {
+test('TUT-S Build a timed setlist: from the gig that needs one, five songs in playing order, Find missing lengths, total playing time, a set break', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
-  const pat = await J.phone('TUTS-pat', [], RECORD ? FOOTAGE : null, L.VCTX);
-  pat.t0 = Date.now();   // its recording starts with its page
-  await fakeYouTube(pat.ctx, YT);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
+  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
+  const pat = await J.phone('TUTS-pat', [], L.INIT, L.VCTX);
+  pat.t0 = Date.now();
+  await fakeYouTube(pat.ctx, YT);   // SHORTCUT: YouTube answered by the test
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-
-  // Off camera: the band, its songs (each with a recording) and the gig.
-  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
-  await bandArt(J, pat.page);   // off camera: the band's logo and Home photo, through the app's pickers
+  const sam = await J.phone('TUTS-sam', [], init, CTX2);
+  await harborStreet(J, pat, sam, { init });
+  await sam.ctx.close();
+  await bandArt(J, p);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Off camera: the songs (each with a recording) and the gig.
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 5 songs'), 30000);
-  const d = new Date(Date.now() + 9 * 864e5), now = new Date();
-  await J.addGig(p, { months: (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth(), day: d.getDate(), name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
+  await J.addGig(p, { months: 0, day: 19, name: GIG, venue: 'Pier Street Hall', settime: '8:00 PM' });
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll');
   await p.waitForSelector('#sll .oot-needsl .nsl-row');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
+  if (RECORD) await p.waitForTimeout(6500);   // the toasts have gone
 
-  // On camera.
-  if (RECORD) await p.waitForTimeout(800);
   const g = R.seg.start(pat, 'pat');
-  R.say(pat, 'need');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
+  R.say(pat, 'hook');
+  await P.show(pat, p.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
+  await P.settle(pat);
+  R.say(pat, 'tab');
+  await P.quick(pat, p.locator('#tb-sets'));
   const need = p.locator('#sll .oot-needsl .nsl-row', { hasText: GIG });
+  await need.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await need.innerText()), new RegExp(GIG + ' · Needs setlist Add setlist'));
-  await R.show(pat, need, 0.5);
-  await R.tap(pat, need.locator('.nsl-add'), 'Add setlist', 0.95);
+  // REQUEST 133 pattern (Rich): the big yellow + Add setlist is named first; the gig row's Add setlist is the one
+  // tapped, because it links the gig for you.
+  const firstSet = p.locator('.oot-first-setlist');
+  assert.equal(flat(await firstSet.innerText()).replace(/^\W+/, ''), 'Add setlist');
+  R.say(pat, 'need');
+  await P.show(pat, firstSet);
+  await R.until();
+  R.say(pat, 'need2');
+  await P.tap(pat, need.locator('.nsl-add'), 'Add setlist');
   await p.waitForSelector('#r636-setlist-name');
   assert.match(await p.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), new RegExp(GIG), 'the gig is preselected');
-  await R.settle();
   R.say(pat, 'create');
-  await R.show(pat, p.locator('#r636-setlist-gig'), 0.3);
-  await R.type(pat, '#r636-setlist-name', SET);
-  await R.tap(pat, '#r636-create-save', 'Create setlist', 0.95);
+  // Typing inside its line (Rich, Dec 13: "It's linked for you" was said just before, so no second "already linked"):
+  // the name is typed while "Type a name for the set" is said, then the finished name is rung.
+  const nameBox = p.locator('#r636-setlist-name');
+  await R.type(pat, nameBox, SET, 45);   // 22 keys in about 1 s, inside the 1.2 s line
+  await R.spot(pat, nameBox); await P.hold(pat, 1200); await R.unspot(pat);
+  await R.until();
+  // NO DEAD AIR (lead, Dec 13) and TUTORIAL-STYLE section 7 (purpose before the tap): the Create tap has its own line.
+  R.say(pat, 'create2');
+  await toastTap(R, P, pat, '#r636-create-save', 'Create setlist', 'created', /^Linked setlist created$/);
   await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
-  await R.settle();
   R.say(pat, 'add');
-  await R.tap(pat, '#r639-empty-add-songs', 'Add songs', 0.9);
+  await P.tap(pat, '#r639-empty-add-songs', 'Add songs');
   await p.waitForSelector('#song-picker #picker-list > div');
-  await R.settle();
+  R.say(pat, 'pick');
+  await P.show(pat, p.locator('#song-picker #picker-list'));
+  R.say(pat, 'know');
+  await P.show(pat, p.locator('#song-picker #picker-list'));
+  R.say(pat, 'either');
+  await P.settle(pat);
+  // One tap, one line: each title is said plainly as it's tapped.
   for (const [i, [t]] of SONGS.entries()) {
-    R.say(pat, 'pick' + (i + 1));
-    await R.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
+    R.say(pat, 'p' + (i + 1));
+    // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): a pick is a tick on the same screen, not a new one, so
+    // the tap's 2 s new-screen hold is 0.7 s here; with the 1.8 s ring-hold each title's caption is still up ~2.5 s.
+    R.afterNextTap(() => p.waitForTimeout(RECORD ? 700 : 0));
+    await P.quick(pat, p.locator('#picker-list > div', { hasText: t }).first());
   }
-  await R.settle();
   R.say(pat, 'addsel');
-  await R.tap(pat, '#song-picker button.sb', 'Add selected songs', 0.95);
+  await P.tap(pat, '#song-picker button.sb', 'Add selected songs');
   await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 5, null, { timeout: 10000 });
   const rows = await p.locator('#ssl .sr').allInnerTexts();
   SONGS.forEach(([t], i) => assert.ok(rows[i].includes(t), 'the playing order is the order tapped: ' + (i + 1) + '. ' + t));
-  await R.settle();
+  // Request 134 (Rich): the editor ends with a gold Done at the top right.
+  const done = p.locator('#eh .setlist-edit-x-r886.se-done');
   R.say(pat, 'order');
-  await R.quick(pat, p.locator('.setlist-edit-x-r886'));
+  await R.sameLabel(pat, done, 'Done');
+  await P.quick(pat, done);
   await J.openTab(p, 'sets', '#sll');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor();
   assert.match(flat(await card.innerText()), /5 songs · lengths needed/);
-  await R.settle();
   R.say(pat, 'card');
-  await R.quick(pat, card);
+  await P.quick(pat, card);
   const ft = p.locator('.sl-findtimes').first();
   await ft.waitFor({ state: 'visible', timeout: 10000 });
-  await R.settle();
   R.say(pat, 'times');
-  await R.tap(pat, ft, 'Find missing lengths', 0.9);
+  // Rule 16: the "5 songs need a length" bar is ringed before the button is tapped.
+  const bar = p.locator('#sll .sl-findtimes-bar > span').first();
+  await bar.waitFor({ state: 'visible' });
+  assert.match(flat(await bar.innerText()), /5 songs need a length/);
+  await R.spot(pat, bar); await P.hold(pat, 1800); await R.until(); await R.unspot(pat);   // "times" is said in full first (it ran 4.8 s over a 1.9 s ring: two voices at once)
+  R.say(pat, 'find');
+  await P.tap(pat, ft, 'Find missing lengths');
   await p.waitForFunction(() => /Found 5 of 5/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
-  await R.settle();
   R.say(pat, 'found');
-  await R.show(pat, p.locator('#oot-findtimes .ft-sum'), 0.99);
-  await R.settle();
+  await P.show(pat, p.locator('#oot-findtimes .ft-sum'));
+  await P.settle(pat);
   R.say(pat, 'total');
-  await R.quick(pat, p.locator('#oot-findtimes .ft-close'));
+  await P.quick(pat, p.locator('#oot-findtimes .ft-close'));
   const head = p.locator('#sll').getByText(new RegExp('5 songs · ' + TOTAL)).first();
   await head.waitFor({ timeout: 10000 });
-  await R.settle();
   R.say(pat, 'total2');
-  await R.show(pat, head, 0.95);
-  await R.settle();
+  await P.show(pat, head);
+  await P.settle(pat);
   R.say(pat, 'brk');
-  await R.quick(pat, p.locator('.setlist-expanded-kebab').first());
+  await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
-  await R.settle();
+  // Rich, Dec 13: no menu tours; the three dots are tapped for Add set break and nothing else is read out.
   R.say(pat, 'brk2');
-  await R.tap(pat, sb, 'Add set break', 0.75, sb.locator('.songs-sheet-btn-label'));
+  await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Neon Tide' });
   await after.waitFor({ state: 'visible', timeout: 10000 });
-  await R.settle();
   R.say(pat, 'brk3');
-  await R.quick(pat, after);
-  await waitForToast(p, (t) => t.text === 'Set 2 starts after Neon Tide');
-  await R.settle();
+  const brkNote = p.locator('#app-toast').filter({ hasText: /^Set 2 starts after Neon Tide$/ });
+  R.afterNextTap(() => brkNote.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.quick(pat, after);
+  await toastLine(R, P, pat, 'brknote', /^Set 2 starts after Neon Tide$/);
   R.say(pat, 'done');
   const brk = p.locator('#sll').getByText(/^SET 2$/).first();
   await brk.waitFor({ timeout: 10000 });
-  await R.show(pat, brk, 0.9);
-  await R.settle();
-  // The closing tip, over the setlist's own menu: Reorder songs is in it.
-  R.say(pat, 'later');
-  await R.quick(pat, p.locator('.setlist-expanded-kebab').first());
-  await R.closing(pat, 'later2', p.locator('button.songs-sheet-btn', { hasText: 'Reorder songs' }));
+  await P.show(pat, brk);
+  await P.settle(pat);
+  await R.closing(pat, 'next', p.locator('#sll .slc', { hasText: SET }));
   R.seg.end(g, pat);
   R.allQuotedChecked();
+  console.log('[TUT-S taps]', JSON.stringify(P.taps()));
 
   // What it left behind: one setlist linked to the gig, in playing order with a break, every song timed.
   const sets = Object.values(await listDocs(testEnv, `bands/${B}/setlists`));
   assert.equal(sets.length, 1);
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const names = sets[0].songs.map((x) => x.divider ? x.t : (lib.find((l) => String(l.id) === String(x.libId)) || {}).title);
-  assert.deepEqual(names, ['Harbor Lights', 'Neon Tide', 'Set 2', 'Last Ferry Home', 'Saltwater Shuffle', 'Pier Street Stomp']);
+  assert.deepEqual(names, ['Harbor Lights', 'Neon Tide', 'Set 2', 'Ferry Home', 'Saltwater Shuffle', 'Pier Street Stomp']);
   assert.ok(sets[0].linkedGigId, 'linked to the gig');
   assert.deepEqual(SONGS.map(([t]) => lib.find((l) => l.title === t).dur), SONGS.map((s) => s[2]), 'every song has its length');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phone closes
   const v = RECORD ? await p.video().path() : null;
   await pat.ctx.close();
-  if (RECORD) cut(L, { pat: v }, R.cues, R.segs);
+  if (RECORD) keepCut(L, { pat: v }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
+  if (RECORD) console.log('[TUT-S cut]', JSON.stringify(cut2(L, { pat: v }, R.cues, R.segs, R.zooms)));
 });
