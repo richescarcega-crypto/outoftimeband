@@ -317,3 +317,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14: Video 58b settle-up re-take (4e3dff9, 1:51) checked by the lead. It covers requests 164–167: "The app doesn't move money," "record" pronounced as a verb, and the red dot on Sam's Pay tab. The option read-out at the end was replaced. Queued for Rich after second-band v4, chat and flyer.
 - 2026-12-14: Video 34d second-band v4 (3496309) approved by Rich: "Approve that video".
 - 2026-12-14: Video 54b chat re-take (ed862ff) approved by Rich: "Video approved". The "To react" line stays as it is.
+- 2026-12-14: Video 53b gig-day re-take (f6b6244, 0:58, d08d329b) approved by the lead under request 169. It covers request 159: the purpose-first opener, the date-to-Tonight shortcut line, "The gig details are all on this page", and the setlist-key scroll-back cut.
