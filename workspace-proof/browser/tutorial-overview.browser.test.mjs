@@ -374,11 +374,17 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await R.showEach(pat, [p.locator('#bt').locator('..'), p.locator('#mc2').locator('..'), p.locator('#pay-balances .pb-owed')], 1300);   // whole cards, so the ring clears their small print
   await R.settle();
   const newEntry = p.locator('#sc-pay button.ab').first();
+  // Bandleader's review (Dec 14): tap New pay entry so its two options are on screen while each is described.
+  const more = p.locator('#pay-more');
   R.say(pat, 'paynew');
-  await R.show(pat, newEntry);
+  if (RECORD) R.afterNextTap(async () => { await more.waitFor({ state: 'visible' }); await p.waitForTimeout(400); });
+  await P.tap(pat, newEntry, 'New pay entry');
+  await more.waitFor({ state: 'visible' });
+  assert.deepEqual((await more.locator('button b').allInnerTexts()).map(flat), ['Split gig pay', 'Request reimbursement']);
+  await R.show(pat, more.locator('.pay-new-split'));
   await R.settle();
   R.say(pat, 'payreimb');
-  await R.show(pat, newEntry);
+  await R.show(pat, more.locator('.pm-ask-btn'));
   await R.settle();
   const logPill = p.locator('#pay-balances .pb-pill', { hasText: 'Pay log' }).first();
   R.say(pat, 'paylog');
@@ -389,29 +395,36 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   R.say(pat, 'paylog2');
   await R.show(pat, logRow);
   await R.settle();
-  R.say(pat, 'settle');   // "records" said as the verb (narrate.py PRONOUNCE)
+  R.say(pat, 'settle');   // the ways bands already pay (bandleader's review, Dec 14)
+  await R.settle();
+  R.say(pat, 'settle2');   // "records" said as the verb (narrate.py PRONOUNCE)
   await R.settle();
   R.seg.end(g, pat);
 
   // ── The end: the overview stands alone (Dec 14 review), so it ends on the lesson menu, not on "Next: …". ──
-  // Off camera, between the cuts: Pat closes the Pay log and opens Home ⋮ → Help & tutorials.
+  // Bandleader's review (Dec 14, second look): start on Home, say the tutorials exist, then show the way in on camera
+  // (Home ⋮ → Help & tutorials), not a cut straight into the menu.
+  // Off camera, between the cuts: Pat closes the Pay log and goes to Home.
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
-  await p.click('#home-menu-btn');
-  await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
-  await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
   // The same phone on both sides of this cut: the Pay segment's end marker (0.3 s after its end, up 0.4 s) must be gone
   // before this segment's 0.5 s pre-roll begins, or VIDEO-DRIFT finds it inside the footage (a fast run, Dec 14).
   if (RECORD) await p.waitForTimeout(1500);
-  // "a short video for every task": the list's own "By task" heading (ringing the whole list scrolled the overview card
-  // off the top in the Dec 14 take).
-  const byTask = p.locator('#oot-help .hlp-section-title').first();
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'end1');
-  await R.show(pat, byTask);
   await R.settle();
-  await R.closing(pat, 'end2', p.locator('#oot-help .hlp-head b').first());   // the name said: the screen's own title
+  R.say(pat, 'end2');
+  await P.quick(pat, p.locator('#home-menu-btn'));
+  const helpItem = p.locator('#home-menu-popup .hm-help');
+  await helpItem.waitFor({ state: 'visible' });
+  R.say(pat, 'end3');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' }); await p.waitForTimeout(400); });
+  await P.tap(pat, helpItem, 'Help & tutorials', helpItem.locator('.songs-sheet-btn-label'));
+  await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
+  // "sorted by task": the list's own "By task" heading (ringing the whole list scrolled the overview card off the top).
+  const byTask = p.locator('#oot-help .hlp-section-title').first();
+  await R.closing(pat, 'end4', byTask);
   R.seg.end(g, pat);
   R.allQuotedChecked();
 

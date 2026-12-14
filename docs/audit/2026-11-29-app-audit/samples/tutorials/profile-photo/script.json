@@ -50,9 +50,14 @@
       ]
     },
     {
+      "id": "zoom",
+      "who": "sam",
+      "text": "Slide Zoom to make your photo bigger or smaller."
+    },
+    {
       "id": "frame",
       "who": "sam",
-      "text": "Drag the photo to center your face."
+      "text": "Then drag the photo to center your face."
     },
     {
       "id": "save",
