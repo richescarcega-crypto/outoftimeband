@@ -31,12 +31,17 @@
   {
    "id": "send",
    "who": "pat",
-   "text": "Type your message: load-in is 5:30 on Friday, bring the long cables."
+   "text": "Type your message: load-in is 5:30 on Saturday, bring the long cables."
   },
   {
    "id": "send2",
    "who": "pat",
    "text": "Then tap Send."
+  },
+  {
+   "id": "update",
+   "who": "pat",
+   "text": "It mentions a time, so Update gig can change the gig to match."
   },
   {
    "id": "react",
@@ -71,12 +76,12 @@
   {
    "id": "press",
    "who": "sam",
-   "text": "To react, tap the message and pick one."
+   "text": "To react, Sam taps the message."
   },
   {
    "id": "thumb",
    "who": "sam",
-   "text": "A thumbs up acknowledges it without a reply."
+   "text": "Sam taps a thumbs up. It acknowledges the message without a reply."
   },
   {
    "id": "seen",
@@ -96,12 +101,12 @@
   {
    "id": "go3",
    "who": "sam",
-   "text": "Next, a direct message to one person."
+   "text": "Now, a direct message to one person."
   },
   {
    "id": "dm",
    "who": "sam",
-   "text": "On Sam's phone, Sam taps the back arrow to leave the band chat."
+   "text": "Sam taps Chats at the top left to go back to the list."
   },
   {
    "id": "dmname",
@@ -111,7 +116,7 @@
   {
    "id": "dmsend",
    "who": "sam",
-   "text": "Sam types: can I borrow your tuner on Friday?"
+   "text": "Sam types: can I borrow your tuner on Saturday?"
   },
   {
    "id": "dmsend2",
@@ -121,7 +126,7 @@
   {
    "id": "reply",
    "who": "pat",
-   "text": "Back on your phone, tap the back arrow to see your chats."
+   "text": "Back on your phone, tap Chats at the top left to see your chats."
   },
   {
    "id": "replyopen",
