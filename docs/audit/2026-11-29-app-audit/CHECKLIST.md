@@ -3802,3 +3802,34 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Proof:**
   - LINK-U1 in test/band-access.unit.test.mjs.
   - UPG3 in browser/upgrade.browser.test.mjs, entirely through the app's screens: Rachel and Zach are each refused on a used link. Rich taps Not them, sees the new wording, invites Zach again, and Zach joins and claims. Rich confirms.
+
+## Notifications audit and beta-readiness review (2026-12-14, read-only)
+
+Code review only, with no browser runs. The details and file:line evidence are in the plan sent to the bandleader on Dec 14.
+
+- [ ] **PUSH-LIVE-OFF** No lock-screen alerts reach anyone while the app is closed, on live or staging. The live build never sets `OOT_BAND_PUSH`, and staging has no `push.json` or worker config. The PUSH-1 notes above are out of date: the worker now sends by account ID. *Who gets stuck:* every musician who doesn't have the app open. *Proof:* push-worker README §C on the Galaxy and an iPhone.
+- [ ] **PUSH-LINK-PATH** The worker builds the tap-through link from the site address alone, so on live (`/outoftimeband/`) a tap would land on the site's front page. *Proof:* a worker unit test with an `/outoftimeband/` origin asserts every link opens inside the app.
+- [ ] **PUSH-OLD-PROMPT** The original app's "Turn on notifications? Gigs, announcements, chat" banner still runs in band mode. It identifies the phone by member ID and promises alerts that never come. The browser tests preset `oot_push_prompted`, so no test sees it. *Proof:* a test without that preset sees no old banner in band mode.
+- [ ] **NOTICE-REPLACE-WRONG** Publishing a setlist records itself as the gig's latest change, so the next Save and tell replaces the setlist notice instead of the earlier gig change. *Scenario:* load-in change, then setlist publish, then time change: the stale load-in notice stays and the setlist notice is gone. *Proof:* an emulator test of that sequence.
+- [ ] **PUSH-DUPES** Three causes:
+  - Nothing suppresses a phone alert while the app is open.
+  - Alerts carry no collapse tag, so older alerts stay in the tray.
+  - Got it doesn't clear the phone alert.
+
+  *Proof:* on a real phone, one alert per gig, always the newest.
+- [ ] **PUSH-SIGNOUT** Sign out and Switch account never tell the alert service, so on a shared phone the next person keeps getting the previous account's alerts. *Proof:* sign out, then a gig change produces no alert on that phone.
+- [ ] **NOTIF-PREFS-MISMATCH** Three mismatches:
+  - In-app proposal and reminder banners ignore quiet hours and On stage, but the lock screen applies them.
+  - "Direct messages" silently covers nudges, proposals, suggestions and pay.
+  - "Setlist updates: Alert me" promises an alert that is never sent.
+- [ ] **REMINDER-NEEDS-OPEN-APP** Automatic proposal reminders only run while some bandmate has the app open. The timed sender (request 149) doesn't exist yet.
+- [ ] **PUSH-TAG-LIMIT** *(unverified)* Each phone carries 2 old tags plus 1 per band. Check OneSignal's free-plan tag limit, or quiet hours and mute could fail silently on the lock screen.
+- [ ] **NOTIF-RULES** Rules waiting on the bandleader: chat alerts, edits, new gig, announcements, setlist and Follow up alerts, quiet hours, snooze, sender, guests. The recommendations are in the Dec 14 plan, §3.
+- [ ] **BETA-SHARED-QUOTA** Beta bands would share Out of Time's live project and Spark daily limits: about 18k of the 50k reads a day today, plus an estimated 3–6k per new 5-person band with no local cache. About 10 bands would exceed the limit and stop Out of Time's own app until midnight Pacific. The Beta dashboard re-reads every tester's whole activity log each time it opens.
+  - *Fix:* turn on Firestore's local cache, make the dashboard read only the chosen period, and check usage daily.
+  - *Decision for the bandleader past about 20–25 bands:* Blaze, or a separate free beta project.
+- [ ] **BUILD-STAMP-STALE** `OOT_APP_BUILD` still reads `band-2026-12-04.1` after three publishes, so feedback and "fixed in build…" replies name the wrong build (FB-2). *Fix:* stamp it automatically at publish.
+- [ ] **BETA-JOIN-ORDER** If a band is added to the beta after people join, every phone switches to Join beta / Decline, and declining shuts the person out of their own band.
+  - *Fix:* the band joins the beta before its first invite.
+  - Rewrite BETA-OUTSIDE-BAND.md: it still points to staging.
+- [ ] **PRODUCT-NAME** The installed icon and manifest read "Out of Time — app for Out of Time" for every band. A product name is needed before outside bands, posts or a "Made with" link. Waiting on the bandleader.
