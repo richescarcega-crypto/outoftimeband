@@ -50,7 +50,7 @@
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '3:25', rev: '71223089', burned: false },
         // Until "Put a gig in your phone's native calendar (optional)" is recorded (then this one goes).
-        { id: 'share-rehearsal', title: 'Share a rehearsal', aud: ALL, file: 'tutorials/share-rehearsal', len: '0:53', rev: 'd1b7dfc4', burned: false }
+        { id: 'share-rehearsal', title: 'Share a rehearsal', aud: ALL, file: 'tutorials/share-rehearsal', len: '1:00', rev: '38db7ca3', burned: false }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".

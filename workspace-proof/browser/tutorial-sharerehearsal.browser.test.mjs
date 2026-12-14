@@ -3,7 +3,7 @@
 // Harbor Street Band has its five people, its logo and band photo, and the rehearsal Run-through for Pier Street on
 // Tuesday Dec 15 (7:00–9:00 PM, The Garage). Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal →
 // what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note.
-// Pat: the rehearsal in the band chat. Ends: "Next: Book a gig." The two calendar-file buttons are named and ringed, not
+// Pat: the rehearsal in the band chat. Ends: "Next: Book or change a gig." The two calendar-file buttons are named and ringed, not
 // tapped (every option is named, Dec 13; no native-calendar demo).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -50,8 +50,7 @@ const EXPLORE = !!process.env.OOT_CAL_EXPLORE;
 
 test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat sees it there', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
-  richRules(R, L);   // the bandleader's wording rules (checkWording)
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTSHREH-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
@@ -98,11 +97,16 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   if (EXPLORE) console.log('[EXPLORE sheet]', JSON.stringify(await sp.locator('#oot-schedshare').innerText()));
   assert.equal(flat(await one.innerText()), REH + ' Tue, Dec 15 · 7:00–9:00 PM The Garage');
   R.say(sam, 'what');
-  await P.show(sam, one);
+  await RR.along(sam, 'what', [[one, 'preview']]);
+  const ss = (c) => sp.locator('#oot-schedshare ' + c);
   R.say(sam, 'ways');
-  await R.showEach(sam, ['.ss-chat', '.ss-member', '.ss-text', '.ss-email'].map((c) => sp.locator('#oot-schedshare ' + c)), 1200);
+  await RR.along(sam, 'ways', [[ss('.ss-chat'), 'band chat'], [ss('.ss-member'), 'one bandmate'], [ss('.ss-text'), 'text'], [ss('.ss-email'), 'email']]);
   R.say(sam, 'files');   // named and ringed, not tapped (no native-calendar demo)
-  await R.showEach(sam, ['.ss-ics', '.ss-icsdl'].map((c) => sp.locator('#oot-schedshare ' + c)), 1500);
+  await RR.along(sam, 'files', [[ss('.ss-ics'), 'send'], [ss('.ss-icsdl'), 'download']]);
+  // Calsongs review (Dec 14): the sheet's own note, said and rung: a calendar file doesn't follow later changes.
+  assert.equal(flat(await ss('.ss-ics-note').innerText()), 'Calendar files: one-time copy. Future changes won\u2019t update automatically.');
+  R.say(sam, 'onetime');
+  await RR.along(sam, 'onetime', [[ss('.ss-ics-note'), 'one-time copy']]);
   R.say(sam, 'chat');
   await toastTap(R, P, sam, '#oot-schedshare .ss-chat', BAND + ' chat', 'sent', new RegExp('^Rehearsal sent to ' + BAND + ' chat$'));
   R.seg.end(g, sam);
@@ -114,7 +118,8 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'pat');
-  await P.show(pat, msg);
+  await RR.along(pat, 'pat', [[msg, 'band chat']]);
+  if (RECORD) await p.waitForTimeout(1500);   // calsongs review: the message is seen a moment before the Up next card
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();
