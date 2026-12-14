@@ -1,119 +1,189 @@
 {
-  "title": "See what your band can do with Out of Time",
-  "voice": "af_heart (Voice A, approved by Rich 2026-12-04 as the standard for every video)",
-  "band": "Harbor Street Band",
-  "leader": "Pat Rivera (leader, fictional)",
-  "musician": "Sam Okafor (bass, fictional)",
-  "show": "Friday at Marigold Hall (fictional): load-in 6:00, soundcheck 7:00, show 8:00",
-  "rules": "About 90 seconds. One upcoming show, from booking to the night: each scene shows what the band gets, not every tap. Every quoted button is checked against the screen. Setup happens off camera through the app. When the phone changes, a name label (Pat · bandleader / Sam · bass) appears for two seconds instead of a full-screen card; only the closing card remains.",
-  "storyboard": [
-    "1 The show (Pat): Home with the band's logo, photo and Friday's show; tap it for the details.",
-    "2 The music (Sam, then Pat): Sam picks the exact recording and suggests it; Pat accepts it and adds it to Friday's set; a quick drag up and Save; the set's total playing time.",
-    "3 The rehearsal (Pat): Sam's answers on two nights; Confirm rehearsal; it's on everyone's calendar.",
-    "4 The flyer (Pat): Make flyer from the show; the finished poster on screen; Save flyer, Share.",
-    "5 The change (Pat, then Sam): the venue moves the show to 8:30; Pat says so in chat, taps Update gig, saves and notifies; on Sam's phone: Open gig, the new time, Got it, the setlist.",
-    "6 Close card: Start your band and invite your first musician."
-  ],
-  "lines": [
-    {
-      "id": "home",
-      "who": "pat",
-      "text": "This is Harbor Street Band. They have a show Friday at Marigold Hall, and the whole band gets ready in one app."
-    },
-    {
-      "id": "gig",
-      "who": "pat",
-      "text": "Tap the show for the venue, load-in and show time."
-    },
-    {
-      "id": "suggest",
-      "who": "sam",
-      "taps": [
-        "Suggest song"
-      ],
-      "text": "Sam, on bass, has a song in mind, picks the exact recording, and taps Suggest song."
-    },
-    {
-      "id": "accept",
-      "who": "pat",
-      "taps": [
-        "Accept into Songs"
-      ],
-      "text": "Pat taps Accept into Songs and adds it to Friday's set."
-    },
-    {
-      "id": "set",
-      "who": "pat",
-      "text": "A quick drag puts it in the right spot, and the set shows its total playing time."
-    },
-    {
-      "id": "reh",
-      "who": "pat",
-      "taps": [
-        "Confirm rehearsal"
-      ],
-      "text": "For rehearsal, Sam answered both nights Pat offered. Pat taps Confirm rehearsal, and it's on the band app's Calendar for everyone."
-    },
-    {
-      "id": "flyer",
-      "who": "pat",
-      "taps": [
-        "Make flyer"
-      ],
-      "text": "To bring people to the show, Pat taps Make flyer. The band's photo and the gig details are already on it."
-    },
-    {
-      "id": "share",
-      "who": "pat",
-      "taps": [
-        "Save flyer",
-        "Share"
-      ],
-      "text": "Save flyer, then Share, and it's ready for any app."
-    },
-    {
-      "id": "change",
-      "who": "pat",
-      "taps": [
-        "Update gig"
-      ],
-      "text": "Then the venue moves the show to 8:30. Pat tells the band in chat and taps Update gig."
-    },
-    {
-      "id": "notify",
-      "who": "pat",
-      "text": "The new time is filled in. Save and notify the band."
-    },
-    {
-      "id": "read",
-      "who": "sam",
-      "taps": [
-        "Open gig"
-      ],
-      "text": "On Sam's phone, the update is waiting. Sam taps Open gig."
-    },
-    {
-      "id": "ack",
-      "who": "sam",
-      "taps": [
-        "Got it"
-      ],
-      "text": "There's the new time. Sam taps Got it and opens Friday's setlist."
-    },
-    {
-      "id": "done",
-      "who": "sam",
-      "text": "Everything for Friday, on every phone."
-    },
-    {
-      "id": "close",
-      "who": "card",
-      "text": "Next: Add your profile photo."
-    }
-  ],
-  "identity": "Harbor Street Band: a round lighthouse-and-guitar badge logo and a band-on-stage picture supplied by the bandleader (overview/art), uploaded through the app's own logo and Home photo pickers.",
-  "labels": {
-    "pat": "Pat · bandleader",
-    "sam": "Sam · bass"
+ "title": "Watch the overview",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month, the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up). Sam's phone: the same plan on Home. Next follows Help's order (js/oot-help.js).",
+ "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help, with the UP NEXT card.",
+ "lines": [
+  {
+   "id": "intro",
+   "who": "pat",
+   "text": "Out of Time is one app for running your band, from booking to payday."
+  },
+  {
+   "id": "home",
+   "who": "pat",
+   "text": "Home is where you start. Your next rehearsal and next gig are right here."
+  },
+  {
+   "id": "ann",
+   "who": "pat",
+   "text": "Band announcements appear across the top of Home, for everyone."
+  },
+  {
+   "id": "marks",
+   "who": "pat",
+   "text": "Red marks show what needs you. See the Notifications and reminders lesson."
+  },
+  {
+   "id": "cal",
+   "who": "pat",
+   "text": "To plan dates with the band, tap the Calendar tab."
+  },
+  {
+   "id": "cal2",
+   "who": "pat",
+   "text": "Gigs and rehearsals sit on one month, so everyone sees the same dates."
+  },
+  {
+   "id": "day",
+   "who": "pat",
+   "text": "To see a gig at a glance, tap its date."
+  },
+  {
+   "id": "flyer",
+   "who": "pat",
+   "text": "The times are right here. To bring people to the show, tap Make flyer.",
+   "taps": [
+    "Make flyer"
+   ]
+  },
+  {
+   "id": "flyer2",
+   "who": "pat",
+   "text": "The band's photo and the gig details are already on it."
+  },
+  {
+   "id": "xfly",
+   "who": "pat",
+   "text": "Tap the X at the top right to close this screen."
+  },
+  {
+   "id": "songs",
+   "who": "pat",
+   "text": "To build the band's song list, tap Songs.",
+   "taps": [
+    "Songs"
+   ]
+  },
+  {
+   "id": "songs2",
+   "who": "pat",
+   "text": "Every song the band plays is here, with its length."
+  },
+  {
+   "id": "sets",
+   "who": "pat",
+   "text": "To plan the show, tap Setlists.",
+   "taps": [
+    "Setlists"
+   ]
+  },
+  {
+   "id": "open",
+   "who": "pat",
+   "text": "Tap the setlist to open it."
+  },
+  {
+   "id": "dots",
+   "who": "pat",
+   "text": "To change the order, tap the three dots for this setlist."
+  },
+  {
+   "id": "reorder",
+   "who": "pat",
+   "text": "Tap Reorder songs.",
+   "taps": [
+    "Reorder songs"
+   ]
+  },
+  {
+   "id": "drag",
+   "who": "pat",
+   "text": "Drag a song by its gold handle to move it."
+  },
+  {
+   "id": "save",
+   "who": "pat",
+   "text": "Tap Save order.",
+   "taps": [
+    "Save order"
+   ]
+  },
+  {
+   "id": "saved",
+   "who": "pat",
+   "text": "A green note says the new order is saved."
+  },
+  {
+   "id": "chat",
+   "who": "pat",
+   "text": "To text the whole band, or one bandmate, tap Chat.",
+   "taps": [
+    "Chat"
+   ]
+  },
+  {
+   "id": "chat2",
+   "who": "pat",
+   "text": "Sam's message is waiting in Band Chat. Tap it to read it."
+  },
+  {
+   "id": "chat3",
+   "who": "pat",
+   "text": "Once you've read it, the red mark on Chat goes away."
+  },
+  {
+   "id": "mates",
+   "who": "pat",
+   "text": "To see who's in the band, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "mates2",
+   "who": "pat",
+   "text": "Everyone's here, with their photo and what they play."
+  },
+  {
+   "id": "pay",
+   "who": "pat",
+   "text": "To split gig pay, tap Pay.",
+   "taps": [
+    "Pay"
+   ]
+  },
+  {
+   "id": "owed",
+   "who": "pat",
+   "text": "The band still owes five people for last Saturday's gig. Tap Who’s owed.",
+   "taps": [
+    "Who’s owed"
+   ]
+  },
+  {
+   "id": "sam",
+   "who": "pat",
+   "text": "To settle up with Sam, tap Sam's name."
+  },
+  {
+   "id": "settle",
+   "who": "pat",
+   "text": "Pay Sam the usual way, then Settle up records it. The app doesn't move money."
+  },
+  {
+   "id": "same",
+   "who": "sam",
+   "text": "Everyone in the band gets the same plan. Here it is on Sam's phone."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Add your profile photo."
   }
+ ]
 }

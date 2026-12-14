@@ -86,7 +86,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
   assert.equal(await ov.locator('small').first().innerText(), 'One app for the whole band: plan it once, everyone knows what\'s next.');
-  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '3:40']]);
+  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', '2:19']]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
   assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Songs & setlists', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Talk to the band', 'false', true], ['Getting paid', 'false', true]],
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
@@ -122,7 +122,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=31d2b1a6', src: 'tutorials/overview.mp4?v=31d2b1a6', def: false, vtt: 'tutorials/overview.vtt?v=31d2b1a6' });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=15ac9978', src: 'tutorials/overview.mp4?v=15ac9978', def: false, vtt: 'tutorials/overview.vtt?v=15ac9978' });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);

@@ -3795,3 +3795,18 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
 - **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
 - **At integration (Dec 14):** the announcement re-take Rich approved (22f0b4e, 1:21, 7d2efe13) ships, with the new Notifications and reminders lesson (1:52, d9445e2b); the earlier re-film 23223ce, which came back as a re-take, never shipped.
+
+### OVERVIEW-RECUT (found Dec 14 on recut-e, the bandleader's review of the 3:40 overview)
+- **Who got stuck:** every new band. The first video in Help showed screens that are gone: Setlists without the gold reorder handles, Pay's old "Mark everyone paid / Share as text / Edit payout" sheet instead of Settle up, the old Chat and the old Home announcement. It ran 3:40, read out lists of options and types, held one Home still for about 25 s, and the phone was small on a slide layout, hard to read on a 390 px phone.
+- **Fixed on recut-e (for the bandleader's review):**
+  - TUT0 (workspace-proof/browser/tutorial-overview.browser.test.mjs) now films the overview live in template 2 from today's app: the whole phone in frame, purpose first, one line per tap (16 taps, all narrated), one caption cue per line. It replaces the Dec 6 story test and the slide tour (tools/tutorials/overview-tour.*, render-overview-tour.py), which no longer makes the shipped clip.
+  - Tour order kept: Home, Calendar (with Make flyer), Songs, Setlists (Reorder songs, the gold handle, Save order), Chat, Mates, Pay (Who's owed → Sam → Settle up). One beat on red marks points to Notifications and reminders. It ends on Sam's Home and the Up next card, "Add your profile photo", which is the next lesson in Help's order.
+  - Home's banner says "New here? Watch the quick overview", so it never states a length.
+- **Proof:** TUT0 passes plain and recorded. Gates: VIDEO-DRIFT, roll, NO-OVERLAP, slotchk, capchk, and silences under 3.5 s. Help len/rev match, and `posters.mjs --check` is clean.
+- **Not covered any more by TUT0:** the old story's song suggestion → Accept, the rehearsal confirm and Update gig. Each has its own lesson test (TUT-P, propose-rehearsal, change-gig) and feature tests (SUG*, rehearsalflow, gigchange).
+
+### RING-STAYS-PUT (found Dec 14 on recut-e, the bandleader's review of book-gig)
+- **Who got stuck:** a viewer of any template-2 lesson. A tap that opens or closes a screen left its gold ring or ripple over the new screen for up to 0.9 s, for example over the event sheet's Personal row after the date tap, or as an empty ring over the Calendar after Add gig. The viewer looks where nothing is said.
+- **Fixed (kit, footage only):** FOOTAGE2's ripple checks each frame that the tapped element is still under the tap point, and goes the moment it isn't. The gold ring is removed at the tap.
+- **Proof:** book-gig's re-take (aeccd79), with frame strips at 4 fps across each tap. Lessons pick this up when they are next re-filmed.
+- **Trade-off to watch:** a tap that changes screens now shows the ring, then the result, with almost no ripple. If the bandleader wants the press itself visible, the check can start about 0.15 s after the tap.
