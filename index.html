@@ -16151,6 +16151,29 @@ body.light #oot-invite .inv-revoke{color:#1d4fa0;}
 .r968-row .r968-attn{font-size:12px;color:#ffb36b;margin-top:3px;}
 .r968-row .onb-primary,.r968-row .onb-secondary{margin-top:7px;padding:8px 10px;font-size:13px;}
 .oot-r968-btn{margin-top:8px;}
+/* DUPE-H: one musician, one row. Pick which original-app musician an account is; the claim prompt on Mates. */
+#oot-r968-pick{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-r968-pick .r968-card{max-height:86vh;overflow-y:auto;}
+#oot-r968-pick .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
+#oot-r968-pick .r968-pick{text-align:left;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;}
+.r968-for-acct{margin-top:6px;font-size:12.5px;}
+.mbr-claim{padding:9px 12px 11px;border-top:1px dashed rgba(245,197,24,.5);background:rgba(245,197,24,.07);}
+.mbr-claim-who{font-size:13px;line-height:1.35;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#e8f0ff;}
+.mbr-claim-who b{color:#ffd75e;}
+.mbr-claim-acts{display:flex;gap:8px;margin-top:8px;}
+.mbr-claim .onb-primary,.mbr-claim .onb-secondary{flex:1;margin-top:0;padding:9px 10px;font-size:13px;border-radius:10px;}
+.mbr-claim .onb-secondary{background:rgba(4,10,24,.35);color:#dbe9ff;}
+.mbr-claim.mbr-maybe{display:flex;align-items:center;gap:10px;border-top-color:rgba(74,158,255,.4);background:rgba(74,158,255,.06);}
+.mbr-claim.mbr-maybe .mbr-claim-who{flex:1;min-width:0;}
+.mbr-claim.mbr-maybe .mbr-claim-who b{color:inherit;}
+.mbr-claim.mbr-maybe .mbr-claim-acts{margin-top:0;flex:0 0 auto;}
+.mbr-claim.mbr-maybe .onb-secondary{flex:0 0 auto;width:auto;padding:7px 16px;}
+body.light .mbr-claim{background:rgba(245,197,24,.13);border-top-color:#c99a1c;}
+body.light .mbr-claim-who{color:#1d2b4a;}
+body.light .mbr-claim-who b{color:#6b4e00;}
+body.light .mbr-claim .onb-secondary{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light .mbr-claim.mbr-maybe{background:rgba(74,158,255,.08);border-top-color:#8fa8d0;}
+body.light .mbr-claim.mbr-maybe .mbr-claim-who b{color:#1d2b4a;}
 #oot-chat-search .cs-card,#oot-chat-shared .cs-card,#oot-chat-ctx .cs-card{max-height:88vh;overflow-y:auto;}
 .cs-status{font-size:12.5px;margin:6px 0;}
 .cs-hit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:9px 6px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;cursor:pointer;min-height:48px;}
@@ -30137,7 +30160,7 @@ function _ootAvRender(){
   var who = document.createElement('div'); who.style.marginBottom = '8px';
   who.appendChild(label('WHO IS UNAVAILABLE'));
   var sel = document.createElement('select'); sel.className = 'mi av-who'; sel.style.width = '100%';
-  var opts = admin ? (members || []).filter(function(m){ return true; }).map(function(m){ return [String(m.id), m.name + (String(m.id) === me ? ' (you)' : '')]; }) : [[me, (gM(ME).name || myName || 'You') + ' (you)']];
+  var opts = admin ? (_ootIsBandMode() ? _ootRosterShown() : (members || [])).map(function(m){ return [String(m.id), m.name + (String(m.id) === me ? ' (you)' : '')]; }) : [[me, (gM(ME).name || myName || 'You') + ' (you)']];
   if(admin) opts.push(['band', 'Whole band (band blackout)']);
   if(st.ev && !opts.some(function(o){ return o[0] === d.who; })) opts.unshift([d.who, (st.ev.memberName || d.who)]);
   opts.forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if(o[0] === d.who) op.selected = true; sel.appendChild(op); });
@@ -30723,18 +30746,20 @@ function _ootOpenInviteSheet(tries){
 
 // ── Musicians from the original app (r968): who is linked, who needs attention (owner/admin) ──
 function _ootR968Roster(){ return (typeof members !== 'undefined' ? members : []).filter(function(m){ return m && m.r968Id != null; }); }
-function _ootOpenR968Links(focusN){
+function _ootOpenR968Links(focusN, pre){
   if(!_ootIsBandMode() || !_ootCanInvite()){ toast('Only the bandleader (owner or admin) links musicians from the original app.', {tone:'info', duration:4500}); return; }
   var S = window.OOT_BAND_SETUP, bandId = _ootBandIdNow();
   var ov = document.getElementById('oot-r968-links');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-r968-links'; ov.className = 'oot-r968-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
   var created = {};   // r968 number -> link just made
+  var forAcct = {};   // r968 number -> the account (already in the band) the link is for (DUPE-H path c)
+  if(pre && focusN != null && pre.link){ created[focusN] = pre.link; if(pre.forAcct) forAcct[focusN] = pre.forAcct; }
   function render(){
     // The whole roster, former members included (the screen's list shows only current ones).
     var roster = db.collection('bands/' + bandId + '/members').get().then(function(qs){ var a = []; qs.forEach(function(d){ a.push(Object.assign({ id: d.id }, d.data())); }); return a; }, function(){ return _ootR968Roster(); });
     return Promise.all([S.listR968Links(db, bandId).catch(function(){ return []; }), S.listInvitesWithJoins(db, bandId).catch(function(){ return []; }), roster]).then(function(r){
       var rows = S.r968LinkReport(r[2], r[0], r[1], Date.now());
-      var st = {}; r[0].forEach(function(l){ st[String(l.r968Id)] = l.status; }); _ootR968Note(st);
+      _ootR968NoteRows(bandId, r[0]);
       var n = function(st){ return rows.filter(function(x){ return x.state === st; }).length; };
       var attn = rows.filter(function(x){ return x.state === 'claimed' || x.attention.length; }).length;
       ov.innerHTML = '<div class="onb-card inv-card r968-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Musicians from the original app</div>' + _ootCloseBtn('inv-close r968-close') + '</div>' +
@@ -30747,7 +30772,8 @@ function _ootOpenR968Links(focusN){
           var link = created[x.r968Id] ? '<label class="onb-label">Invitation for ' + _ootE(x.name) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' +
             // R968-SHARE: text it from here, as Invite a musician offers (the row could only copy).
             (navigator.share ? '<button type="button" class="onb-secondary r968-share">Share…</button>' : '') : '';
-          if(x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id]) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
+          if(forAcct[x.r968Id]) link += '<div class="onb-muted r968-for-acct">Send it to <b>' + _ootE(forAcct[x.r968Id]) + '</b>. They open it on their phone, signed in as themselves, and tap <b>Yes, I\'m ' + _ootE(x.name.split(' ')[0]) + '</b>; then you confirm on Mates.</div>';
+          if(!forAcct[x.r968Id] && (x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id])) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
           return '<div class="r968-row" data-n="' + x.r968Id + '" data-state="' + x.state + '"><div class="r968-name"><b>' + _ootE(x.name) + '</b>' + (x.inst ? ' · ' + _ootE(x.inst) : '') + '</div>' +
             '<div class="r968-detail">' + _ootE(x.detail) + (x.claim && x.claim.uid && x.state === 'claimed' ? ' <span class="onb-muted">(account: ' + _ootE(x.claim.name || '') + ')</span>' : '') + '</div>' +
             x.attention.map(function(a){ return '<div class="r968-attn">⚠ ' + _ootE(a) + '</div>'; }).join('') + link + act + '</div>';
@@ -30764,19 +30790,8 @@ function _ootOpenR968Links(focusN){
         });
         on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(_ootShareSheetClosed, _ootShareSheetClosed); });
         on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name); render(); });
-        on('.r968-confirm', function(){
-          var first = x.name.split(' ')[0];
-          appConfirm({ title: 'Is this ' + x.name + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Confirm it\'s ' + first, cancelLabel: 'Cancel',
-            message: '<div class="lk-pair"><div class="lk-side"><span class="lk-k">Account</span><b class="lk-acct">' + _ootE(x.claim.name || 'A musician') + '</b><span class="lk-s">joined with the invitation for ' + _ootE(first) + '</span></div>' +
-              '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(x.name) + '</b><span class="lk-s">' + _ootE(x.inst || 'Musician') + '</span></div></div>' +
-              '<p class="lk-what">Confirming tells the app this account is ' + _ootE(first) + '. ' + _ootE(first) + '\'s band history from the original app (earlier direct messages and private notes) moves to it the next time the band\'s copy from the original app runs; this list then says <b>Linked</b>. Only confirm if you know it\'s them.</p>' }).then(function(ok){
-            if(!ok) return;
-            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ _ootR968MarkMerged(bandId, x.r968Id, x.claim.uid); toast('Confirmed: ' + (x.claim.name || 'this account') + ' is ' + x.name + '. Their history moves at the next copy.', {tone:'success', duration:5000}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
-          });
-        });
-        on('.r968-reject', function(){
-          S.dropR968Link(db, bandId, x.r968Id).then(function(){ toast('Removed. ' + (x.claim.name || 'They') + ' stays in the band as themselves.', {tone:'success'}); render(); }, function(err){ toast('Not removed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
-        });
+        on('.r968-confirm', function(){ _ootR968Confirm(x.r968Id, x.name, x.inst, x.claim.name, x.claim.uid).then(function(ok){ if(ok) render(); }); });
+        on('.r968-reject', function(){ _ootR968Reject(x.r968Id, x.claim.name).then(function(ok){ if(ok) render(); }); });
       });
       if(focusN != null){ var f = ov.querySelector('.r968-row[data-n="' + focusN + '"]'); if(f) f.scrollIntoView({ block: 'center' }); focusN = null; }
     });
@@ -31142,41 +31157,163 @@ function _ootSquareish(img){ var a = img.naturalWidth / img.naturalHeight; retur
 /** Owner / Admin / Musician / Guest (the band's words for its roles). */
 // R968-MATES: where each musician from the original app stands, as a leader sees it on Mates (bands/{b}/r968Links:
 // owners and admins can read them; musicians can't, so they keep seeing "Not joined yet").
-var _ootR968Seen = { band: '', at: 0, byN: {} };
-function _ootR968Note(states){
-  var b = _ootBandIdNow(), next = JSON.stringify(states || {});
-  if(_ootR968Seen.band === b && JSON.stringify(_ootR968Seen.byN) === next){ _ootR968Seen.at = Date.now(); return; }
-  _ootR968Seen = { band: b, at: Date.now(), byN: JSON.parse(next) };
+var _ootR968Seen = { band: '', at: 0, byN: {}, claims: {} };
+/** states: { n: status }; claims (optional): { n: { status, uid, name } } — who said they're that musician. */
+function _ootR968Note(states, claims){
+  var b = _ootBandIdNow(), next = JSON.stringify(states || {}), nextC = JSON.stringify(claims || {});
+  if(_ootR968Seen.band === b && JSON.stringify(_ootR968Seen.byN) === next && JSON.stringify(_ootR968Seen.claims || {}) === nextC){ _ootR968Seen.at = Date.now(); return; }
+  _ootR968Seen = { band: b, at: Date.now(), byN: JSON.parse(next), claims: JSON.parse(nextC) };
   if(typeof rBand === 'function' && document.getElementById('ml')) rBand();
+  try { if(typeof rChatThreads === 'function' && document.getElementById('chat-threads')) rChatThreads(); } catch(e){}
 }
+/** The r968Links rows → _ootR968Note (and marks confirmed accounts, also for links confirmed on another phone). */
+function _ootR968NoteRows(b, rows){
+  var st = {}, claims = {};
+  (rows || []).forEach(function(r){
+    st[String(r.r968Id)] = r.status;
+    claims[String(r.r968Id)] = { status: String(r.status || ''), uid: String(r.uid || ''), name: String(r.name || '') };
+    if(r.status === 'confirmed' && r.uid) _ootR968MarkMerged(b, r.r968Id, r.uid);
+  });
+  _ootR968Note(st, claims);
+}
+// DUPE-H: leaders follow the band's r968Links live, so a musician who joins and says "that's me" folds into their
+// stand-in on Mates and in Chat at once (a one-off read missed claims made seconds after the join).
+var _ootR968Live = { band: '', unsub: null };
 function _ootR968Refresh(){
   if(!_ootIsBandMode() || !_ootIsBandAdmin() || !window.OOT_BAND_SETUP) return;
   if(!(members || []).some(function(m){ return m && m.sample && m.r968Id != null; })) return;
   var b = _ootBandIdNow();
-  if(_ootR968Seen.band === b && Date.now() - _ootR968Seen.at < 4000) return;
-  _ootR968Seen.at = Date.now();
-  window.OOT_BAND_SETUP.listR968Links(db, b).then(function(rows){
-    if(_ootBandIdNow() !== b) return;
-    var st = {}; (rows || []).forEach(function(r){ st[String(r.r968Id)] = r.status; if(r.status === 'confirmed' && r.uid) _ootR968MarkMerged(b, r.r968Id, r.uid); }); _ootR968Note(st);
-  }, function(){});
+  if(_ootR968Live.band === b && _ootR968Live.unsub) return;
+  if(_ootR968Live.unsub){ try { _ootR968Live.unsub(); } catch(e){} }
+  var live = _ootR968Live = { band: b, unsub: null };
+  try {
+    live.unsub = db.collection('bands/' + b + '/r968Links').onSnapshot(function(qs){
+      if(_ootBandIdNow() !== b){ try { live.unsub && live.unsub(); } catch(e){} live.unsub = null; return; }
+      var rows = []; qs.forEach(function(d){ rows.push(d.data()); });
+      _ootR968NoteRows(b, rows);
+    }, function(){ live.unsub = null; });
+  } catch(e){ live.unsub = null; }
 }
 /** Rich, Dec 8: once the leader confirms a musician from the original app, their stand-in (the old roster entry, which
  *  holds the history) is shown as that musician's account: one person on Mates and in Chat, with the old portrait and
  *  the old direct messages, until the next copy moves the history for good. The account's roster entry records it
  *  (mergedR968 = the r968 number; written by the leader at confirm, readable by the band). The stand-in itself is never
- *  changed, so the copy's "changed in the app" check still holds. */
+ *  changed, so the copy's "changed in the app" check still holds.
+ *  DUPE-H: a leader (who alone can read claims) also sees a claimed musician as one person while the claim waits for
+ *  them: on Mates the stand-in's row carries the account and the "Yes, that's …? / Not them" prompt; in Chat and the
+ *  pickers the account stands for both. */
+function _ootR968Claim(n){
+  if(n == null || _ootR968Seen.band !== _ootBandIdNow() || !_ootR968Seen.claims) return null;
+  return _ootR968Seen.claims[String(n)] || null;
+}
+function _ootPendingAccountFor(standIn){
+  if(!_ootIsBandMode() || !standIn || !standIn.sample || standIn.r968Id == null || (standIn.status || 'active') !== 'active') return null;
+  var c = _ootR968Claim(standIn.r968Id);
+  if(!c || !c.uid || (c.status !== 'claimed' && c.status !== 'confirmed')) return null;
+  return (members || []).find(function(x){ return x && !x.sample && String(x.id) === String(c.uid) && (x.status || 'active') === 'active' && x.mergedR968 == null; }) || null;
+}
+/** The account waiting for the leader's "Yes, that's …" (claimed, not yet confirmed), else null. */
+function _ootClaimWaitingFor(standIn){
+  var a = _ootPendingAccountFor(standIn), c = a && _ootR968Claim(standIn.r968Id);
+  return c && c.status === 'claimed' ? a : null;
+}
 function _ootMergedAccountFor(standIn){
   if(!_ootIsBandMode() || !standIn || !standIn.sample || standIn.r968Id == null) return null;
-  return (members || []).find(function(x){ return x && !x.sample && x.mergedR968 != null && Number(x.mergedR968) === Number(standIn.r968Id); }) || null;
+  return (members || []).find(function(x){ return x && !x.sample && x.mergedR968 != null && Number(x.mergedR968) === Number(standIn.r968Id); }) || _ootPendingAccountFor(standIn);
 }
 function _ootIsMergedStandIn(m){ return !!_ootMergedAccountFor(m); }
 function _ootLinkedStandIns(id){
   if(!_ootIsBandMode() || id == null) return [];
   var acct = (members || []).find(function(x){ return x && !x.sample && String(x.id) === String(id); });
-  if(!acct || acct.mergedR968 == null) return [];
-  return (members || []).filter(function(m){ return m && m.sample && m.r968Id != null && Number(m.r968Id) === Number(acct.mergedR968); });
+  if(!acct) return [];
+  return (members || []).filter(function(m){
+    if(!m || !m.sample || m.r968Id == null) return false;
+    if(acct.mergedR968 != null) return Number(m.r968Id) === Number(acct.mergedR968);
+    return _ootPendingAccountFor(m) === acct;
+  });
 }
 function _ootRosterShown(){ return (members || []).filter(function(m){ return !_ootIsMergedStandIn(m); }); }
+/** Mates: one row per person. A claim waiting for the leader shows as the stand-in's row (with the prompt), not the
+ *  account's; a confirmed musician's account takes their stand-in's place in the list (where the band knows them). */
+function _ootMatesRows(){
+  var list = members || [], out = [], placed = {};
+  list.forEach(function(m){
+    if(!m) return;
+    if(m.sample){
+      if(!_ootIsMergedStandIn(m) || _ootClaimWaitingFor(m)) { out.push(m); return; }
+      var acct = _ootMergedAccountFor(m);
+      if(acct && !placed[acct.id]){ placed[acct.id] = true; out.push(acct); }
+      return;
+    }
+    if(placed[m.id]) return;
+    if(list.some(function(s){ return s && s.sample && _ootClaimWaitingFor(s) === m; })) return;
+    if(list.some(function(s){ return s && s.sample && !_ootClaimWaitingFor(s) && _ootMergedAccountFor(s) === m; })) return;   // placed at its stand-in
+    out.push(m);
+  });
+  return out;
+}
+/** Path (c): stand-ins nobody has linked or claimed yet (the leader can send one of them a link). */
+function _ootUnlinkedStandIns(){
+  return (members || []).filter(function(m){
+    if(!m || !m.sample || m.r968Id == null || (m.status || 'active') !== 'active' || _ootIsMergedStandIn(m)) return false;
+    var c = _ootR968Claim(m.r968Id); return !c;
+  });
+}
+/** An account that may be a musician from the original app: no link, no claim, and an unlinked stand-in exists. */
+function _ootMayBeStandIn(acct){
+  if(!acct || acct.sample || acct.mergedR968 != null || (acct.status || 'active') !== 'active' || _ootLinkedStandIns(acct.id).length) return [];
+  var mine = Object.keys(_ootR968Seen.claims || {}).some(function(k){ return String(_ootR968Seen.claims[k].uid) === String(acct.id); });
+  if(mine) return [];
+  return _ootUnlinkedStandIns();
+}
+function _ootFirstName(n){ return String(n || '').trim().split(/\s+/)[0].toLowerCase(); }
+/** Stand-ins whose first name is this account's (shown first, and hinted on Mates). */
+function _ootSameNameStandIns(acct){ var f = _ootFirstName(acct && acct.name); return f ? _ootMayBeStandIn(acct).filter(function(s){ return _ootFirstName(s.name) === f; }) : []; }
+/** Leaders: "Yes, that's …" (from Mates or Musicians from the original app). Resolves true once confirmed. */
+function _ootR968Confirm(r968Id, standInName, inst, acctName, uid){
+  var S = window.OOT_BAND_SETUP, bandId = _ootBandIdNow(), first = String(standInName || '').split(' ')[0];
+  var acctN = acctName || 'A musician';
+  var sameName = String(acctN).trim().toLowerCase() === String(standInName || '').trim().toLowerCase();
+  return appConfirm({ title: 'Is this ' + standInName + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Confirm it\'s ' + first, cancelLabel: 'Cancel',
+    message: '<div class="lk-pair"><div class="lk-side"><span class="lk-k">Account</span><b class="lk-acct">' + _ootE(acctN) + '</b><span class="lk-s">joined with the invitation for ' + _ootE(first) + '</span></div>' +
+      '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(standInName) + '</b><span class="lk-s">' + _ootE(inst || 'Musician') + '</span></div></div>' +
+      '<p class="lk-what">Confirming tells the app this account is ' + _ootE(first) + '. From then on the band sees one ' + _ootE(first) + ' on Mates and in Chat' + (sameName ? '' : ', named <b class="lk-keep">' + _ootE(acctN) + '</b> as on their account (change it from their ⋮ → Edit name)') + '. ' + _ootE(first) + '\'s band history from the original app (earlier direct messages and private notes) moves to the account the next time the band\'s copy from the original app runs. Only confirm if you know it\'s them.</p>' }).then(function(ok){
+    if(!ok) return false;
+    return S.confirmR968Link(db, bandId, r968Id, ME).then(function(){
+      return _ootR968MarkMerged(bandId, r968Id, uid).then(function(){
+        toast('Confirmed: ' + acctN + ' is ' + standInName + '. Their history moves at the next copy.', {tone:'success', duration:5000});
+        return true;
+      });
+    }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); return false; });
+  });
+}
+/** Leaders: "Not them" — removes a mistaken claim; the account stays in the band as themselves. */
+function _ootR968Reject(r968Id, acctName){
+  return window.OOT_BAND_SETUP.dropR968Link(db, _ootBandIdNow(), r968Id).then(function(){ toast('Removed. ' + (acctName || 'They') + ' stays in the band as themselves.', {tone:'success'}); return true; },
+    function(err){ toast('Not removed — ' + _ootOnbSetupErrText(err), {tone:'error'}); return false; });
+}
+/** Path (c), DUPE-H: an account that joined with a plain invitation → pick which musician from the original app it may be;
+ *  the app makes that musician's link, to send to the account (they open it signed in and answer "Are you …?"). */
+function _ootOpenR968LinkAccount(acct){
+  var list = _ootMayBeStandIn(acct), same = _ootSameNameStandIns(acct);
+  if(!list.length){ _ootOpenR968Links(); return; }
+  list = same.concat(list.filter(function(s){ return same.indexOf(s) < 0; }));
+  var first = String(acct.name || 'them').split(' ')[0];
+  var ov = document.getElementById('oot-r968-pick');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-r968-pick'; ov.className = 'oot-r968-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
+  ov.innerHTML = '<div class="onb-card inv-card r968-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Is ' + _ootE(acct.name || 'this musician') + ' from the original app?</div>' + _ootCloseBtn('inv-close r968-pick-close') + '</div>' +
+    '<p class="onb-muted">' + _ootE(acct.name || 'They') + ' joined with an ordinary invitation, so the app doesn\'t know who they were in the original app. Choose who they are: you get that musician\'s link to send to ' + _ootE(first) + '. When ' + _ootE(first) + ' opens it they\'re asked <b>Are you …?</b>, and you confirm on Mates. Then the band sees one ' + _ootE(first) + '.</p>' +
+    list.map(function(s){ return '<button type="button" class="onb-secondary r968-pick" data-n="' + _ootE(s.r968Id) + '"><b>' + _ootE(s.name) + '</b>' + (s.inst ? ' · ' + _ootE(s.inst) : '') + (same.indexOf(s) >= 0 ? ' <span class="onb-muted">(same first name)</span>' : '') + '</button>'; }).join('') + '</div>';
+  ov.querySelector('.r968-pick-close').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('.r968-pick').forEach(function(b){
+    b.onclick = function(){
+      var s = list.find(function(x){ return String(x.r968Id) === b.getAttribute('data-n'); });
+      b.disabled = true;
+      window.OOT_BAND_SETUP.createInvite(db, { bandId: _ootBandIdNow(), bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: s.name, forR968: s.r968Id })
+        .then(function(res){ ov.remove(); _ootR968CopyLink(res.link, s.name); _ootOpenR968Links(s.r968Id, { link: res.link, forAcct: acct.name || '' }); }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+    };
+  });
+}
 /** Leaders: mark the confirmed account (also for links confirmed before this change, or on another phone). */
 function _ootR968MarkMerged(bandId, r968Id, uid){
   var acct = (members || []).find(function(m){ return m && !m.sample && String(m.id) === String(uid); });
@@ -31192,6 +31329,32 @@ function _ootRoleLabel(m){
   if(m && m.sample) return 'Sample · no account';
   return ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(m && m.role) || 'member'] || 'Musician';
 }
+/** DUPE-H, Mates (leaders): under a stand-in whose musician has joined and said "that's me", the account and the
+ *  "Yes, that's …? / Not them" prompt (one row for one person); under an account that shares a first name with a
+ *  stand-in nobody has linked, a way to link them. */
+function _ootMatesLinkStrip(card, m){
+  if(!_ootIsBandAdmin()) return;
+  var acct = m.sample ? _ootClaimWaitingFor(m) : null, strip;
+  if(acct){
+    var first = String(m.name || '').split(' ')[0];
+    strip = document.createElement('div'); strip.className = 'mbr-claim'; strip.setAttribute('data-n', m.r968Id);
+    strip.innerHTML = '<div class="mbr-claim-who">Joined as <b>' + _ootE(acct.name || 'a musician') + '</b>. Is this ' + _ootE(first) + '?</div>' +
+      '<div class="mbr-claim-acts"><button type="button" class="onb-primary mbr-claim-yes">Yes, that\'s ' + _ootE(first) + '</button><button type="button" class="onb-secondary mbr-claim-no">Not them</button></div>';
+    var yes = strip.querySelector('.mbr-claim-yes'), no = strip.querySelector('.mbr-claim-no');
+    yes.onclick = function(e){ e.stopPropagation(); yes.disabled = true; _ootR968Confirm(m.r968Id, m.name, m.inst, acct.name, acct.id).then(function(){ yes.disabled = false; }); };
+    no.onclick = function(e){ e.stopPropagation(); no.disabled = true; _ootR968Reject(m.r968Id, acct.name).then(function(){ no.disabled = false; }); };
+    card.appendChild(strip);
+    return;
+  }
+  if(m.sample) return;
+  var same = _ootSameNameStandIns(m);
+  if(!same.length) return;
+  strip = document.createElement('div'); strip.className = 'mbr-claim mbr-maybe';
+  strip.innerHTML = '<div class="mbr-claim-who">Is this <b>' + _ootE(same[0].name) + '</b> from the original app?</div>' +
+    '<div class="mbr-claim-acts"><button type="button" class="onb-secondary mbr-maybe-link">Link…</button></div>';
+  strip.querySelector('.mbr-maybe-link').onclick = function(e){ e.stopPropagation(); _ootOpenR968LinkAccount(m); };
+  card.appendChild(strip);
+}
 /** Mates → a member's ⋮. Leaders: edit name & instrument, change role, remove. Anyone: their own name & instrument. */
 function _ootMemberMenu(btn, m){
   var leader = _ootIsBandAdmin(), self = String(m.id) === String(ME), items = [];
@@ -31199,6 +31362,8 @@ function _ootMemberMenu(btn, m){
   if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my profile photo' : 'Change profile photo'), cls: 'mbr-portrait', sub: self ? 'Your picture on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
   if(self || (leader && m.sample)) items.push({ label: '📞 ' + (self ? 'My phone & email' : 'Phone & email'), cls: 'mbr-contact', sub: 'Shown to bandmates on Mates', fn: function(){ _ootOpenMemberContact(m); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
+  // DUPE-H path (c): an account that joined with an ordinary invitation may be a musician from the original app.
+  if(leader && !self && !m.sample && _ootMayBeStandIn(m).length) items.push({ label: '↺ Link to the original app…', cls: 'mbr-r968-link', sub: 'If ' + String(m.name || 'they').split(' ')[0] + ' is one of the band\'s musicians from the original app: one person on Mates, with their history', fn: function(){ _ootOpenR968LinkAccount(m); } });
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
   if(leader && !self && m.sample && m.r968Id != null) items.push({ label: '✉ Invite or link ' + String(m.name || '').split(' ')[0] + '…', cls: 'mbr-r968', sub: 'Moved from the original app with their history. They appear as themselves once they join and you confirm it\'s them.', fn: function(){ _ootOpenR968Links(m.r968Id); } });
   else if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Removes them from this band only. Any other bands they\'re in stay as they are.', fn: function(){ _ootRemoveMember(m); } });
@@ -38931,7 +39096,7 @@ function _ootOpenSchedShare(only){
     };
     q('.ss-member').onclick = function(){
       var box = q('.ss-members'); box.style.display = 'block';
-      var others = (members || []).filter(function(m){ return String(m.id) !== String(ME); });
+      var others = (_ootIsBandMode() ? _ootRosterShown() : (members || [])).filter(function(m){ return String(m.id) !== String(ME); });
       box.innerHTML = others.length ? others.map(function(m){ return '<button type="button" class="onb-secondary ss-m" data-id="' + _ootE(m.id) + '">' + _ootE(m.name) + '</button>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>';
       box.querySelectorAll('.ss-m').forEach(function(mb){ mb.onclick = function(){
         var id = mb.getAttribute('data-id'), nm = mb.textContent;
@@ -44828,7 +44993,7 @@ function _showShareMemberPicker(shareType, onPick){   // onPick(member): the cal
   hdr.appendChild(closeBtn);
   sheet.appendChild(hdr);
 
-  var memberList = (typeof members !== 'undefined' && members) ? members.filter(function(m){ return m.id !== ME; }) : [];
+  var memberList = (typeof members !== 'undefined' && members) ? (_ootIsBandMode() ? _ootRosterShown() : members).filter(function(m){ return m.id !== ME; }) : [];
   if(!memberList.length){
     var empty = document.createElement('div');
     empty.style.cssText = 'padding:20px;text-align:center;color:'+subColor+';font-size:13px;';
@@ -45218,6 +45383,7 @@ document.addEventListener('click', function(ev){
   if(typeof members !== 'undefined'){
     members.forEach(function(mm){
       if(String(mm.id) === String(m.who)) return; // sender
+      if(_ootIsBandMode() && _ootIsMergedStandIn(mm)) return;   // DUPE-H: a linked musician's stand-in is them (listed once, as their account)
       if(mm.sample){ noAccount.push(mm.name); return; }   // a sample mate can't read chat: never "Not yet"
       if(seenBy.indexOf(String(mm.id)) >= 0) seenNames.push(mm);
       else unseenNames.push(mm);
@@ -46500,6 +46666,8 @@ function _ootMatesCardShell(m, idx){
       var col = document.createElement('div'); col.className = 'mbr-col';
       header.insertBefore(col, nameWrap); col.appendChild(nameWrap);
       var inst = String(m.inst || '').trim();
+      // A confirmed musician from the original app keeps their instrument on Mates until their account names one.
+      if(!inst && !m.sample){ var _was = _ootLinkedStandIns(m.id).filter(function(x){ return String(x.inst || '').trim(); })[0]; if(_was) inst = String(_was.inst).trim(); }
       var canEdit = !m.sample && (_ootIsBandAdmin() || String(m.id) === String(ME));
       if(inst){ var il = document.createElement('span'); il.className = 'mbr-inst'; il.textContent = inst; col.appendChild(il); }
       else if(canEdit){
@@ -46518,7 +46686,7 @@ function rBand() {
   var el = document.getElementById('ml');
   el.innerHTML = '';
   var countEl = document.getElementById('ml-count');
-  var _shownN = _ootRosterShown().length;
+  var _shownN = _ootMatesRows().length;
   if(countEl) countEl.textContent = _shownN ? ('— ' + _shownN + ' member' + (_shownN===1?'':'s')) : '';
   // Private bands, first-time setup only: a prominent "Invite your first bandmate" until a real bandmate joins
   // (or the band came from r968 with its roster) or the leader dismisses it. After that the roster comes first;
@@ -46537,7 +46705,7 @@ function rBand() {
   }
   if(_ootIsBandMode() && window.OOT_BANDVIEW) window.OOT_BANDVIEW.mount(el, _ootBandIdNow());   // BANDVIEW: after Save, until Done
   _ootR968Refresh();
-  _ootRosterShown().forEach(function(m, idx){
+  _ootMatesRows().forEach(function(m, idx){
     var _bandCardPal = _bandMemberCardPalette(idx);
     if(cardStates['mem_'+m.id] === undefined) cardStates['mem_'+m.id] = true; // collapsed
     var isOpen = !cardStates['mem_'+m.id];
@@ -46566,6 +46734,7 @@ function rBand() {
       }; })(m.id);
     }
     card.appendChild(header);
+    if(_ootIsBandMode()) _ootMatesLinkStrip(card, m);
 
     // Detail section - shown when expanded
     if(isOpen){
@@ -46696,10 +46865,13 @@ function rBand() {
         row.appendChild(inp);
         return row;
       }
-      detail.appendChild(makeRow('Phone:','tel',m.ph,'(555) 555-5555','ph'));
-      detail.appendChild(makeRow('Email:','email',m.em,'email@example.com','em'));
-      detail.appendChild(makeRow('Address:','text',m.addr,'City, State','addr'));
-      detail.appendChild(makeRow('Birthday:','date',m.bday,'','bday'));
+      // DUPE-H: a musician linked to the original app shows the phone, email, address and birthday their stand-in held
+      // until they set their own (read-only; editing writes their own).
+      var _cw = (!inEdit && _ootIsBandMode() && !m.sample) ? (_ootLinkedStandIns(m.id)[0] || {}) : {};
+      detail.appendChild(makeRow('Phone:','tel',m.ph || _cw.ph,'(555) 555-5555','ph'));
+      detail.appendChild(makeRow('Email:','email',m.em || _cw.em,'email@example.com','em'));
+      detail.appendChild(makeRow('Address:','text',m.addr || _cw.addr,'City, State','addr'));
+      detail.appendChild(makeRow('Birthday:','date',m.bday || _cw.bday,'','bday'));
 
       // ── Edit toggle + member options ───────────────────────
       var optsRow = document.createElement('div');

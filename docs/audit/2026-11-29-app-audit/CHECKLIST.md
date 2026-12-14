@@ -3802,3 +3802,14 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Proof:**
   - LINK-U1 in test/band-access.unit.test.mjs.
   - UPG3 in browser/upgrade.browser.test.mjs, entirely through the app's screens: Rachel and Zach are each refused on a used link. Rich taps Not them, sees the new wording, invites Zach again, and Zach joins and claims. Rich confirms.
+
+### DUPE-H (found Dec 14 from a live Mates screenshot; fixed Dec 14 on dupe-h for leaders, one part open)
+- **Who got stuck:** a bandleader whose band came from the original app. Each musician who joined with their link and said "Yes, I'm …" showed twice on Mates: as the stand-in (portrait, instrument, "Joined · confirm it's them") and as the new account at the bottom ("+ Add instrument"). The same happened in Chat's people list. Joining with an ordinary invitation gave the same pair, with no way to link them from the duplicate row.
+- **Cause:** Mates and Chat folded the stand-in into the account only after the owner's confirm (`mergedR968`). A claim waiting for confirmation was shown as two people. Confirming already folds them at once, for everyone, with no copy rerun.
+- **Fixed (leaders, index.html):**
+  - Owners and admins follow `r968Links` live. While a claim waits, Mates shows one row: the stand-in with "Joined as <account>. Is this <name>?" and **Yes, that's …** / **Not them** on the row itself. Chat and the roster pickers show the account once.
+  - After confirm, the account takes the stand-in's place in the list. Until the musician sets their own, it shows the stand-in's instrument, contact details and portrait. The confirm dialog says which name the band will see (the account's).
+  - Path (c), an ordinary invitation: an account that shares a first name with an unlinked stand-in gets a "Link…" strip. Every such account also gets ⋮ → **Link to the original app…**. Either one makes that musician's link to send to the account, which asks them "Are you …?".
+  - The pickers (who is unavailable, share schedule, share to a member, seen-by) list a linked musician once.
+- **Still open:** musicians (not owners/admins) still see two rows while a claim waits for the owner. They can't read `r968Links`, and only a `firestore.rules` change could show it to them, which needs the bandleader's approval. The joiner's own phone is the same. Confirming clears it for everyone.
+- **Proof:** RD1 in browser/r968dupes.browser.test.mjs walks paths (a)–(d) on the owner's phone and a musician's phone. The stand-ins are seeded, standing in for the copy. Screenshots are taken before (the live build ccea705, `OOT_DUPE_BEFORE=1`) and after.
