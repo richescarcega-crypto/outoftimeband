@@ -19,6 +19,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { lightShot } from './guide-kit.mjs';
 import { guideSteps, PHONE, SHOTS, openFromHelp, onStep, listenForVoice, assertVoice, finish } from './guide-lessons-kit.mjs';
 
 const require = createRequire(import.meta.url);
@@ -53,7 +54,7 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
   const t0 = Date.now();
   await openFromHelp(J, p, 'start', ID);
   const seen = {};
-  const at = async (n) => { await onStep(p, ID, n, S[n - 1]); seen[n] = seen[n] || Date.now(); if (SHOTS && !shot[n]) { shot[n] = 1; fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, ID + '-' + n + '.png') }); } };
+  const at = async (n) => { await onStep(p, ID, n, S[n - 1]); seen[n] = seen[n] || Date.now(); if (SHOTS && !shot[n]) { shot[n] = 1; fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, ID + '-' + n + '.png') }); if (n === 1 || n === 3 || n === 7) await lightShot(p, SHOTS, ID + '-' + n + '-light'); } };
   const shot = {};
   const shown = (sel) => p.locator(sel).first().isVisible().catch(() => false);
 
@@ -68,6 +69,7 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
   // Pause holds the card past its reading time; Resume carries on.
   await p.click('#oot-guide .gd-pause');
   assert.equal((await p.innerText('#oot-guide .gd-pause')).trim(), '▶ Resume');
+  if (SHOTS) { await p.screenshot({ path: path.join(SHOTS, ID + '-1-paused.png') }); await lightShot(p, SHOTS, ID + '-1-paused-light'); }
   await p.waitForTimeout(9000);
   assert.equal(await p.getAttribute('#oot-guide', 'data-step'), '1', 'paused: still on card 1 after 9 s');
   await p.click('#oot-guide .gd-pause');

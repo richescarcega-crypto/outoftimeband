@@ -99,15 +99,18 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   // Bandleader's review (Dec 14): Zoom is said and shown working: a real slide of the Zoom bar, the photo growing and
   // shrinking in the preview, then a real drag that moves it (drag only pans once the photo is zoomed in).
   const zoom = sp.locator('#oot-media .med-zoom');
+  // The slide and the drag happen while their lines are spoken (ringed as they move), so the voice never stops for them.
   R.say(sam, 'zoom');
-  await P.show(sam, zoom.locator('xpath=..'));
+  if (RECORD) { await R.spot(sam, zoom.locator('xpath=..')); await sp.waitForTimeout(700); }
   await slide(sp, zoom, [0.55, 0.3]);   // in, then back out a little: bigger, then smaller
   assert.ok(Number(await zoom.inputValue()) > 1.4, 'the photo is zoomed in');
+  await R.until(1, 0); if (RECORD) await R.unspot(sam);
   await P.settle(sam);
   const stage = sp.locator('#oot-media .med-preview').first();
   R.say(sam, 'frame');
-  await P.show(sam, stage);
+  if (RECORD) { await R.spot(sam, stage); await sp.waitForTimeout(600); }
   await dragBy(sp, stage, 0, 0.18);
+  await R.until(1, 0); if (RECORD) await R.unspot(sam);
   await P.settle(sam);
   R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
   await R.showEach(sam, [sam.page.locator('#oot-media .med-mini-chat').locator('xpath=..'), sam.page.locator('#oot-media .med-mini-mates').locator('xpath=..')], 1800);   // the In Chat and On Mates previews, held
@@ -155,8 +158,8 @@ async function slide(page, input, stops) {
   await page.mouse.move(x, y); await page.mouse.down();
   for (const f of stops) {
     const to = b.x + 10 + (b.width - 20) * f;
-    for (let i = 1; i <= 24; i++) { await page.mouse.move(x + (to - x) * i / 24, y); await page.waitForTimeout(RECORD ? 45 : 5); }
-    x = to; if (RECORD) await page.waitForTimeout(500);
+    for (let i = 1; i <= 24; i++) { await page.mouse.move(x + (to - x) * i / 24, y); await page.waitForTimeout(RECORD ? 28 : 5); }
+    x = to; if (RECORD) await page.waitForTimeout(350);
   }
   await page.mouse.up();
 }
@@ -165,6 +168,6 @@ async function dragBy(page, el, fx, fy) {
   await el.scrollIntoViewIfNeeded();
   const b = await el.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.move(x, y); await page.mouse.down();
-  for (let i = 1; i <= 24; i++) { await page.mouse.move(x + b.width * fx * i / 24, y + b.height * fy * i / 24); await page.waitForTimeout(RECORD ? 40 : 5); }
+  for (let i = 1; i <= 24; i++) { await page.mouse.move(x + b.width * fx * i / 24, y + b.height * fy * i / 24); await page.waitForTimeout(RECORD ? 26 : 5); }
   await page.mouse.up();
 }
