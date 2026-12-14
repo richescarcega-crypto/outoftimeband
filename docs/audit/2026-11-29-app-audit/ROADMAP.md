@@ -1212,7 +1212,7 @@ Built on `claude/peaceful-maxwell-hw7kjr`. Local emulators, fictional people. De
 | # | Video | Footage | Narration | Approved |
 |---|---|---|---|---|
 | 0 | Start your band and invite your first musician (pilot) | **v3** (96 s), TUT1: starts on Bands, ends on Pat's Mates with Sam, with a pause after each tap. Shots refreshed 2026-12-04 on the design-review screens (same script, narration and timing) | **Voice A**, conversational, exact button names, captions burned in + .vtt (`samples/tutorials/start-your-band/start-your-band.mp4`) | **Approved by Rich (2026-12-04)**: its voice, pacing, captions, visible taps and account switches are the standard for every video |
-| 1 | **Overview:** See what your band can do with Out of Time | **Recut** (94 s), TUT0: Harbor Street Band, Friday at Marigold Hall, from the gig to Sam's phone. Name labels instead of cards (`samples/tutorials/overview/overview.mp4`, also in the app's Help) | Voice A, 14 lines, captions burned in + .vtt | Waits for Rich |
+| 1 | **Overview:** Watch the overview | **Re-take** (Dec 14, recut-e), TUT0 filmed live in template 2 from today's app: Home, Calendar and flyer, Songs, Setlists (gold handles), Chat, Mates, Pay (Settle up), then Sam's Home; red marks point to Notifications and reminders; Up next: Add your profile photo (`tutorials/overview.mp4`) | Voice two, 30 lines, captions in the strip + .vtt | Waits for the bandleader |
 | 2 | Add a song and find its YouTube recording | — | — | — |
 | 3 | Book a gig | — | — | — |
 | 4 | Band chat and DMs | — | — | — |

@@ -2,6 +2,7 @@
 // next video"). Reads every recorded lesson's narration script (docs/.../samples/tutorials/<file>/script.json) in the
 // order Help plays them and checks:
 //   TS1 each video ends by naming the lesson Help plays next ("Next: <title>."), and the last one says it's the last;
+//       the overview stands alone and ends by pointing to Help & tutorials;
 //   TS2 no two videos teach the same run of taps (three or more tapped labels in a row, in the same order).
 // Until the recut lands, OOT_TUT_RECUT_STRICT is unset and both report what's wrong as a todo instead of failing;
 // the recut sets `strict: true` below.
@@ -35,6 +36,8 @@ test('TS1 each video ends by saying which lesson comes next in Help', opts, () =
   lessons.forEach((l, i) => {
     const s = scriptOf(l); if (!s) return;
     const nx = lessons[i + 1], said = lastLine(s);
+    // The overview stands alone (the bandleader, Dec 14): it ends on Help & tutorials, not on the next lesson.
+    if (l.id === 'overview') { if (/^Next:/.test(said) || !/Help & tutorials/.test(said)) bad.push(`overview: ends "${said}" — should point to Help & tutorials, with no Next`); return; }
     const want = nx ? 'Next: ' + nx.title + (/[?!.]$/.test(nx.title) ? '' : '.') : 'That\'s every lesson. Help is always in the three dots on Home.';
     if (said !== want) bad.push(`${l.id}: ends "${said}" — should end "${want}"`);
   });

@@ -1,5 +1,5 @@
 // Browser story GD1 ("Show me" walkthroughs, Dec 12): Pat opens Home ⋮ → Help & tutorials → Songs & setlists and taps
-// Show me beside "Propose a song". Help closes and the walkthrough runs on Pat's own screen: everything dims except the
+// Show me beside "Suggest a song". Help closes and the walkthrough runs on Pat's own screen: everything dims except the
 // one control to use, which has a gold ring, and a card says what to do in one line while the voice says it. Pat does
 // the real thing, tap by tap; each step moves on once the screen shows it is done. It ends on the result (the
 // suggestion in Song suggestions), with Finish. 🔊 mutes the voice (remembered); ✕ Exit leaves at any step and keeps
@@ -85,7 +85,7 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   await J.startBand(s, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
   await J.openTab(p, 'home', '#home-menu-btn');
 
-  // Help → Songs & setlists → Show me beside Propose a song.
+  // Help → Songs & setlists → Show me beside Suggest a song.
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');

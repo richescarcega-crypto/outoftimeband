@@ -21,7 +21,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band as harbor, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
@@ -59,6 +59,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   const sp = sam.page;
   await harbor(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam });
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Off camera: Sam's Mates photos are loaded once, so Sam's first Mates on camera shows faces, not initials (review Dec 14).
+  await J.openTab(sp, 'band', '#band-roster-menu-btn');
+  for (const n of ['Pat Rivera', 'Dana Reyes', 'Ed Brooks', 'Jo Marsh']) await sp.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p); await homeHasArt(sp);
@@ -67,7 +70,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // ── Pat adds a contact. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
+  R.say(pat, 'hook');   // review Dec 14: the purpose first, then the tab
+  await P.settle(pat);
+  R.say(pat, 'hook2');
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#contacts-pill', { state: 'visible' });
   R.say(pat, 'list');
@@ -96,12 +101,14 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.settle(pat);
   R.say(pat, 'pref');
   await P.pick(pat, p.locator('#ct-pref'), 'text');
-  await held(R, pat, p.locator('#ct-pref'));
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s before Save); the pick's own ring shows Text chosen
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   await held(R, pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]'));
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
   await toastTap(R, P, pat, '#contact-save-btn', 'Add contact', 'added', /^Marco added to band contacts\.$/);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
+  // Review Dec 14: the toast covered Marco's new card; it fades on its own (never hidden), then the card is seen.
+  await toastsGone(p);
   // CONTACT-SELF: Pat isn't told about the contact Pat just added (Sam is).
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New contact added' }).count(), 0);
   R.seg.end(g, pat);
@@ -109,7 +116,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // ── Sam has it. ──
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);
+  await P.hold(sam, 800);   // silence gate (Dec 14 take: 4.1 s at the phone change)
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#tb-band'));
   await sp.waitForSelector('#contacts-pill', { state: 'visible' });
@@ -138,7 +145,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.ok(order.every(([, x], i) => i === 0 || x > order[i - 1][1]), 'left to right');
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
   await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')], 1000);   // Text, Call, Email, as named (1 s each: 1.8 s left 5.8 s of quiet)
-  await P.settle(sam);
+  // No settle here (review Dec 14: 5.8 s of quiet); showEach already holds past the line's end.
   // Rich (requests 93, 95): the preferred one is highlighted (a gold border) and labelled Preferred: Text ringed as it's said.
   const pref = row.locator('.ct-act-text');
   const [pb, ob] = await Promise.all([pref, row.locator('.ct-act-call')].map((l) => l.evaluate((a) => getComputedStyle(a).borderTopColor + ' ' + getComputedStyle(a).borderTopWidth)));
@@ -174,10 +181,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'cardorg');
   await P.show(sam, orgLine);
   await P.settle(sam);
-  assert.equal(flat(await prefLine.innerText()), 'Prefers: a text');
-  R.say(sam, 'cardpref');
-  await P.show(sam, prefLine);
-  await P.settle(sam);
+  assert.equal(flat(await prefLine.innerText()), 'Prefers: a text');   // shown on the card; said once, by reachpref (review Dec 14)
   // The ⋮'s items are only shown inside it, so Sam opens it: a musician sees Edit contact only (no Delete).
   R.say(sam, 'carddots');
   await P.quick(sam, row.locator('.oot-contact-actions .oot-pop-kebab'));
@@ -194,9 +198,6 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'cardx');
   await P.quick(sam, cmenu.locator('.songs-sheet-x'));
   await cmenu.waitFor({ state: 'hidden', timeout: 10000 }).catch(async () => assert.equal(await cmenu.count(), 0));
-  R.say(sam, 'more');
-  await P.show(sam, row);
-  await P.settle(sam);
   R.say(sam, 'next');
   await P.settle(sam);
   await P.hold(sam, 1500);

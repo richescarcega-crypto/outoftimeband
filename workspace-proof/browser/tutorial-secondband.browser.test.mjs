@@ -3,11 +3,11 @@
 // Sam's phone (a musician in Harbor Street Band): the scenario, Sam's Musician pill
 // ringed ("any member can start a band") → Home ⋮ → Create another band → "The Low Tide Trio" → Create my band → the
 // new band's Home: + Add your logo → the logo → Circle → Save, Add a band photo → the photo → Show the whole photo (its hint ringed) → Save, each Add button gone,
-// Home ⋮ with Change band photo and Help ringed (requests 156, 158), the ⋮ again to close it, and a pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Copy link), then Maya's link the
-// same way, shown quickly (request 140).
+// Home ⋮ with Change band photo and Help ringed (requests 156, 158), the ⋮ again to close it, and a pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Text it), then
+// Invite another and Maya's link the same way, shown quickly (request 140).
 // Jo's phone (already in the app and signed in): the link asks "Join The Low Tide Trio?" → Join band → Switch lists both
-// bands. Maya's phone (new to the app): the invitation → Create an account and join → name, email, password → Create
-// account → Join band, with a pointer to Invite your musicians. Back on Sam's phone (its invite screen closed off camera
+// bands. Maya's phone (new to the app): the invitation, with a pointer to Invite your musicians for the sign-up (review
+// Dec 14: the steps are taught there; here they're done off camera). Back on Sam's phone (its invite screen closed off camera
 // while Jo's and Maya's phones were shown): Jo and Maya on Mates → Switch → both
 // bands → Harbor Street Band (the switch keeps the tab: its Mates as they were, without Maya) → the removal line → Next.
 // It also proves: Sam owns the new band and is still a musician in Harbor Street Band; Jo and Maya are musicians in the
@@ -18,12 +18,15 @@
 //   - Harbor Street Band, its people, logo and photo are made off camera through the app's screens (band()); Ed and
 //     Dana join on phones closed straight after;
 //   - each picture is handed to the picker with setInputFiles: Rich's Low Tide Trio logo and photo;
-//   - the copied links are handed to Jo's and Maya's phones by the test (page.goto), as if opened from a text;
+//   - the links are handed to Jo's and Maya's phones by the test (page.goto), as if opened from a text; Text it is
+//     tapped on camera, but the phone's messages app can't be filmed, so the test stops that tap before it leaves the
+//     app (a click listener added by an init script on Sam's phone, in the plain run too);
+//   - Maya's account and Join band are done off camera on Maya's phone, through the app's own screens;
 //   - Maya's link is made "the same way" under one line (Rich, request 140), with the app's own buttons but no tap
 //     outlines (the one-line-per-tap rule is waived there, at his request);
 //   - Sam's X on the invite screen after Maya's link is tapped off camera (the app's own button), while Jo's and Maya's
 //     phones are shown;
-//   - Maya Torres is a fictional outsider; her whose-phone badge is added to the cast by this test, at run time;
+//   - Maya Torres is a fictional outsider; their whose-phone badge is added to the cast by this test, at run time;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off (composeBrowserRules default);
 //   - footage only: the invitation link blurred on Sam's phone (a style added by an init script), the gold ring and dim,
@@ -54,6 +57,9 @@ const haveTrioArt = fs.existsSync(TRIO_ART.logo) && fs.existsSync(TRIO_ART.photo
 const MAYA = { name: 'Maya Torres', email: 'maya@example.test', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' };
 // Footage only: the invitation link is blurred on Sam's phone (a test address, and a real one would be private).
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
+// SHORTCUT (named in the header): Text it's sms: link would leave the app for the phone's messages app, which a test
+// browser hasn't got; the tap is stopped there.
+const NOSMS = `document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('#oot-invite .inv-text'); if (a) { e.preventDefault(); window.__textedAt = Date.now(); } }, true);`;
 const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
 
 before(async () => {
@@ -77,7 +83,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUT2B-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
-  const sam = await J.phone('TUT2B-sam', [], L.INIT + '\n' + BLUR, L.VCTX);
+  const sam = await J.phone('TUT2B-sam', [], L.INIT + '\n' + BLUR + '\n' + NOSMS, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
   sp.on('dialog', (x) => x.dismiss().catch(() => {}));
@@ -111,7 +117,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'name');
   await sp.locator('#oot-onboard .onb-band-name').click();
   await R.type(sam, '#oot-onboard .onb-band-name', TRIO);
-  await held(R, sam, '#oot-onboard .onb-band-name');
+  await held(R, sam, '#oot-onboard .onb-band-name', 600);   // silence gate (Dec 14 take: 4.7 s before the welcome)
   R.seg.badgeAtNextTap(g, sam, "BANDLEADER · Sam's phone");   // from Create my band on, Sam leads The Low Tide Trio (Owner)
   // The app's welcome note is said while it's up (TOAST-HELD); the line answers its "invite" with "first, its look".
   await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Start with your logo and band photo\.$/);
@@ -154,7 +160,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   // Rich (requests 156, 158): the editor's own hint says what this choice does; ringed briefly, not read out.
   const fitHint = sp.locator('#oot-media .med-drag-hint');
   assert.equal((await fitHint.innerText()).trim(), 'The whole photo shows. The space around it is a soft, blurred copy of the photo.');
-  await P.show(sam, fitHint);
+  await P.show(sam, fitHint, 900);   // silence gate (Dec 14 take: 4.4 s here): a brief ring, as asked
   R.say(sam, 'photosave');
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await sp.waitForSelector('#oot-media', { state: 'detached' });
@@ -175,7 +181,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'menuclose');   // the sheet covers the three dots on a phone: its own X closes it
   await P.quick(sam, sp.locator('#home-action-sheet .songs-sheet-x'));
   await sp.locator('#home-menu-popup').waitFor({ state: 'detached', timeout: 10000 });
-  await P.settle(sam);
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.5 s before "Now invite people")
 
   // ── Sam's phone: a link each for Jo and Maya (links work once). ──
   R.say(sam, 'invitehow');
@@ -195,28 +201,31 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await R.type(sam, '#oot-invite .inv-for', CAST.jo.name, 30);
   await P.tap(sam, '#oot-invite .inv-create', 'Create invitation link');
   await sp.waitForSelector('#oot-invite .inv-link');
+  // Review Dec 14: Text it, not Copy link and paste (the app's own one-tap way to text it).
   R.say(sam, 'jocopy');
-  await P.tap(sam, '#oot-invite .inv-copy', 'Copy link');
-  await sp.locator('#app-toast').filter({ hasText: /^Link copied/ }).waitFor({ state: 'visible', timeout: 10000 });
+  await P.tap(sam, '#oot-invite .inv-text', 'Text it');
+  assert.match(await sp.getAttribute('#oot-invite .inv-text', 'href'), /^sms:/, 'Text it opens the messages app');
+  await sp.waitForFunction(() => window.__textedAt, null, { timeout: 5000 });
   links.jo = await sp.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to that phone by the test
+  R.say(sam, 'jotext');
+  await P.show(sam, sp.locator('#oot-invite .inv-text'));
   await P.settle(sam);
-  R.say(sam, 'close');
-  await P.quick(sam, sp.locator('#oot-invite .inv-close'));
-  await sp.waitForSelector('#oot-invite', { state: 'detached' });
+  // appfix-g: Invite another starts the next person's link without leaving the sheet.
+  R.say(sam, 'another');
+  await P.tap(sam, '#oot-invite .inv-another', 'Invite another');
+  await sp.waitForSelector('#oot-invite .inv-create');
   // Maya's link "the same way", shown quickly (Rich, request 140): the same taps under one line, made with the app's
   // own buttons but without tap outlines, so the kit's one-line-per-tap check isn't bent (named in the header).
   R.say(sam, 'mayalink');
   const brisk = async (loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); await loc.click(); if (RECORD) await sp.waitForTimeout(450); };
-  if (RECORD) await sp.waitForTimeout(700);
-  await brisk(invBtn);
-  await sp.waitForSelector('#oot-invite .inv-create');
+  if (RECORD) await sp.waitForTimeout(500);
   await sp.locator('#oot-invite .inv-for').click();
   await R.type(sam, '#oot-invite .inv-for', MAYA.name, 15);
   await brisk(sp.locator('#oot-invite .inv-create'));
   await sp.waitForSelector('#oot-invite .inv-link');
-  await brisk(sp.locator('#oot-invite .inv-copy'));
-  await sp.locator('#app-toast').filter({ hasText: /^Link copied/ }).waitFor({ state: 'visible', timeout: 10000 });
+  await brisk(sp.locator('#oot-invite .inv-text'));
   links.maya = await sp.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to that phone by the test
+  assert.notEqual(links.maya, links.jo, 'one link per person');
   await P.settle(sam);
   R.seg.end(g, sam);
 
@@ -261,31 +270,32 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(maya, 'maya');
   await P.show(maya, mp.locator('#oot-onboard .onb-card'));
   await P.settle(maya);
-  R.say(maya, 'mayacreate');
-  await P.tap(maya, '#oot-onboard .onb-go-create', 'Create an account and join');
-  await J.waitOnb(mp, 'create-account');
-  R.say(maya, 'mayaform');
-  await R.type(maya, '#oot-onboard .onb-name', MAYA.name, 30);
-  await held(R, maya, '#oot-onboard .onb-name', 500);
-  await R.type(maya, '#oot-onboard .onb-email', MAYA.email, 30);
-  await held(R, maya, '#oot-onboard .onb-email', 500);
-  await R.type(maya, '#oot-onboard .onb-password', PW, 30);
-  await held(R, maya, '#oot-onboard .onb-password', 500);
-  await P.tap(maya, '#oot-onboard .onb-submit', 'Create account');
-  await J.waitOnb(mp, 'join');
-  R.say(maya, 'mayajoin');
-  await toastTap(R, P, maya, '#oot-onboard .onb-join', 'Join band', 'mayajoined', /^You joined The Low Tide Trio\.$/);
-  await J.waitOnb(mp, 'none');
+  R.say(maya, 'mayasteps');   // review Dec 14: the sign-up is taught in Invite your musicians; here it's pointed at
+  await P.show(maya, mp.locator('#oot-onboard .onb-go-create'));
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.2 s at the change back to Sam's phone)
   R.seg.end(g, maya);
+  // Off camera, through the app's own screens: Maya makes an account and joins.
+  await mp.click('#oot-onboard .onb-go-create');
+  await J.waitOnb(mp, 'create-account');
+  await mp.fill('#oot-onboard .onb-name', MAYA.name);
+  await mp.fill('#oot-onboard .onb-email', MAYA.email);
+  await mp.fill('#oot-onboard .onb-password', PW);
+  await mp.click('#oot-onboard .onb-submit');
+  await J.waitOnb(mp, 'join');
+  await mp.click('#oot-onboard .onb-join');
+  await J.waitOnb(mp, 'none');
 
   // ── Back on Sam's phone: both on Mates, then the switch. ──
   await sp.click('#oot-invite .inv-close');   // off camera, while the other phones are shown: Sam closes the invite screen
   await sp.waitForSelector('#oot-invite', { state: 'detached' });
   await mate(sp, CAST.jo.name).waitFor({ state: 'attached', timeout: 20000 });
   await mate(sp, MAYA.name).waitFor({ state: 'attached', timeout: 20000 });
+  // Review Dec 14: a segment's footage starts 0.5 s before R.seg.start, so the invite sheet's close (and its badge) must be
+  // settled before it, or the cut flashes the closing sheet under the old BANDMATE badge.
+  if (RECORD) await sp.waitForTimeout(1500);
   g = R.seg.start(sam, 'sam');
-  R.seg.badge(g, sam, "BANDLEADER · Sam's phone");   // still on The Low Tide Trio, which Sam leads
-  await P.hold(sam, 1200);
+  (g.badges = g.badges || []).push({ t: g.s, text: "BANDLEADER · Sam's phone" });   // still on The Low Tide Trio, which Sam leads: from the segment's first frame
+  await P.hold(sam, 800);
   R.say(sam, 'closeback');
   await R.showEach(sam, [mate(sp, CAST.jo.name), mate(sp, MAYA.name)]);
   await P.settle(sam);
@@ -298,7 +308,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   const hsb = sp.locator('#oot-onboard .onb-band', { hasText: BAND }), trioRow = sp.locator('#oot-onboard .onb-band', { hasText: TRIO });
   R.say(sam, 'both');
   await R.showEach(sam, [trioRow, hsb]);
-  await P.settle(sam);
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 3.7 s here)
   R.say(sam, 'own');
   await P.show(sam, sp.locator('#oot-onboard .onb-bands'));
   await P.settle(sam);

@@ -1,5 +1,5 @@
 // Browser test: the Galaxy review of staging 7a11a48, as a one-member band and then with a second member.
-// Rich (owner, alone at first): Quick paste with a song already in Songs, a song pasted twice and a row he corrects
+// Rich (owner, alone at first): Import or paste songs with a song already in Songs, a song pasted twice and a row he corrects
 // ("Add 4 songs"); Add Song → Find with a pasted YouTube link (the exact link kept, the uploader not taken for the
 // artist, length filled, his own typing kept) and the duplicate warning; two gigs → Setlists' one compact
 // "Needs setlist" row (nearest first, the other on request) → Add setlist with the gig preselected → it clears;
@@ -99,7 +99,7 @@ async function findSong(page, title) {
   return page.locator('#library-list .song-lib-card', { hasText: title }).first();
 }
 
-test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist row, playing time, gig card actions, proposal action button, Next gig shortcut, suggestions views; then a second member', async () => {
+test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs-setlist row, playing time, gig card actions, proposal action button, Next gig shortcut, suggestions views; then a second member', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('GR-rich', [], null, CTX);
   await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
@@ -108,8 +108,8 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
 
-  // ── 1. Quick paste: a preview to correct or skip rows; duplicates in the paste; "Add 4 songs". ──
-  await songsMenu(page, 'Quick paste');
+  // ── 1. Import or paste songs: a preview to correct or skip rows; duplicates in the paste; "Add 4 songs". ──
+  await songsMenu(page, 'Import or paste songs');
   await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
   assert.match(await page.innerText('#import-songs-help'), /You check every song before anything is added\.$/, 'paste; the file button sits under the box (CSV-FILE)');
   assert.equal(await page.innerText('#import-songs-file-btn'), 'Choose a file (.csv)');
@@ -133,7 +133,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   await page.click('#import-songs-commit-btn');
   await waitForToast(page, (t) => t.text === 'Added 4 songs');
   // The same song again: already in Songs, left out; nothing to add.
-  await songsMenu(page, 'Quick paste');
+  await songsMenu(page, 'Import or paste songs');
   await page.fill('#import-songs-textarea', 'Northbound Train - Mira Holt');
   await page.click('#import-songs-preview-btn');
   assert.equal(await page.locator('#import-songs-preview-list .ip-st').first().innerText(), 'Already in Songs · left out');

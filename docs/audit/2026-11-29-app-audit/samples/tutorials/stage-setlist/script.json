@@ -1,115 +1,120 @@
 {
-  "title": "Stage view and other ways to share",
+  "title": "Stage setlist and other ways to share",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pier Street Set was sent to the band (off camera: the lesson Send the setlist to the band). Sam: Home → Setlists → the setlist → ⋮ → Stage setlist, marked with the version sent → Phone layout → download choices → the X → ⋮ → Share setlist → the message, and the ways to send it. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught. The songs have their lengths (typed in when they were added, off camera). Starts on Home (TUT-RECUT rule 10).",
+  "note": "Pier Street Set was sent to the band, then changed and sent again as revision 2 (off camera: the two lessons before). Pat (a Bandleader lesson, Dec 14 review): Home → Setlists → the setlist → ⋮ → Stage setlist → Version (Published revision 2, Working draft) → Layout and Include → the page's revision → Print and the download buttons → Phone → the X → ⋮ → Share setlist → the message and its nine buttons, named in on-screen order. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
-      "who": "sam",
-      "text": "Want to print a setlist for your next gig?"
+      "who": "pat",
+      "text": "Print the setlist for the stage, or share it any way the band likes."
     },
     {
       "id": "sets",
-      "who": "sam",
+      "who": "pat",
       "text": "Tap Setlists at the bottom."
     },
     {
       "id": "open",
-      "who": "sam",
+      "who": "pat",
       "text": "Tap the setlist to open it."
     },
     {
       "id": "dots",
-      "who": "sam",
+      "who": "pat",
       "text": "Tap the three dots for this setlist."
     },
     {
       "id": "stage",
-      "who": "sam",
+      "who": "pat",
+      "text": "Tap Stage setlist.",
       "taps": [
         "Stage setlist"
-      ],
-      "text": "Tap Stage setlist."
+      ]
     },
     {
       "id": "version",
-      "who": "sam",
+      "who": "pat",
+      "text": "Published revision 2 is chosen. Working draft shows changes you haven't sent."
+    },
+    {
+      "id": "layout",
+      "who": "pat",
+      "text": "The layout is Print (Letter)."
+    },
+    {
+      "id": "include",
+      "who": "pat",
+      "text": "The check marks under Include choose what each page shows."
+    },
+    {
+      "id": "page",
+      "who": "pat",
       "text": "Every page shows its revision number, so nobody plays an old version."
     },
     {
       "id": "print",
-      "who": "sam",
-      "text": "Print (Letter) is chosen. Print opens your phone's print screen."
+      "who": "pat",
+      "text": "The Print button opens your phone's print screen."
     },
     {
       "id": "save",
-      "who": "sam",
+      "who": "pat",
       "text": "Or save the pages as pictures, plain text or a spreadsheet."
     },
     {
       "id": "phone",
-      "who": "sam",
+      "who": "pat",
+      "text": "For a page that fits your phone's screen, tap Phone.",
       "taps": [
         "Phone"
-      ],
-      "text": "Or tap Phone for a page that fits your phone's screen."
+      ]
     },
     {
       "id": "close",
-      "who": "sam",
-      "text": "Tap the X at the top right to close this screen."
+      "who": "pat",
+      "text": "Tap the X to close this screen."
     },
     {
       "id": "dots2",
-      "who": "sam",
+      "who": "pat",
       "text": "To share it another way, tap the three dots again."
     },
     {
       "id": "share",
-      "who": "sam",
+      "who": "pat",
+      "text": "This time, tap Share setlist.",
       "taps": [
         "Share setlist"
-      ],
-      "text": "This time, tap Share setlist."
+      ]
     },
     {
       "id": "message",
-      "who": "sam",
+      "who": "pat",
       "text": "Here's the message it sends, every song in order."
     },
     {
       "id": "ways2",
-      "who": "sam",
-      "text": "Send it by text message or email."
-    },
-    {
-      "id": "other",
-      "who": "sam",
-      "text": "Other apps opens your phone's share menu, for WhatsApp, Messenger and others."
-    },
-    {
-      "id": "copy",
-      "who": "sam",
-      "text": "Copy text lets you paste it anywhere."
+      "who": "pat",
+      "text": "Text message, Email, Other apps for your phone's share menu, and Copy text."
     },
     {
       "id": "ways",
-      "who": "sam",
-      "text": "Or in the band app: to the whole band chat, or one bandmate."
+      "who": "pat",
+      "text": "In the band app: Send to Harbor Street Band chat, or Send to a member."
     },
     {
       "id": "ways3",
-      "who": "sam",
-      "text": "Or as a file: a spreadsheet, a Word document or a text file."
+      "who": "pat",
+      "text": "Or as a file: Spreadsheet, Word document or Text file."
     },
     {
       "id": "next",
-      "who": "sam",
+      "who": "pat",
       "text": "Next: Your band's calendar."
     }
   ]

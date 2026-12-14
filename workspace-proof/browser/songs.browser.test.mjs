@@ -65,7 +65,7 @@ function seedWrites() {
     [BAND_A, 'Lantern Light', 'E', 120, 'Pier Set', 'Neon band note'],
     [BAND_B, 'Copper Skyline', 'D', 96, 'Copper Set', 'Velvet band note']
   ]) {
-    w.push([`bands/${bandId}`, { bandId, name: bandId, ownerUid: 'uid-' + bandId }]);
+    w.push([`bands/${bandId}`, { bandId, name: bandId, ownerUid: 'uid-' + bandId, setlistEdit: 'everyone' }]);
     w.push([`bands/${bandId}/library/${SAME_ID}`, { id: SAME_ID, title, artist: bandId }]);
     w.push([`bands/${bandId}/songdetails/${SAME_ID}`, { key, bpm, notes: bandNote }]);
     w.push([`bands/${bandId}/setlists/${setName.replace(/\s/g, '-')}`, {

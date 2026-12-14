@@ -152,7 +152,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
   await page.click('#r639-empty-actions');
   menus.setlistEditorActionsLeader = await sheetLabels(page);
-  assert.ok(!menus.setlistEditorActionsLeader.some((l) => /Add Song to Setlist|Link to Gig|Rename \/ Reorder/.test(l)), 'the editor\'s own menu doesn\'t offer the editor again');
+  assert.ok(!menus.setlistEditorActionsLeader.some((l) => /Add song to setlist|Link to gig|Rename \/ Reorder/i.test(l)), 'the editor\'s own menu doesn\'t offer the editor again');
   await closeSheet(page);
   await page.click('.setlist-edit-x-r886');
   assert.equal(await tabOn(page), 'sets', '× → Setlists');
@@ -163,7 +163,8 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   assert.match(await page.innerText('#app-confirm'), /Throwaway Set/);
   await page.click('#app-confirm-ok');
   await page.waitForFunction(() => !/Throwaway Set/.test(document.getElementById('sll').innerText), null, { timeout: 10000 });
-  // Dana: Rich's setlist has no Delete for her; her own one does.
+  // Dana: Rich's setlist has no Delete for her; her own one does (Rich lets everyone change setlists: SETLIST-MEMBER-EDIT).
+  await J.setlistEdit(page, 'everyone');
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays Practice');
   await openSetlistMenu(dp, 'Practice Set A');
   menus.setlistOthersMusician = await sheetLabels(dp);

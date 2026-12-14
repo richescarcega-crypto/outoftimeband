@@ -82,15 +82,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
   else await P.quick(pat, card);
   await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
-  // The draft idea, as the app's own help puts it: edits stay a working draft; the band's show view uses the published version.
-  // True once SETLIST-DRAFT-VISIBLE lands: members see only the last sent version (merge that before recording).
-  const songsBox = p.locator('#sll .setlist-expanded-song').first().locator('xpath=..');
-  R.say(pat, 'draft');
-  await P.show(pat, songsBox);
-  await P.settle(pat);
-  R.say(pat, 'draft2');
-  await P.show(pat, songsBox);
-  await P.settle(pat);
+  // Review (Dec 14): the draft lines are gone (nothing on Pat's screen shows a draft); the next lesson shows it on Sam's.
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
@@ -101,6 +93,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /First published version: 4 songs/);
   for (const n of ['Sam Okafor', 'Ed Brooks', 'Jo Marsh', 'Dana Reyes']) assert.match(flat(await p.innerText('#oot-pub')), new RegExp(n));
   assert.equal(await p.locator('#oot-pub .gc-r:checked').count(), 4, 'everyone is ticked');
+  assert.equal(flat(await p.innerText('#oot-pub .pub-summary')), 'First published version: 4 songs');
   R.say(pat, 'summary');
   await R.showEach(pat, [p.locator('#oot-pub .pub-summary')]);
   // Who needs to know (Rich, Dec 13): everyone's ticked to start; unticking is taught in the next lesson.
@@ -109,17 +102,16 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // ON-SCREEN ORDER (Rich, Dec 13): the bar (count, Select all, Select none), then each bandmate, top to bottom.
   const rows = box.locator('.ow-row');
   assert.deepEqual((await rows.allInnerTexts()).map((t) => flat(t).split(' ')[0]), JOIN_ORDER, 'the bandmates, in the order said');
+  // Review (Dec 14): one ring on the list and one line; Select all and Select none aren't read out (no option tours).
   R.say(pat, 'who');
-  await R.showEach(pat, [box.locator('.ow-count'), box.locator('.ow-all[data-all="1"]'), box.locator('.ow-all[data-all="0"]')], 1200);   // pointed at, not tapped
-  R.say(pat, 'whonames');
-  await R.showEach(pat, [0, 1, 2, 3].map((i) => rows.nth(i)), 900);
+  await R.showEach(pat, [box.locator('.ow-list')], 2500);
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
   R.say(pat, 'send');
   await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);
   R.seg.end(g, pat);
 
   // ── Sam: Got it. ──
-  await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /New setlist: Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
@@ -127,12 +119,13 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await P.quick(sam, sp.locator('#oot-home-notices'));
   const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 1)' }).first();
   await it.waitFor({ state: 'visible' });
+  assert.match(flat(await it.innerText()), /New setlist: Pier Street Set \(revision 1\)/);
   R.say(sam, 'opengig');
   assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
   await P.quick(sam, it.locator('.ns-open'));
   await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
   R.say(sam, 'gotit');
-  assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^SETLIST UPDATED · FROM PAT RIVERA/);
+  assert.match(flat(await sp.innerText('#oot-gc-box .gc-kicker')), /^NEW SETLIST · FROM PAT RIVERA/);
   await R.sameLabel(sam, '#oot-gc-box .gc-ack', 'Got it');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
   await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
@@ -145,8 +138,10 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   const rowsS = sp.locator('#sll .setlist-expanded-song');
   await sp.waitForFunction(() => document.querySelectorAll('#sll .setlist-expanded-song').length === 4, null, { timeout: 15000 });
   assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), SONGS.map((x) => x[0]));
+  assert.match(flat(await sp.innerText('#sll')), /SET 2/, 'the set break shows');
   R.say(sam, 'songs');
-  await R.showEach(sam, [rowsS.nth(0), rowsS.nth(1)]);   // SHOW-EACH (rule 16): the first two songs, in order
+  // Review (Dec 14): one ring on the whole list (songs and the set break), not a two-song tour.
+  await R.showEach(sam, [rowsS.first().locator('xpath=..')], 2500);
   await R.closing(sam, 'next', sp.locator('#sll .slc').first());
   R.seg.end(g, sam);
   R.allQuotedChecked();
@@ -154,7 +149,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
 
   // What it left behind: one published version with the four songs; Sam's Got it.
   const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`));
-  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, SONGS.map((s) => s[0])]]);
+  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, ['Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road', 'Last Call']]]);
   const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind === 'setlist');
   assert.equal(notes.length, 4, 'one notice for each of the four musicians');
   assert.equal(notes.filter((n) => n.ackAt).length, 1, 'Sam said Got it');

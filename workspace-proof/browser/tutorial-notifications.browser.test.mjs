@@ -1,5 +1,5 @@
 // Browser story TUT-NOTIF (request 147): the lesson "Notifications and reminders", for everyone, on two phones, in
-// template 2, paced by tutorial-paced.mjs; the last line names the next lesson in Help ("Members, invitations and roles").
+// template 2, paced by tutorial-paced.mjs; the last line names the next lesson in Help ("Make it your band: logo and band photo").
 // Harbor Street Band has its five people, its logo and band photo, and the profile photos.
 // The rules it teaches come from js/oot-asks.js (POLICY): a rehearsal proposal reminds whoever hasn't answered 24 h after
 // it is proposed, then every 10 h, until they answer or a date is confirmed; a song suggestion reminds whoever hasn't
@@ -228,6 +228,9 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   assert.match(flat(await quietRow.innerText()), /Only schedule changes interrupt between/);
   R.say(sam, 'quiet');
   await R.showEach(sam, [quietRow, stageRow], 1500);
+  await R.settle();
+  R.say(sam, 'quiet2');   // the Quiet hours row's own words: only schedule changes interrupt
+  await P.show(sam, quietRow);
   await R.settle();
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#oot-prefs .np-close'));

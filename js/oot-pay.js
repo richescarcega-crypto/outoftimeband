@@ -218,7 +218,10 @@
     // Remove this payout…: "Also undo the N payments" in the confirm.
     '#app-confirm .ps-undo-pm{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;text-align:left;cursor:pointer;}',
     '#app-confirm .ps-undo-pm input{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#f5c518;}',
-    '.oot-pay-sheet .pp-pm-acts{display:flex;gap:14px;}'
+    '.oot-pay-sheet .pp-pm-acts{display:flex;gap:14px;}',
+    // How to pay me → I prefer, and Settle up / Mark paid → How: the chosen method keeps the sheets' selected chip
+    // (filled, css/oot-sheets.css) with a check mark, so in dark mode the pale fill reads as chosen, not greyed out.
+    '.oot-pay-sheet :is(.hp-prefer, .pm-how) button[aria-pressed="true"]::before{content:"\\2713\\00a0";}'
   ].join('\n');
   function injectCss() {
     if (document.getElementById('oot-pay-style')) return;

@@ -81,16 +81,16 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
   await P.settle(pat);
-  R.say(pat, 'lee');
-  await P.settle(pat);
-  R.say(pat, 'hook2');
+  R.say(pat, 'hook2');   // review Dec 14: one line on Home, then straight to Mates (no 16 s on Home)
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  R.say(pat, 'lee');
+  await R.until(1, 0.3);
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
   const inv = p.locator('#band-roster-action-sheet .rm-invite');
   await inv.waitFor({ state: 'visible', timeout: 10000 });
-  await P.settle(pat);
+  // Silence gate (Dec 14 take: 4.5 s here): the next line starts as soon as the menu is up.
   R.say(pat, 'invite');
   await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
   const lee = p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG });
@@ -102,7 +102,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.say(pat, 'cancel');
   await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel the invitation for Lee Park, keys\?/);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'confirm');
   await held(R, pat, '#app-confirm-card');
@@ -121,16 +121,16 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await P.hold(leeP, 1200);
   R.say(leeP, 'leep');
   await P.show(leeP, title);
-  await P.settle(leeP);
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s at the phone change)
   R.seg.end(g, leeP);
 
   // ── Pat: finish the job. ──
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1000);
+  await P.hold(pat, 700);
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   await p.waitForSelector('#oot-invite', { state: 'detached' });
-  await P.settle(pat);
+  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
   R.say(pat, 'next');
   await P.settle(pat);
   await P.hold(pat, 1500);

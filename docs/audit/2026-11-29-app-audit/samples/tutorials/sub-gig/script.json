@@ -5,13 +5,13 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd): Pat: Mates ⋮ → Invite a musician → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); what a Guest sees and never sees (GUEST-UI); both ways to the gig; the gig ⋮ for a guest; the pay pointer.",
+ "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd); re-taken Dec 14 (review): Pat: Mates ⋮ → Invite a musician → Who is it for? Rosa (sax) → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); every tab but Pay; both ways to the gig (every detail filled); the gig ⋮ for a guest, closed; the pay pointer.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Need a substitute musician for a gig? Invite a sub to the band app."
+   "text": "Invite a sub for a gig. They see what they need, nothing more."
   },
   {
    "id": "mates",
@@ -21,17 +21,17 @@
   {
    "id": "dots",
    "who": "pat",
-   "text": "To invite your sub, first open the Mates menu."
-  },
-  {
-   "id": "dots1",
-   "who": "pat",
-   "text": "Tap the three dots at the top."
+   "text": "To open the Mates menu, tap the three dots at the top."
   },
   {
    "id": "invite",
    "who": "pat",
    "text": "Tap Invite a musician."
+  },
+  {
+   "id": "for",
+   "who": "pat",
+   "text": "In Who is it for?, type Rosa (sax)."
   },
   {
    "id": "role",
@@ -76,17 +76,12 @@
   {
    "id": "joined",
    "who": "rosa",
-   "text": "Rosa joined as a sub, a Guest."
+   "text": "A green note says Rosa joined Harbor Street Band as a sub."
   },
   {
    "id": "sees",
    "who": "rosa",
-   "text": "In the band app, Rosa sees the Calendar, Setlists and Chat tabs."
-  },
-  {
-   "id": "never",
-   "who": "rosa",
-   "text": "Rosa never sees Pay, rehearsal proposals or the band's contacts."
+   "text": "Rosa gets every tab except Pay."
   },
   {
    "id": "cal",
@@ -127,6 +122,11 @@
    "id": "never2",
    "who": "rosa",
    "text": "Rosa never sees Edit gig, Send a gig change or Cancel gig."
+  },
+  {
+   "id": "close",
+   "who": "rosa",
+   "text": "Rosa taps the X to close the menu."
   },
   {
    "id": "pay",

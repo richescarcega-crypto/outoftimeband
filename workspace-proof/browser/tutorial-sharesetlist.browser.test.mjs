@@ -1,6 +1,6 @@
 // Browser story TUT-L (VID-4c, Share part): the lesson "Share your setlist", on two phones.
 // Pat: Setlists → the gig's setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish revision 1.
-// Sam: Home → Setlist updated → open the gig → Got it. Pat: Reorder songs → the closer to the opener → Save →
+// Sam: Home → New setlist → open the gig → Got it. Pat: Reorder songs → the closer to the opener → Save →
 // Publish for the gig → "… moved to the opener" → Publish revision 2. Sam: Home → what moved → Got it → the setlist's ⋮ →
 // Stage setlist, marked Published revision 2.
 //
@@ -82,7 +82,7 @@ async function gotIt(R, s, rev, lines, ids) {
   const page = s.page;
   R.say(s, ids[0]);
   await R.quick(s, page.locator('#tb-home'));
-  await page.waitForFunction((r) => new RegExp('Setlist updated: Pier Street Set \\(revision ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
+  await page.waitForFunction((r) => new RegExp((r === 1 ? 'New setlist' : 'Setlist updated') + ': Pier Street Set \\(revision ' + r + '\\)').test((document.getElementById('oot-home-notices') || {}).innerText || ''), rev, { timeout: 20000 });
   await R.settle();
   R.say(s, ids[1]);
   await R.quick(s, page.locator('#oot-home-notices'));
@@ -160,7 +160,7 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
 
   // ── Sam: Got it. ──
   g = R.seg.start(sam, 'sam');
-  await gotIt(R, sam, 1, ['Setlist updated: Pier Street Set (revision 1)'], ['gotit', 'gotit2', 'gotit3', 'gotit4']);
+  await gotIt(R, sam, 1, ['New setlist: Pier Street Set (revision 1)'], ['gotit', 'gotit2', 'gotit3', 'gotit4']);
   await R.settle();
   R.seg.end(g, sam);
 

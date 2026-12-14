@@ -106,7 +106,7 @@
   {
    "id": "logged",
    "who": "pat",
-   "text": "It's recorded. The Mark people paid video shows the next step."
+   "text": "A green note says it's logged. Marking people paid is its own lesson."
   },
   {
    "id": "log",
@@ -131,7 +131,7 @@
   {
    "id": "fix",
    "who": "pat",
-   "text": "Made a mistake? Owners and admins use Edit payout. The band sees what changed."
+   "text": "To fix a mistake, owners and admins use Edit payout. The band sees what changed."
   },
   {
    "id": "next",

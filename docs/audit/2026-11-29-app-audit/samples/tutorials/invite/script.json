@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Just started your band? Let's get your musicians in. From Home, tap Mates.",
+      "text": "Here's how to invite your musicians to the band. From Home, tap Mates.",
       "taps": [
         "Mates"
       ]
@@ -16,7 +16,7 @@
     {
       "id": "justyou",
       "who": "pat",
-      "text": "It's just you so far. Only the bandleader and admins can invite members. Here's how."
+      "text": "It's just you so far. Only the bandleader and admins can invite members."
     },
     {
       "id": "invite",
@@ -29,7 +29,7 @@
     {
       "id": "forwho",
       "who": "pat",
-      "text": "Note who it's for, so you can keep track."
+      "text": "Under Who is it for, type Sam's name, so you can keep track."
     },
     {
       "id": "musician",
@@ -65,14 +65,19 @@
       "text": "Share opens your phone's share menu, for WhatsApp, Messenger and more."
     },
     {
+      "id": "days",
+      "who": "pat",
+      "text": "The note says it works once, for one person, within 7 days."
+    },
+    {
+      "id": "another",
+      "who": "pat",
+      "text": "Invite another starts a new link, so each musician gets their own."
+    },
+    {
       "id": "list",
       "who": "pat",
       "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
-    },
-    {
-      "id": "days",
-      "who": "pat",
-      "text": "Each invite link works once, for one person, within 7 days."
     },
     {
       "id": "wrong",
@@ -106,7 +111,7 @@
     {
       "id": "close",
       "who": "pat",
-      "text": "Tap the X at the top right to close this screen."
+      "text": "Tap the X to close this screen."
     },
     {
       "id": "sees",
@@ -165,7 +170,7 @@
     {
       "id": "next",
       "who": "pat",
-      "text": "Next: Make it your band: logo and band photo."
+      "text": "Next: Notifications and reminders."
     }
   ]
 }

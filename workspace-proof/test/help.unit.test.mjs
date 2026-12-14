@@ -19,13 +19,13 @@ const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
 test('HELP-U1 the menu: the plan\'s groups and order; every topic is for every band (none about the original app)', () => {
   assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Gigs & rehearsals', 'Songs & setlists', 'Chat, flyers & sharing', 'Running the band']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
-  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Adding photos and images', 'Members, invitations and roles', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Bring in a sub for a gig', 'Split the gig pay', 'How to pay me', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app', 'Start or join a second band, and switch between them']);
+  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Bring in a sub for a gig', 'Split the gig pay', 'How to pay me', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app', 'Start or join a second band, and switch between them']);
   assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Get alerts on your phone', 'Notifications and reminders', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo', 'Invite your musicians']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const l of all) assert.ok(['leader', 'everyone'].includes(l.aud), l.id + ' says who it is for');
   assert.equal(T.overview.title, 'Watch the overview');
-  assert.equal(T.overview.sub, 'One app for the whole band: plan it once, everyone knows what\'s next.');
+  assert.equal(T.overview.sub, 'An app for the whole band: plan it once, everyone knows what\'s next.');
   assert.equal(all.some((l) => /start-your-band/.test(l.file || '')), false, 'the orphan is gone');
 });
 
@@ -46,12 +46,17 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
 
 test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'notifications', 'mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos', 'propose-song', 'add-song', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
+  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'notifications', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');   // 'invited' and 'start-band' retired Dec 13
   assert.equal(H.nextOf(T, 'profile-photo', {}).id, 'invite');
   assert.equal(H.nextOf(T, 'invite', {}).id, 'notifications');
-  assert.equal(H.nextOf(T, 'notifications', {}).id, 'mates');
+  assert.equal(H.nextOf(T, 'notifications', {}).id, 'band-look');   // Dec 14: mates and photos retired
+  assert.equal(H.nextOf(T, 'second-band', {}).id, 'propose-song');   // import-songs moved into Songs & setlists
+  assert.equal(H.nextOf(T, 'add-song', {}).id, 'import-songs');
+  assert.equal(H.nextOf(T, 'import-songs', {}).id, 'fill-details');
+  for (const [old, now] of [['photos', 'band-look'], ['photos-images', 'band-look'], ['mates', 'invite'], ['members-roles', 'invite']]) assert.equal(H.byId(T, old).id, now, 'the retired ' + old + ' id opens ' + now);
+  assert.ok(!all.some((l) => l.id === 'photos' || l.id === 'mates'), 'photos and mates are no longer listed');
   assert.equal(H.nextOf(T, 'gig-day', {}).id, 'chat');
   assert.equal(H.nextOf(T, 'settle-up', {}), null);
   assert.equal(H.nextOf(T, 'change-role', {}).id, 'remove-member');   // request 141: roles split three ways
@@ -78,7 +83,7 @@ test('HELP-U5 HELP-JOBS: Start here, then the jobs in a band\'s order; every les
   const startRecorded = H.JOB_GROUPS[0].ids.some((id) => all.some((l) => l.id === id && l.file));
   assert.deepEqual(H.groups(T, {}).map((g) => g.id), [...(startRecorded ? ['start'] : []), 'setup', 'songs', 'reh', 'gigs', 'talk', 'pay'], 'groups with no recorded lesson are not listed');
   for (const l of all.filter((x) => x.file && x.id !== 'overview')) assert.ok(H.tabOf(l.id), l.id + ' names its tab');
-  assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('mates'), 'Mates'); assert.equal(H.tabOf('invite'), 'Mates');
+  assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('change-role'), 'Mates'); assert.equal(H.tabOf('invite'), 'Mates');
 });
 
 test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {
@@ -95,4 +100,10 @@ test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing bet
     const lines = c.text.split('\n');
     assert.ok(lines.length <= 2 && lines.every((x) => x.length <= 42), JSON.stringify(c.text));
   }
+});
+
+test('HELP-U6 SUGGEST-SONG-TITLE: the suggestion lesson\'s title is the Songs ⋮ menu\'s own label, "Suggest a song"', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes("btn('Suggest a song',"), 'the Songs ⋮ menu item is labelled "Suggest a song"');
+  assert.equal(all.find((l) => l.id === 'propose-song').title, 'Suggest a song');
 });

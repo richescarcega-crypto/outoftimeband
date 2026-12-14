@@ -159,11 +159,12 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await avery.page.click('#oot-pub .pub-save');
   await waitForToast(avery.page, (t) => t.text === 'Published revision 1 — sent to 1');
   await J.openTab(dana.page, 'home', '#oot-home-notices');
-  assert.match(await dana.page.innerText('#oot-home-notices'), /Setlist updated: Harbor Night Set \(revision 1\)/);
+  assert.match(await dana.page.innerText('#oot-home-notices'), /New setlist: Harbor Night Set \(revision 1\)/);
   await dana.page.click('#oot-home-notices'); await dana.page.click('#oot-notice-sheet .ns-open');
   await dana.page.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 });
-  // A setlist notice says so; it isn't a gig change.
-  assert.match(await dana.page.innerText('#oot-gc-box .gc-kicker'), /^SETLIST UPDATED · FROM /);
+  // A setlist notice says so; it isn't a gig change. Revision 1 is a new setlist, not an update (appfix-g).
+  assert.match(await dana.page.innerText('#oot-gc-box .gc-kicker'), /^NEW SETLIST · FROM /);
+  assert.doesNotMatch(await dana.page.innerText('#oot-home-notices'), /Setlist updated/);
   await dana.page.click('#oot-gc-box .gc-ack');
   await dana.page.waitForSelector('#oot-gc-box .gc-acked');
 

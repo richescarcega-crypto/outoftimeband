@@ -34,15 +34,56 @@ test('U2 paths are band-scoped and reject unsafe ids', () => {
 test('U3 permission matrix matches the intended roles', () => {
   assert.equal(ACCESS.can(m('guest'), 'setlist.read'), true);
   assert.equal(ACCESS.can(m('guest'), 'setlist.update'), false);
-  assert.equal(ACCESS.can(m('member'), 'setlist.update'), true);
-  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }), true);
-  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm2' }), false);
   assert.equal(ACCESS.can(m('admin'), 'setlist.delete', { createdBy: 'm2' }), true);
   assert.equal(ACCESS.can(m('admin'), 'band.update'), false);
   assert.equal(ACCESS.can(m('owner'), 'band.update'), true);
   assert.equal(ACCESS.can(m('member', { status: 'removed' }), 'setlist.read'), false);
   assert.equal(ACCESS.can(null, 'setlist.read'), false);
   assert.equal(ACCESS.can(m('member'), 'unknown.action'), false);
+});
+
+// SETLIST-MEMBER-EDIT (Dec 14): "Who can change setlists". A band without the setting (new or existing) is owners
+// and admins only; "Everyone in the band" is today's behaviour (a musician deletes only setlists they made).
+test('U3-SL who can change setlists follows the band setting; missing means owners and admins', () => {
+  const ADMINS = { setlistEdit: 'admins' }, ALL = { setlistEdit: 'everyone' };
+  for (const band of [undefined, null, {}, ADMINS, { setlistEdit: 'EVERYONE' }, { setlistEdit: true }]) {
+    for (const a of ['setlist.create', 'setlist.update']) {
+      assert.equal(ACCESS.can(m('owner'), a, null, band), true, 'owner ' + a);
+      assert.equal(ACCESS.can(m('admin'), a, null, band), true, 'admin ' + a);
+      assert.equal(ACCESS.can(m('member'), a, null, band), false, 'member ' + a + ' with ' + JSON.stringify(band));
+      assert.equal(ACCESS.can(m('guest'), a, null, band), false, 'guest ' + a);
+    }
+    assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }, band), false, 'member deletes even their own only with Everyone');
+    assert.equal(ACCESS.can(m('member'), 'setlist.read', null, band), true);
+  }
+  for (const a of ['setlist.create', 'setlist.update']) {
+    assert.equal(ACCESS.can(m('member'), a, null, ALL), true, 'member ' + a + ' with Everyone');
+    assert.equal(ACCESS.can(m('guest'), a, null, ALL), false, 'guests never: ' + a);
+    assert.equal(ACCESS.can(m('member', { status: 'removed' }), a, null, ALL), false);
+  }
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm1' }, ALL), true);
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', { createdBy: 'm2' }, ALL), false);
+  assert.equal(ACCESS.can(m('member'), 'setlist.delete', null, ALL), false);
+  assert.equal(ACCESS.can(m('guest'), 'setlist.delete', { createdBy: 'm1' }, ALL), false);
+  // The setting itself: owners and admins.
+  assert.equal(ACCESS.can(m('owner'), 'band.setlistEdit'), true);
+  assert.equal(ACCESS.can(m('admin'), 'band.setlistEdit'), true);
+  assert.equal(ACCESS.can(m('member'), 'band.setlistEdit', null, ALL), false);
+  assert.equal(ACCESS.can(m('guest'), 'band.setlistEdit'), false);
+  assert.equal(ACCESS.setlistEditOf(undefined), 'admins');
+  assert.equal(ACCESS.setlistEditOf({ setlistEdit: 'everyone' }), 'everyone');
+});
+
+test('U3-SL2 the rules read the same setting the module does', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  assert.match(rules, /function setlistsOpenToAll\(bandId\) \{\s*return get\(\/databases\/\$\(database\)\/documents\/bands\/\$\(bandId\)\)\.data\.get\('setlistEdit', 'admins'\) == 'everyone';/);
+  const block = rules.split('match /setlists/{')[1].split('match /')[0];
+  for (const op of ['create', 'update']) {
+    const line = block.split('\n').find((l) => new RegExp('allow ' + op + ': if').test(l));
+    assert.ok(line.includes("(hasRole(bandId, ['member']) && setlistsOpenToAll(bandId))"), op + ': musicians only with Everyone');
+  }
+  const del = block.slice(block.indexOf('allow delete'));
+  assert.ok(/hasRole\(bandId, \['member'\]\) && setlistsOpenToAll\(bandId\) && resource\.data\.createdBy == myMemberId\(bandId\)/.test(del), 'delete: their own, only with Everyone');
 });
 
 test('U4 nobody can assign the owner role', () => {
@@ -87,8 +128,9 @@ test('U-GUEST the permissions table matches the rules, action by action', () => 
     assert.deepEqual(ACCESS.PERMISSIONS[action].slice().sort(), ruled.slice().sort(), action + ' matches the ' + coll + ' ' + op + ' rule');
   }
   for (const a of ['pay.read', 'library.create', 'proposal.read', 'proposal.create', 'contacts.read', 'setlist.create']) {
-    assert.equal(ACCESS.can({ status: 'active', role: 'guest' }, a), false, 'a guest can\'t ' + a);
-    assert.equal(ACCESS.can({ status: 'active', role: 'member' }, a), true, 'a musician can ' + a);
+    assert.equal(ACCESS.can({ status: 'active', role: 'guest' }, a, null, { setlistEdit: 'everyone' }), false, 'a guest can\'t ' + a);
+    // setlist.create: in a band whose "Who can change setlists" is Everyone (SETLIST-MEMBER-EDIT).
+    assert.equal(ACCESS.can({ status: 'active', role: 'member' }, a, null, { setlistEdit: 'everyone' }), true, 'a musician can ' + a);
   }
 });
 

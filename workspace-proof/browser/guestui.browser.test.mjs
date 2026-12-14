@@ -90,7 +90,7 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   const guest = await offers(rp);
   console.log('[GUEST-UI guest]', JSON.stringify(guest));
   assert.deepEqual(guest.tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'no Pay tab for a guest');
-  assert.ok(!guest.songsMenu.includes('Add new song') && !guest.songsMenu.includes('Quick paste'), 'no adding songs: ' + guest.songsMenu);
+  assert.ok(!guest.songsMenu.includes('Add new song') && !guest.songsMenu.includes('Import or paste songs'), 'no adding songs: ' + guest.songsMenu);
   assert.equal(guest.songsAdd, false, 'the empty song list offers no + Add new song');
   // Songs is behind Mates now: its text, not its rendering.
   assert.equal(flat(await rp.locator('#sc-songs [data-library-state="empty"]').textContent()), "No songs yet. The band's songs show here once a bandmate adds them.");
@@ -104,8 +104,9 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   const musician = await offers(sp);
   console.log('[GUEST-UI musician]', JSON.stringify(musician));
   assert.deepEqual(musician.tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates', 'Pay'], 'a musician keeps Pay');
-  assert.ok(musician.songsMenu.includes('Add new song') && musician.songsMenu.includes('Quick paste'), 'a musician adds songs');
-  assert.ok(musician.setsMenu.includes('Add setlist'), 'a musician adds setlists');
+  assert.ok(musician.songsMenu.includes('Add new song') && musician.songsMenu.includes('Import or paste songs'), 'a musician adds songs');
+  // SETLIST-MEMBER-EDIT: a new band keeps setlists to owners and admins (Setlists ⋮ → Who can change setlists).
+  assert.ok(!musician.setsMenu.includes('Add setlist'), 'a musician adds setlists only when the band allows it: ' + musician.setsMenu);
   assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   assert.equal(musician.contacts, true, 'a musician sees the band contacts');
   assert.ok(musician.matesMenu.includes('Share contacts'));

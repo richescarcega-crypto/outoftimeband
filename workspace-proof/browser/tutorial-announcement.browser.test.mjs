@@ -21,7 +21,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
@@ -62,8 +62,13 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, p);
+  // Off camera: the band's demo gig, Saturday Dec 19 (tutorial-kit.mjs PIER), so Saturday's load-in has a gig on Home
+  // (review, Dec 14: both phones said "No gig yet" under an announcement about Saturday's load-in).
+  await J.addGig(p, { months: 0, ...PIER });
+  await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
+  await sp.waitForFunction((n) => document.body.innerText.includes(n), PIER.name, { timeout: 20000 });   // Sam's Home: Next gig
   // Off camera: a musician is offered no New announcement.
   await sp.click('#home-menu-btn');
   await sp.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first().click();
@@ -132,7 +137,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
   assert.equal(flat(await p.innerText('#app-confirm-message')), 'It will disappear for everyone in this band, not just you.');
-  R.say(pat, 'confirm');   // "Tap Take down for everyone, then Take down.": one sentence over two cues, one tap each (no read-out of the confirmation)
+  R.say(pat, 'confirm');   // review (Dec 14): "Tap Take down for everyone." then "To confirm, tap Take down.": two sentences, one tap each
   await tapToast(R, pat, '#app-confirm-ok', 'Take down', 'downed', /^Taken down for everyone$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, pat);
 

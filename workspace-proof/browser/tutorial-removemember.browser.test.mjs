@@ -91,7 +91,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
   assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
-  await P.settle(pat);
+  // Silence gate (Dec 14 take: 4.4 s here): the row is read as soon as the menu is up.
   R.say(pat, 'row');   // the row's own words, ringed
   await P.show(pat, rm);
   await P.settle(pat);
@@ -117,7 +117,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   const bandRow = p.locator('#chat-threads .chat-band-row');
   await bandRow.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await bandRow.innerText()), /Band Chat/);
-  await P.settle(pat);
+  // Silence gate (Dec 14 take: 4.5 s after the Chat tap): no settle here; the DM row is ringed as soon as it's up.
   // Request 170: Pat's direct messages with Jo stay, marked; Jo's own phone reads none of it (chat-former, rules R8.5).
   const joDm = p.locator('#chat-threads .chat-member-row', { hasText: 'Jo Marsh (left the band)' });
   await joDm.waitFor({ state: 'visible', timeout: 15000 });

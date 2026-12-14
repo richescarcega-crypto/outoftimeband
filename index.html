@@ -16151,6 +16151,29 @@ body.light #oot-invite .inv-revoke{color:#1d4fa0;}
 .r968-row .r968-attn{font-size:12px;color:#ffb36b;margin-top:3px;}
 .r968-row .onb-primary,.r968-row .onb-secondary{margin-top:7px;padding:8px 10px;font-size:13px;}
 .oot-r968-btn{margin-top:8px;}
+/* DUPE-H: one musician, one row. Pick which original-app musician an account is; the claim prompt on Mates. */
+#oot-r968-pick{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-r968-pick .r968-card{max-height:86vh;overflow-y:auto;}
+#oot-r968-pick .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
+#oot-r968-pick .r968-pick{text-align:left;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;}
+.r968-for-acct{margin-top:6px;font-size:12.5px;}
+.mbr-claim{padding:9px 12px 11px;border-top:1px dashed rgba(245,197,24,.5);background:rgba(245,197,24,.07);}
+.mbr-claim-who{font-size:13px;line-height:1.35;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#e8f0ff;}
+.mbr-claim-who b{color:#ffd75e;}
+.mbr-claim-acts{display:flex;gap:8px;margin-top:8px;}
+.mbr-claim .onb-primary,.mbr-claim .onb-secondary{flex:1;margin-top:0;padding:9px 10px;font-size:13px;border-radius:10px;}
+.mbr-claim .onb-secondary{background:rgba(4,10,24,.35);color:#dbe9ff;}
+.mbr-claim.mbr-maybe{display:flex;align-items:center;gap:10px;border-top-color:rgba(74,158,255,.4);background:rgba(74,158,255,.06);}
+.mbr-claim.mbr-maybe .mbr-claim-who{flex:1;min-width:0;}
+.mbr-claim.mbr-maybe .mbr-claim-who b{color:inherit;}
+.mbr-claim.mbr-maybe .mbr-claim-acts{margin-top:0;flex:0 0 auto;}
+.mbr-claim.mbr-maybe .onb-secondary{flex:0 0 auto;width:auto;padding:7px 16px;}
+body.light .mbr-claim{background:rgba(245,197,24,.13);border-top-color:#c99a1c;}
+body.light .mbr-claim-who{color:#1d2b4a;}
+body.light .mbr-claim-who b{color:#6b4e00;}
+body.light .mbr-claim .onb-secondary{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light .mbr-claim.mbr-maybe{background:rgba(74,158,255,.08);border-top-color:#8fa8d0;}
+body.light .mbr-claim.mbr-maybe .mbr-claim-who b{color:#1d2b4a;}
 #oot-chat-search .cs-card,#oot-chat-shared .cs-card,#oot-chat-ctx .cs-card{max-height:88vh;overflow-y:auto;}
 .cs-status{font-size:12.5px;margin:6px 0;}
 .cs-hit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:9px 6px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;cursor:pointer;min-height:48px;}
@@ -17801,7 +17824,7 @@ body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6e
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 <link rel="stylesheet" href="css/oot-sheets.css">
-<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-tab-icons.css">
+<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css">
 </head>
 <body>
 <div id="app">
@@ -18565,7 +18588,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-asks.js"></script>
 <script src="js/oot-rehearsal.js"></script>
-<script src="js/oot-band-access.js"></script>
+<script src="js/oot-band-access.js"></script><script src="js/oot-setlist-perms.js"></script>
 <script src="js/oot-setlist-store.js"></script>
 <script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script><script src="js/oot-find-times.js"></script>
 <script src="js/oot-song-store.js"></script>
@@ -29643,13 +29666,16 @@ function _ootRehOpenForm(id, opts){
       f.options.forEach(function(o, idx){
         var row = document.createElement('div');
         row.className = 'reh-date-row';
-        row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+        // Phone width: the date on its own line (with its ×), start and end times side by side under it, so
+        // "12/17/2026" and "07:00 PM" show in full instead of being cut off three to a line.
+        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:' + (f.options.length > 1 ? '12px' : '6px') + ';';
+        var hasRm = f.options.length > 1;
         [['date','date'],['startTime','time'],['endTime','time']].forEach(function(spec){
           var i = document.createElement('input');
           i.type = spec[1];
           i.className = 'fi2 reh-' + spec[0];
           i.value = o[spec[0]] || '';
-          i.style.cssText = 'flex:' + (spec[0] === 'date' ? '1.4' : '1') + ';min-width:0;margin:0;';
+          i.style.cssText = (spec[0] === 'date' ? 'flex:1 1 ' + (hasRm ? 'calc(100% - 42px)' : '100%') + ';order:1;' : 'flex:1 1 calc(50% - 3px);order:3;') + 'min-width:0;margin:0;';
           i.setAttribute('aria-label', spec[0] === 'date' ? 'Date ' + (idx + 1) : (spec[0] === 'startTime' ? 'Start time ' : 'End time ') + (idx + 1));
           i.oninput = function(){ o[spec[0]] = i.value; };
           // Editing: a changed date shows "Your answer" for it straight away.
@@ -29659,7 +29685,7 @@ function _ootRehOpenForm(id, opts){
         if(f.options.length > 1){
           var rm = document.createElement('button');
           rm.type = 'button'; rm.className = 'reh-remove-date'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove date ' + (idx + 1));
-          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;';
+          rm.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid #ff4757;background:transparent;color:#ff4757;cursor:pointer;flex-shrink:0;order:2;';
           rm.onclick = function(){ f.options.splice(idx, 1); render(); };
           row.appendChild(rm);
         }
@@ -29804,9 +29830,11 @@ function _ootRehOpenConfirm(id){
       b.type = 'button';
       b.className = 'reh-sheet-submit reh-confirm-option';
       b.setAttribute('data-option-id', o.id);
+      // Nothing is chosen until a date is tapped: only the chosen date shows ✓ (aria-pressed), see _ootRehConfirmOption.
+      b.setAttribute('aria-pressed', 'false');
       b.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:6px;border-radius:12px;padding:10px;border:1px solid #06d6a0;background:rgba(6,214,160,.06);color:#e8fff7;cursor:pointer;';
       var cl = _ootRehConflictLines(p, o.id);
-      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;">' + _ootRehIcons.confirm + ' ' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
+      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;"><span class="reh-confirm-tick" aria-hidden="true"></span>' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
         '<div class="reh-conflicts" style="font-size:10.5px;margin-top:4px;color:' + (cl.length ? '#ffb4bd' : '#06d6a0') + ';">' + (cl.length ? cl.map(function(t){ return '<div class="reh-conflict">' + _ootRehEsc(t) + '</div>'; }).join('') : 'No conflicts — everyone said Yes.') + '</div>';
       b.onclick = function(){ _ootRehConfirmOption(p.id, o, b); };
       box.appendChild(b);
@@ -29820,8 +29848,17 @@ function _ootRehOpenConfirm(id){
 function _ootRehConfirmOption(id, o, btn){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   var lines = p ? _ootRehConflictLines(p, o.id) : [];
+  // Show which date was picked while the question is open; nothing stays picked if they back out.
+  function mark(on){
+    document.querySelectorAll('#reh-sheet .reh-confirm-option').forEach(function(x){
+      var sel = on && x === btn;
+      x.setAttribute('aria-pressed', String(sel));   // drawn as the sheets' selected chip (css/oot-menu-consistency.css)
+      var t = x.querySelector('.reh-confirm-tick'); if(t) t.textContent = sel ? _ootRehIcons.confirm + ' ' : '';
+    });
+  }
+  mark(true);
   appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (lines.length ? '\n\nConflicts on this date:\n' + lines.join('\n') + '\n\nYou can still confirm it.' : '\n\nNo conflicts — everyone said Yes.'), okLabel: 'Confirm rehearsal', destructive: false }).then(function(ok){
-    if(!ok) return;
+    if(!ok){ mark(false); return; }
     if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
     // The rehearsal this adds is mine: no "New rehearsal" banner on my own phone (its id is reh-<proposal>).
     try { _ootMyNewEventIds['reh-' + String(id)] = true; } catch(e){}
@@ -30137,7 +30174,7 @@ function _ootAvRender(){
   var who = document.createElement('div'); who.style.marginBottom = '8px';
   who.appendChild(label('WHO IS UNAVAILABLE'));
   var sel = document.createElement('select'); sel.className = 'mi av-who'; sel.style.width = '100%';
-  var opts = admin ? (members || []).filter(function(m){ return true; }).map(function(m){ return [String(m.id), m.name + (String(m.id) === me ? ' (you)' : '')]; }) : [[me, (gM(ME).name || myName || 'You') + ' (you)']];
+  var opts = admin ? (_ootIsBandMode() ? _ootRosterShown() : (members || [])).map(function(m){ return [String(m.id), m.name + (String(m.id) === me ? ' (you)' : '')]; }) : [[me, (gM(ME).name || myName || 'You') + ' (you)']];
   if(admin) opts.push(['band', 'Whole band (band blackout)']);
   if(st.ev && !opts.some(function(o){ return o[0] === d.who; })) opts.unshift([d.who, (st.ev.memberName || d.who)]);
   opts.forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; if(o[0] === d.who) op.selected = true; sel.appendChild(op); });
@@ -30661,7 +30698,9 @@ function _ootOpenInviteSheet(tries){
           '<div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="onb-primary inv-copy" style="flex:1;margin-top:0">Copy link</button>' +
           // INVITE-TEXT-IT: straight into Messages with the invitation written and the link in it (sms:?&body= opens on Android and iOS).
           '<a class="onb-secondary inv-text" style="flex:1;margin-top:0;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box" href="' + _ootOnbEsc(_ootInviteSmsHref(created.link)) + '">Text it</a>' + (navigator.share ? '<button type="button" class="onb-secondary inv-share" style="flex:1;margin-top:0">Share…</button>' : '') + '</div>' +
-          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>'
+          '<div class="onb-muted" style="margin-top:6px">Works until ' + _ootOnbEsc(new Date(created.expiresAt).toLocaleDateString()) + '. It works once, for one person, so send it only to the bandmate it\'s for.</div>' +
+          // INVITE-ANOTHER: each link is for one person, so the next bandmate's link starts here.
+          '<button type="button" class="onb-secondary inv-another">Invite another</button>'
           : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label>' +
             // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
             '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
@@ -30702,6 +30741,8 @@ function _ootOpenInviteSheet(tries){
         if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); try { document.execCommand('copy'); done(); } catch(e){} });
         else { inp.select(); try { document.execCommand('copy'); done(); } catch(e){} }
       };
+      var an = ov.querySelector('.inv-another');
+      if(an) an.onclick = function(){ render(null); };
       var tx = ov.querySelector('.inv-text');
       if(tx) tx.addEventListener('click', function(){ _ootBeta('invite.texted'); });
       var sh = ov.querySelector('.inv-share');
@@ -30710,7 +30751,9 @@ function _ootOpenInviteSheet(tries){
         b.onclick = function(){
           var token = b.closest('.inv-row').getAttribute('data-token');
           var inv = list.find(function(x){ return x.token === token; }) || {};
-          appConfirm({ title: 'Cancel the invitation' + (inv.forName ? ' for ' + inv.forName : '') + '?', message: 'Nobody will be able to join with this link. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+          // "Who is it for?" is a free note ("Lee Park, keys"): quoted in the message, not run into the title.
+          var forName = String(inv.forName || '').trim();
+          appConfirm({ title: 'Cancel this invitation?', message: 'Nobody will be able to join with ' + (forName ? 'the link for “' + forName + '”' : 'this link') + '. People who already joined stay in the band.', okLabel: 'Cancel invitation', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
             if(!ok) return;
             window.OOT_BAND_SETUP.revokeInvite(db, bandId, token, ME).then(function(){ toast('Invitation canceled', {tone:'success'}); render(null); }, function(err){ toast('Not canceled — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
           });
@@ -30723,18 +30766,20 @@ function _ootOpenInviteSheet(tries){
 
 // ── Musicians from the original app (r968): who is linked, who needs attention (owner/admin) ──
 function _ootR968Roster(){ return (typeof members !== 'undefined' ? members : []).filter(function(m){ return m && m.r968Id != null; }); }
-function _ootOpenR968Links(focusN){
+function _ootOpenR968Links(focusN, pre){
   if(!_ootIsBandMode() || !_ootCanInvite()){ toast('Only the bandleader (owner or admin) links musicians from the original app.', {tone:'info', duration:4500}); return; }
   var S = window.OOT_BAND_SETUP, bandId = _ootBandIdNow();
   var ov = document.getElementById('oot-r968-links');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-r968-links'; ov.className = 'oot-r968-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
   var created = {};   // r968 number -> link just made
+  var forAcct = {};   // r968 number -> the account (already in the band) the link is for (DUPE-H path c)
+  if(pre && focusN != null && pre.link){ created[focusN] = pre.link; if(pre.forAcct) forAcct[focusN] = pre.forAcct; }
   function render(){
     // The whole roster, former members included (the screen's list shows only current ones).
     var roster = db.collection('bands/' + bandId + '/members').get().then(function(qs){ var a = []; qs.forEach(function(d){ a.push(Object.assign({ id: d.id }, d.data())); }); return a; }, function(){ return _ootR968Roster(); });
     return Promise.all([S.listR968Links(db, bandId).catch(function(){ return []; }), S.listInvitesWithJoins(db, bandId).catch(function(){ return []; }), roster]).then(function(r){
       var rows = S.r968LinkReport(r[2], r[0], r[1], Date.now());
-      var st = {}; r[0].forEach(function(l){ st[String(l.r968Id)] = l.status; }); _ootR968Note(st);
+      _ootR968NoteRows(bandId, r[0]);
       var n = function(st){ return rows.filter(function(x){ return x.state === st; }).length; };
       var attn = rows.filter(function(x){ return x.state === 'claimed' || x.attention.length; }).length;
       ov.innerHTML = '<div class="onb-card inv-card r968-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Musicians from the original app</div>' + _ootCloseBtn('inv-close r968-close') + '</div>' +
@@ -30747,7 +30792,8 @@ function _ootOpenR968Links(focusN){
           var link = created[x.r968Id] ? '<label class="onb-label">Invitation for ' + _ootE(x.name) + '<input class="onb-input r968-link" readonly value="' + _ootE(created[x.r968Id]) + '"></label>' +
             // R968-SHARE: text it from here, as Invite a musician offers (the row could only copy).
             (navigator.share ? '<button type="button" class="onb-secondary r968-share">Share…</button>' : '') : '';
-          if(x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id]) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
+          if(forAcct[x.r968Id]) link += '<div class="onb-muted r968-for-acct">Send it to <b>' + _ootE(forAcct[x.r968Id]) + '</b>. They open it on their phone, signed in as themselves, and tap <b>Yes, I\'m ' + _ootE(x.name.split(' ')[0]) + '</b>; then you confirm on Mates.</div>';
+          if(!forAcct[x.r968Id] && (x.state === 'invited' || x.state === 'not-invited' || created[x.r968Id])) link += '<div class="onb-muted r968-history">When ' + _ootE(x.name.split(' ')[0]) + ' joins and you confirm it\'s them, ' + _ootE(x.name.split(' ')[0]) + '\'s band history from the original app moves to their account at the band\'s next copy.</div>';
           return '<div class="r968-row" data-n="' + x.r968Id + '" data-state="' + x.state + '"><div class="r968-name"><b>' + _ootE(x.name) + '</b>' + (x.inst ? ' · ' + _ootE(x.inst) : '') + '</div>' +
             '<div class="r968-detail">' + _ootE(x.detail) + (x.claim && x.claim.uid && x.state === 'claimed' ? ' <span class="onb-muted">(account: ' + _ootE(x.claim.name || '') + ')</span>' : '') + '</div>' +
             x.attention.map(function(a){ return '<div class="r968-attn">⚠ ' + _ootE(a) + '</div>'; }).join('') + link + act + '</div>';
@@ -30764,19 +30810,8 @@ function _ootOpenR968Links(focusN){
         });
         on('.r968-share', function(){ _ootShareSheetOpen(); navigator.share({ title: 'Join ' + _ootBandName(), text: myName + ' invited you to join ' + _ootBandName() + ', as ' + x.name + '.', url: created[x.r968Id] }).then(_ootShareSheetClosed, _ootShareSheetClosed); });
         on('.r968-copy', function(){ var l = S.inviteLink(window.location.href, bandId, x.invite.token); created[x.r968Id] = l; _ootR968CopyLink(l, x.name); render(); });
-        on('.r968-confirm', function(){
-          var first = x.name.split(' ')[0];
-          appConfirm({ title: 'Is this ' + x.name + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Confirm it\'s ' + first, cancelLabel: 'Cancel',
-            message: '<div class="lk-pair"><div class="lk-side"><span class="lk-k">Account</span><b class="lk-acct">' + _ootE(x.claim.name || 'A musician') + '</b><span class="lk-s">joined with the invitation for ' + _ootE(first) + '</span></div>' +
-              '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(x.name) + '</b><span class="lk-s">' + _ootE(x.inst || 'Musician') + '</span></div></div>' +
-              '<p class="lk-what">Confirming tells the app this account is ' + _ootE(first) + '. ' + _ootE(first) + '\'s band history from the original app (earlier direct messages and private notes) moves to it the next time the band\'s copy from the original app runs; this list then says <b>Linked</b>. Only confirm if you know it\'s them.</p>' }).then(function(ok){
-            if(!ok) return;
-            S.confirmR968Link(db, bandId, x.r968Id, ME).then(function(){ _ootR968MarkMerged(bandId, x.r968Id, x.claim.uid); toast('Confirmed: ' + (x.claim.name || 'this account') + ' is ' + x.name + '. Their history moves at the next copy.', {tone:'success', duration:5000}); render(); }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
-          });
-        });
-        on('.r968-reject', function(){
-          S.dropR968Link(db, bandId, x.r968Id).then(function(){ toast('Removed. ' + (x.claim.name || 'They') + ' stays in the band as themselves.', {tone:'success'}); render(); }, function(err){ toast('Not removed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
-        });
+        on('.r968-confirm', function(){ _ootR968Confirm(x.r968Id, x.name, x.inst, x.claim.name, x.claim.uid).then(function(ok){ if(ok) render(); }); });
+        on('.r968-reject', function(){ _ootR968Reject(x.r968Id, x.claim.name).then(function(ok){ if(ok) render(); }); });
       });
       if(focusN != null){ var f = ov.querySelector('.r968-row[data-n="' + focusN + '"]'); if(f) f.scrollIntoView({ block: 'center' }); focusN = null; }
     });
@@ -30802,6 +30837,7 @@ function _ootApplyBandChrome(){
   } catch(e){}
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
+  try { if(window.OOT_SETLIST_PERMS) OOT_SETLIST_PERMS.listen(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootInstallChatTools(); } catch(e){}
   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
@@ -30822,11 +30858,12 @@ function _ootIsBandAdmin(){ var r = (typeof _ootMyBandRole === 'function') ? _oo
 /** GUEST-UI (Dec 13): may I, with my live band role, do `action`? One table decides: OOT_BAND_ACCESS.PERMISSIONS
  *  (js/oot-band-access.js), which a unit test keeps in step with the rules. Outside a band, or before my role has
  *  arrived, nothing is hidden (the rules still decide). */
-function _ootCan(action){
+function _ootCan(action, resource){
   if(!_ootIsBandMode() || !window.OOT_BAND_ACCESS) return true;
   var r = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
   if(!r) return true;
-  return window.OOT_BAND_ACCESS.can({ status: 'active', role: r }, action);
+  // SETLIST-MEMBER-EDIT: the band's "Who can change setlists" (js/oot-setlist-perms.js keeps it live).
+  return window.OOT_BAND_ACCESS.can({ status: 'active', role: r, memberId: String(ME) }, action, resource || null, window.OOT_SETLIST_PERMS ? OOT_SETLIST_PERMS.band() : null);
 }
 /** GUEST-UI: <body data-cant="pay.read library.create …"> lists what my role can't do, so the CSS can hide fixed
  *  controls (the Pay tab, Mates contacts) from the same table. Leaving Pay if it's no longer mine. */
@@ -31142,41 +31179,163 @@ function _ootSquareish(img){ var a = img.naturalWidth / img.naturalHeight; retur
 /** Owner / Admin / Musician / Guest (the band's words for its roles). */
 // R968-MATES: where each musician from the original app stands, as a leader sees it on Mates (bands/{b}/r968Links:
 // owners and admins can read them; musicians can't, so they keep seeing "Not joined yet").
-var _ootR968Seen = { band: '', at: 0, byN: {} };
-function _ootR968Note(states){
-  var b = _ootBandIdNow(), next = JSON.stringify(states || {});
-  if(_ootR968Seen.band === b && JSON.stringify(_ootR968Seen.byN) === next){ _ootR968Seen.at = Date.now(); return; }
-  _ootR968Seen = { band: b, at: Date.now(), byN: JSON.parse(next) };
+var _ootR968Seen = { band: '', at: 0, byN: {}, claims: {} };
+/** states: { n: status }; claims (optional): { n: { status, uid, name } } — who said they're that musician. */
+function _ootR968Note(states, claims){
+  var b = _ootBandIdNow(), next = JSON.stringify(states || {}), nextC = JSON.stringify(claims || {});
+  if(_ootR968Seen.band === b && JSON.stringify(_ootR968Seen.byN) === next && JSON.stringify(_ootR968Seen.claims || {}) === nextC){ _ootR968Seen.at = Date.now(); return; }
+  _ootR968Seen = { band: b, at: Date.now(), byN: JSON.parse(next), claims: JSON.parse(nextC) };
   if(typeof rBand === 'function' && document.getElementById('ml')) rBand();
+  try { if(typeof rChatThreads === 'function' && document.getElementById('chat-threads')) rChatThreads(); } catch(e){}
 }
+/** The r968Links rows → _ootR968Note (and marks confirmed accounts, also for links confirmed on another phone). */
+function _ootR968NoteRows(b, rows){
+  var st = {}, claims = {};
+  (rows || []).forEach(function(r){
+    st[String(r.r968Id)] = r.status;
+    claims[String(r.r968Id)] = { status: String(r.status || ''), uid: String(r.uid || ''), name: String(r.name || '') };
+    if(r.status === 'confirmed' && r.uid) _ootR968MarkMerged(b, r.r968Id, r.uid);
+  });
+  _ootR968Note(st, claims);
+}
+// DUPE-H: leaders follow the band's r968Links live, so a musician who joins and says "that's me" folds into their
+// stand-in on Mates and in Chat at once (a one-off read missed claims made seconds after the join).
+var _ootR968Live = { band: '', unsub: null };
 function _ootR968Refresh(){
   if(!_ootIsBandMode() || !_ootIsBandAdmin() || !window.OOT_BAND_SETUP) return;
   if(!(members || []).some(function(m){ return m && m.sample && m.r968Id != null; })) return;
   var b = _ootBandIdNow();
-  if(_ootR968Seen.band === b && Date.now() - _ootR968Seen.at < 4000) return;
-  _ootR968Seen.at = Date.now();
-  window.OOT_BAND_SETUP.listR968Links(db, b).then(function(rows){
-    if(_ootBandIdNow() !== b) return;
-    var st = {}; (rows || []).forEach(function(r){ st[String(r.r968Id)] = r.status; if(r.status === 'confirmed' && r.uid) _ootR968MarkMerged(b, r.r968Id, r.uid); }); _ootR968Note(st);
-  }, function(){});
+  if(_ootR968Live.band === b && _ootR968Live.unsub) return;
+  if(_ootR968Live.unsub){ try { _ootR968Live.unsub(); } catch(e){} }
+  var live = _ootR968Live = { band: b, unsub: null };
+  try {
+    live.unsub = db.collection('bands/' + b + '/r968Links').onSnapshot(function(qs){
+      if(_ootBandIdNow() !== b){ try { live.unsub && live.unsub(); } catch(e){} live.unsub = null; return; }
+      var rows = []; qs.forEach(function(d){ rows.push(d.data()); });
+      _ootR968NoteRows(b, rows);
+    }, function(){ live.unsub = null; });
+  } catch(e){ live.unsub = null; }
 }
 /** Rich, Dec 8: once the leader confirms a musician from the original app, their stand-in (the old roster entry, which
  *  holds the history) is shown as that musician's account: one person on Mates and in Chat, with the old portrait and
  *  the old direct messages, until the next copy moves the history for good. The account's roster entry records it
  *  (mergedR968 = the r968 number; written by the leader at confirm, readable by the band). The stand-in itself is never
- *  changed, so the copy's "changed in the app" check still holds. */
+ *  changed, so the copy's "changed in the app" check still holds.
+ *  DUPE-H: a leader (who alone can read claims) also sees a claimed musician as one person while the claim waits for
+ *  them: on Mates the stand-in's row carries the account and the "Yes, that's …? / Not them" prompt; in Chat and the
+ *  pickers the account stands for both. */
+function _ootR968Claim(n){
+  if(n == null || _ootR968Seen.band !== _ootBandIdNow() || !_ootR968Seen.claims) return null;
+  return _ootR968Seen.claims[String(n)] || null;
+}
+function _ootPendingAccountFor(standIn){
+  if(!_ootIsBandMode() || !standIn || !standIn.sample || standIn.r968Id == null || (standIn.status || 'active') !== 'active') return null;
+  var c = _ootR968Claim(standIn.r968Id);
+  if(!c || !c.uid || (c.status !== 'claimed' && c.status !== 'confirmed')) return null;
+  return (members || []).find(function(x){ return x && !x.sample && String(x.id) === String(c.uid) && (x.status || 'active') === 'active' && x.mergedR968 == null; }) || null;
+}
+/** The account waiting for the leader's "Yes, that's …" (claimed, not yet confirmed), else null. */
+function _ootClaimWaitingFor(standIn){
+  var a = _ootPendingAccountFor(standIn), c = a && _ootR968Claim(standIn.r968Id);
+  return c && c.status === 'claimed' ? a : null;
+}
 function _ootMergedAccountFor(standIn){
   if(!_ootIsBandMode() || !standIn || !standIn.sample || standIn.r968Id == null) return null;
-  return (members || []).find(function(x){ return x && !x.sample && x.mergedR968 != null && Number(x.mergedR968) === Number(standIn.r968Id); }) || null;
+  return (members || []).find(function(x){ return x && !x.sample && x.mergedR968 != null && Number(x.mergedR968) === Number(standIn.r968Id); }) || _ootPendingAccountFor(standIn);
 }
 function _ootIsMergedStandIn(m){ return !!_ootMergedAccountFor(m); }
 function _ootLinkedStandIns(id){
   if(!_ootIsBandMode() || id == null) return [];
   var acct = (members || []).find(function(x){ return x && !x.sample && String(x.id) === String(id); });
-  if(!acct || acct.mergedR968 == null) return [];
-  return (members || []).filter(function(m){ return m && m.sample && m.r968Id != null && Number(m.r968Id) === Number(acct.mergedR968); });
+  if(!acct) return [];
+  return (members || []).filter(function(m){
+    if(!m || !m.sample || m.r968Id == null) return false;
+    if(acct.mergedR968 != null) return Number(m.r968Id) === Number(acct.mergedR968);
+    return _ootPendingAccountFor(m) === acct;
+  });
 }
 function _ootRosterShown(){ return (members || []).filter(function(m){ return !_ootIsMergedStandIn(m); }); }
+/** Mates: one row per person. A claim waiting for the leader shows as the stand-in's row (with the prompt), not the
+ *  account's; a confirmed musician's account takes their stand-in's place in the list (where the band knows them). */
+function _ootMatesRows(){
+  var list = members || [], out = [], placed = {};
+  list.forEach(function(m){
+    if(!m) return;
+    if(m.sample){
+      if(!_ootIsMergedStandIn(m) || _ootClaimWaitingFor(m)) { out.push(m); return; }
+      var acct = _ootMergedAccountFor(m);
+      if(acct && !placed[acct.id]){ placed[acct.id] = true; out.push(acct); }
+      return;
+    }
+    if(placed[m.id]) return;
+    if(list.some(function(s){ return s && s.sample && _ootClaimWaitingFor(s) === m; })) return;
+    if(list.some(function(s){ return s && s.sample && !_ootClaimWaitingFor(s) && _ootMergedAccountFor(s) === m; })) return;   // placed at its stand-in
+    out.push(m);
+  });
+  return out;
+}
+/** Path (c): stand-ins nobody has linked or claimed yet (the leader can send one of them a link). */
+function _ootUnlinkedStandIns(){
+  return (members || []).filter(function(m){
+    if(!m || !m.sample || m.r968Id == null || (m.status || 'active') !== 'active' || _ootIsMergedStandIn(m)) return false;
+    var c = _ootR968Claim(m.r968Id); return !c;
+  });
+}
+/** An account that may be a musician from the original app: no link, no claim, and an unlinked stand-in exists. */
+function _ootMayBeStandIn(acct){
+  if(!acct || acct.sample || acct.mergedR968 != null || (acct.status || 'active') !== 'active' || _ootLinkedStandIns(acct.id).length) return [];
+  var mine = Object.keys(_ootR968Seen.claims || {}).some(function(k){ return String(_ootR968Seen.claims[k].uid) === String(acct.id); });
+  if(mine) return [];
+  return _ootUnlinkedStandIns();
+}
+function _ootFirstName(n){ return String(n || '').trim().split(/\s+/)[0].toLowerCase(); }
+/** Stand-ins whose first name is this account's (shown first, and hinted on Mates). */
+function _ootSameNameStandIns(acct){ var f = _ootFirstName(acct && acct.name); return f ? _ootMayBeStandIn(acct).filter(function(s){ return _ootFirstName(s.name) === f; }) : []; }
+/** Leaders: "Yes, that's …" (from Mates or Musicians from the original app). Resolves true once confirmed. */
+function _ootR968Confirm(r968Id, standInName, inst, acctName, uid){
+  var S = window.OOT_BAND_SETUP, bandId = _ootBandIdNow(), first = String(standInName || '').split(' ')[0];
+  var acctN = acctName || 'A musician';
+  var sameName = String(acctN).trim().toLowerCase() === String(standInName || '').trim().toLowerCase();
+  return appConfirm({ title: 'Is this ' + standInName + '?', allowHtml: true, destructive: false, icon: false, okLabel: 'Confirm it\'s ' + first, cancelLabel: 'Cancel',
+    message: '<div class="lk-pair"><div class="lk-side"><span class="lk-k">Account</span><b class="lk-acct">' + _ootE(acctN) + '</b><span class="lk-s">joined with the invitation for ' + _ootE(first) + '</span></div>' +
+      '<div class="lk-side"><span class="lk-k">Roster entry from the original app</span><b class="lk-roster">' + _ootE(standInName) + '</b><span class="lk-s">' + _ootE(inst || 'Musician') + '</span></div></div>' +
+      '<p class="lk-what">Confirming tells the app this account is ' + _ootE(first) + '. From then on the band sees one ' + _ootE(first) + ' on Mates and in Chat' + (sameName ? '' : ', named <b class="lk-keep">' + _ootE(acctN) + '</b> as on their account (change it from their ⋮ → Edit name)') + '. ' + _ootE(first) + '\'s band history from the original app (earlier direct messages and private notes) moves to the account the next time the band\'s copy from the original app runs. Only confirm if you know it\'s them.</p>' }).then(function(ok){
+    if(!ok) return false;
+    return S.confirmR968Link(db, bandId, r968Id, ME).then(function(){
+      return _ootR968MarkMerged(bandId, r968Id, uid).then(function(){
+        toast('Confirmed: ' + acctN + ' is ' + standInName + '. Their history moves at the next copy.', {tone:'success', duration:5000});
+        return true;
+      });
+    }, function(err){ toast('Not confirmed — ' + _ootOnbSetupErrText(err), {tone:'error'}); return false; });
+  });
+}
+/** Leaders: "Not them" — removes a mistaken claim; the account stays in the band as themselves. */
+function _ootR968Reject(r968Id, acctName){
+  return window.OOT_BAND_SETUP.dropR968Link(db, _ootBandIdNow(), r968Id).then(function(){ toast('Removed. ' + (acctName || 'They') + ' stays in the band as themselves.', {tone:'success'}); return true; },
+    function(err){ toast('Not removed — ' + _ootOnbSetupErrText(err), {tone:'error'}); return false; });
+}
+/** Path (c), DUPE-H: an account that joined with a plain invitation → pick which musician from the original app it may be;
+ *  the app makes that musician's link, to send to the account (they open it signed in and answer "Are you …?"). */
+function _ootOpenR968LinkAccount(acct){
+  var list = _ootMayBeStandIn(acct), same = _ootSameNameStandIns(acct);
+  if(!list.length){ _ootOpenR968Links(); return; }
+  list = same.concat(list.filter(function(s){ return same.indexOf(s) < 0; }));
+  var first = String(acct.name || 'them').split(' ')[0];
+  var ov = document.getElementById('oot-r968-pick');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'oot-r968-pick'; ov.className = 'oot-r968-ov'; ov.onclick = function(e){ if(e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
+  ov.innerHTML = '<div class="onb-card inv-card r968-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Is ' + _ootE(acct.name || 'this musician') + ' from the original app?</div>' + _ootCloseBtn('inv-close r968-pick-close') + '</div>' +
+    '<p class="onb-muted">' + _ootE(acct.name || 'They') + ' joined with an ordinary invitation, so the app doesn\'t know who they were in the original app. Choose who they are: you get that musician\'s link to send to ' + _ootE(first) + '. When ' + _ootE(first) + ' opens it they\'re asked <b>Are you …?</b>, and you confirm on Mates. Then the band sees one ' + _ootE(first) + '.</p>' +
+    list.map(function(s){ return '<button type="button" class="onb-secondary r968-pick" data-n="' + _ootE(s.r968Id) + '"><b>' + _ootE(s.name) + '</b>' + (s.inst ? ' · ' + _ootE(s.inst) : '') + (same.indexOf(s) >= 0 ? ' <span class="onb-muted">(same first name)</span>' : '') + '</button>'; }).join('') + '</div>';
+  ov.querySelector('.r968-pick-close').onclick = function(){ ov.remove(); };
+  ov.querySelectorAll('.r968-pick').forEach(function(b){
+    b.onclick = function(){
+      var s = list.find(function(x){ return String(x.r968Id) === b.getAttribute('data-n'); });
+      b.disabled = true;
+      window.OOT_BAND_SETUP.createInvite(db, { bandId: _ootBandIdNow(), bandName: _ootBandName(), inviterName: myName, memberId: ME, href: window.location.href, forName: s.name, forR968: s.r968Id })
+        .then(function(res){ ov.remove(); _ootR968CopyLink(res.link, s.name); _ootOpenR968Links(s.r968Id, { link: res.link, forAcct: acct.name || '' }); }, function(err){ b.disabled = false; toast('Not created — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+    };
+  });
+}
 /** Leaders: mark the confirmed account (also for links confirmed before this change, or on another phone). */
 function _ootR968MarkMerged(bandId, r968Id, uid){
   var acct = (members || []).find(function(m){ return m && !m.sample && String(m.id) === String(uid); });
@@ -31192,6 +31351,32 @@ function _ootRoleLabel(m){
   if(m && m.sample) return 'Sample · no account';
   return ({ owner: 'Owner', admin: 'Admin', guest: 'Guest' })[(m && m.role) || 'member'] || 'Musician';
 }
+/** DUPE-H, Mates (leaders): under a stand-in whose musician has joined and said "that's me", the account and the
+ *  "Yes, that's …? / Not them" prompt (one row for one person); under an account that shares a first name with a
+ *  stand-in nobody has linked, a way to link them. */
+function _ootMatesLinkStrip(card, m){
+  if(!_ootIsBandAdmin()) return;
+  var acct = m.sample ? _ootClaimWaitingFor(m) : null, strip;
+  if(acct){
+    var first = String(m.name || '').split(' ')[0];
+    strip = document.createElement('div'); strip.className = 'mbr-claim'; strip.setAttribute('data-n', m.r968Id);
+    strip.innerHTML = '<div class="mbr-claim-who">Joined as <b>' + _ootE(acct.name || 'a musician') + '</b>. Is this ' + _ootE(first) + '?</div>' +
+      '<div class="mbr-claim-acts"><button type="button" class="onb-primary mbr-claim-yes">Yes, that\'s ' + _ootE(first) + '</button><button type="button" class="onb-secondary mbr-claim-no">Not them</button></div>';
+    var yes = strip.querySelector('.mbr-claim-yes'), no = strip.querySelector('.mbr-claim-no');
+    yes.onclick = function(e){ e.stopPropagation(); yes.disabled = true; _ootR968Confirm(m.r968Id, m.name, m.inst, acct.name, acct.id).then(function(){ yes.disabled = false; }); };
+    no.onclick = function(e){ e.stopPropagation(); no.disabled = true; _ootR968Reject(m.r968Id, acct.name).then(function(){ no.disabled = false; }); };
+    card.appendChild(strip);
+    return;
+  }
+  if(m.sample) return;
+  var same = _ootSameNameStandIns(m);
+  if(!same.length) return;
+  strip = document.createElement('div'); strip.className = 'mbr-claim mbr-maybe';
+  strip.innerHTML = '<div class="mbr-claim-who">Is this <b>' + _ootE(same[0].name) + '</b> from the original app?</div>' +
+    '<div class="mbr-claim-acts"><button type="button" class="onb-secondary mbr-maybe-link">Link…</button></div>';
+  strip.querySelector('.mbr-maybe-link').onclick = function(e){ e.stopPropagation(); _ootOpenR968LinkAccount(m); };
+  card.appendChild(strip);
+}
 /** Mates → a member's ⋮. Leaders: edit name & instrument, change role, remove. Anyone: their own name & instrument. */
 function _ootMemberMenu(btn, m){
   var leader = _ootIsBandAdmin(), self = String(m.id) === String(ME), items = [];
@@ -31199,6 +31384,15 @@ function _ootMemberMenu(btn, m){
   if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my profile photo' : 'Change profile photo'), cls: 'mbr-portrait', sub: self ? 'Your picture on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
   if(self || (leader && m.sample)) items.push({ label: '📞 ' + (self ? 'My phone & email' : 'Phone & email'), cls: 'mbr-contact', sub: 'Shown to bandmates on Mates', fn: function(){ _ootOpenMemberContact(m); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
+  // DUPE-H path (a): the musician joined and said "that's me": confirm (or not) from the row's own ⋮ too.
+  var _waiting = leader && !self && m.sample ? _ootClaimWaitingFor(m) : null;
+  if(_waiting){
+    var _f = String(m.name || '').split(' ')[0];
+    items.push({ label: '✓ Yes, that\'s ' + _f, cls: 'mbr-claim-confirm', sub: 'Confirm ' + (_waiting.name || 'this account') + ' is ' + m.name + ': one ' + _f + ' on Mates and in Chat', fn: function(){ _ootR968Confirm(m.r968Id, m.name, m.inst, _waiting.name, _waiting.id); } });
+    items.push({ label: '✕ Not them', cls: 'mbr-claim-reject', sub: (_waiting.name || 'They') + ' stays in the band as themselves', fn: function(){ _ootR968Reject(m.r968Id, _waiting.name); } });
+  }
+  // DUPE-H path (c): an account that joined with an ordinary invitation may be a musician from the original app.
+  if(leader && !self && !m.sample && _ootMayBeStandIn(m).length) items.push({ label: '↺ Link to the original app…', cls: 'mbr-r968-link', sub: 'If ' + String(m.name || 'they').split(' ')[0] + ' is one of the band\'s musicians from the original app: one person on Mates, with their history', fn: function(){ _ootOpenR968LinkAccount(m); } });
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).
   if(leader && !self && m.sample && m.r968Id != null) items.push({ label: '✉ Invite or link ' + String(m.name || '').split(' ')[0] + '…', cls: 'mbr-r968', sub: 'Moved from the original app with their history. They appear as themselves once they join and you confirm it\'s them.', fn: function(){ _ootOpenR968Links(m.r968Id); } });
   else if(leader && !self && m.role !== 'owner') items.push({ label: '🗑 Remove from band…', cls: 'mbr-remove', danger: true, sub: 'Removes them from this band only. Any other bands they\'re in stay as they are.', fn: function(){ _ootRemoveMember(m); } });
@@ -31898,7 +32092,7 @@ function _ootOpenRolesSheet(){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
         ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + ({ admin: 'Admin', member: 'Musician', guest: 'Guest' })[r] + '</button>'; }).join('') + '</span></div>';
     }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
-    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, band images and flyers. <b>Musicians</b> play, vote and chat. <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
+    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.roles-set').forEach(function(b){ b.onclick = function(){
     var mid = b.closest('.roles-row').getAttribute('data-member'), role = b.getAttribute('data-role');
@@ -32317,7 +32511,7 @@ function _ootGigChangeDecorate(ev){
   var bandId = _ootBandIdNow();
   var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
   if(mine){
-    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? 'SETLIST UPDATED' : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
+    html += '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">' + (mine.kind === 'cancel' ? 'GIG CANCELED' : mine.kind === 'setlist' ? (/^New setlist: /.test(mine.title || '') ? 'NEW SETLIST' : 'SETLIST UPDATED') : 'GIG CHANGED') + ' · FROM ' + _ootE(_ootRehName(mine.by).toUpperCase()) + '</div>' +
       (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this ' + _ootE(new Date(mine.ackAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>'
         : '<button type="button" class="onb-primary gc-ack" style="margin-top:8px">Got it</button>') + '</div>';
@@ -32847,6 +33041,7 @@ function _ootPubLabel(pub){ return pub ? 'Published revision ' + pub.rev + ' · 
 /** Set breaks ("Set 2", "Encore") live in the setlist's song list as dividers: never a song, never numbered or counted. */
 /** Rename setlist (private bands): the name only; the songs and their order are untouched. */
 function _ootRenameSetlist(id){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   var s = (sets || []).find(function(x){ return String(x.id) === String(id); }); if(!s) return;
   appPrompt({ title: 'Rename setlist', message: 'The new name shows on Setlists, the gig and anything you share from now on.', defaultValue: s.name, placeholder: 'Setlist name', okLabel: 'Save changes' }).then(function(name){
     name = String(name || '').trim();
@@ -32858,6 +33053,7 @@ function _ootRenameSetlist(id){
 }
 /** Add set break: choose the song it follows; it can be moved later in Reorder songs. Breaks are named in order: Set 2, Set 3 … */
 function _ootPickBreakSpot(s){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   var songs = (s.songs || []).filter(function(x){ return !_ootIsBreak(x); });
   if(songs.length < 2){ toast('Add at least two songs before a set break.', {tone:'info'}); return; }
   var nums = _ootSongNumbers(s.songs);
@@ -32894,6 +33090,7 @@ function _ootBreakLabel(sg){ return String((sg && sg.t) || 'Set break').toUpperC
 /** A set break as it reads in shared text (chat, texts, files): its own name, sentence case — "Set 2", "Encore". */
 function _ootBreakText(sg){ return String((sg && sg.t) || '').replace(/^[\s—–-]+|[\s—–-]+$/g, '') || 'Set break'; }
 function _ootAddDivider(s, title){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   s.songs = (s.songs || []).concat([{ id: 'div-' + Date.now().toString(36), t: title, divider: true, d: '', k: '', n: '', libId: null }]);
   Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(title + ' added at the end — use Reorder to place it', {tone:'success', duration:4000}); });
 }
@@ -32934,7 +33131,8 @@ function _ootOpenPublish(s){
       var recipients = who.recipients();
       var built = GC().build({ changeId: changeId, kind: 'setlist', gigId: ev.id, gig: { title: ev.title, date: ev.date }, recipients: recipients, by: ME, byName: myName,
         changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: last ? 'revision ' + last.rev : '', to: 'revision ' + rev }],
-        title: 'Setlist updated: ' + s.name + ' (revision ' + rev + ')', lines: summary });
+        // The first one sent is a new setlist for the band (like "New gig: …"); later ones are updates.
+        title: (last ? 'Setlist updated: ' : 'New setlist: ') + s.name + ' (revision ' + rev + ')', lines: summary });
       var pub = { setlistId: String(s.id), gigId: String(ev.id), rev: rev, name: s.name, songs: next, summary: summary, by: String(ME), byName: String(myName || ''), at: Date.now(), changeId: changeId };
       var supersede = [];
       _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){
@@ -33492,10 +33690,10 @@ function _ootOpenMediaEditor(slot, opts){
       (slot === 'home' ? '<div class="fly-seg med-fitseg"><button type="button" class="med-fit" data-v="fill" aria-pressed="true">Fill the frame</button><button type="button" class="med-fit" data-v="fit" aria-pressed="false">Show the whole photo</button></div>' : '') +
       (slot === 'logo' ? '<div class="onb-label">Framing for</div><div class="fly-seg med-targetseg"><button type="button" class="med-target" data-v="logo" aria-pressed="true">Home logo</button><button type="button" class="med-target" data-v="icon" aria-pressed="false">Band bar icon</button></div>' +
         '<div class="fly-seg med-shapeseg"><button type="button" class="med-shape" data-v="original" aria-pressed="true">Original shape</button><button type="button" class="med-shape" data-v="circle" aria-pressed="false">Circle</button></div>' +
-        '<div class="onb-muted">Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it — the corners become transparent. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
+        '<div class="onb-muted">Any size of image works: the app scales big files down for you. Round logo on a white square? Choose <b>Circle</b> and zoom until the artwork fills it, and the corners become see-through. A transparent PNG keeps its own shape.</div><div class="med-note" style="display:none"></div>' +
         '<div class="onb-label">How it looks in the app</div><canvas class="med-sizes" aria-label="Home preview: drag the logo to move it"></canvas>' +
         '<label class="onb-label med-tagline-wrap">Tagline under the logo (optional)<input class="onb-input med-tagline" maxlength="48" autocomplete="off" placeholder="A short line, e.g. your band\'s catchphrase" value="' + _ootE(_ootBandTaglineForEditor()) + '"></label>' +
-        '<label class="onb-label med-place-wrap">Size on Home<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Drag the logo in the Home preview to move it. Bigger than the panel is fine: Home crops what overflows, like Out of Time\'s.</div>' : '') +
+        '<label class="onb-label med-place-wrap">Size on Home<input type="range" class="med-place-size" min="0.4" max="1.6" step="0.01" value="1"></label><div class="onb-muted med-place-hint">Your logo starts big on Home, like a poster, so the panel trims whatever runs past its edges. That\'s on purpose, not an error. To show more of it, lower <b>Size on Home</b> or drag the logo in the preview.</div>' : '') +
       ('<label class="onb-label med-zoom-wrap">Zoom<input type="range" class="med-zoom" min="1" max="4" step="0.05" value="1"></label><div class="onb-muted med-drag-hint">Drag the picture to choose what shows. ' + (slot === 'home' ? 'The preview has the same shape as Home on this phone.' : (slot === 'logo' ? 'Zoom in to cut away empty margins.' : '')) + '</div>' +
         (slot === 'home' ? '<div class="onb-muted med-shape-tip" style="display:none">Tip: a photo about the shape of this preview fills Home with nothing cut and no blur.</div>' : '')) +
     '</div>' +
@@ -33689,7 +33887,7 @@ function _ootMediaAutoCircle(){
   if(!m.iconSeparate || !m.frames.icon) m.frames.icon = Object.assign({}, fit);
   m.zoom = fit.zoom; m.cx = fit.cx; m.cy = fit.cy;
   var note = document.querySelector('#oot-media .med-note');
-  if(note){ note.textContent = 'Background found around a round logo (white, a checkerboard or empty margin), so Circle is on and fitted to the artwork: the corners become transparent and the white inside the design stays. For a rectangular wordmark, choose Original shape.'; note.style.display = 'block'; }
+  if(note){ note.textContent = 'Cleaned up for you: your round logo came on a background (white, a checkerboard or empty margin), so the app cut it to a circle. The background is now see-through and your artwork is untouched. Want the square back? Choose Original shape.'; note.style.display = 'block'; }
 }
 function _ootMediaEnsurePlace(){
   var m = _ootMedia; if(m.place) return;
@@ -37383,6 +37581,8 @@ function saveSet(sl){
   try{_trackActivity('save_setlist', String(sl&&sl.id||''));}catch(e){}
   var store;
   try { store = _ootSetlistStore(); } catch(err){ _ootSetlistSaveFailed(err, null); return Promise.resolve(false); }
+  // SETLIST-MEMBER-EDIT: the last check before a write the rules would refuse; the screen goes back to what's saved.
+  if(_ootIsBandMode() && window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()){ try { sets = _ootCloneSetlistRows(store.lastRows()); _ootRerenderSetlists(); } catch(e){} return Promise.resolve(false); }
   return store.save(sl).then(function(){ return true; }, function(err){ _ootSetlistSaveFailed(err, store); return false; });
 }
 function savePay(g){ return _ootBandWrite(function(){ return _ootBandScopedCollection('pay').doc(String(g.id)).set(g); }, 'pay log'); }
@@ -38931,7 +39131,7 @@ function _ootOpenSchedShare(only){
     };
     q('.ss-member').onclick = function(){
       var box = q('.ss-members'); box.style.display = 'block';
-      var others = (members || []).filter(function(m){ return String(m.id) !== String(ME); });
+      var others = (_ootIsBandMode() ? _ootRosterShown() : (members || [])).filter(function(m){ return String(m.id) !== String(ME); });
       box.innerHTML = others.length ? others.map(function(m){ return '<button type="button" class="onb-secondary ss-m" data-id="' + _ootE(m.id) + '">' + _ootE(m.name) + '</button>'; }).join('') : '<div class="onb-muted">No bandmates yet.</div>';
       box.querySelectorAll('.ss-m').forEach(function(mb){ mb.onclick = function(){
         var id = mb.getAttribute('data-id'), nm = mb.textContent;
@@ -41588,12 +41788,17 @@ function toggleSetlistsMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist options</div>' +
-        '<div class="songs-sheet-sub">Create, manage, or share setlists</div>' +
+        '<div class="songs-sheet-sub">' + (_ootCan('setlist.create') ? 'Create, manage, or share setlists' : 'Share the band\'s setlists') + '</div>' +
       '</div>' +
     '</div>';
 
   if(_ootCan('setlist.create')) sheet.appendChild(btn('Add setlist', 'Create a new setlist', '+', function(){ if(typeof nwSL === 'function') nwSL(); }));   // GUEST-UI
   sheet.appendChild(btn('Share all setlists', 'Export every setlist as text', '⇧', function(){ exportAllSetlistsTxt(); }));
+  // SETLIST-MEMBER-EDIT: the band setting, for owners and admins; anyone who can't change setlists is told why.
+  if(_ootIsBandMode() && window.OOT_SETLIST_PERMS){
+    if(_ootCan('band.setlistEdit')){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }
+    else if(!OOT_SETLIST_PERMS.canEdit()) sheet.appendChild(OOT_SETLIST_PERMS.sheetNote());
+  }
   _ootFbSheetEntry(sheet, closeSetlistsMenu);
 
   wrap.appendChild(sheet);
@@ -41613,6 +41818,7 @@ function closeSetlistRemoveSongMenu(){
 }
 function openSetlistRemoveSongMenu(setId){
   closeSetlistRemoveSongMenu();
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(setId); }) : null;
   if(!s){ toast('Setlist not found', {tone:'error'}); return; }
   if(!s.songs || !s.songs.length){ toast('No songs in this setlist to remove', {tone:'info'}); return; }
@@ -41678,6 +41884,7 @@ function openSetlistRemoveSongMenu(setId){
 function _r635DeleteSetlist(setId){
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(setId); }) : null;
   if(!s){ toast('Setlist not found', {tone:'error'}); return; }
+  if(_ootIsBandMode() && !_ootCan('setlist.delete', s)){ if(window.OOT_SETLIST_PERMS) toast(OOT_SETLIST_PERMS.canEdit() ? 'You can delete only the setlists you made.' : OOT_SETLIST_PERMS.note(), {tone:'info', duration:5000}); return; }   // SETLIST-MEMBER-EDIT
   appConfirm({
     title: 'Delete setlist?',
     message: 'Delete "' + (s.name || 'this setlist') + '"? This removes the setlist and its gig link. Songs stay in the song library.',
@@ -41740,7 +41947,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   var addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'songs-sheet-btn';
-  addBtn.innerHTML = '<span class="songs-sheet-btn-icon">+</span><span style="flex:1;"><span class="songs-sheet-btn-label">Add Song to Setlist</span><span class="songs-sheet-btn-sub">Open the song picker for this setlist</span></span>';
+  addBtn.innerHTML = '<span class="songs-sheet-btn-icon">+</span><span style="flex:1;"><span class="songs-sheet-btn-label">Add song to setlist</span><span class="songs-sheet-btn-sub">Open the song picker for this setlist</span></span>';
   addBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41749,14 +41956,15 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       showPicker();
     }, 0);
   };
-  if(!inEditor) sheet.appendChild(addBtn);
+  var _slEdit = !_ootIsBandMode() || _ootCan('setlist.update');   // SETLIST-MEMBER-EDIT: the band's Who can change setlists
+  if(!inEditor && _slEdit) sheet.appendChild(addBtn);
 
   // Opens the setlist editor, whose LINKED GIG picker links this setlist to a show.
   var linkGigBtn = document.createElement('button');
   linkGigBtn.type = 'button';
   linkGigBtn.className = 'songs-sheet-btn';
   linkGigBtn.setAttribute('data-action', 'link-gig');
-  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to Gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
+  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
   linkGigBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41769,7 +41977,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   var removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.className = 'songs-sheet-btn';
-  removeBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">Remove Song from Setlist</span><span class="songs-sheet-btn-sub">Remove a song from this setlist only</span></span>';
+  removeBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">Remove song from setlist</span><span class="songs-sheet-btn-sub">Remove a song from this setlist only</span></span>';
   removeBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41818,16 +42026,18 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     renameBtn.type = 'button'; renameBtn.className = 'songs-sheet-btn'; renameBtn.setAttribute('data-action', 'rename');
     renameBtn.innerHTML = '<span class="songs-sheet-btn-icon">✎</span><span style="flex:1;"><span class="songs-sheet-btn-label">Rename setlist</span><span class="songs-sheet-btn-sub">Change the name "' + _r366Esc(s.name || 'Setlist') + '"</span></span>';
     renameBtn.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(function(){ _ootRenameSetlist(s.id); }, 0); };
-    if((s.songs || []).length > 1) sheet.appendChild(reorderBtn);
-    sheet.appendChild(renameBtn);
+    if(_slEdit && (s.songs || []).length > 1) sheet.appendChild(reorderBtn);
+    if(_slEdit) sheet.appendChild(renameBtn);
     sheet.appendChild(shareBtn);
-    if((s.songs || []).length) sheet.appendChild(removeBtn);
-    if(!inEditor) sheet.appendChild(linkGigBtn);
+    if(_slEdit && (s.songs || []).length) sheet.appendChild(removeBtn);
+    if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
     _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
-    _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
-    _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
+    if(_slEdit){
+      _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
+      _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
+    }
   } else {
     if(!inEditor) sheet.appendChild(linkGigBtn);
     if((s.songs || []).length) sheet.appendChild(removeBtn);
@@ -41839,16 +42049,17 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   deleteBtn.type = 'button';
   deleteBtn.className = 'songs-sheet-btn';
   deleteBtn.style.cssText = 'border-color:rgba(255,71,87,.30);background:rgba(255,71,87,.08);';
-  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete Setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
+  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
   deleteBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
     setTimeout(function(){ _r635DeleteSetlist(s.id); }, 0);
   };
   _ootDangerRow(deleteBtn, 'delete');
-  // A musician deletes only a setlist they made (rules: setlist.delete); otherwise Delete isn't offered.
-  var _mayDeleteSl = !_ootIsBandMode() || _ootIsBandAdmin() || String(s.createdBy || '') === String(ME);
+  // Owners and admins delete any setlist; with "Everyone in the band", a musician only one they made (rules: setlist.delete).
+  var _mayDeleteSl = !_ootIsBandMode() || _ootCan('setlist.delete', s);
   if(_mayDeleteSl) sheet.appendChild(deleteBtn);
+  if(_ootIsBandMode() && !_slEdit && window.OOT_SETLIST_PERMS) sheet.appendChild(OOT_SETLIST_PERMS.sheetNote());
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -42029,7 +42240,7 @@ function toggleSongsMenu(ev){
 
   if(_ootCan('library.create')){   // GUEST-UI: adding to the song list is for band members (the rules deny a guest)
     sheet.appendChild(btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }));
-    sheet.appendChild(btn('Quick paste', 'Paste a song list into the library', '⌘', function(){
+    sheet.appendChild(btn('Import or paste songs', 'Paste a list, or choose a spreadsheet file (.csv)', '⌘', function(){
       try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
     }));
   }
@@ -42284,7 +42495,7 @@ function openQuickPasteSongs(){
     if(typeof openImportSongsModal === 'function') openImportSongsModal();
     else throw new Error('Missing Quick paste modal');
   }catch(err){
-    try{ toast('Quick paste could not be opened', {tone:'error'}); }catch(e){}
+    try{ toast('Import or paste songs could not be opened', {tone:'error'}); }catch(e){}
   }
 }
 
@@ -42300,7 +42511,7 @@ function openImportSongsModal(){
     ov.className = 'ov';
     ov.innerHTML =
       '<div class="mo" style="max-height:88vh;display:flex;flex-direction:column;">'+
-        '<div class="moh" style="flex-shrink:0;"><span class="mot" style="color:#f5c518;">Paste songs</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="closeImportSongsModal()">&#10005;</button></div>'+
+        '<div class="moh" style="flex-shrink:0;"><span class="mot" style="color:#f5c518;">Import or paste songs</span><button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;" onclick="closeImportSongsModal()">&#10005;</button></div>'+
         '<p id="import-songs-help" style="font-size:12px;color:#8aa8d6;margin-bottom:10px;line-height:1.4;flex-shrink:0;">Paste one song per line: <b>Title - Artist</b>, <b>Title, Artist</b>, or two columns copied from a spreadsheet. You check every song before anything is added.</p>'+
         '<textarea id="import-songs-textarea" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Free Bird - Lynyrd Skynyrd&#10;Hotel California, Eagles&#10;Sweet Child O Mine&#9;Guns N Roses" style="width:100%;min-height:150px;background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:10px;color:#e8f0ff;font-family:\'Exo 2\',sans-serif;font-size:13px;outline:none;resize:vertical;box-sizing:border-box;flex-shrink:0;"></textarea>'+
         // CSV-FILE (Dec 13): a spreadsheet saved as CSV goes into the same preview as a pasted list.
@@ -43200,7 +43411,7 @@ function rSets() {
       '<img src="Logo.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
-        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">No gig linked · open to link</div>')+
+        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+(_ootCan('setlist.update')?'No gig linked · open to link':'No gig linked')+'</div>')+
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
             '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:'+stripe+';opacity:.8;"></span>'+
@@ -43723,6 +43934,7 @@ function _ootRenderNeedsSetlist(container){
 }
 /** Add setlist for a gig: a new one with the gig preselected, or link one the band already has (not linked elsewhere). */
 function _ootAddSetlistForGig(gigId){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   if(!_ootIsBandMode()){ _r633CreateSetlistForGig(gigId); return; }
   var free = (sets || []).filter(function(sl){ return sl && !sl.linkedGigId; });
   if(!free.length){ _r636CreateSetlistModal(gigId); return; }
@@ -43738,8 +43950,8 @@ function _ootAddSetlistForGig(gigId){
   var anchor = document.querySelector('#sll .nsl-row[data-gig="' + String(gigId).replace(/"/g, '') + '"] .nsl-add') || document.getElementById('r366-gig-setlist') || document.body;
   _ootPopMenu(anchor, 'add-setlist', items, { title: 'Add setlist', sub: 'For ' + (g.date ? _ootShortDate(g.date) + ' · ' : '') + nm });
 }
-function nwSL() { _r636CreateSetlistModal(); }
-function opSL(id){aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
+function nwSL() { if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return; _r636CreateSetlistModal(); }
+function opSL(id){if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()){ window._expandedSetlistId = String(id); setsViewState = 'list'; try { rSets(); } catch(e){} return; }aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
 function clEd(){try{var _f=document.getElementById('sl-reorder-foot');if(_f)_f.remove();}catch(e){}setsViewState='list';document.getElementById('si').style.display='flex';try{document.getElementById('se').classList.remove('setlist-reorder-r887');}catch(e){}document.getElementById('se').style.display='none';eSID=null;reorderMode=false;rSets();}
 function rEd() {
   var s=sets.find(function(x){return x.id==aSL;});
@@ -44828,7 +45040,7 @@ function _showShareMemberPicker(shareType, onPick){   // onPick(member): the cal
   hdr.appendChild(closeBtn);
   sheet.appendChild(hdr);
 
-  var memberList = (typeof members !== 'undefined' && members) ? members.filter(function(m){ return m.id !== ME; }) : [];
+  var memberList = (typeof members !== 'undefined' && members) ? (_ootIsBandMode() ? _ootRosterShown() : members).filter(function(m){ return m.id !== ME; }) : [];
   if(!memberList.length){
     var empty = document.createElement('div');
     empty.style.cssText = 'padding:20px;text-align:center;color:'+subColor+';font-size:13px;';
@@ -45158,6 +45370,7 @@ function renSL(){
   });
 }
 function showPicker(){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   pickedSongs={};
   document.getElementById('song-picker').style.display='flex';
   document.getElementById('picker-search').value='';
@@ -45218,6 +45431,7 @@ document.addEventListener('click', function(ev){
   if(typeof members !== 'undefined'){
     members.forEach(function(mm){
       if(String(mm.id) === String(m.who)) return; // sender
+      if(_ootIsBandMode() && _ootIsMergedStandIn(mm)) return;   // DUPE-H: a linked musician's stand-in is them (listed once, as their account)
       if(mm.sample){ noAccount.push(mm.name); return; }   // a sample mate can't read chat: never "Not yet"
       if(seenBy.indexOf(String(mm.id)) >= 0) seenNames.push(mm);
       else unseenNames.push(mm);
@@ -46251,13 +46465,13 @@ function toggleBandRosterMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Band options</div>' +
-        '<div class="songs-sheet-sub">Add members, send invites, or manage roster tools</div>' +
+        '<div class="songs-sheet-sub">' + (!_ootIsBandMode() || _ootCanInvite() ? 'Add members, send invites, or manage roster tools' : 'Your profile photo, how to get paid' + (_ootCan('contacts.read') ? ', and band contacts' : '')) + '</div>' +
       '</div>' +
     '</div>';
 
   // Private bands: bandmates join by invitation (Invite a musician, for owners and admins), so no Add member.
   if(_ootIsBandMode() && _ootCanInvite()){
-    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()), '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
+    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()) + ', or see pending invitations', '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
     if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
   }
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));
@@ -46267,6 +46481,7 @@ function toggleBandRosterMenu(ev){
     if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
+      if(window.OOT_SETLIST_PERMS){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }   // SETLIST-MEMBER-EDIT
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
       sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
     }
@@ -46500,6 +46715,8 @@ function _ootMatesCardShell(m, idx){
       var col = document.createElement('div'); col.className = 'mbr-col';
       header.insertBefore(col, nameWrap); col.appendChild(nameWrap);
       var inst = String(m.inst || '').trim();
+      // A confirmed musician from the original app keeps their instrument on Mates until their account names one.
+      if(!inst && !m.sample){ var _was = _ootLinkedStandIns(m.id).filter(function(x){ return String(x.inst || '').trim(); })[0]; if(_was) inst = String(_was.inst).trim(); }
       var canEdit = !m.sample && (_ootIsBandAdmin() || String(m.id) === String(ME));
       if(inst){ var il = document.createElement('span'); il.className = 'mbr-inst'; il.textContent = inst; col.appendChild(il); }
       else if(canEdit){
@@ -46518,7 +46735,7 @@ function rBand() {
   var el = document.getElementById('ml');
   el.innerHTML = '';
   var countEl = document.getElementById('ml-count');
-  var _shownN = _ootRosterShown().length;
+  var _shownN = _ootMatesRows().length;
   if(countEl) countEl.textContent = _shownN ? ('— ' + _shownN + ' member' + (_shownN===1?'':'s')) : '';
   // Private bands, first-time setup only: a prominent "Invite your first bandmate" until a real bandmate joins
   // (or the band came from r968 with its roster) or the leader dismisses it. After that the roster comes first;
@@ -46537,7 +46754,7 @@ function rBand() {
   }
   if(_ootIsBandMode() && window.OOT_BANDVIEW) window.OOT_BANDVIEW.mount(el, _ootBandIdNow());   // BANDVIEW: after Save, until Done
   _ootR968Refresh();
-  _ootRosterShown().forEach(function(m, idx){
+  _ootMatesRows().forEach(function(m, idx){
     var _bandCardPal = _bandMemberCardPalette(idx);
     if(cardStates['mem_'+m.id] === undefined) cardStates['mem_'+m.id] = true; // collapsed
     var isOpen = !cardStates['mem_'+m.id];
@@ -46566,6 +46783,7 @@ function rBand() {
       }; })(m.id);
     }
     card.appendChild(header);
+    if(_ootIsBandMode()) _ootMatesLinkStrip(card, m);
 
     // Detail section - shown when expanded
     if(isOpen){
@@ -46696,10 +46914,13 @@ function rBand() {
         row.appendChild(inp);
         return row;
       }
-      detail.appendChild(makeRow('Phone:','tel',m.ph,'(555) 555-5555','ph'));
-      detail.appendChild(makeRow('Email:','email',m.em,'email@example.com','em'));
-      detail.appendChild(makeRow('Address:','text',m.addr,'City, State','addr'));
-      detail.appendChild(makeRow('Birthday:','date',m.bday,'','bday'));
+      // DUPE-H: a musician linked to the original app shows the phone, email, address and birthday their stand-in held
+      // until they set their own (read-only; editing writes their own).
+      var _cw = (!inEdit && _ootIsBandMode() && !m.sample) ? (_ootLinkedStandIns(m.id)[0] || {}) : {};
+      detail.appendChild(makeRow('Phone:','tel',m.ph || _cw.ph,'(555) 555-5555','ph'));
+      detail.appendChild(makeRow('Email:','email',m.em || _cw.em,'email@example.com','em'));
+      detail.appendChild(makeRow('Address:','text',m.addr || _cw.addr,'City, State','addr'));
+      detail.appendChild(makeRow('Birthday:','date',m.bday || _cw.bday,'','bday'));
 
       // ── Edit toggle + member options ───────────────────────
       var optsRow = document.createElement('div');
@@ -49643,7 +49864,7 @@ function _ootLastSetName(sl){
   var n = (sl.songs || []).filter(function(r){ return r && r.divider; }).length;
   return n ? 'Set ' + (n + 1) : '';
 }
-function _ootAddSongToSetlist(s){ return OOT_PICKERS.addSongToSetlist(s); }
+function _ootAddSongToSetlist(s){ if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return; return OOT_PICKERS.addSongToSetlist(s); }
 function _ootAddSongToRehearsal(s){ return OOT_PICKERS.addSongToRehearsal(s); }
 function showSongInfo(id) {
   var s=library.find(function(x){return x.id===id;});if(!s)return;

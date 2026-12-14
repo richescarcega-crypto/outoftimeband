@@ -10,15 +10,19 @@ Watch the cut as a musician who has never seen the app. At every second you must
 
 ## 1. Say it the way a person would
 
-- Open with one plain question a musician would ask: "Want your gigs in your phone's native calendar?" No "own",
-  no stacked possessives, no app jargon ("role" → "make someone an admin").
+- Open with one plain statement of what the lesson helps you do: "Message your bandmates right in the app, all
+  together or one at a time." / "To help your bandleader pay you, add your payment preferences in the Pay tab." No
+  "Want to…?" and no other question opener: the bandleader replaced them with plain statements of purpose
+  (requests 143, 159, 160, 163). No "own", no stacked possessives, no app jargon ("role" → "make someone an admin").
+- Don't read a list of fields or options aloud ("name, date, venue, set time…"), unless the button-row or ⋮ menu
+  rule below requires it. Anything you do name, ring on screen while it's named.
 - Introduce things the way you'd show a friend: "Let me show you the band app's calendar key." Never a quiz
   ("Not sure what the marks mean?").
 - Name things precisely, every time:
   - **Calendar**: always say which one: "the band app's Calendar" or "your phone's native calendar"
     (the iPhone's Calendar app or Google Calendar, named on first mention). The kits lint this.
   - **Notices**: "On Sam's phone, a banner shows up on Home. Tap it." Never "Home says/shows". The kits lint this.
-  - **Closing**: "Tap the X at the top right to close this screen." Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
+  - **Closing**: "Tap the X to close this screen." (Leave out "at the top right": the voice stumbles on it. Rich, Dec 14.) Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
   - **Button rows**: name every button in a row, in on-screen order, ringing each as it is named ("Copy link copies it…", "Text it opens…", "Share opens…").
   - **Versions**: "revision 1", "revision 2". Never "the one Pat sent".
   - **Song time**: "song length" for one song; "playing time" for a set.
@@ -34,8 +38,10 @@ Watch the cut as a musician who has never seen the app. At every second you must
 
 ## 3. Walk menus the same way every time
 
-"Want to see the options for this gig? Tap the three dots." → as it drops down, ring each option and name a few →
-"In our example, let's tap X."
+"To share this rehearsal, tap the three dots." (the purpose, then the tap) → in the first lesson in Help order that
+opens this menu, ring and name every item in on-screen order as it drops down; in every other lesson, ring and name
+only the item it taps → "Tap X." (See **Menus (⋮)** under "Before any cut leaves your hands"; the Calendar ⋮ is toured in Your band's calendar, the
+Songs ⋮ in Suggest a song.)
 
 ## 4. When there are choices, say so, then pick one
 
@@ -65,7 +71,7 @@ Watch the cut as a musician who has never seen the app. At every second you must
 3. List every moment where you'd ask what, where or why, and fix them. Report that list with the cut.
 
 - **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
-- **Closing a screen:** say "Tap the X at the top right to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
+- **Closing a screen:** say "Tap the X to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
 - **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
 - **Menus (⋮):** never ring an item that is not named. Short menus (up to ~7): name every item in on-screen order. Long menus: full tour once, in the first lesson that opens it; elsewhere ring and name only the item tapped. No "and more".
 
@@ -98,3 +104,5 @@ To fix another word:
 3. Check it by ear and in pronunciations.json.
 
 (Request 166.)
+
+**Avoid "live" as a verb; reword instead.** Kokoro reads "live" and "lives" as the adjective (rhymes with "five"), so "All the gig's details live here" came out wrong. Say "This page has all the gig's details." The kit's script check refuses "live" and "lives" (tutorial-kit.mjs BANNED). Other words the voice could misread were checked by their phonemes on Dec 14 ("read", "close", "minute", "bass"; "lead" and "wind" aren't used), and every current line reads them correctly. A new line with one of them gets the same check: phonemize it, or listen. (Request 174.)

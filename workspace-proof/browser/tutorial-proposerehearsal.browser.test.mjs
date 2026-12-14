@@ -133,7 +133,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
-  await RR.menu(pat, p.locator('#cal-action-sheet'), [['opts', 3]], ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
+  // Calsongs review (Dec 14): the Calendar ⋮ is toured once, in Your band's calendar; here only the item tapped is rung.
   R.say(pat, 'new');
   await P.tap(pat, np, 'New rehearsal proposal', np.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#reh-sheet .reh-field-title');
@@ -160,8 +160,10 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(pat, 'another');
   await P.tap(pat, p.locator('#reh-sheet .reh-add-date'), 'Add another date');
   await rows.nth(1).waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'post');
+  R.say(pat, 'second');
   await fillRow(1, SAT);
+  await P.settle(pat);
+  R.say(pat, 'post');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap, recut-a).
   await toastTap(R, P, pat, '#reh-sheet .reh-save-proposal', 'Post proposal', 'posted', /^Proposal posted$/);
   R.seg.end(g, pat);
@@ -192,23 +194,27 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const no = vr.nth(0).locator('.reh-answer[data-answer="no"]');
   assert.equal(flat(await no.innerText()).replace(/^\W+/, ''), "Can't");
   R.say(sam, 'cant');
-  // Rule 16: Yes and Maybe are pointed at in turn as they're named; Can't is then the tap.
-  for (const a of ['yes', 'maybe']) { const b = vr.nth(0).locator(`.reh-answer[data-answer="${a}"]`); await b.waitFor({ state: 'visible' }); await R.spot(sam, b); await P.hold(sam, 1800); }
-  await R.unspot(sam);
+  // Rule 16: Yes, Maybe and Can't are rung in turn as they're named; Can't is then the tap, on its own line.
+  const ans = (a) => vr.nth(0).locator(`.reh-answer[data-answer="${a}"]`);
+  await RR.along(sam, 'cant', [[ans('yes'), 'Yes'], [ans('maybe'), 'Maybe'], [ans('no'), "Can't"]]);
+  R.say(sam, 'cant2');
   await P.quick(sam, no);
   R.say(sam, 'yes');
   await P.quick(sam, vr.nth(1).locator('.reh-answer[data-answer="yes"]'));
   R.say(sam, 'save');
-  // Rich, Dec 13: before a Save, what it saves is ringed as it's said.
-  await R.showEach(sam, [vr.nth(0).locator('.reh-answer[data-answer="no"]'), vr.nth(1).locator('.reh-answer[data-answer="yes"]')]);
+  // Rich, Dec 13: before a Save, what it saves is ringed as it's said. The Save tap has its own line (calsongs review).
+  await RR.along(sam, 'save', [[vr.nth(0).locator('.reh-answer[data-answer="no"]'), 'Both'], [vr.nth(1).locator('.reh-answer[data-answer="yes"]'), 'answer']]);
+  R.say(sam, 'tapsave');
   // TOAST LINE (Rich, Dec 13): "Vote saved" is said while it's up, ringed (toastTap).
   await toastTap(R, P, sam, '#reh-sheet .reh-save-vote', 'Save vote', 'saved', /^Vote saved$/);
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
-  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the status lists who still has to answer.
+  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the count, then who still has to answer, each rung.
   // The three who haven't answered, A to Z by name (they followed the members' ids, so the order was random).
   assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Ed Brooks, Jo Marsh(?:\n|$)/);
+  R.say(sam, 'count');
+  await RR.along(sam, 'count', [[sp.locator('#reh-sheet').getByText(/2 of 5 responded/).first(), '2 of 5']]);
   R.say(sam, 'answers');
-  await R.until();   // NO DEAD AIR: no extra settle; Pat's footage follows straight on
+  await RR.along(sam, 'answers', [[sp.locator('#reh-sheet').getByText(/Still to respond/).first(), 'still has to answer']], 200);   // NO DEAD AIR: Pat's footage follows straight on
   R.seg.end(g, sam);
   await sp.locator('#reh-sheet button[aria-label^="Close"]').first().click();   // off camera: Sam closes the sheet
 
@@ -239,7 +245,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // A button with a note under it: it starts with its name, and the note says one is ready.
   assert.match(flat(await pl.innerText()), /^\W*Rehearsal proposals 1 ready to confirm · 1 open · history(?: \d+)?$/);
   R.say(pat, 'opts2');
-  await R.showEach(pat, [pl]);
+  await RR.along(pat, 'opts2', [[pl, 'Rehearsal proposals']]);
   R.say(pat, 'ready2');
   await P.quick(pat, pl);
   await p.waitForSelector('#proposals-list .reh-open-status');
@@ -265,8 +271,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.settle(pat);
   assert.match(flat(await optRows.nth(1).locator('.reh-opt-tally').innerText()), /^5 yes · 0 maybe · 0 can't · 0 no answer$/);
   R.say(pat, 'sat2');
-  await P.show(pat, grp(1, 'yes'));
-  await P.settle(pat);
+  await RR.along(pat, 'sat2', [[grp(1, 'yes'), 'all five']]);
   const conf = p.locator('#reh-sheet .reh-card button', { hasText: /Confirm rehearsal$/ }).first();
   R.say(pat, 'confirm');
   await P.tap(pat, conf, 'Confirm rehearsal');
@@ -281,13 +286,13 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'a check, not a bin');
   // Rich, Dec 13: what the confirm does is ringed and said before the tap.
   assert.match(flat(await p.innerText('#app-confirm-message')), new RegExp('^' + SAT.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band\\. .*No conflicts — everyone said Yes'));
+  // Calsongs review (Dec 14): the button is rung from the start of its line, which says what it does.
   R.say(pat, 'ok');
-  await R.showEach(pat, [p.locator('#app-confirm-message')]);
   await toastTap(R, P, pat, go, 'Confirm rehearsal', 'confirmed', /^Rehearsal confirmed — added to the band's Calendar$/);
   // NO DEAD AIR: the status now reads "Reminders stopped — rehearsal confirmed."
   await p.waitForFunction(() => /Reminders stopped/.test(document.body.innerText));
   R.say(pat, 'closed');
-  await R.until();
+  await RR.along(pat, 'closed', [[p.getByText(/Reminders stopped/).first(), 'reminders stop']], 200);
   R.seg.end(g, pat);
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed (checked off camera,
   // after Pat's footage, so the wait for a banner isn't dead air).

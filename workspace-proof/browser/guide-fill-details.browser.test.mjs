@@ -1,5 +1,5 @@
 // Browser story GD-FILL ("Show me" Fill in missing details): Pat starts Harbor Street Band, invites Sam, and pastes four
-// songs with Songs ⋮ → Quick paste (with "Also find a YouTube recording for each"). Help → Songs & setlists → the
+// songs with Songs ⋮ → Import or paste songs (with "Also find a YouTube recording for each"). Help → Songs & setlists → the
 // "Fill in missing details & fix capitals" row (a walkthrough, no video): Songs ⋮ → Find missing details → Check →
 // the results, checked → Fill details → Done → it ends on the songs with their lengths. Sam's Songs show the total.
 //
@@ -8,7 +8,7 @@
 //     Pat's phone to Sam's by the test (a person would text it);
 //   - MusicBrainz, GetSongBPM and YouTube are answered by the test (tutorial-songfakes.mjs stand-ins, context.route)
 //     with fictional songs, and their keys are injected (addInitScript); nothing leaves the machine;
-//   - the song list is typed into Quick paste by the test (a person pastes it), before the lesson;
+//   - the song list is typed into Import or paste songs by the test (a person pastes it), before the lesson;
 //   - the voice clips are counted from the browser's requests; page.evaluate only reads positions and colours.
 // OOT_GD_SHOTS=<dir> saves every step at 390×844 into <dir>/fill-details/.
 import { test, before, after } from 'node:test';
@@ -53,7 +53,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await J.join(sam, link, 'Sam Rivers', 'sam@example.test', BAND);
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.click('#songs-menu-btn');
-  await p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Quick paste' }).first().click();
+  await p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map((s) => s.title + ' - ' + s.artist).join('\n'));
   await p.click('#import-songs-preview-btn');
   await p.check('#import-songs-lookup');

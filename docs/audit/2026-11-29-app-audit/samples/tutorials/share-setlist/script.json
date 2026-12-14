@@ -145,7 +145,7 @@
     {
       "id": "stg0",
       "who": "sam",
-      "text": "Done with the gig? Sam taps the X at the top right to close it."
+      "text": "Done with the gig? Sam taps the X to close it."
     },
     {
       "id": "stg1",
@@ -178,7 +178,7 @@
     {
       "id": "mo0",
       "who": "sam",
-      "text": "Sam taps the X at the top right to leave the stage view."
+      "text": "Sam taps the X to close the stage view."
     },
     {
       "id": "mo1",

@@ -1,18 +1,22 @@
-// Browser story TUT-SETTLE (Dec 12; recut TUT-RECUT 27, the last lesson): the lesson "Mark people paid, or report a
-// mistake", on two phones, in template 2, paced by tutorial-paced.mjs; the last line says it's the last lesson. Harbor Street Band has its five people, its logo and band photo, and last Saturday's gig
-// at Pier Street Hall, its $600 split equally ($120 each), logged off camera through Split gig pay.
-// Pat: Pay → Who’s owed → Sam → (pay Sam first, outside the app) → Settle up → Venmo → Mark paid. Sam: the red dot on
-// Pay (request 167) → Pay log → the gig: his line says Paid → Something’s wrong with this payout? → a note → Send to the
-// bandleader. Pat: the bell → the report → Edit payout / Not a mistake.
-// Rich's settle-up review (requests 164-167, Dec 13): the opener; "still owes ... a total of $600" with the total
-// ringed; pay first, then come back to record it; Pick how you paid (no read-out of every method); the Pay dot.
+// Browser story TUT-SETTLE (Dec 12; recut TUT-RECUT 27, the last lesson; re-taken Dec 14): the lesson "Mark people
+// paid, or report a pay mistake", on two phones, in template 2, paced by tutorial-paced.mjs. One story with the two
+// lessons before it (Dec 14): Harbor Street Band has its five people and Rosa (a sub, a guest), its logo and band photo,
+// and last Saturday's gig at Pier Street Hall, split as "Split the gig pay" shows ($1,200 less $150 expenses; Ed sat out;
+// Sam 1.5 shares, $300; Rosa $150 flat; $1,050 owed to five), and Sam's Venmo saved as "How to pay me" shows.
+// Pat: Pay → Who’s owed → Sam → Settle up → Pay $300.00 with Venmo (ringed, not tapped: it opens Venmo) → How: Venmo →
+// Mark paid. Sam: the "Pat marked you paid" banner and the red dot on Pay (request 167) → Pay log → the gig: Sam's line
+// says Paid → Something’s wrong with this payout? → the app's own example → Send to the bandleader. Pat: the bell →
+// Review it → Edit payout / Not a mistake. Ends: "That's Pay. Find every lesson in Help & tutorials." (no Next in Help).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after;
 //   - the band's logo and photo are given to the app's pickers with setInputFiles, off camera (tutorial-paced.mjs);
-//   - the gig is added through Calendar and its pay logged through Split gig pay, off camera (the lessons "Book a gig"
-//     and "Split the gig pay" show those);
+//   - Rosa joins off camera (J.join) and Pat makes her a guest off camera (Mates → her ⋮ → Change role… → Guest);
+//   - the gig is added through Calendar and its pay logged through Split gig pay, and Sam's Venmo saved through Pay ⋮ →
+//     How to pay me, off camera (the lessons "Book a gig", "Split the gig pay" and "How to pay me" show those);
+//     the reasons are picked with selectOption (a phone shows its own list);
+//   - Pay $300.00 with Venmo is ringed, not tapped (it opens the Venmo app, which a test browser doesn't have);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -23,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
@@ -34,7 +38,8 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('settle-up', { v2: true });
 const VENUE = 'Pier Street Hall';
-const NOTE = 'I paid $20 for parking at the gig';
+// The app's own example (the box's placeholder): a mistake in the payout, not an expense (review, Dec 14).
+const NOTE = 'I played all three sets, not two';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -65,17 +70,55 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, p);
+  // Off camera: Rosa joins and is made a guest (she subbed for Ed), as in "Split the gig pay".
+  const rosa = await J.phone('TUTSE-rosa', [], init, CTX2);
+  await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
+  if (PORTRAITS.rosa) await myPhoto(J, rosa.page, 'rosa');
+  await rosa.ctx.close();
+  await setInstruments(J, p, [CAST.rosa.name]);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
+  await rosaRow.waitFor({ timeout: 15000 });
+  await rosaRow.locator('.oot-pop-kebab').click();
+  await p.click('.cal-ev-menu .mbr-role-item');
+  await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
+  await waitForToast(p, (t) => /^Role updated$/.test(t.text));
+  await J.closeOverlays(p);
   await J.addGig(p, { months: 0, day: 5, name: 'Pier Street Social', venue: VENUE, settime: '8:00 PM' });
   await J.closeOverlays(p);
-  // Off camera: the gig's pay, split equally (+ New pay entry → Split gig pay → $600 → Add).
+  // Off camera: the gig's pay, split as "Split the gig pay" shows: $1,200, $150 expenses, Ed sat out, Sam 1.5 shares
+  // (brought the gear), Rosa $150 flat (agreed rate).
   await J.openTab(p, 'pay', '#sc-pay button.ab');
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   assert.equal(await p.inputValue('#pv'), VENUE);
-  await p.fill('#pg', '600');
+  await p.fill('#pg', '1200');
+  await p.fill('#pe', '150');
+  await p.locator('#pe').blur();
+  await p.click('#pay-split .psx-change');
+  const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
+  await row('Ed Brooks').locator('label.psx-name').click();
+  await row('Sam Okafor').locator('.psx-plus').click();
+  await row('Sam Okafor').locator('.psx-plus').click();
+  await row('Sam Okafor').locator('.psx-why').selectOption('Brought the PA / gear');
+  await row('Rosa Diaz').locator('.psx-on').click();
+  await row('Rosa Diaz').locator('.psx-mode').click();
+  await row('Rosa Diaz').locator('.psx-flat').fill('150');
+  await row('Rosa Diaz').locator('.psx-why').selectOption('Agreed flat rate');
+  assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => new RegExp(VENUE + ' logged').test(t.text));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
+  // Off camera: Sam saves Venmo, preferred (Pay ⋮ → How to pay me), as "How to pay me" shows.
+  await J.openTab(sp, 'pay', '#pay-menu-btn');
+  await sp.click('#pay-menu-btn');
+  await sp.locator('#pay-action-sheet .songs-sheet-btn', { hasText: 'How to pay me' }).click();
+  await sp.fill('#oot-pay-handles .hp-venmo', '@sam-okafor-bass');
+  await sp.click('#oot-pay-handles .hp-prefer button[data-m="venmo"]');
+  await sp.click('#oot-pay-handles .hp-save');
+  await waitForToast(sp, (t) => t.text === 'Saved: how to pay you');
+  await J.closeOverlays(sp);
+  await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
   await sp.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
@@ -95,10 +138,10 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(600); });
   await P.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
   // No jumps: the pay logged off camera is said before its result is shown.
   R.say(pat, 'logged0');
-  await R.showEach(pat, [p.locator('#pay-balances .pb-owed .pb-sum')], 1500);   // request 164: the $600 total ringed
+  await R.showEach(pat, [p.locator('#pay-balances .pb-owed .pb-sum')], 1500);   // request 164: the total ringed
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'owed');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
@@ -106,28 +149,36 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(pat, 'name');
   await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));
   await p.waitForSelector('#oot-pay-person .pp-settle');
-  assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $120.00');
+  assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $300.00');
   await R.settle();
-  R.say(pat, 'payfirst');   // request 165: the money moves outside the app, first
-  await R.until(1, 0.3);
   R.say(pat, 'settle');
-  await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));
+  await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));   // the button reads "Settle up $300.00" (asserted above)
   await p.waitForSelector('#oot-pay-mark .pm-go');
-  // Rich's settle-up flag (Dec 13): "Pick how you paid. In this example, tap Venmo." No read-out of every method.
+  // Review (Dec 14): Sam saved Venmo, so the sheet offers one-tap pay (js/oot-pay.js). Ringed and said, not tapped.
+  const link = p.locator('#oot-pay-mark .pm-link[data-m="venmo"]');
+  assert.equal(flat(await link.innerText()), 'Pay $300.00 with Venmo');
+  R.say(pat, 'venmo');
+  await R.showEach(pat, [link], 1500);
+  await R.settle();
+  const never = p.locator('#oot-pay-mark .pm-never');
+  assert.match(flat(await never.innerText()), /^Opens the app with Sam, the amount and a note filled in\. Out of Time never moves money/);
+  R.say(pat, 'venmo2');
+  await R.showEach(pat, [never], 1500);
+  await R.settle();
+  // How is already Venmo, Sam's preferred way (with its check mark); the methods aren't read out.
   const how = p.locator('#oot-pay-mark .pm-how button');
-  assert.deepEqual(await how.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Cash', 'Venmo', 'Zelle', 'Cash App', 'PayPal', 'Check', 'Other']);
+  assert.deepEqual(await how.evaluateAll((bs) => bs.map((b) => b.innerText.replace(/^\u2713\u00a0/, '').trim())), ['Cash', 'Venmo', 'Zelle', 'Cash App', 'PayPal', 'Check', 'Other']);
+  assert.equal(await p.getAttribute('#oot-pay-mark .pm-how button[data-m="venmo"]', 'aria-pressed'), 'true');
   R.say(pat, 'how');
-  // Silence gate (3.5 s; this take had 4.1 s here): the choice holds 0.8 s, then the line that rings what it records.
-  if (RECORD) R.afterNextTap(() => p.waitForTimeout(800));
-  await P.tap(pat, '#oot-pay-mark .pm-how button[data-m="venmo"]', 'Venmo');
+  await R.showEach(pat, [p.locator('#oot-pay-mark .pm-how button[data-m="venmo"]')], 1500);
+  await R.settle();
   // Before Mark paid: ring and say what it records (Rich, Dec 13).
-  assert.equal(await p.inputValue('#oot-pay-mark .pm-amt'), '120.00');
+  assert.equal(await p.inputValue('#oot-pay-mark .pm-amt'), '300.00');
   R.say(pat, 'sum');
   await R.showEach(pat, [p.locator('#oot-pay-mark .pm-amt'), p.locator('#oot-pay-mark .pm-how button[data-m="venmo"]'), p.locator('#oot-pay-mark .pm-date')]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'mark');   // request 166: "record" said as the verb (narrate.py PRONOUNCE)
-  assert.match(flat(await p.innerText('#oot-pay-mark')), /No money moves here\./);
-  await tapToast(R, pat, '#oot-pay-mark .pm-go', 'Mark paid', 'paid', /^Paid: Sam Okafor \$120\.00 · Venmo/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, '#oot-pay-mark .pm-go', 'Mark paid', 'paid', /^Paid: Sam Okafor \$300\.00 · Venmo/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForFunction(() => /all square/.test((document.getElementById('oot-pay-person') || {}).innerText || ''), null, { timeout: 10000 });
   R.seg.end(g, pat);
 
@@ -136,8 +187,14 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // camera, the toast it raised on Sam's phone has gone before his part starts.
   await sp.locator('#tb-pay .tact-dot').waitFor({ timeout: 15000 });
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
+  const banner = sp.locator('#oot-home-notices');
+  await sp.waitForFunction(() => /Pat Rivera marked you paid \$300\.00|Pat marked you paid \$300\.00/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
+  // Review (Dec 14): the banner on Sam's Home is said and ringed, then the red dot.
+  R.say(sam, 'samhome');
+  await R.showEach(sam, [banner], 1800);
+  await R.settle();
   R.say(sam, 'samdot');
   await R.showEach(sam, [sp.locator('#tb-pay')], 1500);
   await R.settle();
@@ -161,8 +218,9 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   assert.equal(flat(await sp.innerText('#oot-pay-split .pe-report-open')), 'Something’s wrong with this payout?');
   await P.quick(sam, sp.locator('#oot-pay-split .pe-report-open'));
   await sp.waitForSelector('#oot-pay-problem #pe-rep-note');
+  assert.equal(await sp.getAttribute('#pe-rep-note', 'placeholder'), 'e.g. ' + NOTE);
   R.say(sam, 'send');
-  await typeInLine(R, L, sam, '#pe-rep-note', NOTE, 0.6);
+  await typeInLine(R, L, sam, '#pe-rep-note', NOTE, 0.5);
   await R.showEach(sam, [sp.locator('#pe-rep-note')], 900);   // what was typed, held and ringed, before Send
   await tapToast(R, sam, '#oot-pay-problem .pe-rep-send', 'Send to the bandleader', 'sent', /^Sent to the bandleader$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You reported/.test((document.querySelector('#oot-pay-split .pe-report') || {}).innerText || ''), null, { timeout: 10000 });
@@ -183,10 +241,12 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   const corr = p.locator('.oot-action-backdrop#oot-pay-corr > .oot-action-sheet');
   await corr.waitFor();
   assert.deepEqual((await corr.locator('.ps-actions button').allInnerTexts()).map(flat), ['Edit payout', 'Not a mistake']);
+  assert.match(flat(await corr.locator('.pe-quote').innerText()), new RegExp(NOTE));
   R.say(pat, 'fix');
-  await R.showEach(pat, [corr.locator('.pe-quote'), corr.locator('.pe-dec-edit'), corr.locator('.pe-dec-no')]);
+  await R.showEach(pat, [corr.locator('.pe-quote'), corr.locator('.pe-dec-edit'), corr.locator('.pe-dec-no')], 1300);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  await R.closing(pat, 'last');   // the handoff to the next lesson (TUT-RECUT: Start or join a second band)
+  // The last lesson in Help's order (nextOf is null): no Next, no Up next card (review, Dec 14).
+  await R.closing(pat, 'last');
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-SETTLE taps]', JSON.stringify(P.taps()));
@@ -194,7 +254,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // What it left behind: Sam's Venmo payment against the payout, and his waiting report.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const pay = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
-  assert.deepEqual(pay.filter((x) => x.kind === 'payment').map((x) => [x.toName, x.cents, x.method]), [['Sam Okafor', 12000, 'venmo']]);
+  assert.deepEqual(pay.filter((x) => x.kind === 'payment').map((x) => [x.toName, x.cents, x.method]), [['Sam Okafor', 30000, 'venmo']]);
   assert.deepEqual(Object.values(await listDocs(testEnv, `bands/${B}/payCorrections`)).map((c) => [c.toName, c.note, c.status]), [['Sam Okafor', NOTE, 'waiting']]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 

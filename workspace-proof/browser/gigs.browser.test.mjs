@@ -105,8 +105,8 @@ async function resetData(links = {}) {
   put('', shared);
   put(`bands/${BAND_A}/`, bandA);
   put(`bands/${BAND_B}/`, bandB);
-  writes.push([`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner' }]);
-  writes.push([`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner' }]);
+  writes.push([`bands/${BAND_A}`, { bandId: BAND_A, name: 'The Neon Lanterns', ownerUid: 'uid-nl-owner', setlistEdit: 'everyone' }]);
+  writes.push([`bands/${BAND_B}`, { bandId: BAND_B, name: 'Velvet Static', ownerUid: 'uid-vs-owner', setlistEdit: 'everyone' }]);
   for (const [docPath, gigId] of Object.entries(links)) {
     const w = writes.find((x) => x[0] === docPath);
     w[1] = { ...w[1], linkedGigId: gigId };

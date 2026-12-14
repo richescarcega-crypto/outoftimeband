@@ -80,7 +80,6 @@
  "browser/tutorial-contacts.browser.test.mjs": 25,
  "browser/tutorial-sharesetlist.browser.test.mjs": 9,
  "browser/tutorial-gigday.browser.test.mjs": 8,
- "browser/tutorial-membersroles.browser.test.mjs": 11,
  "browser/songpicker.browser.test.mjs": 6,
  "browser/betadash.browser.test.mjs": 41,
  "browser/feedback.browser.test.mjs": 32,
@@ -92,5 +91,6 @@
  "browser/chatbanner.browser.test.mjs": 47,
  "browser/sheets.browser.test.mjs": 150,
  "browser/menuconsistency.browser.test.mjs": 85,
- "browser/redbuttons.browser.test.mjs": 164
+ "browser/redbuttons.browser.test.mjs": 164,
+ "browser/r968dupes.browser.test.mjs": 110
 }

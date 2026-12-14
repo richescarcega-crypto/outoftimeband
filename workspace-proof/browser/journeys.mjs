@@ -190,7 +190,7 @@ export function journeys(getServer) {
     await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   }
   /** Calendar → empty day → GIG → New Gig sheet → Add Gig. */
-  async function addGig(page, { months, day, name, venue, street = '', city = '', loadin = '', sc = '', settime = '', notes = '' }) {
+  async function addGig(page, { months, day, name, venue, street = '', city = '', loadin = '', sc = '', settime = '', contact = '', notes = '' }) {
     await openTab(page, 'cal', '#sc-cal .dc');
     await toMonth(page, months);
     await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
@@ -209,13 +209,14 @@ export function journeys(getServer) {
     if (loadin) { await page.fill('#gd-loadin', loadin); await page.locator('#gd-loadin').blur(); }
     if (sc) { await page.fill('#gd-sc', sc); await page.locator('#gd-sc').blur(); }
     if (settime) { await page.fill('#gd-settime', settime); await page.locator('#gd-settime').blur(); }
+    if (contact) await page.fill('#gd-contact', contact);
     if (notes) await page.fill('#gd-notes', notes);
     await page.click('#gig-detail-modal #gd-body button.sb');
     await page.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
     await page.waitForTimeout(600);
   }
   /** Calendar → day → REHEARSAL → New Rehearsal sheet → Add Rehearsal. */
-  async function addRehearsal(page, { months, day, title = 'Rehearsal', loc = '', start = '', end = '' }) {
+  async function addRehearsal(page, { months, day, title = 'Rehearsal', loc = '', start = '', end = '', focus = '', notes = '' }) {
     await openTab(page, 'cal', '#sc-cal .dc');
     await toMonth(page, months);
     await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first().click();
@@ -231,6 +232,8 @@ export function journeys(getServer) {
     if (loc) await page.fill('#rh-loc', loc);
     if (start) { await page.fill('#rh-start', start); await page.locator('#rh-start').blur(); }
     if (end) { await page.fill('#rh-end', end); await page.locator('#rh-end').blur(); }
+    if (focus) await page.fill('#rh-focus', focus);
+    if (notes) await page.fill('#rh-notes', notes);
     await page.click('#gig-detail-modal #gd-body button.r460-rehearsal-save');
     await page.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
     await page.waitForTimeout(600);
@@ -244,7 +247,20 @@ export function journeys(getServer) {
     await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog };
+  /** SETLIST-MEMBER-EDIT: an owner or admin sets Setlists ⋮ → Who can change setlists ('admins' | 'everyone'). A new
+   *  band keeps setlists to owners and admins; a story where a musician changes a setlist starts with this. */
+  async function setlistEdit(page, value) {
+    await openTab(page, 'sets', '#setlists-menu-btn');
+    await page.click('#setlists-menu-btn');
+    await page.locator('#setlists-action-sheet [data-action="setlist-perms"]').click();
+    await page.waitForSelector('#oot-sl-perms .slp-opt', { state: 'visible' });
+    if (await page.locator('#oot-sl-perms .slp-opt[data-v="' + value + '"][aria-checked="false"]').count()) {
+      await page.locator('#oot-sl-perms .slp-opt[data-v="' + value + '"]').click();
+      await page.waitForFunction(() => (window.__toasts || []).some((t) => /^Saved — (everyone in the band|only owners and admins) can change setlists\.$/.test(t.text)), null, { timeout: 10000 });
+    }
+    await page.click('#oot-sl-perms .slp-close');
+  }
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog, setlistEdit };
 }
 
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise

@@ -44,7 +44,7 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 12 | build-setlist ☝ | Build a timed setlist | Bandleader | build-setlist 1–19 |
 | 13 | publish-setlist | Send the setlist to the band | Bandleader | share-setlist 1–9 |
 | 14 | republish-setlist | Change the order and send it again | Bandleader | share-setlist 10–24 (+ build-setlist 20–21) |
-| 15 | stage-setlist | Stage view and other ways to share | Bandleader | share-setlist 26–35 |
+| 15 | stage-setlist | Stage setlist and other ways to share (title matches the app's Stage setlist, Dec 14) | Bandleader | share-setlist 26–35 |
 | **Rehearsals** |
 | 16 | phone-calendar ☝ | Your band's calendar | Everyone | Dec 13 (Rich, request 62 re-made): a tour of the band app's Calendar, first in viewing order and first in Help's Calendar and Rehearsals groups (id kept for links). The key (Gig, Rehearsal, Blackout, Personal; Custom, Holiday, Birthday in one line), a gig (time, place, setlist), a rehearsal, a personal event and a blackout date on the month; ends on one line ringing the Calendar ⋮ for the phone's native calendar, not opened. No native-calendar demo. phone-schedule dropped. |
 | 17 | propose-rehearsal ☝ | Find a rehearsal date everyone can make | Everyone | propose-rehearsal, all |
@@ -64,7 +64,7 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 | 27 | settle-up | Mark people paid, or report a mistake | Everyone | settle-up, all; **the only place settling up is taught** (pay 22–27 go) |
 
 **Sharing** is taught inside the lesson for each thing you share, not in a separate share video, so it's never taught twice:
-- setlist: Stage view and other ways to share (15)
+- setlist: Stage setlist and other ways to share (15)
 - flyer: 21
 - rehearsal to the band, a bandmate, text or email: 17a
 - the phone's native calendar: pointed at once, in 16 (not demonstrated)

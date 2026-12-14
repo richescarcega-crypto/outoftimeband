@@ -51,6 +51,12 @@ service cloud.firestore {
       return membership(bandId).memberId;
     }
 
+    // SETLIST-MEMBER-EDIT (Dec 14): "Who can change setlists", a band setting (bands/{b}.setlistEdit). 'everyone' lets
+    // musicians make, change and delete (their own) setlists; missing or 'admins' means owners and admins only.
+    function setlistsOpenToAll(bandId) {
+      return get(/databases/$(database)/documents/bands/$(bandId)).data.get('setlistEdit', 'admins') == 'everyone';
+    }
+
     function validSetlist() {
       let d = request.resource.data;
       return d.keys().hasOnly(['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy', 'updatedAt', 'updatedBy'])
@@ -550,8 +556,13 @@ service cloud.firestore {
         && existsAfter(membershipPath(bandId))
         && getAfter(membershipPath(bandId)).data.role == 'owner';
       allow list, delete: if false;
-      allow update: if hasRole(bandId, ['owner'])
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']);
+      // The owner changes the band record (never its owner or id); an admin changes only "Who can change setlists".
+      // setlistEdit is 'admins' or 'everyone' (missing reads as 'admins').
+      allow update: if ((hasRole(bandId, ['owner'])
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']))
+          || (hasRole(bandId, ['admin'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit'])))
+        && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone'];
 
       // ── Memberships: one document per signed-in account, keyed by uid ──
       match /memberships/{uid} {
@@ -603,16 +614,18 @@ service cloud.firestore {
       }
 
       // ── Setlists: shared by the whole band ──
+      // Who makes, changes and deletes them follows the band's "Who can change setlists" (setlistsOpenToAll): owners and
+      // admins, plus musicians when it is "Everyone in the band" (a musician deletes only setlists they made). Guests never.
       match /setlists/{setlistId} {
         allow read: if activeMember(bandId);
-        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+        allow create: if (hasRole(bandId, ['owner', 'admin']) || (hasRole(bandId, ['member']) && setlistsOpenToAll(bandId)))
           && validSetlist()
           && request.resource.data.createdBy == myMemberId(bandId);
-        allow update: if hasRole(bandId, ['owner', 'admin', 'member'])
+        allow update: if (hasRole(bandId, ['owner', 'admin']) || (hasRole(bandId, ['member']) && setlistsOpenToAll(bandId)))
           && validSetlist()
           && request.resource.data.createdBy == resource.data.createdBy;
         allow delete: if hasRole(bandId, ['owner', 'admin'])
-          || (hasRole(bandId, ['member']) && resource.data.createdBy == myMemberId(bandId));
+          || (hasRole(bandId, ['member']) && setlistsOpenToAll(bandId) && resource.data.createdBy == myMemberId(bandId));
       }
 
       // ── Calendar events and gig details (r968 shapes, band-scoped) ──

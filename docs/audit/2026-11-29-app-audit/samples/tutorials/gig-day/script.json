@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 22, from gig-day (all). The phones' clock reads Saturday Dec 19, 2:30 PM, the day of the gig. Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it, Pat's note for tonight, and the published setlist with keys. Request 159: the purpose first; the Next gig shortcut and its Tonight label ringed while the line says it changes from the date on the gig's date; the tap on its own line; \"The gig details are all on this page\"; the setlist-key line cut.",
+ "note": "TUT-RECUT 22, from gig-day (all). The phones' clock reads Saturday Dec 19, 2:30 PM, the day of the gig. Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it, Pat's note for this show, and the published setlist with keys. Request 159: the purpose first; the Next gig shortcut and its Tonight label ringed while the line says it changes from the date on the gig's date; the tap on its own line; \"The gig details are all on this page\"; the setlist-key line cut. Dec 14 re-take (calsongs review): each item rung as it's named, the weak-signal line in one sentence, Next names Help's title.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -54,22 +54,17 @@
   {
    "id": "note",
    "who": "sam",
-   "text": "Below it, Pat's note for tonight."
+   "text": "Below it is Pat's note for this show."
   },
   {
    "id": "more",
    "who": "sam",
-   "text": "If the venue's Wi-Fi or phone signal is weak or down,"
-  },
-  {
-   "id": "more2",
-   "who": "sam",
-   "text": "this screen still shows everything your phone last loaded."
+   "text": "With weak or no signal at the venue, this page still shows your last update."
   },
   {
    "id": "next",
    "who": "sam",
-   "text": "Next: Text the band, or one bandmate."
+   "text": "Next: Band chat and direct messages."
   }
  ]
 }

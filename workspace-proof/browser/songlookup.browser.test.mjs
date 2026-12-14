@@ -122,7 +122,7 @@ async function openSong(page, title) {
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', title); await page.waitForTimeout(400);
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  await page.waitForSelector('#song-info-modal.on button[aria-label="Close song details"]');
 }
 const closeSong = (page) => page.click('#song-info-modal button[aria-label="Close song details"]');
 const rowText = async (page, scope, f) => flat(await page.locator(scope + ' .lk-row[data-f="' + f + '"]').innerText());
@@ -213,7 +213,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 3:10 · 128 BPM (GetSongBPM) · Lyrics ↗ · video runs 3:04', 'Sam\'s 3:10 (no source: it\'s theirs), the found BPM and lyrics, the video apart');
   await shot(rp, 'look-4-review-suggestion');
   await row.locator('.sg-accept').click();
-  await rp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
+  await rp.waitForSelector('#song-info-modal.on button[aria-label="Close song details"]', { timeout: 10000 });
   const S2 = await song(B, 'Manic Monday');
   assert.deepEqual([S2.lib.artist, S2.lib.dur, S2.lib.bpm], ['The Bangles', '3:10', 128]);
   assert.deepEqual([S2.det.yt, S2.det.practice, S2.det.lyrics, S2.det.ytLen, S2.det.dur, S2.det.bpm], ['https://www.youtube.com/watch?v=demoMonday2', 'https://www.youtube.com/watch?v=demoMonday2', 'https://lyrics.example.test/the-bangles/manic-monday', '3:04', '3:10', 128]);
@@ -268,7 +268,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   const hazySuggestion = rp.locator('#oot-sugg .sg-row', { hasText: 'Hazy Shade of Winter' });
   await hazySuggestion.waitFor();
   await hazySuggestion.locator('.sg-accept').click();
-  await rp.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  await rp.waitForSelector('#song-info-modal.on button[aria-label="Close song details"]');
   const SHazy = await song(B, 'Hazy Shade of Winter');
   assert.deepEqual([SHazy.lib.dur, SHazy.lib.bpm, SHazy.det.lyrics], ['2:29', 132, 'https://lyrics.example.test/the-bangles/hazy-shade-of-winter']);
   assert.deepEqual(SHazy.det.sources, { dur: 'MusicBrainz', bpm: 'GetSongBPM', lyrics: 'MusicBrainz' });
