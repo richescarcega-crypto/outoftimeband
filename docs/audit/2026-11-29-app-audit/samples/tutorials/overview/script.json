@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month; Sam's phone shows the same month; then the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up). It ends on Pat's Settle up with Next, which follows Help's order (js/oot-help.js).",
+ "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month; Sam's phone shows the same month; then the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up). It ends on Pat's Settle up with Next, which follows Help's order (js/oot-help.js). Dec 14 (second review): the calendar key opens first (its kinds of event shown, not named; the gig ticket ringed), then the next gig's date; the flyer's three starting buttons are ringed with their own line. Chat (same review): Sam sends the band message on camera, then it arrives on Pat's phone; an earlier message of Sam's, sent off camera, makes Home's red mark.",
  "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help, with the UP NEXT card.",
  "lines": [
   {
@@ -34,14 +34,29 @@
    "text": "To plan dates with the band, tap the Calendar tab."
   },
   {
+   "id": "key",
+   "who": "pat",
+   "text": "The key shows every kind of event you can add. Tap it."
+  },
+  {
+   "id": "keygig",
+   "who": "pat",
+   "text": "Let's look for a gig."
+  },
+  {
+   "id": "keyx",
+   "who": "pat",
+   "text": "Tap the X to close the key."
+  },
+  {
    "id": "cal2",
    "who": "pat",
-   "text": "Gigs and rehearsals sit on one month."
+   "text": "Here's the next gig, on this date."
   },
   {
    "id": "samcal",
    "who": "sam",
-   "text": "Every bandmate sees the same dates on their own phone. Here's Sam's."
+   "text": "Every bandmate sees the same dates. Here's Sam's phone: same gig, same rehearsal."
   },
   {
    "id": "day",
@@ -62,9 +77,14 @@
    "text": "The band's photo and the gig details are already on it."
   },
   {
+   "id": "flyer3",
+   "who": "pat",
+   "text": "To change the background, or use your own picture or poster, tap one of these."
+  },
+  {
    "id": "xfly",
    "who": "pat",
-   "text": "Tap the X at the top right to close this screen."
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "songs",
@@ -126,15 +146,30 @@
   {
    "id": "chat",
    "who": "pat",
-   "text": "To text the whole band, or one bandmate, tap Chat.",
+   "text": "Bandmates can message each other right in the app. Tap Chat.",
    "taps": [
     "Chat"
    ]
   },
   {
+   "id": "chatways",
+   "who": "pat",
+   "text": "Text the whole band in Band Chat, or pick one member to message directly."
+  },
+  {
+   "id": "samsend",
+   "who": "sam",
+   "text": "Sam writes to the whole band in Band Chat and taps Send."
+  },
+  {
+   "id": "samsent",
+   "who": "sam",
+   "text": "Sam's message is now in Band Chat, for everyone."
+  },
+  {
    "id": "chat2",
    "who": "pat",
-   "text": "Sam's message is waiting in Band Chat. Tap it to read it."
+   "text": "Seconds later, it's on Pat's phone. Tap Band Chat to read it."
   },
   {
    "id": "chat3",
@@ -144,7 +179,7 @@
   {
    "id": "mates",
    "who": "pat",
-   "text": "To see who's in the band, tap Mates.",
+   "text": "Manage your band's roster on the Mates tab. Tap Mates.",
    "taps": [
     "Mates"
    ]
@@ -152,33 +187,63 @@
   {
    "id": "mates2",
    "who": "pat",
-   "text": "Everyone's here, with their photo and what they play."
+   "text": "Everyone's here, with their photo."
+  },
+  {
+   "id": "contacts",
+   "who": "pat",
+   "text": "Engineers, venues and the band's other contacts are kept in the Contact list."
+  },
+  {
+   "id": "contacts2",
+   "who": "pat",
+   "text": "Here's Marco, the band's sound engineer."
+  },
+  {
+   "id": "payhook",
+   "who": "pat",
+   "text": "Splitting gig pay, and tracking who's been paid, can be a real headache."
   },
   {
    "id": "pay",
    "who": "pat",
-   "text": "To split gig pay, tap Pay.",
+   "text": "The Pay tab does the math and keeps the record. Tap Pay.",
    "taps": [
     "Pay"
    ]
   },
   {
-   "id": "owed",
+   "id": "paytop",
    "who": "pat",
-   "text": "The band still owes five people for last Saturday's gig. Tap Who’s owed.",
+   "text": "The band's total, your cut, and who's still owed are always right here."
+  },
+  {
+   "id": "paynew",
+   "who": "pat",
+   "text": "Record each gig with New pay entry. Split evenly, or give extra or partial shares."
+  },
+  {
+   "id": "payreimb",
+   "who": "pat",
+   "text": "Bandmates can request reimbursement for expenses they covered, from the same button."
+  },
+  {
+   "id": "paylog",
+   "who": "pat",
+   "text": "Every payment is saved, so you can look it up anytime. Tap Pay log.",
    "taps": [
-    "Who’s owed"
+    "Pay log"
    ]
   },
   {
-   "id": "sam",
+   "id": "paylog2",
    "who": "pat",
-   "text": "To settle up with Sam, tap Sam's name."
+   "text": "Here's the Harbor Park gig, ready whenever someone asks what they were paid."
   },
   {
    "id": "settle",
    "who": "pat",
-   "text": "Pay Sam the usual way, then Settle up records it. The app doesn't move money."
+   "text": "Pay people the usual way. The app records it, but doesn't move money."
   },
   {
    "id": "next",
