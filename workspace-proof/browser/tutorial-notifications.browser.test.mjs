@@ -1,0 +1,255 @@
+// Browser story TUT-NOTIF (request 147): the lesson "Notifications and reminders", for everyone, on two phones, in
+// template 2, paced by tutorial-paced.mjs; the last line names the next lesson in Help ("Members, invitations and roles").
+// Harbor Street Band has its five people, its logo and band photo, and the profile photos.
+// The rules it teaches come from js/oot-asks.js (POLICY): a rehearsal proposal reminds whoever hasn't answered 24 h after
+// it is proposed, then every 10 h, until they answer or a date is confirmed; a song suggestion reminds whoever hasn't
+// voted 1 day after it is posted, then 1 day later, no more; the bandleader's call comes after a week, or once everyone
+// has voted.
+// Sam (musician, Thursday 6:20 PM): the red count on Calendar and the red dot on Chat → the rehearsal reminder banner →
+// tap → the proposal on Calendar, its reminder line ringed → the song-suggestion reminder banner → tap → Song suggestions
+// on that song, Still to vote and the next reminder → the X. Pat (bandleader): the same card says when it's Pat's call.
+// Sam: Home → ⋮ → My notifications → the rows, Quiet hours and On stage → the X.
+// Lock-screen alerts are not shown or claimed: the live app has none yet (NOTIFICATIONS.md); the banners are the app's
+// own in-app alerts, which every build shows.
+//
+// OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/notifications/ and tutorials/.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - time passing: Pat's phone starts on Tuesday Dec 8 (init script) and proposes the rehearsal then; off camera, its
+//     clock is moved on to Wednesday (the song suggestion) and Thursday (a chat message) with page.evaluate; the two
+//     days a reminder waits for are stood in for by moving Pat's clock on (page.evaluate) and running the app's own
+//     reminder check at once (page.evaluate(_ootRehSweepNow), which the app runs every 30 minutes and on opening);
+//     Sam's phone stays on Thursday 6:20 PM (template 2's init script), in the plain run too;
+//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
+//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
+//   - YouTube is not reached: the pasted link's oEmbed answer and its thumbnail are fixtures (page.route);
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('notifications', { v2: true });
+const TUE = '2026-12-08T18:20:00-06:00';    // Pat proposes the rehearsal
+const WED = '2026-12-09T18:30:00-06:00';    // Pat suggests a song
+const THU0 = '2026-12-10T18:15:00-06:00';   // Pat's chat message
+const THU1 = '2026-12-10T18:22:00-06:00';   // the rehearsal reminder is due (24 h on); the suggestion's isn't yet
+const THU2 = '2026-12-10T18:41:00-06:00';   // the suggestion reminder is due (1 day on); the rehearsal's next is 10 h on
+const SONG = 'Lantern Bay';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-suggestion reminder that open what they remind about, the leader\'s call, My notifications', { timeout: 600000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R);
+  const init = clockScript(CLOCK);
+  const pat = await J.phone('TUTNF-pat', [], L.INIT + '\n' + clockScript(TUE), L.VCTX);
+  await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const sam = await J.phone('TUTNF-sam', [], L.INIT, L.VCTX);
+  await rollCamera(sam);
+  const sp = sam.page;
+  await p.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: SONG + ' (Official Audio)', author_name: 'The Fictionals', thumbnail_url: 'https://i.ytimg.com/vi/LanternBay1/hqdefault.jpg', type: 'video' } }));
+  await p.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#2a3550"/></svg>' }));
+  await harborStreet(J, pat, sam, { init });
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const clockOf = (pg) => pg.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }));
+  assert.match(await clockOf(p), /^Tuesday 6:2\d PM$/);
+  assert.match(await clockOf(sp), /^Thursday 6:2\d PM$/);
+
+  // ── Off camera, through the app's own screens. Tuesday: Pat proposes a rehearsal, two dates next week. ──
+  await J.openTab(p, 'cal', '#calendar-hero');
+  await p.click('#cal-viewbar .cal-more');
+  await p.click('#cal-more-menu [data-k="newprop"]');
+  await p.fill('#reh-sheet .reh-field-title', 'Rehearsal');
+  for (const [i, day] of [[0, 15], [1, 17]]) {
+    if (i) await p.click('#reh-sheet .reh-add-date');
+    const row = p.locator('#reh-sheet .reh-date-row').nth(i);
+    await row.locator('.reh-date').fill(ymd(new Date(2026, 11, day, 12)));
+    await row.locator('.reh-startTime').fill('19:00');
+    await row.locator('.reh-endTime').fill('21:00');
+  }
+  await p.click('#reh-sheet .reh-save-proposal');
+  await waitForToast(p, (t) => t.text.includes('Proposal posted'));
+  await J.closeOverlays(p);
+  // Wednesday: Pat suggests a song (pastes its link).
+  await p.evaluate(clockScript(WED));   // SHORTCUT: a day passes on Pat's phone
+  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await p.click('#songs-menu-btn');
+  await p.locator('.ss-sugg').click();
+  await p.waitForSelector('#oot-sugg .sg-card');
+  if (await p.locator('#oot-sugg .sg-new').count()) await p.click('#oot-sugg .sg-new');
+  await p.fill('#oot-sugg .sg-find', 'https://youtu.be/LanternBay1');
+  await p.click('#oot-sugg .sg-find-go');
+  await p.waitForSelector('#oot-sugg .sg-preview');
+  await p.waitForFunction(() => (document.querySelector('#oot-sugg .sg-title') || {}).value, null, { timeout: 10000 });
+  await p.fill('#oot-sugg .sg-title', SONG);
+  if (!(await p.inputValue('#oot-sugg .sg-artist'))) await p.fill('#oot-sugg .sg-artist', 'The Fictionals');
+  await p.click('#oot-sugg .sg-save');
+  await p.locator('#oot-sugg .sg-row', { hasText: SONG }).waitFor();
+  await p.click('#oot-sugg .sg-close');
+  // Thursday, just before Sam's 6:20: Pat writes in the band chat.
+  await p.evaluate(clockScript(THU0));   // SHORTCUT: a day passes on Pat's phone
+  await J.openBandChat(p);
+  await p.fill('#cin', 'Two things to answer when you get a minute: rehearsal dates and a song idea.');
+  await p.click('#send-btn');
+  await p.waitForFunction(() => /rehearsal dates and a song idea/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 });
+  await J.openTab(p, 'home', '#home-menu-btn');
+
+  // Sam, on Home: the red marks are up, and nothing has reminded anyone yet.
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  const calMark = sp.locator('#tb-cal .proposal-tab-badge'), chatMark = sp.locator('#tb-chat .tact-dot');
+  await calMark.waitFor({ timeout: 20000 });
+  await chatMark.waitFor({ timeout: 20000 });
+  assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/reminders`)).length, 0, 'no reminder before the cue');
+  await artShows(sp);
+  if (RECORD) await sp.waitForTimeout(6500);   // the join and "saved" toasts have gone
+
+  // ── Sam: the red marks. ──
+  let g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
+  R.say(sam, 'hook');
+  await R.until(1, 0.3);
+  R.say(sam, 'marks');
+  await R.showEach(sam, [calMark, chatMark], 1500);
+  await P.settle(sam);
+
+  // ── The rehearsal reminder: two days on, the app's reminder check runs (on Pat's phone, off camera). ──
+  R.say(sam, 'reh');
+  await R.until(1, 0);
+  await p.evaluate(clockScript(THU1));   // SHORTCUT: time passes on Pat's phone
+  await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now instead of on its timer
+  const banner = sp.locator('#app-banner');
+  await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /^Reminder: /.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
+  assert.match(flat(await sp.innerText('#app-banner-title')), /^Reminder: /);
+  R.say(sam, 'rehtap');
+  await P.quick(sam, banner);
+  const rehCard = sp.locator('#proposals-list .reh-card').first();
+  await rehCard.waitFor({ state: 'visible', timeout: 15000 });
+  await sp.waitForTimeout(600);   // the card has scrolled into view
+  R.say(sam, 'rehopen');
+  await P.show(sam, rehCard.locator('[data-reh-action="vote"]').first());
+  await P.settle(sam);
+  const remLine = rehCard.locator('.reh-reminders');
+  assert.match(flat(await remLine.innerText()), /^Automatic reminders \(24 h after proposing, then every 10 h\): next to /);
+  R.say(sam, 'rehwhen');
+  await P.show(sam, remLine);
+  await R.settle();
+  R.say(sam, 'rehstop');
+  await R.until(1, 0.4);
+
+  // ── The song-suggestion reminder: a day after Pat posted it. ──
+  R.say(sam, 'sug');
+  await R.until(1, 0);
+  await p.evaluate(clockScript(THU2));   // SHORTCUT: time passes on Pat's phone
+  await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now
+  await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /Song suggestion/.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
+  R.say(sam, 'sugtap');
+  await P.quick(sam, banner);
+  const sgRow = sp.locator('#oot-sugg .sg-row.sg-focus');
+  await sgRow.waitFor({ state: 'visible', timeout: 15000 });
+  const owed = sgRow.locator('.sg-owed'), next = sgRow.locator('.sg-rem');
+  assert.match(flat(await sgRow.innerText()), new RegExp(SONG));
+  assert.match(flat(await owed.innerText()), /^Still to vote: .*Sam Okafor/);
+  assert.match(flat(await next.innerText()), /^Automatic reminder next to /);
+  await sp.waitForTimeout(600);
+  R.say(sam, 'sugcard');
+  await R.showEach(sam, [owed, next], 1500);
+  await R.settle();
+  R.say(sam, 'sugwhen');
+  await R.until(1, 0.4);
+  R.say(sam, 'sugx');
+  await P.quick(sam, sp.locator('#oot-sugg .sg-close'));
+  R.seg.end(g, sam);
+
+  // ── Pat: the same card, with Pat's call. Opened off camera. ──
+  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await p.click('#songs-menu-btn');
+  await p.locator('.ss-sugg').click();
+  const patRem = p.locator('#oot-sugg .sg-row', { hasText: SONG }).locator('.sg-rem');
+  await patRem.waitFor({ timeout: 15000 });
+  assert.match(flat(await patRem.innerText()), /· Your call /);
+  if (RECORD) await p.waitForTimeout(800);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'lead');
+  await P.show(pat, patRem);
+  await R.settle();
+  R.say(pat, 'lead2');
+  await R.until(1, 0.4);
+  R.seg.end(g, pat);
+
+  // ── Sam: My notifications. ──
+  if (RECORD) await sp.waitForTimeout(800);
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'home');
+  await P.quick(sam, sp.locator('#tb-home'));
+  await sp.waitForSelector('#sc-home.on #home-menu-btn');
+  R.say(sam, 'dots');
+  await P.quick(sam, sp.locator('#home-menu-btn'));
+  const item = sp.locator('#home-menu-popup .hm-notif');
+  R.say(sam, 'mine');
+  await P.tap(sam, item, 'My notifications', item.locator('.songs-sheet-btn-label'));
+  await sp.waitForSelector('#oot-prefs .np-save');
+  const row = (cat) => sp.locator(`#oot-prefs .np-row[data-cat="${cat}"]`);
+  assert.match(flat(await row('schedule').locator('b').innerText()), /^Schedule changes and cancellations$/);
+  assert.match(flat(await row('chatter').locator('b').innerText()), /^Band chat \(routine\)$/);
+  R.say(sam, 'rows');
+  await R.showEach(sam, [row('schedule'), row('chatter')], 1500);
+  await R.settle();
+  const quietRow = sp.locator('#oot-prefs .np-row', { has: sp.locator('.np-quiet') });
+  const stageRow = sp.locator('#oot-prefs .np-row', { has: sp.locator('.np-stage-state') });
+  assert.match(flat(await quietRow.innerText()), /Only schedule changes interrupt between/);
+  R.say(sam, 'quiet');
+  await R.showEach(sam, [quietRow, stageRow], 1500);
+  await R.settle();
+  R.say(sam, 'close');
+  await P.quick(sam, sp.locator('#oot-prefs .np-close'));
+  await sp.waitForSelector('#oot-prefs', { state: 'detached' });
+  await R.closing(sam, 'next');
+  R.seg.end(g, sam);
+  R.allQuotedChecked();
+  console.log('[TUT-NOTIF taps]', JSON.stringify(P.taps()));
+
+  // What it left behind: one automatic rehearsal reminder for each bandmate who hadn't answered (not Pat, who proposed
+  // it), and one automatic suggestion reminder for each who hadn't voted (not Pat, who suggested it).
+  const rem = Object.values(await listDocs(testEnv, `bands/${B}/reminders`));
+  const reh = rem.filter((r) => r.proposalId), sug = rem.filter((r) => r.suggestionId);
+  assert.equal(reh.length, 4, 'a rehearsal reminder for Sam, Ed, Jo and Dana');
+  assert.equal(sug.length, 4, 'a suggestion reminder for Sam, Ed, Jo and Dana');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
+  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  const closedAt = Date.now();
+  await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
+  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
+  if (RECORD) console.log('[TUT-NOTIF cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
+});

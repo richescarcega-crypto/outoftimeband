@@ -41,16 +41,17 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
 });
 
 test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos', 'propose-song', 'add-song', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
+  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'notifications', 'mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos', 'propose-song', 'add-song', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');   // 'invited' and 'start-band' retired Dec 13
   assert.equal(H.nextOf(T, 'profile-photo', {}).id, 'invite');
-  assert.equal(H.nextOf(T, 'invite', {}).id, 'mates');
+  assert.equal(H.nextOf(T, 'invite', {}).id, 'notifications');
+  assert.equal(H.nextOf(T, 'notifications', {}).id, 'mates');
   assert.equal(H.nextOf(T, 'gig-day', {}).id, 'chat');
   assert.equal(H.nextOf(T, 'settle-up', {}), null);
   assert.equal(H.nextOf(T, 'change-role', {}).id, 'remove-member');   // request 141: roles split three ways
@@ -64,7 +65,7 @@ test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band
   assert.equal(H.byId(T, 'share-setlist').id, 'publish-setlist', 'the old share-setlist id still opens a lesson');
   assert.equal(H.byId(T, 'find-recording').id, 'add-song', 'the old find-recording id still opens a lesson');
   // The old by-tab list is still there behind env.layout 'tabs'.
-  assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 4), ['overview', 'profile-photo', 'invite', 'gig-day']);
+  assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 4), ['overview', 'profile-photo', 'invite', 'notifications']);
 });
 
 test('HELP-U5 HELP-JOBS: Start here, then the jobs in a band\'s order; every lesson listed once (none left for More); each has its tab chip', () => {

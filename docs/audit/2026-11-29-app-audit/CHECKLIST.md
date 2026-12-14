@@ -3785,13 +3785,13 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
   - Shortcuts: harborStreet and addGig set up the band and gig off camera; Rosa joins by invite link off camera; init-script clocks.
   - guestui.browser.test.mjs is in workspace-proof/package.json's test:browser list (integration, Dec 14).
 
-### HELP-PAY-TITLE (found Dec 14 on recut-c, while matching Help to the re-cut videos; renamed at integration Dec 14)
-- **Who gets stuck:** a bandleader opening Help sees "Gig pay: split it and settle up", but that video now teaches only the split. Settling up is its own lesson ("Mark people paid, or report a pay mistake"). They watch to the end waiting for a settle-up step that never comes.
-- **Fixed at integration (Dec 14):** renamed; was: rename the Help row to the video's own title, "Split the gig pay", in js/oot-help.js. Update HELP-U1's expected Running the band titles to match.
-- **Proof:** HELP-U1 lists the new title, and the Help list on a phone shows it next to the 2:03 pay video.
+### HELP-PAY-TITLE (found and fixed Dec 14 on recut-c, while matching Help to the re-cut videos)
+- **Who got stuck:** a bandleader opening Help saw "Gig pay: split it and settle up", but that video now teaches only the split. Settling up is its own lesson ("Mark people paid, or report a pay mistake"). They watch to the end waiting for a settle-up step that never comes.
+- **Fixed (approved Dec 14):** the Help row is renamed to the video's own title, "Split the gig pay", in js/oot-help.js. HELP-U1's expected Running the band titles match.
+- **Proof:** HELP-U1 lists the new title, and the Help list on a phone shows it next to the 2:01 pay video.
 
 ### HELP-REV-DRIFT (found and fixed Dec 14 on recut-c)
 - **Who got stuck:** every musician on a phone that cached an earlier lesson. On recut-c, book-gig, chat, sub-gig, settle-up, announcement and pay had re-cut .mp4s with no matching Help `len`/`rev`. Phones kept playing the cached old cut, and the row showed the wrong length.
 - **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
 - **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
-- **At integration (Dec 14):** recut-c's announcement re-film (23223ce, 1:32) came back from review as a re-take (REQUESTS-LOG video 55), so the shipped tutorials/announcement.mp4 stays the earlier cut (1:18, eea9ecf9) until the re-take lands; Help matches it.
+- **At integration (Dec 14):** the announcement re-take Rich approved (22f0b4e, 1:21, 7d2efe13) ships, with the new Notifications and reminders lesson (1:52, d9445e2b); the earlier re-film 23223ce, which came back as a re-take, never shipped.
