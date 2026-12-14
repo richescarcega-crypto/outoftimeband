@@ -312,3 +312,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
   The flyer goes back to Rich after a re-take.
 - 2026-12-14: 49 older browser tests still use "Rich" as a fictional test user. C will rename them in a separate commit, after settle-up.
 - 2026-12-14: Video 54b chat re-take (ed862ff, 2:16) sent to Rich, covering requests 160–162. One flag for him: "To react, tap the message and pick one." plays over Sam's phone, while the other lines say "Sam taps…".
+- 2026-12-14: Video 52b flyer re-take (8d632a8, 2:50) checked by the lead. All six script fixes are in. It is held until Rich finishes second-band v4 and chat.
+- 2026-12-14: C's rename of the "Rich" test users will change only names, emails and variables in tests, not comments. A real-looking full name used as a test user becomes fictional.
