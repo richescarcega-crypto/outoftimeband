@@ -315,3 +315,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14: Video 52b flyer re-take (8d632a8, 2:50) checked by the lead. All six script fixes are in. It is held until Rich finishes second-band v4 and chat.
 - 2026-12-14: C's rename of the "Rich" test users will change only names, emails and variables in tests, not comments. A real-looking full name used as a test user becomes fictional.
 - 2026-12-14: Video 58b settle-up re-take (4e3dff9, 1:51) checked by the lead. It covers requests 164–167: "The app doesn't move money," "record" pronounced as a verb, and the red dot on Sam's Pay tab. The option read-out at the end was replaced. Queued for Rich after second-band v4, chat and flyer.
+- 2026-12-14: Video 34d second-band v4 (3496309) approved by Rich: "Approve that video".
