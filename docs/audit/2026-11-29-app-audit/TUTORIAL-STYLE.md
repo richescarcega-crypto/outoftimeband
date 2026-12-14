@@ -22,7 +22,7 @@ Watch the cut as a musician who has never seen the app. At every second you must
   - **Calendar**: always say which one: "the band app's Calendar" or "your phone's native calendar"
     (the iPhone's Calendar app or Google Calendar, named on first mention). The kits lint this.
   - **Notices**: "On Sam's phone, a banner shows up on Home. Tap it." Never "Home says/shows". The kits lint this.
-  - **Closing**: "Tap the X at the top right to close this screen." Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
+  - **Closing**: "Tap the X to close this screen." (Leave out "at the top right": the voice stumbles on it. Rich, Dec 14.) Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
   - **Button rows**: name every button in a row, in on-screen order, ringing each as it is named ("Copy link copies it…", "Text it opens…", "Share opens…").
   - **Versions**: "revision 1", "revision 2". Never "the one Pat sent".
   - **Song time**: "song length" for one song; "playing time" for a set.
@@ -71,7 +71,7 @@ Songs ⋮ in Suggest a song.)
 3. List every moment where you'd ask what, where or why, and fix them. Report that list with the cut.
 
 - **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
-- **Closing a screen:** say "Tap the X at the top right to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
+- **Closing a screen:** say "Tap the X to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
 - **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
 - **Menus (⋮):** never ring an item that is not named. Short menus (up to ~7): name every item in on-screen order. Long menus: full tour once, in the first lesson that opens it; elsewhere ring and name only the item tapped. No "and more".
 

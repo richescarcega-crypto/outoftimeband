@@ -379,7 +379,7 @@ export const CAST = {
   dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
   rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' }
 };
-export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)'],
+export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)'],
   // TUTORIAL-STYLE 8 (request 174): the voice reads "live"/"lives" as the adjective (rhymes with five), even where it's the verb.
   [/\blives?\b/i, 'live/lives (the voice may read it as the adjective: reword, e.g. "This page has all the gig\'s details.")']];
 
@@ -416,12 +416,12 @@ export function calendarUnqualified(text) {
   return /calendar/i.test(rest);
 }
 /** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or
- *  "back to" ("Tap the X at the top right to close this screen."). "to finish", "to leave", "to be done" are wrong (Rich, Dec 13).
+ *  "back to" ("Tap the X to close this screen." Rich, Dec 14: the voice stumbles on "at the top right", so leave it out). "to finish", "to leave", "to be done" are wrong (Rich, Dec 13).
  *  Returns the problem, or ''. */
 export function closeXWrong(text) {
   for (const sen of text.split(/(?<=[.?!])\s+/)) {
     if (!/\btaps? the X\b/i.test(sen)) continue;
-    if (/\bto (finish|leave|be done)\b/i.test(sen)) return `"${sen}": tapping the X closes the screen; say "Tap the X at the top right to close this screen."`;
+    if (/\bto (finish|leave|be done)\b/i.test(sen)) return `"${sen}": tapping the X closes the screen; say "Tap the X to close this screen."`;
     if (!/\bclose|\bgo back\b|\bback to\b/i.test(sen)) return `"${sen}": say what the X does ("to close this screen", "to go back to …")`;
   }
   return '';
