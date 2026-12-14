@@ -42240,7 +42240,7 @@ function toggleSongsMenu(ev){
     '</div>';
 
   if(_ootCan('library.create')){   // GUEST-UI: adding to the song list is for band members (the rules deny a guest)
-    sheet.appendChild(btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }));
+    var addb = btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }); addb.classList.add('ss-add'); sheet.appendChild(addb);
     sheet.appendChild(btn('Import or paste songs', 'Paste a list, or choose a spreadsheet file (.csv)', '⌘', function(){
       try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
     }));

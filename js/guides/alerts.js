@@ -1,5 +1,5 @@
 /** Show me: Get alerts on your phone (everyone). Home ⋮ → My notifications → Phone alerts on this phone → Test my
- *  alerts; it ends on the settings sheet, on what reaches this phone now. (A phone's own Allow prompt is the phone's,
+ *  alerts; it ends on the settings sheet, on your notification preferences. (A phone's own Allow prompt is the phone's,
  *  not the app's: the walkthrough names it but can't show it.) */
 (function () {
   var G = window.OOT_GUIDE; if (!G) return;
@@ -13,7 +13,7 @@
       { target: '#oot-prefs .np-phone', text: 'Phone alerts on this phone says if alerts reach this phone. If it shows Turn on phone alerts, tap it, then Allow.', next: true },
       { target: '#oot-prefs .np-test', text: 'Tap Test my alerts.',
         done: function () { var o = document.querySelector('#oot-prefs .np-test-out'); return !!(o && o.textContent.trim()); } },
-      { target: '#oot-prefs .np-test-out', text: 'Done. This is what reaches you now. Change any choice above, then tap Save to keep it.', final: true }
+      { target: '#oot-prefs .np-test-out', text: 'Done. These are your notification preferences. Change any choice above, then tap Save to keep it.', final: true }
     ]
   });
 })();

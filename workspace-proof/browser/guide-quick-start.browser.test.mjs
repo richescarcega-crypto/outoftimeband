@@ -1,7 +1,9 @@
 // Browser story GD-QS ("Show me": Bandleader quick start). Pat Rivera starts Harbor Street Band through the app's own
-// sign-up, then opens Home ⋮ → Help & tutorials → Start here → "Bandleader quick start" (a leader's lesson). A short
-// tour with Next: Songs ⋮ (Add new song, Import or paste songs), today's date on Calendar (a gig), Mates ⋮ (Invite a musician),
-// and it ends on the band's Home. Each card rings the real control on the real tab.
+// sign-up, then opens Home ⋮ → Help & tutorials → Start here → "Bandleader quick start" (a leader's lesson). A tour that
+// moves on by itself (the bandleader's notes, Dec 14): no Next button, Back and Pause instead, and a gold bar while a
+// card waits to be read. Inviting comes first and is shown step by step: Mates ⋮ (rung), the menu open on Invite a
+// musician, the invitation sheet on Create invitation link; then Songs ⋮ and the menu on Add new song; today's date on
+// Calendar; and it ends on the band's Home. The tour opens and closes those menus itself and creates nothing.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - local emulators; the account is made through the app's own sign-up (nothing seeded, no injected sign-in or config);
@@ -48,17 +50,63 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
   const voice = listenForVoice(p);
   await J.startBand(pat, 'Pat Rivera', 'pat.qs@example.test', 'Harbor Street Band');
 
+  const t0 = Date.now();
   await openFromHelp(J, p, 'start', ID);
-  const tabs = ['songs', 'cal', 'band'];
-  for (let i = 0; i < tabs.length; i++) {
-    await onStep(p, ID, i + 1, S[i]);
-    assert.ok(await p.locator('#sc-' + tabs[i] + '.on').count(), 'step ' + (i + 1) + ' is on ' + tabs[i]);
-    await p.click('#oot-guide .gd-go');   // Next
-  }
-  await onStep(p, ID, 4, S[3]);
+  const seen = {};
+  const at = async (n) => { await onStep(p, ID, n, S[n - 1]); seen[n] = seen[n] || Date.now(); if (SHOTS && !shot[n]) { shot[n] = 1; fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, ID + '-' + n + '.png') }); } };
+  const shot = {};
+  const shown = (sel) => p.locator(sel).first().isVisible().catch(() => false);
+
+  // Card 1: Mates ⋮. A tour card has Back (off on the first card) and Pause, and no Next.
+  await at(1);
+  assert.ok(await p.locator('#sc-band.on').count(), 'card 1 is on Mates');
+  assert.equal(await p.locator('#oot-guide .gd-go').count(), 0, 'no Next button');
+  assert.ok(await p.locator('#oot-guide .gd-back').isDisabled(), 'Back is off on the first card');
+  // Every card's voice is fetched as the tour opens, so no card waits on the network (the silent card, Dec 14).
+  for (let k = 0; k < 40 && new Set(voice.filter((h) => h.startsWith(ID + '/'))).size < S.length; k++) await p.waitForTimeout(250);
+  assert.equal(new Set(voice.filter((h) => h.startsWith(ID + '/'))).size, S.length, 'every card\'s voice is asked for on card 1: ' + voice.join(' '));
+  // Pause holds the card past its reading time; Resume carries on.
+  await p.click('#oot-guide .gd-pause');
+  assert.equal((await p.innerText('#oot-guide .gd-pause')).trim(), '▶ Resume');
+  await p.waitForTimeout(9000);
+  assert.equal(await p.getAttribute('#oot-guide', 'data-step'), '1', 'paused: still on card 1 after 9 s');
+  await p.click('#oot-guide .gd-pause');
+  assert.equal((await p.innerText('#oot-guide .gd-pause')).trim(), '❚❚ Pause');
+
+  // Card 2: the tour opens Mates ⋮ and rings Invite a musician.
+  await at(2);
+  assert.ok(await shown('#band-roster-action-backdrop .rm-invite'), 'the Mates menu is open on Invite a musician');
+  // Card 3: the invitation sheet, on Create invitation link (not tapped: nothing is created).
+  await at(3);
+  assert.ok(await shown('#oot-invite .inv-create'), 'the invitation sheet is open');
+  assert.equal(await p.locator('#band-roster-action-backdrop').count(), 0, 'the menu closed behind it');
+  // Back: card 2 again, the sheet closed and the menu open; then the tour carries on by itself.
+  await p.click('#oot-guide .gd-back');
+  delete seen[2]; delete seen[3];
+  await at(2);
+  assert.equal(await p.locator('#oot-invite').count(), 0, 'Back closed the invitation sheet');
+  assert.ok(await shown('#band-roster-action-backdrop .rm-invite'), 'Back reopened the menu');
+  await at(3);
+  // Card 4: Songs ⋮; card 5: the Songs menu on Add new song.
+  await at(4);
+  assert.equal(await p.locator('#oot-invite').count(), 0, 'the invitation sheet closed when the tour moved on');
+  assert.ok(await p.locator('#sc-songs.on').count());
+  await at(5);
+  assert.ok(await shown('.songs-options-sheet .ss-add'), 'the Songs menu is open on Add new song');
+  // Card 6: today's date on Calendar; card 7: Home, the end.
+  await at(6);
+  assert.equal(await p.locator('.songs-options-sheet').count(), 0, 'the Songs menu closed');
+  assert.ok(await p.locator('#sc-cal.on').count());
+  await at(7);
   assert.ok(await p.locator('#sc-home.on').count());
   assert.equal((await p.innerText('#sc-home .hero-tagline')).trim(), 'Harbor Street Band');
+  assert.equal(await p.locator('#oot-guide .gd-pause').count(), 0, 'the last card has Finish, not Pause');
+  assert.ok(!(await p.locator('#oot-guide .gd-back').isDisabled()), 'Back works on the last card');
+  // Each card stays up for its line plus the reading time (at least 3.5 s), never a rush.
+  for (const [n, m] of [[3, 4], [4, 5], [5, 6], [6, 7]]) assert.ok(seen[m] - seen[n] >= 3400, 'card ' + n + ' stayed ' + (seen[m] - seen[n]) + ' ms');
+  assert.ok(Date.now() - t0 < 180000);
   await finish(p);
+  assert.equal(await p.locator('#oot-invite, #band-roster-action-backdrop, .songs-options-sheet').count(), 0, 'nothing left open');
   assertVoice(voice, ID, S.length);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await pat.ctx.close();

@@ -368,3 +368,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14 (188): Rich chose the name **GigLine** (capital G, capital L). Quick screen: no app, company or mark called GigLine found; near-matches flagged to Rich (GigLink, an iPhone app for musicians; Michigan State's "Gigline" student-performer service). USPTO and domain checks are Rich's to run. Built on branch rename-gigline; ships with the next approved update.
 - 2026-12-14 (189): Rich asked whether to ship the two name-leak fixes (setlist Word doc header "OUT OF TIME", chat downloads "OOT-…"). Recommendation: change both; they go out with the GigLine rename.
 - 2026-12-14 (190): Rich is reviewing every lesson video on his phone in the staging app before approving the live update in GitHub. Video links sent; captions show only in the app's player.
+- 2026-12-14 (194): "Invite your musicians" approved.
+- 2026-12-14 (195): Bandleader quick start ("Show me" walkthrough), Rich's notes:
+  - it moves on by itself, with enough time to read (no Next); Pause and Back on the card;
+  - one card sat silent for 3 to 4 seconds ("I thought the thing froze");
+  - inviting comes first and is shown step by step, then adding songs, then the rest as it was;
+  - he asked for the phrase "Invite a member". The tour says "invite your musicians" and names the menu item as the screen shows it ("Invite a musician"). Renaming the menu item is offered as a choice.
+  Built as a tour mode in the walkthrough engine (only the quick start uses it; walkthroughs where the member does the task still wait for their tap). Every card's voice is now fetched when the tour opens, which is the likely cause of the silent card.
+- 2026-12-14 (196): Notifications lesson notes: say to tap the song's YouTube picture to listen before voting; "to choose what reaches you" becomes "to set notification preferences". The alerts walkthrough's last card says "These are your notification preferences" too.

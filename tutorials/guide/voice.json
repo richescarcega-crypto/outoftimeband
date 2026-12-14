@@ -61,8 +61,8 @@
    },
    {
     "step": 5,
-    "text": "Done. This is what reaches you now. Change any choice above, then tap Save to keep it.",
-    "seconds": 5.16
+    "text": "Done. These are your notification preferences. Change any choice above, then tap Save to keep it.",
+    "seconds": 6.04
    }
   ],
   "feedback": [
@@ -137,21 +137,36 @@
   "quick-start": [
    {
     "step": 1,
-    "text": "Bandleaders: first, your songs. The three dots here have Add new song, and Import or paste songs for a whole list.",
-    "seconds": 7.42
+    "text": "First, invite your musicians. On Mates, tap the three dots.",
+    "seconds": 3.8
    },
    {
     "step": 2,
-    "text": "Next, your first gig: on Calendar, tap its date, then Gig.",
-    "seconds": 3.69
+    "text": "Then tap Invite a musician.",
+    "seconds": 1.62
    },
    {
     "step": 3,
-    "text": "Then your musicians: the three dots on Mates have Invite a musician. Send each one the link.",
-    "seconds": 5.8
+    "text": "Type who it\u2019s for, then tap Create invitation link. Text the link to them.",
+    "seconds": 4.5
    },
    {
     "step": 4,
+    "text": "Next, add your songs. On Songs, tap the three dots.",
+    "seconds": 3.37
+   },
+   {
+    "step": 5,
+    "text": "Add new song adds one. Import or paste songs adds a whole list.",
+    "seconds": 4.03
+   },
+   {
+    "step": 6,
+    "text": "Then book your first gig: on Calendar, tap its date, then Gig.",
+    "seconds": 3.69
+   },
+   {
+    "step": 7,
     "text": "That\u2019s the start. Your band\u2019s Home shows everyone what\u2019s next. Help has a Show me for each step.",
     "seconds": 5.5
    }
