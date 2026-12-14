@@ -96,3 +96,9 @@ test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing bet
     assert.ok(lines.length <= 2 && lines.every((x) => x.length <= 42), JSON.stringify(c.text));
   }
 });
+
+test('HELP-U6 SUGGEST-SONG-TITLE: the suggestion lesson\'s title is the Songs ⋮ menu\'s own label, "Suggest a song"', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes("btn('Suggest a song',"), 'the Songs ⋮ menu item is labelled "Suggest a song"');
+  assert.equal(all.find((l) => l.id === 'propose-song').title, 'Suggest a song');
+});
