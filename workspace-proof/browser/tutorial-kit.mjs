@@ -379,7 +379,9 @@ export const CAST = {
   dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
   rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' }
 };
-export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)']];
+export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)'],
+  // TUTORIAL-STYLE 8 (request 174): the voice reads "live"/"lives" as the adjective (rhymes with five), even where it's the verb.
+  [/\blives?\b/i, 'live/lives (the voice may read it as the adjective: reword, e.g. "This page has all the gig\'s details.")']];
 
 /** The phones' clock: Date reads `iso` when the page loads and runs on from there (timers are untouched). */
 export function clockScript(iso) {

@@ -111,7 +111,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'details');   // "All the gig's details live here. Tap Make flyer." (Rich's review, Dec 14: one line)
+  R.say(pat, 'details');   // "This page has all the gig's details. Tap Make flyer." (Rich's review, Dec 14: one line)
   if (RECORD) { await R.spot(pat, p.locator('#gig-detail-modal.on #gd-body')); await p.waitForTimeout(1000); await R.unspot(pat); }
   await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
@@ -165,9 +165,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save flyer', 'saved', /^Flyer saved$/);
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
   assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera 💬 Send to band chat Posts it to Harbor Street Band's chat for everyone\. This is the image bandmates get\./);
-  R.say(pat, 'saved2');
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-status').first(), p.locator('#oot-flyer .fly-saved-note')]);
-  await R.settle();
+  // Request 175 follow-up (Dec 14): the "Bandmates get this image, even if the band photo changes" line is cut (it confused people).
   // SHARE (requests 152–154; Rich's review Dec 14): Share, what it's for with the sizes in one sweep, then Band chat and Send.
   R.say(pat, 'share');
   await R.tap(pat, '#oot-flyer .fly-share', 'Share');

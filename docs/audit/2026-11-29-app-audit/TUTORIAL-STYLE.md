@@ -102,3 +102,5 @@ To fix another word:
 3. Check it by ear and in pronunciations.json.
 
 (Request 166.)
+
+**Avoid "live" as a verb; reword instead.** Kokoro reads "live" and "lives" as the adjective (rhymes with "five"), so "All the gig's details live here" came out wrong. Say "This page has all the gig's details." The kit's script check refuses "live" and "lives" (tutorial-kit.mjs BANNED). Other words the voice could misread were checked by their phonemes on Dec 14 ("read", "close", "minute", "bass"; "lead" and "wind" aren't used), and every current line reads them correctly. A new line with one of them gets the same check: phonemize it, or listen. (Request 174.)
