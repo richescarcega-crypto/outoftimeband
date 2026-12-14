@@ -341,3 +341,20 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
   Four research tracks ran. The PDF "The plan from here" was sent. The findings are recorded in CHECKLIST (Notifications audit and beta-readiness review, Dec 14). Decisions waiting on Rich are listed in §9 of the plan.
 - 2026-12-14 (181): Rich asked for one up-to-date plan document holding everything (post changes, proposals, options), and for research on whether a lyrics module makes sense. He uses a separate lyrics app on a tablet with set-pace scrolling, and saw an app with lyrics lit in time (most likely Stage Traxx). Post 3 was dropped and rewritten for bandleaders (3a and 3b); post 2 now leads with scheduling and keeps pay. Recommendation: a stage view, not a lyrics library. Bands paste their own lyrics, with big type, a foot pedal, offline use, and auto-scroll that starts on the first press; chords and transpose next; the line highlight later. The plan PDF v2 was sent; it replaces v1.
+- 2026-12-14 (182): App name. Rich asked for name ideas and whether Claude is the right source. Answer: Claude can generate and screen names; the final check is a USPTO search, domains and both app stores, plus a trademark attorney before charging. Shortlist: Bandroom (top pick), Load-In, Setbreak, In the Pocket. Taken names (RoadCase, Count It In, BandHelper, BandSync, GigSync and others) were ruled out. Waiting on Rich.
+- 2026-12-14 (183): Overview review, second pass (Rich, line by line):
+  - Calendar: the key opens first (kinds of event shown, not named; the gig ticket ringed), then the next gig's date. "Gigs and rehearsals sit on one month" is cut. Sam's line: "Every bandmate sees the same dates. Here's Sam's phone: same gig, same rehearsal."
+  - Flyer: the three start buttons get their own line.
+  - Close lines: "Tap the X to close this screen." ("at the top right" makes the voice stumble; now the rule for every lesson).
+  - Chat: "Bandmates can message each other right in the app." Band Chat or one member. Sam sends the band message on camera, and it arrives on Pat's phone.
+  - Mates: "Manage your band's roster on the Mates tab." / "Everyone's here, with their photo." The Contact list is added (Marco, sound engineer).
+  - Pay: the problem first ("can be a real headache"), then a tour of the tab (totals, New pay entry with extra or partial shares, reimbursement, the Pay log). The Who's owed / Settle up example is cut (it has its own lesson).
+  - Ending: the overview stands alone. It ends on Help & tutorials, not "Next:".
+  - Opener: "This is an app for running your band…" ("an", not "one"; the name goes in once chosen).
+- 2026-12-14 (184): Overnight (Rich asleep, "make decisions … consistent with our main goal"):
+  - film the overview;
+  - re-film every lesson still saying "at the top right";
+  - finish and review the lesson re-films;
+  - integrate onto integ-g;
+  - run the full suite;
+  - prepare the live update for Rich's one GitHub approval in the morning.
