@@ -22,10 +22,11 @@ const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'sample
 // Seconds. No segment file for the first one; the others end on a menu, a sheet or a blurred link, so an earlier
 // payoff: create-band the new band's Home with its logo and photo;
 // chat the band chat with a reply; (build-setlist's pin went with its template-2 re-cut: 0.3 s before "Next:"); share-setlist the stage page with its version.
-// overview and book-gig left this list with their template-2 re-takes (Dec 14): 0.3 s before "Next:", as the kit cuts them.
+// book-gig left this list with its template-2 re-take (Dec 14): 0.3 s before "Next:", as the kit cuts it. overview (Dec 14
+// re-take) ends on the Help menu itself, so its poster is Pat's Home just after the opening line, before any ring.
 const AT = {
   'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
-  chat: 47.5, 'share-setlist': 157.5,
+  chat: 47.5, 'share-setlist': 157.5, overview: 4.8,
 };
 const MAX = 60 * 1024;
 

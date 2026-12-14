@@ -11,7 +11,7 @@
   {
    "id": "intro",
    "who": "pat",
-   "text": "One app for running your band, from booking to payday. Here's a quick tour."
+   "text": "This is an app for running your band, from booking to payday."
   },
   {
    "id": "home",
@@ -225,7 +225,7 @@
   {
    "id": "payreimb",
    "who": "pat",
-   "text": "Bandmates can request reimbursement for expenses they covered, from the same button."
+   "text": "Bandmates can request reimbursement for expenses they paid, from the same button."
   },
   {
    "id": "paylog",

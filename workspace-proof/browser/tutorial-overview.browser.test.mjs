@@ -1,6 +1,6 @@
 // Browser story TUT0: the lesson "Watch the overview", the first video a new band sees, on two phones, in template 2.
-// Re-made Dec 14 (the bandleader's review of the 3:40 slide tour): filmed live from today's app, about 2:30, the whole
-// phone in frame, purpose first, one short line per tap, no option read-outs, ending on the standard Up next card.
+// Re-made Dec 14 (the bandleader's review of the 3:40 slide tour): filmed live from today's app, 3:38, the whole
+// phone in frame, purpose first, one short line per tap, no option read-outs, ending on Help & tutorials (no Up next).
 // Harbor Street Band has its five people, its logo and band photo, and their profile photos.
 // Pat: Home (the next rehearsal and gig, the announcement, the red mark on Chat) → the Calendar tab (the month, Dec 19's
 // card, Make flyer, the X) → Songs → Setlists (the setlist, ⋮ → Reorder songs, a drag by the gold handle, Save order)
@@ -26,7 +26,7 @@
 //     Home's "New here?" banner starts dismissed (localStorage, as its ✕ leaves it);
 //   - off camera, Pat adds the band's sound engineer (Mates → Contact list → Add contact);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - the cut to Help & tutorials at the end: the Pay log is closed and Home ⋮ opened between the cuts;
+//   - the cut to Help & tutorials at the end: between the cuts, the Pay log is closed and Home ⋮ → Help & tutorials tapped;
 //   - the reorder is Playwright's drag on the grip (a finger drag on a phone);
 //   - footage only: the gold ring and dim, tap ripples (cleared with page.evaluate once the screen under them is gone),
 //     badges in the cut.
@@ -49,8 +49,8 @@ const J = journeys(() => server);
 const L = lesson('overview', { v2: true });
 const GIG = 'Pier Street Social', DAY = 19, SET = 'Pier Street Set';
 const SONGS = [['September', 'Earth, Wind & Fire', 'A', '3:35'], ['Superstition', 'Stevie Wonder', 'Eb', '4:26'], ['Valerie', 'Amy Winehouse', 'Eb', '3:39'], ['Proud Mary', 'Creedence Clearwater Revival', 'D', '3:07'], ['Mustang Sally', 'Wilson Pickett', 'C', '3:07']];
-const MSG = 'Got the setlist. See everyone Wednesday!';
-const EARLY = 'Can we run Valerie first on Wednesday?';   // off camera: the red mark on Pat's Home
+const MSG = 'Got it. See you Wednesday!';   // Sam's answer to the new order (short: typed on camera)
+const EARLY = 'Can we open with Mustang Sally on Wednesday?';   // off camera: the red mark on Pat's Home; Pat's drag answers it
 const ANN = 'Pier Street Social is confirmed for Saturday. Load-in at 6.';
 
 before(async () => {
@@ -311,8 +311,8 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'samsend');
-  if (RECORD) { await R.spot(sam, sp.locator('#cin')); await sp.waitForTimeout(900); await R.unspot(sam); }
-  await R.type(sam, '#cin', MSG, 55);
+  if (RECORD) { await R.spot(sam, sp.locator('#cin')); await sp.waitForTimeout(600); await R.unspot(sam); }
+  await R.type(sam, '#cin', MSG, 30);   // brisk, so the silence after the line stays under 3.5 s
   await P.quick(sam, sp.locator('#send-btn'));
   const sent = sp.locator('#cmsgs').getByText(MSG).last();
   await sent.waitFor({ state: 'visible' });
@@ -359,7 +359,7 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await R.show(pat, marco);
   await R.settle();
 
-  // ── Pay: Who's owed → Sam → Settle up. ──
+  // ── Pay: an overview (the totals, New pay entry, the Pay log). ──
   // Dec 14 review: the problem first (a bandleader's headache), then the tab that solves it.
   R.say(pat, 'payhook');
   await R.show(pat, p.locator('#tb-pay'));
@@ -371,7 +371,7 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
   // Dec 14 review: an overview of Pay, not one task: what's on it, what it records, and that it's kept.
   R.say(pat, 'paytop');
-  await R.showEach(pat, [p.locator('#bt'), p.locator('#mc2'), p.locator('#pay-balances .pb-owed')], 1300);
+  await R.showEach(pat, [p.locator('#bt').locator('..'), p.locator('#mc2').locator('..'), p.locator('#pay-balances .pb-owed')], 1300);   // whole cards, so the ring clears their small print
   await R.settle();
   const newEntry = p.locator('#sc-pay button.ab').first();
   R.say(pat, 'paynew');
@@ -400,13 +400,18 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
-  const helpList = p.locator('#oot-help .hlp-list').first();
+  // The same phone on both sides of this cut: the Pay segment's end marker (0.3 s after its end, up 0.4 s) must be gone
+  // before this segment's 0.5 s pre-roll begins, or VIDEO-DRIFT finds it inside the footage (a fast run, Dec 14).
+  if (RECORD) await p.waitForTimeout(1500);
+  // "a short video for every task": the list's own "By task" heading (ringing the whole list scrolled the overview card
+  // off the top in the Dec 14 take).
+  const byTask = p.locator('#oot-help .hlp-section-title').first();
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'end1');
-  await R.show(pat, helpList);
+  await R.show(pat, byTask);
   await R.settle();
-  await R.closing(pat, 'end2', p.locator('#oot-help .hlp-topic').first());
+  await R.closing(pat, 'end2', p.locator('#oot-help .hlp-head b').first());   // the name said: the screen's own title
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
