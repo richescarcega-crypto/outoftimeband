@@ -287,6 +287,16 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // 6. Rich confirms the first date → it's on the Calendar; the circle disappears (nothing open).
   await page.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').click();
   await page.waitForSelector('#reh-sheet .reh-confirm-option');
+  // Nothing is chosen before a tap: no ✓ on any date, even dates with Can'ts (appfix-g). A tap shows only that date
+  // chosen while "Confirm rehearsal?" asks; backing out leaves none chosen.
+  const picked = () => page.$$eval('#reh-sheet .reh-confirm-option', (els) => els.map((e) => [e.getAttribute('aria-pressed'), e.innerText.includes('✓')]));
+  assert.deepEqual(await picked(), [['false', false], ['false', false]], 'no date looks chosen before a tap');
+  await page.locator('#reh-sheet .reh-confirm-option').nth(1).click();
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.deepEqual(await picked(), [['false', false], ['true', true]], 'only the tapped date is chosen');
+  await page.click('#app-confirm-cancel');
+  await page.waitForSelector('#app-confirm', { state: 'hidden' });
+  assert.deepEqual(await picked(), [['false', false], ['false', false]], 'backing out leaves none chosen');
   await page.locator('#reh-sheet .reh-confirm-option').first().click();
   if (await page.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().isVisible().catch(() => false)) await page.locator('#reh-sheet .reh-confirm-go, #app-confirm-ok').first().click();
   await waitForToast(page, (x) => /confirmed|Calendar/i.test(x.text), 15000);

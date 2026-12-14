@@ -147,6 +147,11 @@
   color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: var(--sh-secondary-ink) !important; text-shadow: none !important;
   font-family: 'Exo 2', sans-serif !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; min-height: 44px !important; opacity: 1 !important;
 }
+/* Confirm rehearsal: the date just tapped (its "Confirm rehearsal?" question open) is the sheets' selected chip — filled
+   in the icon blue, with its ✓; the others stay outlined. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #reh-sheet .reh-sheet-box button.reh-confirm-option[aria-pressed="true"]{ background: var(--sh-icon) !important; border-color: var(--sh-icon) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #reh-sheet .reh-sheet-box button.reh-confirm-option[aria-pressed="true"],
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #reh-sheet .reh-sheet-box button.reh-confirm-option[aria-pressed="true"] *{ color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#cal-drawer .r633-gig-action-pill, #oot-onboard .onb-band, #privacy-modal .mo button:not(.oot-close)) *{ color: inherit !important; -webkit-text-fill-color: inherit !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #privacy-modal .mo button:disabled{ border-style: dashed !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#cal-drawer .cal-drawer-add-btn, #privacy-modal .mo button:not(.oot-close), #oot-beta-notice .bn-copy){ min-height: 40px !important; padding: 0 14px !important; font-size: 14px !important; }

@@ -29807,9 +29807,11 @@ function _ootRehOpenConfirm(id){
       b.type = 'button';
       b.className = 'reh-sheet-submit reh-confirm-option';
       b.setAttribute('data-option-id', o.id);
+      // Nothing is chosen until a date is tapped: only the chosen date shows ✓ (aria-pressed), see _ootRehConfirmOption.
+      b.setAttribute('aria-pressed', 'false');
       b.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:6px;border-radius:12px;padding:10px;border:1px solid #06d6a0;background:rgba(6,214,160,.06);color:#e8fff7;cursor:pointer;';
       var cl = _ootRehConflictLines(p, o.id);
-      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;">' + _ootRehIcons.confirm + ' ' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
+      b.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:12px;"><span class="reh-confirm-tick" aria-hidden="true"></span>' + _ootRehEsc(o.label) + '</div><div style="font-size:10.5px;color:#c5cee0;margin-top:3px;">' + o.yes.length + ' yes · ' + o.maybe.length + ' maybe · ' + o.no.length + ' can\'t · ' + o.none.length + ' no answer</div>' +
         '<div class="reh-conflicts" style="font-size:10.5px;margin-top:4px;color:' + (cl.length ? '#ffb4bd' : '#06d6a0') + ';">' + (cl.length ? cl.map(function(t){ return '<div class="reh-conflict">' + _ootRehEsc(t) + '</div>'; }).join('') : 'No conflicts — everyone said Yes.') + '</div>';
       b.onclick = function(){ _ootRehConfirmOption(p.id, o, b); };
       box.appendChild(b);
@@ -29823,8 +29825,17 @@ function _ootRehOpenConfirm(id){
 function _ootRehConfirmOption(id, o, btn){
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
   var lines = p ? _ootRehConflictLines(p, o.id) : [];
+  // Show which date was picked while the question is open; nothing stays picked if they back out.
+  function mark(on){
+    document.querySelectorAll('#reh-sheet .reh-confirm-option').forEach(function(x){
+      var sel = on && x === btn;
+      x.setAttribute('aria-pressed', String(sel));   // drawn as the sheets' selected chip (css/oot-menu-consistency.css)
+      var t = x.querySelector('.reh-confirm-tick'); if(t) t.textContent = sel ? _ootRehIcons.confirm + ' ' : '';
+    });
+  }
+  mark(true);
   appConfirm({ title: 'Confirm rehearsal?', message: o.label + ' goes on the Calendar for the whole band. Voting closes and reminders stop.' + (lines.length ? '\n\nConflicts on this date:\n' + lines.join('\n') + '\n\nYou can still confirm it.' : '\n\nNo conflicts — everyone said Yes.'), okLabel: 'Confirm rehearsal', destructive: false }).then(function(ok){
-    if(!ok) return;
+    if(!ok){ mark(false); return; }
     if(btn){ btn.disabled = true; btn.setAttribute('data-busy', '1'); }
     // The rehearsal this adds is mine: no "New rehearsal" banner on my own phone (its id is reh-<proposal>).
     try { _ootMyNewEventIds['reh-' + String(id)] = true; } catch(e){}
