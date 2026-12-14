@@ -122,7 +122,10 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   let items = await setlistMenu(page, 'Practice Set A');
   assert.ok(items.includes('Rename setlist') && items.includes('Reorder songs') && !items.includes('Rename / Reorder'), JSON.stringify(items));
   // Rich's tested order (desktop patch, 2ccd829): Add Song, then Reorder songs and Rename setlist at the top, Delete last.
-  assert.deepEqual(items.slice(0, 3), ['Add Song to Setlist', 'Reorder songs', 'Rename setlist'], 'Reorder and Rename near the top: ' + JSON.stringify(items));
+  assert.deepEqual(items.slice(0, 3), ['Add song to setlist', 'Reorder songs', 'Rename setlist'], 'Reorder and Rename near the top: ' + JSON.stringify(items));
+  // Sentence case like the rest of the app (appfix-g): no capital after the first word ("Link to gig", not "Link to Gig").
+  for (const l of items) assert.doesNotMatch(l, /\s[A-Z][a-z]/, 'sentence case: ' + JSON.stringify(items));
+  assert.ok(items.includes('Link to gig') && items.includes('Remove song from setlist'), JSON.stringify(items));
   assert.equal(items[items.length - 1], 'Delete setlist…', 'Delete last: ' + JSON.stringify(items));
   await shot(page, 'sf1-a-setlist-menu');
   await page.locator('button.songs-sheet-btn', { hasText: 'Rename setlist' }).click();

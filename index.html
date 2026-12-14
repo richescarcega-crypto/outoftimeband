@@ -41755,7 +41755,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   var addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'songs-sheet-btn';
-  addBtn.innerHTML = '<span class="songs-sheet-btn-icon">+</span><span style="flex:1;"><span class="songs-sheet-btn-label">Add Song to Setlist</span><span class="songs-sheet-btn-sub">Open the song picker for this setlist</span></span>';
+  addBtn.innerHTML = '<span class="songs-sheet-btn-icon">+</span><span style="flex:1;"><span class="songs-sheet-btn-label">Add song to setlist</span><span class="songs-sheet-btn-sub">Open the song picker for this setlist</span></span>';
   addBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41771,7 +41771,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   linkGigBtn.type = 'button';
   linkGigBtn.className = 'songs-sheet-btn';
   linkGigBtn.setAttribute('data-action', 'link-gig');
-  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to Gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
+  linkGigBtn.innerHTML = '<span class="songs-sheet-btn-icon">&#9835;</span><span style="flex:1;"><span class="songs-sheet-btn-label">Link to gig</span><span class="songs-sheet-btn-sub">' + (s.linkedGigId ? 'Change which show this setlist is for' : 'Choose the show this setlist is for') + '</span></span>';
   linkGigBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41784,7 +41784,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   var removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.className = 'songs-sheet-btn';
-  removeBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">Remove Song from Setlist</span><span class="songs-sheet-btn-sub">Remove a song from this setlist only</span></span>';
+  removeBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">Remove song from setlist</span><span class="songs-sheet-btn-sub">Remove a song from this setlist only</span></span>';
   removeBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
@@ -41854,7 +41854,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   deleteBtn.type = 'button';
   deleteBtn.className = 'songs-sheet-btn';
   deleteBtn.style.cssText = 'border-color:rgba(255,71,87,.30);background:rgba(255,71,87,.08);';
-  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete Setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
+  deleteBtn.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">🗑</span><span style="flex:1;"><span class="songs-sheet-btn-label" style="color:#ff8a98;">' + (_ootIsBandMode() ? 'Delete setlist…' : 'Delete setlist') + '</span><span class="songs-sheet-btn-sub">Remove this setlist; songs remain in the library</span></span>';
   deleteBtn.onclick = function(e){
     e.stopPropagation();
     closeExpandedSetlistMenu();
