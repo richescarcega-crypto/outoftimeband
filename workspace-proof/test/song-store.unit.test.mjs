@@ -39,7 +39,7 @@ test('S1 doc → library row and details overlay match r968', () => {
     { docId: 'xyz', data: { title: 'Doc id fallback' } },
     { docId: '0123', data: { title: 'Leading zero stays a string' } }
   ];
-  const details = { '1700000000777': { key: 'E', bpm: 120, dur: '3:40', keys: false }, xyz: { vocal: 'Rich' }, missing: { key: 'Z' } };
+  const details = { '1700000000777': { key: 'E', bpm: 120, dur: '3:40', keys: false }, xyz: { vocal: 'Rowan' }, missing: { key: 'Z' } };
   // JSON round-trip: the r968 rows come from another VM realm (different prototypes).
   assert.deepEqual(JSON.parse(JSON.stringify(SONGS.buildLibrary(docs, details))), JSON.parse(JSON.stringify(r968Library(docs, details))));
   assert.strictEqual(SONGS.buildLibrary(docs, details)[0].id, 1700000000777);

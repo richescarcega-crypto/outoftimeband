@@ -59,11 +59,11 @@ const drawerTitles = (page) => page.evaluate(() => Array.from(document.querySele
 
 test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show and load-in; the leader changes it once and sees what needs attention (the flyer); Dana is told, confirms, and on Sunday knows when and where; Edit gig from every door', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('GF1-rich', [], null, CTX);
+  const rowan = await J.phone('GF1-rowan', [], null, CTX);
   const dana = await J.phone('GF1-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const bandId = await page.evaluate(() => _ootBandIdNow());
   // The next Saturday at least two days out, and the Sunday after it.
   const sat = new Date(); sat.setHours(12, 0, 0, 0); sat.setDate(sat.getDate() + 2); while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
@@ -217,21 +217,21 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
   const onTop = await page.evaluate(() => { const b = document.getElementById('gd-name').getBoundingClientRect(); const t = document.elementFromPoint(b.left + 5, b.top + 5); return t && t.id; });
   assert.equal(onTop, 'gd-name', 'the editor opens above the show view');
-  await shot(page, 'gf1-rich-edit-from-show');
+  await shot(page, 'gf1-rowan-edit-from-show');
   await phoneBack(page);
   assert.ok(await page.isVisible('#oot-show .sv-title'), 'Back from the editor: the show view');
   await phoneBack(page);
   assert.equal(await page.evaluate(() => document.querySelector('.sc.on').id), 'sc-home', 'Back again: Home');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });
 
 test('GF2 two gigs on one day (one with a long name), dark and light: each card keeps its own Edit and ⋮; canceling one leaves the other active on Home and the Calendar, and Dana is told which one', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('GF2-rich', [], null, CTX);
+  const rowan = await J.phone('GF2-rowan', [], null, CTX);
   const dana = await J.phone('GF2-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + 3);
   const LONG = 'The Extremely Long Harbor Lights Supper Club New Year’s Warm-Up Night';
   await J.addGig(page, { months: monthsFrom(day), day: day.getDate(), name: 'Brunch Set', venue: 'Fictional Diner', city: 'Port Fiction', loadin: '10:00 AM', settime: '11:30 AM' });
@@ -280,5 +280,5 @@ test('GF2 two gigs on one day (one with a long name), dark and light: each card 
   assert.deepEqual(await page.$$eval('#oot-media .med-pick-t', (e) => e.map((x) => x.innerText)), ['🖼️ Choose a photo', '📷 Take a new photo', '⚡ Recent photos']);
   assert.equal(await page.getAttribute('#oot-media .med-file', 'accept'), 'image/*,application/pdf', 'Files, where Gallery and Dropbox are listed');
   await shot(page, 'img5-photo-screen-light');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

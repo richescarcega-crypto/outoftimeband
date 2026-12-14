@@ -21,10 +21,10 @@ export function shooter(OUT, tag) {
 }
 
 /** Rich (owner) + Dana (member), the reference day's two rehearsals, a gig, a contact and a song — all through the UI. */
-export async function buildBand(J, { rich, dana }, waitForToast) {
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+export async function buildBand(J, { rowan, dana }, waitForToast) {
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const D = referenceDay();
   await J.addRehearsal(page, { months: monthsFrom(D), day: D.getDate(), title: 'Rehearsal', loc: 'The Garage, 12 Elm Street', start: '7:00 PM', end: '9:00 PM' });
   await J.addRehearsal(page, { months: monthsFrom(D), day: D.getDate(), title: 'Horn section run-through', loc: 'Studio B', start: '5:00 PM', end: '6:30 PM' });

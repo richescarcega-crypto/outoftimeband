@@ -66,17 +66,17 @@ const oneRow = (page) => page.evaluate(() => {
 
 test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs + Rehearsals / N event types), a bottom panel (Show events, Show all types, × and Back dismiss), the selection and scroll survive opening an event; Share band schedule in Calendar ⋮ shares the selected band events, never personal ones; the same ticket and microphone in Month, Agenda, day details and the key; at larger text too', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('AG1-rich', [], null, CTX);
-  await rich.ctx.addInitScript(() => { window.__shared = []; Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true }); Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.__shared.push({ text: d.text || '' }); } }); });
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('AG1-rowan', [], null, CTX);
+  await rowan.ctx.addInitScript(() => { window.__shared = []; Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true }); Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.__shared.push({ text: d.text || '' }); } }); });
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const uid = (await listDocs(testEnv, 'bands'))[B].ownerUid;
   // SHORTCUT: the schedule — 10 gigs, 7 rehearsals, 2 unavailable days, 1 important date — and Rich's own dentist visit.
   const w = [];
   for (let i = 0; i < 10; i++) { const id = 'g' + i, d = plus(2 + i * 4); w.push([`bands/${B}/events/${id}`, { id, date: ymd(d), type: 'gig', title: 'Gig ' + (i + 1), note: 'Venue ' + (i + 1) }], [`bands/${B}/gigdetails/${id}`, { venue: 'Venue ' + (i + 1), settime: '8:00 PM', loadin: '6:30 PM' }]); }
   for (let i = 0; i < 7; i++) { const id = 'r' + i, d = plus(3 + i * 5); w.push([`bands/${B}/events/${id}`, { id, date: ymd(d), type: 'rehearsal', title: 'Rehearsal ' + (i + 1), note: 'Garage', startTime: '19:00', endTime: '21:00' }], [`bands/${B}/agendas/${id}`, { songs: [], notes: '', startTime: '7:00 PM', endTime: '9:00 PM', focus: '' }]); }
-  for (let i = 0; i < 2; i++) { const id = 'b' + i; w.push([`bands/${B}/events/${id}`, { id, date: ymd(plus(5 + i * 9)), type: 'blackout', scope: 'member', memberId: uid, memberName: 'Rich', title: 'Unavailable', note: '', updatedBy: uid }]); }
+  for (let i = 0; i < 2; i++) { const id = 'b' + i; w.push([`bands/${B}/events/${id}`, { id, date: ymd(plus(5 + i * 9)), type: 'blackout', scope: 'member', memberId: uid, memberName: 'Rowan', title: 'Unavailable', note: '', updatedBy: uid }]); }
   w.push([`bands/${B}/importantDates/i0`, { title: 'Band photo shoot', date: ymd(plus(11)), recurring: false, allDay: true }]);
   w.push([`users/${uid}/personal/p0`, { title: 'Dentist', date: ymd(plus(4)), start: '10:00', end: '11:00', note: '', shareWith: [], updatedAt: 1 }]);
   await seed(testEnv, w);
@@ -192,7 +192,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await shot(page, 'ag1-f-month-day-details');
   const personalLavender = await page.$eval('#cal-legend-panel .cal-legend-personal svg', (s) => getComputedStyle(s).color);
   assert.equal(personalLavender, 'rgb(185, 163, 255)', 'the personal icon stays lavender');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 
   // 7. Larger text (the same account on a phone with bigger text): the label fits or says "2 event types".
   const big = await J.phone('AG1-big', [], null, BIG);
@@ -200,7 +200,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   await J.waitOnb(big.page, 'welcome');
   await big.page.click('#oot-onboard .onb-go-signin');
   await J.waitOnb(big.page, 'sign-in');
-  await big.page.fill('#oot-onboard .onb-email', 'rich@example.test');
+  await big.page.fill('#oot-onboard .onb-email', 'rowan@example.test');
   await big.page.fill('#oot-onboard .onb-password', 'band-pass-123');
   await big.page.click('#oot-onboard .onb-submit');
   await J.homeShows(big.page, BAND);

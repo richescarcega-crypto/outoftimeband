@@ -65,9 +65,9 @@ const closeDetails = (page) => page.locator('#gig-detail-modal.on [onclick="clM(
 
 test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved too; VIEW straight after Save (Gig details and the day card), after leaving and after a reload, opening that exact poster with Share; UPDATE after the gig moves', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FS2-rich', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('FS2-rowan', [], null, CTX);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await J.addGig(page, { months: 1, day: 14, name: 'State Check Night', venue: 'Fictional Hall', settime: '8' });
 
   // No saved flyer: MAKE on the day card and in Gig details.
@@ -140,7 +140,7 @@ test('FS2 the flyer button: MAKE before a flyer, after a draft closed unsaved to
   await waitForToast(page, (t) => /^Revised flyer saved/.test(t.text));
   await page.click('#oot-flyer .fly-close');
   assert.equal(await detailsLabel(page, 'View flyer'), 'View flyer', 'revised: back to View');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 async function moveAddress(page, months, day, street, city) {
@@ -155,11 +155,11 @@ async function moveAddress(page, months, day, street, city) {
   await page.waitForTimeout(1000);
 }
 
-test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed on the poster reads VIEW FLYER, not Update — after Save, reopening and reload; a real address change to the gig reads UPDATE, and the revision keeps the note; a flyer saved before this fix (his December 10 case) reads VIEW too', async () => {
+test('FS3 Rowan\'s Galaxy (aeabe08): a new flyer with an address and note typed on the poster reads VIEW FLYER, not Update — after Save, reopening and reload; a real address change to the gig reads UPDATE, and the revision keeps the note; a flyer saved before this fix (his December 10 case) reads VIEW too', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FS3-rich', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('FS3-rowan', [], null, CTX);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   // The gig has a venue but no street or city (as Rich's "Second test gig").
   await J.addGig(page, { months: 1, day: 10, name: 'Second test gig', venue: 'Pier Hall', settime: '8' });
   await openDay(page, 1, 10);
@@ -228,5 +228,5 @@ test('FS3 Rich\'s Galaxy (aeabe08): a new flyer with an address and note typed o
   await moveAddress(page, 1, 12, '77 New Rd', 'Seaside');
   await openDay(page, 1, 12);
   assert.equal(await cardLabel(page, 'Update flyer'), 'Update flyer', 'a later real change is caught');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

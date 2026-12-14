@@ -146,12 +146,12 @@ async function menuCheck(page, name, dotsSel, menuSel, outside) {
 
 test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit round trip with two open proposals; one Share rehearsal path; one calendar file per tap', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('IX-rich', [], null, CTX);
+  const rowan = await J.phone('IX-rowan', [], null, CTX);
   const dana = await J.phone('IX-dana', [], null, CTX);
-  await rich.ctx.addInitScript(SHARE_SHEET);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await rowan.ctx.addInitScript(SHARE_SHEET);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   let downloads = 0; page.on('download', () => { downloads++; });
   const T = new Date(new Date().setHours(12, 0, 0, 0));
   const R = plus(T, 4), G = plus(T, 5);
@@ -176,7 +176,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await propose('Alpha Session', [plus(T, 8), plus(T, 9)]);
   await propose('Bravo Session', [plus(T, 10)]);
   await page.waitForTimeout(600);
-  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rich proposed both; Dana still owes votes: nothing for Rich to do');
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rowan proposed both; Dana still owes votes: nothing for Rowan to do');
   // Dana answers Bravo: yes (from the list → Bravo's status → Vote).
   const dp = dana.page;
   await dp.reload(); await J.homeShows(dp, 'Fictional Fridays');
@@ -300,7 +300,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   await waitForToast(page, (t) => t.text.startsWith('Proposal updated'));
   await atBravo('Save → Bravo\'s status');
   assert.match(await page.innerText('#reh-sheet .reh-opt-label'), new RegExp('^' + dayShort(NEWD).replace(/,/g, ',?')), 'the new date, at once');
-  assert.equal(await page.innerText('#reh-sheet .reh-count'), '0 of 2 responded', 'the count, at once: Dana and Rich answer the changed date again (Rich too: RF-G1)');
+  assert.equal(await page.innerText('#reh-sheet .reh-count'), '0 of 2 responded', 'the count, at once: Dana and Rowan answer the changed date again (Rowan too: RF-G1)');
   assert.equal(await page.innerText('#reh-sheet .reh-new'), 'CHANGED');
   await shot(page, 'ix2-b-after-save-bravo-updated');
   // Edit → × → Bravo.
@@ -385,5 +385,5 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   assert.equal(downloads - before, 2, 'Download again: a second, intentional file');
   await phoneBack(page);
   assert.deepEqual(await where(page), fromDrawer, 'Back from details → the same drawer');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

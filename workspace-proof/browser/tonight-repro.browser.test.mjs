@@ -32,7 +32,7 @@ const state = (page, title) => page.evaluate((t) => {
   };
 }, title);
 async function setUp(s, band, gigDay, months, settime, withArt) {
-  await J.startBand(s, 'Rich', band.toLowerCase().replace(/\W/g, '') + '@example.test', band);
+  await J.startBand(s, 'Rowan', band.toLowerCase().replace(/\W/g, '') + '@example.test', band);
   const page = s.page;
   if (withArt) {
     await J.openTab(page, 'home', '#oot-home-logo');
@@ -59,24 +59,24 @@ async function setUp(s, band, gigDay, months, settime, withArt) {
 test('repro', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const today = new Date();
-  const rich = await J.phone('T-rich', [], null, CTX);
-  await setUp(rich, 'OOT Staging Band', today.getDate(), 0, '7:30', true);
-  await rich.page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
-  console.log('TODAY', JSON.stringify(await state(rich.page, 'November Party')));
-  await rich.page.screenshot({ path: path.join(OUT, '1-today-eece12d.png') });
+  const rowan = await J.phone('T-rowan', [], null, CTX);
+  await setUp(rowan, 'OOT Staging Band', today.getDate(), 0, '7:30', true);
+  await rowan.page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
+  console.log('TODAY', JSON.stringify(await state(rowan.page, 'November Party')));
+  await rowan.page.screenshot({ path: path.join(OUT, '1-today-eece12d.png') });
   // Same gig moved to tomorrow, 7:30 PM: what does the countdown aim at?
   const tm = new Date(); tm.setDate(tm.getDate() + 1);
-  await J.openTab(rich.page, 'cal', '#sc-cal .dc');
-  await rich.page.locator('#sc-cal .dc', { has: rich.page.locator('.dn', { hasText: new RegExp('^' + today.getDate() + '$') }) }).first().click();
-  await editFromCard(rich.page);
+  await J.openTab(rowan.page, 'cal', '#sc-cal .dc');
+  await rowan.page.locator('#sc-cal .dc', { has: rowan.page.locator('.dn', { hasText: new RegExp('^' + today.getDate() + '$') }) }).first().click();
+  await editFromCard(rowan.page);
   const tk = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
-  await rich.page.fill('#gd-date', tk); await rich.page.click('#r366-gig-save'); await rich.page.waitForTimeout(1500);
-  await J.openTab(rich.page, 'home', '#home-menu-btn'); await rich.page.waitForTimeout(1500);
-  const st = await state(rich.page, 'November Party');
+  await rowan.page.fill('#gd-date', tk); await rowan.page.click('#r366-gig-save'); await rowan.page.waitForTimeout(1500);
+  await J.openTab(rowan.page, 'home', '#home-menu-btn'); await rowan.page.waitForTimeout(1500);
+  const st = await state(rowan.page, 'November Party');
   const now = new Date(); const target = new Date(tk + 'T19:30:00'); const ms = target - now;
   console.log('TOMORROW', JSON.stringify(st.tiles), 'expected to 7:30 PM', Math.floor(ms / 86400000), Math.floor((ms % 86400000) / 3600000), Math.floor((ms % 3600000) / 60000));
-  await rich.page.screenshot({ path: path.join(OUT, '2-tomorrow-730.png') });
-  await rich.ctx.close();
+  await rowan.page.screenshot({ path: path.join(OUT, '2-tomorrow-730.png') });
+  await rowan.ctx.close();
   // Midnight with Home open: a fresh phone whose clock starts at 11:58 PM the night before.
   const sam = await J.phone('T-sam', [], null, CTX);
   await setUp(sam, 'Second Set', tm.getDate(), tm.getMonth() !== today.getMonth() ? 1 : 0, '7:30', false);

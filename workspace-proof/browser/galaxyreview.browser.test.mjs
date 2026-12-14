@@ -66,11 +66,11 @@ async function findSong(page, title) {
 
 test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist row, playing time, gig card actions, proposal action button, Next gig shortcut, suggestions views; then a second member', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('GR-rich', [], null, CTX);
-  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
-  const page = rich.page;
+  const rowan = await J.phone('GR-rowan', [], null, CTX);
+  await rowan.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const page = rowan.page;
   await fakeYouTube(page);
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
 
   // ── 1. Quick paste: a preview to correct or skip rows; duplicates in the paste; "Add 4 songs". ──
@@ -108,7 +108,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   // ── 2. Add Song → Find: a pasted link is kept exactly; the fan's channel isn't the artist; length filled. ──
   await songsMenu(page, 'Add new song');
   await page.waitForSelector('#si-find .af-q');
-  await page.fill('#si-notes', 'Rich typed this first');
+  await page.fill('#si-notes', 'Rowan typed this first');
   await page.fill('#si-find .af-q', 'https://youtu.be/LiveCov3r01?t=42');
   await page.click('#si-find .af-go');
   await page.waitForFunction(() => /Valerie \(Live at the Pier\)[\s\S]*Uploaded by festivalfan88/.test((document.querySelector('#si-find .af-preview') || {}).innerText || ''));
@@ -119,7 +119,7 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
   assert.equal(await page.inputValue('#si-artist-edit'), '', 'the uploader is not the artist');
   assert.match(await page.getAttribute('#si-artist-edit', 'placeholder'), /Who recorded it\? \(uploaded by festivalfan88\)/);
   assert.equal(await page.inputValue('#si-yt'), 'https://youtu.be/LiveCov3r01?t=42', 'the exact link, as pasted');
-  assert.equal(await page.inputValue('#si-notes'), 'Rich typed this first', 'his own typing kept');
+  assert.equal(await page.inputValue('#si-notes'), 'Rowan typed this first', 'his own typing kept');
   assert.equal(await page.inputValue('#si-key'), ''); assert.equal(await page.inputValue('#si-bpm'), '', 'key and BPM left blank');
   await page.fill('#si-artist-edit', 'Amy Winehouse');
   await shot(page, 'gr1-b-add-song-find');
@@ -341,12 +341,12 @@ test('GR1 Galaxy review: Quick paste preview, Add Song → Find, needs-setlist r
     await dp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
     await dp.click('#reh-sheet .reh-save-vote');
     await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-mine-state');
-    assert.match(await dp.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · it goes on the Calendar when Rich or an admin confirms a date\.$/);
+    assert.match(await dp.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · it goes on the Calendar when Rowan or an admin confirms a date\.$/);
     await dp.click('#reh-sheet button[aria-label="Close"]');
     if (await dp.locator('#proposals-list .r828-proposal-close-btn').isVisible().catch(() => false)) await dp.click('#proposals-list .r828-proposal-close-btn');
   }
   await dp.waitForFunction(() => !document.querySelector('#cal-viewbar .cal-action'), null, { timeout: 15000 });
   await page.waitForSelector('#cal-viewbar .cal-more[data-due="2"]', { timeout: 15000 });
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'confirming is on the proposals, not a bar button');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

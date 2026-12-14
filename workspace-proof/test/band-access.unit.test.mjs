@@ -155,7 +155,7 @@ test('LINK-U1 who is linked and who needs attention: similar names, an invitatio
   const SETUP = require(path.join(ROOT, 'js/oot-band-setup.js'));
   const now = Date.now(), day = 86400000;
   const roster = [
-    { id: 'uid-rich', name: 'Rich E', r968Id: 3, role: 'owner', uid: 'uid-rich' },                       // linked (the owner)
+    { id: 'uid-rowan', name: 'Rowan E', r968Id: 3, role: 'owner', uid: 'uid-rowan' },                       // linked (the owner)
     { id: 'r968-2', name: 'Amy Ritz', inst: 'Vocals', r968Id: 2, sample: true, status: 'active' },          // claimed and confirmed
     { id: 'r968-4', name: 'Dana Ruiz', inst: 'Bass', r968Id: 4, sample: true, status: 'active' },           // claimed by "Dan R."
     { id: 'r968-5', name: 'Dan Ruiz-Ortega', inst: 'Keys', r968Id: 5, sample: true, status: 'active' },     // invited, link used twice

@@ -94,9 +94,9 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   await r968.ctx.close();
 
   // A fictional band with the same artwork, saved the way the earlier build saved Rich's: original shape, no placement.
-  const rich = await J.phone('LF1-rich', [], null, GALAXY_CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Out of Time Preview');
-  const page = rich.page;
+  const rowan = await J.phone('LF1-rowan', [], null, GALAXY_CTX);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Out of Time Preview');
+  const page = rowan.page;
   await J.openTab(page, 'home', '#oot-home-logo');
   await uploadLogo(page, OOT_LOGO, 'original');
   const bandId = await page.evaluate(() => _ootBandIdNow());
@@ -173,7 +173,7 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   assert.ok(await page.isVisible('#home-menu-popup .hm-change-logo'), 'Change logo stays discoverable (Home ⋮)');
   await closeSheet(page);
   await shot(page, '5-staging-bigger');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 test('LF2 a fictional band with a wide wordmark: the whole word shows across the panel, transparent, panels unchanged', async () => {
@@ -292,9 +292,9 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
   // Rich uploads his logo on the build staging was serving (3d5bf16): Add band logo, as it came.
   server.useBuild({ html: at('3d5bf16', 'index.html'), files: { '/js/oot-media.js': at('3d5bf16', 'js/oot-media.js') } });
   try {
-    const rich = await J.phone('LF4-rich', [], null, GALAXY_CTX);
-    await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
-    const page = rich.page;
+    const rowan = await J.phone('LF4-rowan', [], null, GALAXY_CTX);
+    await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
+    const page = rowan.page;
     await J.openTab(page, 'home', '#oot-home-logo');
     await page.click('#oot-home-logo .oot-logo-add');
     await page.setInputFiles('#oot-media .med-file-any', RICH_LOGO);
@@ -304,7 +304,7 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     await waitForToast(page, (t) => t.text === 'Band logo saved');
     await page.waitForSelector('#oot-band-logo'); await page.waitForTimeout(1200);
     const old = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
-    await shot(page, '9-staging-3d5bf16-as-rich-saw-it');
+    await shot(page, '9-staging-3d5bf16-as-rowan-saw-it');
     // Reproduced: about two-thirds of the width, with checkerboard / white corners showing.
     assert.ok(old.width < 0.72, 'reproduced on 3d5bf16: artwork ' + old.width + ' of the panel width');
     assert.ok(old.corners > 500, 'reproduced on 3d5bf16: corners showing (' + old.corners + ' px samples)');
@@ -348,7 +348,7 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     assert.ok(panelsAfter.gig.h <= refPanels.gig.h, 'the twin pills take no more room than the original gig card');
     assert.ok(panelsAfter.photo.h >= refPanels.photo.h - 2, 'photo at least as tall as the original');
     console.log('LF4', JSON.stringify({ r968: ref, old, existing: now, after }));
-    await rich.ctx.close();
+    await rowan.ctx.close();
   } finally { server.useBuild(null); }
 });
 
@@ -385,7 +385,7 @@ const logoPoint = (page, sel, fx, fy) => page.evaluate(([q, x, y]) => {
   return { x: Math.round(px), y: Math.round(py), inPanel: px > h.left && px < h.right && py > h.top && py < h.bottom };
 }, [sel, fx, fy]);
 
-test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside Rich’s current upload; the phrase once, one line, under TIME; clock, lettering and side arcs showing; November Party on the gig card; switch back to Rich’s upload with its framing', async () => {
+test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside Rich’s current upload; the phrase once, one line, under TIME; clock, lettering and side arcs showing; November Party on the gig card; switch back to Rowan’s upload with its framing', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const PHRASE = 'Where Rock & Roll Meets the Dance Floor';
   // r968, with a gig, for reference.
@@ -403,9 +403,9 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   await testEnv.clearFirestore();
   assert.equal(refTag.count, 1, 'r968 draws the phrase once, as text (not in logo.jpg)');
 
-  const rich = await J.phone('LF5-rich', [], null, GALAXY_CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
-  const page = rich.page;
+  const rowan = await J.phone('LF5-rowan', [], null, GALAXY_CTX);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
+  const page = rowan.page;
   // Out of Time's band is designated by its ID (named shortcut: injected as the staging build injects
   // staging/oot-band.json). Before that, the band is offered nothing of Out of Time's.
   const designatedId = await designate(page);
@@ -415,7 +415,7 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   await uploadLogo(page, path.join(FIX, 'rich-logo-checker.png'));
   const bandId = await page.evaluate(() => _ootBandIdNow());
   const brand = async () => { let v; await testEnv.withSecurityRulesDisabled(async (ctx) => { v = (await ctx.firestore().doc('bands/' + bandId + '/branding/current').get()).data(); }); return v; };
-  const richUpload = (await brand()).logo;
+  const rowanUpload = (await brand()).logo;
 
   // Tap the logo: the tagline field already holds r968's line; Use Out of Time's original logo.
   await page.click('#oot-band-logo');
@@ -429,7 +429,7 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.waitForTimeout(1500);
   const orig = (await brand()).logo;
-  assert.notEqual(orig.assetId, richUpload.assetId, 'the original is a new band logo, now on Home');
+  assert.notEqual(orig.assetId, rowanUpload.assetId, 'the original is a new band logo, now on Home');
   assert.equal(orig.shape, 'original');
   assert.equal((await brand()).tagline, PHRASE, 'the tagline is saved with it');
   await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
@@ -453,7 +453,7 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   assert.ok(tag.bottom <= hero.bottom - 4, 'inside the logo panel');
   assert.ok(clock.inPanel && outTop.inPanel, 'clock and lettering on screen');
   assert.ok(art.width >= 0.96, 'side arcs: the circle runs edge to edge (' + art.width + ', r968 ' + refArt.width + ')');
-  assert.equal((await brand()).logo.places[richUpload.assetId].s, richUpload.place.s, 'Rich’s upload keeps its framing');
+  assert.equal((await brand()).logo.places[rowanUpload.assetId].s, rowanUpload.place.s, 'Rowan’s upload keeps its framing');
 
   // Switch back to Rich's upload (Choose from band logos): its framing returns; the phrase stays.
   await page.click('#oot-band-logo');
@@ -462,24 +462,24 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   await page.waitForSelector('#oot-media .med-logo-lib .med-asset-current');
   assert.equal(await page.locator('#oot-media .med-logo-lib .med-asset').count(), 2, 'both logos to choose from');
   await page.locator('#oot-media .med-logo-lib .med-asset:not(.med-asset-current)').click();
-  await page.waitForFunction((id) => document.getElementById('oot-media').getAttribute('data-asset') === id && !document.querySelector('#oot-media .med-save').disabled, richUpload.assetId, { timeout: 15000 });
+  await page.waitForFunction((id) => document.getElementById('oot-media').getAttribute('data-asset') === id && !document.querySelector('#oot-media .med-save').disabled, rowanUpload.assetId, { timeout: 15000 });
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo reframed');
   await page.waitForTimeout(1500);
   const back = (await brand()).logo;
-  assert.equal(back.assetId, richUpload.assetId, 'Rich’s upload is on Home again');
-  assert.deepEqual(back.place, richUpload.place, 'with its own framing');
+  assert.equal(back.assetId, rowanUpload.assetId, 'Rowan’s upload is on Home again');
+  assert.deepEqual(back.place, rowanUpload.place, 'with its own framing');
   assert.equal((await taglineSeen(page, PHRASE)).count, 1, 'the phrase stays, once');
-  await shot(page, '14-rich-upload-again-with-tagline');
-  await rich.ctx.close();
+  await shot(page, '14-rowan-upload-again-with-tagline');
+  await rowan.ctx.close();
 });
 
 test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a rehearsal; with the rehearsal the phrase steps aside (an 11 px gap), clock and lettering clear, photo height unchanged; the squeezed-in option captured for comparison', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const PHRASE = 'Where Rock & Roll Meets the Dance Floor';
-  const rich = await J.phone('LF6-rich', [], null, GALAXY_CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
-  const page = rich.page;
+  const rowan = await J.phone('LF6-rowan', [], null, GALAXY_CTX);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
+  const page = rowan.page;
   await designate(page);
   const T = new Date(); T.setDate(T.getDate() + 1);
   const months = T.getMonth() !== new Date().getMonth() ? 1 : 0;
@@ -517,5 +517,5 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   assert.ok(B.clock.inPanel && B.out.inPanel, 'both: clock and lettering in the panel');
   assert.ok(Math.abs(B.m.photo.h - A.m.photo.h) <= 8, 'the photo keeps its height with the rehearsal (' + B.m.photo.h + ' vs ' + A.m.photo.h + ')');
   assert.ok(B.art.width >= 0.96, 'the circle still runs edge to edge');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

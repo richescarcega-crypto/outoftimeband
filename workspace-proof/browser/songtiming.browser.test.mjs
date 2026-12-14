@@ -115,11 +115,11 @@ const details = async (B) => listDocs(testEnv, `bands/${B}/songDetails`).catch((
 
 test('ST1 Song timing: picking a recording fills minutes and seconds, it is saved, reopened and counted in the setlist total; Save before the length arrives; a failed lookup with Retry; a typed length kept; Find missing times; Change recording and a reload keep the search', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('ST-rich', [], null, CTX);
-  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
-  const page = rich.page;
+  const rowan = await J.phone('ST-rowan', [], null, CTX);
+  await rowan.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const page = rowan.page;
   await fakeYouTube(page);
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
 
@@ -316,7 +316,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   assert.ok(Math.abs(back - scrolled) <= 4, 'the same place in the results: ' + back + ' vs ' + scrolled);
   await shot(page, 'st1-g-back-from-youtube');
   await page.click('#song-info-modal button[aria-label="Close song details"]');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 // ST2 (Rich, Dec 8): Find missing times on a setlist whose songs have no recording linked. It used to stop at "no
@@ -330,8 +330,8 @@ const MB_SONGS = {
 };
 test('ST2 Find missing times looks up songs with no recording online: one clear match saved, two versions offered and the tapped one saved, an unknown song left to type', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('ST2-rich', [], null, CTX);
-  const page = rich.page;
+  const rowan = await J.phone('ST2-rowan', [], null, CTX);
+  const page = rowan.page;
   let mbCalls = 0;
   await page.route('https://musicbrainz.org/ws/2/**', (route) => {
     mbCalls++;
@@ -342,7 +342,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
     const k = Object.keys(MB_SONGS).find((t) => q.includes('"' + t + '"'));
     route.fulfill({ json: { recordings: k ? MB_SONGS[k] : [] } });
   });
-  await J.startBand(rich, 'Rich', 'rich2@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan2@example.test', BAND);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   for (const t of ['Lantern Waltz', 'Harbor Song', 'Unknown Tune']) {
@@ -413,7 +413,7 @@ test('ST2 Find missing times looks up songs with no recording online: one clear 
   }
   assert.equal(saved, '3:33', 'typed in the setlist, saved on the song in Songs');
   await setTotal(page, 'Lantern set', '3 songs · 10:59 playing time(?! ·)');   // 3:21 + 4:05 + 3:33: every song timed
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 
@@ -429,9 +429,9 @@ const YT_AUDIO = {
 };
 test('ST3 Find missing times: the official audio on YouTube picks the version or gives the length; a live-only song still needs a time', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('ST3-rich', [], null, CTX);
-  const page = rich.page;
-  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const rowan = await J.phone('ST3-rowan', [], null, CTX);
+  const page = rowan.page;
+  await rowan.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
   await page.route('https://musicbrainz.org/ws/2/**', (route) => {
     const u = new URL(route.request().url());
     if (!/\/recording$/.test(u.pathname)) return route.fulfill({ json: { relations: [] } });
@@ -451,7 +451,7 @@ test('ST3 Find missing times: the official audio on YouTube picks the version or
     const all = Object.values(YT_AUDIO).flat();
     route.fulfill({ json: { items: ids.map((id) => all.find((v) => v[0] === id)).filter(Boolean).map((v) => ({ id: v[0], contentDetails: { duration: v[3] } })) } });
   });
-  await J.startBand(rich, 'Rich', 'rich3@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan3@example.test', BAND);
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const titles = ['Lantern Waltz', 'Harbor Song', 'Paper Kite', 'Unknown Tune'];
@@ -490,5 +490,5 @@ test('ST3 Find missing times: the official audio on YouTube picks the version or
   const L2 = await lib(B), det = await details(B);
   const dur = (t) => { const s = L2.find((x) => x.title === t); return s.dur || (det[s.id] || {}).dur || ''; };
   assert.deepEqual(titles.map(dur), ['3:21', '5:40', '3:58', ''], 'saved on the songs');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

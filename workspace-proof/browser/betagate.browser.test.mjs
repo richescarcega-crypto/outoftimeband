@@ -93,10 +93,10 @@ async function dashCard(page, sel, hasText) { const c = dash(page).locator(sel, 
 
 test('GATE1 the private beta: each musician joins for themselves; collection after joining; admin-only; bands apart; revoke and remove reach a signed-in phone', { timeout: 480000 }, async () => {
   // ── Rich: an ordinary account, made beta administrator in the console (shortcut). ──
-  const rich = await J.phone('gate-rich');
-  await J.startBand(rich, 'Rich B', 'rich.gate@example.test', 'Beta Office Band');
-  const richUid = await uidOf('rich.gate@example.test');
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });
+  const rowan = await J.phone('gate-rowan');
+  await J.startBand(rowan, 'Rowan B', 'rowan.gate@example.test', 'Beta Office Band');
+  const rowanUid = await uidOf('rowan.gate@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + rowanUid).set({ note: 'console' }); });
 
   // ── Harbor Street Band: Pat starts it and invites Sam and Lee. Velvet Static Trio: Morgan and Quinn. ──
   const pat = await J.phone('gate-pat');
@@ -113,15 +113,15 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   const velvet = await bandCode(morgan.page);
 
   // ── Rich adds both bands. ──
-  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await (await homeMenu(rich.page, 'Beta dashboard')).click();
-  await rich.page.waitForSelector('#oot-beta-dash .bd-code');
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Beta Office Band');
+  await (await homeMenu(rowan.page, 'Beta dashboard')).click();
+  await rowan.page.waitForSelector('#oot-beta-dash .bd-code');
   for (const [code, name] of [[harbor, 'Harbor Street Band'], [velvet, 'Velvet Static Trio']]) {
-    await rich.page.fill('#oot-beta-dash .bd-code', code);
-    await rich.page.click('#oot-beta-dash .bd-add');
-    await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 });
+    await rowan.page.fill('#oot-beta-dash .bd-code', code);
+    await rowan.page.click('#oot-beta-dash .bd-add');
+    await rowan.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 });
   }
-  await rich.page.click('#oot-beta-dash .bd-x');
+  await rowan.page.click('#oot-beta-dash .bd-x');
 
   // ── 2. Pat's open band closes by itself: the new terms come first. Nothing new was collected meanwhile. ──
   await J.waitOnb(pat.page, 'beta-terms', 20000);
@@ -186,19 +186,19 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   await J.openTab(pat.page, 'home', '#home-menu-btn'); await pat.page.click('#home-menu-btn');
   assert.equal(await pat.page.locator('#home-menu-popup button', { hasText: 'Beta dashboard' }).count(), 0);
   await J.closeSheet(pat.page);
-  await (await homeMenu(rich.page, 'Beta dashboard')).click();
-  await (await dashCard(rich.page, '.bd-band', 'Harbor Street Band')).click();
-  await (await dashCard(rich.page, '.bd-person', 'Sam Rivers')).click();
-  await dashCard(rich.page, '.bd-session', 'Calendar');
-  await shot(rich.page, 'gate-4-rich-sees-sam');
+  await (await homeMenu(rowan.page, 'Beta dashboard')).click();
+  await (await dashCard(rowan.page, '.bd-band', 'Harbor Street Band')).click();
+  await (await dashCard(rowan.page, '.bd-person', 'Sam Rivers')).click();
+  await dashCard(rowan.page, '.bd-session', 'Calendar');
+  await shot(rowan.page, 'gate-4-rowan-sees-sam');
 
   // ── 5a. Rich revokes Lee. Lee's phone (signed in, on Setlists) closes the band by itself. ──
-  await rich.page.click('#oot-beta-dash .bd-back');
-  await (await dashCard(rich.page, '.bd-person', 'Lee Park')).click();
-  await rich.page.click('#oot-beta-dash .bd-revoke');
-  await shot(rich.page, 'gate-5-rich-revoke-confirm');
-  await rich.page.click('#oot-beta-dash .bd-revoke-yes');
-  await rich.page.locator('#oot-beta-dash .bd-restore').waitFor({ timeout: 15000 });
+  await rowan.page.click('#oot-beta-dash .bd-back');
+  await (await dashCard(rowan.page, '.bd-person', 'Lee Park')).click();
+  await rowan.page.click('#oot-beta-dash .bd-revoke');
+  await shot(rowan.page, 'gate-5-rowan-revoke-confirm');
+  await rowan.page.click('#oot-beta-dash .bd-revoke-yes');
+  await rowan.page.locator('#oot-beta-dash .bd-restore').waitFor({ timeout: 15000 });
   await J.waitOnb(lee.page, 'beta-revoked', 20000);
   assert.match(await lee.page.innerText('#oot-onboard'), /Your beta access has ended[^]*Nothing more is recorded about you/);
   await shot(lee.page, 'gate-6-lee-access-ended');
@@ -217,21 +217,21 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   assert.match(await direct(sam.page, 'read', 'bands/' + harbor + '/setlists'), /^ok:/);
 
   // ── 5b. Rich removes Velvet Static Trio: Quinn's phone closes it. Harbor is unaffected. ──
-  await rich.page.click('#oot-beta-dash .bd-back'); await rich.page.click('#oot-beta-dash .bd-back');
-  await (await dashCard(rich.page, '.bd-band', 'Velvet Static Trio')).click();
-  await rich.page.click('#oot-beta-dash .bd-band-remove');
-  await rich.page.click('#oot-beta-dash .bd-band-remove-yes');
-  await rich.page.locator('#oot-beta-dash .bd-band-restore').waitFor({ timeout: 15000 });
+  await rowan.page.click('#oot-beta-dash .bd-back'); await rowan.page.click('#oot-beta-dash .bd-back');
+  await (await dashCard(rowan.page, '.bd-band', 'Velvet Static Trio')).click();
+  await rowan.page.click('#oot-beta-dash .bd-band-remove');
+  await rowan.page.click('#oot-beta-dash .bd-band-remove-yes');
+  await rowan.page.locator('#oot-beta-dash .bd-band-restore').waitFor({ timeout: 15000 });
   await J.waitOnb(quinn.page, 'beta-removed', 20000);
   assert.match(await quinn.page.innerText('#oot-onboard'), /Velvet Static Trio’s beta has ended/);
   await shot(quinn.page, 'gate-7-quinn-band-removed');
   assert.equal(await direct(quinn.page, 'read', 'bands/' + velvet + '/setlists'), 'permission-denied');
   assert.match(await direct(sam.page, 'read', 'bands/' + harbor + '/setlists'), /^ok:/);
-  await rich.page.click('#oot-beta-dash .bd-back');
-  assert.match(await (await dashCard(rich.page, '.bd-band', 'Velvet Static Trio')).innerText(), /Removed from the beta/);
-  await (await dashCard(rich.page, '.bd-band', 'Harbor Street Band')).click();
-  assert.match(await (await dashCard(rich.page, '.bd-person', 'Lee Park')).innerText(), /Access revoked/);
-  await shot(rich.page, 'gate-8-rich-harbor-people');
+  await rowan.page.click('#oot-beta-dash .bd-back');
+  assert.match(await (await dashCard(rowan.page, '.bd-band', 'Velvet Static Trio')).innerText(), /Removed from the beta/);
+  await (await dashCard(rowan.page, '.bd-band', 'Harbor Street Band')).click();
+  assert.match(await (await dashCard(rowan.page, '.bd-person', 'Lee Park')).innerText(), /Access revoked/);
+  await shot(rowan.page, 'gate-8-rowan-harbor-people');
 
   // ── 5c. Sam leaves the beta from Home ⋮ → About the beta: the band closes; Join beta brings it back. ──
   await (await homeMenu(sam.page, 'About the beta')).click();

@@ -65,9 +65,9 @@ const sheet = (page) => page.locator('#contact-modal.on .ct-card');
 
 test('CT1 add a contact with a role chip, a venue suggestion and a website; a bandmate calls, texts or emails it; Edit gig picks it', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CT1-rich', [], null, CTX), dana = await J.phone('CT1-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
-  await J.startBand(rich, 'Rich', 'rich.ct1@example.test', BAND);
+  const rowan = await J.phone('CT1-rowan', [], null, CTX), dana = await J.phone('CT1-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
+  await J.startBand(rowan, 'Rowan', 'rowan.ct1@example.test', BAND);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana.ct1@example.test', BAND);
   await J.addGig(page, { months: 1, day: 12, name: 'Harbor Lights Night', venue: VENUE, settime: '8' });
 
@@ -169,15 +169,15 @@ test('CT1 add a contact with a role chip, a venue suggestion and a website; a ba
   await page.click('#r366-gig-save');
   await page.waitForFunction((t) => (document.querySelector('#gig-detail-modal.on #gd-body') || {}).innerText?.includes(t), PAT + ' · 555-0100', { timeout: 15000 });
   assert.match(await page.innerText('#gig-detail-modal.on #gd-body'), /Booking contact \(leaders only\)/i);
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });
 
 test('CT2 the sheet and the list in light mode (screenshots, the title inside the card)', { timeout: 200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const s = await J.phone('CT2-rich', [], null, CTX);
+  const s = await J.phone('CT2-rowan', [], null, CTX);
   await s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
   const page = s.page;
-  await J.startBand(s, 'Rich', 'rich.ct2@example.test', BAND);
+  await J.startBand(s, 'Rowan', 'rowan.ct2@example.test', BAND);
   await openContacts(page);
   await page.locator('#contacts-add-btn button').click();
   await page.waitForSelector('#contact-modal.on #ct-name');
@@ -300,18 +300,18 @@ async function ct3(page, dp, shotPrefix) {
 
 test('CT3 phone formatted as typed, a dictated email cleaned, every way to reach them with the preferred one first (dark, and a bandmate)', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CT3-rich', [], null, CTX), dana = await J.phone('CT3-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich.ct3@example.test', BAND);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.ct3@example.test', BAND);
-  await ct3(rich.page, dana.page, 'after-dark-ct3');
-  for (const s of [rich, dana]) await s.ctx.close();
+  const rowan = await J.phone('CT3-rowan', [], null, CTX), dana = await J.phone('CT3-dana', [], null, CTX);
+  await J.startBand(rowan, 'Rowan', 'rowan.ct3@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana.ct3@example.test', BAND);
+  await ct3(rowan.page, dana.page, 'after-dark-ct3');
+  for (const s of [rowan, dana]) await s.ctx.close();
 });
 
 test('CT4 the same in light mode', { timeout: 200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const s = await J.phone('CT4-rich', [], null, CTX);
+  const s = await J.phone('CT4-rowan', [], null, CTX);
   await s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
-  await J.startBand(s, 'Rich', 'rich.ct4@example.test', BAND);
+  await J.startBand(s, 'Rowan', 'rowan.ct4@example.test', BAND);
   await ct3(s.page, null, 'after-light-ct3');
   await s.ctx.close();
 });
@@ -437,15 +437,15 @@ test('CT5 a long contact list scrolls with the tab: swipe on a card, open the la
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const GALAXY = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
   const SMALL = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-  const rich = await J.phone('CT5-rich', [], null, GALAXY), dana = await J.phone('CT5-dana', [], null, SMALL);
-  await J.startBand(rich, 'Rich', 'rich.ct5@example.test', BAND);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.ct5@example.test', BAND);
-  await openContacts(rich.page);
-  for (const [i, name] of CREW.entries()) await addContact(rich.page, { name, ph: '555-01' + String(10 + i) });
-  await addContact(rich.page, { name: LAST, role: 'Promoter', ph: '555-0199', em: 'zoe@example.test', pref: 'text', note: NOTE });
+  const rowan = await J.phone('CT5-rowan', [], null, GALAXY), dana = await J.phone('CT5-dana', [], null, SMALL);
+  await J.startBand(rowan, 'Rowan', 'rowan.ct5@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana.ct5@example.test', BAND);
+  await openContacts(rowan.page);
+  for (const [i, name] of CREW.entries()) await addContact(rowan.page, { name, ph: '555-01' + String(10 + i) });
+  await addContact(rowan.page, { name: LAST, role: 'Promoter', ph: '555-0199', em: 'zoe@example.test', pref: 'text', note: NOTE });
   // Leave Mates and come back, as he would the next time (leaving closes the list).
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await ct5(rich, '412');
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
+  await ct5(rowan, '412');
   await ct5(dana, '360');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

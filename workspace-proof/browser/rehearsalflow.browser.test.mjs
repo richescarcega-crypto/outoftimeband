@@ -133,16 +133,16 @@ async function setLight(page, on) {
 
 test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no answer → status for each person → nudge with a note while someone votes → edit one date → confirm → open from Calendar → share and export; a second proposal canceled clears the circle and stops reminders; Back, larger text, both themes, last Agenda row', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('RF1-rich', [], null, CTX);
-  await rich.ctx.addInitScript(SHARE_SHEET);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  const rowan = await J.phone('RF1-rowan', [], null, CTX);
+  await rowan.ctx.addInitScript(SHARE_SHEET);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
   const people = {};
   for (const [n, e] of [['Dana', 'dana'], ['Sam', 'sam'], ['Lee', 'lee'], ['Kim', 'kim']]) {
     people[n] = await J.phone('RF1-' + e, [], null, CTX);
-    await J.join(people[n], await J.inviteLink(rich.page), n, e + '@example.test', 'Fictional Fridays');
+    await J.join(people[n], await J.inviteLink(rowan.page), n, e + '@example.test', 'Fictional Fridays');
   }
   const { Dana: dana, Sam: sam, Lee: lee, Kim: kim } = people;
-  const page = rich.page;
+  const page = rowan.page;
   const A = plus(new Date(new Date().setHours(12, 0, 0, 0)), 6), B = plus(A, 2), B2 = plus(A, 3);
 
   // 1. Rich: Calendar ⋮ → Propose a rehearsal. Two dates, 7–9 PM, at the Garage.
@@ -166,11 +166,11 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await waitForToast(page, (t) => t.text.includes('Proposal posted'));
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
   await page.waitForTimeout(800);
-  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rich proposed it and four still owe a vote: nothing for him to do yet');
+  assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'Rowan proposed it and four still owe a vote: nothing for him to do yet');
   await page.click('#cal-viewbar .cal-more');
   assert.match(await page.innerText('#cal-more-menu [data-k="proposals"]'), /1 open · history/);
   await page.mouse.click(6, 120); await page.waitForSelector('#cal-more-menu', { state: 'detached' });   // Calendar ⋮ is a bottom sheet (Dec 10): a tap above it closes it
-  await shot(page, 'rf1-b-rich-no-action-yet');
+  await shot(page, 'rf1-b-rowan-no-action-yet');
 
   // 2. Dana: the circle (1 needs her vote) → status → Yes to both.
   await dana.page.reload(); await J.homeShows(dana.page, 'Fictional Fridays');
@@ -184,7 +184,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await shot(dana.page, 'rf1-c-dana-status-before-vote');
   await vote(dana.page, ['yes', 'yes']);
   await dana.page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
-  assert.match(await dana.page.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · it goes on the Calendar when Rich or an admin confirms a date\.$/, 'voted is not confirmed');
+  assert.match(await dana.page.innerText('#reh-sheet .reh-mine-state'), /^Not confirmed yet · it goes on the Calendar when Rowan or an admin confirms a date\.$/, 'voted is not confirmed');
   // Sam: can't make any date.
   await sam.page.reload(); await J.homeShows(sam.page, 'Fictional Fridays');
   await openStatus(sam.page);
@@ -197,9 +197,9 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.equal(r.owed, 'Still to respond: Lee, Kim');
   assert.equal(r.cant, 'Can\'t make any date: Sam');
   assert.equal(r.nudge, '🔔 Nudge 2 members');
-  assert.deepEqual(r.options.map((o) => o.groups), [{ yes: ['Rich', 'Dana'], no: ['Sam'], none: ['Lee', 'Kim'] }, { yes: ['Rich', 'Dana'], no: ['Sam'], none: ['Lee', 'Kim'] }]);
-  assert.ok(r.hasMenu, 'Rich: the proposal\'s ⋮ (Edit / Cancel)');
-  await shot(page, 'rf1-d-rich-status');
+  assert.deepEqual(r.options.map((o) => o.groups), [{ yes: ['Rowan', 'Dana'], no: ['Sam'], none: ['Lee', 'Kim'] }, { yes: ['Rowan', 'Dana'], no: ['Sam'], none: ['Lee', 'Kim'] }]);
+  assert.ok(r.hasMenu, 'Rowan: the proposal\'s ⋮ (Edit / Cancel)');
+  await shot(page, 'rf1-d-rowan-status');
   // Sam sees the same status, his own answer, no management.
   await openStatus(sam.page);
   const s = await status(sam.page, '#reh-sheet');
@@ -235,14 +235,14 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   // History on the status: who sent, when, who received, the note.
   await openStatus(page);
   r = await status(page, '#reh-sheet');
-  assert.match(r.nudges, /^🔔 Rich nudged Lee · .+ — “Need your answer by Thursday so I can book the room”$/);
+  assert.match(r.nudges, /^🔔 Rowan nudged Lee · .+ — “Need your answer by Thursday so I can book the room”$/);
   assert.equal(r.count, '4 of 5 responded'); assert.equal(r.nudge, '🔔 Nudge 1 member');
   // Lee receives it: the banner while the app is open, and the note on the status.
   await lee.page.waitForFunction(() => /Need your answer by Thursday/.test((document.getElementById('app-banner') || {}).innerText || ''), null, { timeout: 15000 });
   await lee.page.screenshot({ path: path.join(OUT, 'rf1-i-lee-banner-with-note.png') });
   await openStatus(lee.page);
   const l2 = await status(lee.page, '#reh-sheet');
-  assert.match(l2.received, /^🔔 Reminder received .+ — “Need your answer by Thursday so I can book the room” \(Rich\)$/);
+  assert.match(l2.received, /^🔔 Reminder received .+ — “Need your answer by Thursday so I can book the room” \(Rowan\)$/);
   await shot(lee.page, 'rf1-j-lee-status-with-note');
   await lee.page.click('#reh-sheet button[aria-label="Close"]');
 
@@ -262,13 +262,13 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await shot(page, 'rf1-k2-save-changes-confirm');
   await page.click('#app-confirm-ok');
   const ut = await waitForToast(page, (x) => x.text.startsWith('Proposal updated'));
-  assert.equal(ut.text, 'Proposal updated — 3 need to respond again', 'Dana, Sam, Kim — Rich answered in the edit (RF-G1 fixed)');
+  assert.equal(ut.text, 'Proposal updated — 3 need to respond again', 'Dana, Sam, Kim — Rowan answered in the edit (RF-G1 fixed)');
   await openStatus(page);
   r = await status(page, '#reh-sheet');
   assert.deepEqual(r.options.map((o) => o.flag), ['', 'CHANGED']);
-  assert.deepEqual(r.options[0].groups, { yes: ['Rich', 'Dana'], maybe: ['Kim'], no: ['Sam'], none: ['Lee'] }, 'answers kept for the unchanged date');
+  assert.deepEqual(r.options[0].groups, { yes: ['Rowan', 'Dana'], maybe: ['Kim'], no: ['Sam'], none: ['Lee'] }, 'answers kept for the unchanged date');
   assert.match(r.edited, /Needs a new response from: Dana, Sam, Kim/);
-  assert.deepEqual(r.options[1].groups.yes, ['Rich'], 'his Yes on the changed date');
+  assert.deepEqual(r.options[1].groups.yes, ['Rowan'], 'his Yes on the changed date');
   await shot(page, 'rf1-l-after-edit');
   await openStatus(dana.page);
   d = await status(dana.page, '#reh-sheet');
@@ -423,5 +423,5 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.equal(await page.locator('#cal-more-menu').count(), 0, 'Back closes the ⋮ menu');
   await setLight(page, false);
   await page.setViewportSize(CTX.viewport);
-  for (const p of [rich, dana, sam, lee, kim]) await p.ctx.close();
+  for (const p of [rowan, dana, sam, lee, kim]) await p.ctx.close();
 });

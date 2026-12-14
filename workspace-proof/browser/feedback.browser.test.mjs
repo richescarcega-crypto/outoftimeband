@@ -116,12 +116,12 @@ async function feedbackFromSongEditor(page) {
 }
 const songDraft = (page) => page.evaluate(() => ({ open: !!document.querySelector('#song-info-modal.on'), title: document.getElementById('si-title-edit').value, artist: document.getElementById('si-artist-edit').value }));
 
-test('FB1 Send feedback: from a half-added song, offline then one retry, back to the intact draft; Rich groups, fixes, and the tester sees the note', { timeout: 420000 }, async () => {
+test('FB1 Send feedback: from a half-added song, offline then one retry, back to the intact draft; Rowan groups, fixes, and the tester sees the note', { timeout: 420000 }, async () => {
   // ── Rich: an ordinary account, made beta administrator in the console (shortcut). ──
-  const rich = await J.phone('fb-rich');
-  await J.startBand(rich, 'Rich B', 'rich.fb@example.test', 'Beta Office Band');
-  const richUid = await uidOf('rich.fb@example.test');
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });
+  const rowan = await J.phone('fb-rowan');
+  await J.startBand(rowan, 'Rowan B', 'rowan.fb@example.test', 'Beta Office Band');
+  const rowanUid = await uidOf('rowan.fb@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + rowanUid).set({ note: 'console' }); });
 
   // ── Two fictional bands; each leader sends Rich the band code from Home ⋮ → About the beta. ──
   const pat = await J.phone('fb-pat');
@@ -137,23 +137,23 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await J.startBand(morgan, 'Morgan Vale', 'morgan.fb@velvet.test', 'Velvet Static Trio');
   const velvetCode = await bandCode(morgan.page);
 
-  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await tapHomeItem(rich.page, 'Beta dashboard');
-  await rich.page.waitForSelector('#oot-beta-dash .bd-code');
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Beta Office Band');
+  await tapHomeItem(rowan.page, 'Beta dashboard');
+  await rowan.page.waitForSelector('#oot-beta-dash .bd-code');
   for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
     // The dashboard redraws after the previous band is added, which can empty the code box between fill and tap;
     // retry (up to 3 times) only when the app says the box held no valid code.
     for (let i = 0; ; i++) {
-      await rich.page.fill('#oot-beta-dash .bd-code', code);
-      await rich.page.click('#oot-beta-dash .bd-add');
-      const ok = await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+      await rowan.page.fill('#oot-beta-dash .bd-code', code);
+      await rowan.page.click('#oot-beta-dash .bd-add');
+      const ok = await rowan.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 }).then(() => true, () => false);
       if (ok) break;
-      const said = await rich.page.innerText('#oot-beta-dash .bd-add-msg').catch(() => '?');
+      const said = await rowan.page.innerText('#oot-beta-dash .bd-add-msg').catch(() => '?');
       if (i >= 2 || !/look like a band code/.test(said)) throw new Error('Add band ' + code + ': ' + said);
-      await rich.page.waitForTimeout(500);
+      await rowan.page.waitForTimeout(500);
     }
   }
-  await rich.page.click('#oot-beta-dash .bd-x');
+  await rowan.page.click('#oot-beta-dash .bd-x');
 
   // ── Lee joins Harbor Street Band and the beta (the beta terms on Lee's own phone). ──
   const lee = await J.phone('fb-lee');
@@ -287,7 +287,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await morgan.page.click('#oot-fb .fb-ok');
 
   // ── Rich's Feedback inbox. ──
-  const R = rich.page;
+  const R = rowan.page;
   await R.reload(); await J.homeShows(R, 'Beta Office Band');
   await tapHomeItem(R, 'Beta dashboard');
   await R.locator('#oot-beta-dash [data-view="feedback"]', { hasText: 'Feedback (3 new)' }).click();

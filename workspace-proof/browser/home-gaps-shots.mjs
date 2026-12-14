@@ -33,10 +33,10 @@ const measures = {};
 try {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   for (const mode of ['dark', 'light']) {
-    const rich = await J.phone('HG-rich-' + mode, [], null, CTX);
-    if (mode === 'light') await rich.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
-    const page = rich.page;
-    await J.startBand(rich, 'Rich', 'rich-' + mode + '@example.test', 'OOT Staging Band');
+    const rowan = await J.phone('HG-rowan-' + mode, [], null, CTX);
+    if (mode === 'light') await rowan.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
+    const page = rowan.page;
+    await J.startBand(rowan, 'Rowan', 'rowan-' + mode + '@example.test', 'OOT Staging Band');
     await J.openTab(page, 'home', '#oot-home-logo');
     await page.click('#oot-home-logo .oot-logo-add');
     await page.waitForSelector('#oot-media .med-band-id code');
@@ -80,7 +80,7 @@ try {
       measures['dark-announcement'] = await homeGeometry(page);
       await page.screenshot({ path: path.join(OUT, PREFIX + '-dark-announcement.png') });
     }
-    await rich.ctx.close();
+    await rowan.ctx.close();
   }
 } finally {
   fs.writeFileSync(path.join(OUT, PREFIX + '-measures.json'), JSON.stringify(measures, null, 1));

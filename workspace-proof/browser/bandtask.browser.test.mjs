@@ -76,9 +76,9 @@ const askedFor = async (ctx, page, click) => {
 
 test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal with a cue and to the gig\'s setlist, and opens the gig; a musician sees the cue and the setlist on the same song screen; Back returns both to where they were; an unsaved reorder survives a removed song and a bandmate\'s edit', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('BAND1-rich', [], null, CTX), dana = await J.phone('BAND1-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('BAND1-rowan', [], null, CTX), dana = await J.phone('BAND1-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -113,9 +113,9 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await shot(page, 'band1-a-song-details');
   const lib = Object.entries(await listDocs(testEnv, `bands/${B}/library`)).find(([, s]) => s.title === 'Valerie');
   const sd = (await listDocs(testEnv, `bands/${B}/songdetails`))[lib[0]] || {};
-  if (sd.practice) assert.equal(await askedFor(rich.ctx, page, () => page.click('#song-info-modal .sd-practice')), sd.practice, 'the exact practice recording');
+  if (sd.practice) assert.equal(await askedFor(rowan.ctx, page, () => page.click('#song-info-modal .sd-practice')), sd.practice, 'the exact practice recording');
   else assert.equal((await page.innerText('#song-info-modal .sd-nopractice')).trim(), 'No practice recording yet', 'no practice recording yet: said so (status text, not a button)');
-  if (sd.lyrics) assert.equal(await askedFor(rich.ctx, page, () => page.click('#song-info-modal .sd-lyrics')), sd.lyrics, 'its lyrics link');
+  if (sd.lyrics) assert.equal(await askedFor(rowan.ctx, page, () => page.click('#song-info-modal .sd-lyrics')), sd.lyrics, 'its lyrics link');
   await page.waitForTimeout(1500);
   if (!(await page.locator('#song-info-modal.on').count())) { await song.locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on .sd-summary'); }
   // Band notes and my notes are two different notes.
@@ -221,5 +221,5 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await waitForToast(page, (x) => x.text === 'Setlist order saved');
   const saved = (await listDocs(testEnv, `bands/${B}/setlists`))[sid].songs.filter((r) => !r.divider).map((r) => r.t);
   assert.deepEqual(saved, ['Proud Mary', 'Valerie', 'Superstition', 'Brown Eyed Girl'], 'Save order saved what he saw');
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });

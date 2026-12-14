@@ -89,18 +89,18 @@ let S = null;
 async function band() {
   if (S) return S;
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CE-rich', [], null, GALAXY_CTX);
+  const rowan = await J.phone('CE-rowan', [], null, GALAXY_CTX);
   const dana = await J.phone('CE-dana', [], null, GALAXY_CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const bandId = await rich.page.evaluate(() => _ootBandIdNow());
-  S = { rich, dana, bandId };
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const bandId = await rowan.page.evaluate(() => _ootBandIdNow());
+  S = { rowan, dana, bandId };
   return S;
 }
 
 test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved across a month boundary from Home it keeps its record, setlist and details, leaves the old date, shows once on the new one, and Home updates (a bandmate’s too); Back returns to Home; Delete asks by name', async () => {
-  const { rich, dana, bandId } = await band();
-  const page = rich.page;
+  const { rowan, dana, bandId } = await band();
+  const page = rowan.page;
   const A = at(1, 28), B = at(2, 3);
   await J.addGig(page, { months: A.months, day: A.day, name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '8' });
   // A linked setlist (Add setlist on the gig), then back.
@@ -212,8 +212,8 @@ test('CE1 a gig: Edit gig opens it filled in; Cancel leaves it untouched; moved 
 });
 
 test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda kept); one a musician proposed and confirmed herself, moved by the leader and still tied to its proposal; the musician still marks herself unavailable and proposes, and can’t book or edit directly', async () => {
-  const { rich, dana, bandId } = await band();
-  const page = rich.page;
+  const { rowan, dana, bandId } = await band();
+  const page = rowan.page;
   const C = at(1, 10), Dd = at(1, 12), E = at(1, 15), F = at(1, 18), U = at(1, 20);
   // Directly booked by the leader.
   await J.addRehearsal(page, { months: C.months, day: C.day, title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
@@ -249,11 +249,11 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   const dayName = Dd.d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   assert.ok((await page.innerText('#oot-twin .oot-pill-reh')).includes(dayName), 'Home’s blue pill shows the new date (' + dayName + ')');
 
-  // Dana: an empty day offers Propose rehearsal and Unavailable — no Gig or Rehearsal booking.
+  // Dana: an empty day offers Propose rehearsal and Blackout — no Gig or Rehearsal booking.
   await openDay(dana.page, E);
   await dana.page.waitForSelector('#evm.on #eex button');
   const choices = await dana.page.$$eval('#eex button', (b) => b.map((x) => (x.querySelector('.evt-pick-l') || x).innerText.trim()));
-  assert.ok(choices.some((c) => /propose rehearsal/i.test(c)) && choices.some((c) => /unavailable/i.test(c)), 'propose and unavailable: ' + choices.join(' | '));
+  assert.ok(choices.some((c) => /propose rehearsal/i.test(c)) && choices.some((c) => /^blackout$/i.test(c)), 'propose and Blackout (the app names unavailable days Blackout, 8e7dae0): ' + choices.join(' | '));
   assert.ok(!choices.some((c) => /^gig$/i.test(c)) && !choices.some((c) => /^rehearsal$/i.test(c)), 'no direct booking for a musician');
   await shot(dana.page, 'ce2-musician-chooser');
   // She proposes this date, then confirms her own proposal (that books it, under the new rules too).
@@ -312,7 +312,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await phoneBack(dana.page);
   assert.equal(await dana.page.evaluate(() => { const el = document.getElementById('proposals-list'); return !!el && el.style.display === 'block'; }), false, 'Back closes the proposals list');
   await openDay(dana.page, U);
-  await dana.page.locator('#eex button', { hasText: 'UNAVAILABLE' }).click();
+  await dana.page.locator('#eex button', { hasText: 'Blackout' }).click();   // the app names an unavailable day Blackout (8e7dae0)
   await dana.page.waitForSelector('#gd-body[data-av-editor] .av-save');
   await dana.page.click('#gd-body .av-save');
   await waitForToast(dana.page, (t) => /marked unavailable/.test(t.text));

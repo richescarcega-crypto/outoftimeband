@@ -80,9 +80,9 @@ async function contactMenu(page, name) {
 
 test('CC2 review both announcements from Home, hide and restore privately, and confirm a band-wide takedown', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CC2-rich', [], null, CTX), dana = await J.phone('CC2-dana', [], null, CTX);
-  const rp = rich.page, dp = dana.page;
-  await J.startBand(rich, 'Rich', 'rich.cc2@example.test', BAND);
+  const rowan = await J.phone('CC2-rowan', [], null, CTX), dana = await J.phone('CC2-dana', [], null, CTX);
+  const rp = rowan.page, dp = dana.page;
+  await J.startBand(rowan, 'Rowan', 'rowan.cc2@example.test', BAND);
   await J.join(dana, await J.inviteLink(rp), 'Dana', 'dana.cc2@example.test', BAND);
   await J.openTab(rp, 'home', '#home-menu-btn');
   await rp.click('#home-menu-btn');
@@ -128,14 +128,14 @@ test('CC2 review both announcements from Home, hide and restore privately, and c
   await banner(dp).getByRole('button', { name: first }).waitFor();
   await sheet(rp).getByText('Taken down (1)', { exact: true }).click();
   await row(rp, second).waitFor();
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });
 
 test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Back from a shared setlist; contacts by role with the new optional fields; an invitation shared as a link', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CC-rich', [], SHARE, CTX), dana = await J.phone('CC-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('CC-rowan', [], SHARE, CTX), dana = await J.phone('CC-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -152,7 +152,7 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await page.click('#oot-invite .inv-share');
   await page.waitForFunction(() => window.__sent.length === 1);
   const inv = (await page.evaluate(() => window.__sent))[0];
-  assert.deepEqual(inv, { title: 'Join ' + BAND, text: 'Rich invited you to join ' + BAND + '.', url: link, files: 0 }, 'an invitation is a link, not an attachment');
+  assert.deepEqual(inv, { title: 'Join ' + BAND, text: 'Rowan invited you to join ' + BAND + '.', url: link, files: 0 }, 'an invitation is a link, not an attachment');
   await shot(page, 'cc1-a-invite');
   await page.click('#oot-invite .inv-close');
   await J.join(dana, link, 'Dana', 'dana@example.test', BAND);
@@ -191,15 +191,15 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('👍'), null, { timeout: 15000 });
   await dp.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('❤️'), null, { timeout: 15000 });
   for (const p of [page, dp]) {
-    assert.ok((await reactionsOn(p, 'Load-in at 5')).some((t) => t.startsWith('👍')), 'Dana\'s 👍 on Rich\'s message');
-    assert.ok((await reactionsOn(p, 'I can bring the PA')).some((t) => t.startsWith('❤')), 'Rich\'s ❤️ on Dana\'s message');
+    assert.ok((await reactionsOn(p, 'Load-in at 5')).some((t) => t.startsWith('👍')), 'Dana\'s 👍 on Rowan\'s message');
+    assert.ok((await reactionsOn(p, 'I can bring the PA')).some((t) => t.startsWith('❤')), 'Rowan\'s ❤️ on Dana\'s message');
   }
   await shot(dp, 'cc1-c-reactions-dana');
 
   // ── A direct message shows as seen once Dana opens it ──
   await J.openDm(page, 'Dana');
   await send(page, 'Can you sing the harmony on Valerie?');
-  await J.openDm(dp, 'Rich');
+  await J.openDm(dp, 'Rowan');
   await dp.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('harmony on Valerie'), null, { timeout: 15000 });
   await page.waitForFunction(() => { const e = Array.from(document.querySelectorAll('#cmsgs .seen-eye')).pop(); return e && /#06d6a0/.test(e.innerHTML); }, null, { timeout: 15000 });
   await shot(page, 'cc1-d-dm-seen');
@@ -264,5 +264,5 @@ test('CC1 chat read status (no sample mates), reactions both ways, a seen DM, Ba
   await dp.click('#contact-save-btn');
   await dp.waitForFunction(() => document.getElementById('contacts-list').innerText.includes('Lee Lights'), null, { timeout: 15000 });
   await shot(dp, 'cc1-f-musician-contacts');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

@@ -124,14 +124,14 @@ async function editGigDate(page, from, toKey) {
 
 test('HT1 the night before → midnight with Home open → Tonight in place: once, Load-in · Sound check · Show 7:30 PM, nothing blank or cut off, photo unchanged; the countdown aims at 7:30 (not 8); reopening after midnight; rescheduling updates Home live; no show time = TBD; Show the whole photo kept', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HT1-rich', [], null, CTX);
+  const rowan = await J.phone('HT1-rowan', [], null, CTX);
   const dana = await J.phone('HT1-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
-  await brand(rich.page, false);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
+  await brand(rowan.page, false);
   const today = new Date(); const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1);
   const mt = tomorrow.getMonth() !== today.getMonth() ? 1 : 0;
-  await J.addGig(rich.page, { months: mt, day: tomorrow.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'OOT Staging Band');
+  await J.addGig(rowan.page, { months: mt, day: tomorrow.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'OOT Staging Band');
   // Dana's phone: Home open from 11:57 PM the night before.
   const t0 = new Date(today); t0.setHours(23, 57, 0, 0);
   await dana.page.clock.install({ time: t0 });
@@ -172,9 +172,9 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
   await phoneBack(dana.page);
   assert.equal(await dana.page.locator('#oot-show').count(), 0, 'Back closes the show');
   // Rich moves the gig to tomorrow: Dana's Home (still open) goes back to the countdown; then back to today.
-  await editGigDate(rich.page, tomorrow, ymd(new Date(tomorrow.getTime() + 86400000)));
+  await editGigDate(rowan.page, tomorrow, ymd(new Date(tomorrow.getTime() + 86400000)));
   await dana.page.waitForFunction(() => !/^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 15000 });
-  await editGigDate(rich.page, new Date(tomorrow.getTime() + 86400000), ymd(tomorrow));
+  await editGigDate(rowan.page, new Date(tomorrow.getTime() + 86400000), ymd(tomorrow));
   await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 15000 });
   // Leave the app tonight… come back after the next midnight: tomorrow's state (the gig is past: no Tonight).
   await dana.page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -186,24 +186,24 @@ test('HT1 the night before → midnight with Home open → Tonight in place: onc
 
   // No show time: the countdown says TBD. Rich adds a later gig without a time and moves November Party away.
   const later = new Date(); later.setDate(later.getDate() + 3);
-  await J.addGig(rich.page, { months: later.getMonth() !== today.getMonth() ? 1 : 0, day: later.getDate(), name: 'Time TBD Show', venue: 'Somewhere', loadin: '' });
-  await editGigDate(rich.page, tomorrow, ymd(new Date(later.getTime() + 2 * 86400000)));
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await rich.page.waitForFunction(() => /Time TBD Show/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
-  await rich.page.waitForTimeout(800);
-  H = await home(rich.page, 'Time TBD Show');
+  await J.addGig(rowan.page, { months: later.getMonth() !== today.getMonth() ? 1 : 0, day: later.getDate(), name: 'Time TBD Show', venue: 'Somewhere', loadin: '' });
+  await editGigDate(rowan.page, tomorrow, ymd(new Date(later.getTime() + 2 * 86400000)));
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
+  await rowan.page.waitForFunction(() => /Time TBD Show/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
+  await rowan.page.waitForTimeout(800);
+  H = await home(rowan.page, 'Time TBD Show');
   assert.match(H.sub, /· Time TBD$/, 'no times: Time TBD');
-  await shot(rich.page, 'ht1-time-tbd');
-  await rich.ctx.close();
+  await shot(rowan.page, 'ht1-time-tbd');
+  await rowan.ctx.close();
 });
 
 test('HT2 today: two gigs (one canceled) — the active one leads, the other is one tap away and labelled Canceled; the rehearsal pill opens the rehearsal; another band’s gig names the band, opens that band’s Home, and its ✕ hides it for today; Show the whole photo keeps all six', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HT2-rich', [], null, CTX);
+  const rowan = await J.phone('HT2-rowan', [], null, CTX);
   const sam = await J.phone('HT2-sam', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
-  await brand(rich.page, true);
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
+  await brand(rowan.page, true);
+  const page = rowan.page;
   const today = new Date();
   await J.addGig(page, { months: 0, day: today.getDate(), name: 'Sunset Brunch', venue: 'Pier Pavilion', loadin: '11:00a', sc: '11:45a', settime: '1p' });
   await J.addGig(page, { months: 0, day: today.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', sc: '6:45', settime: '7:30' });
@@ -211,7 +211,7 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   // Another band Rich plays in has a gig today too.
   await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
   await J.addGig(sam.page, { months: 0, day: today.getDate(), name: 'Late Show', venue: 'Night Owl Club', loadin: '10', settime: '11' });
-  await J.join(rich, await J.inviteLink(sam.page), 'Rich', 'rich@example.test', 'Second Set');
+  await J.join(rowan, await J.inviteLink(sam.page), 'Rowan', 'rowan@example.test', 'Second Set');
   await J.switchBand(page, 'OOT Staging Band');
   // Cancel the brunch (⋮ → Cancel gig).
   await J.openTab(page, 'cal', '#sc-cal .dc');
@@ -272,5 +272,5 @@ test('HT2 today: two gigs (one canceled) — the active one leads, the other is 
   assert.equal(await page.locator('#oot-tonight-other').count(), 0, 'hidden after ✕');
   await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {}); await home(page, 'November Party'); await page.waitForTimeout(2500);
   assert.equal(await page.locator('#oot-tonight-other .tn-other').count(), 0, 'stays hidden today');
-  for (const s of [rich, sam]) await s.ctx.close();
+  for (const s of [rowan, sam]) await s.ctx.close();
 });

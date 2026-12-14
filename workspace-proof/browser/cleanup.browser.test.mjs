@@ -72,10 +72,10 @@ async function setLight(page, on) {
 
 test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; Contacts, Songs, Mates, Home and Chat; calendar-file wording; roles, menus, Back, both themes, larger text', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CL-rich', [], null, CTX), dana = await J.phone('CL-dana', [], null, CTX);
-  const { D, G } = await buildBand(J, { rich, dana }, waitForToast);
+  const rowan = await J.phone('CL-rowan', [], null, CTX), dana = await J.phone('CL-dana', [], null, CTX);
+  const { D, G } = await buildBand(J, { rowan, dana }, waitForToast);
   const shot = shooter(OUT, 'after');
-  const page = rich.page;
+  const page = rowan.page;
 
   // ── 1. The day card (leader) ──
   await openDay(J, page, D);
@@ -295,5 +295,5 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   const bodyW = await page.evaluate(() => document.getElementById('gd-body').getBoundingClientRect().width);
   assert.ok(sv.height >= 44 && sv.width >= bodyW * 0.8, 'larger text: Save changes stays a full-width, tappable button: ' + JSON.stringify({ sv, bodyW }));
   await page.setViewportSize(CTX.viewport);
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

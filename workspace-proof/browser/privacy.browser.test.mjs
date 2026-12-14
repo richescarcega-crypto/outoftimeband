@@ -76,19 +76,19 @@ const reloadIn = async (page, band) => {
   if ((await page.evaluate(() => document.querySelector('#oot-band-bar .bb-name').textContent)) !== band) await J.switchBand(page, band);
 };
 
-test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana sees the rehearsal only; sharing “busy” with Fictional Fridays shows Dana a busy interval and nothing else; Second Set sees nothing until Rich chooses it too; no screen, count, export or direct read leaks it', async () => {
+test('PV1 Rowan’s private Thursday: only he sees the 2 PM appointment; Dana sees the rehearsal only; sharing “busy” with Fictional Fridays shows Dana a busy interval and nothing else; Second Set sees nothing until Rowan chooses it too; no screen, count, export or direct read leaks it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('PV1-rich', [], null, CTX);
+  const rowan = await J.phone('PV1-rowan', [], null, CTX);
   const dana = await J.phone('PV1-dana', [], null, CTX);
   const sam = await J.phone('PV1-sam', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
   await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
-  await J.join(rich, await J.inviteLink(sam.page), 'Rich', 'rich@example.test', 'Second Set');
-  await J.switchBand(rich.page, 'Fictional Fridays');
-  const page = rich.page;
+  await J.join(rowan, await J.inviteLink(sam.page), 'Rowan', 'rowan@example.test', 'Second Set');
+  await J.switchBand(rowan.page, 'Fictional Fridays');
+  const page = rowan.page;
   const thu = new Date(); thu.setHours(12, 0, 0, 0); thu.setDate(thu.getDate() + 2); while (thu.getDay() !== 4) thu.setDate(thu.getDate() + 1);
-  const richUid = Object.entries(await listDocs(testEnv, `bands/${Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0]}/members`)).find(([, m]) => m.name === 'Rich')[0];
+  const rowanUid = Object.entries(await listDocs(testEnv, `bands/${Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0]}/members`)).find(([, m]) => m.name === 'Rowan')[0];
 
   // Rich books the band's 7 PM rehearsal, then adds his own 2 PM appointment: + Add event → Personal · Only me.
   await J.addRehearsal(page, { months: monthsFrom(thu), day: thu.getDate(), title: 'Run-through', loc: 'Garage', start: '7:00 PM', end: '9:00 PM' });
@@ -103,14 +103,14 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await page.fill('#oot-personal .ps-start', '2:00 PM'); await page.fill('#oot-personal .ps-end', '3:00 PM');
   await page.fill('#oot-personal .ps-note', 'Dr. Fiction, Suite 4');
   assert.deepEqual(await page.$$eval('#oot-personal .ps-band', (c) => c.map((x) => [x.parentElement.innerText.trim(), x.checked])), [['Fictional Fridays', false], ['Second Set', false]], 'sharing is off unless chosen');
-  await shot(page, 'pv1-rich-personal-sheet');
+  await shot(page, 'pv1-rowan-personal-sheet');
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it');
 
   // Rich's Agenda and Dana's Agenda for that Thursday.
-  const richRows = await agendaDay(page, thu);
-  assert.deepEqual(richRows, ['2:00 PM to 3:00 PM Dentist Personal', '7:00 PM to 9:00 PM Run-through Rehearsal']);
-  await shot(page, 'pv1-a-rich-agenda');
+  const rowanRows = await agendaDay(page, thu);
+  assert.deepEqual(rowanRows, ['2:00 PM to 3:00 PM Dentist Personal', '7:00 PM to 9:00 PM Run-through Rehearsal']);
+  await shot(page, 'pv1-a-rowan-agenda');
   await reloadIn(dana.page, 'Fictional Fridays');
   assert.deepEqual(await agendaDay(dana.page, thu), ['7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(dana.page, 'pv1-b-dana-agenda-private');
@@ -120,7 +120,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   const leak = (p) => p.evaluate(() => /Dentist|Dr\. Fiction|Only me|Busy/.test(document.body.innerText + JSON.stringify(window.events || []) + (typeof _genICSEvents === 'function' ? _genICSEvents() : '')));
   assert.equal(await leak(dana.page), false, 'no trace in Dana’s screens, events or calendar export');
   // The database refuses the direct read (Dana is a bandmate; Sam leads another band Rich is in).
-  const tryRead = (p) => p.evaluate((uid) => firebase.firestore().collection('users').doc(uid).collection('personal').get().then(() => 'read', (e) => e.code), richUid);
+  const tryRead = (p) => p.evaluate((uid) => firebase.firestore().collection('users').doc(uid).collection('personal').get().then(() => 'read', (e) => e.code), rowanUid);
   assert.equal(await tryRead(dana.page), 'permission-denied');
   assert.equal(await tryRead(sam.page), 'permission-denied');
   // Rich, as Fictional Fridays' owner, can't read anyone else's either — and nobody can read his through the band.
@@ -137,7 +137,7 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   assert.deepEqual(await agendaDay(page, thu), ['2:00 PM to 3:00 PM Dentist Busy shared Personal', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   // Dana: exactly one new row — Rich, busy, 2–3 PM; no title, no note.
   await reloadIn(dana.page, 'Fictional Fridays');
-  assert.deepEqual(await agendaDay(dana.page, thu), ['2:00 PM to 3:00 PM Rich · Busy Blackout', '7:00 PM to 9:00 PM Run-through Rehearsal']);
+  assert.deepEqual(await agendaDay(dana.page, thu), ['2:00 PM to 3:00 PM Rowan · Busy Blackout', '7:00 PM to 9:00 PM Run-through Rehearsal']);
   await shot(dana.page, 'pv1-c-dana-agenda-busy-shared');
   assert.equal(await dana.page.evaluate(() => /Dentist|Dr\. Fiction/.test(document.body.innerText)), false);
   const busyDocs = Object.values(await listDocs(testEnv, `bands/${Object.entries(await listDocs(testEnv, 'bands')).find(([, b]) => b.name === 'Fictional Fridays')[0]}/busy`));
@@ -161,15 +161,15 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it. Fictional Fridays and Second Set see only that you\'re busy.');
   await reloadIn(sam.page, 'Second Set');
-  assert.deepEqual(await agendaDay(sam.page, thu), ['2:00 PM to 3:00 PM Rich · Busy Blackout']);
+  assert.deepEqual(await agendaDay(sam.page, thu), ['2:00 PM to 3:00 PM Rowan · Busy Blackout']);
   await openDay(sam.page, thu);
   await sam.page.waitForSelector('#evm.on');
   await sam.page.locator('#evm button', { hasText: 'Show, performance' }).click();
   await sam.page.waitForSelector('#app-confirm', { state: 'visible' });
   const conflict = await sam.page.innerText('#app-confirm');
-  assert.match(conflict, /Rich/); assert.match(conflict, /busy 2:00 PM–3:00 PM/);
+  assert.match(conflict, /Rowan/); assert.match(conflict, /busy 2:00 PM–3:00 PM/);
   assert.doesNotMatch(conflict, /Dentist|Dr\. Fiction/);
   await shot(sam.page, 'pv1-d-sam-conflict-busy-only');
   await sam.page.click('#app-confirm-cancel');
-  for (const s of [rich, dana, sam]) await s.ctx.close();
+  for (const s of [rowan, dana, sam]) await s.ctx.close();
 });

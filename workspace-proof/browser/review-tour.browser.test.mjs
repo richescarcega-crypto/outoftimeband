@@ -47,10 +47,10 @@ const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 
 test('TOUR screens for review', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('TOUR-rich', [], null, CTX);
+  const rowan = await J.phone('TOUR-rowan', [], null, CTX);
   const dana = await J.phone('TOUR-dana', [], null, CTX);
-  const page = rich.page; PAGE = page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  const page = rowan.page; PAGE = page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
   await step('fill', async () => {
     await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, 'OOT Staging Band');
     await J.openTab(page, 'home', '#home-menu-btn');
@@ -99,11 +99,11 @@ test('TOUR screens for review', async () => {
   });
 
   // ── Calendar ──
-  await step('month', async () => { await J.openTab(page, 'cal', '#calendar-hero'); await shot(page, 'cal-1-month-rich'); });
+  await step('month', async () => { await J.openTab(page, 'cal', '#calendar-hero'); await shot(page, 'cal-1-month-rowan'); });
   await step('agenda', async () => {
     await page.locator('#cal-viewbar button', { hasText: 'Agenda' }).first().click();
     await page.waitForSelector('.ag-list, .ag-day', { timeout: 8000 });
-    await shot(page, 'cal-2-agenda-rich');
+    await shot(page, 'cal-2-agenda-rowan');
   });
   await step('agenda dana', async () => {
     await dana.page.reload(); await J.homeShows(dana.page, 'OOT Staging Band');

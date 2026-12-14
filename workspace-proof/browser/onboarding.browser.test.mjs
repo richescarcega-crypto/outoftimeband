@@ -146,53 +146,53 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his drummer, who joins and gets a shared setlist; each sees only their own band', async () => {
+test('OB1 Rowan and Mary each start a band from a blank phone; Rowan invites his drummer, who joins and gets a shared setlist; each sees only their own band', async () => {
   await resetEmulators();
-  const rich = await phone('OB1-rich');
-  await startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time');
-  await shot(rich.page, 'ob1-rich-home');
+  const rowan = await phone('OB1-rowan');
+  await startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time');
+  await shot(rowan.page, 'ob1-rowan-home');
   // A fresh band: neutral Home, empty records, nothing from Out of Time's shared data.
-  const home = await rich.page.evaluate(() => document.getElementById('sc-home').innerText);
+  const home = await rowan.page.evaluate(() => document.getElementById('sc-home').innerText);
   assert.ok(!/Where Rock & Roll/.test(home), 'no Out of Time tagline');
-  assert.equal(await rich.page.evaluate(() => getComputedStyle(document.querySelector('#sc-home .hero-l')).display), 'none', 'no Out of Time logo');
-  assert.ok(!/band_image|\.png|\.jpg/.test(await rich.page.evaluate(() => getComputedStyle(document.getElementById('home-social-row')).backgroundImage)), 'no Out of Time band photo');
+  assert.equal(await rowan.page.evaluate(() => getComputedStyle(document.querySelector('#sc-home .hero-l')).display), 'none', 'no Out of Time logo');
+  assert.ok(!/band_image|\.png|\.jpg/.test(await rowan.page.evaluate(() => getComputedStyle(document.getElementById('home-social-row')).backgroundImage)), 'no Out of Time band photo');
   for (const tab of ['home', 'songs', 'sets', 'chat', 'band', 'pay']) {
-    await rich.page.click('#tb-' + tab); await rich.page.waitForTimeout(300);
-    assert.deepEqual(await ootArtVisible(rich.page), [], 'Out of Time artwork visible on ' + tab);
+    await rowan.page.click('#tb-' + tab); await rowan.page.waitForTimeout(300);
+    assert.deepEqual(await ootArtVisible(rowan.page), [], 'Out of Time artwork visible on ' + tab);
   }
-  await rich.page.click('#tb-home');
-  assert.equal(await rich.page.evaluate(() => String(ME) === firebase.auth().currentUser.uid && myName === 'Rich Rocker'), true, 'identity is the signed-in account');
-  assert.match((await waitForToast(rich.page, (t) => t.text.startsWith('Welcome to Out of Time'))).text, /Invite your first bandmate from Mates/);
-  const mary = await phone('OB1-mary', { forbid: ['Out of Time', 'Rich Rocker', 'Dex Drums'] });
+  await rowan.page.click('#tb-home');
+  assert.equal(await rowan.page.evaluate(() => String(ME) === firebase.auth().currentUser.uid && myName === 'Rowan Rocker'), true, 'identity is the signed-in account');
+  assert.match((await waitForToast(rowan.page, (t) => t.text.startsWith('Welcome to Out of Time'))).text, /Invite your first bandmate from Mates/);
+  const mary = await phone('OB1-mary', { forbid: ['Out of Time', 'Rowan Rocker', 'Dex Drums'] });
   await startBand(mary, 'Mary Maverick', 'mary@example.test', 'Mary and the Mavericks');
 
   // Rich: Mates → ⋮ → Invite a musician → Create invitation link → Copy.
-  const link = await inviteLink(rich.page);
+  const link = await inviteLink(rowan.page);
   assert.match(link, /[?&]join=out-of-time-[a-z0-9]{4}\.[a-z0-9]{24}$/);
-  await rich.page.click('#oot-invite .inv-copy');
-  await waitForToast(rich.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
-  assert.equal(await rich.page.evaluate(() => navigator.clipboard.readText()), link);
+  await rowan.page.click('#oot-invite .inv-copy');
+  await waitForToast(rowan.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
+  assert.equal(await rowan.page.evaluate(() => navigator.clipboard.readText()), link);
   // INVITE-TEXT-IT: "Text it" beside Copy link opens Messages with a short invitation and the link (sms:?&body=, Android
   // and iOS); the link itself stays on screen as text. The href is read, not followed (headless Chromium has no Messages).
-  const textIt = rich.page.locator('#oot-invite a.inv-text');
+  const textIt = rowan.page.locator('#oot-invite a.inv-text');
   assert.ok(await textIt.isVisible(), 'Text it shows beside Copy link');
   assert.equal((await textIt.innerText()).trim(), 'Text it');
   const smsHref = await textIt.getAttribute('href');
-  assert.equal(smsHref, 'sms:?&body=' + encodeURIComponent('Rich Rocker invited you to join Out of Time. Tap to join: ' + link));
+  assert.equal(smsHref, 'sms:?&body=' + encodeURIComponent('Rowan Rocker invited you to join Out of Time. Tap to join: ' + link));
   assert.equal(decodeURIComponent(smsHref.slice('sms:?&body='.length)).endsWith(link), true, 'the message ends with the whole link');
   assert.ok(!/[\s&?#]/.test(smsHref.slice('sms:?&body='.length)), 'the body is fully encoded (no raw space, &, ? or #)');
-  assert.equal(await rich.page.inputValue('#oot-invite .inv-link'), link, 'the link stays visible as text');
-  const row = await rich.page.evaluate(() => { const a = document.querySelector('#oot-invite .inv-copy').getBoundingClientRect(), b = document.querySelector('#oot-invite .inv-text').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 2, fits: b.right <= window.innerWidth }; });
+  assert.equal(await rowan.page.inputValue('#oot-invite .inv-link'), link, 'the link stays visible as text');
+  const row = await rowan.page.evaluate(() => { const a = document.querySelector('#oot-invite .inv-copy').getBoundingClientRect(), b = document.querySelector('#oot-invite .inv-text').getBoundingClientRect(); return { sameRow: Math.abs(a.top - b.top) < 2, fits: b.right <= window.innerWidth }; });
   assert.deepEqual(row, { sameRow: true, fits: true }, 'Text it sits beside Copy link, on screen');
-  assert.match(await rich.page.evaluate(() => document.getElementById('oot-invite').innerText), /Invitations\s+Pending · works until/i); // the heading is a section title, shown in capitals
-  await shot(rich.page, 'ob1-invite-sheet');
-  await rich.page.click('#oot-invite .inv-close');
+  assert.match(await rowan.page.evaluate(() => document.getElementById('oot-invite').innerText), /Invitations\s+Pending · works until/i); // the heading is a section title, shown in capitals
+  await shot(rowan.page, 'ob1-invite-sheet');
+  await rowan.page.click('#oot-invite .inv-close');
 
   // Drummer: opens the link on a blank phone → sees who invited him → creates an account → joins.
   const dex = await phone('OB1-dex', { forbid: ['Mary and the Mavericks', 'Mary Maverick'] });
   await dex.page.goto(link);
   await waitOnb(dex.page, 'invite');
-  assert.match(await cardText(dex.page), /You're invited to join Out of Time Rich Rocker invited you to Out of Time\. Sign in or create an account to join\./);
+  assert.match(await cardText(dex.page), /You're invited to join Out of Time Rowan Rocker invited you to Out of Time\. Sign in or create an account to join\./);
   await shot(dex.page, 'ob1-invite-preview');
   await dex.page.click('#oot-onboard .onb-go-create');
   await waitOnb(dex.page, 'create-account');
@@ -205,8 +205,8 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   assert.ok(!/[?&](join|band)=/.test(await dex.page.evaluate(() => location.search)), 'the invitation is removed from the address bar');
 
   // Rich sees Dex in Mates; Dex is a member, not an owner (no Invite for him).
-  await rich.page.click('#tb-band');
-  await rich.page.waitForFunction(() => /Dex Drums/.test(document.getElementById('sc-band').innerText), null, { timeout: 15000 });
+  await rowan.page.click('#tb-band');
+  await rowan.page.waitForFunction(() => /Dex Drums/.test(document.getElementById('sc-band').innerText), null, { timeout: 15000 });
   await openTab(dex.page, 'band', '#band-roster-menu-btn');
   assert.equal(await dex.page.locator('#oot-mates-invite').count(), 0, 'no invite panel for a member: the roster comes first');
   await dex.page.click('#band-roster-menu-btn');
@@ -214,20 +214,20 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await dex.page.goBack({ waitUntil: 'commit' }).catch(() => {}); await dex.page.waitForTimeout(600);
 
   // Rich makes a setlist and sends it to band chat; Dex receives it.
-  await rich.page.click('#tb-sets');
-  await rich.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
-  await rich.page.click('#setlists-menu-btn');
-  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
-  await rich.page.fill('#r636-setlist-name', 'First Rehearsal Set');
-  await rich.page.click('#r636-create-save');
-  await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
-  const card = rich.page.locator('#sll .slc').first();
+  await rowan.page.click('#tb-sets');
+  await rowan.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
+  await rowan.page.click('#setlists-menu-btn');
+  await rowan.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await rowan.page.fill('#r636-setlist-name', 'First Rehearsal Set');
+  await rowan.page.click('#r636-create-save');
+  await rowan.page.waitForSelector('#sll .slc', { timeout: 15000 });
+  const card = rowan.page.locator('#sll .slc').first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  await rich.page.locator('.setlist-expanded-kebab').first().click();
-  await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
-  await rich.page.waitForSelector('#oot-share-pv[data-kind="setlist"]', { timeout: 5000 });
-  await rich.page.locator('#oot-share-pv .spv-chat').click();
-  await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
+  await rowan.page.locator('.setlist-expanded-kebab').first().click();
+  await rowan.page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
+  await rowan.page.waitForSelector('#oot-share-pv[data-kind="setlist"]', { timeout: 5000 });
+  await rowan.page.locator('#oot-share-pv .spv-chat').click();
+  await waitForToast(rowan.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   await dex.page.click('#tb-chat');
   await dex.page.waitForSelector('#chat-threads .chat-thread-row', { timeout: 15000 });
   await dex.page.locator('#chat-threads .chat-thread-row').first().click();
@@ -239,40 +239,40 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   await mary.page.waitForSelector('#sll [data-setlists-state="empty"]', { timeout: 15000 });
   await mary.page.click('#tb-band');
   await mary.page.waitForTimeout(800);
-  assert.ok(!/Dex Drums|Rich Rocker/.test(await mary.page.evaluate(() => document.getElementById('sc-band').innerText)));
+  assert.ok(!/Dex Drums|Rowan Rocker/.test(await mary.page.evaluate(() => document.getElementById('sc-band').innerText)));
 
   // What the database now holds was all made by the screens above.
   const docs = await bandDocs();
   assert.deepEqual(Object.keys(docs).sort(), ['Mary and the Mavericks', 'Out of Time']);
-  assert.deepEqual(docs['Out of Time'].memberships.sort(), [['Dex Drums', 'member'], ['Rich Rocker', 'owner']]);
+  assert.deepEqual(docs['Out of Time'].memberships.sort(), [['Dex Drums', 'member'], ['Rowan Rocker', 'owner']]);
   assert.deepEqual(docs['Mary and the Mavericks'].memberships, [['Mary Maverick', 'owner']]);
   assert.equal(docs['Out of Time'].roster, 2);
 
   // Reopening: someone in one band goes straight there (no chooser).
-  const again = await rich.ctx.newPage();
+  const again = await rowan.ctx.newPage();
   await again.goto(appUrl());
   await again.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });
   assert.equal(await onb(again), 'none');
   await again.close();
 
-  for (const s of [rich, mary, dex]) { await onlyBandData(s.page, 'OB1'); assert.deepEqual(await forbiddenSeen(s.page), []); }
+  for (const s of [rowan, mary, dex]) { await onlyBandData(s.page, 'OB1'); assert.deepEqual(await forbiddenSeen(s.page), []); }
   const shared = await listDocs(testEnv, 'setlists');
   assert.deepEqual(Object.keys(shared), ['1'], 'shared Out of Time setlists untouched');
-  for (const s of [rich, mary, dex]) await s.ctx.close();
+  for (const s of [rowan, mary, dex]) await s.ctx.close();
 });
 
-test('OB2 an uninvited account opening Rich\'s band through a copied band URL sees nothing from it', async () => {
+test('OB2 an uninvited account opening Rowan\'s band through a copied band URL sees nothing from it', async () => {
   await resetEmulators();
-  const rich = await phone('OB2-rich');
-  await startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time');
+  const rowan = await phone('OB2-rowan');
+  await startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time');
   const bandId = Object.values(await bandDocs())[0].id;
   // Owner's band URL works for Rich.
-  const own = await rich.ctx.newPage();
+  const own = await rowan.ctx.newPage();
   await own.goto(appUrl('band=' + bandId));
   await own.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });
   await own.close();
   // An outsider with the copied URL: "You're not in this band", and the database refuses a direct read.
-  const eve = await phone('OB2-eve', { forbid: ['Out of Time', 'Rich Rocker'] });
+  const eve = await phone('OB2-eve', { forbid: ['Out of Time', 'Rowan Rocker'] });
   await eve.page.goto(appUrl('band=' + bandId));
   await waitOnb(eve.page, 'welcome');
   await eve.page.click('#oot-onboard .onb-go-create');
@@ -288,34 +288,34 @@ test('OB2 an uninvited account opening Rich\'s band through a copied band URL se
   await waitOnb(eve.page, 'create-band');
   await onlyBandData(eve.page, 'OB2');
   assert.deepEqual(await forbiddenSeen(eve.page), []);
-  for (const s of [rich, eve]) await s.ctx.close();
+  for (const s of [rowan, eve]) await s.ctx.close();
 });
 
 test('OB3 canceled and expired invitations show what to do next; reopening a valid one after sign-in; an interrupted join retried makes one membership', async () => {
   await resetEmulators();
-  const rich = await phone('OB3-rich');
-  await startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time');
-  const canceled = await inviteLink(rich.page);
+  const rowan = await phone('OB3-rowan');
+  await startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time');
+  const canceled = await inviteLink(rowan.page);
   // Cancel it from the Invitations list.
-  await rich.page.click('#oot-invite .inv-row[data-state="active"] .inv-revoke');
-  await rich.page.click('#app-confirm-ok');
-  await waitForToast(rich.page, (t) => t.text === 'Invitation canceled' && isSuccess(t));
-  await rich.page.waitForSelector('#oot-invite .inv-row[data-state="revoked"]');
-  await rich.page.click('#oot-invite .inv-close');
-  const valid = await inviteLink(rich.page);
-  await rich.page.click('#oot-invite .inv-close');
+  await rowan.page.click('#oot-invite .inv-row[data-state="active"] .inv-revoke');
+  await rowan.page.click('#app-confirm-ok');
+  await waitForToast(rowan.page, (t) => t.text === 'Invitation canceled' && isSuccess(t));
+  await rowan.page.waitForSelector('#oot-invite .inv-row[data-state="revoked"]');
+  await rowan.page.click('#oot-invite .inv-close');
+  const valid = await inviteLink(rowan.page);
+  await rowan.page.click('#oot-invite .inv-close');
 
   // Canceled link.
   const pat = await phone('OB3-pat');
   await pat.page.goto(canceled);
   await waitOnb(pat.page, 'invite-revoked');
-  assert.match(await cardText(pat.page), /This invitation was canceled It was for Out of Time\. Ask Rich Rocker to send you a new invitation link\./);
+  assert.match(await cardText(pat.page), /This invitation was canceled It was for Out of Time\. Ask Rowan Rocker to send you a new invitation link\./);
   // Expired: the same valid link opened 8 days later (page clock moved ahead).
   const late = await phone('OB3-late', { clock: Date.now() + 8 * 24 * 3600 * 1000 });
   await late.page.goto(valid);
   await waitOnb(late.page, 'invite-expired');
   await late.page.click('#oot-onboard .onb-help summary');
-  assert.match(await cardText(late.page), /This invitation has expired.*Ask Rich Rocker to send you a new invitation link\..*Why did this happen\? Invitation links last 7 days, and a bandleader can cancel one at any time/);
+  assert.match(await cardText(late.page), /This invitation has expired.*Ask Rowan Rocker to send you a new invitation link\..*Why did this happen\? Invitation links last 7 days, and a bandleader can cancel one at any time/);
   await shot(late.page, 'ob3-expired');
   await late.ctx.close();
 
@@ -327,7 +327,7 @@ test('OB3 canceled and expired invitations show what to do next; reopening a val
   await waitOnb(pat.page, 'create-band');
   await pat.page.goto(valid);
   await waitOnb(pat.page, 'join');
-  assert.match(await cardText(pat.page), /Join Out of Time\? Invited by Rich Rocker\. You're signed in as pat@example\.test\./);
+  assert.match(await cardText(pat.page), /Join Out of Time\? Invited by Rowan Rocker\. You're signed in as pat@example\.test\./);
   // Interrupted join: tap Join and close the phone immediately.
   await pat.page.click('#oot-onboard .onb-join');
   await pat.page.close();
@@ -342,25 +342,25 @@ test('OB3 canceled and expired invitations show what to do next; reopening a val
   await third.goto(valid);
   await third.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });
   const docs = (await bandDocs())['Out of Time'];
-  assert.deepEqual(docs.memberships.sort(), [['Pat Bass', 'member'], ['Rich Rocker', 'owner']], 'one membership for Pat');
+  assert.deepEqual(docs.memberships.sort(), [['Pat Bass', 'member'], ['Rowan Rocker', 'owner']], 'one membership for Pat');
   assert.equal(docs.roster, 2, 'one roster profile for Pat');
-  for (const s of [rich, pat]) await s.ctx.close();
+  for (const s of [rowan, pat]) await s.ctx.close();
 });
 
 test('OB4 someone in two bands gets a chooser, can switch bands from the menu, and signing out returns to the welcome screen', async () => {
   await resetEmulators();
-  const rich = await phone('OB4-rich');
-  await startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time');
+  const rowan = await phone('OB4-rowan');
+  await startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time');
   const mary = await phone('OB4-mary');
   await startBand(mary, 'Mary Maverick', 'mary@example.test', 'Mary and the Mavericks');
   const link = await inviteLink(mary.page);
   // Rich joins Mary's band too (signed in already on his phone).
-  await rich.page.goto(link);
-  await waitOnb(rich.page, 'join');
-  await rich.page.click('#oot-onboard .onb-join');
-  await rich.page.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Mary and the Mavericks', null, { timeout: 15000 });
+  await rowan.page.goto(link);
+  await waitOnb(rowan.page, 'join');
+  await rowan.page.click('#oot-onboard .onb-join');
+  await rowan.page.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Mary and the Mavericks', null, { timeout: 15000 });
   // Reopen: two bands → chooser.
-  const p2 = await rich.ctx.newPage();
+  const p2 = await rowan.ctx.newPage();
   await p2.goto(appUrl());
   await waitOnb(p2, 'choose-band');
   assert.match(await cardText(p2), /Choose a band You're in 2 bands\. Mary and the Mavericks Musician · last opened Out of Time Owner/);
@@ -382,7 +382,7 @@ test('OB4 someone in two bands gets a chooser, can switch bands from the menu, a
   await p2.click('#app-confirm-ok');
   await waitOnb(p2, 'welcome');
   await onlyBandData(p2, 'OB4');
-  for (const s of [rich, mary]) await s.ctx.close();
+  for (const s of [rowan, mary]) await s.ctx.close();
 });
 
 test('OL1 legacy (r968): without accounts the name picker and shared data are unchanged', async () => {

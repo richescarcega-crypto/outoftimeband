@@ -84,12 +84,12 @@ const closeDetails = (page) => page.locator('#gig-detail-modal.on [onclick="clM(
 
 test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone calendar with the right dates and times; the venue moves one gig to Sunday and a rehearsal is canceled while her app is closed; opening it, she sees which show moved, old and new, when to arrive, that her calendar is out of date, and fixes it; the other gig is untouched', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('PC1-rich', [], null, CTX);
+  const rowan = await J.phone('PC1-rowan', [], null, CTX);
   const dana = await J.phone('PC1-dana', [], null, { ...CTX, timezoneId: 'America/Los_Angeles' });
   await dana.ctx.addInitScript(SHARE_SHEET);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const sat = new Date(); sat.setHours(12, 0, 0, 0); sat.setDate(sat.getDate() + 3); while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
   const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
   const tue = new Date(sat); tue.setDate(sat.getDate() + 3);
@@ -229,7 +229,7 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   // Band chat has the rehearsal line.
   await J.openBandChat(d2);
   await d2.waitForFunction(() => /🚫 Rehearsal canceled — Run-through/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });
 
 const jwtPayload = (h) => JSON.parse(Buffer.from(h.replace(/^Bearer /, '').split('.')[1], 'base64url').toString());
@@ -240,14 +240,14 @@ test('PC2 Save and tell, traced to the phone-alert request: who it goes to, what
   try { await pc2(sender); } finally { await sender.close(); }
 });
 async function pc2(sender) {
-  const rich = await J.phone('PC2-rich', [], null, CTX);
+  const rowan = await J.phone('PC2-rowan', [], null, CTX);
   const dana = await J.phone('PC2-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const bandId = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const members = Object.entries(await listDocs(testEnv, `bands/${bandId}/members`));
-  const danaId = members.find(([, m]) => m.name === 'Dana')[0], richId = members.find(([, m]) => m.name === 'Rich')[0];
+  const danaId = members.find(([, m]) => m.name === 'Dana')[0], rowanId = members.find(([, m]) => m.name === 'Rowan')[0];
   const sat = new Date(); sat.setHours(12, 0, 0, 0); sat.setDate(sat.getDate() + 3); while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
   const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
   await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Brunch Set', venue: 'Fictional Diner', loadin: '10:00 AM', settime: '11:30 AM' });
@@ -268,7 +268,7 @@ async function pc2(sender) {
   assert.equal(sender.got.length, 0);
 
   // With a sender configured (named shortcut: injected config, as a staging build with staging/push.json would have).
-  await rich.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
+  await rowan.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
   await page.reload(); await J.homeShows(page, 'Fictional Fridays');
   await moveTo(sat, '5:30 PM');
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
@@ -276,7 +276,7 @@ async function pc2(sender) {
   const [m1] = sender.got;
   assert.deepEqual(Object.keys(m1.body).sort(), ['bandId', 'changeId', 'kind'], 'the app names only the event; the sender builds the words');
   assert.equal(m1.body.kind, 'gig-change');
-  assert.equal(jwtPayload(m1.auth).user_id, richId, 'signed by the leader (the sender checks this token)');
+  assert.equal(jwtPayload(m1.auth).user_id, rowanId, 'signed by the leader (the sender checks this token)');
   assert.equal(sender.alerts.length, 1);
   const a1 = sender.alerts[0];
   assert.deepEqual(a1.to, [danaId], 'only Dana (by her account): never the leader');
@@ -308,5 +308,5 @@ async function pc2(sender) {
   await dana.page.waitForSelector('#oot-prefs .np-phone');
   assert.match((await dana.page.innerText('#oot-prefs .np-phone')).replace(/\s+/g, ' '), /Phone alerts on this phone Not set up in this version yet, so a closed app gets nothing\. Changes wait for you in Needs my attention and on the 🔔 when you open the app\./);
   await shot(dana.page, 'pc2-dana-phone-alerts');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 }

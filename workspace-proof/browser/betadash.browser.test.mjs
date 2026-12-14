@@ -85,10 +85,10 @@ async function dashCard(page, sel, hasText) { const c = dash(page).locator(sel, 
 
 test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester who stopped and one who came back', async () => {
   // ── Rich: an ordinary account (his own band), then made beta administrator in the console (shortcut). ──
-  const rich = await J.phone('rich');
-  await J.startBand(rich, 'Rich B', 'rich.beta@example.test', 'Beta Office Band');
-  const richUid = await uidOf('rich.beta@example.test');
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });
+  const rowan = await J.phone('rowan');
+  await J.startBand(rowan, 'Rowan B', 'rowan.beta@example.test', 'Beta Office Band');
+  const rowanUid = await uidOf('rowan.beta@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + rowanUid).set({ note: 'console' }); });
 
   // ── Harbor Street Band: Pat starts it, invites Sam and Lee with links, and Jo by name. ──
   const pat = await J.phone('pat');
@@ -114,17 +114,17 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   const velvetCode = await bandCode(morgan.page);
 
   // ── Rich adds both bands from the dashboard with the codes the leaders sent. ──
-  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await rich.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
-  await (await homeMenu(rich.page, 'Beta dashboard')).click();
-  await dashCard(rich.page, '.bd-card', 'No bands in the beta yet');
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Beta Office Band');
+  await rowan.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  await (await homeMenu(rowan.page, 'Beta dashboard')).click();
+  await dashCard(rowan.page, '.bd-card', 'No bands in the beta yet');
   for (const [code, name] of [[harborCode, 'Harbor Street Band'], [velvetCode, 'Velvet Static Trio']]) {
-    await rich.page.fill('#oot-beta-dash .bd-code', code);
-    await rich.page.click('#oot-beta-dash .bd-add');
-    await rich.page.waitForFunction((n) => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent === n + ' is in the beta.', name, { timeout: 15000 })
-      .catch(async (e) => { throw new Error('Add band: ' + await rich.page.evaluate(() => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent) + ' / ' + e.message); });
+    await rowan.page.fill('#oot-beta-dash .bd-code', code);
+    await rowan.page.click('#oot-beta-dash .bd-add');
+    await rowan.page.waitForFunction((n) => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent === n + ' is in the beta.', name, { timeout: 15000 })
+      .catch(async (e) => { throw new Error('Add band: ' + await rowan.page.evaluate(() => (document.querySelector('#oot-beta-dash .bd-add-msg') || {}).textContent) + ' / ' + e.message); });
   }
-  await rich.page.click('#oot-beta-dash .bd-x');
+  await rowan.page.click('#oot-beta-dash .bd-x');
 
   // ── Pat and Morgan already have their band open: it closes by itself and shows them the beta terms. ──
   await J.waitOnb(pat.page, 'beta-terms', 20000);
@@ -219,78 +219,78 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   await quinn.page.waitForTimeout(1500);
 
   // ── Rich's dashboard: Bands → Harbor Street Band → Sam. ──
-  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await rich.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
-  await (await homeMenu(rich.page, 'Beta dashboard')).click();
-  const harbor = await dashCard(rich.page, '.bd-band', 'Harbor Street Band');
-  await dashCard(rich.page, '.bd-band', 'Velvet Static Trio');
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Beta Office Band');
+  await rowan.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  await (await homeMenu(rowan.page, 'Beta dashboard')).click();
+  const harbor = await dashCard(rowan.page, '.bd-band', 'Harbor Street Band');
+  await dashCard(rowan.page, '.bd-band', 'Velvet Static Trio');
   const harborText = await harbor.innerText();
   assert.match(harborText, /3 with accounts · 2 in the beta · 1 not in the beta/);
   assert.match(harborText, /Invited by name, never joined 1/);
-  await shot(rich.page, 'bd-1-bands');
+  await shot(rowan.page, 'bd-1-bands');
   await harbor.click();
-  const samRow = await dashCard(rich.page, '.bd-person', 'Sam Rivers');
+  const samRow = await dashCard(rowan.page, '.bd-person', 'Sam Rivers');
   const samText = await samRow.innerText();
   assert.match(samText, /Quiet 14\+ days/);
   assert.match(samText, /Last: Opened song suggestions · \w+ \d+ \(20 days ago\)/);
-  assert.match(await (await dashCard(rich.page, '.bd-person', 'Lee Park')).innerText(), /Declined the beta/);
-  assert.match(await (await dashCard(rich.page, '.bd-card', 'Jo Rivera')).innerText(), /Invited, never joined/);
-  assert.match(await (await dashCard(rich.page, '.bd-person', 'Pat Harbor')).innerText(), /Active this week[^]*Last: Opened Share · \w+ \d+ \(today\)/);
-  await shot(rich.page, 'bd-2-harbor-people');
+  assert.match(await (await dashCard(rowan.page, '.bd-person', 'Lee Park')).innerText(), /Declined the beta/);
+  assert.match(await (await dashCard(rowan.page, '.bd-card', 'Jo Rivera')).innerText(), /Invited, never joined/);
+  assert.match(await (await dashCard(rowan.page, '.bd-person', 'Pat Harbor')).innerText(), /Active this week[^]*Last: Opened Share · \w+ \d+ \(today\)/);
+  await shot(rowan.page, 'bd-2-harbor-people');
   await samRow.click();
-  const samSession = await dashCard(rich.page, '.bd-session', 'Song suggestions');
+  const samSession = await dashCard(rowan.page, '.bd-session', 'Song suggestions');
   const samText2 = await samSession.innerText();
   assert.match(samText2, /Opened the app → Songs → Song suggestions$/, 'where Sam stopped: the suggestions list, nothing suggested');
   const samOn = Number(/on screen (\d+) s/.exec(samText2)[1]);
   assert.ok(samOn >= 4 && samOn < 15, 'the 4 s reading the list counted; the time in the other app did not (' + samOn + ' s)');
-  assert.match(await dash(rich.page).locator('.bd-cameback').innerText(), /Came back after first try\s*No/);
-  await shot(rich.page, 'bd-3-sam');
+  assert.match(await dash(rowan.page).locator('.bd-cameback').innerText(), /Came back after first try\s*No/);
+  await shot(rowan.page, 'bd-3-sam');
 
   // Pat's path reads as a sentence, with time on screen apart from active time.
-  await rich.page.click('#oot-beta-dash .bd-back');
-  await (await dashCard(rich.page, '.bd-person', 'Pat Harbor')).click();
-  const patSession = await dashCard(rich.page, '.bd-session', 'Make flyer');
+  await rowan.page.click('#oot-beta-dash .bd-back');
+  await (await dashCard(rowan.page, '.bd-person', 'Pat Harbor')).click();
+  const patSession = await dashCard(rowan.page, '.bd-session', 'Make flyer');
   assert.match(await patSession.innerText(), /Calendar → [^]*Make flyer → Saw the poster preview → Saved a flyer → View flyer → Share flyer/);
   assert.match(await patSession.innerText(), /on screen \d+ (s|min) · active \d+ (s|min)/);
 
   // Quinn (the other band) came back.
-  await rich.page.click('#oot-beta-dash .bd-back'); await rich.page.click('#oot-beta-dash .bd-back');
-  await (await dashCard(rich.page, '.bd-band', 'Velvet Static Trio')).click();
-  await (await dashCard(rich.page, '.bd-person', 'Quinn Ash')).click();
-  assert.match(await dash(rich.page).locator('.bd-cameback').innerText(), /Came back after first try\s*Yes/);
-  assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Sent a chat message/);
+  await rowan.page.click('#oot-beta-dash .bd-back'); await rowan.page.click('#oot-beta-dash .bd-back');
+  await (await dashCard(rowan.page, '.bd-band', 'Velvet Static Trio')).click();
+  await (await dashCard(rowan.page, '.bd-person', 'Quinn Ash')).click();
+  assert.match(await dash(rowan.page).locator('.bd-cameback').innerText(), /Came back after first try\s*Yes/);
+  assert.match(await (await dashCard(rowan.page, '.bd-session', 'Chat')).innerText(), /Sent a chat message/);
   // TUTORIAL-TRACK: which lessons Quinn started and watched to the end.
-  const tut = await dash(rich.page).locator('.bd-tutorials').innerText();
+  const tut = await dash(rowan.page).locator('.bd-tutorials').innerText();
   assert.match(tut, /It.s gig day: what do I open\?\s+1\s+\w+ \d+\s+✓ \w+ \d+/, 'the gig-day lesson: played once, watched to the end: ' + tut);
   assert.match(tut, /Watch the overview\s+1\s+\w+ \d+\s+Not yet/, 'the overview: started, not finished');
-  assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Started lesson: It.s gig day[^]*Watched to the end: It.s gig day/);
-  await shot(rich.page, 'bd-4-quinn');
+  assert.match(await (await dashCard(rowan.page, '.bd-session', 'Chat')).innerText(), /Started lesson: It.s gig day[^]*Watched to the end: It.s gig day/);
+  await shot(rowan.page, 'bd-4-quinn');
 
   // People: filters across both bands.
-  await rich.page.click('#oot-beta-dash .bd-back'); await rich.page.click('#oot-beta-dash .bd-back');
-  await rich.page.click('#oot-beta-dash [data-view="people"]');
-  await rich.page.click('#oot-beta-dash [data-range="all"]');
-  const names = async (f) => { await rich.page.click(`#oot-beta-dash [data-filter="${f}"]`); return (await dash(rich.page).locator('.bd-person, .bd-person-static').allInnerTexts()).map((t) => t.split('\n')[0].replace(/(Active|Quiet|Invited|Declined|Left|Access|Hasn|Joined|No account|Band removed).*$/, '').trim()).sort(); };
+  await rowan.page.click('#oot-beta-dash .bd-back'); await rowan.page.click('#oot-beta-dash .bd-back');
+  await rowan.page.click('#oot-beta-dash [data-view="people"]');
+  await rowan.page.click('#oot-beta-dash [data-range="all"]');
+  const names = async (f) => { await rowan.page.click(`#oot-beta-dash [data-filter="${f}"]`); return (await dash(rowan.page).locator('.bd-person, .bd-person-static').allInnerTexts()).map((t) => t.split('\n')[0].replace(/(Active|Quiet|Invited|Declined|Left|Access|Hasn|Joined|No account|Band removed).*$/, '').trim()).sort(); };
   assert.deepEqual(await names('invited'), ['Jo Rivera']);
   assert.deepEqual(await names('quiet7'), ['Sam Rivers']);
   assert.deepEqual(await names('outside'), ['Lee Park']);
   assert.deepEqual(await names('active'), ['Pat Harbor', 'Quinn Ash']);
   assert.deepEqual(await names('no-feature'), ['Morgan Vale'], 'Morgan said yes but has only been on Home');
-  await shot(rich.page, 'bd-5-people-filter');
+  await shot(rowan.page, 'bd-5-people-filter');
 
   // Features: people and tries; where they left; ranges.
-  await rich.page.click('#oot-beta-dash [data-view="features"]');
-  const flyer = await dashCard(rich.page, '.bd-funnel[data-wf="flyer"]', 'Make a flyer');
+  await rowan.page.click('#oot-beta-dash [data-view="features"]');
+  const flyer = await dashCard(rowan.page, '.bd-funnel[data-wf="flyer"]', 'Make a flyer');
   assert.match(await flyer.innerText(), /Started 1 · finished 1 · left part-way 0/);
-  const sug = await dashCard(rich.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song');
+  const sug = await dashCard(rowan.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song');
   assert.match(await sug.innerText(), /Started 1 · finished 0 · left part-way 1/);
   // TUTORIAL-TRACK: per lesson, who started it and who watched it to the end.
-  const tutAll = await dash(rich.page).locator('.bd-tutorials').innerText();
+  const tutAll = await dash(rowan.page).locator('.bd-tutorials').innerText();
   assert.match(tutAll, /It.s gig day: what do I open\?\s+Started: Quinn Ash\s+To the end: Quinn Ash\s+1\s+1/, tutAll);
   assert.match(tutAll, /Watch the overview\s+Started: Quinn Ash\s+1\s+0/, tutAll);
-  await shot(rich.page, 'bd-6-features');
-  await rich.page.click('#oot-beta-dash [data-range="7d"]');
-  assert.match(await (await dashCard(rich.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song')).innerText(), /Started 0/, 'Sam’s try was 20 days ago');
+  await shot(rowan.page, 'bd-6-features');
+  await rowan.page.click('#oot-beta-dash [data-range="7d"]');
+  assert.match(await (await dashCard(rowan.page, '.bd-funnel[data-wf="suggest"]', 'Suggest a song')).innerText(), /Started 0/, 'Sam’s try was 20 days ago');
 
   // Privacy: what was stored is names and times only — nothing anyone typed (auditor's read; see header).
   const stored = [];

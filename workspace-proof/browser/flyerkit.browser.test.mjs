@@ -113,10 +113,10 @@ const pixelDiff = (page) => page.evaluate(() => new Promise((res) => {
 
 test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without typing; formats, caption and a wide photo; a moved gig\'s revised flyer; the venue booked again reuses the design; layouts A and B', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FK-rich', [], RECORD ? TAPS : null, VCTX); const richT0 = Date.now();
+  const rowan = await J.phone('FK-rowan', [], RECORD ? TAPS : null, VCTX); const rowanT0 = Date.now();
   const dana = await J.phone('FK-dana', [], RECORD ? TAPS : null, VCTX); const danaT0 = Date.now();
-  const page = rich.page, dp = dana.page, cuts = {};
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const page = rowan.page, dp = dana.page, cuts = {};
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -189,7 +189,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await J.addGig(page, { months: 1, day: 12, name: 'Friday Night Fictional', venue: VENUE, settime: '8' });
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await dp.reload(); await J.homeShows(dp, BAND); await J.openTab(dp, 'home', '#home-menu-btn');
-  cuts.rich = [(Date.now() - richT0) / 1000]; await pause(page, 1500);
+  cuts.rowan = [(Date.now() - rowanT0) / 1000]; await pause(page, 1500);
   const t0 = Date.now(); let typed = 0;
   await openGigFlyer(page, 1, 12, 800);
   assert.equal(await page.getAttribute('#oot-flyer', 'data-view'), 'edit');
@@ -220,7 +220,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await nextToast(page, m0, (t) => t.text === 'Flyer posted to band chat');
   const elapsed = (Date.now() - t0) / 1000;
   assert.ok(elapsed < 60 && typed === 0, 'made and sent in ' + elapsed.toFixed(1) + ' s, typing nothing');
-  await pause(page, 1200); cuts.rich.push((Date.now() - richT0) / 1000);
+  await pause(page, 1200); cuts.rowan.push((Date.now() - rowanT0) / 1000);
   let flyers = await listDocs(testEnv, `bands/${B}/flyers`);
   const gigA = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.title === 'Friday Night Fictional')[0];
   const v1 = flyers['gig-' + gigA];
@@ -242,7 +242,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await pause(dp, 1500);
   await dp.locator('#cmsgs img[alt="Flyer"]').last().click();
   await dp.waitForSelector('#img-lightbox', { state: 'visible' });
-  assert.equal(await dp.getAttribute('#img-lightbox-img', 'src'), v1.export, 'Dana opens the exact poster Rich saved');
+  assert.equal(await dp.getAttribute('#img-lightbox-img', 'src'), v1.export, 'Dana opens the exact poster Rowan saved');
   await pause(dp, 2500); cuts.dana.push((Date.now() - danaT0) / 1000);
   await dp.evaluate(() => _closeImageLightbox());
   // How small it shows in chat: still readable?
@@ -429,9 +429,9 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   fs.writeFileSync(path.join(OUT, 'fk1-ab-measures.json'), JSON.stringify(ab, null, 2));
 
   const vr = RECORD ? await page.video().path() : null, vd = RECORD ? await dp.video().path() : null;
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
   if (RECORD) {
-    const parts = [[vr, cuts.rich, 'a.mp4'], [vd, cuts.dana, 'b.mp4']];
+    const parts = [[vr, cuts.rowan, 'a.mp4'], [vd, cuts.dana, 'b.mp4']];
     for (const [src, c, o] of parts) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.max(0, c[0] - 0.2)), '-to', String(c[1]), '-i', src, '-an', '-vf', 'scale=824:1540,fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', path.join(VID, o)]);
     fs.writeFileSync(path.join(VID, 'list.txt'), "file 'a.mp4'\nfile 'b.mp4'\n");
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(VID, 'list.txt'), '-c', 'copy', path.join(OUT, 'flyer-tutorial.mp4')]);

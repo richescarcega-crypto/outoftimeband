@@ -68,9 +68,9 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   // SHORTCUT (named): the phone's share menu (navigator.share) is a stand-in that records what it was handed.
   const SHARE = () => { window.__sent = []; navigator.canShare = () => true; navigator.share = async (d) => { const files = d && d.files ? d.files.map((f) => ({ name: f.name, type: f.type })) : []; window.__sent.push({ title: d.title, text: d.text || '', files }); }; };
-  const rich = await J.phone('CS1-rich', [], SHARE, CTX), dana = await J.phone('CS1-dana', [], null, CTX), sam = await J.phone('CS1-sam', [], null, CTX);
-  const rp = rich.page, dp = dana.page, sp = sam.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('CS1-rowan', [], SHARE, CTX), dana = await J.phone('CS1-dana', [], null, CTX), sam = await J.phone('CS1-sam', [], null, CTX);
+  const rp = rowan.page, dp = dana.page, sp = sam.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await rp.goto(J.appUrl() + '&samples=1'); await J.homeShows(rp, BAND);
   await J.openTab(rp, 'home', '#home-menu-btn');
   await rp.click('#home-menu-btn');
@@ -92,7 +92,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   const textAll = await rp.innerText('#oot-share-pv .spv-text');
   for (const n of setNames) assert.ok(textAll.includes(n), 'the message has ' + n);
   assert.ok(!/OUT OF TIME/.test(textAll), 'the band\'s own name, not Out of Time');
-  assert.ok(!/━|ALL SETLISTS/.test(textAll), 'no wrapping rule line, no ALL CAPS (Rich, Dec 10)');
+  assert.ok(!/━|ALL SETLISTS/.test(textAll), 'no wrapping rule line, no ALL CAPS (Rowan, Dec 10)');
   await shot(rp, 'cs1-a-share-all-setlists');
   await rp.click('#oot-share-pv .spv-sms');
   let h = await handoffs(rp);
@@ -184,7 +184,7 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await dp.click('#chat-menu-btn'); await dp.click('#chat-action-sheet .ct-search');   // Chat ⋮ → Search chats
   await dp.fill('#oot-chat-search .cs-q', setNames[0].split(' ').slice(-2).join(' ').toLowerCase());
   await dp.waitForSelector(`#oot-chat-search .cs-hit[data-id="${shareId}"]`, { timeout: 10000 });
-  assert.match(await dp.innerText(`#oot-chat-search .cs-hit[data-id="${shareId}"]`), /Rich · Fictional Fridays Practice chat/);
+  assert.match(await dp.innerText(`#oot-chat-search .cs-hit[data-id="${shareId}"]`), /Rowan · Fictional Fridays Practice chat/);
   await shot(dp, 'cs1-d-dana-search');
   await dp.click(`#oot-chat-search .cs-hit[data-id="${shareId}"]`);
   await dp.waitForSelector(`#msg-${shareId}.chat-hit`, { timeout: 8000 });
@@ -239,26 +239,26 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   assert.equal(await threadOpen(dp), BAND + ' chat');
 
   // 8. View member from a direct thread → Mates, that card open, with the viewer's own permissions; Back → the thread.
-  await J.openDm(dp, 'Rich');
+  await J.openDm(dp, 'Rowan');
   await noBanner(dp);
   await dp.click('#chat-thread-screen #thread-more');
   await dp.click('#chat-action-sheet .ct-member');
   await dp.waitForSelector('#sc-band.on #ml .mc.mbr-hit', { timeout: 8000 });
-  assert.match(await dp.innerText('#ml .mc.mbr-hit'), /Rich/);
+  assert.match(await dp.innerText('#ml .mc.mbr-hit'), /Rowan/);
   await dp.locator('#ml .mc.mbr-hit .oot-pop-kebab').first().click().catch(() => {});
   const danaItems = await dp.$$eval('.cal-ev-menu button', (b) => b.map((x) => x.className));
-  assert.ok(!danaItems.some((c) => /mbr-remove|mbr-role-item/.test(c)), 'a musician gets no leader tools on Rich\'s card: ' + danaItems);
+  assert.ok(!danaItems.some((c) => /mbr-remove|mbr-role-item/.test(c)), 'a musician gets no leader tools on Rowan\'s card: ' + danaItems);
   await dp.keyboard.press('Escape').catch(() => {});
   await back(dp);
-  await dp.waitForFunction(() => document.getElementById('sc-chat').classList.contains('on') && /Rich/.test(document.getElementById('thread-name').textContent), null, { timeout: 8000 });
+  await dp.waitForFunction(() => document.getElementById('sc-chat').classList.contains('on') && /Rowan/.test(document.getElementById('thread-name').textContent), null, { timeout: 8000 });
   await J.openDm(rp, 'Dana');
   await noBanner(rp);
   await rp.click('#chat-thread-screen #thread-title-tap');   // a tap on her name in a direct thread
   await rp.waitForSelector('#sc-band.on #ml .mc.mbr-hit', { timeout: 8000 });
   await rp.locator('#ml .mc.mbr-hit .oot-pop-kebab').first().click();
-  const richItems = await rp.$$eval('.cal-ev-menu button', (b) => b.map((x) => x.className));
-  assert.ok(richItems.some((c) => /mbr-remove/.test(c)) && richItems.some((c) => /mbr-role-item/.test(c)), 'the owner gets Change role and Remove: ' + richItems);
-  await shot(rp, 'cs1-g-rich-views-dana');
+  const rowanItems = await rp.$$eval('.cal-ev-menu button', (b) => b.map((x) => x.className));
+  assert.ok(rowanItems.some((c) => /mbr-remove/.test(c)) && rowanItems.some((c) => /mbr-role-item/.test(c)), 'the owner gets Change role and Remove: ' + rowanItems);
+  await shot(rp, 'cs1-g-rowan-views-dana');
   await rp.keyboard.press('Escape').catch(() => {});
 
   // 9. The tab headers show this band's own logo (the practice band has one) — never Out of Time's — and follow a
@@ -287,5 +287,5 @@ test('CS1 share previews (all vs one setlist, Text message, Email, files); a sha
   await J.switchBand(rp, BAND);
   await rp.waitForFunction(() => !!document.querySelector('#sc-chat .oot-band-logo-on'), null, { timeout: 15000 });
   assert.deepEqual(await heads(rp), Array(6).fill('logo:' + bandId));
-  for (const s of [rich, dana, sam]) await s.ctx.close();
+  for (const s of [rowan, dana, sam]) await s.ctx.close();
 });

@@ -146,9 +146,9 @@ async function uploadLogo(page, file, shape) {
 
 test('TL1 the band logo on all seven tabs matches Songs: no white edge (Out of Time\'s original logo and a round upload; dark and light)', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('TL1-rich', [], null, GALAXY);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Timekeepers');
-  const page = rich.page;
+  const rowan = await J.phone('TL1-rowan', [], null, GALAXY);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Timekeepers');
+  const page = rowan.page;
 
   // A round logo on a checkerboard, framed as a Circle (what the logo editor suggests for it).
   await uploadLogo(page, path.join(FIX, 'rich-logo-checker.png'), 'circle');

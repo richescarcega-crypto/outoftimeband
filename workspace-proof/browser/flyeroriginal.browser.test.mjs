@@ -101,9 +101,9 @@ async function provesOriginal(page, who) {
 
 test('FO1 original artwork from the old app: capitalization reads VIEW; owner and bandmate see, download and print the original; a real change says so and replacing it is an explicit choice kept under Earlier versions', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FO1-rich', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('FO1-rowan', [], null, CTX);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await J.addGig(page, { months: 1, day: 21, name: 'Shore gig', venue: 'Fictional Beach', settime: '8' });
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const [gid, ev] = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.title === 'Shore gig');
@@ -174,5 +174,5 @@ test('FO1 original artwork from the old app: capitalization reads VIEW; owner an
   await page.waitForSelector('#oot-flyer-view .fly-export');
   assert.equal(await page.getAttribute('#oot-flyer-view .fly-export', 'src'), POSTER_URL, 'the original opens from Earlier versions');
   await page.click('#oot-flyer-view .fly-view-close');
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });

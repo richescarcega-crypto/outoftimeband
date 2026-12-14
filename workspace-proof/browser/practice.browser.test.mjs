@@ -80,12 +80,12 @@ const artRoute = async (page) => {
 
 test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, lyrics link and back to the same row; build, reorder, save, reopen and share a setlist; Dana opens it from chat with the same order and links', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('PB-rich', [], null, CTX), dana = await J.phone('PB-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
+  const rowan = await J.phone('PB-rowan', [], null, CTX), dana = await J.phone('PB-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
   await artRoute(page); await artRoute(dp);
 
   // 1. The practice band, filled from Home ⋮.
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays Practice');
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays Practice');
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, 'Fictional Fridays Practice');
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -123,9 +123,9 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   assert.equal((await page.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics');
   await shot(page, 'pb1-c-song-links');
   const asked = []; const onReq = (r) => { if (/genius\.com/.test(r.url())) asked.push(r.url()); };
-  rich.ctx.on('request', onReq);
-  const [lyr] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-lyrics')]);
-  await page.waitForTimeout(400); rich.ctx.off('request', onReq);
+  rowan.ctx.on('request', onReq);
+  const [lyr] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-lyrics')]);
+  await page.waitForTimeout(400); rowan.ctx.off('request', onReq);
   assert.ok(asked.some((u) => /genius\.com\/search\?q=Valerie(%20|\+)Amy(%20|\+)Winehouse/.test(u)), 'the saved lyrics link: ' + asked.join(' '));
   await leaveApp(page); await lyr.close(); await page.waitForTimeout(1500); await comeBack(page); await page.waitForTimeout(2500);
   const after = await songsView(page);
@@ -198,7 +198,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await dp.locator('#cmsgs .chat-open-setlist').last().click();
   await dp.waitForSelector('#sll .setlist-expanded-song', { timeout: 10000 });
   const seen = await dp.$$eval('#sll .setlist-expanded-song', (rs) => rs.map((r) => r.getAttribute('data-title') || r.innerText.trim().split('\n')[0]));
-  assert.deepEqual(seen, order, 'Dana sees the order Rich saved');
+  assert.deepEqual(seen, order, 'Dana sees the order Rowan saved');
   await shot(dp, 'pb1-g-dana-opened-setlist');
   await dp.locator('#sll .setlist-expanded-song', { hasText: 'Valerie' }).first().locator('.setlist-expanded-info').click();
   // A setlist song opens the same Song details, with the saved Lyrics link.
@@ -207,8 +207,8 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await shot(dp, 'pb1-h-dana-song-links');
   // …and directly: her conversation with Rich has it too.
   await dp.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
-  await J.openDm(dp, 'Rich');
+  await J.openDm(dp, 'Rowan');
   await dp.waitForFunction(() => /Story Set · \d+ songs/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   assert.equal(await dp.locator('#cmsgs .chat-open-setlist').count() > 0, true);
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

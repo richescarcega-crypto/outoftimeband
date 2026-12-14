@@ -74,11 +74,11 @@ async function scrollAgendaToEnd(page) {
 
 test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal day — typed as 12 and 2 — shows in Month (marker, then both in time order) and Agenda; the final Agenda event is reachable and tappable, Back keeps the spot; edit and move from either view; the view and date carry over; Past; larger text; Dana sees nothing of it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CV1-rich', [], null, CTX);
+  const rowan = await J.phone('CV1-rowan', [], null, CTX);
   const dana = await J.phone('CV1-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const D = plus(new Date(new Date().setHours(12, 0, 0, 0)), 3);
   const Y = plus(new Date(new Date().setHours(12, 0, 0, 0)), -1);
   // The band's schedule: the rehearsal that day, a past gig, and enough upcoming gigs to fill the list.
@@ -239,5 +239,5 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await page.click('#cal-viewseg button[data-v="month"]');
   await page.waitForSelector('#sc-cal .dc', { state: 'visible' });
   assert.equal(await page.locator('#sc-cal .cal-pip-personal').count(), 0, 'gone from Month');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

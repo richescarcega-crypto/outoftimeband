@@ -72,9 +72,9 @@ const where = (page) => page.evaluate(() => {   // PROBE (read-only)
 
 test('KP1 switching away and back keeps the place: Calendar → Agenda → Past, the same gig in view, an open gig still open — after a screenshot tool (focus lost), another tab (hidden) and a long time away; a fresh launch opens on Home', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('KP1-rich', [], null, DESKTOP);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('KP1-rowan', [], null, DESKTOP);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   const bandId = Object.keys(await listDocs(testEnv, 'bands'))[0];
   await testEnv.withSecurityRulesDisabled(async (ctx) => {   // SEEDED: a long Past list
     const db = ctx.firestore(); const b = db.batch();
@@ -130,5 +130,5 @@ test('KP1 switching away and back keeps the place: Calendar → Agenda → Past,
   await J.homeShows(page, BAND);
   await page.waitForTimeout(1500);
   assert.equal((await where(page)).tab, 'sc-home', 'a fresh launch opens on Home');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

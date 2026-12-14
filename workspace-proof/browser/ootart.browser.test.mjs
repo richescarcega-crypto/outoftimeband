@@ -97,9 +97,9 @@ async function format(page, f) {
 
 test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, edit the details, preview Story · Feed · Letter, close without saving (the saved flyer stays), save, reopen, share at full size; another band never sees it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('OA1-rich', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  const rowan = await J.phone('OA1-rowan', [], null, CTX);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
   // The band's ID, as a bandleader finds it (Home logo → the band ID line); then designate it as the builds do.
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');

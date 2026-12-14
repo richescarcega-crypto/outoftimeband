@@ -32,7 +32,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIG = path.join(__dirname, '..', 'migration');
 const PROJECT = 'demo-oot-workspace';
 const BAND = 'out-of-time-sw';
-const OWNER_UID = 'rich-uid-sw';
+const OWNER_UID = 'rowan-uid-sw';
 if (!/^(127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw new Error('run under firebase emulators:exec (npm run test:switchover)');
 const PRIV = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-private-sw-'));   // "~/oot-private" on Rich's PC: outside the repo
 const TEST_ENV = { ...process.env, OOT_LIVE_TOOL_TEST: '1' }; delete TEST_ENV.GOOGLE_APPLICATION_CREDENTIALS;
@@ -55,8 +55,8 @@ test('SW1 the whole switch-over in order, on a stand-in for the live project: lo
   // Before: r968 in use (SEEDED), the open rules; the band exists (SEEDED: Rich creates it in the app).
   await loadSource(db, SNAP);
   await db.doc(`bands/${BAND}`).set({ bandId: BAND, name: 'Out of Time', ownerUid: OWNER_UID, createdAt: Date.now(), createdBy: OWNER_UID });
-  await db.doc(`bands/${BAND}/memberships/${OWNER_UID}`).set({ uid: OWNER_UID, memberId: OWNER_UID, role: 'owner', status: 'active', displayName: 'Rich', joinedAt: Date.now() });
-  await db.doc(`bands/${BAND}/members/${OWNER_UID}`).set({ name: 'Rich', inst: 'Guitar', color: '#4a9eff', status: 'active', order: 0, role: 'owner', uid: OWNER_UID });
+  await db.doc(`bands/${BAND}/memberships/${OWNER_UID}`).set({ uid: OWNER_UID, memberId: OWNER_UID, role: 'owner', status: 'active', displayName: 'Rowan', joinedAt: Date.now() });
+  await db.doc(`bands/${BAND}/members/${OWNER_UID}`).set({ name: 'Rowan', inst: 'Guitar', color: '#4a9eff', status: 'active', order: 0, role: 'owner', uid: OWNER_UID });
   const phone = testEnv.unauthenticatedContext().firestore();   // an r968 phone: no sign-in
   await assertSucceeds(addDoc(collection(phone, 'messages'), { text: 'Before the freeze', from: 'Amy', ts: Date.now() }));
   const beforeLock = await r968Now();
@@ -95,7 +95,7 @@ test('SW1 the whole switch-over in order, on a stand-in for the live project: lo
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /DRY RUN \(nothing written\)/);
   assert.match(r.out, /Firebase: LOCAL EMULATOR \(test\) demo-oot-workspace/);
-  assert.match(r.out, /Band: Out of Time \(out-of-time-sw\) · owner Rich/);
+  assert.match(r.out, /Band: Out of Time \(out-of-time-sw\) · owner Rowan/);
   const plan1 = fp(r.out), c1 = counts(r.out);
   assert.ok(plan1 && c1.creates > 50 && c1.conflicts === 0, r.out);
   assert.deepEqual(await exportTree(db, `bands/${BAND}`), bandBefore, 'the dry run wrote nothing to the band');

@@ -101,12 +101,12 @@ const home = (page) => page.evaluate(() => {
 
 test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; same-day groups show a count and open that day’s list; the right event opens from every tap; Back retraces; a cancellation and a date change move gigs in and out of a group; before, between and after the day', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HW1-rich', [], null, CTX);
+  const rowan = await J.phone('HW1-rowan', [], null, CTX);
   const dana = await J.phone('HW1-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
-  const bandId = await brand(rich.page);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'OOT Staging Band');
-  const page = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
+  const bandId = await brand(rowan.page);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'OOT Staging Band');
+  const page = rowan.page;
   // The busy day D is at least three days out. Rehearsals: D 3–5 PM (before the gigs), D+2, D+4. Gigs: D (two, overlapping
   // the rehearsal's end), D+1 (Brunch Set), D+3. Ten bookings in all would still be two pills.
   const D = plus(new Date(new Date().setHours(12, 0, 0, 0)), 3);
@@ -257,5 +257,5 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   await page.click('#cal-viewseg button[data-v="month"]');
   assert.ok(await page.isVisible('#cgrid-wrap'), 'Month is the same grid as before');
   await shot(page, 'hw1-9-month-with-switch');
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

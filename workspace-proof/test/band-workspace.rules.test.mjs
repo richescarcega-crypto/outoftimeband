@@ -1194,19 +1194,19 @@ describe('R13 availability entries', () => {
 describe('R14 create a band, invite and join through the rules', () => {
   const SETUP = require('../../js/oot-band-setup.js');
   const HREF = 'http://127.0.0.1/app/?x=1';
-  const RICH = 'uid-rich', MARY = 'uid-mary', DRUM = 'uid-drummer', OUT = 'uid-outsider';
+  const ROWAN = 'uid-rowan', MARY = 'uid-mary', DRUM = 'uid-drummer', OUT = 'uid-outsider';
   const as = (uid) => testEnv.authenticatedContext(uid).firestore();
   async function read(path) { let out; await testEnv.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(path).get(); out = d.exists ? d.data() : null; }); return out; }
 
   // No approval step: any signed-in account starts a band (R24 covers the 3-band cap).
   test('R14.1 an account creates a band and becomes its owner; nobody can fake ownership', async () => {
-    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const { bandId } = await SETUP.createBand(as(ROWAN), { uid: ROWAN, bandName: 'Out of Time', displayName: 'Rowan' });
     assert.match(bandId, /^out-of-time-[a-z0-9]{4}$/);
-    assert.deepEqual((await read(`bands/${bandId}/memberships/${RICH}`)).role, 'owner');
-    assert.deepEqual((await read(`bands/${bandId}/members/${RICH}`)).role, 'owner');
+    assert.deepEqual((await read(`bands/${bandId}/memberships/${ROWAN}`)).role, 'owner');
+    assert.deepEqual((await read(`bands/${bandId}/members/${ROWAN}`)).role, 'owner');
     await assertFails(dbSignedOut().doc('bands/anon-band').set({ bandId: 'anon-band', name: 'x', ownerUid: 'x', createdAt: 1, createdBy: 'x' }));
     // A band naming someone else as owner, or without the owner's membership, is refused.
-    await assertFails(as(MARY).doc('bands/fake-1').set({ bandId: 'fake-1', name: 'Fake', ownerUid: RICH, createdAt: 1, createdBy: MARY }));
+    await assertFails(as(MARY).doc('bands/fake-1').set({ bandId: 'fake-1', name: 'Fake', ownerUid: ROWAN, createdAt: 1, createdBy: MARY }));
     await assertFails(as(MARY).doc('bands/fake-2').set({ bandId: 'fake-2', name: 'Fake', ownerUid: MARY, createdAt: 1, createdBy: MARY }));
     // Mary can't make herself owner of Rich's existing band, or a member without an invitation.
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set({ uid: MARY, memberId: MARY, role: 'owner', status: 'active', displayName: 'Mary', joinedAt: 1 }));
@@ -1215,9 +1215,9 @@ describe('R14 create a band, invite and join through the rules', () => {
   });
 
   test('R14.2 invitations: owner creates; the link holder sees the band name; join once; expired/revoked refused', async () => {
-    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const { bandId } = await SETUP.createBand(as(ROWAN), { uid: ROWAN, bandName: 'Out of Time', displayName: 'Rowan' });
     await assertFails(as(DRUM).doc(`bands/${bandId}/invites/${'y'.repeat(24)}`).set({ bandId, bandName: 'x', invitedByName: 'x', createdBy: DRUM, createdAt: 1, expiresAt: Date.now() + 1000, status: 'active', role: 'member' }), 'non-members cannot invite');
-    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, href: HREF });
+    const inv = await SETUP.createInvite(as(ROWAN), { bandId, bandName: 'Out of Time', inviterName: 'Rowan', memberId: ROWAN, href: HREF });
     assert.equal(inv.link, `http://127.0.0.1/app/?x=1&join=${bandId}.${inv.token}`);
     assert.deepEqual(SETUP.parseJoin(`${bandId}.${inv.token}`), { bandId, token: inv.token });
     // Anyone with the link (even signed out) can read who invited them; nobody can list invitations.
@@ -1231,28 +1231,28 @@ describe('R14 create a band, invite and join through the rules', () => {
     // A member can't promote themselves through a second write.
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).update({ role: 'owner' }));
     // Revoked: refused.
-    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
-    await SETUP.revokeInvite(as(RICH), bandId, inv2.token, RICH);
+    const inv2 = await SETUP.createInvite(as(ROWAN), { bandId, bandName: 'Out of Time', inviterName: 'Rowan', memberId: ROWAN });
+    await SETUP.revokeInvite(as(ROWAN), bandId, inv2.token, ROWAN);
     await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: inv2.token, uid: OUT, displayName: 'Outsider' }), (e) => e.code === 'invite-revoked');
     await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set({ uid: OUT, memberId: OUT, role: 'member', status: 'active', displayName: 'O', joinedAt: 1, inviteToken: inv2.token }), 'rules refuse a revoked invitation too');
     // Expired: refused by the app and the rules.
-    const old = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, now: Date.now() - 8 * 24 * 3600 * 1000 });
+    const old = await SETUP.createInvite(as(ROWAN), { bandId, bandName: 'Out of Time', inviterName: 'Rowan', memberId: ROWAN, now: Date.now() - 8 * 24 * 3600 * 1000 });
     await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: old.token, uid: OUT, displayName: 'Outsider' }), (e) => e.code === 'invite-expired');
     await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set({ uid: OUT, memberId: OUT, role: 'member', status: 'active', displayName: 'O', joinedAt: 1, inviteToken: old.token }));
     await assertFails(as(OUT).doc(`bands/${bandId}`).get());
   });
 
-  test('R14.4 invite a sub (Rich, request 75): a sub\'s link joins as a Guest; a link gives only the role stored on it', async () => {
-    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+  test('R14.4 invite a sub (Rowan, request 75): a sub\'s link joins as a Guest; a link gives only the role stored on it', async () => {
+    const { bandId } = await SETUP.createBand(as(ROWAN), { uid: ROWAN, bandName: 'Out of Time', displayName: 'Rowan' });
     const mem = (uid, role, token) => ({ uid, memberId: uid, role, status: 'active', displayName: 'X', joinedAt: 1, inviteToken: token });
     // The leader makes a sub's invitation; it stores role 'guest'. An invitation can't carry owner or admin.
-    const sub = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, forName: 'Rosa (sub)', role: 'guest' });
+    const sub = await SETUP.createInvite(as(ROWAN), { bandId, bandName: 'Out of Time', inviterName: 'Rowan', memberId: ROWAN, forName: 'Rosa (sub)', role: 'guest' });
     assert.equal(sub.role, 'guest');
     assert.equal((await read(`bands/${bandId}/invites/${sub.token}`)).role, 'guest');
-    const raw = (role) => ({ bandId, bandName: 'x', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active', role });
-    await assertFails(as(RICH).doc(`bands/${bandId}/invites/${'o'.repeat(24)}`).set(raw('owner')), 'no invitation makes an owner');
-    await assertFails(as(RICH).doc(`bands/${bandId}/invites/${'a'.repeat(24)}`).set(raw('admin')), 'no invitation makes an admin');
-    await assertSucceeds(as(RICH).doc(`bands/${bandId}/invites/${'g'.repeat(24)}`).set(raw('guest')));
+    const raw = (role) => ({ bandId, bandName: 'x', invitedByName: 'Rowan', createdBy: ROWAN, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active', role });
+    await assertFails(as(ROWAN).doc(`bands/${bandId}/invites/${'o'.repeat(24)}`).set(raw('owner')), 'no invitation makes an owner');
+    await assertFails(as(ROWAN).doc(`bands/${bandId}/invites/${'a'.repeat(24)}`).set(raw('admin')), 'no invitation makes an admin');
+    await assertSucceeds(as(ROWAN).doc(`bands/${bandId}/invites/${'g'.repeat(24)}`).set(raw('guest')));
     // A guest invitation can't join as a musician, admin or owner: only as a guest.
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'member', sub.token)), 'a sub\'s link can\'t join as a musician');
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'admin', sub.token)));
@@ -1265,26 +1265,26 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).update({ role: 'member' }));
     // A musician's invitation (made the usual way) still joins as a musician, and can't be used to join as a guest,
     // an admin or an owner instead.
-    const mus = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    const mus = await SETUP.createInvite(as(ROWAN), { bandId, bandName: 'Out of Time', inviterName: 'Rowan', memberId: ROWAN });
     assert.equal((await read(`bands/${bandId}/invites/${mus.token}`)).role, 'member');
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'admin', mus.token)), 'no invitation yields admin');
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'owner', mus.token)), 'no invitation yields owner');
     await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'guest', mus.token)), 'only the role on the invitation');
     assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: mus.token, uid: DRUM, displayName: 'Dex' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
     // An invitation made before subs (no role field at all) joins as a musician.
-    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(`bands/${bandId}/invites/${'n'.repeat(24)}`).set({ bandId, bandName: 'Out of Time', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active' }); });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(`bands/${bandId}/invites/${'n'.repeat(24)}`).set({ bandId, bandName: 'Out of Time', invitedByName: 'Rowan', createdBy: ROWAN, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active' }); });
     await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set(mem(OUT, 'guest', 'n'.repeat(24))));
     assert.equal((await SETUP.joinBand(as(OUT), { bandId, token: 'n'.repeat(24), uid: OUT, displayName: 'Old link' })).role, 'member');
   });
 
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
-    const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const a = await SETUP.createBand(as(ROWAN), { uid: ROWAN, bandName: 'Out of Time', displayName: 'Rowan' });
     const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });
     const inv = await SETUP.createInvite(as(MARY), { bandId: b.bandId, bandName: 'Mary and the Mavericks', inviterName: 'Mary', memberId: MARY });
-    await SETUP.joinBand(as(RICH), { bandId: b.bandId, token: inv.token, uid: RICH, displayName: 'Rich' });
-    assert.deepEqual((await SETUP.myBands(as(RICH), RICH)).map((x) => [x.name, x.role]), [['Mary and the Mavericks', 'member'], ['Out of Time', 'owner']]);
+    await SETUP.joinBand(as(ROWAN), { bandId: b.bandId, token: inv.token, uid: ROWAN, displayName: 'Rowan' });
+    assert.deepEqual((await SETUP.myBands(as(ROWAN), ROWAN)).map((x) => [x.name, x.role]), [['Mary and the Mavericks', 'member'], ['Out of Time', 'owner']]);
     assert.deepEqual((await SETUP.myBands(as(MARY), MARY)).map((x) => x.name), ['Mary and the Mavericks']);
-    await assertFails(as(MARY).collectionGroup('memberships').where('uid', '==', RICH).get(), 'can\'t list someone else\'s bands');
+    await assertFails(as(MARY).collectionGroup('memberships').where('uid', '==', ROWAN).get(), 'can\'t list someone else\'s bands');
     assert.deepEqual(await SETUP.myBands(as(OUT), OUT), []);
   });
 });
@@ -1995,7 +1995,7 @@ describe('R23 the private-beta gate: each musician joins for themselves; revoke 
     await assertSucceeds(dbAs(A).doc('betaActivity/' + A.uid + '/log/abcdef1234-a0001').delete(), 'they can still delete what they shared');
   });
 
-  test('R23.4 Rich revokes one tester: reads and writes stop; the tester can\'t undo it; Rich can restore', async () => {
+  test('R23.4 Rowan revokes one tester: reads and writes stop; the tester can\'t undo it; Rowan can restore', async () => {
     await setup(); await join(A); await join(B);
     await assertSucceeds(readBand(A, NEON));
     await assertSucceeds(revoke(A));
@@ -2013,10 +2013,10 @@ describe('R23 the private-beta gate: each musician joins for themselves; revoke 
     await assertSucceeds(readBand(A, NEON), 'restored and rejoined');
     // A tester who never answered can be revoked too (Rich's document holds only the revocation).
     await assertSucceeds(revoke(V));
-    await assertFails(dbAs(ADMIN).doc('betaParticipants/' + V.uid).set({ revoked: true, revokedAt: FieldValue.serverTimestamp(), state: 'in' }, { merge: true }), 'Rich never answers for a tester');
+    await assertFails(dbAs(ADMIN).doc('betaParticipants/' + V.uid).set({ revoked: true, revokedAt: FieldValue.serverTimestamp(), state: 'in' }, { merge: true }), 'Rowan never answers for a tester');
   });
 
-  test('R23.5 Rich removes a band: all its musicians are shut out at once; restore reopens it', async () => {
+  test('R23.5 Rowan removes a band: all its musicians are shut out at once; restore reopens it', async () => {
     await setup(); await join(A); await join(O); await join(V);
     await assertFails(dbAs(O).doc('betaBands/' + NEON).update({ removed: false, removedAt: FieldValue.serverTimestamp() }), 'a band can\'t change its own beta status');
     await assertSucceeds(dbAs(ADMIN).doc('betaBands/' + NEON).update({ removed: true, removedAt: FieldValue.serverTimestamp() }));
@@ -2120,7 +2120,7 @@ describe('R24 any account starts a band (up to 3, counted so it can\'t be dodged
     assert.equal((await read('bandStarts/' + NEW)).n, 1);
   });
 
-  test('R24.1c a bandStarters entry (Rich, Firebase console) lifts the cap; nobody in the app can make one', async () => {
+  test('R24.1c a bandStarters entry (Rowan, Firebase console) lifts the cap; nobody in the app can make one', async () => {
     await assertSucceeds(as(NEW).doc('bandStarters/' + NEW).get());
     await assertFails(as(NEW).doc('bandStarters/' + NEW).set({ note: 'me' }));
     await assertFails(as(NEW).doc('bandStarters/' + LEAD).get());
@@ -2168,15 +2168,15 @@ describe('R24 any account starts a band (up to 3, counted so it can\'t be dodged
   });
 
   test('R24.3 an invited musician joins once, claims their original-app roster entry once, and no extra band or duplicate appears', async () => {
-    const { bandId } = await SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Out of Time', displayName: 'Rich' });
+    const { bandId } = await SETUP.createBand(as(LEAD), { uid: LEAD, bandName: 'Out of Time', displayName: 'Rowan' });
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await ctx.firestore().doc(`bands/${bandId}/members/r968-3`).set({ name: 'Ed Escarcega', inst: 'Guitar', status: 'active', sample: true, r968Id: 3 });   // as the copy writes it
     });
     const bands = await count('bands');
-    const inv = await SETUP.createInvite(as(LEAD), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: LEAD });
+    const inv = await SETUP.createInvite(as(LEAD), { bandId, bandName: 'Out of Time', inviterName: 'Rowan', memberId: LEAD });
     assert.deepEqual(await SETUP.joinBand(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
     assert.deepEqual(await SETUP.joinBand(as(ED), { bandId, token: inv.token, uid: ED, displayName: 'Ed' }), { already: true, bandId, role: 'member' }, 'opening the link again adds nothing');
-    assert.equal(await count(`bands/${bandId}/memberships`), 2, 'Rich and Ed, once each');
+    assert.equal(await count(`bands/${bandId}/memberships`), 2, 'Rowan and Ed, once each');
     await assertSucceeds(as(ED).doc(`bands/${bandId}/members/r968-3`).get(), 'Ed sees the band');
     // "Are you Ed Escarcega?" → Yes: one claim, for his own account; a second claim on Ed is refused.
     const claim = { r968Id: 3, r968Name: 'Ed Escarcega', uid: ED, name: 'Ed', status: 'claimed', claimedAt: 1 };
@@ -2188,15 +2188,15 @@ describe('R24 any account starts a band (up to 3, counted so it can\'t be dodged
   });
 });
 
-describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; a beta band owner manages only their own band', () => {
+describe('R25 the Beta Dashboard and platform administration are Rowan\'s alone; a beta band owner manages only their own band', () => {
   const SETUP = require('../../js/oot-band-setup.js');
-  const RICH = { uid: 'uid-rich-admin' };
+  const ROWAN = { uid: 'uid-rowan-admin' };
   const OWNER = MEMBERS.vsOwner, MEMBER = MEMBERS.nlMemberA, VS = MEMBERS.vsMember;
   async function setup() {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await db.doc('betaAdmins/' + RICH.uid).set({ note: 'console' });   // made in the Firebase console
-      for (const [b, name] of [[NEON, 'Neon Lanterns'], [VELVET, 'Velvet Static']]) await db.doc('betaBands/' + b).set({ name, addedAt: 1, addedBy: RICH.uid });
+      await db.doc('betaAdmins/' + ROWAN.uid).set({ note: 'console' });   // made in the Firebase console
+      for (const [b, name] of [[NEON, 'Neon Lanterns'], [VELVET, 'Velvet Static']]) await db.doc('betaBands/' + b).set({ name, addedAt: 1, addedBy: ROWAN.uid });
       for (const m of [MEMBER, VS, OWNER]) {
         await db.doc('betaParticipants/' + m.uid).set({ state: 'in', notice: 2, at: new Date(), everIn: true });
         await db.doc('betaActivity/' + m.uid + '/log/abcdef1234-a0001').set({ k: 'a', n: 'app.opened', sc: 'home', b: m.bandId, sid: 'abcdef1234', ct: 1, at: new Date() });
@@ -2220,7 +2220,7 @@ describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; 
     ['Neon\'s roster (memberships)', () => db.collection(paths.band(NEON) + '/memberships').get()],
     ['Neon\'s invitations', () => db.collection(paths.band(NEON) + '/invites').get()],
     ['the administrator list', () => db.collection('betaAdmins').get()],
-    ['Rich\'s administrator record', () => db.doc('betaAdmins/' + RICH.uid).get()],
+    ['Rowan\'s administrator record', () => db.doc('betaAdmins/' + ROWAN.uid).get()],
     ['the band-cap overrides', () => db.collection('bandStarters').get()],
     ['everyone\'s band counts', () => db.collection('bandStarts').get()]
   ];
@@ -2236,9 +2236,9 @@ describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; 
     ['read-and-mark feedback', () => db.doc('betaFeedback/fbvelvetaaaa01').update({ status: 'seen' })]
   ];
 
-  test('R25.1 Rich (beta administrator) reads everything the dashboard shows', async () => {
+  test('R25.1 Rowan (beta administrator) reads everything the dashboard shows', async () => {
     await setup();
-    for (const [what, p] of dashboardReads(dbAs(RICH)).filter(([w]) => !/administrator list|band-cap overrides|band counts/.test(w))) await assertSucceeds(p(), 'Rich reads ' + what);
+    for (const [what, p] of dashboardReads(dbAs(ROWAN)).filter(([w]) => !/administrator list|band-cap overrides|band counts/.test(w))) await assertSucceeds(p(), 'Rowan reads ' + what);
   });
 
   test('R25.2 another beta band\'s owner and an ordinary member get none of it, and change no platform setting', async () => {

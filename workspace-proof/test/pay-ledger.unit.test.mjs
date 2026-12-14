@@ -9,13 +9,13 @@ const M = require('../../js/oot-money.js');
 const L = require('../../js/oot-pay-ledger.js');
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
-const ROSTER = [{ id: 'rich', name: 'Rich' }, { id: 'amy', name: 'Amy' }, { id: 'sam', name: 'Sam' }, { id: 'jo', name: 'Jo' }];
+const ROSTER = [{ id: 'rowan', name: 'Rowan' }, { id: 'amy', name: 'Amy' }, { id: 'sam', name: 'Sam' }, { id: 'jo', name: 'Jo' }];
 
 // Saturday's gig: $800 gross; $60 bar tab; Sam paid $40 gas for the PA run (paid back to him); Dee subs for Jo at a flat
 // $150; Sam gets 1.5 shares for bringing the PA and running sound.
 function harbor(extra) {
   const lineup = [
-    { id: 'rich', name: 'Rich', shares: 1 },
+    { id: 'rowan', name: 'Rowan', shares: 1 },
     { id: 'amy', name: 'Amy', shares: 1 },
     { id: 'sam', name: 'Sam', shares: 1.5, note: 'PA + sound' },
     { id: 'sub-dee', name: 'Dee', flat: 15000, sub: true }
@@ -75,7 +75,7 @@ test('PS4 a payout logged with who played keeps its frozen amounts when the rost
   assert.deepEqual(before.entries[0].others, [{ memberId: 'sub-dee', name: 'Dee', cents: 15000, sub: true }]);
   assert.equal(before.netTotal, 70000);
   // Amy leaves and a new member joins: nothing about Saturday moves.
-  const after = M.payout([e], [{ id: 'rich' }, { id: 'sam' }, { id: 'new' }]);
+  const after = M.payout([e], [{ id: 'rowan' }, { id: 'sam' }, { id: 'new' }]);
   assert.deepEqual(after.entries[0].shares, [15715, 23571, 0]);
   assert.deepEqual(after.entries[0].others.map((x) => [x.memberId, x.cents]), [['amy', 15714], ['sub-dee', 15000]]);
   // Amounts changed afterwards (outside the app): worked out again from the shares, and flagged.
@@ -130,7 +130,7 @@ test('PS6 balances: pay and reimbursements owed, marking paid, settle up zeroes 
   assert.equal(sam().balance, 0);
   assert.equal(L.balanceText(sam(), true), 'You’re all square');
   assert.deepEqual(sam().items.map((i) => i.status), ['paid', 'paid']);
-  assert.equal(led.byId.rich.balance, 15715, 'Rich has not paid himself yet');
+  assert.equal(led.byId.rowan.balance, 15715, 'Rowan has not paid himself yet');
 });
 
 test('PS7 a payment with no gig pays off the oldest first; overpaying or a loss shows who owes the band', () => {
@@ -149,7 +149,7 @@ test('PS8 older payouts count in reports but owe nothing (paid before tracking)'
   const old = { id: 'o1', date: '2026-03-14', venue: 'Old Mill', gross: 400, exp: 0 };
   const led = L.ledger([old, harbor()], ROSTER);
   assert.equal(led.byId.jo.balance, 0);
-  assert.equal(led.byId.rich.balance, 15715);
+  assert.equal(led.byId.rowan.balance, 15715);
   const rep = L.report([old, harbor()], ROSTER, { year: 2026 });
   const jo = rep.people.find((p) => p.id === 'jo');
   assert.equal(jo.total.pay, 10000);
@@ -170,7 +170,7 @@ test('PS9 the year report: pay and reimbursements apart, per month and per perso
   assert.deepEqual(s.months[10], { pay: 23571, reimb: 4000, paid: 27571 });
   assert.deepEqual(s.months[11], { pay: 0, reimb: 1000, paid: 0 });
   const all = L.report(entries, ROSTER, { year: 2026 });
-  assert.deepEqual(all.people.map((p) => p.name), ['Rich', 'Amy', 'Sam', 'Dee']);
+  assert.deepEqual(all.people.map((p) => p.name), ['Rowan', 'Amy', 'Sam', 'Dee']);
   assert.equal(all.total.pay, 70000, 'everyone\'s pay adds up to the net');
   assert.equal(all.total.reimb, 5000);
   const csv = L.csv(entries, ROSTER, { year: 2026, personId: 'sam' });
@@ -195,7 +195,7 @@ test('PS9 the year report: pay and reimbursements apart, per month and per perso
 
 test('PS10 .csv text cells are guarded against spreadsheet formulas', () => {
   const e = Object.assign(harbor(), { venue: '=HYPERLINK("x")' });
-  const csv = L.csv([e], ROSTER, { year: 2026, personId: 'rich' });
+  const csv = L.csv([e], ROSTER, { year: 2026, personId: 'rowan' });
   assert.match(csv, /"'=HYPERLINK\(""x""\)"/);
   // PAY-FIX (Dec 10): the Date column is a guarded cell too, and a sub's name with a comma stays one quoted cell.
   const d = Object.assign(harbor(), { date: '2026-11-28,=HYPERLINK("x")' });
@@ -213,18 +213,18 @@ test('PS10 .csv text cells are guarded against spreadsheet formulas', () => {
 test('PS13 saved amounts can\'t tilt a split; a person listed twice counts once; costs must fit the expenses (PAY-FIX)', () => {
   // Saved cents that add up to the net but favour one person: the shares decide, and it is flagged.
   const tilt = { id: 't1', date: '2026-12-01', venue: 'Pier', gross: 300, exp: 0, v: 2,
-    lineup: [{ id: 'rich', name: 'Rich', shares: 1, cents: 29800 }, { id: 'amy', name: 'Amy', shares: 1, cents: 100 }, { id: 'sam', name: 'Sam', shares: 1, cents: 100 }] };
+    lineup: [{ id: 'rowan', name: 'Rowan', shares: 1, cents: 29800 }, { id: 'amy', name: 'Amy', shares: 1, cents: 100 }, { id: 'sam', name: 'Sam', shares: 1, cents: 100 }] };
   const lu = M.lineupCents(tilt);
   assert.deepEqual(lu.rows.map((r) => r.cents), [10000, 10000, 10000]);
   assert.equal(lu.recomputed, true);
-  assert.equal(L.ledger([tilt], ROSTER).byId.rich.balance, 10000);
+  assert.equal(L.ledger([tilt], ROSTER).byId.rowan.balance, 10000);
   // A musician's payout (no saved amounts): an equal split, not flagged.
   const plain = { ...tilt, id: 't2', lineup: tilt.lineup.map(({ id, name }) => ({ id, name, shares: 1 })) };
   assert.deepEqual(M.lineupCents(plain).rows.map((r) => r.cents), [10000, 10000, 10000]);
   assert.equal(M.lineupCents(plain).recomputed, false);
   // Listed twice: counted once.
-  const twice = { ...plain, id: 't3', lineup: [{ id: 'rich', name: 'Rich', shares: 1 }, { id: 'amy', name: 'Amy', shares: 1 }, { id: 'rich', name: 'Rich', shares: 1 }] };
-  assert.deepEqual(M.lineupCents(twice).rows.map((r) => [r.id, r.cents]), [['rich', 15000], ['amy', 15000]]);
+  const twice = { ...plain, id: 't3', lineup: [{ id: 'rowan', name: 'Rowan', shares: 1 }, { id: 'amy', name: 'Amy', shares: 1 }, { id: 'rowan', name: 'Rowan', shares: 1 }] };
+  assert.deepEqual(M.lineupCents(twice).rows.map((r) => [r.id, r.cents]), [['rowan', 15000], ['amy', 15000]]);
   // The app's own amounts are unchanged (Harbor Hall, logged by the leader).
   assert.equal(M.lineupCents(harbor()).recomputed, false);
   assert.equal(L.ledger([harbor()], ROSTER).byId.sam.balance, 23571 + 4000);

@@ -107,9 +107,9 @@ const row = (page, title) => page.locator('#ssl .sr', { hasText: title }).first(
 
 test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row; drag, Discard?, Save order, reopen; a set break after a chosen song, moved later; shared and opened by Dana in the same order; the CSV a phone would email', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SF-rich', [], SHARE, CTX), dana = await J.phone('SF-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('SF-rowan', [], SHARE, CTX), dana = await J.phone('SF-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -213,8 +213,8 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   await page.click('#sl-save-order-icon');
   await nextToast(page, m, (t) => t.text === 'Setlist order saved');
   await openSetlistCard(page, SET);
-  const richView = await expanded(page);
-  assert.equal(richView[richView.findIndex((r) => r.brk) - 1].t, 'Uptown Funk', 'moved and saved');
+  const rowanView = await expanded(page);
+  assert.equal(rowanView[rowanView.findIndex((r) => r.brk) - 1].t, 'Uptown Funk', 'moved and saved');
 
   // 5. Share to band chat; Dana opens it: the same songs and breaks in the same order.
   await setlistMenu(page, SET);
@@ -236,7 +236,7 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   await shot(dp, 'sf1-f-dana-chat');
   await dp.locator('#cmsgs .chat-open-setlist').last().click();
   await dp.waitForSelector('.setlist-expanded-panel', { timeout: 10000 });
-  assert.deepEqual(await expanded(dp), richView, 'Dana sees the same songs and breaks in the same order');
+  assert.deepEqual(await expanded(dp), rowanView, 'Dana sees the same songs and breaks in the same order');
   await shot(dp, 'sf1-g-dana-opened');
 
   // 6. The CSV a phone would hand to Gmail (Share setlist → Spreadsheet → Send a file).
@@ -256,5 +256,5 @@ test('SF1 setlist: Rename and Reorder are separate; a tap leaves no floating row
   assert.ok(lines.includes(',— SET 2 —,,,,,,'), 'the break as its own row');
   assert.equal(lines[lines.length - 1], '', 'ends with a line break');
   fs.writeFileSync(path.join(OUT, 'sf1-share-chooser.json'), JSON.stringify({ chooser, csv: { name: csv.name, type: csv.type, size: csv.size } }, null, 2));
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

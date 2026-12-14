@@ -64,9 +64,9 @@ async function closeMenu(page) { if (await page.locator('#home-menu-popup').coun
 
 test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only; empty-state hints for the leader, plain for a musician; the photos lesson in Help', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HM-rich', [], null, GALAXY);
-  const p = rich.page;
-  await J.startBand(rich, 'Rich Rivera', 'rich@example.test', BAND);
+  const rowan = await J.phone('HM-rowan', [], null, GALAXY);
+  const p = rowan.page;
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan@example.test', BAND);
   await J.openTab(p, 'home', '#home-menu-btn');
 
   // ── HM3: a new band. The leader sees what to add; a tap opens the right picker. ──
@@ -230,5 +230,5 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await closeMenu(p);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
-  await rich.ctx.close(); await sam.ctx.close();
+  await rowan.ctx.close(); await sam.ctx.close();
 });

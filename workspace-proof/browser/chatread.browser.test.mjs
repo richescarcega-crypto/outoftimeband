@@ -85,105 +85,105 @@ async function reopen(page) {
   await page.waitForTimeout(4000);
 }
 
-let rich, dana, sam;
+let rowan, dana, sam;
 
 test('CR1 read DMs stay read after closing and reopening the app; a new DM shows 1', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  rich = await J.phone('CR-rich', [], null, CTX);
+  rowan = await J.phone('CR-rowan', [], null, CTX);
   dana = await J.phone('CR-dana', [], null, CTX);
   sam = await J.phone('CR-sam', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich.cr@example.test', BAND);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.cr@example.test', BAND);
-  await J.join(sam, await J.inviteLink(rich.page), 'Sam', 'sam.cr@example.test', BAND);
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  await J.startBand(rowan, 'Rowan', 'rowan.cr@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana.cr@example.test', BAND);
+  await J.join(sam, await J.inviteLink(rowan.page), 'Sam', 'sam.cr@example.test', BAND);
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
 
-  await J.openDm(dana.page, 'Rich');
+  await J.openDm(dana.page, 'Rowan');
   for (const t of ['Dana 1: capo', 'Dana 2: load-in at six', 'Dana 3: black shirts', 'Dana 4: see you Friday']) await send(dana.page, t);
-  await J.openDm(sam.page, 'Rich');
+  await J.openDm(sam.page, 'Rowan');
   for (const t of ['Sam 1: tuner?', 'Sam 2: van at five', 'Sam 3: thanks']) await send(sam.page, t);
 
-  assert.equal(await rowShows(rich.page, 'Dana', '4'), '4', 'Dana: 4 unread');
-  assert.equal(await rowShows(rich.page, 'Sam', '3'), '3', 'Sam: 3 unread');
+  assert.equal(await rowShows(rowan.page, 'Dana', '4'), '4', 'Dana: 4 unread');
+  assert.equal(await rowShows(rowan.page, 'Sam', '3'), '3', 'Sam: 3 unread');
 
-  await readConversation(rich.page, 'Dana', 'Dana 4: see you Friday');
-  await readConversation(rich.page, 'Sam', 'Sam 3: thanks');
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'Dana clears once read');
-  assert.equal(await unreadOnRow(rich.page, 'Sam'), '', 'Sam clears once read');
+  await readConversation(rowan.page, 'Dana', 'Dana 4: see you Friday');
+  await readConversation(rowan.page, 'Sam', 'Sam 3: thanks');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'Dana clears once read');
+  assert.equal(await unreadOnRow(rowan.page, 'Sam'), '', 'Sam clears once read');
 
-  await reopen(rich.page);
-  assert.equal(await chatTabDot(rich.page), 0, 'no dot on the Chat tab after reopening');
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'Dana stays clear after reopening');
-  assert.equal(await unreadOnRow(rich.page, 'Sam'), '', 'Sam stays clear after reopening');
+  await reopen(rowan.page);
+  assert.equal(await chatTabDot(rowan.page), 0, 'no dot on the Chat tab after reopening');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'Dana stays clear after reopening');
+  assert.equal(await unreadOnRow(rowan.page, 'Sam'), '', 'Sam stays clear after reopening');
 
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
   await send(dana.page, 'Dana 5: one more thing');
-  await rich.page.waitForFunction(() => document.querySelectorAll('#tb-chat .tact-dot').length > 0, null, { timeout: 15000 });
-  assert.equal(await rowShows(rich.page, 'Dana', '1'), '1', 'the new DM shows 1');
-  assert.equal(await unreadOnRow(rich.page, 'Sam'), '', 'Sam still clear');
+  await rowan.page.waitForFunction(() => document.querySelectorAll('#tb-chat .tact-dot').length > 0, null, { timeout: 15000 });
+  assert.equal(await rowShows(rowan.page, 'Dana', '1'), '1', 'the new DM shows 1');
+  assert.equal(await unreadOnRow(rowan.page, 'Sam'), '', 'Sam still clear');
 });
 
 test('CR2 cold start with the roster arriving late: read conversations stay clear', async () => {
-  await readConversation(rich.page, 'Dana', 'Dana 5: one more thing');
+  await readConversation(rowan.page, 'Dana', 'Dana 5: one more thing');
   let held = 0;
-  await rich.page.route('**/google.firestore.v1.Firestore/Listen/**', async (route) => {
+  await rowan.page.route('**/google.firestore.v1.Firestore/Listen/**', async (route) => {
     const body = route.request().postData() || '';
     let text = body;
     try { text = decodeURIComponent(body.replace(/\+/g, ' ')); } catch (e) {}
     if (route.request().method() === 'POST' && /\/members\b/.test(text)) { held++; await new Promise((r) => setTimeout(r, 3000)); }
     return route.fallback();
   });
-  await reopen(rich.page);
-  await rich.page.waitForTimeout(3000);
+  await reopen(rowan.page);
+  await rowan.page.waitForTimeout(3000);
   assert.ok(held > 0, 'the roster reads were held back');
-  assert.equal(await chatTabDot(rich.page), 0, 'no dot on the Chat tab');
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'Dana clear');
-  assert.equal(await unreadOnRow(rich.page, 'Sam'), '', 'Sam clear');
-  await rich.page.unroute('**/google.firestore.v1.Firestore/Listen/**');
+  assert.equal(await chatTabDot(rowan.page), 0, 'no dot on the Chat tab');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'Dana clear');
+  assert.equal(await unreadOnRow(rowan.page, 'Sam'), '', 'Sam clear');
+  await rowan.page.unroute('**/google.firestore.v1.Firestore/Listen/**');
 });
 
 test('CR3 an old DM from Dana\'s merged original-app stand-in: counted on her row, cleared by opening, stays clear', async () => {
   const bands = await listDocs(testEnv, 'bands');
   const bandId = Object.keys(bands).find((id) => bands[id].name === BAND);
   const roster = await listDocs(testEnv, `bands/${bandId}/members`);
-  const richId = Object.keys(roster).find((id) => roster[id].name === 'Rich');
+  const rowanId = Object.keys(roster).find((id) => roster[id].name === 'Rowan');
   const danaId = Object.keys(roster).find((id) => roster[id].name === 'Dana');
-  const standIn = 'r968-d', pair = [richId, standIn].sort().join('__');
+  const standIn = 'r968-d', pair = [rowanId, standIn].sort().join('__');
   // SHORTCUT: admin seeding stands in for the copy script (stand-in + old DM) and the leader's merge confirm.
   await seed(testEnv, [
     [`bands/${bandId}/members/${standIn}`, { name: 'Dana', inst: 'Keys', color: '#c084fc', status: 'active', sample: true, r968Id: 7, order: 5 }],
     [`bands/${bandId}/members/${danaId}`, Object.assign({}, roster[danaId], { mergedR968: 7 })],
-    [`bands/${bandId}/dms/${pair}/messages/old-merged-1`, { who: standIn, to: richId, txt: 'Merged old DM from the original app', time: '9:00 AM', day: 'Mon', ts: new Date(Date.now() + 60e3) }]
+    [`bands/${bandId}/dms/${pair}/messages/old-merged-1`, { who: standIn, to: rowanId, txt: 'Merged old DM from the original app', time: '9:00 AM', day: 'Mon', ts: new Date(Date.now() + 60e3) }]
   ]);
-  await reopen(rich.page);
-  assert.equal(await rowShows(rich.page, 'Dana', '1'), '1', 'the stand-in\'s message counts on Dana\'s row');
-  await readConversation(rich.page, 'Dana', 'Merged old DM from the original app');
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'cleared by opening Dana\'s conversation');
-  await reopen(rich.page);
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'still clear after reopening');
-  assert.equal(await chatTabDot(rich.page), 0, 'no dot on the Chat tab');
+  await reopen(rowan.page);
+  assert.equal(await rowShows(rowan.page, 'Dana', '1'), '1', 'the stand-in\'s message counts on Dana\'s row');
+  await readConversation(rowan.page, 'Dana', 'Merged old DM from the original app');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'cleared by opening Dana\'s conversation');
+  await reopen(rowan.page);
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'still clear after reopening');
+  assert.equal(await chatTabDot(rowan.page), 0, 'no dot on the Chat tab');
 });
 
 test('CR4 clock 2 minutes behind and no "seen" receipts reaching the server: the phone\'s own read mark holds', async () => {
   // SHORTCUT: the phone's clock is set back 2 minutes (a slow Android clock).
-  await rich.page.addInitScript(() => { const real = Date.now.bind(Date); Date.now = () => real() - 120000; });
-  await reopen(rich.page);
+  await rowan.page.addInitScript(() => { const real = Date.now.bind(Date); Date.now = () => real() - 120000; });
+  await reopen(rowan.page);
   await send(dana.page, 'Dana 6: clock check');
-  assert.equal(await rowShows(rich.page, 'Dana', '1'), '1', 'the new DM shows 1');
+  assert.equal(await rowShows(rowan.page, 'Dana', '1'), '1', 'the new DM shows 1');
   // SHORTCUT: every write from Rich's phone is dropped while he reads (so no "seen by Rich" reaches the server).
   let blocked = 0;
-  await rich.page.route('**/google.firestore.v1.Firestore/Write/**', (route) => { blocked++; return route.abort(); });
-  await readConversation(rich.page, 'Dana', 'Dana 6: clock check');
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'clear once read');
+  await rowan.page.route('**/google.firestore.v1.Firestore/Write/**', (route) => { blocked++; return route.abort(); });
+  await readConversation(rowan.page, 'Dana', 'Dana 6: clock check');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'clear once read');
   const bands = await listDocs(testEnv, 'bands');
   const bandId = Object.keys(bands).find((id) => bands[id].name === BAND);
   const roster = await listDocs(testEnv, `bands/${bandId}/members`);
-  const richId = Object.keys(roster).find((id) => roster[id].name === 'Rich');
+  const rowanId = Object.keys(roster).find((id) => roster[id].name === 'Rowan');
   const danaId = Object.keys(roster).find((id) => roster[id].name === 'Dana');
-  const dms = await listDocs(testEnv, `bands/${bandId}/dms/${[richId, danaId].sort().join('__')}/messages`);
+  const dms = await listDocs(testEnv, `bands/${bandId}/dms/${[rowanId, danaId].sort().join('__')}/messages`);
   const m6 = Object.values(dms).find((m) => m.txt === 'Dana 6: clock check');
-  assert.ok(!(m6.seenBy || []).includes(richId), 'no seen receipt reached the server');
-  await reopen(rich.page);
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '', 'still clear after reopening');
-  assert.equal(await chatTabDot(rich.page), 0, 'no dot on the Chat tab');
-  await rich.page.unroute('**/google.firestore.v1.Firestore/Write/**');
+  assert.ok(!(m6.seenBy || []).includes(rowanId), 'no seen receipt reached the server');
+  await reopen(rowan.page);
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '', 'still clear after reopening');
+  assert.equal(await chatTabDot(rowan.page), 0, 'no dot on the Chat tab');
+  await rowan.page.unroute('**/google.firestore.v1.Firestore/Write/**');
 });

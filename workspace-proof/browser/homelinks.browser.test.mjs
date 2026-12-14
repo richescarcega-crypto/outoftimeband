@@ -60,15 +60,15 @@ async function carryLinks(bandId) {
 
 test('HK1 Home links: carried in only where empty, the owner\'s own link kept, a rerun changes nothing; tappable, the right profiles; another band sees its own', { timeout: 180000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HK-rich', [], null, CTX); await standIns(rich.ctx);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Out of Time');
+  const rowan = await J.phone('HK-rowan', [], null, CTX); await standIns(rowan.ctx);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Out of Time');
   // Rich types the band's Instagram himself first.
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await rich.page.click('#home-menu-btn');
-  await rich.page.locator('button:visible', { hasText: 'Add social links' }).click();
-  await rich.page.fill('#oot-links .links-ig', '@fictional_oot_owner_pick');
-  await rich.page.click('#oot-links .links-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band links saved');
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
+  await rowan.page.click('#home-menu-btn');
+  await rowan.page.locator('button:visible', { hasText: 'Add social links' }).click();
+  await rowan.page.fill('#oot-links .links-ig', '@fictional_oot_owner_pick');
+  await rowan.page.click('#oot-links .links-save');
+  await waitForToast(rowan.page, (t) => t.text === 'Band links saved');
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
 
   // The copy carries r968's links in only where the band's field is empty.
@@ -78,16 +78,16 @@ test('HK1 Home links: carried in only where empty, the owner\'s own link kept, a
   assert.deepEqual(stored, { facebook: OOT_LINKS.facebook, instagram: OWNER_IG }, 'the owner\'s Instagram is kept');
 
   // Home, on Rich's phone: both buttons, labelled for the band, each opening the right profile.
-  await rich.page.reload(); await J.homeShows(rich.page, 'Fictional Out of Time');
-  assert.deepEqual(await homeLinks(rich.page), [
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Fictional Out of Time');
+  assert.deepEqual(await homeLinks(rowan.page), [
     ['oot-link-fb', 'Fictional Out of Time on Facebook', OOT_LINKS.facebook],
     ['oot-link-ig', 'Fictional Out of Time on Instagram', OWNER_IG]]);
-  for (const a of await rich.page.$$('#oot-home-photo .oot-home-links a')) { const r = await a.boundingBox(); assert.ok(r.width >= 32 && r.height >= 32, 'a thumb-sized button'); }
-  assert.equal(await tapOpens(rich, '#oot-home-photo .oot-link-fb'), OOT_LINKS.facebook);
-  assert.equal(await tapOpens(rich, '#oot-home-photo .oot-link-ig'), OWNER_IG);
+  for (const a of await rowan.page.$$('#oot-home-photo .oot-home-links a')) { const r = await a.boundingBox(); assert.ok(r.width >= 32 && r.height >= 32, 'a thumb-sized button'); }
+  assert.equal(await tapOpens(rowan, '#oot-home-photo .oot-link-fb'), OOT_LINKS.facebook);
+  assert.equal(await tapOpens(rowan, '#oot-home-photo .oot-link-ig'), OWNER_IG);
 
   // Dana joins: the same buttons on her phone (a member can't edit them).
-  const link = await J.inviteLink(rich.page);
+  const link = await J.inviteLink(rowan.page);
   const dana = await J.phone('HK-dana', [], null, CTX); await standIns(dana.ctx);
   await J.join(dana, link, 'Dana', 'dana@example.test', 'Fictional Out of Time');
   assert.deepEqual((await homeLinks(dana.page)).map((x) => x[2]), [OOT_LINKS.facebook, OWNER_IG]);
@@ -103,7 +103,7 @@ test('HK1 Home links: carried in only where empty, the owner\'s own link kept, a
   await sam.page.click('#oot-links .links-save');
   await waitForToast(sam.page, (t) => t.text === 'Band links saved');
   assert.deepEqual(await homeLinks(sam.page), [['oot-link-fb', 'Fictional Second Set on Facebook', 'https://facebook.com/fictionalsecondset']]);
-  for (const s of [rich, dana, sam]) await s.ctx.close();
+  for (const s of [rowan, dana, sam]) await s.ctx.close();
 });
 
 // HK2 SOCIAL-TAP (Rich, Galaxy, 2026-12-06): "the social icons are too small … I tapped the photo by accident and the Band
@@ -115,10 +115,10 @@ test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, inside
   const path = (await import('node:path')).default;
   const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HK2-rich', [], null, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await standIns(rich.ctx);
-  const p = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Out of Time');
+  const rowan = await J.phone('HK2-rowan', [], null, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await standIns(rowan.ctx);
+  const p = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Out of Time');
   await J.openTab(p, 'home', '#oot-home-photo');
   await p.click('#oot-home-photo .oot-home-photo-add');
   await p.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
@@ -144,19 +144,19 @@ test('HK2 Home social buttons on a leader\'s photo: 48 px or more, apart, inside
     assert.ok(m.slot.r - m.pad.r >= 4, `${w}px: the pad keeps clear of the photo's right edge`);
     assert.ok(m.pad.l >= m.slot.l && m.pad.b <= m.slot.b, `${w}px: the pad is inside the photo`);
     // Near misses: the pad's rim beside Facebook, and the gap between the buttons. Neither opens the editor or a profile.
-    let opened = 0; const onPage = () => { opened++; }; rich.ctx.on('page', onPage);
+    let opened = 0; const onPage = () => { opened++; }; rowan.ctx.on('page', onPage);
     for (const [x, y] of [[m.pad.l + 3, (m.fb.t + m.fb.b) / 2], [(m.fb.r + m.ig.l) / 2, (m.fb.t + m.fb.b) / 2], [(m.fb.l + m.fb.r) / 2, m.pad.t + 2]]) {
       await p.mouse.click(x, y); await p.waitForTimeout(400);
       assert.equal(await p.locator('#oot-media').count(), 0, `${w}px: a near miss at ${Math.round(x)},${Math.round(y)} doesn't open the Band Photo editor`);
     }
-    rich.ctx.off('page', onPage);
+    rowan.ctx.off('page', onPage);
     assert.equal(opened, 0, `${w}px: a near miss opens no profile`);
   }
   await p.setViewportSize({ width: 412, height: 915 }); await p.waitForTimeout(400);
-  assert.equal(await tapOpens(rich, '#oot-home-photo .oot-link-fb'), 'https://facebook.com/fictionaloot');
-  assert.match(await tapOpens(rich, '#oot-home-photo .oot-link-ig'), /^https:\/\/(www\.)?instagram\.com\/fictionaloot\/?$/);
+  assert.equal(await tapOpens(rowan, '#oot-home-photo .oot-link-fb'), 'https://facebook.com/fictionaloot');
+  assert.match(await tapOpens(rowan, '#oot-home-photo .oot-link-ig'), /^https:\/\/(www\.)?instagram\.com\/fictionaloot\/?$/);
   // No Change photo pill on the photo any more; Home ⋮ → Change band photo opens its editor (HOME-EDIT-MENU).
   assert.equal(await p.locator('#oot-home-photo .oot-home-photo-change').count(), 0);
   await homeMenuImage(p, 'home');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

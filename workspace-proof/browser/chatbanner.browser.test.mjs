@@ -96,77 +96,77 @@ async function unreadOnRow(page, name) {
   });
 }
 
-let rich, dana;
+let rowan, dana;
 
 test('CB1 old DMs never pop up when the app opens; new DMs and band chat still pop up once', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  rich = await J.phone('CB-rich', [], WATCH_BANNER, CTX);
+  rowan = await J.phone('CB-rowan', [], WATCH_BANNER, CTX);
   dana = await J.phone('CB-dana', [], null, CTX);
-  await J.startBand(rich, 'Rich', 'rich.cb@example.test', BAND);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana.cb@example.test', BAND);
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  await J.startBand(rowan, 'Rowan', 'rowan.cb@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana.cb@example.test', BAND);
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
 
-  await J.openDm(dana.page, 'Rich');
+  await J.openDm(dana.page, 'Rowan');
   for (const t of ['Old DM one: bring the capo', 'Old DM two: load-in at six', 'Old DM three: see you Friday']) await send(dana.page, t);
-  await rich.page.waitForTimeout(1500);
+  await rowan.page.waitForTimeout(1500);
 
-  const opening = await reopenAndWatch(rich.page);
+  const opening = await reopenAndWatch(rowan.page);
   assert.deepEqual(opening, [], 'no banner while the app opens: ' + JSON.stringify(opening));
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '3', 'Chat still shows the 3 unread DMs');
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '3', 'Chat still shows the 3 unread DMs');
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
 
-  const n0 = (await banners(rich.page)).length;
+  const n0 = (await banners(rowan.page)).length;
   await send(dana.page, 'Fresh DM: the van is outside');
-  const fresh = await bannersAfter(rich.page, n0, 'Fresh DM: the van is outside');
+  const fresh = await bannersAfter(rowan.page, n0, 'Fresh DM: the van is outside');
   assert.deepEqual(fresh.map((b) => [b.title, b.msg]), [['Dana', 'Fresh DM: the van is outside']]);
 
   await J.openBandChat(dana.page);
-  const n1 = (await banners(rich.page)).length;
+  const n1 = (await banners(rowan.page)).length;
   await send(dana.page, 'Band chat: soundcheck moved to 5');
-  const band = await bannersAfter(rich.page, n1, 'Band chat: soundcheck moved to 5');
+  const band = await bannersAfter(rowan.page, n1, 'Band chat: soundcheck moved to 5');
   assert.deepEqual(band.map((b) => [b.title, b.msg]), [['Dana · band chat', 'Band chat: soundcheck moved to 5']]);
 });
 
 test('CB2 slow direct-message reads: still no banner on opening, and a new DM still pops up once', async () => {
   // Hold back the phone's requests that open DM threads (they name the bands/…/dms/… path) by 3 s.
   let held = 0;
-  await rich.page.route('**/google.firestore.v1.Firestore/Listen/**', async (route) => {
+  await rowan.page.route('**/google.firestore.v1.Firestore/Listen/**', async (route) => {
     const body = route.request().postData() || '';
     let text = body;
     try { text = decodeURIComponent(body.replace(/\+/g, ' ')); } catch (e) {}
     if (route.request().method() === 'POST' && text.includes('/dms/')) { held++; await new Promise((r) => setTimeout(r, 3000)); }
     return route.fallback();
   });
-  const opening = await reopenAndWatch(rich.page);
+  const opening = await reopenAndWatch(rowan.page);
   assert.ok(held > 0, 'the DM reads were held back');
   assert.deepEqual(opening, [], 'no banner while the app opens: ' + JSON.stringify(opening));
-  assert.equal(await unreadOnRow(rich.page, 'Dana'), '4', 'the 4 unread DMs (3 old + CB1\'s fresh one) still count once the slow thread loads');
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
+  assert.equal(await unreadOnRow(rowan.page, 'Dana'), '4', 'the 4 unread DMs (3 old + CB1\'s fresh one) still count once the slow thread loads');
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
 
-  await J.openDm(dana.page, 'Rich');
-  const n0 = (await banners(rich.page)).length;
+  await J.openDm(dana.page, 'Rowan');
+  const n0 = (await banners(rowan.page)).length;
   await send(dana.page, 'Fresh DM after a slow start');
-  const fresh = await bannersAfter(rich.page, n0, 'Fresh DM after a slow start');
+  const fresh = await bannersAfter(rowan.page, n0, 'Fresh DM after a slow start');
   assert.deepEqual(fresh.map((b) => b.msg), ['Fresh DM after a slow start']);
-  await rich.page.unroute('**/google.firestore.v1.Firestore/Listen/**');
+  await rowan.page.unroute('**/google.firestore.v1.Firestore/Listen/**');
 });
 
 test('CB3 an old message merged from the original app shows in the thread and never pops up on opening', async () => {
   const bands = await listDocs(testEnv, 'bands');
   const bandId = Object.keys(bands).find((id) => bands[id].name === BAND);
   const roster = await listDocs(testEnv, `bands/${bandId}/members`);
-  const richId = Object.keys(roster).find((id) => roster[id].name === 'Rich');
+  const rowanId = Object.keys(roster).find((id) => roster[id].name === 'Rowan');
   const danaId = Object.keys(roster).find((id) => roster[id].name === 'Dana');
-  const standIn = 'r968-d', pair = [richId, standIn].sort().join('__');
+  const standIn = 'r968-d', pair = [rowanId, standIn].sort().join('__');
   // SHORTCUT: admin seeding stands in for the copy script (stand-in + old DM) and the leader's merge confirm.
   await seed(testEnv, [
     [`bands/${bandId}/members/${standIn}`, { name: 'Dana', inst: 'Keys', color: '#c084fc', status: 'active', sample: true, r968Id: 7, order: 5 }],
     [`bands/${bandId}/members/${danaId}`, Object.assign({}, roster[danaId], { mergedR968: 7 })],
-    [`bands/${bandId}/dms/${pair}/messages/old-merged-1`, { who: standIn, to: richId, txt: 'Merged old DM from the original app', time: '9:00 AM', day: 'Mon', ts: new Date(Date.now() - 3 * 86400e3) }]
+    [`bands/${bandId}/dms/${pair}/messages/old-merged-1`, { who: standIn, to: rowanId, txt: 'Merged old DM from the original app', time: '9:00 AM', day: 'Mon', ts: new Date(Date.now() - 3 * 86400e3) }]
   ]);
-  const opening = await reopenAndWatch(rich.page);
+  const opening = await reopenAndWatch(rowan.page);
   assert.deepEqual(opening, [], 'no banner while the app opens: ' + JSON.stringify(opening));
-  await J.openDm(rich.page, 'Dana');
-  await rich.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('Merged old DM from the original app'), null, { timeout: 10000 });
-  assert.match(await rich.page.innerText('#cmsgs'), /Old DM one: bring the capo/, 'old and new DMs in one thread');
+  await J.openDm(rowan.page, 'Dana');
+  await rowan.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('Merged old DM from the original app'), null, { timeout: 10000 });
+  assert.match(await rowan.page.innerText('#cmsgs'), /Old DM one: bring the capo/, 'old and new DMs in one thread');
 });

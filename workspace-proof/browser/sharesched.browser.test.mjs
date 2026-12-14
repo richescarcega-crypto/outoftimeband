@@ -90,12 +90,12 @@ async function renderPlainMessage(page, title, text, file) {
 
 test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); one Share band schedule button with a preview of exactly what goes; the filtered view or the full schedule; private time never included; what Dana receives by chat, direct message, text or email and calendar file; backing out keeps Agenda as it was', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SH1-rich', [], null, CTX);
+  const rowan = await J.phone('SH1-rowan', [], null, CTX);
   const dana = await J.phone('SH1-dana', [], null, { ...CTX, timezoneId: 'America/Los_Angeles' });
-  await rich.ctx.addInitScript(SHARE_SHEET);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
-  const page = rich.page;
+  await rowan.ctx.addInitScript(SHARE_SHEET);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', 'Fictional Fridays');
+  const page = rowan.page;
   const D = plus(new Date(new Date().setHours(12, 0, 0, 0)), 3); while (D.getDay() !== 6) D.setDate(D.getDate() + 1);
   const R = plus(D, 3), C = plus(D, 5), X = plus(D, 9);
   // The fictional schedule.
@@ -226,7 +226,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.click('#oot-schedshare .ss-member');
   await page.locator('#oot-schedshare .ss-m', { hasText: 'Dana' }).click();
   await waitForToast(page, (t) => t.text === 'Schedule sent to Dana');
-  await J.openDm(dp, 'Rich');
+  await J.openDm(dp, 'Rowan');
   await dp.waitForFunction(() => /Schedule · /.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   await shot(dp, 'sh1-g-dana-direct-message');
   // c) Email → the phone's share sheet gets the full format (the one that worked on the Galaxy).
@@ -285,7 +285,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   // Simulated recipients for text and email, rendered at phone size from exactly what was shared.
   const view = await dana.ctx.newPage();
   await view.setViewportSize(CTX.viewport);
-  await renderPlainMessage(view, 'Messages · Rich', sent.text, 'sh1-h-recipient-text-simulated');
+  await renderPlainMessage(view, 'Messages · Rowan', sent.text, 'sh1-h-recipient-text-simulated');
   // Larger text: the controls stay readable.
   await page.setViewportSize(BIG); await page.waitForTimeout(800);
   await agenda(page);
@@ -294,5 +294,5 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await shot(page, 'sh1-j-preview-larger-text');
   await page.click('#oot-schedshare .ss-close');
   await page.setViewportSize(CTX.viewport);
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

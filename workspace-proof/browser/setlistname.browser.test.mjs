@@ -66,9 +66,9 @@ const oneLine = (page, sel) => page.$eval(sel, (el) => {
 
 test('SN1 a gig\'s setlist button reads View setlist for leader and musician; the setlist is named after the gig; its header does not say the title twice and follows a renamed gig; one setlist per gig, replaced only when asked', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SN1-rich', [], null, CTX), dana = await J.phone('SN1-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('SN1-rowan', [], null, CTX), dana = await J.phone('SN1-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', BAND);
   const bandId = await page.evaluate(() => _ootBandIdNow());   // read only to check the saved records
   await J.addGig(page, { months: 1, day: 14, name: 'Harbor Night', venue: 'Pier Room', city: 'Bayview', settime: '8:00 PM' });
@@ -210,5 +210,5 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   assert.ok(await page.isVisible('#r636-setlist-name'), 'Keep it: the sheet stays open');
   assert.equal(Object.values(await listDocs(testEnv, `bands/${bandId}/setlists`)).length, 3, 'nothing created');
   await page.click('#r636-create-x');
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });

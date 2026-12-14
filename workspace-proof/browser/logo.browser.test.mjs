@@ -80,50 +80,50 @@ after(async () => {
 
 test('LG1 a round logo on a white square: reframe the saved one as a circle, zoomed, with no white corners; cancel keeps it; white details inside stay; survives reopening; light and dark', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('LG1-rich', [], null, GALAXY);
-  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
+  const rowan = await J.phone('LG1-rowan', [], null, GALAXY);
+  await J.startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time Preview');
   const B = await bandId('Out of Time Preview');
   // What Rich did: add the round logo as it is.
-  await J.openTab(rich.page, 'home', '#oot-home-logo');
-  await rich.page.click('#oot-home-logo .oot-logo-add');
-  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'round-logo-white-bg.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await J.openTab(rowan.page, 'home', '#oot-home-logo');
+  await rowan.page.click('#oot-home-logo .oot-logo-add');
+  await rowan.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'round-logo-white-bg.jpg'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   // Today a round logo on white starts as Circle; the earlier build saved it as it was. Choose Original
   // shape to stand for that earlier upload.
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle suggested for white corners');
-  await rich.page.click('#oot-media .med-shape[data-v="original"]');
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
-  await rich.page.waitForSelector('#oot-band-bar .bb-mark img');
-  let L = await storedLogo(rich.page, B);
+  assert.equal(await rowan.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle suggested for white corners');
+  await rowan.page.click('#oot-media .med-shape[data-v="original"]');
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text === 'Band logo saved');
+  await rowan.page.waitForSelector('#oot-band-bar .bb-mark img');
+  let L = await storedLogo(rowan.page, B);
   // Reproduced: a JPEG keeps its white square, so the round artwork sits small in white corners.
   assert.equal(L.mime, 'image/jpeg');
   assert.deepEqual(L.corner.slice(0, 3).map((v) => v > 240), [true, true, true], 'white corner (the reported square)');
-  await barShot(rich.page, 'before');
+  await barShot(rowan.page, 'before');
   const before = L;
 
   // Change band logo (the initials/logo button) → Reframe logo → Cancel: nothing changes.
-  await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.ok(await rich.page.isVisible('#oot-media .med-sizes'), 'preview at the sizes used in the app');
-  await rich.page.click('#oot-media .med-shape[data-v="circle"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
-  await rich.page.click('#oot-media .med-close');
-  L = await storedLogo(rich.page, B);
+  await rowan.page.click('#oot-band-bar .bb-mark');
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.ok(await rowan.page.isVisible('#oot-media .med-sizes'), 'preview at the sizes used in the app');
+  await rowan.page.click('#oot-media .med-shape[data-v="circle"]');
+  await rowan.page.fill('#oot-media .med-zoom', '1.6');
+  await rowan.page.click('#oot-media .med-close');
+  L = await storedLogo(rowan.page, B);
   assert.deepEqual([L.mime, L.corner], [before.mime, before.corner], 'cancel keeps the saved framing');
 
   // Reframe for real: Circle, zoomed so the red disc fills it; no new upload.
-  await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-shape[data-v="circle"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
-  await rich.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
-  await rich.page.locator('#oot-media .oot-sheet-card').screenshot({ path: path.join(OUT, 'reframe-sheet.png') });
-  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Use this framing');
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo reframed');
-  await rich.page.waitForFunction((src) => { const i = document.querySelector('#oot-band-bar .bb-mark img'); return i && i.src !== src; }, null, { timeout: 15000 }).catch(() => {});
-  L = await storedLogo(rich.page, B);
+  await rowan.page.click('#oot-band-bar .bb-mark');
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.click('#oot-media .med-shape[data-v="circle"]');
+  await rowan.page.fill('#oot-media .med-zoom', '1.6');
+  await rowan.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
+  await rowan.page.locator('#oot-media .oot-sheet-card').screenshot({ path: path.join(OUT, 'reframe-sheet.png') });
+  assert.equal(await rowan.page.innerText('#oot-media .med-save'), 'Use this framing');
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text === 'Band logo reframed');
+  await rowan.page.waitForFunction((src) => { const i = document.querySelector('#oot-band-bar .bb-mark img'); return i && i.src !== src; }, null, { timeout: 15000 }).catch(() => {});
+  L = await storedLogo(rowan.page, B);
   assert.equal(L.count, 1, 'no new upload');
   assert.equal(L.mime, 'image/png', 'a circle keeps transparent corners');
   assert.equal(L.w, L.h, 'square canvas for the circle');
@@ -133,52 +133,52 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   assert.equal(L.crop.shape, 'circle');
   // Home and band bar, dark then light; then reopen.
   for (const theme of ['dark', 'light']) {
-    await lightTheme(rich.page, theme === 'light');
-    await J.openTab(rich.page, 'home', '#oot-home-logo');
-    await rich.page.waitForSelector('#oot-home-logo #oot-band-logo');
-    await rich.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
-    await barShot(rich.page, 'after-circle-' + theme);
+    await lightTheme(rowan.page, theme === 'light');
+    await J.openTab(rowan.page, 'home', '#oot-home-logo');
+    await rowan.page.waitForSelector('#oot-home-logo #oot-band-logo');
+    await rowan.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
+    await barShot(rowan.page, 'after-circle-' + theme);
   }
-  await rich.page.reload();
-  await J.homeShows(rich.page, 'Out of Time Preview');
-  await rich.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
-  const src = await rich.page.getAttribute('#oot-band-bar .bb-mark img', 'src');
+  await rowan.page.reload();
+  await J.homeShows(rowan.page, 'Out of Time Preview');
+  await rowan.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
+  const src = await rowan.page.getAttribute('#oot-band-bar .bb-mark img', 'src');
   assert.ok(src.startsWith('data:image/png'), 'the reframed circle logo after reopening');
   // Reopening the editor starts from the saved framing.
-  await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
-  assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '1.6');
-  await rich.page.click('#oot-media .med-close');
-  await rich.ctx.close();
+  await rowan.page.click('#oot-band-bar .bb-mark');
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await rowan.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
+  assert.equal(await rowan.page.inputValue('#oot-media .med-zoom'), '1.6');
+  await rowan.page.click('#oot-media .med-close');
+  await rowan.ctx.close();
 });
 
 test('LG2 a transparent PNG wordmark keeps its transparency and shape through upload and reframing', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('LG2-rich', [], null, GALAXY);
-  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Wordmark Band');
+  const rowan = await J.phone('LG2-rowan', [], null, GALAXY);
+  await J.startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Wordmark Band');
   const B = await bandId('Wordmark Band');
-  await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-logo-transparent.png'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
-  let L = await storedLogo(rich.page, B);
+  await rowan.page.click('#oot-band-bar .bb-mark');
+  await rowan.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-logo-transparent.png'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text === 'Band logo saved');
+  let L = await storedLogo(rowan.page, B);
   assert.equal(L.mime, 'image/png'); assert.equal(L.corner[3], 0, 'transparent corner');
   assert.ok(L.w / L.h > 2, 'a wide wordmark stays wide');
   // Reframe, original shape, zoomed a little: still transparent and wide.
-  await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true');
-  await rich.page.fill('#oot-media .med-zoom', '1.15');
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo reframed');
-  await rich.page.waitForTimeout(800);
-  L = await storedLogo(rich.page, B);
+  await rowan.page.click('#oot-band-bar .bb-mark');
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await rowan.page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true');
+  await rowan.page.fill('#oot-media .med-zoom', '1.15');
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text === 'Band logo reframed');
+  await rowan.page.waitForTimeout(800);
+  L = await storedLogo(rowan.page, B);
   assert.equal(L.mime, 'image/png'); assert.equal(L.count, 1);
   assert.ok(Math.abs(L.w / L.h - 1400 / 600) < 0.05, 'shape kept: ' + L.w + '×' + L.h);
-  await J.openTab(rich.page, 'home', '#oot-home-logo');
-  await rich.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
-  await barShot(rich.page, 'wordmark');
-  await rich.ctx.close();
+  await J.openTab(rowan.page, 'home', '#oot-home-logo');
+  await rowan.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
+  await barShot(rowan.page, 'wordmark');
+  await rowan.ctx.close();
 });

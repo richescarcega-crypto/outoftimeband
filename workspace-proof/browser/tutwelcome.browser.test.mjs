@@ -95,7 +95,7 @@ test('TW1 a one-time tutorials welcome on Home: the leader after starting a band
   // ── The band goes into the beta; Sam joins through Pat's invitation. ──
   const link = await J.inviteLink(pat.page);
   const bandId = await pat.page.evaluate(() => window._ootBandIdNow());   // SHORTCUT (read only)
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaBands/' + bandId).set({ name: 'Harbor Street Band', addedAt: new Date(), addedBy: 'rich-console' }); });   // SHORTCUT
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaBands/' + bandId).set({ name: 'Harbor Street Band', addedAt: new Date(), addedBy: 'rowan-console' }); });   // SHORTCUT
   const sam = await J.phone('TW1-sam', [], FRESH, CTX);
   await sam.page.goto(link);
   await J.waitOnb(sam.page, 'invite');

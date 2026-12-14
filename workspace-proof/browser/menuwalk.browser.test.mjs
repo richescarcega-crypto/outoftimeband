@@ -79,10 +79,10 @@ async function openSetlistMenu(page, name) {
 
 test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add / Edit / Save / Delete / Share does what it says, the other account sees it, × lands back, and each role sees only what it may do', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('MW-rich', [], null, CTX), dana = await J.phone('MW-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
+  const rowan = await J.phone('MW-rowan', [], null, CTX), dana = await J.phone('MW-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
   const menus = {};
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays Practice');
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays Practice');
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, 'Fictional Fridays Practice');
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -137,7 +137,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await page.reload(); await J.homeShows(page, 'Fictional Fridays Practice');
   await J.openTab(page, 'songs', '#song-search');
   await openSongEditor(page, 'Dana Tune');
-  assert.equal(await page.inputValue('#si-bpm'), '96', 'Rich sees Dana\'s edit');
+  assert.equal(await page.inputValue('#si-bpm'), '96', 'Rowan sees Dana\'s edit');
   await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   assert.equal(await tabOn(page), 'songs', '× → Songs');
   await shot(page, 'mw1-a-songs-leader');
@@ -205,7 +205,7 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   menus.ownCardMusician = await popLabels(dp);
   assert.deepEqual(menus.ownCardMusician, ['Edit name & instrument', 'Change my profile photo', 'My phone & email']);
   await dp.click('.cal-ev-menu .songs-sheet-x');
-  assert.equal(await dp.locator('#ml [data-mid]', { hasText: 'Rich' }).first().locator('.oot-pop-kebab').count(), 0);
+  assert.equal(await dp.locator('#ml [data-mid]', { hasText: 'Rowan' }).first().locator('.oot-pop-kebab').count(), 0);
   if (!(await dp.locator('#contacts-add-btn button').isVisible())) await dp.click('#contacts-pill');
   await dp.waitForFunction(() => /Pat Promoter/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const crow = dp.locator('#contacts-list [data-contact-id]', { hasText: 'Pat Promoter' }).first();
@@ -243,5 +243,5 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   await shot(page, 'mw1-d-chat-leader');
 
   fs.writeFileSync(path.join(OUT, 'mw1-menus.json'), JSON.stringify(menus, null, 2));
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
 });

@@ -67,123 +67,123 @@ after(async () => {
 
 test('FS1 a first-time bandleader finds every first action on screen: logo, invite, song, setlist, contact (dark and light); a musician and a second band see the right things', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FS1-rich', [], null, GALAXY);
-  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
+  const rowan = await J.phone('FS1-rowan', [], null, GALAXY);
+  await J.startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time Preview');
   const B = await bandId('Out of Time Preview');
 
   // Empty screens, both themes: each shows what it is and its first action, readable.
   for (const theme of ['dark', 'light']) {
     if (theme === 'light') {
-      await J.openTab(rich.page, 'home', '#home-menu-btn');
-      await rich.page.click('#home-menu-btn');
-      await rich.page.locator('button:visible', { hasText: 'Display mode' }).click();
-      await rich.page.click('#mode-btn');
-      await rich.page.waitForFunction(() => document.body.classList.contains('light'));
-      await rich.page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => rich.page.keyboard.press('Escape'));
+      await J.openTab(rowan.page, 'home', '#home-menu-btn');
+      await rowan.page.click('#home-menu-btn');
+      await rowan.page.locator('button:visible', { hasText: 'Display mode' }).click();
+      await rowan.page.click('#mode-btn');
+      await rowan.page.waitForFunction(() => document.body.classList.contains('light'));
+      await rowan.page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => rowan.page.keyboard.press('Escape'));
     }
-    await J.openTab(rich.page, 'home', '#oot-home-logo');
-    assert.ok(await inView(rich.page, '#oot-home-logo .oot-logo-add'), theme + ': Add band logo on Home');
-    const overlap = await rich.page.evaluate(() => { const a = document.querySelector('#oot-home-logo .oot-logo-add').getBoundingClientRect(), t = document.querySelector('#sc-home .hero-tagline').getBoundingClientRect(), h = document.getElementById('home-header-row').getBoundingClientRect(); return { tag: a.bottom > t.top + 4 && a.top < t.bottom, head: a.top < h.bottom }; });
+    await J.openTab(rowan.page, 'home', '#oot-home-logo');
+    assert.ok(await inView(rowan.page, '#oot-home-logo .oot-logo-add'), theme + ': Add band logo on Home');
+    const overlap = await rowan.page.evaluate(() => { const a = document.querySelector('#oot-home-logo .oot-logo-add').getBoundingClientRect(), t = document.querySelector('#sc-home .hero-tagline').getBoundingClientRect(), h = document.getElementById('home-header-row').getBoundingClientRect(); return { tag: a.bottom > t.top + 4 && a.top < t.bottom, head: a.top < h.bottom }; });
     assert.deepEqual(overlap, { tag: false, head: false }, theme + ': Add band logo clear of the band name and the header');
-    assert.equal(await rich.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Add band logo', 'the initials are the logo button');
-    await snap(rich.page, `home-${theme}`);
-    await J.openTab(rich.page, 'band', '#oot-mates-invite');
-    assert.match(await rich.page.innerText('#oot-mates-invite'), /Invite your first bandmate.*It's just you so far\. Bandmates join with their own account .*Add contact.*Mates ⋮ → Invite a musician.*Invite a musician/s);
-    assert.ok(await inView(rich.page, '#oot-mates-invite .oot-invite-btn'), theme + ': Invite a musician visible on Mates');
-    assert.ok(await contrast(rich.page, '#oot-mates-invite') >= 4.5, theme + ': Mates card readable ' + await contrast(rich.page, '#oot-mates-invite'));
-    await snap(rich.page, `mates-${theme}`);
-    await J.openTab(rich.page, 'songs', '#library-list [data-library-state="empty"]');
-    assert.ok(await inView(rich.page, '#library-list .oot-first-song'), theme + ': + Add new song visible');
-    assert.equal(await rich.page.innerText('#songs-hero-sub'), 'YOUR BAND\'S SONGS', 'no Out of Time tagline in another band');
-    assert.ok(await contrast(rich.page, '#library-list [data-library-state="empty"]') >= 4.5, theme + ': Songs empty text readable ' + await contrast(rich.page, '#library-list [data-library-state="empty"]'));
-    await snap(rich.page, `songs-${theme}`);
-    await J.openTab(rich.page, 'sets', '#sll [data-setlists-state="empty"]');
-    assert.ok(await inView(rich.page, '#sll .oot-first-setlist'), theme + ': + Add setlist visible');
-    assert.ok(await contrast(rich.page, '#sll [data-setlists-state="empty"]') >= 4.5, theme + ': Setlists empty text readable');
-    await snap(rich.page, `setlists-${theme}`);
+    assert.equal(await rowan.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Add band logo', 'the initials are the logo button');
+    await snap(rowan.page, `home-${theme}`);
+    await J.openTab(rowan.page, 'band', '#oot-mates-invite');
+    assert.match(await rowan.page.innerText('#oot-mates-invite'), /Invite your first bandmate.*It's just you so far\. Bandmates join with their own account .*Add contact.*Mates ⋮ → Invite a musician.*Invite a musician/s);
+    assert.ok(await inView(rowan.page, '#oot-mates-invite .oot-invite-btn'), theme + ': Invite a musician visible on Mates');
+    assert.ok(await contrast(rowan.page, '#oot-mates-invite') >= 4.5, theme + ': Mates card readable ' + await contrast(rowan.page, '#oot-mates-invite'));
+    await snap(rowan.page, `mates-${theme}`);
+    await J.openTab(rowan.page, 'songs', '#library-list [data-library-state="empty"]');
+    assert.ok(await inView(rowan.page, '#library-list .oot-first-song'), theme + ': + Add new song visible');
+    assert.equal(await rowan.page.innerText('#songs-hero-sub'), 'YOUR BAND\'S SONGS', 'no Out of Time tagline in another band');
+    assert.ok(await contrast(rowan.page, '#library-list [data-library-state="empty"]') >= 4.5, theme + ': Songs empty text readable ' + await contrast(rowan.page, '#library-list [data-library-state="empty"]'));
+    await snap(rowan.page, `songs-${theme}`);
+    await J.openTab(rowan.page, 'sets', '#sll [data-setlists-state="empty"]');
+    assert.ok(await inView(rowan.page, '#sll .oot-first-setlist'), theme + ': + Add setlist visible');
+    assert.ok(await contrast(rowan.page, '#sll [data-setlists-state="empty"]') >= 4.5, theme + ': Setlists empty text readable');
+    await snap(rowan.page, `setlists-${theme}`);
   }
 
   // Logo: from the initials in the band bar.
-  await J.openTab(rich.page, 'home', '#oot-home-logo');
-  await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media[data-slot="logo"]');
-  await rich.page.click('#oot-media .med-close');               // cancel: nothing changes
-  assert.equal(await rich.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Add band logo');
-  await rich.page.click('#oot-home-logo .oot-logo-add');        // and from Home
-  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'alpha-logo-transparent.png'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
-  await rich.page.waitForSelector('#oot-band-bar .bb-mark img');
-  assert.equal(await rich.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Change band logo');
-  assert.equal(await rich.page.locator('#oot-home-logo .oot-logo-btn').count(), 0, 'no button over the logo: Change logo is in Home ⋮');
-  await rich.page.click('#home-menu-btn');
-  assert.equal(await rich.page.innerText('#home-menu-popup .hm-change-logo .songs-sheet-btn-label'), 'Change logo');
-  await J.closeSheet(rich.page);
-  assert.equal(await rich.page.locator('#oot-home-photo .oot-home-photo-add').count(), 1, 'the logo is separate from the Home photo');
+  await J.openTab(rowan.page, 'home', '#oot-home-logo');
+  await rowan.page.click('#oot-band-bar .bb-mark');
+  await rowan.page.waitForSelector('#oot-media[data-slot="logo"]');
+  await rowan.page.click('#oot-media .med-close');               // cancel: nothing changes
+  assert.equal(await rowan.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Add band logo');
+  await rowan.page.click('#oot-home-logo .oot-logo-add');        // and from Home
+  await rowan.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'alpha-logo-transparent.png'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text === 'Band logo saved');
+  await rowan.page.waitForSelector('#oot-band-bar .bb-mark img');
+  assert.equal(await rowan.page.getAttribute('#oot-band-bar .bb-mark', 'aria-label'), 'Change band logo');
+  assert.equal(await rowan.page.locator('#oot-home-logo .oot-logo-btn').count(), 0, 'no button over the logo: Change logo is in Home ⋮');
+  await rowan.page.click('#home-menu-btn');
+  assert.equal(await rowan.page.innerText('#home-menu-popup .hm-change-logo .songs-sheet-btn-label'), 'Change logo');
+  await J.closeSheet(rowan.page);
+  assert.equal(await rowan.page.locator('#oot-home-photo .oot-home-photo-add').count(), 1, 'the logo is separate from the Home photo');
 
   // Invite: from the visible button; copy; reopen shows the active invitation.
-  await J.openTab(rich.page, 'band', '#oot-mates-invite');
-  await openInvite(rich.page);
-  await rich.page.click('#oot-invite .inv-create');
-  await rich.page.waitForSelector('#oot-invite .inv-link');
-  const link = await rich.page.inputValue('#oot-invite .inv-link');
-  await rich.page.click('#oot-invite .inv-copy');
-  await waitForToast(rich.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
-  assert.equal(await rich.page.evaluate(() => navigator.clipboard.readText()), link);
-  await rich.page.click('#oot-invite .inv-close');
-  await openInvite(rich.page);
-  await rich.page.waitForFunction(() => /Pending · works until/.test(document.getElementById('oot-invite').innerText), null, { timeout: 10000 });
-  await rich.page.click('#oot-invite .inv-close');
+  await J.openTab(rowan.page, 'band', '#oot-mates-invite');
+  await openInvite(rowan.page);
+  await rowan.page.click('#oot-invite .inv-create');
+  await rowan.page.waitForSelector('#oot-invite .inv-link');
+  const link = await rowan.page.inputValue('#oot-invite .inv-link');
+  await rowan.page.click('#oot-invite .inv-copy');
+  await waitForToast(rowan.page, (t) => t.text.startsWith('Link copied') && isSuccess(t));
+  assert.equal(await rowan.page.evaluate(() => navigator.clipboard.readText()), link);
+  await rowan.page.click('#oot-invite .inv-close');
+  await openInvite(rowan.page);
+  await rowan.page.waitForFunction(() => /Pending · works until/.test(document.getElementById('oot-invite').innerText), null, { timeout: 10000 });
+  await rowan.page.click('#oot-invite .inv-close');
 
   // Contact: empty card says what a contact is; + Add Contact; cancel, then save.
   // The Contacts panel (visible, labelled) opens to its empty state and + Add Contact.
-  await rich.page.click('#contacts-pill');
-  await rich.page.waitForSelector('#contacts-list [data-contacts-state="empty"]', { state: 'visible' });
-  assert.match(await rich.page.innerText('#contacts-list'), /Contacts don't join the band; to add a bandmate, use Mates ⋮ → Invite a musician/);
-  await rich.page.locator('#contacts-add-btn button').scrollIntoViewIfNeeded();
-  assert.ok(await inView(rich.page, '#contacts-add-btn button'), '+ Add contact visible once Contacts is open');
-  await rich.page.click('#contacts-add-btn button');
-  await rich.page.waitForSelector('#contact-modal.on #ct-name');
-  await rich.page.click('#contact-modal [onclick="clM(\'contact-modal\')"]');
-  await rich.page.waitForFunction(() => !document.getElementById('contact-modal').classList.contains('on'), null, { timeout: 5000 });
+  await rowan.page.click('#contacts-pill');
+  await rowan.page.waitForSelector('#contacts-list [data-contacts-state="empty"]', { state: 'visible' });
+  assert.match(await rowan.page.innerText('#contacts-list'), /Contacts don't join the band; to add a bandmate, use Mates ⋮ → Invite a musician/);
+  await rowan.page.locator('#contacts-add-btn button').scrollIntoViewIfNeeded();
+  assert.ok(await inView(rowan.page, '#contacts-add-btn button'), '+ Add contact visible once Contacts is open');
+  await rowan.page.click('#contacts-add-btn button');
+  await rowan.page.waitForSelector('#contact-modal.on #ct-name');
+  await rowan.page.click('#contact-modal [onclick="clM(\'contact-modal\')"]');
+  await rowan.page.waitForFunction(() => !document.getElementById('contact-modal').classList.contains('on'), null, { timeout: 5000 });
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/contacts`)).length, 0, 'cancel saves nothing');
-  await rich.page.click('#contacts-add-btn button');
-  await rich.page.fill('#ct-name', 'Fictional Sound Tech');
-  await rich.page.fill('#ct-role', 'Sound');
-  await rich.page.click('#contact-save-btn');
-  await rich.page.waitForFunction(() => /Fictional Sound Tech/.test(document.getElementById('contacts-list').innerText), null, { timeout: 15000 });
+  await rowan.page.click('#contacts-add-btn button');
+  await rowan.page.fill('#ct-name', 'Fictional Sound Tech');
+  await rowan.page.fill('#ct-role', 'Sound');
+  await rowan.page.click('#contact-save-btn');
+  await rowan.page.waitForFunction(() => /Fictional Sound Tech/.test(document.getElementById('contacts-list').innerText), null, { timeout: 15000 });
 
   // Song: + Add new song; cancel keeps the empty state; save replaces it.
-  await J.openTab(rich.page, 'songs', '#library-list');
-  await rich.page.click('#library-list .oot-first-song');
-  await rich.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
-  await rich.page.click('#song-info-modal [aria-label="Close song details"]');
-  assert.ok(await inView(rich.page, '#library-list .oot-first-song'), 'still empty after cancel');
-  await rich.page.click('#library-list .oot-first-song');
-  await rich.page.fill('#si-title-edit', 'Midnight Ferry');
-  await rich.page.fill('#si-key', 'E');
-  await rich.page.click('#si-save-btn');
-  await rich.page.waitForFunction(() => /Midnight Ferry/.test(document.getElementById('library-list').innerText) && !document.querySelector('#library-list [data-library-state="empty"]'), null, { timeout: 15000 });
+  await J.openTab(rowan.page, 'songs', '#library-list');
+  await rowan.page.click('#library-list .oot-first-song');
+  await rowan.page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+  await rowan.page.click('#song-info-modal [aria-label="Close song details"]');
+  assert.ok(await inView(rowan.page, '#library-list .oot-first-song'), 'still empty after cancel');
+  await rowan.page.click('#library-list .oot-first-song');
+  await rowan.page.fill('#si-title-edit', 'Midnight Ferry');
+  await rowan.page.fill('#si-key', 'E');
+  await rowan.page.click('#si-save-btn');
+  await rowan.page.waitForFunction(() => /Midnight Ferry/.test(document.getElementById('library-list').innerText) && !document.querySelector('#library-list [data-library-state="empty"]'), null, { timeout: 15000 });
 
   // Setlist: + Add setlist; cancel; create.
-  await J.openTab(rich.page, 'sets', '#sll');
-  await rich.page.click('#sll .oot-first-setlist');
-  await rich.page.waitForSelector('#r636-setlist-name');
-  await rich.page.click('#r636-create-x');
-  assert.ok(await inView(rich.page, '#sll .oot-first-setlist'), 'still empty after cancel');
-  await rich.page.click('#sll .oot-first-setlist');
-  await rich.page.fill('#r636-setlist-name', 'First Set');
-  await rich.page.click('#r636-create-save');
-  await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
-  assert.equal(await rich.page.locator('#sll [data-setlists-state="empty"]').count(), 0);
+  await J.openTab(rowan.page, 'sets', '#sll');
+  await rowan.page.click('#sll .oot-first-setlist');
+  await rowan.page.waitForSelector('#r636-setlist-name');
+  await rowan.page.click('#r636-create-x');
+  assert.ok(await inView(rowan.page, '#sll .oot-first-setlist'), 'still empty after cancel');
+  await rowan.page.click('#sll .oot-first-setlist');
+  await rowan.page.fill('#r636-setlist-name', 'First Set');
+  await rowan.page.click('#r636-create-save');
+  await rowan.page.waitForSelector('#sll .slc', { timeout: 15000 });
+  assert.equal(await rowan.page.locator('#sll [data-setlists-state="empty"]').count(), 0);
 
   // Reopen: logo, contact, song and setlist are still there.
-  await rich.page.reload();
-  await J.homeShows(rich.page, 'Out of Time Preview');
-  await rich.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
-  await J.openTab(rich.page, 'songs', '#library-list .song-lib-card');
-  await J.openTab(rich.page, 'sets', '#sll .slc');
+  await rowan.page.reload();
+  await J.homeShows(rowan.page, 'Out of Time Preview');
+  await rowan.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
+  await J.openTab(rowan.page, 'songs', '#library-list .song-lib-card');
+  await J.openTab(rowan.page, 'sets', '#sll .slc');
 
   // A musician joins: no invite button, no logo controls; the band's logo shows.
   const sam = await J.phone('FS1-sam', [], null, GALAXY);
@@ -200,15 +200,15 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await snap(sam.page, 'member-home');
 
   // Rich starts a second band: initials and Add band logo there; switching back shows the logo.
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await rich.page.click('#home-menu-btn');
-  await rich.page.locator('button:visible', { hasText: 'Create another band' }).click();
-  await J.waitOnb(rich.page, 'create-band');
-  await rich.page.fill('#oot-onboard .onb-band-name', 'Second Test Band');
-  await rich.page.click('#oot-onboard .onb-create-band');
-  await J.homeShows(rich.page, 'Second Test Band');
-  await rich.page.waitForFunction(() => document.querySelector('#oot-band-bar .bb-mark').getAttribute('aria-label') === 'Add band logo' && !document.querySelector('#oot-band-bar .bb-mark img'), null, { timeout: 15000 });
-  await J.switchBand(rich.page, 'Out of Time Preview');
-  await rich.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
-  for (const s of [rich, sam]) await s.ctx.close();
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
+  await rowan.page.click('#home-menu-btn');
+  await rowan.page.locator('button:visible', { hasText: 'Create another band' }).click();
+  await J.waitOnb(rowan.page, 'create-band');
+  await rowan.page.fill('#oot-onboard .onb-band-name', 'Second Test Band');
+  await rowan.page.click('#oot-onboard .onb-create-band');
+  await J.homeShows(rowan.page, 'Second Test Band');
+  await rowan.page.waitForFunction(() => document.querySelector('#oot-band-bar .bb-mark').getAttribute('aria-label') === 'Add band logo' && !document.querySelector('#oot-band-bar .bb-mark img'), null, { timeout: 15000 });
+  await J.switchBand(rowan.page, 'Out of Time Preview');
+  await rowan.page.waitForSelector('#oot-band-bar .bb-mark img', { timeout: 15000 });
+  for (const s of [rowan, sam]) await s.ctx.close();
 });

@@ -63,10 +63,10 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   await testEnv.clearFirestore(); await clearAuthUsers();
   const S = guideSteps(ID).steps.map((x) => x.text);
   assert.ok(S.length >= 4 && S.length <= 9);
-  const rich = await J.phone('GD-FB-rich', [], null, PHONE);
-  await J.startBand(rich, 'Rich B', 'rich.gdfb@example.test', 'Beta Office Band');
-  const richUid = await uidOf('rich.gdfb@example.test');
-  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + richUid).set({ note: 'console' }); });   // SEEDING (named above)
+  const rowan = await J.phone('GD-FB-rowan', [], null, PHONE);
+  await J.startBand(rowan, 'Rowan B', 'rowan.gdfb@example.test', 'Beta Office Band');
+  const rowanUid = await uidOf('rowan.gdfb@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + rowanUid).set({ note: 'console' }); });   // SEEDING (named above)
 
   const pat = await J.phone('GD-FB-pat', [], null, PHONE);
   const p = pat.page;
@@ -77,12 +77,12 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   const code = (await p.innerText('#oot-beta-notice .bn-code')).trim();
   await p.click('#oot-beta-notice .bn-close, #oot-beta-notice .bn-keep');
 
-  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
-  await tapHomeItem(rich.page, 'Beta dashboard');
-  await rich.page.waitForSelector('#oot-beta-dash .bd-code');
-  await rich.page.fill('#oot-beta-dash .bd-code', code);
-  await rich.page.click('#oot-beta-dash .bd-add');
-  await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: 'Harbor Street Band is in the beta.' }).waitFor({ timeout: 15000 });
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Beta Office Band');
+  await tapHomeItem(rowan.page, 'Beta dashboard');
+  await rowan.page.waitForSelector('#oot-beta-dash .bd-code');
+  await rowan.page.fill('#oot-beta-dash .bd-code', code);
+  await rowan.page.click('#oot-beta-dash .bd-add');
+  await rowan.page.locator('#oot-beta-dash .bd-add-msg', { hasText: 'Harbor Street Band is in the beta.' }).waitFor({ timeout: 15000 });
   await J.betaGate(p, 'join', 'Harbor Street Band');   // Pat's band closes itself when it joins the beta; she reads the terms
 
   await openFromHelp(J, p, 'start', ID);
@@ -109,5 +109,5 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   await finish(p);
   assertVoice(voice, ID, S.length);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
-  await rich.ctx.close(); await pat.ctx.close();
+  await rowan.ctx.close(); await pat.ctx.close();
 });

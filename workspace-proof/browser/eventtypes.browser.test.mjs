@@ -87,10 +87,10 @@ const sorted = (a) => [...a].sort((x, y) => x[0].localeCompare(y[0]));
 
 test('ET1 one name and one icon per event type in the key, + Event, Agenda and the filter; filtering by each type; personal events stay private on a bandmate’s phone', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('ET1-rich', [], null, CTX);
+  const rowan = await J.phone('ET1-rowan', [], null, CTX);
   const dana = await J.phone('ET1-dana', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', BAND);
   const D = { gig: plus(3), rehearsal: plus(4), blackout: plus(5), custom: plus(6), personal: plus(7) };
 
@@ -200,8 +200,8 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await agenda(dana.page);
   await dana.page.waitForFunction(() => document.querySelectorAll('#cal-agenda .ag-row').length >= 5, null, { timeout: 10000 }).catch(() => {});
   const danaRows = await dana.page.$$eval('#cal-agenda .ag-row', (r) => r.map((x) => [(x.className.match(/ag-k-(\w+)/) || [])[1], x.innerText.replace(/\s+/g, ' ').trim()]));
-  assert.deepEqual(danaRows.map((r) => r[0]), ['gig', 'rehearsal', 'blackout', 'custom', 'blackout'], 'Dana: the band’s gig, rehearsal, Rich’s unavailable day, the important date, and Rich busy');
-  assert.match(danaRows[4][1], /Rich · Busy Blackout$/, 'only busy, as a Blackout');
+  assert.deepEqual(danaRows.map((r) => r[0]), ['gig', 'rehearsal', 'blackout', 'custom', 'blackout'], 'Dana: the band’s gig, rehearsal, Rowan’s unavailable day, the important date, and Rowan busy');
+  assert.match(danaRows[4][1], /Rowan · Busy Blackout$/, 'only busy, as a Blackout');
   assert.ok(!danaRows.some((r) => SECRET.test(r[1])), 'no title or note');
   await shot(dana.page, 'et1-dana-agenda-dark');
   // Her filter: Personal shows only her own (none) — never Rich's.
@@ -214,7 +214,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   assert.equal(await cell(dana.page, D.personal).locator('.cal-pip-personal').count(), 0, 'no personal marker on Dana’s Month');
   // Everything Dana's phone shows or holds: screens, events in memory, the calendar file export.
   const leak = await dana.page.evaluate(() => document.body.innerText + JSON.stringify(window.events || []) + (typeof _genICSEvents === 'function' ? _genICSEvents() : ''));
-  assert.doesNotMatch(leak, SECRET, 'no trace of Rich’s personal event on Dana’s phone');
+  assert.doesNotMatch(leak, SECRET, 'no trace of Rowan’s personal event on Dana’s phone');
   // Home too.
   await J.openTab(dana.page, 'home', '#home-menu-btn');
   assert.doesNotMatch(await dana.page.innerText('body'), SECRET);
@@ -224,13 +224,13 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   assert.ok(!JSON.stringify(await listDocs(testEnv, `bands/${bandId}/events`)).match(SECRET), 'nothing personal among the band’s events');
 
   // 6. Light mode (Rich on a second phone with light mode chosen): the same pictures.
-  const light = await J.phone('ET1-rich-light', [], () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} }, CTX);
+  const light = await J.phone('ET1-rowan-light', [], () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} }, CTX);
   const lp = light.page;
   await lp.goto(J.appUrl());
   await J.waitOnb(lp, 'welcome');
   await lp.click('#oot-onboard .onb-go-signin');
   await J.waitOnb(lp, 'sign-in');
-  await lp.fill('#oot-onboard .onb-email', 'rich@example.test');
+  await lp.fill('#oot-onboard .onb-email', 'rowan@example.test');
   await lp.fill('#oot-onboard .onb-password', 'band-pass-123');
   await lp.click('#oot-onboard .onb-submit');
   await J.homeShows(lp, BAND);
@@ -255,5 +255,5 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await lp.waitForSelector('#evm.on button[data-type]');
   assert.deepEqual(sorted(await pickerMarks(lp)), sorted(expected()));
   await shot(lp, 'et1-picker-light');
-  for (const s of [rich, dana, light]) await s.ctx.close();
+  for (const s of [rowan, dana, light]) await s.ctx.close();
 });

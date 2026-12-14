@@ -100,11 +100,11 @@ for (const mode of ['dark', 'light']) {
     await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
     const seen = { yt: 0, mb: 0, bpm: 0 };
     const light = mode === 'light' ? () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} } : null;   // shortcut (named above)
-    const rich = await J.phone('STILL1-rich-' + mode, [], light, PHONE), sam = await J.phone('STILL1-sam-' + mode, [], light, PHONE);
-    for (const p of [rich, sam]) await standIns(p.ctx, seen);
-    const rp = rich.page, sp = sam.page;
+    const rowan = await J.phone('STILL1-rowan-' + mode, [], light, PHONE), sam = await J.phone('STILL1-sam-' + mode, [], light, PHONE);
+    for (const p of [rowan, sam]) await standIns(p.ctx, seen);
+    const rp = rowan.page, sp = sam.page;
     for (const p of [rp, sp]) p.on('dialog', (d) => d.dismiss().catch(() => {}));
-    await J.startBand(rich, 'Rich Rivera', 'rich.still.' + mode + '@example.test', BAND);
+    await J.startBand(rowan, 'Rowan Rivera', 'rowan.still.' + mode + '@example.test', BAND);
     await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.still.' + mode + '@example.test', BAND);
     assert.equal(await rp.evaluate(() => document.body.classList.contains('light')), mode === 'light', mode + ' mode');   // reads the theme (page.evaluate)
     const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
@@ -264,6 +264,6 @@ for (const mode of ['dark', 'light']) {
     assert.equal(await sp.locator('.songs-sheet-btn.ss-fixcaps').count(), 0, 'Fix capitals is the leaders\'');
 
     assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
-    await rich.ctx.close(); await sam.ctx.close();
+    await rowan.ctx.close(); await sam.ctx.close();
   });
 }

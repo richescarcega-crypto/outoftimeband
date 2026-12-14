@@ -138,10 +138,10 @@ const song = async (B, title) => {
 
 test('LOOK1 one song lookup: Add new song (three versions, sources, video runtime apart, the band\'s tempo kept), Suggest a Song carried into Songs, Find missing details for many and for one', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('LOOK-rich', [], null, PHONE);
-  await standIns(rich.ctx);
-  await J.startBand(rich, 'Rich Rivera', 'rich.look@example.test', BAND);
-  const rp = rich.page;
+  const rowan = await J.phone('LOOK-rowan', [], null, PHONE);
+  await standIns(rowan.ctx);
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan.look@example.test', BAND);
+  const rp = rowan.page;
   rp.on('dialog', (d) => d.dismiss().catch(() => {}));
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
 
@@ -181,7 +181,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   let S1 = await song(B, 'Walk Like an Egyptian');   // title case keeps small words as found (CAPS-APOS)
   assert.deepEqual([S1.lib.artist, S1.lib.dur, S1.lib.bpm], ['The Bangles', '3:24', 112]);
   assert.deepEqual([S1.det.yt, S1.det.lyrics, S1.det.ytLen], ['https://www.youtube.com/watch?v=demoEgypt01', 'https://genius.com/The-bangles-walk-like-an-egyptian-lyrics', '3:31']);
-  assert.deepEqual(S1.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', dur: 'MusicBrainz', lyrics: 'MusicBrainz' }, 'Rich\'s 112 is his own, so it carries no source');
+  assert.deepEqual(S1.det.sources, { title: 'MusicBrainz', artist: 'MusicBrainz', dur: 'MusicBrainz', lyrics: 'MusicBrainz' }, 'Rowan\'s 112 is his own, so it carries no source');
 
   // ── 2. Sam suggests Manic Monday with the same lookup and corrects the length; Rich sees it and accepts. ──
   const link = await J.inviteLink(rp);
@@ -358,15 +358,15 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ story: 'LOOK1', demoData: true, requests: seen, screenshots: fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).sort() }, null, 1) + '\n');
-  await rich.ctx.close(); await sam.ctx.close();
+  await rowan.ctx.close(); await sam.ctx.close();
 });
 
 test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact totals and safe bulk saving', { timeout: 100000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('LOOK2-rich', [], null, PHONE);
-  await standIns(rich.ctx);
+  const rowan = await J.phone('LOOK2-rowan', [], null, PHONE);
+  await standIns(rowan.ctx);
   const searches = seen.search;
-  await J.startBand(rich, 'Rich Rivera', 'rich.look2@example.test', BAND);
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan.look2@example.test', BAND);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const root = 'bands/' + B;
   const songDoc = (id, title, extra = {}) => ({ id, title, artist: 'The Bangles', ...extra });
@@ -376,7 +376,7 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
     [root + '/library/last', songDoc('last', 'Walk Like an Egyptian')],
     [root + '/library/timed', songDoc('timed', 'Festival Medley', { dur: '61:02', bpm: 120, lyrics: 'https://lyrics.example.test/medley' })]
   ]);
-  const p = rich.page;
+  const p = rowan.page;
   await J.openTab(p, 'songs', '#song-search');
   await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 61:02 playing time · 26 need a length');
   await p.fill('#song-search', 'Festival Medley');
@@ -397,7 +397,7 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   assert.ok(updated.lib.bpm > 0 && updated.det.lyrics, 'the other matched blanks still save');
   await p.click('#song-search-cancel');
   await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 65:53 playing time · 25 need a length');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 // LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't
@@ -414,10 +414,10 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
     await ctx.route('https://www.wikidata.org/w/api.php**', (route) => { const q = new URL(route.request().url()).searchParams.get('ids'); route.fulfill({ json: { entities: { [q]: WIKI[q] || {} } } }); });
     await ctx.route(/^https:\/\/(lyrics\.example\.test|genius\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>lyrics (stand-in)</title>' }));
   };
-  const rich = await J.phone('LYR-rich', [], null, PHONE), sam = await J.phone('LYR-sam', [], null, PHONE);
-  await standIns(rich.ctx); await lyricsHosts(rich.ctx); await standIns(sam.ctx); await lyricsHosts(sam.ctx);
-  await J.startBand(rich, 'Rich Rivera', 'rich.lyr@example.test', BAND);
-  const rp = rich.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const rowan = await J.phone('LYR-rowan', [], null, PHONE), sam = await J.phone('LYR-sam', [], null, PHONE);
+  await standIns(rowan.ctx); await lyricsHosts(rowan.ctx); await standIns(sam.ctx); await lyricsHosts(sam.ctx);
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan.lyr@example.test', BAND);
+  const rp = rowan.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
   await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.lyr@example.test', BAND);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   // Three songs typed in, no lyrics link.
@@ -432,7 +432,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   // One linked page: "Save this lyrics link" saves it at once (LOOK-ONESAVE); reopened, Lyrics opens it.
   await openSong(rp, 'Eternal Flame');
   assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Find lyrics');
-  const popups = []; rich.ctx.on('page', (p) => popups.push(p));
+  const popups = []; rowan.ctx.on('page', (p) => popups.push(p));
   await rp.click('#song-info-modal .sd-lyrics');
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
   assert.equal(popups.length, 0, 'no web search opened');
@@ -476,7 +476,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
 
   // A manually saved link survives a lookup, and its saved recording supplies the
   // row image even when Apple's artwork search (a local stand-in) has no cover.
-  await rich.ctx.route('https://itunes.apple.com/**', route => route.fulfill({ json: { results: [] } }));
+  await rowan.ctx.route('https://itunes.apple.com/**', route => route.fulfill({ json: { results: [] } }));
   await openSong(rp, 'Paper Moon Waltz');
   await rp.fill('#si-yt', 'https://www.youtube.com/watch?v=demoFlame01');
   await rp.click('#si-save-btn');
@@ -506,7 +506,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   assert.equal(pop.url(), 'https://lyrics.example.test/the-bangles/eternal-flame');
   await pop.close();
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
-  await rich.ctx.close(); await sam.ctx.close();
+  await rowan.ctx.close(); await sam.ctx.close();
 });
 
 // LOOK3 — Rich's Dec 8 check of the live app on his Galaxy (CHECKLIST "Rich's Dec 8 live-app check"):
@@ -525,7 +525,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
 // formats (the helper's answers are the worker's: its Deezer and Genius calls are proved in staging/lyrics-worker tests);
 // the helper's address and the YouTube key are injected as a build sets them; the band starts fresh through the app (no
 // seeded songs); what was saved is also read from the emulator.
-test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save N ticked details saves at once, Find lyrics finds Genius, one panel at a time', { timeout: 300000 }, async () => {
+test('LOOK3 Rowan\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save N ticked details saves at once, Find lyrics finds Genius, one panel at a time', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const HELPER = 'https://lyrics-helper.example.test';
   MB_SEARCH["Ain't Talkin' 'Bout Love"] = { recordings: [{ id: 'demo-rec-vh', score: 100, title: "Ain't Talkin' 'Bout Love", length: 229000, 'artist-credit': [{ name: 'Van Halen', artist: { name: 'Van Halen' } }], releases: [rel('Van Halen', 'Album', '1978-02-10')] }] };
@@ -547,10 +547,10 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
       route.fulfill({ headers: cors, json: g ? { ok: true, found: true, url: g, title: t, artist: a } : { ok: true, found: false } });
     });
   };
-  const rich = await J.phone('LOOK3-rich', [], null, PHONE), sam = await J.phone('LOOK3-sam', [], null, PHONE);
-  for (const p of [rich, sam]) { await standIns(p.ctx); await helper(p.ctx); }
-  await J.startBand(rich, 'Rich Rivera', 'rich.look3@example.test', BAND);
-  const rp = rich.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const rowan = await J.phone('LOOK3-rowan', [], null, PHONE), sam = await J.phone('LOOK3-sam', [], null, PHONE);
+  for (const p of [rowan, sam]) { await standIns(p.ctx); await helper(p.ctx); }
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan.look3@example.test', BAND);
+  const rp = rowan.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
   await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.look3@example.test', BAND);
   const sp = sam.page;
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
@@ -644,15 +644,15 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await shot(sp, 'look-11-bandmate-sees');
   await closeSong(sp);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
-  await rich.ctx.close(); await sam.ctx.close();
+  await rowan.ctx.close(); await sam.ctx.close();
 });
 
 test('FOUND-FLASH found is a green "Found it 🙂"; nothing found is a red "Didn\'t find this song 🙁" with Search again and Type it in yourself; light mode too', { timeout: 200000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FF-rich', [], null, PHONE);
-  await standIns(rich.ctx);
-  await J.startBand(rich, 'Rich Rivera', 'rich.ff@example.test', BAND);
-  const rp = rich.page;
+  const rowan = await J.phone('FF-rowan', [], null, PHONE);
+  await standIns(rowan.ctx);
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan.ff@example.test', BAND);
+  const rp = rowan.page;
   rp.on('dialog', (d) => d.dismiss().catch(() => {}));
   const colorOf = (sel) => rp.$eval(sel, (e) => getComputedStyle(e).color);
   const pageText = (sel) => rp.innerText(sel).then(flat);

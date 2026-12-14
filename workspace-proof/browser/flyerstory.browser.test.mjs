@@ -176,16 +176,16 @@ const chatFlyers = (page) => page.$$eval('#cmsgs img[alt="Flyer"]', (imgs) => im
 
 test('FS1 practice band artwork with one action (and again, adding nothing); portraits on Mates and Chat; a flyer from the group photo to venue artwork, saved, reopened, sent and opened by Dana; one flyer\'s own image; the gig moves and version 2 replaces it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FS-rich', [], RECORD ? TAPS : null, VCTX);
-  const richT0 = Date.now();
+  const rowan = await J.phone('FS-rowan', [], RECORD ? TAPS : null, VCTX);
+  const rowanT0 = Date.now();
   const dana = await J.phone('FS-dana', [], RECORD ? TAPS : null, VCTX);
   const danaT0 = Date.now();
-  const page = rich.page, dp = dana.page;
+  const page = rowan.page, dp = dana.page;
   const cuts = [];
 
   // ── 1. A practice band filled on a build from before practice artwork (the art module isn't there) ──
   await page.route('**/js/oot-practice-art.js', (r) => r.fulfill({ status: 404, body: '' }));
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   const f0 = await fill(page);
   assert.match(f0.toast, /^Practice band filled — 2[6-9] songs, 2 setlists, 3 sample mates, 3 chat messages, 0 images, 0 profile photos$/, f0.toast);
@@ -255,7 +255,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.waitForFunction(() => document.querySelectorAll('#sc-band .band-member-photo-tap img[src^="data:image"]').length === 4, null, { timeout: 20000 });
   await J.openTab(page, 'chat', '#chat-threads .chat-member-row');
   await page.waitForSelector('#chat-threads .chat-member-row:has-text("Dana") img[src^="data:image"]', { timeout: 20000 });
-  await shot(page, 'fs1-c-rich-chat-dana-portrait');
+  await shot(page, 'fs1-c-rowan-chat-dana-portrait');
 
   // ── 4. A show at the venue: Calendar → New gig ──
   await J.addGig(page, { months: 1, day: 12, name: 'Friday Night Fictional', venue: VENUE, settime: '8' });
@@ -266,7 +266,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   // ── 5. The tutorial: Calendar → gig → Make flyer → preview → save → reopen → share ──
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await page.evaluate(() => window.scrollTo(0, 0));
-  cuts.push({ who: 'rich', start: (Date.now() - richT0) / 1000 });
+  cuts.push({ who: 'rowan', start: (Date.now() - rowanT0) / 1000 });
   await pause(page, 1500);
   await openFlyer(page, { months: 1, day: 12 }, 900);
   let t = await flyerText(page);
@@ -304,7 +304,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.click('#oot-flyer .fly-close');
   await pause(page, 600);
   await openFlyer(page, { months: 1, day: 12 }, 500);
-  assert.match(await page.innerText('#oot-flyer .fly-status'), /^✓ Saved · by Rich$/, 'the saved confirmation sits by the header');
+  assert.match(await page.innerText('#oot-flyer .fly-status'), /^✓ Saved · by Rowan$/, 'the saved confirmation sits by the header');
   assert.match(await page.innerText('#oot-flyer .fly-saved-note'), /Changing the band photo later won't change it\./);
   assert.equal(await page.evaluate(() => _ootFly.design), 'venue-art');
   await pause(page, 600);
@@ -316,7 +316,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   const confirm1 = await sendFlyer(page);
   assert.match(confirm1, /This posts the saved flyer \(The Lantern Room at Harbor & Vine\) to Fictional Fridays Practice's band chat\./);
   await pause(page, 1500);
-  cuts.push({ who: 'rich', end: (Date.now() - richT0) / 1000 });
+  cuts.push({ who: 'rowan', end: (Date.now() - rowanT0) / 1000 });
   let flyers = await listDocs(testEnv, `bands/${B}/flyers`);
   const gigA = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.title === 'Friday Night Fictional')[0];
   const gigB = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.title === 'Late Set Session')[0];
@@ -344,7 +344,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await shot(dp, 'fs1-e-dana-chat-flyer-v1');
   await dp.locator('#cmsgs img[alt="Flyer"]').last().click();
   await dp.waitForSelector('#img-lightbox', { state: 'visible' });
-  assert.equal(await dp.getAttribute('#img-lightbox-img', 'src'), v1.export, 'Dana opens the exact image Rich saved');
+  assert.equal(await dp.getAttribute('#img-lightbox-img', 'src'), v1.export, 'Dana opens the exact image Rowan saved');
   await pause(dp, 3000);
   await shot(dp, 'fs1-f-dana-opens-flyer');
   cuts.push({ who: 'dana', end: (Date.now() - danaT0) / 1000 });
@@ -492,7 +492,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
     const side = await browser.newPage({ viewport: { width: 1200, height: 740 } });
     const b64 = (f) => 'data:image/' + (f.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + fs.readFileSync(path.join(OUT, f)).toString('base64');
     await side.setContent(`<body style="margin:0;background:#111;color:#eee;font:16px sans-serif;display:flex;gap:24px;padding:24px">
-      <figure style="margin:0;flex:1"><img src="${b64('fs1-preview-venue-art.png')}" style="width:100%"><figcaption>Editor preview (phone size), as Rich sees it before saving</figcaption></figure>
+      <figure style="margin:0;flex:1"><img src="${b64('fs1-preview-venue-art.png')}" style="width:100%"><figcaption>Editor preview (phone size), as Rowan sees it before saving</figcaption></figure>
       <figure style="margin:0;flex:1"><img src="${b64('fs1-export-v1-phone.jpg')}" style="width:100%"><figcaption>Exported flyer (1080×1920 JPEG) — the image posted to band chat</figcaption></figure>
       <figure style="margin:0;flex:1"><img src="${b64('fs1-export-v2-phone.jpg')}" style="width:100%"><figcaption>Version 2 after the gig moved to the 19th</figcaption></figure></body>`);
     await side.screenshot({ path: path.join(OUT, 'fs1-preview-vs-export.png'), fullPage: true });
@@ -501,14 +501,14 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   }
 
   const vr = RECORD ? await page.video().path() : null, vd = RECORD ? await dp.video().path() : null;
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
   if (RECORD) {
     const seg = (who) => [cuts.find((c) => c.who === who && c.start != null).start, cuts.find((c) => c.who === who && c.end != null).end];
-    const [rs, re] = seg('rich'), [ds, de] = seg('dana');
+    const [rs, re] = seg('rowan'), [ds, de] = seg('dana');
     const parts = [[vr, rs, re, 'a.mp4'], [vd, ds, de, 'b.mp4']];
     for (const [src, s, e, o] of parts) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.max(0, s - 0.2)), '-to', String(e), '-i', src, '-an', '-vf', 'scale=824:1540,fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', path.join(VID, o)]);
     fs.writeFileSync(path.join(VID, 'list.txt'), "file 'a.mp4'\nfile 'b.mp4'\n");
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(VID, 'list.txt'), '-c', 'copy', path.join(OUT, 'flyer-tutorial.mp4')]);
-    fs.writeFileSync(path.join(OUT, 'flyer-tutorial-cuts.json'), JSON.stringify({ rich: [rs, re], dana: [ds, de] }, null, 2));
+    fs.writeFileSync(path.join(OUT, 'flyer-tutorial-cuts.json'), JSON.stringify({ rowan: [rs, re], dana: [ds, de] }, null, 2));
   }
 });

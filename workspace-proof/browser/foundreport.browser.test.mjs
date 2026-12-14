@@ -166,11 +166,11 @@ async function shoot(page, dec, scope, name, low) {
 
 test('FR1 the Found online report: a card per field, Length, BPM and Lyrics first, a status chip on each; Find missing details and Add Song; readable in dark and light', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FR1-rich-' + TAG, [], null, PHONE), sam = await J.phone('FR1-sam-' + TAG, [], null, PHONE);
-  for (const p of [rich, sam]) await standIns(p.ctx);
-  await J.startBand(rich, 'Rich Rivera', 'rich.fr1@example.test', BAND);
-  const rp = rich.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const dec = await rich.ctx.newPage(); await dec.goto('about:blank'); await rp.bringToFront();
+  const rowan = await J.phone('FR1-rowan-' + TAG, [], null, PHONE), sam = await J.phone('FR1-sam-' + TAG, [], null, PHONE);
+  for (const p of [rowan, sam]) await standIns(p.ctx);
+  await J.startBand(rowan, 'Rowan Rivera', 'rowan.fr1@example.test', BAND);
+  const rp = rowan.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const dec = await rowan.ctx.newPage(); await dec.goto('about:blank'); await rp.bringToFront();
   await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.fr1@example.test', BAND);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const low = [];
@@ -286,5 +286,5 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
     assert.deepEqual([await sp.inputValue('#si-bpm'), await sp.inputValue('#si-dur')], ['131', '3:09']);
     assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
   }
-  await rich.ctx.close(); await sam.ctx.close();
+  await rowan.ctx.close(); await sam.ctx.close();
 });

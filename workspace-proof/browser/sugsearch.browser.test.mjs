@@ -88,15 +88,15 @@ const rowOf = (page, title) => page.locator('#oot-sugg .sg-row', { has: page.loc
 
 test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (artist asked, note kept); an official release found by search; the same video spotted; search over quota and a link with no details still suggest; accepted → the exact Practice recording', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SUG2-rich', [], null, CTX), dana = await J.phone('SUG2-dana', [], null, CTX);
+  const rowan = await J.phone('SUG2-rowan', [], null, CTX), dana = await J.phone('SUG2-dana', [], null, CTX);
   // Rich's deploy has a YouTube search key; Dana's phone gets the same page, but this test starts her without one
   // to prove paste-and-fill needs no key at all.
-  await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
-  const richSearches = await fakeYouTube(rich.page);
+  await rowan.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+  const rowanSearches = await fakeYouTube(rowan.page);
   await fakeYouTube(dana.page);
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana@example.test', BAND);
-  const dp = dana.page, rp = rich.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana@example.test', BAND);
+  const dp = dana.page, rp = rowan.page;
 
   // 1. Dana: types her note first, then pastes the link she copied in the YouTube app (youtu.be + ?si=).
   await openSuggest(dp);
@@ -126,9 +126,9 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
   await rp.click('#oot-sugg .sg-find-go');
   await rp.waitForSelector('#oot-sugg .sg-result');
   assert.equal(await rp.locator('#oot-sugg .sg-result').count(), 2);
-  assert.deepEqual(richSearches[0], { q: 'Northbound Train', key: 'test-key', type: 'video' });
+  assert.deepEqual(rowanSearches[0], { q: 'Northbound Train', key: 'test-key', type: 'video' });
   assert.match(await rp.locator('#oot-sugg .sg-result').first().innerText(), /Mira Holt – Northbound Train \[Official Audio\][\s\S]*Holt Records/, 'titles read as text (no &ndash;)');
-  await shot(rp, 'sug2-b-rich-search-results');
+  await shot(rp, 'sug2-b-rowan-search-results');
   await rp.locator('#oot-sugg .sg-result').first().click();
   await rp.waitForSelector('#oot-sugg .sg-preview');
   assert.deepEqual([await val(rp, '.sg-title'), await val(rp, '.sg-artist'), await val(rp, '.sg-version')], ['Northbound Train', 'Mira Holt', '']);
@@ -149,7 +149,7 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
   await rp.waitForSelector('#oot-sugg .sg-dup');
   assert.match(await rp.innerText('#oot-sugg .sg-dup'), /Already suggested by Dana/);
   assert.ok(await rp.isDisabled('#oot-sugg .sg-save'), 'no second copy of the same recording');
-  await shot(rp, 'sug2-c-rich-same-video');
+  await shot(rp, 'sug2-c-rowan-same-video');
   await rp.click('#oot-sugg .sg-dup-view');
   await rp.waitForSelector('#oot-sugg .sg-row.sg-focus');
   await rp.locator('#oot-sugg .sg-row.sg-focus .sg-yes').click();
@@ -180,13 +180,13 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
   await rowOf(rp, 'Valerie').locator('.sg-accept').click();
   await rp.waitForSelector('#song-info-modal.on .sd-practice:not([disabled])', { timeout: 15000 });
   const asked = []; const onReq = (r) => { if (/youtube\.com\/watch/.test(r.url())) asked.push(r.url()); };
-  rich.ctx.on('request', onReq);
-  const [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), rp.click('#song-info-modal .sd-practice')]);
-  await rp.waitForTimeout(500); rich.ctx.off('request', onReq);
+  rowan.ctx.on('request', onReq);
+  const [ext] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), rp.click('#song-info-modal .sd-practice')]);
+  await rp.waitForTimeout(500); rowan.ctx.off('request', onReq);
   assert.equal(asked[0], 'https://www.youtube.com/watch?v=LiveCov3r01', 'the version the band voted for');
   await ext.close();
   await shot(rp, 'sug2-d-accepted-practice');
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });
 
 // SUG3 (Rich's Galaxy, staging 0b11bc6, Android Chrome portrait): Find took almost the whole row and the search box was
@@ -197,11 +197,11 @@ test('SUG2 Search YouTube or paste a link: a live cover pasted from a Galaxy (ar
 for (const [label, vp] of [['Galaxy 360', { width: 360, height: 780 }], ['Galaxy 384', { width: 384, height: 832 }], ['narrow 320', { width: 320, height: 640 }]]) {
   test(`SUG3 ${label}: the search box is labelled and wide enough to read; typing "Now The Plimsouls" searches; Song + Artist search when the box is empty; a youtu.be link fills the details`, async () => {
     await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-    const rich = await J.phone('SUG3-' + vp.width, [], null, { viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    await rich.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
-    const searches = await fakeYouTube(rich.page);
-    await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
-    const p = rich.page;
+    const rowan = await J.phone('SUG3-' + vp.width, [], null, { viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    await rowan.ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
+    const searches = await fakeYouTube(rowan.page);
+    await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
+    const p = rowan.page;
     await openSuggest(p);
     // PROBE (read-only): the box, Find and the row, as laid out on this screen.
     const box = await p.evaluate(() => {
@@ -249,16 +249,16 @@ for (const [label, vp] of [['Galaxy 360', { width: 360, height: 780 }], ['Galaxy
     await p.tap('#oot-sugg .sg-cancel'); await openSuggest(p);
     await p.tap('#oot-sugg .sg-find-go');
     assert.match(await p.innerText('#oot-sugg .sg-msg'), /Type a song and artist to search for, paste a YouTube link, or fill in Song and Artist below/);
-    await rich.ctx.close();
+    await rowan.ctx.close();
   });
 }
 
 test('SUG4 no search key (staging today): typing a song says search isn\'t set up; a pasted link still works', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SUG4', [], null, { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  const searches = await fakeYouTube(rich.page);
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
-  const p = rich.page;
+  const rowan = await J.phone('SUG4', [], null, { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const searches = await fakeYouTube(rowan.page);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
+  const p = rowan.page;
   await openSuggest(p);
   await p.tap('#oot-sugg .sg-find'); await p.keyboard.type('Now The Plimsouls');
   await p.tap('#oot-sugg .sg-find-go');
@@ -269,18 +269,18 @@ test('SUG4 no search key (staging today): typing a song says search isn\'t set u
   await p.tap('#oot-sugg .sg-find-go');
   await p.waitForFunction(() => /The Plimsouls - Now/.test((document.querySelector('#oot-sugg .sg-preview') || {}).innerText || ''), null, { timeout: 10000 });
   assert.equal(await val(p, '.sg-title'), 'Now');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 // SUG5 (Rich, Dec 6): the Songs ⋮ menu has two items. "Suggest a song" opens the form at once with the search field ready;
 // Cancel goes back to Songs. "Song suggestions" opens Pending, History one tap away, and shows how many wait for you.
 test('SUG5 Songs ⋮: Suggest a song opens the form with the search ready (Cancel back to Songs); Song suggestions (1) opens Pending, History one tap away', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SUG5-rich', [], null, CTX), dana = await J.phone('SUG5-dana', [], null, CTX);
-  await fakeYouTube(rich.page); await fakeYouTube(dana.page);
-  await J.startBand(rich, 'Rich', 'rich5@example.test', BAND);
-  await J.join(dana, await J.inviteLink(rich.page), 'Dana', 'dana5@example.test', BAND);
-  const dp = dana.page, rp = rich.page;
+  const rowan = await J.phone('SUG5-rowan', [], null, CTX), dana = await J.phone('SUG5-dana', [], null, CTX);
+  await fakeYouTube(rowan.page); await fakeYouTube(dana.page);
+  await J.startBand(rowan, 'Rowan', 'rowan5@example.test', BAND);
+  await J.join(dana, await J.inviteLink(rowan.page), 'Dana', 'dana5@example.test', BAND);
+  const dp = dana.page, rp = rowan.page;
   const menu = async (page) => { await J.openTab(page, 'songs', '#songs-menu-btn'); await page.click('#songs-menu-btn'); await page.waitForSelector('.ss-sugg'); };
   // Dana: two items; nothing waiting yet.
   await menu(dp);
@@ -343,5 +343,5 @@ test('SUG5 Songs ⋮: Suggest a song opens the form with the search ready (Cance
   await J.openTab(rp, 'home', '#home-menu-btn');
   // Request 149: everyone (Rich and Dana) has voted on both, so both are the leader's call now: "to decide".
   await rp.getByRole('button', { name: '2 song suggestions to decide', exact: true }).waitFor();
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });

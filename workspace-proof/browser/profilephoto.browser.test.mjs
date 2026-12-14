@@ -73,9 +73,9 @@ async function bothThemes(page, name, open) {
 
 test('PP1 a profile photo prompt once per musician (Not now sticks, gone once there is a photo); Add photo from the prompt; seen on a bandmate\'s phone; Change only on your own picture', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('PP-rich', [], null, PHONE);
-  await J.startBand(rich, 'Rich Example', 'rich.pp@example.test', BAND);
-  const rp = rich.page;
+  const rowan = await J.phone('PP-rowan', [], null, PHONE);
+  await J.startBand(rowan, 'Rowan Example', 'rowan.pp@example.test', BAND);
+  const rp = rowan.page;
 
   // Alone in the band: Mates leads with the invite, no photo card on top of it.
   await mates(rp);
@@ -129,23 +129,23 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   await rp.click('#oot-media .med-save');
   await waitForToast(rp, (t) => t.text === 'Profile photo saved', 20000);
   await rp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
-  await rp.waitForSelector('#ml .mc:has-text("Rich Example") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
+  await rp.waitForSelector('#ml .mc:has-text("Rowan Example") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
   assert.equal(await rp.locator(PROMPT).count(), 0, 'gone once he has a photo');
   await rp.reload(); await J.homeShows(rp, BAND);
   await mates(rp);
-  await rp.waitForSelector('#ml .mc:has-text("Rich Example") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
+  await rp.waitForSelector('#ml .mc:has-text("Rowan Example") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
   assert.equal(await rp.locator(PROMPT).count(), 0, 'a musician with a photo is never asked (he never tapped Not now)');
-  const richSrc = await rp.getAttribute('#ml .mc:has-text("Rich Example") .band-member-photo-tap img', 'src');
+  const rowanSrc = await rp.getAttribute('#ml .mc:has-text("Rowan Example") .band-member-photo-tap img', 'src');
 
   // Rich taps his own picture: large, with Change my profile photo, which opens the editor.
-  await card(rp, 'Rich Example').locator('.band-member-photo-tap').click();
+  await card(rp, 'Rowan Example').locator('.band-member-photo-tap').click();
   await rp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   assert.equal(await rp.innerText('#oot-portrait-view .pv-change'), 'Change my profile photo');
   const ownView = async () => {
-    if (!(await rp.locator('#oot-portrait-view').count())) { await mates(rp); await card(rp, 'Rich Example').locator('.band-member-photo-tap').click(); }
+    if (!(await rp.locator('#oot-portrait-view').count())) { await mates(rp); await card(rp, 'Rowan Example').locator('.band-member-photo-tap').click(); }
     await rp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   };
-  await bothThemes(rp, 'pp1-b-rich-own-photo', ownView);
+  await bothThemes(rp, 'pp1-b-rowan-own-photo', ownView);
   await ownView();
   await rp.click('#oot-portrait-view .pv-change');
   await rp.waitForSelector('#oot-media[data-slot="portrait"] img.med-portrait-cur[src^="data:image"]');
@@ -164,14 +164,14 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   await msg.waitFor({ timeout: 20000 });
   const av = msg.locator('.chat-pv-tap');
   await sp.waitForFunction(() => { const m = Array.from(document.querySelectorAll('#cmsgs [id^="msg-"]')).filter((e) => /Load-in at 5/.test(e.innerText)).pop(); const i = m && m.querySelector('.chat-pv-tap img'); return i && /^data:image/.test(i.src); }, null, { timeout: 20000 });
-  assert.equal(await av.locator('img').getAttribute('src'), richSrc, 'Rich\'s photo beside his message');
-  assert.match(await av.getAttribute('aria-label'), /View Rich Example's profile photo/);
+  assert.equal(await av.locator('img').getAttribute('src'), rowanSrc, 'Rowan\'s photo beside his message');
+  assert.match(await av.getAttribute('aria-label'), /View Rowan Example's profile photo/);
   await bothThemes(sp, 'pp1-c-sam-chat', async () => { await J.openBandChat(sp); await msg.waitFor(); });
   await J.openBandChat(sp);
   await sp.locator('#cmsgs [id^="msg-"]', { hasText: 'Load-in at 5' }).last().locator('.chat-pv-tap').click();
   await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   assert.equal(await sp.locator('#oot-portrait-view .pv-change').count(), 0, 'no Change on someone else\'s photo (Chat)');
-  assert.match(await sp.innerText('#oot-portrait-view'), /Rich Example sets their own profile photo/);
+  assert.match(await sp.innerText('#oot-portrait-view'), /Rowan Example sets their own profile photo/);
   await sp.click('#oot-portrait-view .pv-close');
   // Sam's own messages carry no picture (as in most messaging apps), so there is nothing of his own to tap in Chat.
   await sp.fill('#cin', 'Got it.'); await sp.click('#send-btn');
@@ -180,20 +180,20 @@ test('PP1 a profile photo prompt once per musician (Not now sticks, gone once th
   assert.equal(await mine.locator('.chat-pv-tap').count(), 0);
 
   await mates(sp);
-  await sp.waitForSelector('#ml .mc:has-text("Rich Example") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
-  assert.equal(await sp.getAttribute('#ml .mc:has-text("Rich Example") .band-member-photo-tap img', 'src'), richSrc, 'the same photo on Mates');
-  await bothThemes(sp, 'pp1-d-sam-mates', async () => { await mates(sp); await sp.waitForSelector('#ml .mc:has-text("Rich Example") .band-member-photo-tap img[src^="data:image"]'); });
+  await sp.waitForSelector('#ml .mc:has-text("Rowan Example") .band-member-photo-tap img[src^="data:image"]', { timeout: 20000 });
+  assert.equal(await sp.getAttribute('#ml .mc:has-text("Rowan Example") .band-member-photo-tap img', 'src'), rowanSrc, 'the same photo on Mates');
+  await bothThemes(sp, 'pp1-d-sam-mates', async () => { await mates(sp); await sp.waitForSelector('#ml .mc:has-text("Rowan Example") .band-member-photo-tap img[src^="data:image"]'); });
   await mates(sp);
-  await card(sp, 'Rich Example').locator('.band-member-photo-tap').click();
+  await card(sp, 'Rowan Example').locator('.band-member-photo-tap').click();
   await sp.waitForSelector('#oot-portrait-view img.pv-photo[src^="data:image"]');
   assert.equal(await sp.locator('#oot-portrait-view .pv-change').count(), 0, 'no Change on someone else\'s photo (Mates)');
   assert.equal(await sp.locator('#oot-portrait-view input[type=file]').count(), 0);
-  await shot(sp, 'pp1-e-sam-views-rich');
+  await shot(sp, 'pp1-e-sam-views-rowan');
   await sp.click('#oot-portrait-view .pv-close');
   // The menu names it the same way: Mates ⋮ → My profile photo; his card's ⋮ → Change my profile photo.
   await sp.click('#band-roster-menu-btn');
   assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
-  await rich.ctx.close(); await sam.ctx.close();
+  await rowan.ctx.close(); await sam.ctx.close();
 });

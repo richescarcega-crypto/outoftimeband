@@ -65,9 +65,9 @@ async function confirmDialog(page) {
 
 test('FI1 flyer starting points: design, photo or a finished poster; fitting, print warning, Use or Discard; the saved version kept until Save; one Format control', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('FI-rich', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('FI-rowan', [], null, CTX);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   const g = plus(5);
   await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'November Party', venue: 'The Test Venue', settime: '8:00' });
@@ -134,7 +134,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
-  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rich · your finished poster');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rowan · your finished poster');
   const head = await page.$eval('#oot-flyer .fly-head', (h) => h.getBoundingClientRect().bottom);
   const status = await page.$eval('#oot-flyer .fly-status', (h) => h.getBoundingClientRect());
   const art = await page.$eval('#oot-flyer .fly-saved-img', (h) => h.getBoundingClientRect().top);
@@ -164,8 +164,8 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.click('#oot-flyer-share .fsh-caption');
   await waitForToast(page, (t) => t.text === 'Caption copied — paste it with the image');
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), cap + '\nNo cover before 9', 'the edited caption is what is copied');
-  await rich.ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp (stand-in)</title>' }));
-  const [dl, pop] = await Promise.all([page.waitForEvent('download'), rich.ctx.waitForEvent('page'), page.click('#oot-flyer-share .fsh-wa')]);
+  await rowan.ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp (stand-in)</title>' }));
+  const [dl, pop] = await Promise.all([page.waitForEvent('download'), rowan.ctx.waitForEvent('page'), page.click('#oot-flyer-share .fsh-wa')]);
   assert.match(dl.suggestedFilename(), /^Fictional-Harbor-Five-The-Test-Venue-.*-phone\.jpg$/);
   assert.equal(decodeURIComponent(pop.url().replace(/^https:\/\/wa\.me\/\?text=/, '')), cap + '\nNo cover before 9');
   await pop.close();
@@ -198,7 +198,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   assert.equal((await flyerDoc()).version, 1);
   await J.closeOverlays(page);
   await openFlyer(page, g);
-  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rich · your finished poster', 'the saved poster is what opens');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rowan · your finished poster', 'the saved poster is what opens');
   assert.deepEqual(errors, []);
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

@@ -96,20 +96,20 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   assert.deepEqual(zach.errors, []);
 
   // Rich, on a new phone: the plain welcome → creates his account and the band (works with r968 locked).
-  const rich = await phone('rich');
-  await rich.page.goto(origin + '/');
-  await onb(rich.page, 'welcome');
-  await rich.page.click('#oot-onboard .onb-go-create');
-  await rich.page.fill('#oot-onboard .onb-name', 'Rich');
-  await rich.page.fill('#oot-onboard .onb-email', 'rich@example.test');
-  await rich.page.fill('#oot-onboard .onb-password', 'band-pass-123');
-  await rich.page.click('#oot-onboard .onb-submit');
-  await onb(rich.page, 'create-band');
-  await rich.page.fill('#oot-onboard .onb-band-name', 'Fictional Fridays');
-  await rich.page.click('#oot-onboard .onb-create-band');
-  await onb(rich.page, 'none');
-  await rich.page.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Fictional Fridays', null, { timeout: 20000 });
-  assert.deepEqual(rich.errors, []);
-  await shot(rich.page, 'pub1-band-created');
-  await zach.ctx.close(); await rich.ctx.close();
+  const rowan = await phone('rowan');
+  await rowan.page.goto(origin + '/');
+  await onb(rowan.page, 'welcome');
+  await rowan.page.click('#oot-onboard .onb-go-create');
+  await rowan.page.fill('#oot-onboard .onb-name', 'Rowan');
+  await rowan.page.fill('#oot-onboard .onb-email', 'rowan@example.test');
+  await rowan.page.fill('#oot-onboard .onb-password', 'band-pass-123');
+  await rowan.page.click('#oot-onboard .onb-submit');
+  await onb(rowan.page, 'create-band');
+  await rowan.page.fill('#oot-onboard .onb-band-name', 'Fictional Fridays');
+  await rowan.page.click('#oot-onboard .onb-create-band');
+  await onb(rowan.page, 'none');
+  await rowan.page.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Fictional Fridays', null, { timeout: 20000 });
+  assert.deepEqual(rowan.errors, []);
+  await shot(rowan.page, 'pub1-band-created');
+  await zach.ctx.close(); await rowan.ctx.close();
 });

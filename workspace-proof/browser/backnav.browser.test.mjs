@@ -88,20 +88,20 @@ let S = null; // the band every test uses: Rich (leader) and Dana (member)
 async function band() {
   if (S) return S;
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HB-rich', [], null, GALAXY_CTX);
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  const rowan = await J.phone('HB-rowan', [], null, GALAXY_CTX);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
   const A = inDays(5), R = inDays(3), C = inDays(70);
-  await J.addGig(rich.page, { months: A.months, day: A.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
-  await J.addRehearsal(rich.page, { months: R.months, day: R.day, title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
-  await J.addGig(rich.page, { months: C.months, day: C.day, name: 'Winter Ball', venue: 'Pier Pavilion', loadin: '6', settime: '9' });
-  await goHome(rich.page);
-  S = { rich, A, R, C };
+  await J.addGig(rowan.page, { months: A.months, day: A.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
+  await J.addRehearsal(rowan.page, { months: R.months, day: R.day, title: 'Run-through', loc: 'Garage', start: '7', end: '9' });
+  await J.addGig(rowan.page, { months: C.months, day: C.day, name: 'Winter Ball', venue: 'Pier Pavilion', loadin: '6', settime: '9' });
+  await goHome(rowan.page);
+  S = { rowan, A, R, C };
   return S;
 }
 
 test('HB1 Home’s pills open the gig and the rehearsal directly; the show’s × and the phone’s Back return to Home in one press', async () => {
-  const { rich } = await band();
-  const page = rich.page;
+  const { rowan } = await band();
+  const page = rowan.page;
   await page.click('#oot-twin .oot-pill-gig');
   await page.waitForSelector('#oot-show .sv-title');
   assert.equal(await page.innerText('#oot-show .sv-title'), 'Harbor Night', 'the gold pill opens the gig');
@@ -124,8 +124,8 @@ test('HB1 Home’s pills open the gig and the rehearsal directly; the show’s �
 });
 
 test('HB2 gig details opened from a Calendar day: closing (× or phone Back) returns to the same month and day; one Back per level; then Calendar → Back → Home', async () => {
-  const { rich, C } = await band();
-  const page = rich.page;
+  const { rowan, C } = await band();
+  const page = rowan.page;
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, C.months);
   const month = (await where(page)).month;
@@ -169,8 +169,8 @@ test('HB2 gig details opened from a Calendar day: closing (× or phone Back) ret
 });
 
 test('HB3 nested: Calendar → gig → its setlist → Back → the gig → Back → Calendar → Back → Home (phone Back and the visible controls)', async () => {
-  const { rich, A } = await band();
-  const page = rich.page;
+  const { rowan, A } = await band();
+  const page = rowan.page;
   const openA = async () => {
     await J.openTab(page, 'cal', '#sc-cal .dc');
     await J.toMonth(page, A.months);
@@ -318,8 +318,8 @@ test('HB4 Songs in a separate practice band with the staging sample songs: filte
 });
 
 test('HB5 Home social links: the leader sets the band’s Facebook and Instagram; Home shows them on the photo; each opens its page and coming back lands on Home as left', async () => {
-  const { rich } = await band();
-  const page = rich.page;
+  const { rowan } = await band();
+  const page = rowan.page;
   await goHome(page);
   assert.equal(await page.locator('#oot-home-photo .oot-home-links a').count(), 0, 'no links until the band has some');
   // The leader sees where they go: a + Social links pill on the photo, and Home ⋮ → Add social links.
@@ -349,15 +349,15 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
   for (const [cls, host] of [['oot-link-fb', 'facebook.com'], ['oot-link-ig', 'instagram.com']]) {
     const seen = [];
     const onReq = (r) => { if (r.url().includes(host)) seen.push(r.url()); };
-    rich.ctx.on('request', onReq);
-    const [pop] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#oot-home-photo .' + cls)]);
+    rowan.ctx.on('request', onReq);
+    const [pop] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#oot-home-photo .' + cls)]);
     await page.waitForTimeout(300);
     assert.ok(seen.length, cls + ' opens ' + host);
     await leaveApp(page); await pop.close();
     await page.waitForTimeout(2500);
     await comeBack(page);
     await page.waitForTimeout(2500);
-    rich.ctx.off('request', onReq);
+    rowan.ctx.off('request', onReq);
     assert.equal((await where(page)).tab, 'home', cls + ': back on Home');
     assert.ok(await page.isVisible('#oot-home-photo .oot-home-links'), cls + ': Home as left');
   }
@@ -371,16 +371,16 @@ test('HB5 Home social links: the leader sets the band’s Facebook and Instagram
 });
 
 test('HB6 switching band clears return points: a pending YouTube return and a Back-to trail from the old band do not follow into the new one', async () => {
-  const { rich } = await band();
-  const page = rich.page;
+  const { rowan } = await band();
+  const page = rowan.page;
   const sam = await J.phone('HB6-sam', [], null, GALAXY_CTX);
   await J.startBand(sam, 'Sam', 'sam@example.test', 'Second Set');
-  await J.join(rich, await J.inviteLink(sam.page), 'Rich', 'rich@example.test', 'Second Set');
+  await J.join(rowan, await J.inviteLink(sam.page), 'Rowan', 'rowan@example.test', 'Second Set');
   await J.switchBand(page, 'Fictional Fridays');
   // Arm a YouTube return in Fictional Fridays' Songs, then switch band before leaving.
   await J.openTab(page, 'songs', '#song-search');
   if (!(await page.locator('#library-list .song-lib-card').count())) await addSong(page, 'Harbor Lights', 'The Fictions');
-  const [pop] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.locator('#library-list .song-art-tap').first().click()]);
+  const [pop] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), page.locator('#library-list .song-art-tap').first().click()]);
   await pop.close();
   await J.switchBand(page, 'Second Set');
   await leaveApp(page); await page.waitForTimeout(1800); await comeBack(page); await page.waitForTimeout(2500);

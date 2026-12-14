@@ -124,26 +124,26 @@ test('SB1 the staging build: accounts on at its plain address, staging name/icon
 test('SB2 on the staging build: create a band, tap Mates at once (stays), invite, join, setlist delivered, outsider refused, reset link returns to the site', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   // Rich (Samsung role): sign up → Create my band → immediately tap Mates.
-  const rich = await newPhone('SB2-rich');
-  await rich.page.goto(origin + '/');
-  await onb(rich.page, 'welcome');
-  await rich.page.click('#oot-onboard .onb-go-create');
-  await signUp(rich.page, 'Rich Rocker', 'rich@example.test');
-  await onb(rich.page, 'create-band');
-  await rich.page.fill('#oot-onboard .onb-band-name', 'Out of Time Test Band');
-  await rich.page.click('#oot-onboard .onb-create-band');
-  await onb(rich.page, 'none');
-  await tagline(rich.page, 'Out of Time Test Band');
-  await rich.page.click('#tb-band');                    // no waiting: the first thing a new bandleader does
-  await rich.page.waitForTimeout(3000);
-  assert.equal(await onTab(rich.page, 'band'), true, 'still on Mates 3 s after an immediate tap');
+  const rowan = await newPhone('SB2-rowan');
+  await rowan.page.goto(origin + '/');
+  await onb(rowan.page, 'welcome');
+  await rowan.page.click('#oot-onboard .onb-go-create');
+  await signUp(rowan.page, 'Rowan Rocker', 'rowan@example.test');
+  await onb(rowan.page, 'create-band');
+  await rowan.page.fill('#oot-onboard .onb-band-name', 'Out of Time Test Band');
+  await rowan.page.click('#oot-onboard .onb-create-band');
+  await onb(rowan.page, 'none');
+  await tagline(rowan.page, 'Out of Time Test Band');
+  await rowan.page.click('#tb-band');                    // no waiting: the first thing a new bandleader does
+  await rowan.page.waitForTimeout(3000);
+  assert.equal(await onTab(rowan.page, 'band'), true, 'still on Mates 3 s after an immediate tap');
   // Invite.
-  await openInvite(rich.page);
-  await rich.page.click('#oot-invite .inv-create');
-  await rich.page.waitForSelector('#oot-invite .inv-link');
-  const link = await rich.page.inputValue('#oot-invite .inv-link');
+  await openInvite(rowan.page);
+  await rowan.page.click('#oot-invite .inv-create');
+  await rowan.page.waitForSelector('#oot-invite .inv-link');
+  const link = await rowan.page.inputValue('#oot-invite .inv-link');
   assert.ok(link.startsWith(origin + '/?join='), 'the link returns to this site: ' + link);
-  await rich.page.click('#oot-invite .inv-close');
+  await rowan.page.click('#oot-invite .inv-close');
   // Sara (iPhone role): opens the link, signs up, joins; reopens → straight into the band.
   const sara = await newPhone('SB2-sara', { context: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } });
   await sara.page.goto(link);
@@ -167,19 +167,19 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await reopened.waitForTimeout(2500);
   assert.equal(await onTab(reopened, 'sets'), true, 'reopened app keeps an immediate tap');
   // Rich: Setlists → Add setlist → Share → Send to <band> chat; Sara sees it in chat.
-  await rich.page.click('#tb-sets');
-  await rich.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
-  await rich.page.click('#setlists-menu-btn');
-  await rich.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
-  await rich.page.fill('#r636-setlist-name', 'Saturday Set');
-  await rich.page.click('#r636-create-save');
-  await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
-  const card = rich.page.locator('#sll .slc').first();
+  await rowan.page.click('#tb-sets');
+  await rowan.page.waitForSelector('#sll [data-setlists-state="empty"], #sll .slc', { timeout: 15000 });
+  await rowan.page.click('#setlists-menu-btn');
+  await rowan.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await rowan.page.fill('#r636-setlist-name', 'Saturday Set');
+  await rowan.page.click('#r636-create-save');
+  await rowan.page.waitForSelector('#sll .slc', { timeout: 15000 });
+  const card = rowan.page.locator('#sll .slc').first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  await rich.page.locator('.setlist-expanded-kebab').first().click();
-  await rich.page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
-  await rich.page.locator('#oot-share-pv .spv-chat').click();   // the share preview's "Send to … chat"
-  await waitForToast(rich.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
+  await rowan.page.locator('.setlist-expanded-kebab').first().click();
+  await rowan.page.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).click();
+  await rowan.page.locator('#oot-share-pv .spv-chat').click();   // the share preview's "Send to … chat"
+  await waitForToast(rowan.page, (t) => isSuccess(t) && t.text === 'Sent to Band Chat');
   await reopened.click('#tb-chat');
   await reopened.waitForSelector('#chat-threads .chat-thread-row', { timeout: 15000 });
   await reopened.locator('#chat-threads .chat-thread-row').first().click();
@@ -204,7 +204,7 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   const reset = codes.oobCodes.find((c) => c.email === 'sara@example.test' && c.requestType === 'PASSWORD_RESET');
   assert.ok(reset, 'reset email requested');
   assert.equal(new URL(reset.oobLink).searchParams.get('continueUrl'), origin + '/', 'reset link returns to the staging site');
-  for (const c of [rich, sara, eve, sara2]) await c.ctx.close();
+  for (const c of [rowan, sara, eve, sara2]) await c.ctx.close();
 });
 
 test('SB2b UPD-1 a phone with the app open is told a new build is ready, and one tap loads it', async () => {

@@ -53,10 +53,10 @@ async function songDetails(page, title) {
 
 test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing saved until Add; ×, Back and outside cancel; one Add says where it went; the musician sees it', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('ADD1-rich', [], null, CTX), dana = await J.phone('ADD1-dana', [], null, CTX);
-  const page = rich.page, dp = dana.page;
+  const rowan = await J.phone('ADD1-rowan', [], null, CTX), dana = await J.phone('ADD1-dana', [], null, CTX);
+  const page = rowan.page, dp = dana.page;
   page.on('dialog', (d) => d.dismiss().catch(() => {}));
-  await J.startBand(rich, 'Rich', 'rich.add@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan.add@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -174,5 +174,5 @@ test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing s
   await dp.waitForFunction(({ name, n }) => Array.from(document.querySelectorAll('#sll .slc')).some((c) => c.innerText.includes(name) && new RegExp('\\b' + n + ' songs').test(c.innerText)), { name: target.name, n: songsNow }, { timeout: 15000 });
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
-  await rich.ctx.close(); await dana.ctx.close();
+  await rowan.ctx.close(); await dana.ctx.close();
 });

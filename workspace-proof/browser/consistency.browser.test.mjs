@@ -175,9 +175,9 @@ async function editors(page, C, sfx = '', opts = {}) {
 
 test('CS0 visual inventory (before / after): editors, menus, Close and Back, both themes, larger text, leader and musician', { skip: !TAG }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CS-rich', [], null, CTX), dana = await J.phone('CS-dana', [], null, CTX);
-  const page = rich.page;
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  const rowan = await J.phone('CS-rowan', [], null, CTX), dana = await J.phone('CS-dana', [], null, CTX);
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await fillPractice(page);
   page.setDefaultTimeout(8000); dana.page.setDefaultTimeout(8000);
@@ -197,6 +197,6 @@ test('CS0 visual inventory (before / after): editors, menus, Close and Back, bot
   await dana.page.reload(); await J.homeShows(dana.page, BAND);
   errs.push(...(await editors(dana.page, D, '', { mate: 'Dana', role: '' })).map((e) => 'musician ' + e));
   C.rec.errors = errs; C.save(); D.save();
-  for (const s of [rich, dana]) await s.ctx.close();
+  for (const s of [rowan, dana]) await s.ctx.close();
   console.log('CS0 errors:', JSON.stringify(errs, null, 1));
 });

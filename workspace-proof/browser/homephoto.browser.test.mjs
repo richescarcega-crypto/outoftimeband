@@ -81,144 +81,144 @@ after(async () => {
 
 test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown edge to edge with nothing over it; tap the photo or Home ⋮ → Change band photo (cancel keeps it); reframe and restore without uploading again; survives reopening', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HP1-rich', [], null, GALAXY);
-  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
+  const rowan = await J.phone('HP1-rowan', [], null, GALAXY);
+  await J.startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time Preview');
   const B = await bandId('Out of Time Preview');
-  await J.openTab(rich.page, 'home', '#oot-home-photo');
-  assert.match(await rich.page.innerText('#oot-home-photo'), /Add a band photo/, 'a new band starts with Add a band photo');
-  await rich.page.click('#oot-home-photo .oot-home-photo-add');
-  await rich.page.waitForSelector('#oot-media[data-slot="home"]');
-  const chooser = await rich.page.innerText('#oot-media');
+  await J.openTab(rowan.page, 'home', '#oot-home-photo');
+  assert.match(await rowan.page.innerText('#oot-home-photo'), /Add a band photo/, 'a new band starts with Add a band photo');
+  await rowan.page.click('#oot-home-photo .oot-home-photo-add');
+  await rowan.page.waitForSelector('#oot-media[data-slot="home"]');
+  const chooser = await rowan.page.innerText('#oot-media');
   assert.match(chooser, /Shows on everyone's Home in Out of Time Preview\. Saved flyers keep their own picture\./);
   // PHOTO-CHOOSER (Galaxy review, Dec 10): a web page can't open Gallery or Dropbox itself; image/* plus a PDF makes
   // Chrome on Android offer Files, whose ☰ lists Gallery and Dropbox. image/* alone is Google's quick Photo Picker.
   assert.match(chooser, /🖼️ Choose a photo\s+Tap Files, then ☰ at the top left, then Gallery\. Dropbox shows with its blue icon\.\s+📷 Take a new photo\s+Use the camera now\.\s+⚡ Recent photos\s+Quick list of your latest photos\. Swipe back to close\./);
   assert.doesNotMatch(chooser, /Gallery or another|Pictures on this phone|Dropbox, Drive or another app/);
-  const pickInputs = await rich.page.locator('#oot-media .med-pick-row input[type=file]').evaluateAll((is) => is.map((i) => [i.getAttribute('accept'), i.getAttribute('capture')]));   // read-only probe
+  const pickInputs = await rowan.page.locator('#oot-media .med-pick-row input[type=file]').evaluateAll((is) => is.map((i) => [i.getAttribute('accept'), i.getAttribute('capture')]));   // read-only probe
   assert.deepEqual(pickInputs, [['image/*,application/pdf', null], ['image/*', 'environment'], ['image/*', null]]);
   // Tapping "Choose a photo": the short hint while Files opens; backing out of Files without a file clears it.
-  const fc = rich.page.waitForEvent('filechooser');
-  await rich.page.click('#oot-media .pc-pick-choose');
+  const fc = rowan.page.waitForEvent('filechooser');
+  await rowan.page.click('#oot-media .pc-pick-choose');
   await fc;   // the chooser Chrome would show; nothing is picked
-  assert.equal(await rich.page.innerText('#oot-media .pc-hint'), 'Files → ☰ → Gallery\nTo leave without picking: ☰ → Recent, then swipe back.');
-  await rich.page.locator('#oot-media .pc-file-choose').dispatchEvent('cancel');   // SHORTCUT: the cancel event Chrome fires when the picker closes without a file
-  assert.equal(await rich.page.isVisible('#oot-media .pc-hint'), false, 'back from Files without a file: the hint is gone');
+  assert.equal(await rowan.page.innerText('#oot-media .pc-hint'), 'Files → ☰ → Gallery\nTo leave without picking: ☰ → Recent, then swipe back.');
+  await rowan.page.locator('#oot-media .pc-file-choose').dispatchEvent('cancel');   // SHORTCUT: the cancel event Chrome fires when the picker closes without a file
+  assert.equal(await rowan.page.isVisible('#oot-media .pc-hint'), false, 'back from Files without a file: the hint is gone');
   // A PDF picked in Files is turned away with a plain message, and the sheet stays ready for a photo.
-  await rich.page.setInputFiles('#oot-media .med-file', { name: 'set-times.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%fictional\n') });   // SHORTCUT: setInputFiles
-  assert.equal(await rich.page.innerText('#oot-media .med-error'), 'Please pick a photo (JPG, PNG or WebP).');
-  assert.equal(await rich.page.isVisible('#oot-media .med-stage'), false);
-  assert.equal(await rich.page.locator('#oot-media input[type=checkbox]').count(), 0, 'no AI or permission boxes');
+  await rowan.page.setInputFiles('#oot-media .med-file', { name: 'set-times.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%fictional\n') });   // SHORTCUT: setInputFiles
+  assert.equal(await rowan.page.innerText('#oot-media .med-error'), 'Please pick a photo (JPG, PNG or WebP).');
+  assert.equal(await rowan.page.isVisible('#oot-media .med-stage'), false);
+  assert.equal(await rowan.page.locator('#oot-media input[type=checkbox]').count(), 0, 'no AI or permission boxes');
   // "Choose a file" → the image saved in Downloads.
-  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  const shape = await rich.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('home-social-row').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
+  await rowan.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  const shape = await rowan.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('home-social-row').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
   assert.ok(Math.abs(shape.preview - shape.panel) < 0.02, 'the preview has the Home panel\'s shape: ' + JSON.stringify(shape));
-  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved'));
-  await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img');
-  await rich.page.waitForTimeout(600);
+  await rowan.page.click('#oot-media .med-fit[data-v="fit"]');
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text.startsWith('Band photo saved'));
+  await rowan.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img');
+  await rowan.page.waitForTimeout(600);
   for (const w of [412, 384, 360]) {
-    await rich.page.setViewportSize({ width: w, height: Math.round(w * 2.22) });
-    await rich.page.waitForTimeout(600);
-    assertEdgeToEdge(await homeLayout(rich.page), w + 'px');
+    await rowan.page.setViewportSize({ width: w, height: Math.round(w * 2.22) });
+    await rowan.page.waitForTimeout(600);
+    assertEdgeToEdge(await homeLayout(rowan.page), w + 'px');
   }
-  await rich.page.setViewportSize(GALAXY.viewport); await rich.page.waitForTimeout(600);
-  const ends = await edgeColours(rich.page);
+  await rowan.page.setViewportSize(GALAXY.viewport); await rowan.page.waitForTimeout(600);
+  const ends = await edgeColours(rowan.page);
   assert.ok(ends.yellow >= 0 && ends.cyan >= 0 && ends.yellow < ends.cyan, 'both end musicians (yellow and cyan edges) are visible: ' + JSON.stringify(ends));
-  await rich.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-whole-photo.png') });
+  await rowan.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-whole-photo.png') });
   // Light theme: nothing is drawn over the photo (Change band photo is in Home ⋮: HOME-EDIT-MENU).
-  await rich.page.evaluate(() => document.body.classList.add('light'));
-  assert.equal(await rich.page.locator('#oot-home-photo button').count(), 0, 'no buttons over the photo');
-  await rich.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-light-theme.png') });
-  await rich.page.evaluate(() => document.body.classList.remove('light'));
-  const before = (await homeLayout(rich.page)).src;
+  await rowan.page.evaluate(() => document.body.classList.add('light'));
+  assert.equal(await rowan.page.locator('#oot-home-photo button').count(), 0, 'no buttons over the photo');
+  await rowan.page.screenshot({ path: path.join(SAMPLES, 'galaxy-412-light-theme.png') });
+  await rowan.page.evaluate(() => document.body.classList.remove('light'));
+  const before = (await homeLayout(rowan.page)).src;
 
   // Tap the photo itself → the same chooser (never the old 20-image gallery). Cancel keeps the photo.
-  await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
-  assert.equal(await rich.page.locator('#band-image-modal.on').count(), 0, 'old Band image gallery not opened');
-  await closeChooser(rich.page);
-  assert.equal((await homeLayout(rich.page)).src, before, 'cancel keeps the current photo');
+  await rowan.page.click('#oot-home-photo img.oot-home-photo-img');
+  await rowan.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
+  assert.equal(await rowan.page.locator('#band-image-modal.on').count(), 0, 'old Band image gallery not opened');
+  await closeChooser(rowan.page);
+  assert.equal((await homeLayout(rowan.page)).src, before, 'cancel keeps the current photo');
   // Home ⋮ → Change band photo → same chooser. Cancel keeps it.
-  await homeMenuImage(rich.page, 'home');
-  await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
-  await closeChooser(rich.page);
-  assert.equal((await homeLayout(rich.page)).src, before);
+  await homeMenuImage(rowan.page, 'home');
+  await rowan.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
+  await closeChooser(rowan.page);
+  assert.equal((await homeLayout(rowan.page)).src, before);
 
   // Reframe (no upload): fill the frame, zoomed in.
-  await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await rich.page.click('#oot-media .med-reframe');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.isVisible('#oot-media .med-new-only'), false, 'no new upload, so no rights question');
-  await rich.page.click('#oot-media .med-fit[data-v="fill"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
-  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Use this framing');
-  await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved') && t.at > Date.now() - 4000);
-  await rich.page.waitForSelector('#oot-home-photo[data-fit="fill"]', { timeout: 15000 });
+  await rowan.page.click('#oot-home-photo img.oot-home-photo-img');
+  await rowan.page.click('#oot-media .med-reframe');
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  assert.equal(await rowan.page.isVisible('#oot-media .med-new-only'), false, 'no new upload, so no rights question');
+  await rowan.page.click('#oot-media .med-fit[data-v="fill"]');
+  await rowan.page.fill('#oot-media .med-zoom', '1.6');
+  assert.equal(await rowan.page.innerText('#oot-media .med-save'), 'Use this framing');
+  await rowan.page.click('#oot-media .med-save');
+  await waitForToast(rowan.page, (t) => t.text.startsWith('Band photo saved') && t.at > Date.now() - 4000);
+  await rowan.page.waitForSelector('#oot-home-photo[data-fit="fill"]', { timeout: 15000 });
   assert.equal(await media(B), 1, 'reframing made no new upload');
   // Restore the original (whole photo) the same way.
-  await homeMenuImage(rich.page, 'home');
-  await rich.page.click('#oot-media .med-reframe');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
-  await rich.page.click('#oot-media .med-save');
-  await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 15000 });
+  await homeMenuImage(rowan.page, 'home');
+  await rowan.page.click('#oot-media .med-reframe');
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.click('#oot-media .med-fit[data-v="fit"]');
+  await rowan.page.click('#oot-media .med-save');
+  await rowan.page.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 15000 });
   assert.equal(await media(B), 1);
   // Reopen the app: photo and framing persist.
-  await rich.page.reload();
-  await J.homeShows(rich.page, 'Out of Time Preview');
-  await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img', { timeout: 20000 });
-  await rich.page.waitForTimeout(600);
-  assertEdgeToEdge(await homeLayout(rich.page), 'after reopening');
-  await rich.ctx.close();
+  await rowan.page.reload();
+  await J.homeShows(rowan.page, 'Out of Time Preview');
+  await rowan.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img', { timeout: 20000 });
+  await rowan.page.waitForTimeout(600);
+  assertEdgeToEdge(await homeLayout(rowan.page), 'after reopening');
+  await rowan.ctx.close();
 });
 
 test('HP2 a new band sees only its own images; a pending selection can\'t land in the other band after a switch', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HP2-rich', [], null, GALAXY);
-  await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
-  await rich.page.click('#oot-home-photo .oot-home-photo-add');
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-save');
-  await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  const rowan = await J.phone('HP2-rowan', [], null, GALAXY);
+  await J.startBand(rowan, 'Rowan Rocker', 'rowan@example.test', 'Out of Time Preview');
+  await rowan.page.click('#oot-home-photo .oot-home-photo-add');
+  await rowan.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.click('#oot-media .med-save');
+  await rowan.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   // A second band, started from the Home menu: neutral, Add band photo.
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await rich.page.click('#home-menu-btn');
-  await rich.page.locator('button:visible', { hasText: 'Create another band' }).click();
-  await J.waitOnb(rich.page, 'create-band');
-  await rich.page.fill('#oot-onboard .onb-band-name', 'Fresh Test Band');
-  await rich.page.click('#oot-onboard .onb-create-band');
-  await J.homeShows(rich.page, 'Fresh Test Band');
-  await rich.page.waitForSelector('#oot-home-photo .oot-home-photo-add');
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
+  await rowan.page.click('#home-menu-btn');
+  await rowan.page.locator('button:visible', { hasText: 'Create another band' }).click();
+  await J.waitOnb(rowan.page, 'create-band');
+  await rowan.page.fill('#oot-onboard .onb-band-name', 'Fresh Test Band');
+  await rowan.page.click('#oot-onboard .onb-create-band');
+  await J.homeShows(rowan.page, 'Fresh Test Band');
+  await rowan.page.waitForSelector('#oot-home-photo .oot-home-photo-add');
   const P = await bandId('Out of Time Preview'), F = await bandId('Fresh Test Band');
   // Its first upload, then "Choose from band images" lists only its own.
-  await rich.page.click('#oot-home-photo .oot-home-photo-add');
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-save');
-  await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
-  await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await rich.page.click('#oot-media .med-library');
-  await rich.page.waitForSelector('#oot-media .med-asset');
-  assert.equal(await rich.page.locator('#oot-media .med-asset').count(), 1, 'only this band\'s image');
+  await rowan.page.click('#oot-home-photo .oot-home-photo-add');
+  await rowan.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.click('#oot-media .med-save');
+  await rowan.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
+  await rowan.page.click('#oot-home-photo img.oot-home-photo-img');
+  await rowan.page.click('#oot-media .med-library');
+  await rowan.page.waitForSelector('#oot-media .med-asset');
+  assert.equal(await rowan.page.locator('#oot-media .med-asset').count(), 1, 'only this band\'s image');
   // The chooser shows it as a thumbnail marked Current (its size is in the label read aloud).
-  assert.equal(await rich.page.innerText('#oot-media .med-asset .med-badge'), 'Current');
-  assert.match(await rich.page.getAttribute('#oot-media .med-asset', 'aria-label'), /^Current band photo, (3000 by 2000|2400 by 1600)$/);
+  assert.equal(await rowan.page.innerText('#oot-media .med-asset .med-badge'), 'Current');
+  assert.match(await rowan.page.getAttribute('#oot-media .med-asset', 'aria-label'), /^Current band photo, (3000 by 2000|2400 by 1600)$/);
   // Pending selection, then a switch to the other band: the chooser closes; nothing lands there.
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rowan.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
+  await rowan.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   const beforeP = await listDocs(testEnv, `bands/${P}/branding`);
-  await rich.page.evaluate((pid) => { const b = OOT_ONB.bands.find((x) => x.bandId === pid); _ootOnbOpenBand(b); }, P);
-  await J.homeShows(rich.page, 'Out of Time Preview');
-  assert.equal(await rich.page.locator('#oot-media').count(), 0, 'the chooser closed with the switch');
-  assert.equal(await rich.page.evaluate(() => _ootMedia), null, 'no pending selection kept');
+  await rowan.page.evaluate((pid) => { const b = OOT_ONB.bands.find((x) => x.bandId === pid); _ootOnbOpenBand(b); }, P);
+  await J.homeShows(rowan.page, 'Out of Time Preview');
+  assert.equal(await rowan.page.locator('#oot-media').count(), 0, 'the chooser closed with the switch');
+  assert.equal(await rowan.page.evaluate(() => _ootMedia), null, 'no pending selection kept');
   assert.equal(await media(P), 1, 'nothing saved into the other band');
   assert.deepEqual(await listDocs(testEnv, `bands/${P}/branding`), beforeP);
   assert.equal(await media(F), 1, 'and nothing extra in the first band');
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 test('HL1 Out of Time (r968): tapping its Home photo still opens its own gallery of 20 images, all loaded', async () => {

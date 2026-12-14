@@ -99,11 +99,11 @@ test('RM1 invite → join → correct the roster name → move a gig and Save an
 });
 
 async function rm1(sender) {
-  const rich = await J.phone('RM-rich', [], null, CTX);
+  const rowan = await J.phone('RM-rowan', [], null, CTX);
   const dana = await J.phone('RM-dana', [], null, CTX);
   const sam = await J.phone('RM-sam', [], null, CTX);
-  await rich.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);   // a staging build with push.json
-  const page = rich.page, dp = dana.page;
+  await rowan.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);   // a staging build with push.json
+  const page = rowan.page, dp = dana.page;
 
   // Dana already has her own band and a personal appointment (both must survive her removal from Rich's band).
   await J.startBand(dana, 'Dana', 'dana@example.test', 'Dana Duo');
@@ -119,7 +119,7 @@ async function rm1(sender) {
   await J.closeOverlays(dp);
 
   // 1. Rich: the band, then invitations for Dana and Sam.
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'Fictional Fridays');
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'Fictional Fridays');
   const danaLink = await invite(page, 'Dana (drums)');
   assert.match((await inviteRows(page)).join(' | '), /^pending: Pending · for Dana \(drums\) · works until/);
   await shot(page, 'rm1-a-invitation-pending');
@@ -151,7 +151,7 @@ async function rm1(sender) {
 
   // 2. Roles are clear; Rich corrects Dana's band name and instrument.
   let R = await roster(page);
-  assert.ok(R.some((x) => /Rich Owner/.test(x)) && R.some((x) => /\bDana\b/.test(x)) && R.some((x) => /\bSam\b/.test(x)), R.join(' | '));
+  assert.ok(R.some((x) => /Rowan Owner/.test(x)) && R.some((x) => /\bDana\b/.test(x)) && R.some((x) => /\bSam\b/.test(x)), R.join(' | '));
   // MATES-INSTRUMENT: a regular member has no label; the instrument (or a way to add it) is under the name.
   assert.ok(!R.some((x) => /Musician/.test(x)), 'no "Musician" label: ' + R.join(' | '));
   await shot(page, 'rm1-c-roster-before');
@@ -311,7 +311,7 @@ async function rm1(sender) {
   const posted = sender.alerts.find((a) => /proposed a rehearsal$/.test(a.title));
   assert.ok(posted, 'posting the proposal alerted who was asked');
   assert.deepEqual(posted.to, [samUid]);
-  assert.equal(posted.title, 'Fictional Fridays: Rich proposed a rehearsal');
+  assert.equal(posted.title, 'Fictional Fridays: Rowan proposed a rehearsal');
   const nudgeReq = sender.got[sender.got.length - 1].body;
   assert.equal(nudgeReq.kind, 'reminder');
   assert.equal(nudgeReq.reminderIds.length, 1);
@@ -331,5 +331,5 @@ async function rm1(sender) {
   await page.waitForFunction(() => /spare snare/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
   assert.match(await page.innerText('#cmsgs'), /Dana \(left the band\)\nI can bring the spare snare/);
   await shot(page, 'rm1-m-history-left-the-band');
-  for (const s of [rich, dana, sam]) await s.ctx.close();
+  for (const s of [rowan, dana, sam]) await s.ctx.close();
 }

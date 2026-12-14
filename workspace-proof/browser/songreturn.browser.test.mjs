@@ -78,10 +78,10 @@ async function toValerie(page) {
 
 test('SR1 YouTube and lyrics links come back to the same band, tab, search and song — after a resume and after Android closed the app', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SR-rich', [], null, CTX);
-  const page = rich.page;
+  const rowan = await J.phone('SR-rowan', [], null, CTX);
+  const page = rowan.page;
   await page.route('https://itunes.apple.com/**', (route) => route.fulfill({ json: { results: [] } }));
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   // A second band, so "the same band" means something.
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
@@ -96,20 +96,20 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
     for (const link of (mode === 'chain' ? ['youtube'] : ['youtube', 'lyrics'])) {
       const v = await toValerie(page);
       const asked = []; const onReq = (r) => { if (/youtube\.com|genius\.com/.test(r.url())) asked.push(r.url()); };
-      rich.ctx.on('request', onReq);
+      rowan.ctx.on('request', onReq);
       let ext;
       if (link === 'youtube') {
         // The song's YouTube: its button if shown, else its album art (which plays it on YouTube).
         const yt = (await v.locator('.song-youtube-btn').first().isVisible()) ? v.locator('.song-youtube-btn').first() : v.locator('.song-cover-box, .song-badge-box').first();
-        [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), yt.click()]);
+        [ext] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), yt.click()]);
       } else {
         await v.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => v.click());
         // The title opens Song details (approved Songs workflow); its ♪ Lyrics opens the song's lyrics.
         await page.waitForSelector('#song-info-modal.on .sd-lyrics');
-        [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-lyrics')]);
+        [ext] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-lyrics')]);
       }
       const beforeLeave = await where(page);
-      await page.waitForTimeout(400); rich.ctx.off('request', onReq);
+      await page.waitForTimeout(400); rowan.ctx.off('request', onReq);
       await leaveApp(page);
       await page.waitForTimeout(1800);
       await ext.close();
@@ -137,9 +137,9 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
     assert.equal(r.back.tab, 'songs', k + ': back on Songs, not Home: ' + JSON.stringify(r.back));
     assert.equal(r.back.search, 'e', k + ': same search');
     assert.ok(r.back.inView.some((t) => /Valerie/.test(t)), k + ': Valerie still on screen: ' + JSON.stringify(r.back.inView));
-    if (/lyrics/.test(k)) assert.ok(r.back.menu, k + ': the song\'s menu is open again, as on Rich\'s Galaxy');
+    if (/lyrics/.test(k)) assert.ok(r.back.menu, k + ': the song\'s menu is open again, as on Rowan\'s Galaxy');
   }
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });
 
 // SR2 (Rich's Galaxy finding, 2026-12-03): Song details' YouTube control. The old bottom pill opened YouTube without
@@ -148,10 +148,10 @@ test('SR1 YouTube and lyrics links come back to the same band, tab, search and s
 // Back → the place it was opened from. After a resume and after Android closed the app (a reload).
 test('SR2 Song details → YouTube icon → back on the same song\'s details → Back → the same search and row, the same setlist, the same rehearsal', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('SR2-rich', [], null, CTX);
-  const page = rich.page;
+  const rowan = await J.phone('SR2-rowan', [], null, CTX);
+  const page = rowan.page;
   await page.route('https://itunes.apple.com/**', (route) => route.fulfill({ json: { results: [] } }));
-  await J.startBand(rich, 'Rich', 'rich@example.test', BAND);
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', BAND);
   await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
@@ -215,9 +215,9 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
     // PROBE (read-only): nothing covers the icon (an earlier layout put it under ×, so a tap closed Song details).
     assert.ok(await page.evaluate(() => { const r = document.getElementById('si-yt-icon').getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(el && el.closest('#si-yt-icon')); }), 'the YouTube icon is on top where a thumb taps it');
     const asked = []; const onReq = (r) => { if (/youtube\.com/.test(r.url())) asked.push(r.url()); };
-    rich.ctx.on('request', onReq);
-    const [ext] = await Promise.all([rich.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#si-yt-icon')]).catch(async (e) => { throw new Error('no YouTube page: ' + JSON.stringify(await page.evaluate(() => ({ wired: typeof document.getElementById('si-yt-icon').onclick, hidden: document.getElementById('si-yt-icon').hidden, ctx: localStorage.getItem('oot_external_return_ctx') })))); });
-    await page.waitForTimeout(400); rich.ctx.off('request', onReq);
+    rowan.ctx.on('request', onReq);
+    const [ext] = await Promise.all([rowan.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#si-yt-icon')]).catch(async (e) => { throw new Error('no YouTube page: ' + JSON.stringify(await page.evaluate(() => ({ wired: typeof document.getElementById('si-yt-icon').onclick, hidden: document.getElementById('si-yt-icon').hidden, ctx: localStorage.getItem('oot_external_return_ctx') })))); });
+    await page.waitForTimeout(400); rowan.ctx.off('request', onReq);
     await leaveApp(page); await page.waitForTimeout(1800); await ext.close();
     if (mode === 'cold') { await page.reload(); await page.waitForTimeout(500); } else await comeBack(page);
     // PROBE (read-only): which screen is showing, every half second after coming back.
@@ -242,5 +242,5 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
     assert.ok(r.closedByBack, k + ': one Back closes Song details');
     assert.ok(r.origin.ok, k + ': back where it was opened: ' + JSON.stringify(r.origin.w));
   }
-  await rich.ctx.close();
+  await rowan.ctx.close();
 });

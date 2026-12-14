@@ -100,10 +100,10 @@ const TODAY = plus(0);
 
 test('CGL1 Gold Leaf: gig, rehearsal and unavailable days, today, past and weekends; AA in dark and light; September fits at 360 px; a bandmate sees it', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('CGL1-rich', [], null, CTX);
-  await rich.ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue());
-  const page = rich.page;
-  await J.startBand(rich, 'Rich Fiction', 'rich@example.test', BAND);
+  const rowan = await J.phone('CGL1-rowan', [], null, CTX);
+  await rowan.ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue());
+  const page = rowan.page;
+  await J.startBand(rowan, 'Rowan Fiction', 'rowan@example.test', BAND);
 
   // 1. Book one of each through the app's screens.
   await J.addGig(page, { months: monthsFrom(GIG), day: GIG.getDate(), name: 'Harbor Lights Night', venue: 'Pier Street Hall (fictional)', settime: '8:00 PM' });
@@ -176,14 +176,14 @@ test('CGL1 Gold Leaf: gig, rehearsal and unavailable days, today, past and weeke
   await page.setViewportSize(CTX.viewport);
 
   // 5. Light mode: Rich on a second phone with light mode chosen.
-  const light = await J.phone('CGL1-rich-light', [], () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} }, CTX);
+  const light = await J.phone('CGL1-rowan-light', [], () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} }, CTX);
   await light.ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue());
   const lp = light.page;
   await lp.goto(J.appUrl());
   await J.waitOnb(lp, 'welcome');
   await lp.click('#oot-onboard .onb-go-signin');
   await J.waitOnb(lp, 'sign-in');
-  await lp.fill('#oot-onboard .onb-email', 'rich@example.test');
+  await lp.fill('#oot-onboard .onb-email', 'rowan@example.test');
   await lp.fill('#oot-onboard .onb-password', PW);
   await lp.click('#oot-onboard .onb-submit');
   await J.homeShows(lp, BAND);
@@ -221,5 +221,5 @@ test('CGL1 Gold Leaf: gig, rehearsal and unavailable days, today, past and weeke
   await assertAA(dp, 'Dana, dark');
   await dp.screenshot({ path: path.join(OUT, 'cgl1-dana-month.png') });
 
-  for (const s of [rich, light, dana]) await s.ctx.close();
+  for (const s of [rowan, light, dana]) await s.ctx.close();
 });

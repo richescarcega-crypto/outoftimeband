@@ -158,10 +158,10 @@ async function addPhoto(page, file, whole) {
 
 test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pills from a new band with nothing booked to a logo, photo, gig and rehearsal; the logo keeps its width and centre, the photo shows whole; Dana sees the same on her iPhone (light); an announcement pushes less down', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('HG1-rich', [], null, GALAXY);
-  const page = rich.page;
+  const rowan = await J.phone('HG1-rowan', [], null, GALAXY);
+  const page = rowan.page;
   // 1. A brand-new band: no logo, no photo, no events — both pills say nothing is booked (the no-gig encouragement).
-  await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
+  await J.startBand(rowan, 'Rowan', 'rowan@example.test', 'OOT Staging Band');
   await J.openTab(page, 'home', '#oot-home-logo'); await page.waitForSelector('#oot-twin .oot-pill-gig.oot-pill-empty'); await settle(page);
   const empty = await checkHome(page, 'new band');
   assert.equal(await page.getAttribute('#oot-twin .oot-pill-reh', 'data-state'), 'none');
@@ -212,7 +212,7 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   await page.locator('#oot-ann .ann-row', { hasText: 'Load-in moves to 5:30' }).waitFor();
   await page.click('#oot-ann .ann-close');
   await page.waitForSelector('#announce-card .ann-b-card'); await settle(page);
-  const ra = await checkHome(page, 'Rich, announcement', { logo: true, photo: true, wholeHeight: false });
+  const ra = await checkHome(page, 'Rowan, announcement', { logo: true, photo: true, wholeHeight: false });
   assert.ok(ra.ann && ra.ann.top <= 42.5 && ra.ann.bottom <= ra.hero[1], 'the announcement first, under the band bar: ' + JSON.stringify(ra.ann));
   assert.ok(ra.event[1] <= 408.8 + 0.5, 'the pills no lower under the announcement (408.8 px before): ' + ra.event[1]);
   assert.ok(ra.photoPanel[1] <= 496.8 - 20 && ra.photoPanel[3] >= 333.2 + 20, 'the photo starts higher and shows more (496.8 px, 333.2 px tall before): ' + ra.photoPanel);
@@ -221,8 +221,8 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   const da = await checkHome(dana.page, 'Dana, announcement', { logo: true, photo: true, wholeHeight: false });
   assert.ok(da.ann && da.ann.bottom <= da.hero[1] && da.event[1] - da.hero[1] - da.hero[3] <= 4, 'Dana: the announcement, then the logo and the pills: ' + JSON.stringify(da));
   await shot(dana.page, 'hg1-5-dana-announcement');
-  console.log('HG1', JSON.stringify({ empty: [empty.gapAbove, empty.gapBelow, empty.margin, empty.pills], rich: [both.gapAbove, both.gapBelow, both.hero[3], both.photoPanel[3], both.pills], dana: [d.gapAbove, d.gapBelow, d.photo.cutX, d.photo.cutY], ann: [ra.ann.top, ra.event[1], ra.photoPanel], danaAnn: [da.ann.top, da.event[1], da.photoPanel] }));
-  await dana.ctx.close(); await rich.ctx.close();
+  console.log('HG1', JSON.stringify({ empty: [empty.gapAbove, empty.gapBelow, empty.margin, empty.pills], rowan: [both.gapAbove, both.gapBelow, both.hero[3], both.photoPanel[3], both.pills], dana: [d.gapAbove, d.gapBelow, d.photo.cutX, d.photo.cutY], ann: [ra.ann.top, ra.event[1], ra.photoPanel], danaAnn: [da.ann.top, da.event[1], da.photoPanel] }));
+  await dana.ctx.close(); await rowan.ctx.close();
 });
 
 test('HG2 Night Shift: Pat frames the photo on an iPhone in Safari (shorter room), Sam opens Home on a Galaxy (taller room): the photo shows whole at its own shape and the logo panel takes the rest, split evenly around the wordmark; a member’s empty photo panel', async () => {

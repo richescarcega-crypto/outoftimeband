@@ -44,34 +44,34 @@ async function menuItems(page) {
 }
 const uidOf = async (band, name) => Object.values(await listDocs(testEnv, `bands/${band}/memberships`)).find((m) => m.displayName === name).uid;
 
-test('DA1 the Beta dashboard is Rich\'s alone: another beta band\'s owner and a member neither see it nor read its data; the owner still manages his own musicians', { timeout: 300000 }, async () => {
+test('DA1 the Beta dashboard is Rowan\'s alone: another beta band\'s owner and a member neither see it nor read its data; the owner still manages his own musicians', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const rich = await J.phone('DA-rich'), pat = await J.phone('DA-pat'), sam = await J.phone('DA-sam');
+  const rowan = await J.phone('DA-rowan'), pat = await J.phone('DA-pat'), sam = await J.phone('DA-sam');
 
-  await J.startBand(rich, 'Rich B', 'rich.da@example.test', 'Beta Office Band');
-  const richBand = await rich.page.evaluate(() => _ootBandIdNow());   // read-only probe
-  const richUid = await uidOf(richBand, 'Rich B');
-  await seed(testEnv, [[`betaAdmins/${richUid}`, { note: 'console' }]]);   // CONSOLE STAND-IN
+  await J.startBand(rowan, 'Rowan B', 'rowan.da@example.test', 'Beta Office Band');
+  const rowanBand = await rowan.page.evaluate(() => _ootBandIdNow());   // read-only probe
+  const rowanUid = await uidOf(rowanBand, 'Rowan B');
+  await seed(testEnv, [[`betaAdmins/${rowanUid}`, { note: 'console' }]]);   // CONSOLE STAND-IN
 
   await J.startBand(pat, 'Pat Harbor', 'pat.da@harbor.test', 'Harbor Street Band');
   const harbor = await pat.page.evaluate(() => _ootBandIdNow());
   const samLink = await J.inviteLink(pat.page);
-  await seed(testEnv, [[`betaBands/${harbor}`, { name: 'Harbor Street Band', addedAt: new Date(), addedBy: 'rich' }]]);   // Rich adds it (dashboard stand-in)
+  await seed(testEnv, [[`betaBands/${harbor}`, { name: 'Harbor Street Band', addedAt: new Date(), addedBy: 'rowan' }]]);   // Rich adds it (dashboard stand-in)
   // Pat's open band notices it joined the beta and asks him to accept the terms on his own phone.
   await J.betaGate(pat.page, 'join', 'Harbor Street Band');
   await J.join(sam, samLink, 'Sam Okafor', 'sam.da@harbor.test', 'Harbor Street Band', 'join');
   const samUid = await uidOf(harbor, 'Sam Okafor'), patUid = await uidOf(harbor, 'Pat Harbor');
 
   // Rich: Home ⋮ → Beta dashboard, with Pat's band and Sam in it.
-  await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
+  await rowan.page.reload(); await J.homeShows(rowan.page, 'Beta Office Band');
   // The menu adds it once the app has checked Rich's account (a moment after the band opens).
-  let richItems = [];
-  for (let i = 0; i < 30 && !richItems.includes('Beta dashboard'); i++) { richItems = await menuItems(rich.page); if (!richItems.includes('Beta dashboard')) await rich.page.waitForTimeout(500); }
-  assert.ok(richItems.includes('Beta dashboard'), 'Rich\'s Home ⋮ lists Beta dashboard: ' + JSON.stringify(await rich.page.evaluate(() => ({ admin: _ootBetaRun.admin, uid: _ootBetaRun.uid, key: _ootBetaRun.key, dash: !!window.OOT_BETA_DASH }))) + ' seeded ' + richUid);
-  await J.openTab(rich.page, 'home', '#home-menu-btn');
-  await rich.page.click('#home-menu-btn');
-  await (await homeMenuItem(rich.page, 'Beta dashboard')).click();
-  await rich.page.waitForFunction(() => /Harbor Street Band/.test((document.getElementById('oot-beta-dash') || {}).innerText || ''), null, { timeout: 20000 });
+  let rowanItems = [];
+  for (let i = 0; i < 30 && !rowanItems.includes('Beta dashboard'); i++) { rowanItems = await menuItems(rowan.page); if (!rowanItems.includes('Beta dashboard')) await rowan.page.waitForTimeout(500); }
+  assert.ok(rowanItems.includes('Beta dashboard'), 'Rowan\'s Home ⋮ lists Beta dashboard: ' + JSON.stringify(await rowan.page.evaluate(() => ({ admin: _ootBetaRun.admin, uid: _ootBetaRun.uid, key: _ootBetaRun.key, dash: !!window.OOT_BETA_DASH }))) + ' seeded ' + rowanUid);
+  await J.openTab(rowan.page, 'home', '#home-menu-btn');
+  await rowan.page.click('#home-menu-btn');
+  await (await homeMenuItem(rowan.page, 'Beta dashboard')).click();
+  await rowan.page.waitForFunction(() => /Harbor Street Band/.test((document.getElementById('oot-beta-dash') || {}).innerText || ''), null, { timeout: 20000 });
 
   // Pat (another beta band's owner) and Sam (a member): not in the menu; opening it anyway shows nothing of anyone.
   for (const [who, s] of [['Pat (owner)', pat], ['Sam (member)', sam]]) {
@@ -85,10 +85,10 @@ test('DA1 the Beta dashboard is Rich\'s alone: another beta band\'s owner and a 
     await s.page.waitForSelector('#oot-beta-dash');
     await s.page.waitForTimeout(2500);
     const shown = await s.page.innerText('#oot-beta-dash');
-    for (const secret of ['Beta Office Band', 'Rich B', who.startsWith('Pat') ? 'Sam Okafor' : 'Pat Harbor']) assert.ok(!shown.includes(secret), who + ' sees nothing of ' + secret + ': ' + shown.slice(0, 200));
+    for (const secret of ['Beta Office Band', 'Rowan B', who.startsWith('Pat') ? 'Sam Okafor' : 'Pat Harbor']) assert.ok(!shown.includes(secret), who + ' sees nothing of ' + secret + ': ' + shown.slice(0, 200));
     // …and asking the database directly for what the dashboard shows is refused.
     const other = who.startsWith('Pat') ? samUid : patUid;   // a bandmate's usage (everyone may read their own)
-    const asks = await s.page.evaluate(async ({ other, richBand }) => {
+    const asks = await s.page.evaluate(async ({ other, rowanBand }) => {
       const tryIt = (p) => p.then(() => 'ALLOWED', (e) => e.code);
       return {
         bands: await tryIt(db.collection('betaBands').get()),
@@ -96,11 +96,11 @@ test('DA1 the Beta dashboard is Rich\'s alone: another beta band\'s owner and a 
         answer: await tryIt(db.doc('betaParticipants/' + other).get()),
         answers: await tryIt(db.collection('betaParticipants').get()),
         feedback: await tryIt(db.collection('betaFeedback').get()),
-        otherRoster: await tryIt(db.collection('bands/' + richBand + '/memberships').get()),
+        otherRoster: await tryIt(db.collection('bands/' + rowanBand + '/memberships').get()),
         makeAdmin: await tryIt(db.doc('betaAdmins/' + firebase.auth().currentUser.uid).set({ note: 'me' })),
         approveSelf: await tryIt(db.doc('bandStarters/' + firebase.auth().currentUser.uid).set({ note: 'me' }))
       };
-    }, { other, richBand });
+    }, { other, rowanBand });
     for (const [k, v] of Object.entries(asks)) assert.equal(v, 'permission-denied', who + ': ' + k + ' is refused');
     await s.page.reload();
   }
@@ -115,5 +115,5 @@ test('DA1 the Beta dashboard is Rich\'s alone: another beta band\'s owner and a 
   assert.match(await pat.page.innerText('#oot-invite'), /Pending · for New drummer/);
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
-  for (const s of [rich, pat, sam]) await s.ctx.close();
+  for (const s of [rowan, pat, sam]) await s.ctx.close();
 });
