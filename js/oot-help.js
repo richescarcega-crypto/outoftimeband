@@ -70,7 +70,7 @@
         { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:21', rev: '7d2efe13', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
-        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:16', rev: '69bdab88', burned: false },
+        { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:13', rev: 'cb588d43', burned: false },
         // Dec 14: "Adding photos and images" (photos) and "Members, invitations and roles" (mates) retired: their old-style
         // videos showed old screens, and Add your profile photo, Make it your band, Invite your musicians and the three
         // roles lessons teach all of it today. Their ids still open the lesson that replaced them (ALIASES).

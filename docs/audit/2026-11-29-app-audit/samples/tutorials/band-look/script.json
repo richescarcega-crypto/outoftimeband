@@ -5,13 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
-  "note": "What the app accepts (JPEG, PNG, WebP up to 25 MB; HEIC turned away with how to convert it); what works best (a transparent PNG logo about 1200 px across, a sharp band photo); A brand-new band's Home: + Add your logo and Add a band photo, each gone once used; then Home ⋮ → Change logo and Change band photo for later changes. Circle, How it looks in the app, Size on Home, Show the whole photo. The app itself doesn't say how many pixels a picture needs or warn when one is too small: CHECKLIST BAND-IMG-SIZE.",
+  "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said.",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to add or change your band's logo or photo?"
+      "text": "Give your band its own look with a logo and a band photo."
     },
     {
       "id": "newhome",
@@ -27,19 +27,35 @@
       ]
     },
     {
+      "id": "choose",
+      "who": "pat",
+      "text": "Tap Choose a photo.",
+      "taps": [
+        "Choose a photo"
+      ]
+    },
+    {
       "id": "heic",
       "who": "pat",
-      "text": "Use JPEG, PNG or WebP. For iPhone HEIC photos, the app explains what to do."
+      "text": "Say you pick an iPhone photo in a format the app can't read yet."
     },
     {
       "id": "heichelp",
       "who": "pat",
-      "text": "It shows two ways to save the photo in a format the app can read."
+      "text": "The app shows two ways to save it in a format that works."
     },
     {
       "id": "best",
       "who": "pat",
-      "text": "For best results, use a transparent PNG, about 1200 pixels wide."
+      "text": "For a logo, a PNG with a see-through background works best."
+    },
+    {
+      "id": "choose2",
+      "who": "pat",
+      "text": "Tap Choose a photo again, and pick your logo.",
+      "taps": [
+        "Choose a photo"
+      ]
     },
     {
       "id": "shape",
@@ -62,7 +78,7 @@
     {
       "id": "size",
       "who": "pat",
-      "text": "Drag the size slider to make it bigger or smaller on Home."
+      "text": "Your logo starts big, like a poster. To show more, lower Size on Home."
     },
     {
       "id": "save",
@@ -91,9 +107,12 @@
       ]
     },
     {
-      "id": "sharp",
+      "id": "choose3",
       "who": "pat",
-      "text": "Choose a sharp, well-lit photo."
+      "text": "Tap Choose a photo, and pick a sharp, well-lit photo of the band.",
+      "taps": [
+        "Choose a photo"
+      ]
     },
     {
       "id": "whole",
