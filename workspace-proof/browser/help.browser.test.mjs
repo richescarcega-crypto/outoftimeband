@@ -122,7 +122,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Watch the overview');
   const media = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), t = v.querySelector('track'); return { poster: v.getAttribute('poster'), src: v.querySelector('source').getAttribute('src'), def: t.hasAttribute('default'), vtt: t.getAttribute('src') }; });
-  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=15ac9978', src: 'tutorials/overview.mp4?v=15ac9978', def: false, vtt: 'tutorials/overview.vtt?v=15ac9978' });
+  assert.deepEqual(media, { poster: 'tutorials/posters/overview.jpg?v=c1ada77e', src: 'tutorials/overview.mp4?v=c1ada77e', def: false, vtt: 'tutorials/overview.vtt?v=c1ada77e' });
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);

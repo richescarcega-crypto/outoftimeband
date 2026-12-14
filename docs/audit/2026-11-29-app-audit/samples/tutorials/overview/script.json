@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month, the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up). Sam's phone: the same plan on Home. Next follows Help's order (js/oot-help.js).",
+ "note": "Dec 14 re-take (TUT0): filmed live in template 2 from today's app instead of the slide tour. Pat's phone: Home (next rehearsal and gig, the announcement, the red mark on Chat) → Calendar (the month; Sam's phone shows the same month; then the date's card, Make flyer) → Songs → Setlists (Reorder songs, the gold handles, Save order) → Chat (Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up). It ends on Pat's Settle up with Next, which follows Help's order (js/oot-help.js).",
  "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help, with the UP NEXT card.",
  "lines": [
   {
@@ -36,7 +36,12 @@
   {
    "id": "cal2",
    "who": "pat",
-   "text": "Gigs and rehearsals sit on one month, so everyone sees the same dates."
+   "text": "Gigs and rehearsals sit on one month."
+  },
+  {
+   "id": "samcal",
+   "who": "sam",
+   "text": "Every bandmate sees the same dates on their own phone. Here's Sam's."
   },
   {
    "id": "day",
@@ -176,13 +181,8 @@
    "text": "Pay Sam the usual way, then Settle up records it. The app doesn't move money."
   },
   {
-   "id": "same",
-   "who": "sam",
-   "text": "Everyone in the band gets the same plan. Here it is on Sam's phone."
-  },
-  {
    "id": "next",
-   "who": "sam",
+   "who": "pat",
    "text": "Next: Add your profile photo."
   }
  ]

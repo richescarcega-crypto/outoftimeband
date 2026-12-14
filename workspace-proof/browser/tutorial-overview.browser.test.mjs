@@ -5,7 +5,8 @@
 // Pat: Home (the next rehearsal and gig, the announcement, the red mark on Chat) → the Calendar tab (the month, Dec 19's
 // card, Make flyer, the X) → Songs → Setlists (the setlist, ⋮ → Reorder songs, a drag by the gold handle, Save order)
 // → Chat (Band Chat, Sam's message; the red mark goes) → Mates → Pay (Who's owed → Sam → Settle up, not tapped).
-// Sam: the same plan on Home. Next: Add your profile photo (the next lesson in Help's order, js/oot-help.js).
+// Sam: right after Pat's month, the same December on Sam's own Calendar (Dec 14 review: the bandmate beat belongs with
+// the dates, not tacked on after Pay). It ends on Pat's Settle up: Next: Add your profile photo (Help's order, js/oot-help.js).
 // It replaces the Dec 6 story test of the same name (Friday at Marigold Hall); the song suggestion, rehearsal and gig
 // change it walked through are taught, and tested, in their own lessons.
 //
@@ -141,6 +142,12 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   const chatDot = p.locator('#tb-chat .tact-dot');
   await chatDot.waitFor({ state: 'visible', timeout: 20000 });   // Sam's message: a red mark on Pat's Chat tab
   await toastsOff(p); await toastsOff(sp);
+  // Sam got the band's plan: the gig and the announcement on Home (checked here, off camera), then Calendar, where Sam's
+  // phone is filmed. The gig's ticket is on Dec 19 and the rehearsal's mark on Dec 16, as on Pat's.
+  assert.match(flat(await sp.locator('#oot-twin .oot-pill-gig').first().innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM$'));
+  assert.equal(flat(await sp.locator('#announce-card .ann-b-card .ann-b-text').innerText()), ANN);
+  await J.openTab(sp, 'cal', '#sc-cal.on .dc');
+  await dateCell(sp, DAY).locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
   if (RECORD) await p.waitForTimeout(1500);
 
   // ── Pat: Home. ──
@@ -172,6 +179,19 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   R.say(pat, 'cal2');
   await R.showEach(pat, [dateCell(p, DAY), dateCell(p, 16)], 1500);
   await R.settle();
+  R.seg.end(g, pat);
+
+  // ── Sam's phone: the same month. ──
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);   // the screen is up before its line is said
+  R.say(sam, 'samcal');   // every bandmate, then one bandmate's phone
+  await R.showEach(sam, [dateCell(sp, DAY), dateCell(sp, 16)], 1300);
+  await R.settle();
+  R.seg.end(g, sam);
+
+  // ── Pat: back to the month. ──
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'day');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(250); await clearTapRing(p); await p.waitForTimeout(900); });
   await P.quick(pat, dateCell(p, DAY));
@@ -277,20 +297,8 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   R.say(pat, 'settle');   // "records" said as the verb (narrate.py PRONOUNCE)
   await R.show(pat, settle);
   await R.settle();
+  await R.closing(pat, 'next');   // on Pat's Settle up, with the UP NEXT card
   R.seg.end(g, pat);
-
-  // ── Sam's phone: the same plan. ──
-  const sGig = sp.locator('#oot-twin .oot-pill-gig').first(), sReh = sp.locator('#oot-twin .oot-pill-reh').first();
-  assert.match(flat(await sGig.innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM$'));
-  assert.equal(flat(await sp.locator('#announce-card .ann-b-card .ann-b-text').innerText()), ANN);
-  await artShows(sp);
-  g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);   // the screen is up before its line is said
-  R.say(sam, 'same');   // request 96: everyone gets it, then one bandmate's phone
-  await R.showEach(sam, [sp.locator('#announce-card .ann-b-card'), sReh, sGig], 1300);
-  await R.settle();
-  await R.closing(sam, 'next', sp.locator('#oot-home-photo'));
-  R.seg.end(g, sam);
   R.allQuotedChecked();
 
   // What it left behind: the new order saved, Sam's message read.
