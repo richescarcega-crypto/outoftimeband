@@ -4,7 +4,7 @@
 // the video (a CC button turns them off); a lesson with captions in its picture has no strip and its CC is off. The
 // browser never draws the captions itself. At the end of a lesson an end panel offers Next (in the list's order),
 // Replay and All tutorials. The playing lesson fits one phone screen (TUT-FIT). ‹ Tutorials, ✕ and phone Back return to
-// the list. Members, invitations and roles is under Mates for every band; no topic is about the original app.
+// the list. The roles lessons are under Set up your band for every band; no topic is about the original app.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the account and band are made through the app's own sign-up in the emulator;
@@ -152,24 +152,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.click('#oot-help .hlp-back');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
 
-  // ── A lesson with captions in its picture: no strip, CC shows off; the track is still not drawn. ──
-  // (Dec 14: Book or change a gig is template 2 now; Members, invitations and roles still has its captions in the picture.)
+  // ── Dec 14: the last lessons with captions in the picture (Adding photos and images; Members, invitations and roles)
+  //    are retired, so every listed lesson has the caption strip, and neither old title is listed. ──
+  assert.equal(await page.evaluate(() => window.OOT_HELP.TUTORIALS.topics.flatMap((t) => t.lessons).filter((l) => l.file && l.burned).length), 0, 'no listed lesson has captions burned in');
   await page.locator('#oot-help .hlp-topic[data-t="setup"] .hlp-tbtn').click();   // open Set up your band
-  await page.locator('#hlp-p-setup .hlp-item', { hasText: 'Members, invitations and roles' }).click();
-  await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
-  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Members, invitations and roles');
-  await ready(page, 60);
-  await playMuted(page);
-  await page.waitForFunction(() => document.querySelector('#oot-help video').currentTime > 1, null, { timeout: 15000 });
-  const tr = await page.evaluate(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return { kind: t.kind, lang: t.language, mode: t.mode, cues: t.cues ? t.cues.length : 0, first: t.cues && t.cues.length ? t.cues[0].text : '' }; });
-  assert.deepEqual([tr.kind, tr.lang, tr.mode], ['captions', 'en', 'hidden'], 'the lesson\'s own captions are in the picture; the browser adds none');
-  assert.ok(tr.cues >= 10, 'the captions loaded: ' + tr.cues + ' cues');
-  assert.match(tr.first, /To add a musician, go to Mates and tap the three dots\./);
-  assert.deepEqual([await cc.getAttribute('aria-pressed'), await cc.isDisabled(), await page.isVisible('#oot-help .hlp-cap')], ['false', true, false], 'no strip for burned-in captions; CC shows off');
-  // The player's ✕ returns to the list and unloads the clip.
-  await page.click('#oot-help .hlp-close');
-  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.equal(await page.locator('#oot-help video source').count(), 0, 'the player close unloads the clip without exiting tutorials');
+  for (const gone of ['Adding photos and images', 'Members, invitations and roles']) assert.equal(await page.locator('#hlp-p-setup .hlp-item', { hasText: gone }).count(), 0, gone + ' is retired');
   await page.locator('#oot-help .hlp-topic[data-t="setup"] .hlp-tbtn').click();   // close Set up your band again
 
   // ── The end of a lesson: Next (the list's order), Replay, All tutorials. ──
@@ -237,12 +224,12 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.deepEqual((await topicsOf(page)).map((t) => t[1]), ['false', 'false', 'false', 'false', 'false', 'false', 'false'], 'Start here opens by itself only the first time');
   await page.click('#oot-help .hlp-close');
 
-  // ── Mates lists Members, invitations and roles for every band; no topic is about the original app. ──
+  // ── Set up your band lists the roles lessons for every band; no topic is about the original app. ──
   await openHelp(page);
   assert.equal((await topicsOf(page)).some((t) => /original app/i.test(t[0])), false);
   await page.locator('#hlp-t-setup').click();
   assert.deepEqual(await rows(page, '#hlp-p-setup .hlp-item:not(.hlp-guideonly)'), want.setup);
-  assert.ok(want.setup.some((r) => r[0] === 'Members, invitations and roles'));
+  assert.ok(want.setup.some((r) => r[0] === 'Change someone\'s role'));
   // HELP-TOP (Rich, Dec 12): he scrolls down (Set up your band is open, so the list is long), closes Help, opens it again: it
   // starts at the top, not where he left it.
   await page.mouse.move(195, 600); await page.mouse.wheel(0, 2000); await page.waitForTimeout(400);
