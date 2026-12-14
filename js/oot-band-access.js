@@ -44,9 +44,12 @@
     'band.read':        ['owner', 'admin', 'member', 'guest'],
     'band.update':      ['owner'],
     'setlist.read':     ['owner', 'admin', 'member', 'guest'],
-    'setlist.create':   ['owner', 'admin', 'member'],
-    'setlist.update':   ['owner', 'admin', 'member'],
-    'setlist.delete':   ['owner', 'admin'],          // members may also delete setlists they created
+    // SETLIST-MEMBER-EDIT (Dec 14): owners and admins always; musicians only when the band's "Who can change setlists"
+    // is "Everyone in the band" (bands/{b}.setlistEdit == 'everyone'; missing means owners and admins). See can().
+    'setlist.create':   ['owner', 'admin'],
+    'setlist.update':   ['owner', 'admin'],
+    'setlist.delete':   ['owner', 'admin'],          // with "Everyone", members may also delete setlists they created
+    'band.setlistEdit': ['owner', 'admin'],          // change "Who can change setlists"
     'notes.own':        ['owner', 'admin', 'member', 'guest'],
     'gig.read':         ['owner', 'admin', 'member', 'guest'],
     'membership.manage':['owner', 'admin'],          // never grants or removes 'owner'
@@ -69,6 +72,13 @@
 
   // r968 collections that have a band-scoped copy under bands/{bandId}/.
   var BAND_SCOPED_COLLECTIONS = ['setlists', 'events', 'gigdetails', 'gigdebriefs', 'agendas', 'library', 'songdetails', 'pay', 'contacts', 'activity', 'venues', 'flyers', 'gigChanges', 'gigNotices', 'setlistPubs', 'busy', 'importantDates', 'memberContacts', 'suggestions', 'announcements'];
+
+  // "Who can change setlists" (bands/{bandId}.setlistEdit). Missing or anything else: owners and admins.
+  var SETLIST_EDIT = { ADMINS: 'admins', EVERYONE: 'everyone' };
+  var SETLIST_EDIT_ACTIONS = ['setlist.create', 'setlist.update', 'setlist.delete'];
+  function setlistEditOf(band) {
+    return band && band.setlistEdit === SETLIST_EDIT.EVERYONE ? SETLIST_EDIT.EVERYONE : SETLIST_EDIT.ADMINS;
+  }
 
   var BAND_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   var DOC_ID_RE = /^[A-Za-z0-9._-]{1,120}$/;
@@ -173,16 +183,19 @@
   }
 
   /**
-   * can(membership, action, resource?) -> boolean
+   * can(membership, action, resource?, band?) -> boolean
    * `resource` is the target document when ownership matters
    * (e.g. a member deleting a setlist they created).
+   * `band` is the band record ({ setlistEdit }) when the band's settings matter: with "Everyone in the band"
+   * a member makes and changes setlists, and deletes the ones they made. Without it, owners and admins only.
    */
-  function can(membership, action, resource) {
+  function can(membership, action, resource, band) {
     if (!isActive(membership)) return false;
     var allowed = PERMISSIONS[action];
     if (!allowed) return false;
     if (allowed.indexOf(membership.role) >= 0) return true;
-    if (action === 'setlist.delete' && membership.role === 'member') {
+    if (membership.role === 'member' && SETLIST_EDIT_ACTIONS.indexOf(action) >= 0 && setlistEditOf(band) === SETLIST_EDIT.EVERYONE) {
+      if (action !== 'setlist.delete') return true;
       return !!(resource && resource.createdBy && resource.createdBy === membership.memberId);
     }
     return false;
@@ -244,7 +257,18 @@
       displayName: membership.displayName || '',
       membership: membership,
 
-      can: function (action, resource) { return can(membership, action, resource); },
+      /** The band record's settings ({ setlistEdit }), read when the band opens; setBand() keeps it current. */
+      band: (opts && opts.band) || {},
+      setBand: function (b) { session.band = { setlistEdit: setlistEditOf(b) }; return session.band; },
+
+      can: function (action, resource) { return can(membership, action, resource, session.band); },
+
+      /** Owners/admins: "Who can change setlists" — 'admins' (owners and admins) or 'everyone' (musicians too). */
+      setSetlistEdit: function (value) {
+        if (value !== SETLIST_EDIT.ADMINS && value !== SETLIST_EDIT.EVERYONE) return Promise.reject(accessError('invalid-setting', 'Unknown setting: ' + value));
+        if (!session.can('band.setlistEdit')) return Promise.reject(accessError('permission-denied', 'Only owners and admins change this'));
+        return docRef(db, paths.band(bandId)).update({ setlistEdit: value }).then(function () { return session.setBand({ setlistEdit: value }); });
+      },
 
       /**
        * Owners/admins: change another member's role or status. The membership and the
@@ -451,7 +475,13 @@
       if (!snap.exists) throw accessError('not-a-member', 'You are not a member of this band');
       var m = snap.data() || {};
       if (!isActive(m)) throw accessError('membership-inactive', 'Your membership in this band is not active');
-      return createSession(db, bandId, uid, m, opts);
+      // The band's settings (who can change setlists). If they can't be read, the safe default: owners and admins.
+      return docRef(db, paths.band(bandId)).get().then(function (b) {
+        var d = (b && b.exists && b.data()) || {};
+        return { setlistEdit: setlistEditOf(d) };
+      }, function () { return { setlistEdit: SETLIST_EDIT.ADMINS }; }).then(function (band) {
+        return createSession(db, bandId, uid, m, Object.assign({}, opts, { band: band }));
+      });
     });
   }
 
@@ -462,6 +492,8 @@
     PERMISSIONS: PERMISSIONS,
     SETLIST_FIELDS: SETLIST_FIELDS.slice(),
     BAND_SCOPED_COLLECTIONS: BAND_SCOPED_COLLECTIONS.slice(),
+    SETLIST_EDIT: SETLIST_EDIT,
+    setlistEditOf: setlistEditOf,
     LIMITS: { SETLIST_NAME_MAX: SETLIST_NAME_MAX, SETLIST_SONGS_MAX: SETLIST_SONGS_MAX, NOTE_TEXT_MAX: NOTE_TEXT_MAX },
     paths: paths,
     dmPairId: dmPairId,

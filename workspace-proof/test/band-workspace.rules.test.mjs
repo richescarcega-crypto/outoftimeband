@@ -80,6 +80,10 @@ const NEON = BANDS.neon.bandId;
 const VELVET = BANDS.velvet.bandId;
 const A = MEMBERS.nlMemberA;
 const B = MEMBERS.nlMemberB;
+/** SETLIST-MEMBER-EDIT: the owner sets "Who can change setlists" through the module, as the app does. */
+async function setlistEditBy(member, value, bandId) {
+  return (await openAs(member, bandId)).setSetlistEdit(value);
+}
 
 // ── 1. A musician can open their own band's setlist ─────────────────────────
 describe('R1 own band setlist', () => {
@@ -170,7 +174,8 @@ describe('R2 other band setlist', () => {
 
 // ── 3. Shared setlist, private personal notes ───────────────────────────────
 describe('R3 shared setlist, private notes', () => {
-  test('R3.1 member A edits the setlist and member B sees the change', async () => {
+  test('R3.1 member A edits the setlist and member B sees the change (band set to Everyone)', async () => {
+    await setlistEditBy(MEMBERS.nlOwner, 'everyone');
     const a = await openAs(A);
     const sl = await a.setlists.get(SETLISTS.neon.id);
     sl.songs.push({ id: 's3', t: 'Midnight Ferry', d: '3:55', k: 'G', n: '', libId: 103 });
@@ -183,7 +188,8 @@ describe('R3 shared setlist, private notes', () => {
     assert.equal(seen.createdBy, 'nl1', 'creator is preserved on edit');
   });
 
-  test('R3.2 member B creates a setlist and member A can open it', async () => {
+  test('R3.2 member B creates a setlist and member A can open it (band set to Everyone)', async () => {
+    await setlistEditBy(MEMBERS.nlOwner, 'everyone');
     const b = await openAs(B);
     const saved = await b.setlists.save({ name: 'Wedding — Sat', songs: [] });
     assert.equal(saved.createdBy, B.memberId);
@@ -225,7 +231,8 @@ describe('R3 shared setlist, private notes', () => {
     await assertFails(dbAs(MEMBERS.vsMember).doc(paths.songNote(NEON, A.memberId, SONG_ID)).get());
   });
 
-  test('R3.8 member can delete only setlists they created; admin can delete any', async () => {
+  test('R3.8 member can delete only setlists they created (band set to Everyone); admin can delete any', async () => {
+    await setlistEditBy(MEMBERS.nlOwner, 'everyone');
     const b = await openAs(B);
     const mine = await b.setlists.save({ name: 'B scratch list', songs: [] });
     await assertFails(dbAs(B).doc(paths.setlist(NEON, SETLISTS.neon.id)).delete());
@@ -2080,6 +2087,9 @@ describe('R23 the private-beta gate: each musician joins for themselves; revoke 
       await db.doc('betaBands/' + NEON).set({ name: 'Neon Lanterns', addedAt: 1, addedBy: ADMIN.uid });
       await db.doc(paths.band(NEON) + '/members/nl3').set({ name: 'Blake Rivers', status: 'active' });
       await db.doc(paths.band(VELVET) + '/members/vs2').set({ name: 'Emery Vale', status: 'active' });
+      // writeBand is a musician adding a setlist: both bands let musicians change setlists (SETLIST-MEMBER-EDIT), so
+      // a refusal here is the beta gate's.
+      for (const b of [NEON, VELVET]) await db.doc(paths.band(b)).set({ setlistEdit: 'everyone' }, { merge: true });
     });
   }
   const join = (m, notice = 2) => dbAs(m).doc('betaParticipants/' + m.uid).set({ state: 'in', notice, at: FieldValue.serverTimestamp(), everIn: true }, { merge: true });
@@ -2418,6 +2428,7 @@ describe('R26 GUEST-UI: what a guest is no longer shown is what the rules refuse
   };
   test('R26.1 Add song, Add setlist, New pay entry, New rehearsal proposal: denied for a guest, allowed for a musician', async () => {
     await both('add a song', (w, k) => dbAs(w).doc(paths.bandCollection(NEON, 'library') + '/gu-' + k).set({ id: 'gu-' + k, title: 'Harbor Moon' }));
+    await setlistEditBy(MEMBERS.nlOwner, 'everyone');   // a musician adds setlists only when the band allows it (R27)
     await both('add a setlist', (w, k) => dbAs(w).doc(paths.setlist(NEON, 'gu-' + k)).set({ name: 'Friday', songs: [], createdBy: w.memberId }));
     await both('log a gig payout', (w, k) => dbAs(w).doc(paths.bandCollection(NEON, 'pay') + '/17000000000' + (k === 'g' ? '21' : '22')).set({ id: Number('17000000000' + (k === 'g' ? '21' : '22')), date: '2026-12-05', venue: 'Pier Street Hall', gross: 1200, exp: 150 }));
     await both('propose a rehearsal', (w, k) => dbAs(w).doc(`bands/${NEON}/proposals/gu-${k}`).set(REH.newProposal({ id: 'gu-' + k, by: w.memberId, now: Date.UTC(2026, 10, 30), options: OPTS, expectedResponderIds: [w.memberId] })));
@@ -2428,5 +2439,115 @@ describe('R26 GUEST-UI: what a guest is no longer shown is what the rules refuse
       await assertFails(dbAs(G).collection(p).get(), 'guest lists ' + col);
       await assertSucceeds(dbAs(M).collection(p).get(), 'musician lists ' + col);
     }
+  });
+});
+
+// SETLIST-MEMBER-EDIT (Dec 14, Rich: "Limit creation of setlist, deletion, reorder and all that stuff to the admin… some
+// kind of toggle that toggles between admin and all"). The band setting "Who can change setlists" (bands/{b}.setlistEdit):
+// missing or 'admins' = owners and admins; 'everyone' = musicians too (deleting only their own). Guests never.
+// Every refusal has a control in the same test. Setup shortcut: the fixture band and its memberships are seeded.
+describe('R27 Who can change setlists', () => {
+  const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin, G = MEMBERS.nlGuest;
+  const P = (b, rest) => `bands/${b}/${rest}`;
+  const SL = () => paths.setlist(NEON, SETLISTS.neon.id);
+  const readBand = async () => { let d; await testEnv.withSecurityRulesDisabled(async (ctx) => { d = (await ctx.firestore().doc(paths.band(NEON)).get()).data(); }); return d; };
+  // Each kind of change the app makes to a setlist, as the write it sends.
+  const CHANGES = {
+    rename: (sl) => ({ ...sl, name: 'Renamed' }),
+    reorder: (sl) => ({ ...sl, songs: sl.songs.slice().reverse() }),
+    'add a song': (sl) => ({ ...sl, songs: sl.songs.concat([{ id: 's9', t: 'Midnight Ferry', d: '3:55', k: 'G', n: '', libId: 103 }]) }),
+    'remove a song': (sl) => ({ ...sl, songs: sl.songs.slice(1) }),
+    'link to a gig': (sl) => ({ ...sl, linkedGigId: 'gig-1' }),
+    'add a set break': (sl) => ({ ...sl, songs: sl.songs.concat([{ id: 'br1', t: 'Set break', divider: true }]) }),
+    'add an encore': (sl) => ({ ...sl, songs: sl.songs.concat([{ id: 'enc1', t: 'Encore', divider: true }]) })
+  };
+  const tryAll = async (who, expectOk) => {
+    for (const [what, change] of Object.entries(CHANGES)) {
+      const ref = dbAs(who).doc(SL());
+      const cur = (await ref.get()).data();
+      const next = { ...change(cur), updatedBy: who.memberId, updatedAt: Date.now() };
+      if (expectOk) await assertSucceeds(ref.set(next), who.displayName + ': ' + what);
+      else await assertFails(ref.set(next), who.displayName + ': ' + what);
+    }
+    const id = 'new-' + who.memberId;
+    const create = dbAs(who).doc(paths.setlist(NEON, id)).set({ id, name: 'New one', songs: [], createdBy: who.memberId, created: 1 });
+    if (expectOk) await assertSucceeds(create, who.displayName + ': create'); else await assertFails(create, who.displayName + ': create');
+  };
+
+  test('R27.1 a band without the setting (new and existing bands): owners and admins make every change; musicians and guests none', async () => {
+    assert.equal((await readBand()).setlistEdit, undefined, 'the seeded band has no setting');
+    await tryAll(OWNER, true);
+    await tryAll(ADMIN, true);
+    await tryAll(A, false);
+    await tryAll(G, false);
+    // Delete: a musician can't, even a setlist they made (made while the band allowed it, below).
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(paths.setlist(NEON, 'by-a')).set({ id: 'by-a', name: 'A made it', songs: [], createdBy: A.memberId, created: 2 }); });
+    await assertFails(dbAs(A).doc(paths.setlist(NEON, 'by-a')).delete(), 'musician deletes their own');
+    await assertFails(dbAs(G).doc(SL()).delete(), 'guest deletes');
+    await assertSucceeds(dbAs(ADMIN).doc(paths.setlist(NEON, 'by-a')).delete(), 'control: admin deletes');
+    await assertSucceeds(dbAs(OWNER).doc(SL()).delete(), 'control: owner deletes');
+  });
+
+  test('R27.2 the module agrees: a musician\'s save is refused before it is sent; reading, the setlist and its versions stay open to all', async () => {
+    const a = await openAs(A);
+    assert.equal(a.band.setlistEdit, 'admins');
+    assert.equal(a.can('setlist.update'), false);
+    await assert.rejects(a.setlists.save({ ...(await a.setlists.get(SETLISTS.neon.id)), name: 'Mine now' }), (e) => e.code === 'permission-denied');
+    for (const who of [A, B, G]) {
+      await assertSucceeds(dbAs(who).doc(SL()).get(), who.displayName + ' reads the setlist');
+      await assertSucceeds(dbAs(who).collection(paths.setlists(NEON)).get(), who.displayName + ' lists setlists');
+      await assertSucceeds(dbAs(who).collection(P(NEON, 'setlistPubs')).get(), who.displayName + ' reads sent versions (Stage setlist, share)');
+    }
+  });
+
+  test('R27.3 "Everyone in the band": musicians make every change and delete only setlists they made; guests still none', async () => {
+    const band = await setlistEditBy(OWNER, 'everyone');
+    assert.equal(band.setlistEdit, 'everyone');
+    assert.equal((await readBand()).setlistEdit, 'everyone');
+    await tryAll(A, true);
+    await tryAll(B, true);
+    await tryAll(G, false);
+    await tryAll(ADMIN, true);
+    const a = await openAs(A);
+    assert.equal(a.can('setlist.update'), true);
+    await assertFails(dbAs(B).doc(paths.setlist(NEON, 'new-' + A.memberId)).delete(), 'musician deletes a bandmate\'s');
+    await assertFails(dbAs(A).doc(SL()).delete(), 'musician deletes the owner\'s');
+    await assertFails(dbAs(G).doc(paths.setlist(NEON, 'new-' + A.memberId)).delete(), 'guest deletes');
+    await assertSucceeds(dbAs(A).doc(paths.setlist(NEON, 'new-' + A.memberId)).delete(), 'control: musician deletes their own');
+    await assertFails(dbAs(A).doc(SL()).set({ ...SETLISTS.neon, createdBy: A.memberId }), 'still can\'t take a setlist over');
+  });
+
+  test('R27.4 back to "Owners and admins": musicians lose it again at once', async () => {
+    await setlistEditBy(OWNER, 'everyone');
+    await tryAll(A, true);
+    await setlistEditBy(ADMIN, 'admins');
+    await tryAll(A, false);
+    await tryAll(ADMIN, true);
+  });
+
+  test('R27.5 only owners and admins change the setting, only to the two values, and an admin changes nothing else on the band', async () => {
+    const band = (who) => dbAs(who).doc(paths.band(NEON));
+    await assertFails(band(A).update({ setlistEdit: 'everyone' }), 'musician');
+    await assertFails(band(G).update({ setlistEdit: 'everyone' }), 'guest');
+    await assertFails(band(MEMBERS.vsOwner).update({ setlistEdit: 'everyone' }), 'another band\'s owner');
+    await assertFails(dbSignedOut().doc(paths.band(NEON)).update({ setlistEdit: 'everyone' }), 'signed out');
+    await assert.rejects(setlistEditBy(A, 'everyone'), (e) => e.code === 'permission-denied');
+    await assert.rejects(setlistEditBy(OWNER, 'members'), (e) => e.code === 'invalid-setting');
+    for (const bad of ['all', 'members', '', true, 1, null]) await assertFails(band(OWNER).update({ setlistEdit: bad }), 'value ' + JSON.stringify(bad));
+    await assertFails(band(ADMIN).update({ setlistEdit: 'everyone', name: 'Admin renames' }), 'admin: the setting plus the name');
+    await assertFails(band(ADMIN).update({ name: 'Admin renames' }), 'admin: the name');
+    await assertSucceeds(band(ADMIN).update({ setlistEdit: 'everyone' }), 'control: admin');
+    await assertSucceeds(band(OWNER).update({ setlistEdit: 'admins' }), 'control: owner');
+    await assertSucceeds(band(OWNER).update({ name: 'The Neon Lanterns', setlistEdit: 'everyone' }), 'control: owner, with the name');
+    assert.equal((await readBand()).setlistEdit, 'everyone');
+  });
+
+  test('R27.6 one band\'s setting never opens another band\'s setlists', async () => {
+    await setlistEditBy(OWNER, 'everyone');
+    const vs = MEMBERS.vsMember;
+    const ref = dbAs(vs).doc(paths.setlist(VELVET, SETLISTS.velvet.id));
+    await assertFails(ref.set({ ...(await ref.get()).data(), name: 'Changed' }), 'Velvet Static keeps owners and admins');
+    await setlistEditBy(MEMBERS.vsOwner, 'everyone', VELVET);
+    await assertSucceeds(ref.set({ ...(await ref.get()).data(), name: 'Changed' }), 'control: once Velvet Static allows it');
   });
 });

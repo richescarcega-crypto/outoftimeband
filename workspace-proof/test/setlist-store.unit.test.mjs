@@ -94,7 +94,8 @@ test('S4 band mode with no signed-in user or no band module fails closed', async
 });
 
 test('S5 band mode save goes to the band path; a denied write rejects (never reports success)', async () => {
-  const docs = { 'bands/neon-lanterns/memberships/u1': { uid: 'u1', memberId: 'nl3', role: 'member', status: 'active' } };
+  // A musician in a band whose "Who can change setlists" is Everyone (SETLIST-MEMBER-EDIT; S5b: the default).
+  const docs = { 'bands/neon-lanterns/memberships/u1': { uid: 'u1', memberId: 'nl3', role: 'member', status: 'active' }, 'bands/neon-lanterns': { name: 'The Neon Lanterns', setlistEdit: 'everyone' } };
   const ok = fakeDb({ docs: { ...docs } });
   const store = STORE.create({ db: ok, config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, bandAccess: ACCESS, getUid: () => Promise.resolve('u1') });
   const saved = await store.save({ id: 1700000000002, name: 'New', songs: [], created: 5, junk: 'dropped' });
@@ -106,4 +107,17 @@ test('S5 band mode save goes to the band path; a denied write rejects (never rep
   const store2 = STORE.create({ db: denied, config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, bandAccess: ACCESS, getUid: () => Promise.resolve('u1') });
   await assert.rejects(store2.save({ id: 'x', name: 'x', songs: [] }), (e) => e.code === 'save-failed' && STORE.describeError(e).includes('permission'));
   assert.ok(denied.touched.every((p) => p.startsWith('bands/')));
+});
+
+test('S5b a musician\'s save is refused before any write when the band keeps setlists to owners and admins', async () => {
+  for (const band of [{ name: 'The Neon Lanterns' }, { name: 'The Neon Lanterns', setlistEdit: 'admins' }]) {
+    const db = fakeDb({ docs: { 'bands/neon-lanterns/memberships/u1': { uid: 'u1', memberId: 'nl3', role: 'member', status: 'active' }, 'bands/neon-lanterns': band } });
+    const store = STORE.create({ db, config: { setlists: { mode: 'band', bandId: 'neon-lanterns' } }, bandAccess: ACCESS, getUid: () => Promise.resolve('u1') });
+    await assert.rejects(store.save({ id: 'x', name: 'x', songs: [] }), (e) => STORE.describeError(e).includes('permission'));
+    assert.deepEqual(db.writes, [], 'nothing written');
+    assert.equal(store.can('setlist.update'), false);
+    // The setting changes while the band is open: the session follows it.
+    store.session().setBand({ setlistEdit: 'everyone' });
+    assert.equal(store.can('setlist.update'), true);
+  }
 });

@@ -176,6 +176,8 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await shot(dp, 'band1-d-dana-setlist');
 
   // 5. Rich reorders the setlist without saving; Dana adds a song (her edit arrives); Rich removes one — his order stays.
+  // Dana may change setlists because Rich lets everyone (Setlists ⋮ → Who can change setlists; SETLIST-MEMBER-EDIT).
+  await J.setlistEdit(page, 'everyone');
   const sid = await setlistId();
   // Give the set a few songs first (Add to setlist… from Songs, as above).
   for (const t of ['September', 'Superstition', 'Proud Mary']) {
