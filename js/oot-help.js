@@ -66,7 +66,7 @@
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:16', rev: 'd02aa00e', burned: false },
-        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/flyer', len: '2:50', rev: '6b14ef60', burned: false },
+        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/flyer', len: '2:47', rev: 'f2e281c6', burned: false },
         { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:21', rev: '7d2efe13', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [

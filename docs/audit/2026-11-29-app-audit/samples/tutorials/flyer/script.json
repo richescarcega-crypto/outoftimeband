@@ -70,7 +70,7 @@
   {
    "id": "rej",
    "who": "pat",
-   "text": "Too busy behind the words."
+   "text": "This photo is too busy behind the words."
   },
   {
    "id": "swap",
@@ -115,11 +115,6 @@
    "text": "The flyer is saved, marked Saved by you."
   },
   {
-   "id": "saved2",
-   "who": "pat",
-   "text": "Bandmates get this image, even if the band photo changes."
-  },
-  {
    "id": "share",
    "who": "pat",
    "text": "Now get it out there: tap Share.",
@@ -135,7 +130,7 @@
   {
    "id": "sizes2",
    "who": "pat",
-   "text": "a social post, a phone story or a printed poster."
+   "text": "a social post, a full-screen story or a printed poster."
   },
   {
    "id": "share2",
