@@ -1,7 +1,7 @@
 // Browser story TUT-G (VID-4a, recut TUT-RECUT 18): the lesson "Book a gig", on two phones, in template 2.
 // Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos.
 // Pat: Home → Calendar → Saturday Dec 19 → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig
-// with its load-in. Changing or canceling it is the next lesson ("Change or cancel a gig", tutorial-changegig).
+// with its load-in. The video ends on Help's next lesson, "Bring in a sub for a gig" (TS1).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/book-gig/ and tutorials/.
 //
