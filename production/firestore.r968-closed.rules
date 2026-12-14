@@ -167,6 +167,9 @@ service cloud.firestore {
       return hasRole(bandId, ['owner', 'admin'])
         || (hasRole(bandId, ['member']) && p.proposedBy == myMemberId(bandId));
     }
+    function rosterKeys() {
+      return ['name', 'inst', 'av', 'color', 'status', 'order', 'role', 'uid', 'portraitAssetId', 'sample', 'r968Id', 'mergedR968'];
+    }
     function changedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -206,6 +209,12 @@ service cloud.firestore {
             && after.updatedBy == me
             && after.responses.keys().hasOnly(before.responses.keys())
             && validProposalBody(after))
+          // Re-propose (request 149): a new reminder cycle, recorded in the edit history, with the
+          // reminders to everyone who still owes an answer written in the same transaction.
+          || (manager
+            && keys.hasOnly(['reopenedAt', 'updatedBy', 'updatedAt', 'editHistory', 'reminderState'])
+            && after.updatedBy == me
+            && after.reopenedAt is number)
           // Cancel.
           || (manager && after.status == 'canceled'
             && keys.hasOnly(['status', 'canceledBy', 'canceledAt'])
@@ -224,6 +233,20 @@ service cloud.firestore {
           && (!existsAfter(rehearsalEventPath(bandId, propId))
             || getAfter(rehearsalEventPath(bandId, propId)).data.get('canceled', false) == true))
       );
+    }
+    // Every date of a proposal has passed (UTC day; on a phone in the Americas the band's
+    // own day is never ahead of it, so the app only offers Delete once this is true).
+    function proposalDatesPassed(p) {
+      let d = p.date.split('-');
+      let y = int(d[0]);
+      let mo = int(d[1]);
+      let dd = int(d[2]);
+      return y < request.time.year()
+        || (y == request.time.year() && (mo < request.time.month()
+          || (mo == request.time.month() && dd < request.time.day())));
+    }
+    function suggestionAt(bandId, id) {
+      return get(/databases/$(database)/documents/bands/$(bandId)/suggestions/$(id)).data;
     }
     function proposalAt(bandId, id) {
       return get(/databases/$(database)/documents/bands/$(bandId)/proposals/$(id)).data;
@@ -733,8 +756,8 @@ service cloud.firestore {
       // ── Rehearsal proposals. Owners, admins and members see and propose; guests
       //    do not (PROVISIONAL, see CHECKLIST.md). Votes: each member writes only their
       //    own answers while the proposal is open. Edit / cancel / confirm: the person
-      //    who proposed it, or an owner/admin. Nobody deletes a proposal; a canceled
-      //    one stays visible as Canceled.
+      //    who proposed it, or an owner/admin. A canceled one stays visible as Canceled;
+      //    only an expired one (still open, every date passed) may be deleted from history.
       match /proposals/{propId} {
         allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
@@ -749,7 +772,11 @@ service cloud.firestore {
           && request.resource.data.expectedResponderIds is list
           && request.resource.data.expectedResponderIds.size() <= 50;
         allow update: if proposalUpdateOk(bandId, propId);
-        allow delete: if false;
+        allow delete: if activeMember(bandId)
+          && (hasRole(bandId, ['owner', 'admin']) || (hasRole(bandId, ['member']) && resource.data.proposedBy == myMemberId(bandId)))
+          && resource.data.status == 'open'
+          && resource.data.date is string && resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && proposalDatesPassed(resource.data);
       }
 
       // ── Reminder outbox: one document per reminder (id = notification id), never
@@ -764,6 +791,20 @@ service cloud.firestore {
           && (resource == null || resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
         allow list: if activeMember(bandId)
           && (resource.data.to == myMemberId(bandId) || resource.data.createdBy == myMemberId(bandId) || hasRole(bandId, ['owner', 'admin']));
+        // Song suggestions (js/oot-asks.js, request 149): the same outbox. The recipient is an active
+        // voter who hasn't voted on an open suggestion; a manual one (Nudge, Re-propose) is a leader's.
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && reminderId.matches('sug-.*')
+          && request.resource.data.keys().hasOnly(['to', 'suggestionId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
+          && (!('note' in request.resource.data) || (request.resource.data.mode == 'manual' && request.resource.data.note is string && request.resource.data.note.size() <= 200))
+          && request.resource.data.createdBy == myMemberId(bandId)
+          && request.resource.data.to != myMemberId(bandId)
+          && rosterVoter(bandId, request.resource.data.to)
+          && suggestionAt(bandId, request.resource.data.suggestionId).get('status', 'open') == 'open'
+          && !(request.resource.data.to in suggestionAt(bandId, request.resource.data.suggestionId).get('yes', []))
+          && !(request.resource.data.to in suggestionAt(bandId, request.resource.data.suggestionId).get('no', []))
+          && (request.resource.data.mode == 'auto'
+              || (request.resource.data.mode == 'manual' && hasRole(bandId, ['owner', 'admin'])));
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && reminderId.matches('reh-.*')
           && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
@@ -980,17 +1021,20 @@ service cloud.firestore {
 
       // ── Roster profiles: readable by the band; owners/admins manage them; a member
       //    may edit their own name/instrument/colour (status and role are server-side).
+      // Roster fields (ROSTER-KEYS): contacts never live here (they're in memberContacts, readable by fewer
+      // people), so nothing else may be added: a new document uses only these, and an update changes only these
+      // (an older field already on a migrated entry doesn't block updates).
       match /members/{memberId} {
         allow read: if activeMember(bandId) || betaAdminFor(bandId);
-        allow create: if (hasRole(bandId, ['owner', 'admin'])
+        allow create: if request.resource.data.keys().hasOnly(rosterKeys()) && ((hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId)))
           // Your own profile, written with your new membership (create band / join).
           || (signedIn() && memberId == request.auth.uid
               && request.resource.data.keys().hasOnly(['name', 'inst', 'color', 'status', 'order', 'role', 'uid'])
               && request.resource.data.uid == request.auth.uid
-              && rosterMatchesMembership(bandId, memberId));
+              && rosterMatchesMembership(bandId, memberId)));
         allow delete: if hasRole(bandId, ['owner', 'admin']);
-        allow update: if (hasRole(bandId, ['owner', 'admin'])
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(rosterKeys()) && ((hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])
                   || rosterMatchesMembership(bandId, memberId))
               // A portrait is the musician's own; a leader sets one only for a sample mate (no account).
@@ -1005,7 +1049,7 @@ service cloud.firestore {
               && rosterMatchesMembership(bandId, memberId)
               && inviteUsedBy(bandId, getAfter(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', ''), request.auth.uid)
               && getAfter(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.inviteToken
-                 != get(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', ''));
+                 != get(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.get('inviteToken', '')));
       }
 
       // ── Important dates (r968's, moved with the band, or added on the Calendar): the band reads them;
@@ -1051,6 +1095,16 @@ service cloud.firestore {
               && request.resource.data.songId is string
               && existsAfter(/databases/$(database)/documents/bands/$(bandId)/library/$(request.resource.data.songId))
               && !exists(/databases/$(database)/documents/bands/$(bandId)/library/$(request.resource.data.songId)))
+            // Reminder bookkeeping (automatic reminders run on any member's phone and on the scheduler).
+            || (resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['reminderState'])
+              && request.resource.data.reminderState is map)
+            // Re-propose (a leader): a new cycle; the reminders to everyone who hasn't voted go in the same transaction.
+            || (hasRole(bandId, ['owner', 'admin'])
+              && resource.data.get('status', 'open') == 'open'
+              && changedKeys().hasOnly(['reopenedAt', 'reopenedBy', 'reminderState'])
+              && request.resource.data.reopenedBy == myMemberId(bandId)
+              && request.resource.data.reopenedAt is number)
             || (hasRole(bandId, ['owner', 'admin'])
               && resource.data.get('status', 'open') == 'open'
               && changedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
@@ -1140,9 +1194,14 @@ service cloud.firestore {
         allow read, write: if inPair(bandId, pairId);
       }
 
-      // ── Notification settings: only the member themselves ──
+      // ── Notification settings, and what I've seen (request 167: the Pay tab's dot clears on every phone once I've
+      //    opened Pay): only the member themselves ──
       match /members/{memberId}/settings/{docId} {
         allow read, write: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'notifications';
+        allow read: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'seen';
+        allow create, update: if activeMember(bandId) && myMemberId(bandId) == memberId && docId == 'seen'
+          && request.resource.data.keys().hasOnly(['pay'])
+          && request.resource.data.pay is number;
       }
       // ── Shared availability: only a busy interval (no title, no note), written by that musician ──
       match /busy/{busyId} {

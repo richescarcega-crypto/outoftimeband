@@ -66,6 +66,32 @@ test('U6 setlist field list matches the rules allow-list', () => {
   assert.deepEqual(ruleFields, ACCESS.SETLIST_FIELDS.slice().sort());
 });
 
+// GUEST-UI (Dec 13): the app hides a guest's buttons from ACCESS.PERMISSIONS, so each entry must say exactly what the
+// rules allow. Each action names its rules block and operation; the roles are read from that allow line.
+test('U-GUEST the permissions table matches the rules, action by action', () => {
+  const rules = fs.readFileSync(RULES_PATH, 'utf8');
+  const ALL = ['owner', 'admin', 'member', 'guest'];
+  const MAP = {
+    'setlist.read': ['setlists', 'read'], 'setlist.create': ['setlists', 'create'], 'setlist.update': ['setlists', 'update'],
+    'pay.read': ['pay', 'read'], 'library.create': ['library', 'create'],
+    'proposal.read': ['proposals', 'read'], 'proposal.create': ['proposals', 'create'], 'contacts.read': ['contacts', 'read']
+  };
+  for (const [action, [coll, op]] of Object.entries(MAP)) {
+    const block = rules.split('match /' + coll + '/{')[1];
+    assert.ok(block, 'rules block for ' + coll);
+    const line = block.split('\n').find((l) => new RegExp('allow [a-z, ]*\\b' + op + '\\b[a-z, ]*: if').test(l));
+    assert.ok(line, coll + ' has an allow ' + op + ' line');
+    const roles = /hasRole\(bandId, \[([^\]]+)\]\)/.exec(line);
+    const ruled = roles ? roles[1].split(',').map((x) => x.trim().replace(/'/g, '')) : (/activeMember\(bandId\)/.test(line) ? ALL : null);
+    assert.ok(ruled, action + ': the roles on the rules line are readable: ' + line.trim());
+    assert.deepEqual(ACCESS.PERMISSIONS[action].slice().sort(), ruled.slice().sort(), action + ' matches the ' + coll + ' ' + op + ' rule');
+  }
+  for (const a of ['pay.read', 'library.create', 'proposal.read', 'proposal.create', 'contacts.read', 'setlist.create']) {
+    assert.equal(ACCESS.can({ status: 'active', role: 'guest' }, a), false, 'a guest can\'t ' + a);
+    assert.equal(ACCESS.can({ status: 'active', role: 'member' }, a), true, 'a musician can ' + a);
+  }
+});
+
 test('U7 index.html routes setlists through the store and defaults to r968 legacy mode', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('<script src="js/oot-band-access.js"></script>'), 'band access module loaded');

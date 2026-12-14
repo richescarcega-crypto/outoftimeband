@@ -1,135 +1,172 @@
 {
-  "title": "Band chat and direct messages",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional guitarist)",
-  "note": "The script for the re-recording. The chat.mp4 and chat.vtt beside it are the lesson as shipped (first format, earlier script).",
-  "rules": "One tap per line, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript).",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Chat is how you text your bandmates: the whole band at once, or one person."
-    },
-    {
-      "id": "tab",
-      "who": "pat",
-      "text": "Tap Chat at the bottom."
-    },
-    {
-      "id": "open",
-      "who": "pat",
-      "text": "To text the whole band, tap Band Chat."
-    },
-    {
-      "id": "send",
-      "who": "pat",
-      "text": "Type your text, then tap send."
-    },
-    {
-      "id": "react",
-      "who": "sam",
-      "text": "On Sam's phone, tap Band Chat. Pat's text is already there."
-    },
-    {
-      "id": "press",
-      "who": "sam",
-      "text": "Tap the text to react."
-    },
-    {
-      "id": "thumb",
-      "who": "sam",
-      "text": "A thumbs up says got it, without texting back."
-    },
-    {
-      "id": "seen",
-      "who": "pat",
-      "text": "Back on Pat's phone, the eye under the text turns green."
-    },
-    {
-      "id": "who",
-      "who": "pat",
-      "text": "The green eye shows who has seen it. Tap it to see their names."
-    },
-    {
-      "id": "ok",
-      "who": "pat",
-      "text": "Tap OK to close it."
-    },
-    {
-      "id": "dm",
-      "who": "sam",
-      "text": "To text just one person, tap the back arrow."
-    },
-    {
-      "id": "dmname",
-      "who": "sam",
-      "text": "Then tap their name. Sam taps Pat Rivera."
-    },
-    {
-      "id": "dmsend",
-      "who": "sam",
-      "text": "Type and tap send. Only the two of you see it."
-    },
-    {
-      "id": "reply",
-      "who": "pat",
-      "text": "On Pat's phone, tap the back arrow."
-    },
-    {
-      "id": "replyopen",
-      "who": "pat",
-      "text": "Sam's text is on top, marked new. Tap it."
-    },
-    {
-      "id": "replysend",
-      "who": "pat",
-      "text": "Type your reply and tap send."
-    },
-    {
-      "id": "tip",
-      "who": "pat",
-      "text": "Looking for an old text? Tap the three dots."
-    },
-    {
-      "id": "search",
-      "who": "pat",
-      "taps": [
-        "Search chats"
-      ],
-      "text": "Tap Search chats."
-    },
-    {
-      "id": "type",
-      "who": "pat",
-      "text": "Type a word, like load-in. Every text with it shows up."
-    },
-    {
-      "id": "jump",
-      "who": "pat",
-      "text": "Tap a result to jump to that text in its chat."
-    },
-    {
-      "id": "found",
-      "who": "pat",
-      "text": "There it is, in the band's chat."
-    },
-    {
-      "id": "ann",
-      "who": "pat",
-      "text": "Bandleaders: for news everyone must see, post an announcement. Tap Home."
-    },
-    {
-      "id": "ann2",
-      "who": "pat",
-      "text": "Tap the three dots."
-    },
-    {
-      "id": "ann3",
-      "who": "pat",
-      "text": "Announcements puts a banner on everyone's Home. Only owners and admins post them."
-    }
-  ]
+ "title": "Text the band, or one bandmate",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional guitarist)",
+ "note": "TUT-RECUT 23, chat: requests 160–162 (opener; the red dot on Chat and the red count on Band Chat and on a person's chat; tap the message to react, no list read out; Sam's phone shows Pat's reply). Announcements have their own lesson (24).",
+ "rules": "One tap per line, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript).",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Message your bandmates right in the app, all together or one at a time."
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "Tap Chat at the bottom."
+  },
+  {
+   "id": "rows",
+   "who": "pat",
+   "text": "Band Chat goes to all members. To message one person, tap their name."
+  },
+  {
+   "id": "open",
+   "who": "pat",
+   "text": "To message the whole band, tap Band Chat."
+  },
+  {
+   "id": "send",
+   "who": "pat",
+   "text": "Type your message: load-in is 5:30 on Friday, bring the long cables."
+  },
+  {
+   "id": "send2",
+   "who": "pat",
+   "text": "Then tap Send."
+  },
+  {
+   "id": "react",
+   "who": "sam",
+   "text": "Every bandmate gets it. Here's your bandmate Sam's phone."
+  },
+  {
+   "id": "dot",
+   "who": "sam",
+   "text": "The red dot on Chat means there's something new to read."
+  },
+  {
+   "id": "react2",
+   "who": "sam",
+   "text": "Sam taps Chat."
+  },
+  {
+   "id": "bandnew",
+   "who": "sam",
+   "text": "Band Chat has a red 1: one new message."
+  },
+  {
+   "id": "react3",
+   "who": "sam",
+   "text": "Sam taps Band Chat."
+  },
+  {
+   "id": "there",
+   "who": "sam",
+   "text": "The message is there."
+  },
+  {
+   "id": "press",
+   "who": "sam",
+   "text": "To react, tap the message and pick one."
+  },
+  {
+   "id": "thumb",
+   "who": "sam",
+   "text": "A thumbs up acknowledges it without a reply."
+  },
+  {
+   "id": "seen",
+   "who": "pat",
+   "text": "Back on your phone, the eye under the message turns green."
+  },
+  {
+   "id": "who",
+   "who": "pat",
+   "text": "The green eye shows who has seen it. Tap it to see their names."
+  },
+  {
+   "id": "ok",
+   "who": "pat",
+   "text": "It says Seen by: Sam Okafor. Tap OK to close it."
+  },
+  {
+   "id": "go3",
+   "who": "sam",
+   "text": "Next, a direct message to one person."
+  },
+  {
+   "id": "dm",
+   "who": "sam",
+   "text": "On Sam's phone, Sam taps the back arrow to leave the band chat."
+  },
+  {
+   "id": "dmname",
+   "who": "sam",
+   "text": "To message you alone, Sam taps your name, Pat Rivera."
+  },
+  {
+   "id": "dmsend",
+   "who": "sam",
+   "text": "Sam types: can I borrow your tuner on Friday?"
+  },
+  {
+   "id": "dmsend2",
+   "who": "sam",
+   "text": "Sam taps Send. Only the two of you can see it."
+  },
+  {
+   "id": "reply",
+   "who": "pat",
+   "text": "Back on your phone, tap the back arrow to see your chats."
+  },
+  {
+   "id": "replyopen",
+   "who": "pat",
+   "text": "Sam's chat has a red 1: a new message from Sam."
+  },
+  {
+   "id": "replyopen2",
+   "who": "pat",
+   "text": "To read it, tap it."
+  },
+  {
+   "id": "replysend",
+   "who": "pat",
+   "text": "Type your reply: sure, it's in my gig bag."
+  },
+  {
+   "id": "replysend2",
+   "who": "pat",
+   "text": "Then tap Send."
+  },
+  {
+   "id": "sam3",
+   "who": "sam",
+   "text": "Here's Sam's phone."
+  },
+  {
+   "id": "sam4",
+   "who": "sam",
+   "text": "The red dot on Chat means Pat replied."
+  },
+  {
+   "id": "sam5",
+   "who": "sam",
+   "text": "Sam taps Chat. Your name, Pat Rivera, has a red 1."
+  },
+  {
+   "id": "sam6",
+   "who": "sam",
+   "text": "Sam taps it, and your reply is there."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Post an announcement."
+  }
+ ]
 }

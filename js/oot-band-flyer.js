@@ -29,7 +29,7 @@
   'use strict';
 
   // The one Format control's names (the export sizes are unchanged): a 4:5 social post, a 9:16 full-screen story, US Letter print.
-  var FORMATS = { phone: { w: 1080, h: 1920, label: 'Full-screen story', shape: '9:16', long: 'Full-screen story · 9:16 (1080×1920)' }, feed: { w: 1080, h: 1350, label: 'Social post', shape: '4:5', long: 'Social post · 4:5 (1080×1350)' }, print: { w: 2550, h: 3300, label: 'Print · US Letter', shape: '8.5×11 in', long: 'Print · US Letter, 8.5×11 in (2550×3300)' } };
+  var FORMATS = { phone: { w: 1080, h: 1920, label: 'Full-screen story', shape: '9:16', long: 'Full-screen story · 9:16 (1080×1920)' }, feed: { w: 1080, h: 1350, label: 'Social post', shape: '4:5', long: 'Social post · 4:5 (1080×1350)' }, print: { w: 2550, h: 3300, label: 'Print poster', sub: '8½ × 11', shape: '8½ × 11 in', long: 'Print poster · 8½ × 11 in (2550×3300)' } };
   /** The order the Format control shows them in. */
   var FORMAT_ORDER = ['feed', 'phone', 'print'];
   var DESIGNS = { 'band-photo': 'Band spotlight', 'venue-art': 'Venue marquee', club: 'Club stage', type: 'Type-led' };

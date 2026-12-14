@@ -36,15 +36,16 @@
         // 'start-band' (Create your band) retired Dec 13: only someone already in a band opens Help; starting another band is in second-band.
         // 'invited' (Got an invite? Join your band) retired Dec 13: its join steps are part of Invite your musicians.
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
+        { id: 'notifications', title: 'Notifications and reminders', aud: ALL },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:10', rev: '6fb0a423', burned: false },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:39', rev: '09b8f610', burned: false }
       ] },
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
-        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:38', rev: '8ba6fdc0', burned: true },
+        { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:58', rev: 'd08d329b', burned: false },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:40', rev: '16dd5e63', burned: true },
+        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '0:53', rev: 'cab308a1', burned: false },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:45', rev: 'f23ded7b', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '3:25', rev: '71223089', burned: false },
@@ -58,12 +59,14 @@
         { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: 'acee82b2', burned: false },
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '2:43', rev: '9a2de4fb', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:13', rev: '1d1150f4', burned: false },
-        // Plan: "Send the setlist to the band".
-        { id: 'share-setlist', title: 'Share your setlist', aud: LEADER, file: 'tutorials/share-setlist', len: '3:01', rev: '6fd23379', burned: true }
+        // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
+        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:30', rev: '673ea687', burned: false },
+        { id: 'republish-setlist', title: 'Change the order and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '1:58', rev: '1870f13d', burned: false },
+        { id: 'stage-setlist', title: 'Stage view and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:29', rev: 'e5f7010b', burned: false }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:24', rev: '65959fa2', burned: true },
-        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:34', rev: 'ac8851a1', burned: true },
+        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:16', rev: 'd02aa00e', burned: false },
+        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/flyer', len: '2:50', rev: '95407cde', burned: false },
         { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:18', rev: 'eea9ecf9', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
@@ -76,11 +79,11 @@
         { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '0:59', rev: '4ad8f6f1', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:25', rev: 'a51df8a8', burned: false },
         { id: 'cancel-invite', title: 'Cancel a pending invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:16', rev: 'd977931f', burned: false },
-        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:06', rev: 'a2424a16', burned: false },
+        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '1:53', rev: 'd6317876', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:27', rev: '63af51b2', burned: true },
-        { id: 'pay-me', title: 'How to pay me', aud: ALL },
-        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:21', rev: '95a86fc3', burned: false },
+        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:01', rev: '9036a04f', burned: false },
+        { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '0:50', rev: '943d8379', burned: false },
+        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:51', rev: 'baa2dbc5', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '2:05', rev: '889a5b76', burned: false },
         { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:20', rev: '0b31d325', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
@@ -100,11 +103,11 @@
   // Getting started. TUTORIALS keeps its plan topics (the lesson data); this map only says where each lesson is listed.
   // A recorded lesson not named here is listed under More at the end, so nothing ever goes missing.
   var GROUPS = [
-    { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'alerts', 'quick-start'] },
+    { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'alerts', 'notifications', 'quick-start'] },
     { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'band-look', 'announcement', 'second-band', 'feedback'] },
     { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable'] },
     { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'import-songs', 'fill-details'] },
-    { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'share-setlist'] },
+    { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
     { id: 'chat', title: 'Chat', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat'] },
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'photos'] },
     { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-contacts'] }
@@ -112,9 +115,9 @@
   // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
   var JOB_GROUPS = [
-    { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'feedback'] },
+    { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'notifications', 'feedback'] },
     { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['mates', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'import-songs', 'photos'] },
-    { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'fill-details', 'build-setlist', 'share-setlist'] },
+    { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
     { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'unavailable'] },
     { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
     { id: 'talk', title: 'Talk to the band', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'announcement'] },
@@ -152,7 +155,7 @@
   /** The playable lesson after `id` in the listed order, or null at the end. */
   function nextOf(T, id, env) { var o = order(T, env); for (var i = 0; i < o.length - 1; i++) if (o[i].id === id) return o[i + 1]; return null; }
   // Old lesson ids that still open something (a saved link, a Help bookmark): 'roles' was split three ways on Dec 13.
-  var ALIASES = { roles: 'change-role' };
+  var ALIASES = { roles: 'change-role', 'share-setlist': 'publish-setlist', 'find-recording': 'add-song' };
   function byId(T, id) { if (id === 'overview') return T.overview; if (ALIASES[id]) id = ALIASES[id]; var hit = null; T.topics.forEach(function (tp) { tp.lessons.forEach(function (l) { if (l.id === id) hit = l; }); }); return hit; }
   function vttTime(s) { var p = String(s).trim().split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; }
   /** A .vtt's cues: [{ start, end, text }] (text keeps its own line breaks). */

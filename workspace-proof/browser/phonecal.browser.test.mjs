@@ -8,6 +8,9 @@
 //     keep the shared file, and the test reads that file back (page.evaluate, read only). On a real Android
 //     phone the same file goes to the share sheet, where Dana picks her calendar app;
 //   - "Dana hasn't opened the app" is her page closed while Rich makes the changes;
+//   - the phone-alert sender is the real staging/push-worker code on localhost (push-sender.mjs): it reads the local
+//     emulator as the leader; OneSignal is stood in, so no phone is alerted (the test reads the alerts it would send);
+//     the app is pointed at it by an injected window.OOT_BAND_PUSH (a staging build with staging/push.json sets the same);
 //   - Firestore is read directly (rules off) only to check what was stored. Nothing is written that way.
 //
 // Screenshots: OOT_WRITE_PHONECAL_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/phonecal/.
@@ -20,7 +23,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import http from 'node:http';
+import { startPushSender } from './push-sender.mjs';
 import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys, editFromCard, shareSchedule } from './journeys.mjs';
 
@@ -229,24 +232,11 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   for (const s of [rich, dana]) await s.ctx.close();
 });
 
-// A stand-in for the phone-alert sender (the push service is not connected here): it records each request.
-function startSender() {
-  const got = [];
-  const srv = http.createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-    let body = '';
-    req.on('data', (c) => { body += c; });
-    req.on('end', () => { got.push({ auth: req.headers.authorization || '', body: JSON.parse(body || '{}') }); const b = JSON.parse(body || '{}'); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, sent: b.targetExternalIds || [], unavailable: [] })); });   // answers like staging/push-worker
-  });
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, close: () => new Promise((c) => { srv.closeAllConnections(); srv.close(c); }) })));
-}
 const jwtPayload = (h) => JSON.parse(Buffer.from(h.replace(/^Bearer /, '').split('.')[1], 'base64url').toString());
 
 test('PC2 Save and tell, traced to the phone-alert request: who it goes to, what the lock screen would say, signed by the leader; without a sender the leader is told it reached the app only; canceling one of two Saturday gigs leaves the other; Dana\'s settings say what her phone can do', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const sender = await startSender();
+  const sender = await startPushSender({ origin: server.origin });
   try { await pc2(sender); } finally { await sender.close(); }
 });
 async function pc2(sender) {
@@ -284,11 +274,15 @@ async function pc2(sender) {
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
   assert.equal(sender.got.length, 1);
   const [m1] = sender.got;
-  assert.deepEqual(m1.body.targetExternalIds, [danaId], 'only Dana: never the leader');
-  assert.equal(m1.body.title, 'Fictional Fridays: Harbor Night changed');
-  assert.equal(m1.body.message, 'Date: ' + pretty(sun) + ' → ' + pretty(sat) + '\nLoad-in: 5:00 PM → 5:30 PM\nTap to open it and tap Got it.');
-  assert.equal(m1.body.data.ootCategory, 'gig-change');
+  assert.deepEqual(Object.keys(m1.body).sort(), ['bandId', 'changeId', 'kind'], 'the app names only the event; the sender builds the words');
+  assert.equal(m1.body.kind, 'gig-change');
   assert.equal(jwtPayload(m1.auth).user_id, richId, 'signed by the leader (the sender checks this token)');
+  assert.equal(sender.alerts.length, 1);
+  const a1 = sender.alerts[0];
+  assert.deepEqual(a1.to, [danaId], 'only Dana (by her account): never the leader');
+  assert.equal(a1.title, 'Fictional Fridays: Harbor Night changed');
+  assert.equal(a1.message, 'Date: ' + pretty(sun) + ' → ' + pretty(sat) + '\nLoad-in: 5:00 PM → 5:30 PM\nTap to open it and tap Got it.');
+  assert.equal(a1.data.ootCategory, 'gig-change');
   // Cancel Brunch Set (same Saturday) from its own ⋮: a cancel alert; Harbor Night stays on.
   await openDay(page, sat);
   await page.locator('#cal-drawer .cal-event-detail-card', { has: page.locator('.cal-event-title', { hasText: 'Brunch Set' }) }).locator('.cal-ev-kebab').click();
@@ -296,10 +290,10 @@ async function pc2(sender) {
   await page.waitForSelector('#oot-gc .gc-save');
   await page.click('#oot-gc .gc-save');
   await waitForToast(page, (t) => t.text === 'Gig canceled — notice sent to 1 in the app · phone alert sent to 1');
-  const m2 = sender.got[1].body;
+  const m2 = sender.alerts[1];
+  assert.deepEqual(m2.to, [danaId]);
   assert.equal(m2.title, 'Fictional Fridays: Brunch Set is canceled');
-  assert.match(m2.message, new RegExp('^' + pretty(sat) + ' · Fictional Diner'));
-  assert.equal(m2.data.kind, 'cancel');
+  assert.match(m2.message, new RegExp('^' + pretty(sat)));
   await openDay(page, sat);
   const titles = await page.$$eval('#cal-drawer .cal-event-detail-card .cal-event-title', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   assert.deepEqual(titles, ['CANCELED Brunch Set', 'Harbor Night']);

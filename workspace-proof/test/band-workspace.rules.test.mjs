@@ -976,6 +976,58 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(counters(A.memberId)).get());
     await assertFails(dbAs(MEMBERS.vsOwner).doc(counters(A.memberId)).get());
   });
+
+  test('R10.7 two phones sweep at the same moment: each due reminder is written once; a reload sends nothing more (request 148)', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);   // nl3 proposed; nl1, nl2, nl4 owe
+    const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin;
+    const late = () => T0 + 25 * H;
+    const phones = [storeAs(OWNER, late), storeAs(ADMIN, late), storeAs(B, late)];
+    for (const st of phones) await st.ready;
+    const runs = await Promise.all(phones.map((st) => st.remind(id, ['nl1', 'nl2', 'nl4'], { mode: 'auto', rosterIds: ROSTER })));
+    const sentBy = runs.map((r) => r.filter((x) => x.sent).map((x) => x.memberId));
+    const out = (await ids(`bands/${NEON}/reminders`)).map(([k]) => k).sort();
+    assert.deepEqual(out, ['nl1', 'nl2', 'nl4'].map((m) => REH.reminderId(id, m, 1)).sort(), 'one reminder each: ' + JSON.stringify(sentBy));
+    assert.ok(!sentBy[0].includes('nl1') && !sentBy[1].includes('nl2') && !sentBy[2].includes('nl4'), 'never to yourself: ' + JSON.stringify(sentBy));
+    const again = await storeAs(OWNER, () => T0 + 25 * H + 60000).remind(id, ['nl2', 'nl4'], { mode: 'auto', rosterIds: ROSTER });
+    assert.deepEqual(again.map((x) => x.reason), ['not-due', 'not-due']);
+    for (const st of phones) st.dispose();
+  });
+
+  test('R10.8 Re-propose: the proposer or a leader asks everyone who owes again in one write; a plain member can\'t', async () => {
+    await seedRoster();
+    const id = await proposeAs(A);
+    await storeAs(B).vote(id, { o1: 'yes', o2: 'no' });
+    await assert.rejects(storeAs(B, () => T0 + 30 * H).repropose(id, ROSTER), (e) => e.code === 'permission-denied');
+    const r = await storeAs(A, () => T0 + 30 * H).repropose(id, ROSTER, {});
+    assert.deepEqual(r.asked.sort(), ['nl1', 'nl2']);
+    const p = await read(propPath(NEON, id));
+    assert.equal(p.reopenedAt, T0 + 30 * H);
+    assert.match(p.editHistory.at(-1).changes[0], /^Re-proposed: asked 2 people again$/);
+    const out = (await ids(`bands/${NEON}/reminders`)).map(([k, v]) => [k, v.to, v.mode, v.note]).sort();
+    assert.deepEqual(out, ['nl1', 'nl2'].map((m) => [REH.reminderId(id, m, 1, 'rp' + (T0 + 30 * H)), m, 'manual', 'Re-proposed: please answer']).sort());
+    await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ reopenedAt: 5, updatedBy: B.memberId, updatedAt: 5, editHistory: [] }));
+  });
+
+  test('R10.9 an expired proposal can be deleted from history by its proposer or a leader; one with a date ahead, or confirmed, can\'t', async () => {
+    await seedRoster();
+    const one = (id, date, now) => REH.newProposal({ id, by: A.memberId, now, options: [{ date, startTime: '19:00', endTime: '' }], expectedResponderIds: ROSTER });
+    const past = one('x-old', '2026-01-05', Date.UTC(2026, 0, 2));
+    const ahead = one('x-new', '2099-01-05', Date.now());
+    const done = Object.assign(one('x-conf', '2026-01-05', Date.UTC(2026, 0, 2)), { status: 'confirmed' });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const d of [past, ahead, done]) await ctx.firestore().doc(propPath(NEON, d.id)).set(d);
+    });
+    await assertFails(dbAs(B).doc(propPath(NEON, 'x-old')).delete(), 'a member who didn\'t propose it');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(propPath(NEON, 'x-old')).delete());
+    await assertFails(dbAs(MEMBERS.vsOwner).doc(propPath(NEON, 'x-old')).delete(), 'another band\'s owner');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, 'x-new')).delete(), 'a date still ahead');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, 'x-conf')).delete(), 'a confirmed one stays');
+    await assert.rejects(storeAs(A, () => Date.now()).removeExpired('x-new'), (e) => e.code === 'not-expired');
+    assert.deepEqual(await storeAs(A, () => Date.now()).removeExpired('x-old'), { deleted: true });
+    assert.equal(await read(propPath(NEON, 'x-old')), undefined);
+    assert.ok((await ids(`bands/${NEON}/activityLog`)).some(([, v]) => v.action === 'proposal.delete'));
+  });
 });
 
 // ── 11. Backend reminder sweep for private bands (simulated clock, push off) ──
@@ -1037,7 +1089,9 @@ describe('R12 voters follow the membership; canceling a confirmed rehearsal; not
     FieldValue = fb.firestore.FieldValue;
   });
   const T0 = Date.now();
-  const OPTS = [{ date: '2026-12-10', startTime: '19:00', endTime: '21:00' }];
+  // Runs on the real clock, so the date is always ahead (a fixed date expires: PROPOSAL-NEVER-CLOSES).
+  const AHEAD = REH.todayKey(T0 + 10 * 24 * 3600 * 1000);
+  const OPTS = [{ date: AHEAD, startTime: '19:00', endTime: '21:00' }];
   async function seedRoster() {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
@@ -1104,7 +1158,7 @@ describe('R12 voters follow the membership; canceling a confirmed rehearsal; not
     assert.equal(await read(`bands/${NEON}/events/reh-${id}`), null);
     assert.equal(await read(`bands/${NEON}/agendas/reh-${id}`), null);
     const p = await read(`bands/${NEON}/proposals/${id}`);
-    assert.deepEqual([p.status, p.canceledAfterConfirm, p.canceledRehearsal.date, p.canceledRehearsal.location, p.confirmedOptionId], ['canceled', true, '2026-12-10', 'Room 4', 'o1']);
+    assert.deepEqual([p.status, p.canceledAfterConfirm, p.canceledRehearsal.date, p.canceledRehearsal.location, p.confirmedOptionId], ['canceled', true, AHEAD, 'Room 4', 'o1']);
     // The recipient reads theirs and can only mark it seen; others can't read it.
     const mine = `bands/${NEON}/notices/cancel-${id}-nl3`;
     await assertSucceeds(dbAs(A).doc(mine).get());
@@ -1543,6 +1597,16 @@ describe('R17 published setlists and notification settings', () => {
     await assertFails(dbAs(OWNER).doc(ref(A)).get(), 'nor can the owner');
     await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId) + '/settings/other').set({ x: 1 }));
   });
+  test('R17.3 what I\'ve seen on Pay (request 167) is mine alone: a number, nothing else; never deleted', async () => {
+    const ref = (m) => paths.rosterMember(NEON, m.memberId) + '/settings/seen';
+    await assertSucceeds(dbAs(A).doc(ref(A)).set({ pay: 1765600000000 }));
+    await assertSucceeds(dbAs(A).doc(ref(A)).get());
+    await assertFails(dbAs(A).doc(ref(A)).set({ pay: 'now' }), 'a time in ms');
+    await assertFails(dbAs(A).doc(ref(A)).set({ pay: 1, chat: 2 }), 'only pay');
+    await assertFails(dbAs(B).doc(ref(A)).get(), 'a bandmate can\'t read it');
+    await assertFails(dbAs(OWNER).doc(ref(A)).set({ pay: 1 }), 'nor write it, even the owner');
+    await assertFails(dbAs(A).doc(ref(A)).delete());
+  });
 });
 
 // ── Personal · Only me and shared busy intervals ─────────────────────────────
@@ -1684,6 +1748,38 @@ describe('R19 linking a musician from r968 to their account', () => {
   });
 });
 
+// ── ROSTER-KEYS: a roster entry carries only roster fields; contacts can never be put there ──
+describe('R27 roster entries hold only roster fields (contacts stay in memberContacts)', () => {
+  const P = (rest) => `bands/${NEON}/${rest}`;
+  const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin;
+  async function seedRoster() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const m of Object.values(MEMBERS)) await db.doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, inst: '', color: '#4a9eff', status: m.status, role: m.role, uid: m.uid, order: 1 });
+      // A migrated entry as the copy writes it, plus an older field the original app once kept.
+      await db.doc(P('members/r968-4')).set({ name: 'Dana Old', inst: 'Bass', av: 'DO', color: '#06d6a0', status: 'active', role: 'member', order: 4, sample: true, r968Id: 4, portraitAssetId: 'img1', mergedR968: 4, legacyNote: 'kept' });
+    });
+  }
+  test('R27.1 every app write still works: a sample mate, a leader\'s edit of a migrated entry, a musician\'s own name and portrait', async () => {
+    await seedRoster();
+    await assertSucceeds(dbAs(OWNER).doc(P('members/sample-1')).set({ name: 'Sam Sample', inst: 'Keys', color: '#4a9eff', status: 'active', order: 101, sample: true }));
+    await assertSucceeds(dbAs(OWNER).doc(P('members/r968-4')).update({ name: 'Dana New', inst: 'Bass', av: 'DN' }), 'an older field on the entry doesn\'t block an update');
+    await assertSucceeds(dbAs(ADMIN).doc(P('members/r968-4')).update({ portraitAssetId: 'img2' }), 'a sample mate\'s portrait');
+    await assertSucceeds(dbAs(OWNER).doc(P('members/r968-4')).update({ order: 5, r968Id: 4, mergedR968: 4 }));
+    await assertSucceeds(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update({ name: 'Blake R', inst: 'Drums', av: 'BR', color: '#c47dff', portraitAssetId: 'me1' }));
+  });
+  test('R27.2 phone, email, address or birthday can\'t be added to a roster entry by anyone', async () => {
+    await seedRoster();
+    for (const extra of [{ ph: '555-0100' }, { em: 'x@example.test' }, { addr: '1 Main St' }, { bday: '1990-01-01' }, { phone: '555' }, { email: 'x@y' }]) {
+      const k = Object.keys(extra)[0];
+      await assertFails(dbAs(OWNER).doc(P('members/sample-2')).set({ name: 'Sam', inst: '', color: '#4a9eff', status: 'active', order: 1, sample: true, ...extra }), 'create with ' + k);
+      await assertFails(dbAs(OWNER).doc(P('members/r968-4')).update(extra), 'a leader adds ' + k);
+      await assertFails(dbAs(A).doc(paths.rosterMember(NEON, A.memberId)).update(extra), 'a musician adds ' + k + ' to their own entry');
+    }
+    await assertFails(dbAs(OWNER).doc(P('members/r968-4')).update({ name: 'Dana', ph: '555-0100' }), 'not alongside an allowed change either');
+  });
+});
+
 // ── 20. Song suggestions & votes; announcements ──
 describe('R20 song suggestions, votes and announcements', () => {
   const P = (b, rest) => `bands/${b}/${rest}`;
@@ -1728,6 +1824,41 @@ describe('R20 song suggestions, votes and announcements', () => {
     await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d5')).set({ ...sug(A), lyrics: 'javascript:alert(1)' }), 'lyrics an https page');
     await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d6')).set({ ...sug(A), src: { owner: 'x' } }), 'sources only for the details');
     await assertFails(dbAs(A).doc(P(NEON, 'suggestions/d7')).set({ ...sug(A), extra: 1 }), 'nothing else');
+  });
+  test('R20.9 suggestion reminders, Nudge and Re-propose (request 149): once each, two phones at once write one, never to someone who voted', async () => {
+    const SUG = require('../../js/oot-suggestions.js');
+    const fb = (await import('firebase/compat/app')).default; await import('firebase/compat/firestore');
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const m of Object.values(MEMBERS)) await ctx.firestore().doc(paths.rosterMember(m.bandId, m.memberId)).set({ name: m.displayName, status: m.status, role: m.role });
+    });
+    const VOTERS = ['nl1', 'nl2', 'nl3', 'nl4'];
+    const T = Date.UTC(2026, 11, 1, 18), D = 24 * 3600 * 1000;
+    await assertSucceeds(dbAs(A).doc(P(NEON, 'suggestions/s9')).set({ ...sug(A), createdAt: T }));
+    await assertSucceeds(dbAs(B).doc(P(NEON, 'suggestions/s9')).update({ no: fb.firestore.FieldValue.arrayUnion(B.memberId) }));
+    const fresh = async () => { let d; await testEnv.withSecurityRulesDisabled(async (ctx) => { d = (await ctx.firestore().doc(P(NEON, 'suggestions/s9')).get()).data(); }); return { id: 's9', ...d }; };
+    const out = async () => { let d; await testEnv.withSecurityRulesDisabled(async (ctx) => { d = (await ctx.firestore().collection(P(NEON, 'reminders')).get()).docs.map((x) => [x.id, x.data().to, x.data().mode]); }); return d.sort(); };
+    // Two phones (Blake and Casey) sweep at the same moment, a day in: nl1 and nl2 each get one reminder.
+    const list = [await fresh()];
+    await Promise.all([A, B].map((w) => SUG.sweep(dbAs(w), NEON, list, VOTERS, w.memberId, T + D)));
+    assert.deepEqual(await out(), [['sug-s9-nl1-r1', 'nl1', 'auto'], ['sug-s9-nl2-r1', 'nl2', 'auto']]);
+    // Directly: no reminder to someone who voted, and a musician can't send a manual one.
+    await assertFails(dbAs(A).doc(P(NEON, 'reminders/sug-s9-nl4-r1')).set({ to: 'nl4', suggestionId: 's9', reminderNumber: 1, mode: 'auto', title: 't', message: 'm', createdBy: A.memberId, createdAt: 1, push: 'disabled' }), 'nl4 voted');
+    await assertFails(dbAs(A).doc(P(NEON, 'reminders/sug-s9-nl2-r2-mx')).set({ to: 'nl2', suggestionId: 's9', reminderNumber: 2, mode: 'manual', title: 't', message: 'm', createdBy: A.memberId, createdAt: 1, push: 'disabled' }), 'a Nudge is a leader\'s');
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'reminders/sug-s9-nl2-r2-mx')).set({ to: 'nl2', suggestionId: 's9', reminderNumber: 2, mode: 'manual', title: 't', message: 'm', createdBy: OWNER.memberId, createdAt: 1, push: 'disabled' }), 'control: a leader\'s Nudge');
+    // Re-propose: a leader only; asks those who haven't voted (not the leader, not nl3 who suggested it, not nl4 who voted).
+    await assertFails(dbAs(B).doc(P(NEON, 'suggestions/s9')).update({ reopenedAt: 5, reopenedBy: B.memberId }), 'a musician can\'t re-propose');
+    const r = await SUG.repropose(dbAs(OWNER), NEON, 's9', { by: OWNER.memberId, voterIds: VOTERS, now: T + 7 * D });
+    assert.deepEqual(r.asked, ['nl2']);
+    const after = await fresh();
+    assert.equal(after.reopenedAt, T + 7 * D);
+    // A day after the re-propose: automatic reminders again, once each, with two phones sweeping.
+    await Promise.all([A, B].map((w) => SUG.sweep(dbAs(w), NEON, [after], VOTERS, w.memberId, T + 8 * D)));
+    const later = (await out()).filter(([k]) => !/-r1$/.test(k) && !/-mx$/.test(k));
+    assert.deepEqual(later, [[`sug-s9-nl2-r2-mrp${T + 7 * D}`, 'nl2', 'manual'], ['sug-s9-nl1-r2', 'nl1', 'auto'], ['sug-s9-nl2-r3', 'nl2', 'auto']].sort());
+    // Decided: nothing more.
+    await assertSucceeds(dbAs(OWNER).doc(P(NEON, 'suggestions/s9')).update({ status: 'declined', decidedBy: OWNER.memberId, decidedAt: 9 }));
+    const res = await SUG.remind(dbAs(A), NEON, 's9', ['nl2'], { mode: 'auto', by: A.memberId, voterIds: VOTERS, now: T + 20 * D });
+    assert.deepEqual(res.map((x) => x.reason), ['closed']);
   });
   test('R20.6 who may do what with a suggestion\'s details: a musician and a leader send them; a guest and another band\'s leader can\'t send or read them; nobody edits them afterwards; a leader still accepts', async () => {
     const det = { dur: '3:24', bpm: 103, lyrics: 'https://lyrics.example.test/walk-like-an-egyptian', ytLen: '3:31', src: { dur: 'MusicBrainz', bpm: 'GetSongBPM' } };
@@ -2272,5 +2403,30 @@ describe('R25 the Beta Dashboard and platform administration are Rich\'s alone; 
     await assertSucceeds(db.doc(paths.band(VELVET) + '/memberships/' + VS.uid).update({ role: 'member' }));
     await assertSucceeds(db.doc('betaBands/' + VELVET).get(), 'sees that their band is in the beta');
     await assertFails(db.collection(paths.band(NEON) + '/memberships').get(), 'but not another band\'s roster');
+  });
+});
+
+// GUEST-UI (Dec 13): the app hides these from a guest (a sub) because the rules refuse them. Each refusal has its
+// musician control, so a denial can't pass because the document is malformed.
+describe('R26 GUEST-UI: what a guest is no longer shown is what the rules refuse', () => {
+  const REH = require('../../js/oot-rehearsal.js');
+  const G = MEMBERS.nlGuest, M = MEMBERS.nlMemberA;
+  const OPTS = [{ date: '2026-12-10', startTime: '19:00', endTime: '21:00' }];
+  const both = async (label, write) => {
+    await assertFails(write(G, 'g'), 'guest: ' + label);
+    await assertSucceeds(write(M, 'm'), 'musician: ' + label);
+  };
+  test('R26.1 Add song, Add setlist, New pay entry, New rehearsal proposal: denied for a guest, allowed for a musician', async () => {
+    await both('add a song', (w, k) => dbAs(w).doc(paths.bandCollection(NEON, 'library') + '/gu-' + k).set({ id: 'gu-' + k, title: 'Harbor Moon' }));
+    await both('add a setlist', (w, k) => dbAs(w).doc(paths.setlist(NEON, 'gu-' + k)).set({ name: 'Friday', songs: [], createdBy: w.memberId }));
+    await both('log a gig payout', (w, k) => dbAs(w).doc(paths.bandCollection(NEON, 'pay') + '/17000000000' + (k === 'g' ? '21' : '22')).set({ id: Number('17000000000' + (k === 'g' ? '21' : '22')), date: '2026-12-05', venue: 'Pier Street Hall', gross: 1200, exp: 150 }));
+    await both('propose a rehearsal', (w, k) => dbAs(w).doc(`bands/${NEON}/proposals/gu-${k}`).set(REH.newProposal({ id: 'gu-' + k, by: w.memberId, now: Date.UTC(2026, 10, 30), options: OPTS, expectedResponderIds: [w.memberId] })));
+  });
+  test('R26.2 Pay, rehearsal proposals and contacts: a guest can\'t list them; a musician can', async () => {
+    for (const col of ['pay', 'proposals', 'contacts', 'memberContacts']) {
+      const p = col === 'proposals' ? `bands/${NEON}/proposals` : paths.bandCollection(NEON, col);
+      await assertFails(dbAs(G).collection(p).get(), 'guest lists ' + col);
+      await assertSucceeds(dbAs(M).collection(p).get(), 'musician lists ' + col);
+    }
   });
 });

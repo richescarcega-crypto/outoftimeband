@@ -1,0 +1,141 @@
+// Browser story GUEST-UI (Dec 13, from the guest probe): a sub made a Guest is offered only what the rules let a guest
+// do. Before: Rosa's phone showed a $0 Pay tab with + New pay entry, + Add new song, + Add setlist, New rehearsal
+// proposal and the band's contacts, and each would have failed or shown nothing. Now each is hidden from the one
+// permissions table (js/oot-band-access.js PERMISSIONS, kept in step with the rules by U-GUEST), and a musician still
+// sees all of them. Rosa stays payable: Pat's Split gig pay still lists Rosa (guest).
+// Fictional band, emulators only. Shortcuts a customer can't take: the band and its gig are set up off camera
+// (harborStreet, addGig); Rosa joins by invite link off camera (J.join); clocks are set by an init script.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { lesson, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND } from './tutorial-kit.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('sub-gig', { v2: true });
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+/** What a phone offers, read off the screen the way a person sees it (visible only). */
+async function offers(page) {
+  const vis = (sel) => page.locator(sel).evaluateAll((els) => els.filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed')
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
+    .map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+  const sheet = async (tab, ready, menuBtn, sheetSel) => {
+    await page.click('#tb-' + tab); await page.waitForSelector(ready);
+    await page.click(menuBtn); await page.waitForSelector(sheetSel + ' .songs-sheet-btn');
+    const items = await vis(sheetSel + ' .songs-sheet-btn .songs-sheet-btn-label');
+    await page.locator(sheetSel + ' .songs-sheet-x').first().click();
+    await page.waitForSelector(sheetSel, { state: 'detached', timeout: 5000 }).catch(() => {});
+    return items;
+  };
+  const o = {};
+  o.tabs = (await vis('#tabs .tb')).map((t) => t.replace(/^\S+\s/, ''));
+  o.songsMenu = await sheet('songs', '#sc-songs.on', '#songs-menu-btn', '#songs-action-sheet');
+  o.songsAdd = await page.locator('#sc-songs .oot-first-song').isVisible().catch(() => false);
+  o.setsMenu = await sheet('sets', '#sc-sets.on', '#setlists-menu-btn', '#setlists-action-sheet');
+  o.setsAdd = await page.locator('#sc-sets .oot-first-setlist, #sc-sets .nsl-add').first().isVisible().catch(() => false);
+  await page.click('#tb-cal'); await page.waitForSelector('#sc-cal.on #cal-viewbar .cal-more');
+  await page.click('#cal-viewbar .cal-more'); await page.waitForSelector('#cal-action-sheet .songs-sheet-btn');
+  o.calMenu = await vis('#cal-action-sheet .songs-sheet-btn .songs-sheet-btn-label');
+  await page.locator('#cal-action-sheet .songs-sheet-x').click();
+  await page.waitForSelector('#cal-more-menu', { state: 'detached', timeout: 5000 });
+  o.matesMenu = await sheet('band', '#sc-band.on #ml [data-mid]', '#band-roster-menu-btn', '#band-roster-action-sheet');
+  o.contacts = await page.locator('#contacts-pill').isVisible();
+  return o;
+}
+
+test('GUEST-UI a guest is offered only what a guest may do; a musician keeps everything; the guest stays payable', { timeout: 420000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const init = clockScript(CLOCK);
+  const pat = await J.phone('GUI-pat', [], L.INIT, CTX2), p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const sam = await J.phone('GUI-sam', [], L.INIT, CTX2), sp = sam.page;
+  const rosa = await J.phone('GUI-rosa', [], L.INIT, CTX2), rp = rosa.page;
+  await harborStreet(J, pat, sam, { init });
+  await J.addGig(p, { months: 0, day: 19, name: 'Lighthouse Winter Dance', venue: 'Lighthouse Pavilion', settime: '8:00 PM' });
+  await J.closeOverlays(p);
+  await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
+
+  // Rosa as a Musician first: the controls are there (the "before" a guest used to see).
+  await rp.waitForSelector('#tabs #tb-pay', { state: 'visible' });
+  // Pat makes Rosa a Guest (Mates → Rosa's ⋮ → Change role → Guest), while Rosa's app is open.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
+  await rosaRow.locator('.oot-pop-kebab').click();
+  await p.locator('.cal-ev-menu .mbr-role-item').click();
+  await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
+  await J.closeOverlays(p);
+  await rp.waitForFunction(() => /Guest/.test((document.querySelector('#oot-band-bar .bb-role') || {}).textContent || ''), null, { timeout: 20000 });
+  // Live: the Pay tab goes without a reload.
+  await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 10000 });
+
+  const guest = await offers(rp);
+  console.log('[GUEST-UI guest]', JSON.stringify(guest));
+  assert.deepEqual(guest.tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'no Pay tab for a guest');
+  assert.ok(!guest.songsMenu.includes('Add new song') && !guest.songsMenu.includes('Quick paste'), 'no adding songs: ' + guest.songsMenu);
+  assert.equal(guest.songsAdd, false, 'the empty song list offers no + Add new song');
+  // Songs is behind Mates now: its text, not its rendering.
+  assert.equal(flat(await rp.locator('#sc-songs [data-library-state="empty"]').textContent()), "No songs yet. The band's songs show here once a bandmate adds them.");
+  assert.ok(!guest.setsMenu.includes('Add setlist'), 'no Add setlist in Setlists ⋮: ' + guest.setsMenu);
+  assert.equal(guest.setsAdd, false, 'no + Add setlist on the Setlists screen');
+  assert.deepEqual(guest.calMenu, ['Share band schedule'], 'Calendar ⋮ has no rehearsal proposals for a guest');
+  assert.equal(guest.contacts, false, 'no band contacts for a guest');
+  assert.ok(!guest.matesMenu.includes('Share contacts'), 'no Share contacts: ' + guest.matesMenu);
+  assert.ok(guest.matesMenu.includes('How to pay me'), 'a sub can still say how to be paid (Mates ⋮ → How to pay me)');
+
+  const musician = await offers(sp);
+  console.log('[GUEST-UI musician]', JSON.stringify(musician));
+  assert.deepEqual(musician.tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates', 'Pay'], 'a musician keeps Pay');
+  assert.ok(musician.songsMenu.includes('Add new song') && musician.songsMenu.includes('Quick paste'), 'a musician adds songs');
+  assert.ok(musician.setsMenu.includes('Add setlist'), 'a musician adds setlists');
+  assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
+  assert.equal(musician.contacts, true, 'a musician sees the band contacts');
+  assert.ok(musician.matesMenu.includes('Share contacts'));
+
+  // Rosa is still payable: Pat's Split gig pay lists her as a guest.
+  await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+  await p.click('#sc-pay button.ab');
+  await p.click('#pay-more .pay-new-split');
+  await p.click('#pay-split .psx-change');
+  const rosaPay = p.locator('#pay-split .psx-p', { hasText: CAST.rosa.name });
+  await rosaPay.waitFor({ state: 'visible' });
+  assert.match(flat(await rosaPay.innerText()), /^Rosa Diaz \(guest\)/, 'the guest is in the split, payable by Pat');
+
+  // Pictures for the decision (GUEST_UI_SHOTS=<dir>): A is what ships (no Pay tab); B is a MOCK of the alternative
+  // ("Pay is for band members" behind a Pay tab), drawn through page.evaluate only for the comparison.
+  if (process.env.GUEST_UI_SHOTS) {
+    const dir = process.env.GUEST_UI_SHOTS;
+    await rp.click('#tb-home'); await rp.waitForTimeout(1200);
+    await rp.screenshot({ path: dir + '/A-no-pay-tab.png' });
+    await rp.evaluate(() => {   // MOCK, not app code
+      document.body.removeAttribute('data-cant');
+      document.querySelectorAll('.sc').forEach((x) => x.classList.remove('on')); document.querySelectorAll('.tb').forEach((x) => x.classList.remove('on'));
+      const sc = document.getElementById('sc-pay'); sc.classList.add('on'); document.getElementById('tb-pay').classList.add('on');
+      const body = sc.querySelector('#pay-hero') ? sc.querySelector('#pay-hero').nextElementSibling : sc;
+      const box = document.createElement('div'); box.className = 'oot-first';
+      box.innerHTML = '<b>Pay is for band members.</b> Your bandleader pays you for the gigs you play. To say how you like to be paid, open Mates ⋮ → How to pay me.';
+      Array.from(sc.children).forEach((c) => { if (c.id !== 'pay-hero') c.style.display = 'none'; });
+      sc.appendChild(box);
+    });
+    await rp.waitForTimeout(500);
+    await rp.screenshot({ path: dir + '/B-mock-pay-empty-state.png' });
+  }
+});

@@ -1,41 +1,18 @@
 {
- "seconds": 38.3,
+ "seconds": 57.6,
  "voices": [
-  "af_heart"
+  "af_bella"
  ],
- "cues": [
-  {
-   "id": "home",
-   "at": 0.5,
-   "end": 4.49
-  },
-  {
-   "id": "where",
-   "at": 7.473000000000001,
-   "end": 13.363000000000001
-  },
-  {
-   "id": "change",
-   "at": 14.9,
-   "end": 20.869999999999997
-  },
-  {
-   "id": "set",
-   "at": 23.838,
-   "end": 29.838
-  },
-  {
-   "id": "more",
-   "at": 30.898000000000003,
-   "end": 36.448
-  }
- ],
+ "len": "0:58",
+ "rev": "d08d329b",
+ "cues": 12,
+ "zooms": 0,
  "segments": [
   {
    "who": "sam",
-   "label": "Sam's phone",
    "off": 0,
-   "len": 38.3
+   "len": 57.6,
+   "zooms": 0
   }
  ]
 }

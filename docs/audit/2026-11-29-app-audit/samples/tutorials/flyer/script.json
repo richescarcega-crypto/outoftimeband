@@ -1,0 +1,252 @@
+{
+ "title": "Make and share a gig flyer",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "TUT-RECUT 21, re-taken for requests 150–155 (Dec 13). Pat: Calendar → the gig's date → the gig card's Make flyer (ringed) → the gig's details → Make flyer → In this example, Use a photo → Choose a photo → a busy photo, swapped with Choose a different photo → Fill & reposition → Use this image → Save flyer → Share (sizes and actions, one sweep each) → Band chat → Send. Ending: View flyer on the card; the show time changes off camera; Update flyer → Use the new details → Save revised flyer → Send to band chat (one tap) → View flyer shows the revised one. Sam: Chat → Band Chat → the new flyer marked current, the old one replaced → full size.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Make a flyer for a gig, right from the gig's details."
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "Start from Home's Next gig shortcut, or from Calendar at the bottom. Tap Calendar."
+  },
+  {
+   "id": "date",
+   "who": "pat",
+   "text": "Tap the gig's date."
+  },
+  {
+   "id": "ways",
+   "who": "pat",
+   "text": "Make flyer is on the gig card, and in the gig's details."
+  },
+  {
+   "id": "ways2",
+   "who": "pat",
+   "text": "Tap the gig to open them."
+  },
+  {
+   "id": "details",
+   "who": "pat",
+   "taps": [
+    "Make flyer"
+   ],
+   "text": "All the gig's details live here. Tap Make flyer."
+  },
+  {
+   "id": "start",
+   "who": "pat",
+   "text": "The flyer is filled in from the gig: band, date, show time and venue."
+  },
+  {
+   "id": "photo",
+   "who": "pat",
+   "taps": [
+    "Use a photo"
+   ],
+   "text": "Tap Use a photo."
+  },
+  {
+   "id": "pick",
+   "who": "pat",
+   "taps": [
+    "Choose a photo"
+   ],
+   "text": "Tap Choose a photo."
+  },
+  {
+   "id": "fit",
+   "who": "pat",
+   "text": "Your phone's photo library opens. Select a photo, and it appears here."
+  },
+  {
+   "id": "rej",
+   "who": "pat",
+   "text": "Too busy behind the words."
+  },
+  {
+   "id": "swap",
+   "who": "pat",
+   "taps": [
+    "Choose a different photo"
+   ],
+   "text": "Not quite right? No need to save. Tap Choose a different photo."
+  },
+  {
+   "id": "fit1",
+   "who": "pat",
+   "taps": [
+    "Fill & reposition"
+   ],
+   "text": "Tap Fill & reposition."
+  },
+  {
+   "id": "use",
+   "who": "pat",
+   "text": "Then tap Use this image.",
+   "taps": [
+    "Use this image"
+   ]
+  },
+  {
+   "id": "fit2",
+   "who": "pat",
+   "text": "Photo added, with the gig's details on top. Check how it looks."
+  },
+  {
+   "id": "save",
+   "who": "pat",
+   "text": "When it's ready, tap Save flyer.",
+   "taps": [
+    "Save flyer"
+   ]
+  },
+  {
+   "id": "saved",
+   "who": "pat",
+   "text": "The flyer is saved, marked Saved by you."
+  },
+  {
+   "id": "saved2",
+   "who": "pat",
+   "text": "Bandmates get this image, even if the band photo changes."
+  },
+  {
+   "id": "share",
+   "who": "pat",
+   "text": "Now get it out there: tap Share.",
+   "taps": [
+    "Share"
+   ]
+  },
+  {
+   "id": "sizes",
+   "who": "pat",
+   "text": "Share sizes the flyer for where it's going:"
+  },
+  {
+   "id": "sizes2",
+   "who": "pat",
+   "text": "a social post, a phone story or a printed poster."
+  },
+  {
+   "id": "share2",
+   "who": "pat",
+   "text": "To share it with the band in the app, tap Band chat.",
+   "taps": [
+    "Band chat"
+   ]
+  },
+  {
+   "id": "share3",
+   "who": "pat",
+   "text": "Then tap Send.",
+   "taps": [
+    "Send"
+   ]
+  },
+  {
+   "id": "posted",
+   "who": "pat",
+   "text": "Bandmates can open it there and share it wherever they like."
+  },
+  {
+   "id": "end1",
+   "who": "pat",
+   "text": "Your flyer is saved with the gig."
+  },
+  {
+   "id": "end2",
+   "who": "pat",
+   "text": "Tap View flyer, on its card or in its details, any time.",
+   "taps": [
+    "View flyer"
+   ]
+  },
+  {
+   "id": "end3",
+   "who": "pat",
+   "text": "If the gig changes, the button says Update flyer."
+  },
+  {
+   "id": "end4",
+   "who": "pat",
+   "text": "Tap it, and the app walks you through a revised flyer with the new details."
+  },
+  {
+   "id": "end5",
+   "who": "pat",
+   "text": "It shows what changed."
+  },
+  {
+   "id": "end5b",
+   "who": "pat",
+   "taps": [
+    "Use the new details"
+   ],
+   "text": "Tap Use the new details."
+  },
+  {
+   "id": "end6",
+   "who": "pat",
+   "text": "Then tap Save revised flyer.",
+   "taps": [
+    "Save revised flyer"
+   ]
+  },
+  {
+   "id": "end8",
+   "who": "pat",
+   "taps": [
+    "Send to band chat"
+   ],
+   "text": "To give everyone the new one, tap Send to band chat."
+  },
+  {
+   "id": "end8b",
+   "who": "pat",
+   "text": "The old one is marked replaced."
+  },
+  {
+   "id": "end9",
+   "who": "pat",
+   "text": "Tap View flyer again, and the revised flyer shows.",
+   "taps": [
+    "View flyer"
+   ]
+  },
+  {
+   "id": "sam",
+   "who": "sam",
+   "text": "On your bandmate Sam's phone, Sam taps Chat at the bottom."
+  },
+  {
+   "id": "sam2",
+   "who": "sam",
+   "text": "To see the band's messages, Sam taps Band Chat."
+  },
+  {
+   "id": "sam2b",
+   "who": "sam",
+   "text": "The new flyer is marked current; the old one, replaced."
+  },
+  {
+   "id": "sam3",
+   "who": "sam",
+   "text": "Sam taps it to open it full size, ready to share or download."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: It's gig day: what do I open?"
+  }
+ ]
+}

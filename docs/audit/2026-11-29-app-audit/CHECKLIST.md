@@ -3569,8 +3569,10 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Fix:** each suggestion shows its album art (the same art Songs uses; the YouTube frame until it arrives) as a 72 px button with a red play badge; it opens the recording on YouTube and Back returns to the list. The separate "▶ Listen" pill is gone.
 - **Proof:** sugsearch SUG5 checks the button, its label "Listen to <title> on YouTube", the red badge and its size.
 
-### GIG-TIME-HINT (Dec 12, found reviewing the Book a gig recut)
-- [ ] The empty Load-in / Sound check / Set time boxes show the hint "530 → 5:30 PM · 530a → 5:30 AM", which is cut off in the half-width boxes ("530 → 5:30 PM · 530"). **Who gets stuck:** a leader booking a gig reads a garbled hint. **Proposal:** "e.g. 530 or 5:30 PM" (fits), with the 530a tip in a line under the times. **Proof:** a picture of the form at 390 px, then bookgig's form step.
+### GIG-TIME-HINT (Dec 12, found reviewing the Book a gig recut; fixed Dec 13 on recut-c)
+- [x] The empty Load-in / Sound check / Set time boxes show the hint "530 → 5:30 PM · 530a → 5:30 AM", which is cut off in the half-width boxes ("530 → 5:30 PM · 530"). **Who gets stuck:** a leader booking a gig reads a garbled hint. **Proposal:** "e.g. 530 or 5:30 PM" (fits), with the 530a tip in a line under the times. **Proof:** a picture of the form at 390 px, then bookgig's form step.
+- **Fixed (Dec 13, private bands only; the original r968 screens keep their hints, HL1):** the time boxes read a plain example, "e.g. 5:30 PM" / "e.g. 6:30 PM" / "e.g. 8:00 PM" (rehearsals "e.g. 7:00 PM" / "e.g. 9:30 PM"), and one quiet line under them says "Tip: type 530 for 5:30 PM, 530a for AM." (`_ootTimeHint`, `_ootTimeTipHtml` in index.html; `.oot-time-tip` #dbe6ff dark, #4a5872 light). Covers the New gig sheet, Edit gig (gig details ⋮) and the New rehearsal sheet.
+- **Proof (Dec 13):** gigtimehint GTH1 (390 px, dark and light: every time hint's drawn width fits its box, the tip reads as written and is 4.5:1 or better, against the pixels behind it), before/after screenshots gth-before-* / gth-after-*; tutorial-bookgig checks the New gig sheet's hints all fit before it types.
 
 ### LOOKUP-CENTER (Dec 12, the bandleader: the searching panel sits too low, "made my eyes drop down")
 - **Fix:** Find missing details (#oot-bulk) and Find missing times (#oot-findtimes), the two panels that look songs up online with a progress line, open in the middle of the screen. Menus, pickers and share sheets stay at the bottom; any other move is asked first.
@@ -3742,3 +3744,54 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Who got stuck:** any musician who tapped a bandmate's blackout (or a whole-band blackout) to see why they're out. It opened the leader's edit form, titled "Edit blackout", with a "Who is unavailable" dropdown, date and time inputs, a red "This is Pat Rivera's entry…" box and a grey "Can't save" button. That's a form they can't use, just to read one line. A gig's or rehearsal's ⋮ from the last details screen also stayed in its header.
 - **Fix (index.html, `_ootAvOpenReadOnly`):** someone who can't change the entry gets a read-only "Blackout" view, laid out like a rehearsal's details: "Pat Rivera can't play" with the date and time, then Who, Date, Time and the Note, and the X. No inputs, no Save, no dropdown, no ⋮. The person's own entries, and owners and admins, keep the edit form as before. Opening any blackout now clears a leftover ⋮.
 - **Proof:** availability.browser.test.mjs. AB3: a member opening Dana's entry sees the view (title Blackout, Who Dana Both, Time 6:00 PM–11:00 PM, no inputs, no Save, no ⋮, an X), and Dana still gets the edit form with Save changes and Remove. AB2: a member opening a whole-band blackout sees "Whole band unavailable". The database refusals are unchanged. The Calendar tour (tutorial-phonecalendar) films the view on Sam's phone.
+
+### TONIGHT-SYNC-JUMP (found Dec 13 filming "It's gig day: what do I open?"; fixed Dec 13 on recut-c)
+- [x] On Tonight, tapping Got it flashed "Up to date · last checked 2:30 PM / 1 change from you waiting to sync." for about 0.2 s while the write was on its way, at the top of the card, pushing the whole screen down about 50 px and back. **Who gets stuck:** every bandmate who taps Got it on gig day sees the screen jump (seen at 32.0–32.1 s in the gig-day take).
+- **Fixed (private bands only; Tonight exists only there):** online, a change from this phone is mentioned only once it has waited 1.5 s (`PENDING_MS`, js/oot-event-cancel.js `pendingShown`/`syncShown`); Got it re-renders at 1.5 s in case it's still waiting. Offline it shows at once, as before; once the note is up it stays until the change lands (so back online it doesn't vanish and come back while the Got it is still on its way: showday SD1 caught that in the first cut). The note now sits at the foot of the card, sticky at the bottom of the screen and opaque, so its coming and going moves nothing above it.
+- **Proof:** event-cancel unit (the 1.5 s rule, offline at once); gigchange GC4 (Sam taps Got it online: no note in any frame, nothing above the change moves by 1 px; offline: the note shows at once, last in the card, in view, nothing above it moved; screenshots gc4-tonight-offline-dark/-light), failing before the fix; showday SD1 (offline Got it still says "1 change from you waiting to sync").
+- **ACK-LIVE (checked Dec 13, no change needed):** a leader's open gig already listens to its notices (onSnapshot on gigNotices, unsubscribed when the gig closes); GC4 and the change-gig lesson show Pat's "Acknowledged (1) Sam" arrive without reopening the gig.
+
+### TONIGHT-CHANGE-INK (found Dec 13 in the GC4 light screenshot; fixed Dec 13 on recut-c)
+- [x] In light mode, Tonight's "Latest change" box drew its change lines ("Load-in: 5:30 PM → 5:00 PM") and the leader's note in the dark look's near-white ink on the pale teal (after Got it) or pale pink (before) box: practically unreadable. **Who gets stuck:** a bandmate using the app in light mode on gig day can't read what changed, the one thing the box is for.
+- **Fixed:** css/oot-sheets.css, light only: the lines take the value ink (--sh-value), the note the muted ink (--sh-muted). Dark is unchanged.
+- **Proof:** gigchange GC4-INK measures every line in the box (kicker, change line, note, "You acknowledged this") against the box's composited background, in light and dark, before and after Got it, and asserts ≥ 4.5:1; it fails without the fix (light). Shots gc4-change-waiting/acknowledged-light/-dark. Shortcut: the mode is switched by calling the app's own toggleDarkMode() through page.evaluate (the ☀ Light button's handler), and the ratios are read with page.evaluate.
+- [x] Checked Dec 13: the same box on a bandmate's Gig details (#oot-gc-box, "GIG CHANGED · FROM …") already reads in light (an existing light rule for sheets covers it): change line 15.2:1 light, 7.01:1 dark; kicker 5.6 / 4.93; "You acknowledged this" 5.39 / 5.11. No change needed; GC4-INK now measures it too (Sam opens the gig from Calendar after Tonight), so a regression fails the test.
+
+### GUEST-UI (found Dec 13 by the guest probe for "Bring in a sub for a gig"; fixed Dec 13 on recut-c)
+- [x] A sub made a Guest was shown controls the rules refuse. **Who got stuck:** the sub, on their own phone.
+  - The Pay tab said "Band total $0.00 · Your cut $0.00 / 6 members", which is misleading: the rules don't let a guest read pay. Its + New pay entry would fail.
+  - Songs offered + Add new song and Quick paste; Setlists offered + Add setlist. Both are refused for a guest.
+  - Calendar ⋮ offered New rehearsal proposal and Rehearsal proposals, both refused.
+  - Mates showed the Contacts list, which a guest can't read, and Mates ⋮ offered Share contacts.
+  - A bandmate made a Guest while their app was open kept New rehearsal proposal, because the proposal store read the role it opened with.
+- **Fixed:**
+  - js/oot-band-access.js PERMISSIONS gains five entries that say what the rules say: pay.read, library.create, proposal.read, proposal.create, contacts.read. Each is owner, admin and member.
+  - index.html `_ootCan(action)` asks that table with the live roster role. `_ootApplyCan` writes `body[data-cant]`, which hides the Pay tab and Mates contacts in CSS, and leaves Pay for Home if a bandmate is made a Guest while on it. `go('pay')` lands on Home for a guest.
+  - These are gated on the table:
+    - the Songs ⋮ add items and empty state ("No songs yet. The band's songs show here once a bandmate adds them.")
+    - the Setlists ⋮ Add setlist and empty state, through `_ootCanAddSetlist`
+    - the Calendar ⋮ proposal items (its subtitle becomes "Sharing the schedule")
+    - Mates ⋮ Share contacts
+  - A guest keeps How to pay me (Mates ⋮) and stays payable: Pat's Split gig pay lists "Rosa Diaz (guest)".
+  - No rules change.
+- **Proof:**
+  - test/band-access.unit.test.mjs U-GUEST reads each action's allow line in firestore.rules and asserts the table matches. It fails if, for example, pay.read gains guest.
+  - test/band-workspace.rules.test.mjs R26.1 checks that adding a song or a setlist, logging a payout and proposing a rehearsal are refused for a guest and allowed for a musician. R26.2 checks that a guest can't list pay, proposals, contacts or memberContacts, and a musician can.
+  - browser/guestui.browser.test.mjs:
+    - Rosa joins by invite, and Pat makes her a Guest from Mates while her app is open.
+    - Her Pay tab goes without a reload. She sees six tabs and none of the controls above, but still has How to pay me.
+    - Sam (a musician) sees all of them.
+    - Pat's split lists Rosa (guest).
+  - Shortcuts: harborStreet and addGig set up the band and gig off camera; Rosa joins by invite link off camera; init-script clocks.
+  - guestui.browser.test.mjs is in workspace-proof/package.json's test:browser list (integration, Dec 14).
+
+### HELP-PAY-TITLE (found Dec 14 on recut-c, while matching Help to the re-cut videos; renamed at integration Dec 14)
+- **Who gets stuck:** a bandleader opening Help sees "Gig pay: split it and settle up", but that video now teaches only the split. Settling up is its own lesson ("Mark people paid, or report a pay mistake"). They watch to the end waiting for a settle-up step that never comes.
+- **Fixed at integration (Dec 14):** renamed; was: rename the Help row to the video's own title, "Split the gig pay", in js/oot-help.js. Update HELP-U1's expected Running the band titles to match.
+- **Proof:** HELP-U1 lists the new title, and the Help list on a phone shows it next to the 2:03 pay video.
+
+### HELP-REV-DRIFT (found and fixed Dec 14 on recut-c)
+- **Who got stuck:** every musician on a phone that cached an earlier lesson. On recut-c, book-gig, chat, sub-gig, settle-up, announcement and pay had re-cut .mp4s with no matching Help `len`/`rev`. Phones kept playing the cached old cut, and the row showed the wrong length.
+- **Fixed:** Help `len`/`rev`/`burned` follow each shipped .mp4 (template 2 lessons: captions in the strip).
+- **Proof:** `node tools/tutorials/posters.mjs --check` is clean, and test/help.unit.test.mjs HELP-U2 passes.
+- **At integration (Dec 14):** recut-c's announcement re-film (23223ce, 1:32) came back from review as a re-take (REQUESTS-LOG video 55), so the shipped tutorials/announcement.mp4 stays the earlier cut (1:18, eea9ecf9) until the re-take lands; Help matches it.

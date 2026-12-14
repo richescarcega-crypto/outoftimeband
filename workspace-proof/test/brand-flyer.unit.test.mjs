@@ -232,6 +232,6 @@ test('BF-U8 Band spotlight over a full photo: the logo and name sit with the det
     assert.deepEqual([fin.items.length, fin.logoBox, fin.finished], [0, null, true], 'a finished poster: nothing drawn over it');
   }
   assert.equal(F.designOf('finished'), 'finished');
-  assert.deepEqual(F.FORMAT_ORDER.map((k) => F.FORMATS[k].label), ['Social post', 'Full-screen story', 'Print · US Letter']);
+  assert.deepEqual(F.FORMAT_ORDER.map((k) => F.FORMATS[k].label), ['Social post', 'Full-screen story', 'Print poster']);
   assert.deepEqual(F.FORMAT_ORDER.map((k) => [F.FORMATS[k].w, F.FORMATS[k].h]), [[1080, 1350], [1080, 1920], [2550, 3300]], 'the export sizes are unchanged');
 });

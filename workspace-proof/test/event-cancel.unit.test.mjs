@@ -14,6 +14,16 @@ test('EC-U1 the sync box shows only offline, with changes waiting, or when the p
   assert.equal(C.syncShown({ online: false, syncedAt: NOW - 60e3, pending: 0, now: NOW }), true, 'offline');
   assert.equal(C.syncShown({ online: true, syncedAt: NOW - 60e3, pending: 1, now: NOW }), true, 'a Got it waiting to sync');
   assert.equal(C.syncShown({ online: true, syncedAt: NOW - C.STALE_MS - 1, pending: 0, now: NOW }), true, 'stale');
+  // TONIGHT-SYNC-JUMP: online, a Got it on its way is only mentioned once it has waited PENDING_MS (1.5 s).
+  assert.equal(C.PENDING_MS, 1500);
+  assert.equal(C.syncShown({ online: true, syncedAt: NOW - 60e3, pending: 1, pendingSince: NOW - 300, now: NOW }), false, 'a Got it just sent: no flash');
+  assert.equal(C.syncShown({ online: true, syncedAt: NOW - 60e3, pending: 1, pendingSince: NOW - 1500, now: NOW }), true, 'still waiting after 1.5 s: say so');
+  assert.equal(C.syncShown({ online: false, syncedAt: NOW - 60e3, pending: 1, pendingSince: NOW - 10, now: NOW }), true, 'offline: at once');
+  assert.equal(C.pendingShown({ online: false, pending: 1, pendingSince: NOW - 10, now: NOW }), true, 'offline: the waiting count shows at once');
+  assert.equal(C.pendingShown({ online: true, pending: 1, pendingSince: NOW - 10, now: NOW }), false, 'online and just sent: no count');
+  assert.equal(C.pendingShown({ online: true, pending: 0, now: NOW }), false, 'nothing waiting');
+  assert.equal(C.pendingShown({ online: true, pending: 1, pendingSince: NOW - 10, shown: true, now: NOW }), true, 'back online: a note already up stays until it lands');
+  assert.equal(C.pendingShown({ online: true, pending: 0, shown: true, now: NOW }), false, 'landed: gone');
 });
 
 test('EC-U2 Home after a cancel: the canceled pill until its date passes, or the next live one with "N canceled"', () => {

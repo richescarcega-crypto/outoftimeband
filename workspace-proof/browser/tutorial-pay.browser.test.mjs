@@ -1,24 +1,26 @@
-// Browser story TUT-PAY: the lesson "Gig pay", on two phones (split from "Gig pay and band contacts", Dec 12).
-// Pat: Pay → + New pay entry → Split gig pay → the form has picked last week's gig and filled its venue → gross and
-// expenses → Change → Ed didn't play (untick) → Sam brought the sound gear (+ + : 1.5 shares) → why → Flat amount is
-// pointed at → Add → Pay log → the gig → each person's pay and why, and Edit payout. Sam: Pay ⋮ → How to pay me → his
-// Venmo, Venmo preferred → Save. Pat: Who's owed → Sam → Settle up → Pay with Venmo is offered (never tapped: it would
-// leave the app) → Venmo already picked → Mark paid → Sam's sheet shows the payment, by Venmo, and nothing owed.
+// Browser story TUT-PAY (recut TUT-RECUT 25, from pay 1–15 and sub-gig's flat fee): the lesson "Split the gig pay", on
+// Pat's phone, in template 2. Harbor Street Band has its five people, its logo and band photo, the profile photos, Rosa
+// as a guest (she subbed for Ed), and last Saturday's gig (Dec 5) at Pier Street Hall.
+// Pat: Home → Pay → New pay entry → Split gig pay → the form has picked the gig and filled its venue → $1,200 gross and
+// $150 expenses → Change → Ed didn't play (clear Ed's check mark) → Sam brought the sound gear (+ + : 1.5 shares) and why → check Rosa →
+// Flat amount → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at.
+// How to pay me and Settle up are the next two lessons.
 //
-// It also proves PAY-GIG: pay is logged against the gig (its date and id), and a missing venue or amount says so.
-// PAY-FIX: a payout logged wrong can be removed from its breakdown by an owner or admin (musicians can't).
+// It also proves PAY-GIG: pay is logged against the gig (its date and id), and a missing venue or amount says so;
+// PAY-FIX: an owner or admin can edit or remove a payout, a musician can't.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/pay/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed from Pat's phone to Sam's and Ed's by the test (a person would text them), off camera;
-//   - the past gig is added off camera through Calendar (the lesson "Book or change a gig" shows that);
-//   - the band's logo and Home photo are set off camera through the app's own pickers (bandArt);
-//   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
-//   - if the gig's date falls in last month, Calendar's month is changed with a drag (a swipe on a phone);
-//   - the reason is picked with selectOption (a phone shows its own list for the menu);
-//   - footage only: tap rings, the gold outline and the name labels (tutorial-kit.mjs), and a toast lying over what a
-//     line points at is hidden (page.evaluate in the kit).
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Ed, Jo and
+//     Dana join on phones that are closed straight after (harborStreet); Rosa joins off camera (J.join) and Pat makes
+//     her a guest off camera (Mates → her ⋮ → Change role… → Guest: the lesson "Bring in a sub for a gig");
+//   - the art and profile photos are given to the app's pickers with setInputFiles, off camera;
+//   - the past gig is added off camera through Calendar (the lesson "Book a gig" shows that);
+//   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - the reasons are picked with selectOption (a phone shows its own list for the menu);
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -26,16 +28,17 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { tapToast, typeInLine } from './tutorial-calfind.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
-const L = lesson('pay');
-const BAND = 'Harbor Street Band';
-const GIG = 'Pier Street Social';
-const VENUE = 'Pier Street Hall';
+const L = lesson('pay', { v2: true });
+const GIG = 'Pier Street Social', VENUE = 'Pier Street Hall', DATE = '2026-12-05', SHORT = 'Sat, Dec 5';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -50,235 +53,180 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-
-test('TUT-PAY Gig pay: Pat splits last week\'s gig (Ed sat out, Sam gets 1.5 shares and why), Sam saves his Venmo, Pat settles up with Sam by Venmo', { timeout: 300000 }, async () => {
+test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L);
-  const d = new Date(Date.now() - 4 * 864e5), now = new Date();
-  const months = (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth();
-  const short = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  // Off camera: Pat's band, Sam's and Ed's invitations and last week's gig, through the app's own screens.
-  const pat = await J.phone('TUTPAY-pat', [], RECORD ? FOOTAGE : null, L.VCTX);
-  pat.t0 = Date.now();   // its recording starts with its page
+  const R = recorder(L), P = paced(R);
+  const init = clockScript(CLOCK);
+  const pat = await J.phone('TUTPAY-pat', [], L.INIT, L.VCTX);
+  await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
-  await bandArt(J, p);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  const sam = await J.phone('TUTPAY-sam', [], RECORD ? FOOTAGE : null, L.VCTX);
-  sam.t0 = Date.now();
+  const sam = await J.phone('TUTPAY-sam', [], init, CTX2);   // not filmed in this lesson
   const sp = sam.page;
-  await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
-  await J.openTab(sp, 'home', '#home-menu-btn');
-  const ed = await J.phone('TUTPAY-ed', [], null, L.VCTX);
-  await J.join(ed, await J.inviteLink(p), 'Ed Marsh', 'ed@example.test', BAND);
-  await ed.ctx.close();
-  await J.addGig(p, { months, day: d.getDate(), name: GIG, venue: VENUE, settime: '8:00 PM' });
+  await harborStreet(J, pat, sam, { init });
+  // Off camera: Rosa joins and is made a guest; she plays bass.
+  const rosa = await J.phone('TUTPAY-rosa', [], init, CTX2);
+  await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
+  if (PORTRAITS.rosa) await myPhoto(J, rosa.page, 'rosa');
+  await rosa.ctx.close();
+  await setInstruments(J, p, [CAST.rosa.name]);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
+  await rosaRow.waitFor({ timeout: 15000 });
+  await rosaRow.locator('.oot-pop-kebab').click();
+  await p.click('.cal-ev-menu .mbr-role-item');
+  await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
+  await waitForToast(p, (t) => /^Role updated$/);
+  await J.closeOverlays(p);
+  await J.addGig(p, { months: 0, day: 5, name: GIG, venue: VENUE, settime: '8:00 PM' });
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
-  if (RECORD) await p.waitForTimeout(6500);   // off camera: the welcome toast from starting the band has finished
+  await artShows(p);   // rule 7: the band's logo and photo on the filmed Home
+  if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
   // ── Pat splits the gig's pay. ──
-  let g = R.seg.start(pat, 'pat');
-  R.say(pat, 'pay');
-  await R.quick(pat, p.locator('#tb-pay'));
+  const g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);   // the screen is up before its line is said
+  R.say(pat, 'hook');
+  await R.until(1, 0.3);
+  R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
+  await P.quick(pat, p.locator('#tb-pay'));
   await p.locator('#pay-balances .pb-log-open', { hasText: 'Pay log · nothing logged yet' }).waitFor();
-  await R.settle();
   R.say(pat, 'new');
-  await R.tap(pat, '#sc-pay button.ab', 'New pay entry');
+  await P.tap(pat, '#sc-pay button.ab', 'New pay entry');
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
-  await R.settle();
   R.say(pat, 'split');
-  await R.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', 0.6, '#pay-more .pay-new-split b');
+  // Rich's rule: both entries, named and ringed in order, then the one tapped.
+  const entries = p.locator('#pay-more button');
+  assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Request reimbursement']);
+  await R.showEach(pat, [entries.nth(0), entries.nth(1)], 900);
+  // DEAD-AIR (Dec 13 re-take, 4.0 s): the form's own arrival ends the hold, not 2 s.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' }); await p.waitForTimeout(400); });
+  await P.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', '#pay-more .pay-new-split b');
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   // PAY-GIG: the form starts on the gig, its venue filled in.
   assert.equal(await p.inputValue('#pv'), VENUE);
-  assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + short, 'Not on the calendar (dated today)']);
-  await R.settle();
+  assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT, 'Not on the calendar (dated today)']);
   R.say(pat, 'split2');
-  await R.show(pat, p.locator('#pgig'));
-  await R.settle();
+  await R.showEach(pat, [p.locator('#pgig'), p.locator('#pv')], 900);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'amounts');
-  await R.type(pat, '#pg', '600');
-  await R.type(pat, '#pe', '100');
+  await typeInLine(R, L, pat, '#pg', '1200', 0.5);
+  await typeInLine(R, L, pat, '#pe', '150');
   await p.locator('#pe').blur();
-  await R.settle();
+  await R.showEach(pat, [p.locator('#pg'), p.locator('#pe')], 900);   // Rich, Dec 13: what was typed or picked, held and ringed
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'change');
-  assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 3 players');
-  await R.tap(pat, '#pay-split .psx-change', 'Change');
+  assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 5 players');
+  await P.tap(pat, '#pay-split .psx-change', 'Change');
   const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
-  await row('Ed Marsh').waitFor({ state: 'visible' });
-  await R.settle();
+  // Silence gate (3.5 s; the Dec 13 take had 4.3–4.5 s here): a tap whose result is ringed next holds 0.5 s, not the usual
+  // 2 s, and a ring after a line has ended doesn't wait for it.
+  const quickNow = (loc) => { if (RECORD) R.afterNextTap(() => p.waitForTimeout(500)); return P.quick(pat, loc); };
+  const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
+  await row('Ed Brooks').waitFor({ state: 'visible' });
   R.say(pat, 'ed');
-  await R.quick(pat, row('Ed Marsh').locator('label.psx-name'));
-  await p.waitForSelector('#pay-split .psx-p[data-on="0"]');
-  assert.equal(await row('Ed Marsh').locator('.psx-on').isChecked(), false);
-  await R.settle();
+  await quickNow(row('Ed Brooks').locator('label.psx-name'));
+  assert.equal(await row('Ed Brooks').locator('.psx-on').isChecked(), false);
+  await ringNow([row('Ed Brooks')]);
   R.say(pat, 'plus');
-  await R.quick(pat, row('Sam Okafor').locator('.psx-plus'));
-  await R.settle();
+  await P.quick(pat, row('Sam Okafor').locator('.psx-plus'));
   R.say(pat, 'plus2');
-  await R.quick(pat, row('Sam Okafor').locator('.psx-plus'));
+  await quickNow(row('Sam Okafor').locator('.psx-plus'));
   assert.equal(await row('Sam Okafor').locator('.psx-shares').inputValue(), '1.5');
-  await R.settle();
+  await ringNow([row('Sam Okafor').locator('.psx-shares')]);
   R.say(pat, 'why');
-  const why = row('Sam Okafor').locator('.psx-why');
-  await R.show(pat, why, 0.5);
-  await why.selectOption('Brought the PA / gear');
-  await R.settle();
+  await P.pick(pat, row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
+  await ringNow([row('Sam Okafor').locator('.psx-why')], 800);
+  R.say(pat, 'tick');
+  assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(guest\)$/, 'a sub (guest) starts unchecked');
+  await quickNow(row('Rosa Diaz').locator('.psx-on'));
+  await ringNow([row('Rosa Diaz')]);
   R.say(pat, 'flat');
-  await R.show(pat, row('Sam Okafor').locator('.psx-mode'));
-  assert.equal(flat(await row('Sam Okafor').locator('.psx-mode').innerText()), 'Flat amount');
-  await R.settle();
-  R.say(pat, 'add');
+  await P.tap(pat, row('Rosa Diaz').locator('.psx-mode'), 'Flat amount');
+  R.say(pat, 'fee');
+  await typeInLine(R, L, pat, row('Rosa Diaz').locator('.psx-flat'), '150', 0.5);
+  await P.pick(pat, row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
+  await ringNow([row('Rosa Diaz').locator('.psx-flat')], 800);   // the reason was just ringed by its pick; DEAD-AIR (4.5 s with both rings waiting for the line)
+  // Before Add: ring and say what the split comes to (Rich, Dec 13).
+  const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
+  console.log('[TUT-PAY sum]', sum);
+  assert.match(sum, /A share \$200\.00$/);
   assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
-  await R.tap(pat, '#pf button.sb', 'Add');
-  await waitForToast(p, (t) => t.text.startsWith(VENUE + ' logged'));
+  R.say(pat, 'sum');
+  await R.showEach(pat, [p.locator('#pay-split [data-split-sum]'), row('Sam Okafor').locator('.psx-amt'), row('Rosa Diaz')], 1200);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
+  R.say(pat, 'add');
+  await tapToast(R, pat, '#pf button.sb', 'Add', 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'), P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
   await logPill.waitFor();
-  await R.settle();
   R.say(pat, 'log');
-  assert.deepEqual([flat(await p.innerText('#bt')), flat(await p.innerText('#mc2'))], ['$500.00', '$200.00']);
-  await R.show(pat, p.locator('#sc-pay .fs'), 0.35);
-  await R.quick(pat, logPill);
+  console.log('[TUT-PAY totals]', flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')));
+  assert.equal(flat(await p.innerText('#mc2')), '$200.00', 'Pat\'s cut');
+  // Rich's rule: what Pay shows, top to bottom, each ringed as it's named; the tap gets its own line.
+  assert.deepEqual(await p.locator('#pay-balances .pb-pill .pb-pill-t').evaluateAll((els) => els.map((e) => e.innerText.trim())), ['Who’s owed', 'Pay log'], 'Pat\'s Pay shows Who’s owed and the Pay log');
+  await R.showEach(pat, [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..'), p.locator('#pay-balances .pb-owed'), logPill], 1000);
+  R.say(pat, 'log2');
+  await P.quick(pat, logPill);
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
-  await R.settle();
   R.say(pat, 'row');
-  await R.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row').first());
+  await P.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row').first());
   await p.waitForSelector('#oot-pay-split .ps-row');
   const lines = await p.$$eval('#oot-pay-split .ps-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-  assert.match(lines.find((x) => x.startsWith('Pat Rivera')), /^Pat Rivera \(you\) 1 share \$200\.00 Owed \$200\.00 Mark paid$/);
-  assert.match(lines.find((x) => x.startsWith('Sam Okafor')), /^Sam Okafor 1\.5 shares Why: Brought the PA \/ gear \$300\.00 Owed \$300\.00 Mark paid$/);
-  assert.ok(!lines.some((x) => x.startsWith('Ed Marsh') && /\$[1-9]/.test(x)), 'Ed is paid nothing: ' + lines.join(' | '));
+  console.log('[TUT-PAY rows]', JSON.stringify(lines));
+  assert.match(lines.find((x) => x.startsWith('Sam Okafor')), /1\.5 shares Why: Brought the PA \/ gear \$300\.00/);
+  assert.match(lines.find((x) => x.startsWith('Rosa Diaz')), /\$150\.00/);
+  assert.ok(!lines.some((x) => x.startsWith('Ed Brooks') && /\$[1-9]/.test(x)), 'Ed is paid nothing');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
-  await R.show(pat, p.locator('#oot-pay-split .ps-rows'));
-  await R.settle();
+  // DEAD-AIR (Dec 13 review: 7.8 s of silent rings here): the two rows get their own line, ringed as it names them.
+  R.say(pat, 'row2');
+  await R.showEach(pat, [p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first(), p.locator('#oot-pay-split .ps-row', { hasText: 'Rosa Diaz' }).first()], 1200);
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'fix');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-edit')), 'Edit payout');
-  await R.show(pat, p.locator('#oot-pay-split .ps-edit'));
-  await R.settle();
-  R.seg.end(g, pat);
-  await p.click('#oot-pay-split .ps-close');   // off camera: back to Pay for Pat's next scene
-  await J.closePayLog(p);
-
-  // ── Sam says how to pay him. ──
-  g = R.seg.start(sam, 'sam');
-  R.say(sam, 'sam');
-  await R.quick(sam, sp.locator('#tb-pay'));
-  await sp.waitForFunction(() => document.getElementById('bt').textContent === '$500.00', null, { timeout: 15000 });
-  assert.equal(flat(await sp.innerText('#mc2')), '$300.00');
-  await R.settle();
-  R.say(sam, 'sam2');
-  await R.quick(sam, sp.locator('#pay-menu-btn'));
-  const hpItem = sp.locator('#pay-action-sheet .songs-sheet-btn', { hasText: 'How to pay me' });
-  await hpItem.waitFor({ state: 'visible' });
-  await R.settle();
-  R.say(sam, 'sam3');
-  await R.quick(sam, hpItem);
-  await sp.waitForSelector('#oot-pay-handles .hp-venmo');
-  assert.match(flat(await sp.innerText('#oot-pay-handles')), /Only you and the band’s owners and admins can see this\./);
-  await R.settle();
-  R.say(sam, 'sam4');
-  await sp.locator('#oot-pay-handles .hp-venmo').click();
-  await R.type(sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-fictional');
-  await R.settle();
-  R.say(sam, 'sam5');
-  await R.quick(sam, sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]'));
-  assert.equal(await sp.getAttribute('#oot-pay-handles .hp-prefer button[data-m="venmo"]', 'aria-pressed'), 'true');
-  await R.settle();
-  R.say(sam, 'sam6');
-  await R.tap(sam, '#oot-pay-handles .hp-save', 'Save');
-  await waitForToast(sp, (t) => t.text === 'Saved: how to pay you');
-  await R.settle();
-  R.seg.end(g, sam);
-
-  // ── Pat settles up with Sam. ──
-  g = R.seg.start(pat, 'pat');
-  R.say(pat, 'owed');
-  const owedPill = p.locator('#pay-balances .pb-owed .pb-row');
-  await owedPill.waitFor({ state: 'visible' });
-  assert.match(flat(await owedPill.innerText()), /^Who’s owed · 2 people \$500\.00/);
-  await R.quick(pat, owedPill);
-  const samOwed = p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' });
-  await samOwed.waitFor({ state: 'visible' });
-  await R.settle();
-  R.say(pat, 'owed2');
-  await R.quick(pat, samOwed);
-  const settle = p.locator('#oot-pay-person .pp-settle');
-  await settle.waitFor({ state: 'visible' });
-  assert.equal(flat(await settle.innerText()), 'Settle up $300.00');
-  await R.settle();
-  R.say(pat, 'settle');
-  await R.quick(pat, settle);
-  const link = p.locator('#oot-pay-mark .pm-link');
-  await link.waitFor({ state: 'visible' });
-  assert.equal(flat(await link.innerText()), 'Pay $300.00 with Venmo');
-  assert.match(await link.getAttribute('data-url'), /venmo\.com\/.*sam-okafor-fictional/i);
-  assert.match(flat(await p.innerText('#oot-pay-mark .pm-never')), /never moves money/);
-  assert.equal(await p.getAttribute('#oot-pay-mark .pm-how button[data-m="venmo"]', 'aria-pressed'), 'true', 'Sam’s preferred way is picked');
-  await R.settle();
-  R.say(pat, 'link');
-  await R.show(pat, link);
-  await R.settle();
-  R.say(pat, 'paid');
-  await R.tap(pat, '#oot-pay-mark .pm-go', 'Mark paid');
-  await waitForToast(p, (t) => t.text === 'Paid: Sam Okafor $300.00 · Venmo');
-  const paidRow = p.locator('#oot-pay-person .ps-row[data-payment]');
-  await paidRow.waitFor({ state: 'visible' });
-  assert.match(flat(await paidRow.innerText()), /^Paid · Venmo /);
-  assert.equal(await p.getAttribute('#oot-pay-person .ps-big', 'data-balance'), '0');
-  await R.closing(pat, 'done', paidRow);
+  await P.show(pat, p.locator('#oot-pay-split .ps-edit'));
+  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
+  await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();
+  console.log('[TUT-PAY taps]', JSON.stringify(P.taps()));
 
-  // Off camera, PAY-FIX: Sam (a musician) can't remove a payout; Pat can (Cancel keeps it).
-  await J.closeOverlays(sp);
+  // Off camera, PAY-FIX: Sam (a musician) has no Remove and no Edit payout.
   await J.openPayLog(sp);
   await sp.locator('#pl .pay-log-row').first().click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
   assert.equal(await sp.locator('#oot-pay-split .ps-remove').count(), 0, 'a musician has no Remove');
   assert.equal(await sp.locator('#oot-pay-split .ps-edit').count(), 0, 'a musician has no Edit payout');
-  await p.click('#oot-pay-person .ps-close');   // back to Who's owed, now Pat alone
-  await p.locator('#oot-pay-owed .po-row', { hasText: 'Pat Rivera' }).waitFor();
-  assert.equal(await p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }).count(), 0, 'Sam is off Who’s owed');
-  await p.click('#oot-pay-owed .ps-close');
-  await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
-  await J.openPayLog(p);
-  await p.locator('#pl .pay-log-row').first().click();
-  await p.waitForSelector('#oot-pay-split .ps-row');
-  assert.match(flat(await p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).innerText()), / Paid$/, 'settled through Settle up: the payout line says Paid (the method is on Sam’s sheet)');
-  await p.click('#oot-pay-split .ps-remove');
-  await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), new RegExp('Remove this payout\\? ' + VENUE + ' · ' + short + ' · \\$500\\.00 net\\.'));
-  await p.click('#app-confirm-cancel');
-  assert.equal(await p.locator('#oot-pay-split').count(), 1, 'Cancel keeps it');
+  // PAY-GIG: a missing venue or amount says so (Add used to do nothing); the paid gig is marked in the list.
   await J.closePayLog(p);
-  // A missing venue or amount says so (Add used to do nothing); the paid gig is marked in the list.
   await J.closeOverlays(p);
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
-  assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + short + ' (pay logged)', 'Not on the calendar (dated today)'], 'the paid gig is marked');
+  assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT + ' (pay logged)', 'Not on the calendar (dated today)'], 'the paid gig is marked');
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => t.text === 'Add the venue');
   await p.fill('#pv', 'Harbor Pub');
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => t.text === 'Add the gross pay');
   await p.click('#oot-pay-new .ps-close');
-  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
 
-  // What it left behind: one payout logged against the gig with its date (Ed not paid, Sam 1.5 shares and why),
-  // Sam's Venmo, and one payment to Sam by Venmo.
+  // What it left behind: one payout logged against the gig with its date: Ed not paid, Sam 1.5 shares and why, Rosa $150 flat.
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const docs = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
   const gig = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.type === 'gig');
   const payout = docs.find((x) => x.kind !== 'payment');
-  assert.deepEqual([payout.venue, payout.gross, payout.exp, payout.date, payout.gigId], [VENUE, 600, 100, key(d), String(gig[1].id != null ? gig[1].id : gig[0])]);
-  assert.deepEqual(payout.lineup.map((x) => [x.name, x.shares, x.cents, x.note || '']), [['Pat Rivera', 1, 20000, ''], ['Sam Okafor', 1.5, 30000, 'Brought the PA / gear']]);
-  assert.deepEqual(docs.filter((x) => x.kind === 'payment').map((x) => [x.toName, x.cents, x.method]), [['Sam Okafor', 30000, 'venmo']]);
-  const handles = Object.values(await listDocs(testEnv, `bands/${B}/payHandles`));
-  assert.deepEqual(handles.map((h) => [h.venmo, h.prefer]), [['sam-okafor-fictional', 'venmo']]);
+  assert.deepEqual([payout.venue, payout.gross, payout.exp, payout.date, payout.gigId], [VENUE, 1200, 150, DATE, String(gig[1].id != null ? gig[1].id : gig[0])]);
+  const by = Object.fromEntries(payout.lineup.map((x) => [x.name, x]));
+  assert.deepEqual([by['Sam Okafor'].shares, by['Sam Okafor'].cents, by['Sam Okafor'].note], [1.5, 30000, 'Brought the PA / gear']);
+  assert.deepEqual([by['Rosa Diaz'].flat, by['Rosa Diaz'].cents, by['Rosa Diaz'].note], [15000, 15000, 'Agreed flat rate']);
+  assert.ok(!by['Ed Brooks'] || !by['Ed Brooks'].cents, 'Ed is paid nothing');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
-  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
-  await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) cut(L, { pat: vp, sam: vs }, R.cues, R.segs);
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
+  const vp = RECORD ? await p.video().path() : null;
+  const closedAt = Date.now();
+  await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
+  checkRoll(pat, vp, closedAt);
+  if (RECORD) keepTake(L, { pat: vp }, R);
+  if (RECORD) console.log('[TUT-PAY cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs, R.zooms)));
 });

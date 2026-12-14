@@ -1,33 +1,142 @@
 {
-  "title": "Bring in a sub for a gig",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_heart (Voice A)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "sub": "Rosa Diaz (fictional sub)",
-  "note": "A sub is invited with the same link as a bandmate, then made a Guest (Mates: the dots by the name, Change role…, Guest). Guests see the schedule, setlists and chat, not proposals, votes or the band's pay. After the gig (the phone's clock moved to Sunday Dec 20), Pay → New pay entry → Split gig pay → the gig's pay → Change → tick Rosa → Flat amount → her fee and why → Add; Who’s owed counts her.",
-  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
-  "lines": [
-    {"id": "hook", "who": "pat", "text": "Need a sub for one gig? Invite them, then make them a guest."},
-    {"id": "dots", "who": "pat", "text": "On Mates, tap the three dots at the top."},
-    {"id": "invite", "who": "pat", "taps": ["Invite a musician"], "text": "Then tap Invite a musician."},
-    {"id": "link", "who": "pat", "taps": ["Create invitation link"], "text": "Type who it's for, then tap Create invitation link."},
-    {"id": "send", "who": "pat", "text": "Send it with Text it, or Copy link into any message."},
-    {"id": "join", "who": "rosa", "text": "Rosa opens the link, creates her account and joins."},
-    {"id": "rosadots", "who": "pat", "text": "New people join as musicians. Tap the dots by Rosa's name."},
-    {"id": "role", "who": "pat", "text": "Tap Change role to see everyone's role."},
-    {"id": "guest", "who": "pat", "taps": ["Guest"], "text": "Then tap Guest on Rosa's line."},
-    {"id": "sees", "who": "rosa", "text": "Rosa's phone now says Guest. She sees the gigs, setlists and band chat."},
-    {"id": "cal", "who": "rosa", "text": "Her Calendar has the gig, like everyone's."},
-    {"id": "gig", "who": "rosa", "text": "Tap the date for the time and place."},
-    {"id": "payopen", "who": "pat", "taps": ["New pay entry"], "text": "After the gig, pay her. On Pay, tap New pay entry."},
-    {"id": "split", "who": "pat", "taps": ["Split gig pay"], "text": "Tap Split gig pay."},
-    {"id": "gross", "who": "pat", "text": "It picks the gig. Type what the gig paid."},
-    {"id": "change", "who": "pat", "taps": ["Change"], "text": "Tap Change to choose who gets paid."},
-    {"id": "tick", "who": "pat", "text": "Guests start unticked. Tick Rosa."},
-    {"id": "flat", "who": "pat", "taps": ["Flat amount"], "text": "Tap Flat amount for her set fee."},
-    {"id": "fee", "who": "pat", "text": "Type her fee, then pick why. The band splits the rest."},
-    {"id": "add", "who": "pat", "taps": ["Add"], "text": "Tap Add."},
-    {"id": "owed", "who": "pat", "text": "Who’s owed now counts Rosa. Mark her paid once you've paid her."}
-  ]
+ "title": "Bring in a sub for a gig",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd): Pat: Mates ⋮ → Invite a musician → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); what a Guest sees and never sees (GUEST-UI); both ways to the gig; the gig ⋮ for a guest; the pay pointer.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Need a substitute musician for a gig? Invite a sub to the band app."
+  },
+  {
+   "id": "mates",
+   "who": "pat",
+   "text": "Your bandmates are listed in Mates. Tap Mates at the bottom."
+  },
+  {
+   "id": "dots",
+   "who": "pat",
+   "text": "To invite your sub, first open the Mates menu."
+  },
+  {
+   "id": "dots1",
+   "who": "pat",
+   "text": "Tap the three dots at the top."
+  },
+  {
+   "id": "invite",
+   "who": "pat",
+   "text": "Tap Invite a musician."
+  },
+  {
+   "id": "role",
+   "who": "pat",
+   "text": "Choose Musician or Sub. Tap Sub."
+  },
+  {
+   "id": "note",
+   "who": "pat",
+   "text": "A sub joins the band as a Guest."
+  },
+  {
+   "id": "create",
+   "who": "pat",
+   "text": "Tap Create invitation link."
+  },
+  {
+   "id": "ways",
+   "who": "pat",
+   "text": "To send it, use Copy link, Text it, or Share."
+  },
+  {
+   "id": "send",
+   "who": "pat",
+   "text": "Send your sub Rosa the link."
+  },
+  {
+   "id": "open",
+   "who": "rosa",
+   "text": "On your sub Rosa's phone, Rosa opens the link and signs in."
+  },
+  {
+   "id": "open2",
+   "who": "rosa",
+   "text": "The Invite your musicians video shows those steps."
+  },
+  {
+   "id": "join",
+   "who": "rosa",
+   "text": "Rosa taps Join band."
+  },
+  {
+   "id": "joined",
+   "who": "rosa",
+   "text": "Rosa joined as a sub, a Guest."
+  },
+  {
+   "id": "sees",
+   "who": "rosa",
+   "text": "In the band app, Rosa sees the Calendar, Setlists and Chat tabs."
+  },
+  {
+   "id": "never",
+   "who": "rosa",
+   "text": "Rosa never sees Pay, rehearsal proposals or the band's contacts."
+  },
+  {
+   "id": "cal",
+   "who": "rosa",
+   "text": "To find the gig, Rosa taps Calendar at the bottom."
+  },
+  {
+   "id": "date",
+   "who": "rosa",
+   "text": "Rosa taps the gig's date."
+  },
+  {
+   "id": "short",
+   "who": "rosa",
+   "text": "Rosa's next gig also has a shortcut, here at the top."
+  },
+  {
+   "id": "gig",
+   "who": "rosa",
+   "text": "Rosa taps the gig to open it."
+  },
+  {
+   "id": "details",
+   "who": "rosa",
+   "text": "Rosa can see all the gig details: date, venue, address, times and notes."
+  },
+  {
+   "id": "dots2",
+   "who": "rosa",
+   "text": "To share or save the gig, Rosa taps the three dots."
+  },
+  {
+   "id": "menu",
+   "who": "rosa",
+   "text": "Share gig, open show view, or download a calendar file."
+  },
+  {
+   "id": "never2",
+   "who": "rosa",
+   "text": "Rosa never sees Edit gig, Send a gig change or Cancel gig."
+  },
+  {
+   "id": "pay",
+   "who": "rosa",
+   "text": "To pay Rosa for the gig, watch Split the gig pay."
+  },
+  {
+   "id": "next",
+   "who": "rosa",
+   "text": "Next: Make and share a gig flyer."
+  }
+ ]
 }

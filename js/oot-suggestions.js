@@ -10,11 +10,13 @@
  * Browser global window.OOT_SUGGESTIONS; also a CommonJS module for tests.
  */
 (function (root, factory) {
-  var api = factory();
+  // The shared ask rules (js/oot-asks.js): loaded first in the page, required in Node.
+  var api = factory(typeof module === 'object' && module.exports ? require('./oot-asks.js') : root.OOT_ASKS);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_SUGGESTIONS = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (ASKS) {
   'use strict';
+  var POLICY = ASKS.POLICY.suggestion;
   function str(v) { return v == null ? '' : String(v); }
   function col(bandId) { return 'bands/' + bandId + '/suggestions'; }
   function songIdFor(id) { return 'sug-' + id; }
@@ -34,6 +36,150 @@
   /** Votes still needed from this member (open suggestions they haven't voted on). */
   function pendingFor(list, memberId) {
     return (list || []).filter(function (s) { return (s.status || 'open') === 'open' && !tally(s, memberId).mine; });
+  }
+
+  // ── Who still has to vote, reminders, Nudge, Re-propose, the leader's decision (request 149) ──
+  //  - Reminders to everyone who hasn't voted: 1 day after it's posted (or re-proposed), then 1 day later. No more.
+  //  - The leader is needed (red dot; Accept, Decline or Re-propose) once everyone has voted, or 7 days on.
+  //  - Re-propose asks everyone who hasn't voted again at once and starts the cycle over. It never expires.
+  function isOpen(s) { return !!s && str(s.status || 'open') === 'open'; }
+  function voted(s, mid) { var t = tally(s, mid); return !!t.mine; }
+  /** Voters (active owners, admins, members) who haven't voted yet. */
+  function owedIds(s, voterIds) { return isOpen(s) ? ASKS.owed(voterIds, function (id) { return voted(s, id); }) : []; }
+  /** 'everyone-voted' | 'week-passed' | '' — the leader should decide now. */
+  function leaderDue(s, now, voterIds) { return ASKS.leaderDue(POLICY, s, owedIds(s, voterIds), now); }
+  /** When the leader will be asked (ms), for "Decision due …". */
+  function leaderDueAt(s) { return ASKS.cycleBase(s) + POLICY.leaderAfterMs; }
+  function reminderDue(s, mid, now, voterIds) {
+    if (owedIds(s, voterIds).indexOf(str(mid)) < 0) return null;
+    return ASKS.reminderDue(POLICY, s, mid, now);
+  }
+  /** [{memberId, dueAt}] for the next automatic reminders (dueAt 0: none left this cycle). */
+  function nextReminders(s, voterIds) {
+    var base = ASKS.cycleBase(s);
+    return owedIds(s, voterIds).map(function (mid) { return { memberId: mid, dueAt: ASKS.nextDue(POLICY, base, (s.reminderState || {})[mid]) }; })
+      .filter(function (r) { return r.dueAt; }).sort(function (a, b) { return a.dueAt - b.dueAt; });
+  }
+  function reminderText(s, mode) {
+    var what = '“' + str(s.title) + '”' + (s.artist ? ' by ' + s.artist : '');
+    return { title: mode === 'repropose' ? 'Song suggestion: please vote' : 'Song suggestion waiting for your vote', message: what + (s.byName ? ' · suggested by ' + s.byName : '') };
+  }
+  /**
+   * One reminder, planned inside a transaction (pure). opts: { mode:'auto'|'manual'|'repropose', actionId, now, by, voterIds, outboxExists, note }.
+   * A Re-propose notice is a manual reminder sent at the cycle's start.
+   */
+  function planReminder(fresh, mid, opts) {
+    opts = opts || {};
+    mid = str(mid);
+    var now = Number(opts.now || Date.now());
+    if (!fresh) return { send: false, reason: 'missing' };
+    if (!isOpen(fresh)) return { send: false, reason: 'closed' };
+    if (mid === str(opts.by)) return { send: false, reason: 'self' };
+    if ((opts.voterIds || []).map(str).indexOf(mid) < 0) return { send: false, reason: 'cannot-vote' };
+    if (voted(fresh, mid)) return { send: false, reason: 'already-voted' };
+    var manual = opts.mode === 'manual' || opts.mode === 'repropose';
+    var prior = (fresh.reminderState || {})[mid] || {};
+    var n;
+    if (manual) {
+      if (opts.actionId && prior.lastActionId === opts.actionId) return { send: false, reason: 'duplicate' };
+      n = Number(prior.count || 0) + 1;
+    } else {
+      var due = ASKS.reminderDue(POLICY, fresh, mid, now);
+      if (!due) return { send: false, reason: 'not-due' };
+      n = due.reminderNumber;
+    }
+    var nid = ASKS.reminderId(POLICY, fresh.id, mid, n, manual ? opts.actionId : '');
+    if (opts.outboxExists) return { send: false, reason: 'duplicate' };
+    var note = manual ? str(opts.note).trim().slice(0, 200) : '';
+    var txt = reminderText(fresh, opts.mode);
+    var outbox = { to: mid, suggestionId: str(fresh.id), reminderNumber: n, mode: manual ? 'manual' : 'auto', title: txt.title, message: txt.message,
+      createdBy: str(opts.by), createdAt: now, push: 'disabled' };
+    if (note) outbox.note = note;
+    return { send: true, reminderNumber: n, notificationId: nid, outbox: outbox,
+      reminderState: ASKS.nextState(POLICY, prior, { reminderNumber: n, now: now, by: opts.by, mode: manual ? 'manual' : 'auto', notificationId: nid, note: note, actionId: opts.actionId }) };
+  }
+  function freshDoc(tx, ref) {
+    return tx.get(ref).then(function (snap) {
+      if (!snap.exists) throw Object.assign(new Error('That suggestion was removed'), { code: 'gone' });
+      return Object.assign({}, snap.data(), { id: snap.id });
+    });
+  }
+  /**
+   * Reminders to members (one transaction each, re-checked at send time; a reminder id already
+   * written by another phone or the scheduler is skipped). opts: { mode:'auto'|'manual', actionId, by, voterIds, note, now }.
+   * Resolves [{ memberId, sent, reason, notificationId }].
+   */
+  function remind(db, bandId, id, memberIds, opts) {
+    opts = opts || {};
+    var out = [];
+    var chain = Promise.resolve();
+    (memberIds || []).forEach(function (mid) {
+      chain = chain.then(function () {
+        var ref = db.doc(col(bandId) + '/' + id);
+        return db.runTransaction(function (tx) {
+          return freshDoc(tx, ref).then(function (fresh) {
+            var o = Object.assign({}, opts, { now: opts.now || Date.now() });
+            var pre = planReminder(fresh, mid, o);
+            if (!pre.send) return pre;
+            var outRef = db.doc('bands/' + bandId + '/reminders/' + pre.notificationId);
+            return tx.get(outRef).then(function (snap) {
+              var plan = planReminder(fresh, mid, Object.assign({}, o, { outboxExists: snap.exists }));
+              if (!plan.send) return plan;
+              var rs = Object.assign({}, fresh.reminderState || {});
+              rs[str(mid)] = plan.reminderState;
+              tx.update(ref, { reminderState: rs });
+              tx.set(outRef, plan.outbox);
+              return plan;
+            });
+          });
+        }).then(function (r) { out.push({ memberId: str(mid), sent: !!r.send, reason: r.send ? 'sent' : r.reason, notificationId: r.notificationId || '' }); },
+          function (err) { out.push({ memberId: str(mid), sent: false, reason: (err && err.code) || 'failed' }); });
+      });
+    });
+    return chain.then(function () { return out; });
+  }
+  /** Automatic reminders due now on every open suggestion. Resolves [{ id, results }]. */
+  function sweep(db, bandId, list, voterIds, me, now) {
+    now = Number(now || Date.now());
+    var all = [];
+    var chain = Promise.resolve();
+    (list || []).forEach(function (s) {
+      var due = owedIds(s, voterIds).filter(function (mid) { return mid !== str(me) && ASKS.reminderDue(POLICY, s, mid, now); });
+      if (!due.length) return;
+      chain = chain.then(function () { return remind(db, bandId, s.id, due, { mode: 'auto', by: me, voterIds: voterIds, now: now }); })
+        .then(function (r) { all.push({ id: s.id, results: r }); });
+    });
+    return chain.then(function () { return all; });
+  }
+  /**
+   * Re-propose (a leader): one transaction starts a new cycle and asks everyone who hasn't voted, at once.
+   * Resolves { asked:[memberId], reminderIds:[id] }.
+   */
+  function repropose(db, bandId, id, o) {
+    var ref = db.doc(col(bandId) + '/' + id);
+    var now = Number(o.now || Date.now());
+    var actionId = 'rp' + now;
+    return db.runTransaction(function (tx) {
+      return freshDoc(tx, ref).then(function (fresh) {
+        if (!isOpen(fresh)) throw Object.assign(new Error('That suggestion was already decided'), { code: 'closed' });
+        var after = Object.assign({}, fresh, { reopenedAt: now, reopenedBy: str(o.by) });
+        var plans = owedIds(after, o.voterIds).filter(function (m) { return m !== str(o.by); }).map(function (mid) {
+          return planReminder(after, mid, { mode: 'repropose', actionId: actionId, now: now, by: o.by, voterIds: o.voterIds, note: o.note || 'Re-proposed: please vote' });
+        }).filter(function (p) { return p.send; });
+        return Promise.all(plans.map(function (p) { return tx.get(db.doc('bands/' + bandId + '/reminders/' + p.notificationId)); })).then(function (snaps) {
+          var rs = Object.assign({}, fresh.reminderState || {});
+          var asked = [], reminderIds = [];
+          plans.forEach(function (p, i) {
+            if (snaps[i].exists) return;
+            rs[p.outbox.to] = p.reminderState;
+            tx.set(db.doc('bands/' + bandId + '/reminders/' + p.notificationId), p.outbox);
+            asked.push(p.outbox.to); reminderIds.push(p.notificationId);
+          });
+          tx.update(ref, { reopenedAt: now, reopenedBy: str(o.by), reminderState: rs });
+          return { asked: asked, reminderIds: reminderIds };
+        });
+      });
+    });
   }
 
   function suggest(db, bandId, o) {
@@ -159,5 +305,7 @@
   }
 
   return { youtubeId: youtubeId, watchUrl: watchUrl, thumbUrl: thumbUrl, fromVideo: fromVideo, sameRecording: sameRecording,
-    tally: tally, sorted: sorted, pendingFor: pendingFor, suggest: suggest, vote: vote, accept: accept, decline: decline, songIdFor: songIdFor };
+    tally: tally, sorted: sorted, pendingFor: pendingFor, suggest: suggest, vote: vote, accept: accept, decline: decline, songIdFor: songIdFor,
+    POLICY: POLICY, isOpen: isOpen, owedIds: owedIds, leaderDue: leaderDue, leaderDueAt: leaderDueAt, reminderDue: reminderDue, nextReminders: nextReminders,
+    planReminder: planReminder, remind: remind, sweep: sweep, repropose: repropose };
 });
