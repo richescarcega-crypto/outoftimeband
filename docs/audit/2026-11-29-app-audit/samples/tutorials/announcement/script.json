@@ -91,7 +91,7 @@
    "taps": [
     "Take down for everyone"
    ],
-   "text": "Tap Take down for everyone,"
+   "text": "Tap Take down for everyone."
   },
   {
    "id": "confirm",
@@ -99,7 +99,7 @@
    "taps": [
     "Take down"
    ],
-   "text": "then Take down."
+   "text": "To confirm, tap Take down."
   },
   {
    "id": "downed",
