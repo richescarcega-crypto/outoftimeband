@@ -59,6 +59,11 @@
    "text": "It shows who still has to vote, and when the next reminder comes."
   },
   {
+   "id": "suglisten",
+   "who": "sam",
+   "text": "To hear the song before you vote, tap its YouTube picture."
+  },
+  {
    "id": "sugwhen",
    "who": "sam",
    "text": "Reminders come a day after it's posted, and once more the next day."
@@ -81,7 +86,7 @@
   {
    "id": "home",
    "who": "sam",
-   "text": "Back on your phone, to choose what reaches you, tap Home."
+   "text": "Back on your phone, to set notification preferences, tap Home."
   },
   {
    "id": "dots",

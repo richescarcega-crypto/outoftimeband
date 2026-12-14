@@ -181,6 +181,12 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'sugcard');
   await R.showEach(sam, [owed, next], 1500);
   await R.settle();
+  // The bandleader's note (Dec 14): say that the YouTube picture plays the song. Shown, not tapped (it leaves the app).
+  const listen = sgRow.locator('.sg-listen');
+  assert.match(await listen.getAttribute('aria-label'), /^Listen to .* on YouTube$/);
+  R.say(sam, 'suglisten');
+  await R.show(sam, listen);
+  await R.settle();
   R.say(sam, 'sugwhen');
   await R.until(1, 0.4);
   R.say(sam, 'sugx');
