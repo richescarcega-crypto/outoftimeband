@@ -17824,7 +17824,7 @@ body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6e
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 <link rel="stylesheet" href="css/oot-sheets.css">
-<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-tab-icons.css">
+<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css">
 </head>
 <body>
 <div id="app">
@@ -18588,7 +18588,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-asks.js"></script>
 <script src="js/oot-rehearsal.js"></script>
-<script src="js/oot-band-access.js"></script>
+<script src="js/oot-band-access.js"></script><script src="js/oot-setlist-perms.js"></script>
 <script src="js/oot-setlist-store.js"></script>
 <script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script><script src="js/oot-find-times.js"></script>
 <script src="js/oot-song-store.js"></script>
@@ -30837,6 +30837,7 @@ function _ootApplyBandChrome(){
   } catch(e){}
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
+  try { if(window.OOT_SETLIST_PERMS) OOT_SETLIST_PERMS.listen(); } catch(e){}
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootInstallChatTools(); } catch(e){}
   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
@@ -30857,11 +30858,12 @@ function _ootIsBandAdmin(){ var r = (typeof _ootMyBandRole === 'function') ? _oo
 /** GUEST-UI (Dec 13): may I, with my live band role, do `action`? One table decides: OOT_BAND_ACCESS.PERMISSIONS
  *  (js/oot-band-access.js), which a unit test keeps in step with the rules. Outside a band, or before my role has
  *  arrived, nothing is hidden (the rules still decide). */
-function _ootCan(action){
+function _ootCan(action, resource){
   if(!_ootIsBandMode() || !window.OOT_BAND_ACCESS) return true;
   var r = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
   if(!r) return true;
-  return window.OOT_BAND_ACCESS.can({ status: 'active', role: r }, action);
+  // SETLIST-MEMBER-EDIT: the band's "Who can change setlists" (js/oot-setlist-perms.js keeps it live).
+  return window.OOT_BAND_ACCESS.can({ status: 'active', role: r, memberId: String(ME) }, action, resource || null, window.OOT_SETLIST_PERMS ? OOT_SETLIST_PERMS.band() : null);
 }
 /** GUEST-UI: <body data-cant="pay.read library.create …"> lists what my role can't do, so the CSS can hide fixed
  *  controls (the Pay tab, Mates contacts) from the same table. Leaving Pay if it's no longer mine. */
@@ -32090,7 +32092,7 @@ function _ootOpenRolesSheet(){
       return '<div class="inv-row roles-row" data-member="' + _ootE(m.id) + '"><span>' + _ootE(m.name) + '</span><span class="fly-seg" style="margin:0;flex:0 0 auto">' +
         ['admin', 'member', 'guest'].map(function(r){ return '<button type="button" class="roles-set" data-role="' + r + '" aria-pressed="' + (m.role === r) + '">' + ({ admin: 'Admin', member: 'Musician', guest: 'Guest' })[r] + '</button>'; }).join('') + '</span></div>';
     }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
-    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, band images and flyers. <b>Musicians</b> play, vote and chat. <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
+    _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.roles-set').forEach(function(b){ b.onclick = function(){
     var mid = b.closest('.roles-row').getAttribute('data-member'), role = b.getAttribute('data-role');
@@ -33039,6 +33041,7 @@ function _ootPubLabel(pub){ return pub ? 'Published revision ' + pub.rev + ' · 
 /** Set breaks ("Set 2", "Encore") live in the setlist's song list as dividers: never a song, never numbered or counted. */
 /** Rename setlist (private bands): the name only; the songs and their order are untouched. */
 function _ootRenameSetlist(id){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   var s = (sets || []).find(function(x){ return String(x.id) === String(id); }); if(!s) return;
   appPrompt({ title: 'Rename setlist', message: 'The new name shows on Setlists, the gig and anything you share from now on.', defaultValue: s.name, placeholder: 'Setlist name', okLabel: 'Save changes' }).then(function(name){
     name = String(name || '').trim();
@@ -33050,6 +33053,7 @@ function _ootRenameSetlist(id){
 }
 /** Add set break: choose the song it follows; it can be moved later in Reorder songs. Breaks are named in order: Set 2, Set 3 … */
 function _ootPickBreakSpot(s){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   var songs = (s.songs || []).filter(function(x){ return !_ootIsBreak(x); });
   if(songs.length < 2){ toast('Add at least two songs before a set break.', {tone:'info'}); return; }
   var nums = _ootSongNumbers(s.songs);
@@ -33086,6 +33090,7 @@ function _ootBreakLabel(sg){ return String((sg && sg.t) || 'Set break').toUpperC
 /** A set break as it reads in shared text (chat, texts, files): its own name, sentence case — "Set 2", "Encore". */
 function _ootBreakText(sg){ return String((sg && sg.t) || '').replace(/^[\s—–-]+|[\s—–-]+$/g, '') || 'Set break'; }
 function _ootAddDivider(s, title){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   s.songs = (s.songs || []).concat([{ id: 'div-' + Date.now().toString(36), t: title, divider: true, d: '', k: '', n: '', libId: null }]);
   Promise.resolve(saveSet(s)).then(function(ok){ if(ok !== false) toast(title + ' added at the end — use Reorder to place it', {tone:'success', duration:4000}); });
 }
@@ -37576,6 +37581,8 @@ function saveSet(sl){
   try{_trackActivity('save_setlist', String(sl&&sl.id||''));}catch(e){}
   var store;
   try { store = _ootSetlistStore(); } catch(err){ _ootSetlistSaveFailed(err, null); return Promise.resolve(false); }
+  // SETLIST-MEMBER-EDIT: the last check before a write the rules would refuse; the screen goes back to what's saved.
+  if(_ootIsBandMode() && window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()){ try { sets = _ootCloneSetlistRows(store.lastRows()); _ootRerenderSetlists(); } catch(e){} return Promise.resolve(false); }
   return store.save(sl).then(function(){ return true; }, function(err){ _ootSetlistSaveFailed(err, store); return false; });
 }
 function savePay(g){ return _ootBandWrite(function(){ return _ootBandScopedCollection('pay').doc(String(g.id)).set(g); }, 'pay log'); }
@@ -41781,12 +41788,17 @@ function toggleSetlistsMenu(ev){
       '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist options</div>' +
-        '<div class="songs-sheet-sub">Create, manage, or share setlists</div>' +
+        '<div class="songs-sheet-sub">' + (_ootCan('setlist.create') ? 'Create, manage, or share setlists' : 'Share the band\'s setlists') + '</div>' +
       '</div>' +
     '</div>';
 
   if(_ootCan('setlist.create')) sheet.appendChild(btn('Add setlist', 'Create a new setlist', '+', function(){ if(typeof nwSL === 'function') nwSL(); }));   // GUEST-UI
   sheet.appendChild(btn('Share all setlists', 'Export every setlist as text', '⇧', function(){ exportAllSetlistsTxt(); }));
+  // SETLIST-MEMBER-EDIT: the band setting, for owners and admins; anyone who can't change setlists is told why.
+  if(_ootIsBandMode() && window.OOT_SETLIST_PERMS){
+    if(_ootCan('band.setlistEdit')){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }
+    else if(!OOT_SETLIST_PERMS.canEdit()) sheet.appendChild(OOT_SETLIST_PERMS.sheetNote());
+  }
   _ootFbSheetEntry(sheet, closeSetlistsMenu);
 
   wrap.appendChild(sheet);
@@ -41806,6 +41818,7 @@ function closeSetlistRemoveSongMenu(){
 }
 function openSetlistRemoveSongMenu(setId){
   closeSetlistRemoveSongMenu();
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(setId); }) : null;
   if(!s){ toast('Setlist not found', {tone:'error'}); return; }
   if(!s.songs || !s.songs.length){ toast('No songs in this setlist to remove', {tone:'info'}); return; }
@@ -41871,6 +41884,7 @@ function openSetlistRemoveSongMenu(setId){
 function _r635DeleteSetlist(setId){
   var s = (typeof sets !== 'undefined' && sets) ? sets.find(function(x){ return String(x.id) === String(setId); }) : null;
   if(!s){ toast('Setlist not found', {tone:'error'}); return; }
+  if(_ootIsBandMode() && !_ootCan('setlist.delete', s)){ if(window.OOT_SETLIST_PERMS) toast(OOT_SETLIST_PERMS.canEdit() ? 'You can delete only the setlists you made.' : OOT_SETLIST_PERMS.note(), {tone:'info', duration:5000}); return; }   // SETLIST-MEMBER-EDIT
   appConfirm({
     title: 'Delete setlist?',
     message: 'Delete "' + (s.name || 'this setlist') + '"? This removes the setlist and its gig link. Songs stay in the song library.',
@@ -41942,7 +41956,8 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       showPicker();
     }, 0);
   };
-  if(!inEditor) sheet.appendChild(addBtn);
+  var _slEdit = !_ootIsBandMode() || _ootCan('setlist.update');   // SETLIST-MEMBER-EDIT: the band's Who can change setlists
+  if(!inEditor && _slEdit) sheet.appendChild(addBtn);
 
   // Opens the setlist editor, whose LINKED GIG picker links this setlist to a show.
   var linkGigBtn = document.createElement('button');
@@ -42011,16 +42026,18 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     renameBtn.type = 'button'; renameBtn.className = 'songs-sheet-btn'; renameBtn.setAttribute('data-action', 'rename');
     renameBtn.innerHTML = '<span class="songs-sheet-btn-icon">✎</span><span style="flex:1;"><span class="songs-sheet-btn-label">Rename setlist</span><span class="songs-sheet-btn-sub">Change the name "' + _r366Esc(s.name || 'Setlist') + '"</span></span>';
     renameBtn.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(function(){ _ootRenameSetlist(s.id); }, 0); };
-    if((s.songs || []).length > 1) sheet.appendChild(reorderBtn);
-    sheet.appendChild(renameBtn);
+    if(_slEdit && (s.songs || []).length > 1) sheet.appendChild(reorderBtn);
+    if(_slEdit) sheet.appendChild(renameBtn);
     sheet.appendChild(shareBtn);
-    if((s.songs || []).length) sheet.appendChild(removeBtn);
-    if(!inEditor) sheet.appendChild(linkGigBtn);
+    if(_slEdit && (s.songs || []).length) sheet.appendChild(removeBtn);
+    if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
     _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
-    _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
-    _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
+    if(_slEdit){
+      _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
+      _mk('Add encore', 'Adds "Encore" at the end (then reorder)', '★', function(){ _ootAddDivider(s, 'Encore'); });
+    }
   } else {
     if(!inEditor) sheet.appendChild(linkGigBtn);
     if((s.songs || []).length) sheet.appendChild(removeBtn);
@@ -42039,9 +42056,10 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     setTimeout(function(){ _r635DeleteSetlist(s.id); }, 0);
   };
   _ootDangerRow(deleteBtn, 'delete');
-  // A musician deletes only a setlist they made (rules: setlist.delete); otherwise Delete isn't offered.
-  var _mayDeleteSl = !_ootIsBandMode() || _ootIsBandAdmin() || String(s.createdBy || '') === String(ME);
+  // Owners and admins delete any setlist; with "Everyone in the band", a musician only one they made (rules: setlist.delete).
+  var _mayDeleteSl = !_ootIsBandMode() || _ootCan('setlist.delete', s);
   if(_mayDeleteSl) sheet.appendChild(deleteBtn);
+  if(_ootIsBandMode() && !_slEdit && window.OOT_SETLIST_PERMS) sheet.appendChild(OOT_SETLIST_PERMS.sheetNote());
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -43393,7 +43411,7 @@ function rSets() {
       '<img src="Logo.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
-        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">No gig linked · open to link</div>')+
+        (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+(_ootCan('setlist.update')?'No gig linked · open to link':'No gig linked')+'</div>')+
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
             '<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:'+stripe+';opacity:.8;"></span>'+
@@ -43916,6 +43934,7 @@ function _ootRenderNeedsSetlist(container){
 }
 /** Add setlist for a gig: a new one with the gig preselected, or link one the band already has (not linked elsewhere). */
 function _ootAddSetlistForGig(gigId){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   if(!_ootIsBandMode()){ _r633CreateSetlistForGig(gigId); return; }
   var free = (sets || []).filter(function(sl){ return sl && !sl.linkedGigId; });
   if(!free.length){ _r636CreateSetlistModal(gigId); return; }
@@ -43931,8 +43950,8 @@ function _ootAddSetlistForGig(gigId){
   var anchor = document.querySelector('#sll .nsl-row[data-gig="' + String(gigId).replace(/"/g, '') + '"] .nsl-add') || document.getElementById('r366-gig-setlist') || document.body;
   _ootPopMenu(anchor, 'add-setlist', items, { title: 'Add setlist', sub: 'For ' + (g.date ? _ootShortDate(g.date) + ' · ' : '') + nm });
 }
-function nwSL() { _r636CreateSetlistModal(); }
-function opSL(id){aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
+function nwSL() { if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return; _r636CreateSetlistModal(); }
+function opSL(id){if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()){ window._expandedSetlistId = String(id); setsViewState = 'list'; try { rSets(); } catch(e){} return; }aSL=id;setsViewState='edit';document.getElementById('si').style.display='none';document.getElementById('se').style.display='flex';rEd();}
 function clEd(){try{var _f=document.getElementById('sl-reorder-foot');if(_f)_f.remove();}catch(e){}setsViewState='list';document.getElementById('si').style.display='flex';try{document.getElementById('se').classList.remove('setlist-reorder-r887');}catch(e){}document.getElementById('se').style.display='none';eSID=null;reorderMode=false;rSets();}
 function rEd() {
   var s=sets.find(function(x){return x.id==aSL;});
@@ -45351,6 +45370,7 @@ function renSL(){
   });
 }
 function showPicker(){
+  if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return;   // SETLIST-MEMBER-EDIT
   pickedSongs={};
   document.getElementById('song-picker').style.display='flex';
   document.getElementById('picker-search').value='';
@@ -46461,6 +46481,7 @@ function toggleBandRosterMenu(ev){
     if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
+      if(window.OOT_SETLIST_PERMS){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }   // SETLIST-MEMBER-EDIT
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
       sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
     }
@@ -49843,7 +49864,7 @@ function _ootLastSetName(sl){
   var n = (sl.songs || []).filter(function(r){ return r && r.divider; }).length;
   return n ? 'Set ' + (n + 1) : '';
 }
-function _ootAddSongToSetlist(s){ return OOT_PICKERS.addSongToSetlist(s); }
+function _ootAddSongToSetlist(s){ if(window.OOT_SETLIST_PERMS && OOT_SETLIST_PERMS.blocked()) return; return OOT_PICKERS.addSongToSetlist(s); }
 function _ootAddSongToRehearsal(s){ return OOT_PICKERS.addSongToRehearsal(s); }
 function showSongInfo(id) {
   var s=library.find(function(x){return x.id===id;});if(!s)return;

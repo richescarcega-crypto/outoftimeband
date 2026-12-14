@@ -247,7 +247,20 @@ export function journeys(getServer) {
     await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
     await page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   }
-  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog };
+  /** SETLIST-MEMBER-EDIT: an owner or admin sets Setlists ⋮ → Who can change setlists ('admins' | 'everyone'). A new
+   *  band keeps setlists to owners and admins; a story where a musician changes a setlist starts with this. */
+  async function setlistEdit(page, value) {
+    await openTab(page, 'sets', '#setlists-menu-btn');
+    await page.click('#setlists-menu-btn');
+    await page.locator('#setlists-action-sheet [data-action="setlist-perms"]').click();
+    await page.waitForSelector('#oot-sl-perms .slp-opt', { state: 'visible' });
+    if (await page.locator('#oot-sl-perms .slp-opt[data-v="' + value + '"][aria-checked="false"]').count()) {
+      await page.locator('#oot-sl-perms .slp-opt[data-v="' + value + '"]').click();
+      await page.waitForFunction(() => (window.__toasts || []).some((t) => /^Saved — (everyone in the band|only owners and admins) can change setlists\.$/.test(t.text)), null, { timeout: 10000 });
+    }
+    await page.click('#oot-sl-perms .slp-close');
+  }
+  return { appUrl, phone, waitOnb, createAccount, homeShows, startBand, closeOverlays, openTab, inviteLink, join, betaGate, switchBand, openBandChat, openDm, toMonth, addGig, addRehearsal, openGig, openHomeMenu, closeSheet, homeMenuLabels, openPayLog, closePayLog, setlistEdit };
 }
 
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise

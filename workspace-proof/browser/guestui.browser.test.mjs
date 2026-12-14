@@ -105,7 +105,8 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   console.log('[GUEST-UI musician]', JSON.stringify(musician));
   assert.deepEqual(musician.tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates', 'Pay'], 'a musician keeps Pay');
   assert.ok(musician.songsMenu.includes('Add new song') && musician.songsMenu.includes('Import or paste songs'), 'a musician adds songs');
-  assert.ok(musician.setsMenu.includes('Add setlist'), 'a musician adds setlists');
+  // SETLIST-MEMBER-EDIT: a new band keeps setlists to owners and admins (Setlists ⋮ → Who can change setlists).
+  assert.ok(!musician.setsMenu.includes('Add setlist'), 'a musician adds setlists only when the band allows it: ' + musician.setsMenu);
   assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   assert.equal(musician.contacts, true, 'a musician sees the band contacts');
   assert.ok(musician.matesMenu.includes('Share contacts'));
