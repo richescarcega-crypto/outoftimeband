@@ -143,7 +143,7 @@
     {
       "id": "close",
       "who": "pat",
-      "text": "Pat taps the X at the top right to close this screen."
+      "text": "Pat taps the X to close this screen."
     },
     {
       "id": "insongs",
