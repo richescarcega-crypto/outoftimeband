@@ -81,7 +81,7 @@
         { id: 'cancel-invite', title: 'Cancel a pending invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:16', rev: 'd977931f', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '1:57', rev: '287c2722', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:01', rev: '9036a04f', burned: false },
+        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:02', rev: '971fa15e', burned: false },
         { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '0:50', rev: '943d8379', burned: false },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '2:07', rev: 'd507ac02', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '2:05', rev: '889a5b76', burned: false },
