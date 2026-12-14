@@ -321,3 +321,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14: Video 52b flyer re-take (8d632a8) approved by Rich: "I thought I already saw the flyer gig and approved it".
 - 2026-12-14: Video 56b pay (0cc9aab, 2:01, 9036a04f) and Video 57b pay-me (0cc9aab, 0:50, 943d8379, request 163) approved by the lead under request 169. Pay's opener is now "Split gig pay with the band right in the app, including subs and extra shares."
 - 2026-12-14: Video 58b settle-up re-take (4e3dff9) approved by Rich: "Video approved". All five of Rich's re-takes are now approved.
+- 2026-12-14: Video 24 announcement re-take (22f0b4e, 1:21, 7d2efe13) approved by the lead under request 169, with the agreed opener, no six-groups line, and "Take down for everyone, then Take down".
+- 2026-12-14: New lesson "Notifications and reminders" (22f0b4e, 1:52, d9445e2b) sent to Rich for review.
