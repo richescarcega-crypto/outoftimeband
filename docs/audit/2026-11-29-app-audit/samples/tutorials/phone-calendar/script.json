@@ -5,14 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording, about 1:40 (Rich, Dec 13: a tour of the band app's Calendar; the native calendar is only pointed at). Off camera: Pat adds four songs, the gig Pier Street Social (Dec 19) and its setlist Pier Street Set, the rehearsal (Dec 15) and an Unavailable date (Dec 22); Sam adds a personal event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar → the key (each mark ringed as it's named, in on-screen order) → X → Dec 19 → the gig (setlist, venue, set time ringed) → X → the date header closes the day → Dec 15 → the rehearsal (location, start and end ringed) → X → the date header → Dec 17 and Dec 22 ringed on the month → the Calendar ⋮ ringed, not opened. Ends: \"Next: Find a rehearsal date everyone can make.\"",
+  "note": "A live recording, about 2:00 (Rich, Dec 13: a tour of the band app's Calendar; re-taken Dec 14 for the calsongs review). Off camera: Pat adds four songs, the gig Pier Street Social (Dec 19, every detail filled) and its setlist Pier Street Set, the rehearsal (Dec 15) and an Unavailable date (Dec 22); Sam adds a personal event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar → the key (each icon ringed as it's named) → X → the two ways to a gig (its date, the Next gig shortcut) ringed → Dec 19 → the gig (setlist, venue, address, load-in ringed) → X → the day's X → Dec 17 → the dentist visit → Harbor Street Band checked → Save (it lights up) → the green note → the day's X → Calendar ⋮ (its three items toured: the first lesson in Help that opens it) → Share band schedule → its sheet: send-to buttons and the two calendar-file buttons ringed, the one-time-copy note ringed → X. Ends: \"Next: Find a rehearsal date everyone can make.\"",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "sam",
-      "text": "Your gigs and rehearsals are all on the band's calendar.",
-      "speed": 0.9
+      "text": "Your band's gigs and rehearsals are all on the band app's Calendar."
     },
     {
       "id": "cal",
@@ -30,32 +29,17 @@
     {
       "id": "kgig",
       "who": "sam",
-      "text": "The ticket icon is a gig: a show your band plays."
-    },
-    {
-      "id": "kreh",
-      "who": "sam",
-      "text": "The microphone icon is a rehearsal, when the band practices together."
+      "text": "The ticket is a gig, and the microphone is a rehearsal."
     },
     {
       "id": "kblack",
       "who": "sam",
-      "text": "Blackout dates are days someone can't play."
-    },
-    {
-      "id": "kimp",
-      "who": "sam",
-      "text": "Custom is for any date your band wants to remember."
+      "text": "Blackout marks days someone can't play, and Custom marks any date to remember."
     },
     {
       "id": "kpers",
       "who": "sam",
-      "text": "Personal events are yours alone, so this is your personal calendar too."
-    },
-    {
-      "id": "kpers2",
-      "who": "sam",
-      "text": "Bandmates never see their details."
+      "text": "Personal events are yours alone; bandmates never see their details."
     },
     {
       "id": "khol",
@@ -68,6 +52,11 @@
       "text": "Tap the X at the top right to close this screen."
     },
     {
+      "id": "ways",
+      "who": "sam",
+      "text": "Open a gig from its date, or from the Next gig shortcut up top."
+    },
+    {
       "id": "date",
       "who": "sam",
       "text": "To open the gig, tap its date."
@@ -75,17 +64,12 @@
     {
       "id": "name",
       "who": "sam",
-      "text": "Then tap the gig."
+      "text": "Then tap the gig to open its details."
     },
     {
       "id": "isgig",
       "who": "sam",
-      "text": "Here's the gig: its setlist, date and venue."
-    },
-    {
-      "id": "isgig2",
-      "who": "sam",
-      "text": "Then street address, city, load-in, sound check, set time, notes and Open in Maps."
+      "text": "Here's the gig: setlist, venue, address and load-in."
     },
     {
       "id": "close",
@@ -98,139 +82,75 @@
       "text": "Tap the X to close that day."
     },
     {
-      "id": "shortcut",
-      "text": "There's a shortcut to your next gig, up in the header. Tap it.",
-      "who": "sam"
-    },
-    {
-      "id": "nextgig",
-      "text": "Here's your next gig. Its three dots let you share it.",
-      "who": "sam"
-    },
-    {
-      "id": "leaders",
-      "text": "Leaders can change or cancel it. The Change or cancel a gig video shows how.",
-      "who": "sam"
-    },
-    {
-      "id": "sclose",
-      "text": "Tap the X to close it.",
-      "who": "sam"
-    },
-    {
-      "id": "rwhy",
-      "text": "Now let's look at the rehearsal on the 15th.",
-      "who": "sam"
-    },
-    {
-      "id": "rdate",
-      "text": "Tap the 15th, the day with the microphone icon.",
-      "who": "sam"
-    },
-    {
-      "id": "rname",
-      "who": "sam",
-      "text": "Then tap the rehearsal."
-    },
-    {
-      "id": "isreh",
-      "who": "sam",
-      "text": "Here's where it is, and when it starts and ends."
-    },
-    {
-      "id": "rclose",
-      "who": "sam",
-      "text": "Tap the X at the top right to close this screen."
-    },
-    {
-      "id": "rdayclose",
-      "who": "sam",
-      "text": "Tap the X again to close that day."
-    },
-    {
-      "id": "pwhy",
-      "text": "Now let's look at your own dentist visit, on the 17th.",
-      "who": "sam"
-    },
-    {
       "id": "pers",
-      "text": "Tap the 17th.",
-      "who": "sam"
+      "who": "sam",
+      "text": "Your own plans go here too. Tap the 17th, your dentist visit."
     },
     {
       "id": "pers2",
-      "text": "Then tap your dentist visit.",
-      "who": "sam"
-    },
-    {
-      "id": "pdet",
-      "text": "Here's its page: what it is, the date, and when it starts and ends.",
-      "who": "sam"
+      "who": "sam",
+      "text": "Then tap the dentist visit to open it."
     },
     {
       "id": "pers3",
-      "text": "To let the band know you're busy, check your band here.",
-      "who": "sam"
+      "who": "sam",
+      "text": "To tell the band you're busy then, check your band here."
     },
     {
-      "id": "pers4",
-      "text": "Bandmates see only that you're busy that day, not the details.",
-      "who": "sam"
+      "id": "psave",
+      "who": "sam",
+      "text": "Save lights up once something changes. Tap Save.",
+      "taps": [
+        "Save"
+      ]
     },
     {
-      "id": "pclose",
-      "text": "Tap the X at the top right to close this screen.",
-      "who": "sam"
+      "id": "psaved",
+      "who": "sam",
+      "text": "A green note says the band sees only that you're busy."
     },
     {
       "id": "pdayclose",
-      "text": "Tap the X to close that day.",
-      "who": "sam"
-    },
-    {
-      "id": "bwhy",
-      "text": "Now let's look at Pat's blackout date, on the 22nd.",
-      "who": "sam"
-    },
-    {
-      "id": "black",
-      "text": "Tap the 22nd.",
-      "who": "sam"
-    },
-    {
-      "id": "black2",
-      "text": "Then tap Pat's blackout.",
-      "who": "sam"
-    },
-    {
-      "id": "bdet",
-      "text": "It shows Pat can't play that day, and why: a family wedding.",
-      "who": "sam"
-    },
-    {
-      "id": "bclose",
-      "text": "Tap the X at the top right to close this screen.",
-      "who": "sam"
-    },
-    {
-      "id": "bdayclose",
-      "text": "Tap the X to close that day.",
-      "who": "sam"
+      "who": "sam",
+      "text": "Tap the X to close that day."
     },
     {
       "id": "native",
-      "text": "To export a file to your phone's native calendar, tap the three dots.",
-      "who": "sam"
+      "who": "sam",
+      "text": "To put the band's dates in your phone's native calendar, tap the three dots."
+    },
+    {
+      "id": "opts",
+      "who": "sam",
+      "text": "It has New rehearsal proposal, Rehearsal proposals and Share band schedule."
     },
     {
       "id": "nshare",
-      "text": "Share band schedule makes that file.",
-      "who": "sam"
+      "who": "sam",
+      "text": "Tap Share band schedule.",
+      "taps": [
+        "Share band schedule"
+      ]
+    },
+    {
+      "id": "sendto",
+      "who": "sam",
+      "text": "Send it to the band chat, a bandmate, or by text or email."
+    },
+    {
+      "id": "files",
+      "who": "sam",
+      "text": "Or share or download a calendar file, for your phone's native calendar."
+    },
+    {
+      "id": "onetime",
+      "who": "sam",
+      "text": "A calendar file is a one-time copy. Later changes won't update it."
     },
     {
       "id": "nclose",
-      "text": "Tap the X at the top right to close this screen.",
-      "who": "sam"
+      "who": "sam",
+      "text": "Tap the X at the top right to close this screen."
     },
     {
       "id": "next",

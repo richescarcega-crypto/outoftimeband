@@ -109,122 +109,58 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   await P.tap(sam, '#tb-cal', 'Calendar');
   await sp.waitForSelector('#sc-cal .dc');
   if (await sp.locator('#cal-drawer').isVisible()) await J.closeOverlays(sp);
-  // The key first: every mark, ringed as it's named.
+  // The key first: every icon, ringed as it's named (NAMED-RINGS, calsongs review Dec 14: Holiday was named, not rung).
   R.say(sam, 'key');
   await P.quick(sam, sp.locator('#calendar-hero-menu-btn'));
   const item = (re) => sp.locator('#cal-legend-panel .cal-legend-item', { hasText: re }).first();
   await item(/^Gig$/).waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#cal-legend-panel', 'key');
   R.say(sam, 'kgig');
-  await P.show(sam, item(/^Gig$/));
-  R.say(sam, 'kreh');
-  await P.show(sam, item(/^Rehearsal$/));
+  await RR.along(sam, 'kgig', [[item(/^Gig$/), 'ticket'], [item(/^Rehearsal$/), 'microphone']]);
   R.say(sam, 'kblack');
-  await P.show(sam, item(EXPLORE ? /^(Blackout|Unavailable)$/ : /^Blackout$/));
-  R.say(sam, 'kimp');
-  await P.show(sam, item(EXPLORE ? /^(Custom|Important date)$/ : /^Custom$/));
+  await RR.along(sam, 'kblack', [[item(/^Blackout$/), 'Blackout'], [item(/^Custom$/), 'Custom']]);
   R.say(sam, 'kpers');
-  await P.show(sam, item(/^Personal$/));
-  R.say(sam, 'kpers2');
-  await P.show(sam, item(/^Personal$/));   // still Personal: sharing one as busy
+  await RR.along(sam, 'kpers', [[item(/^Personal$/), 'Personal']]);
   R.say(sam, 'khol');
-  await R.showEach(sam, [item(/^Holiday$/), item(/^Birthday$/)], 1300);
+  await RR.along(sam, 'khol', [[item(/^Holiday$/), 'Holidays'], [item(/^Birthday$/), 'birthdays']]);
   R.say(sam, 'keyclose');
   await P.quick(sam, sp.locator('#cal-key-sheet .songs-sheet-x'));
   await sp.waitForFunction(() => !document.getElementById('cal-legend-panel').classList.contains('cal-legend-open'), null, { timeout: 10000 });
-  // A gig: its day, then the gig.
+  // Two ways to a gig (request 113): its date, and the Next gig shortcut, each rung as it's named; the date is taken.
+  const nextGig = sp.locator('#cal-next-gig-widget');
+  assert.match(flat(await nextGig.innerText()), /Dec 19/, 'the shortcut is the Dec 19 gig');
+  R.say(sam, 'ways');
+  await RR.along(sam, 'ways', [[dayOf(19), 'its date'], [nextGig, 'Next gig shortcut']]);
   R.say(sam, 'date');
   await P.quick(sam, dayOf(19));
   const gigTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: GIG }).first();
   await gigTitle.waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#cal-drawer', 'drawer19');
-  if (EXPLORE) {   // review pictures of the open day drawer, dark then light (light set through page.evaluate: a review shortcut, never filmed)
-    const X = '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/recutb2/';
-    await sp.screenshot({ path: X + 'drawer-dark.png' });
-    await sp.evaluate(() => document.body.classList.add('light')); await sp.waitForTimeout(400);
-    await sp.screenshot({ path: X + 'drawer-light.png' });
-    await sp.evaluate(() => document.body.classList.remove('light')); await sp.waitForTimeout(400);
-  }
   R.say(sam, 'name');
-  R.afterNextTap(() => sp.waitForTimeout(RECORD ? 900 : 0));   // NO DEAD AIR: the gig opens, then its line
-  await P.quick(sam, gigTitle);   // one way in: the gig's date, then the gig (the shortcut is the other, below)
+  await P.quick(sam, gigTitle);
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   const modal = sp.locator('#gig-detail-modal.on');
   const field = (label) => modal.locator('.r366-gig-label', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=following-sibling::*[1]');
-  // EVERY ITEM, ON-SCREEN ORDER (Rich, Video 20 note, Dec 13): each part of the gig's details named top to bottom and
-  // ringed quickly (650 ms) as it's named, then Open in Maps at the foot.
-  // The setlist box (its own button), then the fields shown (Contact stays hidden while it's empty), then Open in Maps.
-  const GIG_PARTS = ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'];
-  assert.deepEqual((await modal.locator('#gd-body .r366-gig-label:visible').allTextContents()).map(flat), GIG_PARTS, 'the gig details shown, top to bottom');
+  // A filled gig (PIER): nothing reads "Not set". No field list read out (TUTORIAL-STYLE §1): four parts, each rung.
+  // NO DEAD AIR (first take, Dec 14: 3.6 s here): the line and its rings first, what's on screen checked after.
   const part = (label) => modal.locator('#gd-body .r366-gig-label:visible', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=..');
   const setBox = modal.locator(':text-is("View setlist")').first().locator('xpath=ancestor::*[self::button or self::a][1]');
-  assert.equal(flat(await field('Venue').innerText()), 'Pier Street Hall');
-  assert.equal(flat(await field('Set time').innerText()), '8:00 PM');
-  const maps = modal.locator('button:visible, a:visible', { hasText: /^\s*Open in Maps\s*$/ }).first();
   R.say(sam, 'isgig');
-  await R.showEach(sam, [setBox, ...GIG_PARTS.slice(0, 2).map(part)], 650);
-  await P.settle(sam);
-  R.say(sam, 'isgig2');
-  await R.showEach(sam, [...GIG_PARTS.slice(2).map(part), maps], 650);
+  await RR.along(sam, 'isgig', [[setBox, 'setlist'], [part('Venue'), 'venue'], [part('Street address'), 'address'], [part('Load-in'), 'load-in']]);
+  const GIG_PARTS = ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'];
+  assert.deepEqual((await modal.locator('#gd-body .r366-gig-label:visible').allTextContents()).map(flat), GIG_PARTS, 'the gig details shown, top to bottom');
+  assert.doesNotMatch(flat(await modal.locator('#gd-body').innerText()), /Not set/, 'no "Not set" shows on the filmed gig');
+  assert.deepEqual([flat(await field('Venue').innerText()), flat(await field('Street address').innerText()), flat(await field('Load-in').innerText())], ['Pier Street Hall', '200 Pier Road', '5:30 PM']);
   await P.settle(sam);
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
   await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
-  // The day's drawer closes with its X (js/oot-close.js adds it to the drawer header).
   R.say(sam, 'dayclose');
   await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
   await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // The other way in (Rich, requests 83-84): the next gig's shortcut in the header, ringed and tapped. Dec 19 is the
-  // next gig. It opens that gig's card on its own (the Event details drawer). Its ⋮ is pointed at, not opened: on a
-  // musician's phone it holds Share gig only (Edit, Send a gig change, Cancel and Delete are for owners and admins), so
-  // leaders are pointed to the Help lesson "Change or cancel a gig". Then the drawer's X.
-  const nextGig = sp.locator('#cal-next-gig-widget');
-  assert.match(flat(await nextGig.innerText()), /Dec 19/, 'the shortcut is the Dec 19 gig');
-  R.say(sam, 'shortcut');
-  await P.quick(sam, nextGig);
-  await gigTitle.waitFor({ state: 'visible', timeout: 10000 });
-  await dump(sp, '#cal-drawer', 'drawer-shortcut');
-  if (EXPLORE) await sp.screenshot({ path: '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/recutb2/shortcut-drawer.png' });
-  assert.equal(await sp.locator('#cal-drawer .cal-event-detail-card').count(), 1, 'the shortcut opens the next gig on its own');
-  const kebab = sp.locator('#cal-drawer .cal-event-detail-card .cal-ev-kebab').first();
-  assert.equal(await kebab.getAttribute('aria-label'), 'Gig options: ' + GIG);
-  R.say(sam, 'nextgig');
-  await P.show(sam, kebab);
-  R.say(sam, 'leaders');
-  await P.show(sam, kebab);   // still the ⋮: where leaders change or cancel it
-  R.say(sam, 'sclose');
-  await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
-  await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // A rehearsal: why we move on, then its day (by its microphone icon), then the rehearsal.
-  R.say(sam, 'rwhy');
-  await P.settle(sam);
-  const mic = dayOf(15).locator('.pips .cal-marker').first();
-  assert.match(await mic.getAttribute('title') || '', /rehearsal/i, 'the 15th shows the rehearsal icon');
-  R.say(sam, 'rdate');
-  await P.quick(sam, mic);
-  const rehTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: REH }).first();
-  await rehTitle.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'rname');
-  await P.quick(sam, rehTitle);
-  await modal.locator('.r366-gig-title', { hasText: REH }).waitFor({ state: 'visible', timeout: 10000 });
-  assert.deepEqual([flat(await field('Location').innerText()), flat(await field('Start time').innerText()), flat(await field('End time').innerText())], ['The Garage', '7:00 PM', '9:00 PM']);
-  R.say(sam, 'isreh');
-  await R.showEach(sam, [field('Location'), field('Start time'), field('End time')], 1300);
-  R.say(sam, 'rclose');
-  await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
-  await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
-  R.say(sam, 'rdayclose');
-  await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
-  await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // Sam's own personal event, then Pat's blackout date, on the month.
+  // A personal event (Sam's dentist visit): opened, the band checked, Save lights up and is tapped (calsongs review:
+  // "check your band here" was rung but never checked, and Save stayed grey).
   assert.ok(await dayOf(17).evaluate((el) => /personal/.test(el.className + el.innerHTML)), 'Dec 17 shows the personal event');
-  assert.ok(await dayOf(22).evaluate((el) => el.classList.contains('has-blackout')), 'Dec 22 shows Pat as unavailable');
-  // Sam's own personal event, opened (Rich, request 82: shown, not just said): its "Show me as unavailable for" box is
-  // pointed at, not ticked. What bandmates see (a "Sam Okafor · Busy" row in their List view) is said, not shown: this
-  // lesson films Sam's phone only.
-  // Request 86: a reason line before each move, and each event's own page shown.
-  R.say(sam, 'pwhy');
-  await P.settle(sam);
   R.say(sam, 'pers');
   await P.quick(sam, dayOf(17));
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Dentist' }).first();
@@ -234,77 +170,51 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   const ps = sp.locator('#oot-personal');
   await ps.locator('.ps-title').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await ps.locator('.ps-title').inputValue(), 'Dentist');
-  // Its page, each part ringed as it's named: what it is, the date, the time (From and To), the note.
-  const up = (sel) => ps.locator(sel).locator('xpath=ancestor::label[1]');
-  R.say(sam, 'pdet');
-  await R.showEach(sam, [up('.ps-title'), up('.ps-date'), ps.locator('.fly-row').first(), up('.ps-note')], 900);
-  const unav = ps.locator('.onb-label', { hasText: /^Show me as unavailable for \(optional\)$/ }).first();
   const bandBox = ps.locator('label.med-check', { hasText: 'Harbor Street Band' }).first();
-  const bandSees = ps.locator('.onb-muted', { hasText: /^The band sees only that you're busy then — never what it is\.$/ }).first();
+  const save = ps.locator('.ps-save');
   await bandBox.scrollIntoViewIfNeeded();
-  if (EXPLORE) await sp.screenshot({ path: '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/recutb2/personal-sheet.png' });
-  assert.equal(await bandBox.locator('input.ps-band').isChecked(), false, 'not shared yet: the box is pointed at, not ticked');
+  assert.equal(await bandBox.locator('input.ps-band').isChecked(), false, 'not shared yet');
+  assert.equal(await save.isDisabled(), true, 'Save is dimmed until something changes');
   R.say(sam, 'pers3');
-  await R.showEach(sam, [unav, bandBox], 1300);
-  R.say(sam, 'pers4');
-  await P.show(sam, bandSees);
-  R.say(sam, 'pclose');
-  await P.quick(sam, ps.locator('.ps-close'));
-  await sp.waitForFunction(() => !document.getElementById('oot-personal'), null, { timeout: 10000 });
+  await P.quick(sam, bandBox);
+  assert.equal(await bandBox.locator('input.ps-band').isChecked(), true, 'the band is checked');
+  await sp.waitForFunction(() => { const b = document.querySelector('#oot-personal .ps-save'); return b && !b.disabled; }, null, { timeout: 5000 });
+  R.say(sam, 'psave');
+  const savedNote = sp.locator('#app-toast').filter({ hasText: /sees only that you're busy/ });
+  R.afterNextTap(() => savedNote.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(sam, save, 'Save');
+  assert.match(flat(await savedNote.innerText()), /^Saved — only you see it\. Harbor Street Band sees only that you're busy\.$/);
+  R.say(sam, 'psaved');
+  await RR.along(sam, 'psaved', [[savedNote, 'green note']]);
+  await P.settle(sam);
   R.say(sam, 'pdayclose');
   await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
   await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // Pat's blackout date: its day, then the blackout, its page held, then the X twice.
-  R.say(sam, 'bwhy');
-  await P.settle(sam);
-  R.say(sam, 'black');
-  await P.quick(sam, dayOf(22));
-  const blk = sp.locator('#cal-drawer .cal-event-detail-card', { hasText: /Pat/ }).first();
-  await blk.waitFor({ state: 'visible', timeout: 10000 });
-  await dump(sp, '#cal-drawer', 'drawer22');
-  R.say(sam, 'black2');
-  await P.quick(sam, blk.locator('.cal-event-title').first());
-  await sp.waitForSelector('#gig-detail-modal.on #gd-body', { timeout: 10000 });
-  await dump(sp, '#gig-detail-modal.on', 'blackout-page');
-  if (EXPLORE) await sp.screenshot({ path: '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/recutb2/blackout-page.png' });
-  // What it shows: who (Pat Rivera) and why (the note). Held, no rings (request 86).
-  // BLACKOUT-VIEW: Sam can't change Pat's entry, so it opens read-only: who, date, time, note; no inputs, no Save.
-  await sp.waitForSelector('#gig-detail-modal.on #gd-body[data-av-view]');
-  assert.equal(flat(await sp.innerText('#gd-body .r366-gig-title')), "Pat Rivera can't play");
-  assert.equal(flat(await sp.innerText('#gd-body .av-view-note')), 'Family wedding');
-  assert.equal(await sp.locator('#gd-body input, #gd-body select, #gig-detail-modal .av-save').count(), 0);
-  if (EXPLORE) {   // review pictures (BLACKOUT-VIEW): the new view, then the old form redrawn by its own render, dark and light (page.evaluate: review only, never filmed)
-    const X = '/tmp/claude-0/-home-user-outoftimeband/7db38f91-6423-5f05-a79c-ae6d521f7131/scratchpad/recutb2/bv-';
-    const both = async (tag) => { await sp.screenshot({ path: X + tag + '-dark.png' }); await sp.evaluate(() => document.body.classList.add('light')); await sp.waitForTimeout(400); await sp.screenshot({ path: X + tag + '-light.png' }); await sp.evaluate(() => document.body.classList.remove('light')); await sp.waitForTimeout(300); };
-    await both('new');
-    await sp.evaluate(() => { const ev = events.find((e) => e.type === 'blackout' && e.date === '2026-12-22'); _ootAvEditor = { ev, roleAtOpen: _ootMyBandRole(), draft: { who: String(ev.memberId), start: ev.date, end: '', startTime: ev.startTime || '', endTime: ev.endTime || '', note: ev.note || '' } }; document.getElementById('gd-title').textContent = 'Edit blackout'; document.getElementById('gd-body').removeAttribute('data-av-view'); _ootAvRender(); });
-    await sp.waitForTimeout(300);
-    await both('old');
-  }
-  R.say(sam, 'bdet');
-  await R.until();   // NO-OVERLAP: the line runs 3.5 s, longer than the old fixed 2.5 s hold
-  await P.hold(sam, 600);
-  R.say(sam, 'bclose');
-  await P.quick(sam, sp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first());
-  await sp.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
-  R.say(sam, 'bdayclose');
-  await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
-  await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // The native-calendar option: the Calendar's ⋮, opened, and its Share band schedule rung (request 87).
+  // The export (calsongs review, Dec 14): the Calendar ⋮, toured in full (the first lesson in Help that opens it),
+  // Share band schedule tapped, its sheet shown, and the one-time-copy note rung while it's said.
   const more = sp.locator('#cal-viewbar .cal-more');
   await more.waitFor({ state: 'visible', timeout: 10000 });
-  // Request 87: the ⋮ opened, the item that exports rung by its real label (not tapped through to the file), then closed.
   R.say(sam, 'native');
   await P.quick(sam, more);
+  await RR.menu(sam, sp.locator('#cal-action-sheet'), [['opts', 3]], ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
   const share = sp.locator('#cal-action-sheet .songs-sheet-btn[data-k="share"]');
-  await share.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(flat(await share.locator('.songs-sheet-btn-label').innerText()), 'Share band schedule');   // named in the next line
-  await P.show(sam, share);   // said as the ⋮ opens: Share band schedule ringed
   R.say(sam, 'nshare');
-  await P.show(sam, share);
+  await P.tap(sam, share, 'Share band schedule', share.locator('.songs-sheet-btn-label'));
+  const sheet = sp.locator('#oot-schedshare');
+  await sheet.locator('.ss-chat').waitFor({ state: 'visible', timeout: 10000 });
+  await dump(sp, '#oot-schedshare', 'schedshare');
+  R.say(sam, 'sendto');
+  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text'], [sheet.locator('.ss-email'), 'email']]);
+  R.say(sam, 'files');
+  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'share'], [sheet.locator('.ss-icsdl'), 'download']]);
+  const once = sheet.locator('.ss-ics-note');
+  assert.equal(flat(await once.innerText()), 'Calendar files: one-time copy. Future changes won’t update automatically.');
+  R.say(sam, 'onetime');
+  await RR.along(sam, 'onetime', [[once, 'one-time copy']]);
+  await P.settle(sam);
   R.say(sam, 'nclose');
-  await P.quick(sam, sp.locator('#cal-action-sheet .songs-sheet-x'));
-  await sp.waitForFunction(() => !document.getElementById('cal-more-menu'), null, { timeout: 10000 });
+  await P.quick(sam, sheet.locator('.ss-close'));
+  await sp.waitForFunction(() => !document.getElementById('oot-schedshare'), null, { timeout: 10000 });
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
