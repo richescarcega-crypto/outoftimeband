@@ -5,8 +5,9 @@
 //   node tools/tutorials/posters.mjs --check  only checks: every listed lesson's len and rev match its .mp4, and its
 //                                             poster exists and is at most 60 KB
 //
-// The poster is a payoff frame near the end: one second before the lesson's closing card (the last phone segment in
-// docs/.../samples/tutorials/<slug>/<slug>.json), or the time in AT for the two lessons made another way.
+// The poster is a payoff frame near the end: just before the closing "Next: …" caption (template 2, from the lesson's
+// .vtt, before the UP NEXT card fades in); else one second before the end of the last phone segment in
+// docs/.../samples/tutorials/<slug>/<slug>.json; or the time in AT for the lessons made another way.
 // After re-recording a lesson, run this, then copy the printed len and rev into js/oot-help.js.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,12 +19,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const H = createRequire(import.meta.url)(path.join(ROOT, 'js', 'oot-help.js'));
 const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials');
-// Seconds. No segment file for the first two; the others end on a menu, a sheet or a blurred link, so an earlier
+// Seconds. overview: its Home still (01 HOME), the band's own space, as the first thing a new member sees in Help. No segment file for the first two; the others end on a menu, a sheet or a blurred link, so an earlier
 // payoff: create-band the new band's Home with its logo and photo; book-gig the change everyone acknowledged;
-// build-setlist the timed setlist; chat the band chat with a reply; share-setlist the stage page with its version.
+// chat the band chat with a reply; (build-setlist's pin went with its template-2 re-cut: 0.3 s before "Next:"); share-setlist the stage page with its version.
 const AT = {
-  overview: 140, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
-  'book-gig': 84, 'build-setlist': 84.5, chat: 47.5, 'share-setlist': 157.5,
+  overview: 18, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
+  'book-gig': 84, chat: 47.5, 'share-setlist': 157.5,
 };
 const MAX = 60 * 1024;
 
@@ -32,6 +33,13 @@ export function duration(file) { return Number(execFileSync('ffprobe', ['-v', 'e
 export function rev(file) { return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8); }
 export function posterAt(slug, len) {
   if (AT[slug] != null) return AT[slug];
+  // Template 2: the payoff screen just before the closing "Next: …" line, when the UP NEXT card fades in.
+  const vtt = path.join(ROOT, 'tutorials', slug + '.vtt');
+  if (fs.existsSync(vtt)) {
+    const cue = fs.readFileSync(vtt, 'utf8').split(/\n\n+/).find((b) => /\nNext:/.test('\n' + b.split('\n').slice(1).join('\n')));
+    const m = cue && /^(\d+):(\d+):([\d.]+) -->/.exec(cue);
+    if (m) return Math.max(0, Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) - 0.3);
+  }
   const j = path.join(SAMPLES, slug, slug + '.json');
   const segs = fs.existsSync(j) ? (JSON.parse(fs.readFileSync(j, 'utf8')).segments || []) : [];
   const last = [...segs].reverse().find((g) => !g.card);

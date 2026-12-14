@@ -188,7 +188,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await R.settle();
   R.say(pat, 'confirm4');
   await R.tap(pat, go, null, 0.75);
-  await waitForToast(p, (t) => t.text === 'Rehearsal confirmed — added to the Calendar');
+  await waitForToast(p, (t) => t.text === 'Rehearsal confirmed — added to the band\'s Calendar');
   // REH-SELF: no "New rehearsal" banner on Pat's own phone for the rehearsal Pat just confirmed.
   await p.waitForTimeout(1500);
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New rehearsal' }).count(), 0, 'no banner about my own rehearsal');

@@ -5,7 +5,7 @@
 // burned into a band under the phone, cards between scenes. Every re-recording uses TEMPLATE 2 (lesson(slug, { v2: true }),
 // the instructional designer's spec, tutorial-review eval3 §7):
 //   - 824×1780 at 30 fps, H.264, +faststart; the frame is the phone screen (412×850 at 2×) under an 80 px bar that holds
-//     the whose-phone badge ("ADMIN · Pat" in gold, "MEMBER 1 · Sam" in blue; the bandleader names the cast Admin, Member 1, Member 2, Sub 1, Sub 2), so the badge never covers the app;
+//     the whose-phone badge ("BANDLEADER · Pat's phone" in gold, "BANDMATE · Sam's phone" in blue, "SUB · Rosa's phone" in purple: the narration's own words, Dec 13; "ADMIN"/"MEMBER 1" were jargon and ADMIN contradicted Pat's Owner pill), so the badge never covers the app;
 //   - no captions in the picture: the .vtt is written (cues of at most 2 lines × 42 characters, 1.5–6 s each) and the
 //     Help player shows it; no cards: a tip is a line said over the live screen;
 //   - every tap: the ring stays on the target at least 1.8 s (longer while the line is still naming it) before the tap,
@@ -31,16 +31,20 @@
 // key injected as a deploy configures it; footage only (never in the plain run): tap rings, the gold ring and dim drawn
 // with page.evaluate, toasts hidden before a tap (template 2) or when one lies over what a line points at, zoom and name badges added in the cut, and a stand-in navigator.share
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
+// Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
+// oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
 import { performLessonTap, pointerStyle } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
 import { waitForToast } from './app-page.mjs';
+/** Seeding shortcut (named in the header): Home's "New here?" banner starts dismissed, as its ✕ leaves it. */
+const NEWHERE_OFF = "try { localStorage.setItem('oot_newhere_off', '1'); } catch (e) {}";
 
 export const RECORD = process.env.OOT_RECORD_TUTORIAL === '1';
 export const W = 824, H = 1540, BAND_H = 250;
@@ -65,8 +69,9 @@ export function lesson(slug, opts = {}) {
   const base = v2 ? CTX2 : CTX;
   const VCTX = RECORD ? Object.assign({}, base, { recordVideo: { dir: VID, size: v2 ? CTX2.viewport : { width: W / 2, height: H / 2 } } }) : base;
   // Template 2: the fixed clock in every run; the footage helpers only when recording.
-  const INIT = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT };
+  const INIT_NEWHERE = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
+  const INIT = v2 ? INIT_NEWHERE + '\n' + NEWHERE_OFF : INIT_NEWHERE;
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `addEventListener('pointerdown', function (e) {
@@ -112,6 +117,11 @@ export async function fakeYouTube(ctx, catalogue = []) {
 }
 
 /** The narration-paced driver for one lesson: say a line, outline and tap what it names, let the result sit. */
+/** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
+export async function toastsGone(page) {
+  if (!RECORD) return;
+  await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 12000 }).catch(() => {});
+}
 export function recorder(L) {
   const { LINE, dur } = L;
   const cues = [], segs = [];
@@ -129,7 +139,15 @@ export function recorder(L) {
     assert.ok(LINE[cur.id].text.includes(label), `line "${cur.id}" says "${label}"`);
     const loc = typeof sel === 'string' ? s.page.locator(sel).first() : sel;
     const shown = flat(await loc.innerText()).replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}…)]+$/u, '');
-    assert.equal(shown.toLowerCase(), label.toLowerCase(), `the control reads "${label}"`);
+    if (!shown) {
+      // Artwork or an icon (e.g. Suggest a song's Listen): no words on it, so its accessible name is what a person hears.
+      const name = flat((await loc.getAttribute('aria-label')) || (await loc.getAttribute('title')) || '');
+      assert.ok(name.toLowerCase().startsWith(label.toLowerCase()), `the control's accessible name starts "${label}": "${name}"`);
+      return;
+    }
+    // A trailing "…" ("Share…": it opens more choices) isn't spoken, so "Share" names it.
+    const said = label.endsWith('…') ? shown : shown.replace(/…$/, '');
+    assert.equal(said.toLowerCase(), label.toLowerCase(), `the control reads "${label}"`);
   };
   const spot = async (s, loc) => {
     if (!RECORD) return;
@@ -141,16 +159,26 @@ export function recorder(L) {
   const unspot = async (s) => { if (RECORD) await s.page.evaluate(() => window.__spot(null)); };
   /** Outline, then tap after the spoken line. `labelSel` is where the words are, when not the control itself. */
   const zooms = [];
-  /** Template 2, recording only: clear toasts, and note a zoom on a target under 32 px for the cut. */
+  /** Template 2, recording only: wait for any toast to fade, and note a zoom on a target under 32 px for the cut. */
+  // A tap whose result is a toast: the next tap waits only until that toast is up (toastTap in tutorial-recut.mjs).
+  let nextSettle = null;
+  const afterNextTap = (fn) => { nextSettle = fn; };
+  let badgeAtTap = null;
   const pressed = async (s, el) => {
-    const t = (r) => { holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = { line: cur.id, tapAt: r.tapAt }; return r; };
-    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0)));
-    await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
+    const settleFn = nextSettle; nextSettle = null;
+    // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
+    const t = (r) => {
+      holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt };
+      if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
+      return r;
+    };
+    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
+    await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, () => until(1, 0)));
+    t(await performLessonTap(s.page, el, () => until(1, 0), settleFn));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
@@ -167,10 +195,10 @@ export function recorder(L) {
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
   const quick = async (s, loc) => { count(); await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
   /** Point at something the line talks about without tapping it. */
-  /** Recording only: a toast lying over what the line points at is hidden (a new toast shows as usual). */
+  /** Recording only: if a toast lies over what the line points at, wait for it to fade (Rich: never hide a toast). */
   const uncover = async (s, loc) => {
     const r = await loc.boundingBox({ timeout: 3000 }).catch(() => null);
-    if (r) await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return; const b = t.getBoundingClientRect(); if (b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height) { t.style.opacity = '0'; t.style.display = 'none'; } }, r);
+    if (r && await s.page.evaluate((r) => { const t = document.getElementById('app-toast'); if (!t || t.style.display === 'none' || getComputedStyle(t).opacity === '0') return false; const b = t.getBoundingClientRect(); return b.right > r.x && b.x < r.x + r.width && b.bottom > r.y && b.y < r.y + r.height; }, r)) await toastsGone(s.page);   // waits; never hides
   };
   const show = async (s, loc, frac = 0.7) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) { await uncover(s, loc); await spot(s, loc); await until(1, 0); await s.page.waitForTimeout(400); await unspot(s); } };
   /** SHOW-EACH (Rich, Dec 12): when a line names several things on screen ("recording, BPM and length, all filled in"),
@@ -184,8 +212,42 @@ export function recorder(L) {
   };
   const settle = async () => { await until(1, 0); if (RECORD) await cur.s.page.waitForTimeout(SEEN * 1000); };
   const hold = (s, ms) => (RECORD ? s.page.waitForTimeout(ms) : Promise.resolve());
-  const type = (s, sel, text) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? 70 : 0 });
-  const seg = { start: (s, who) => ({ who, s: at(s) - 0.5 }), end: (g, s) => { after(); g.e = at(s); segs.push(g); } };
+  // ms: the per-key delay on camera (70 ms reads as typing; a form of several fields uses less, so each field is done
+  // by the time its words end: Rich, request 88).
+  const type = (s, sel, text, ms = 70) => (typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? ms : 0 });
+  for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
+  // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
+  // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
+  // The marker: painted, logged at the phone-clock time it is up, removed ANCHOR_MS later (and that time logged too).
+  // `mark` is filled in as it happens; not awaited, so callers stay unchanged.
+  const flash = (s, who, mark, gapMs) => {
+    (ANCHORS[who] = ANCHORS[who] || []).push(mark);
+    s.page.waitForTimeout(gapMs).then(() => s.page.evaluate((px) => {
+      const m = document.createElement('div'); m.id = 'oot-drift-anchor';
+      m.style.cssText = `position:fixed;left:0;top:0;width:${px}px;height:${px}px;background:#ff00ff;z-index:2147483647;pointer-events:none`;
+      document.documentElement.appendChild(m);
+      return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, ANCHOR_PX)).then(() => {
+      mark.t = at(s);
+      return s.page.waitForTimeout(ANCHOR_MS).then(() => s.page.evaluate(() => { const m = document.getElementById('oot-drift-anchor'); if (m) m.remove(); })).then(() => { mark.off = at(s); });
+    }).catch(() => {});
+  };
+  // At the start of each phone's first segment (so every phone has a marker before and after its footage: a constant
+  // offset can then be told from drift), and ANCHOR_GAP_MS after every segment's end (so jitter can't reach the cut).
+  const seen = new Set();
+  const seg = {
+    start: (s, who) => {
+      const g = { who, s: at(s) - 0.5 };
+      if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
+      return g;
+    },
+    end: (g, s) => { after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
+    /** BADGE-OVERRIDE (Rich, Dec 13): from now on in this segment the badge reads `text` (e.g. Sam is the bandleader of the
+     *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. */
+    badge: (g, s, text) => { (g.badges = g.badges || []).push({ t: at(s), text }); },
+    /** The same, from the moment of the next tap on this phone (the tap that makes it so, e.g. Create my band). */
+    badgeAtNextTap: (g, s, text) => { badgeAtTap = { g, s, text }; }
+  };
   /** Recording only: the shortest ring-before-tap and screen-after-tap, printed for the report and held to the rule. */
   const timing = () => {
     if (!RECORD) return null;
@@ -211,7 +273,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked };
+  return { at, say, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -282,15 +344,25 @@ export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS:
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
+/** VIDEO-DRIFT anchors, by cast key: the phone-clock times at which the kit flashed its off-camera marker. */
+const ANCHORS = {};
+/** The logged VIDEO-DRIFT markers ({who: [{kind, t, off?, e?}]}): read to keep a take; set to re-cut a kept take. */
+export function anchors(set) {
+  if (set) { for (const k of Object.keys(ANCHORS)) delete ANCHORS[k]; Object.assign(ANCHORS, set); }
+  return ANCHORS;
+}
+/** The marker: a magenta square in the phone's top-left corner, painted for ANCHOR_MS just after each of that phone's
+ *  segments ends (so it is never inside a cut), then found again in the raw recording by cut2. */
+const ANCHOR_MS = 400, ANCHOR_PX = 24, ANCHOR_GAP_MS = 300;
 export const CAST = {
-  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: 'ADMIN · Pat', bg: '0xf5c518', ink: '0x0d2050' },
-  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: 'MEMBER 1 · Sam', bg: '0x4a9eff', ink: '0xffffff' },
-  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: 'MEMBER 2 · Ed', bg: '0x4a9eff', ink: '0xffffff' },
-  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: 'MEMBER 3 · Jo', bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: 'MEMBER 4 · Dana', bg: '0x4a9eff', ink: '0xffffff' },
-  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: 'SUB 1 · Rosa', bg: '0xc47dff', ink: '0xffffff' }
+  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
+  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: "BANDMATE · Ed's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' }
 };
-export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")']];
+export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X at the top right")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)']];
 
 /** The phones' clock: Date reads `iso` when the page loads and runs on from there (timers are untouched). */
 export function clockScript(iso) {
@@ -321,13 +393,39 @@ window.__spot = function (r) {
 window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };`;
 
 /** The script rules, checked before anything is recorded. */
+/** Does a line say "calendar" without saying which? The app's tab, capitalised and used as the tab ("Tap Calendar",
+ *  "Calendar at the bottom", "the Calendar tab"), names itself; otherwise "the band app's Calendar", "your phone's
+ *  native calendar", the iPhone's or Google Calendar, or a calendar file; "your personal calendar" (the band app used
+ *  personally, Rich's phrase for Personal events) names it too. Lowercase "calendar" alone fails. */
+export function calendarUnqualified(text) {
+  if (/band app|band's|native|iPhone|Google|calendar file/i.test(text)) return false;
+  const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
+  return /calendar/i.test(rest);
+}
+/** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or
+ *  "back to" ("Tap the X at the top right to close this screen."). "to finish", "to leave", "to be done" are wrong (Rich, Dec 13).
+ *  Returns the problem, or ''. */
+export function closeXWrong(text) {
+  for (const sen of text.split(/(?<=[.?!])\s+/)) {
+    if (!/\btaps? the X\b/i.test(sen)) continue;
+    if (/\bto (finish|leave|be done)\b/i.test(sen)) return `"${sen}": tapping the X closes the screen; say "Tap the X at the top right to close this screen."`;
+    if (!/\bclose|\bgo back\b|\bback to\b/i.test(sen)) return `"${sen}": say what the X does ("to close this screen", "to go back to …")`;
+  }
+  return '';
+}
 export function checkScript(SCRIPT) {
   const bad = [];
+  // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
+  // who does what ("Sam taps Join band."): a bare "Tap …/Type …/Pick …" there tells the viewer to do it (Dec 13).
+  const viewer = (SCRIPT.lines[0] || {}).who;
   SCRIPT.lines.forEach((l) => {
+    if (l.who !== viewer && l.who !== 'card') for (const sen of l.text.split(/(?<=[.?!:])\s+/)) if (/^(Tap|Type|Pick)\b/.test(sen)) bad.push(`${l.id}: "${sen}" is a bare instruction on ${l.who}'s phone (the viewer is ${viewer}): say who does it`);
     if (l.who === 'card') bad.push(`${l.id}: template 2 has no cards; say the tip over the live screen`);
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
     for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
+    if (calendarUnqualified(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
+    const x = closeXWrong(l.text); if (x) bad.push(`${l.id}: ${x}`);
     for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
   });
   assert.deepEqual(bad, [], 'the script follows template 2');
@@ -378,7 +476,7 @@ export async function bandArt(J, page) {
 }
 
 /** The cast's own profile photos (the bandleader's pictures, Dec 12), so no bubble on Mates or Chat is empty.
- *  harborStreet adds them for the five members; a test that brings in Rosa (SUB 1) calls myPhoto(J, page, 'rosa') on her phone. */
+ *  harborStreet adds them for the five members; a test that brings in Rosa (the sub) calls myPhoto(J, page, 'rosa') on her phone. */
 export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', ed: 'ed-portrait.jpg', jo: 'jo-portrait.jpg', dana: 'dana-portrait.jpg', rosa: 'rosa-portrait.jpg' };
 /** Off camera, the way a musician does it on their own phone: Mates ⋮ → My profile photo → choose a photo → Save. */
 export async function myPhoto(J, page, k) {
@@ -398,10 +496,11 @@ export async function myPhoto(J, page, k) {
 }
 
 /** Harbor Street Band with all five people (each with their profile photo), off camera, through the app's own sign-up and invitations: Pat starts the
- *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links. */
+ *  band; Sam (on the phone passed in) and Ed, Jo and Dana (on phones closed straight after) join by their links.
+ *  opts.noArt: no logo or band photo yet. */
 export async function harborStreet(J, pat, sam, opts = {}) {
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
-  await bandArt(J, pat.page);
+  if (!opts.noArt) await bandArt(J, pat.page);   // noArt: a brand-new band's Home, with its Add buttons (band-look)
   await myPhoto(J, pat.page, 'pat');
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(pat.page);
@@ -452,7 +551,67 @@ function zoomFilter(zs) {
 
 /** Cut a template-2 lesson: phone segments in story order, each under its whose-phone badge, zooms applied; the .vtt
  *  in short cues; narration mixed in when there is some; a poster; then the format is checked. Returns the summary. */
+/** The start times (s) of each run of frames showing the VIDEO-DRIFT marker in a raw phone recording: the mean of
+ *  the top-left square, in YUV, is magenta (U and V both high; the app never paints that corner magenta). */
+export function markerTimes(file) {
+  const half = Math.round(ANCHOR_PX / 2);
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', `crop=${half}:${half}:2:2,showinfo`, '-an', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const runs = []; let on = false;
+  for (const line of String(r.stderr).split('\n')) {
+    const t = /pts_time:\s*([\d.]+)/.exec(line), m = /mean:\[(\d+) (\d+) (\d+)\]/.exec(line);
+    if (!t || !m) continue;
+    const hit = Number(m[2]) > 180 && Number(m[3]) > 180;
+    if (hit && !on) runs.push(Number(t[1]));
+    on = hit;
+  }
+  return runs;
+}
 export function cut2(L, src, cues, plan, zooms = []) {
+  // VIDEO-DRIFT (Dec 13): on a busy machine a phone's recording drops frames, and the raw .webm also gets a tail pad
+  // while the phones close, so its length says nothing. The cut assumes webm time == phone-clock time; if they part,
+  // every line lands late or early (a 7 s drift put Mates on screen before "From Home, tap Mates."). Each phone flashed
+  // a marker at the start of its first segment and after every segment's end, at logged phone-clock times; here each
+  // is found in the raw recording.
+  //   - 2+ markers whose offsets (found − logged) agree within 0.3 s: frames were lost before the footage (off-camera
+  //     setup), not during it. That phone's segments and cues are shifted by the mean offset: VIDEO-OFFSET.
+  //   - offsets that disagree by more than 0.3 s: real drift during the footage. Fail.
+  //   - a single marker: it must be within 1 s.
+  // Then no marker may show inside the footage (0.3 s margin at each edge).
+  cues = cues.map((c) => ({ ...c }));
+  for (const [who, f] of Object.entries(src)) {
+    const mine = plan.filter((g) => g.who === who);
+    if (!mine.length) continue;
+    const marks = (ANCHORS[who] || []).slice().sort((a, b) => a.t - b.t);
+    assert.ok(marks.every((m) => typeof m.t === 'number'), `VIDEO-DRIFT ${who}: a marker was never painted (the phone closed too soon after its last segment?)`);
+    const got = markerTimes(f);
+    console.log(`# VIDEO-DRIFT ${L.slug} ${who}: markers logged at ${marks.map((m) => m.t.toFixed(2)).join(', ')} s; found in the recording at ${got.map((t) => t.toFixed(2)).join(', ')} s`);
+    assert.equal(got.length, marks.length, `VIDEO-DRIFT ${who}: ${marks.length} marker(s) flashed, ${got.length} found in the recording`);
+    for (const m of marks.filter((x) => x.kind === 'end')) assert.ok(m.t - m.e >= ANCHOR_GAP_MS / 1000 - 0.02, `VIDEO-DRIFT ${who}: a marker was painted ${(m.t - m.e).toFixed(2)} s after its segment ended (at least ${ANCHOR_GAP_MS} ms expected)`);
+    const offs = marks.map((m, k) => got[k] - m.t);
+    let shift = 0;
+    if (offs.length >= 2) {
+      const spread = Math.max(...offs) - Math.min(...offs);
+      assert.ok(spread <= 0.3, `VIDEO-DRIFT ${who}: the markers are ${offs.map((o) => o.toFixed(2)).join(', ')} s off (spread ${spread.toFixed(2)} s): frames were dropped during the footage (machine too busy), so the lines would not land on what they name. Record again.`);
+      shift = offs.reduce((a, b) => a + b, 0) / offs.length;
+      console.log(`# VIDEO-OFFSET ${who}: shifted ${shift.toFixed(2)} s (markers agree)`);
+    } else {
+      assert.ok(Math.abs(offs[0]) <= 1, `VIDEO-DRIFT ${who}: the marker is ${offs[0].toFixed(2)} s off in the recording: frames were dropped (machine too busy). Record again.`);
+    }
+    // The first segment starts once its start marker is gone (the first line is said after the screen's hold).
+    for (const g of mine) {
+      if (g.startMark && typeof g.startMark.off === 'number') {
+        const from = g.startMark.off + 0.1;
+        const first = cues.filter((c) => c.who === who && c.t >= g.s && c.t < g.e).map((c) => c.t).sort((a, b) => a - b)[0];
+        assert.ok(first === undefined || first >= from + 0.3, `VIDEO-DRIFT ${who}: the first line comes ${(first - g.startMark.t).toFixed(2)} s after the segment's start marker; hold the screen ~1.2 s (P.hold) after R.seg.start before the first line`);
+        g.s = Math.max(g.s, from);
+      }
+    }
+    if (shift) {
+      for (const g of mine) { g.s += shift; g.e += shift; for (const b of g.badges || []) b.t += shift; }
+      for (const c of cues) if (c.who === who) c.t += shift;
+    }
+    for (const g of mine) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
+  }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
   zooms = [];
@@ -463,15 +622,18 @@ export function cut2(L, src, cues, plan, zooms = []) {
   plan.forEach((g, i) => {
     g.name = 's' + i + '.mp4'; g.off = off; g.s = Math.max(0, g.s); g.len = g.e - g.s;
     const who = CAST[g.who];
-    const lf = path.join(VID, 'badge' + i + '.txt'); fs.writeFileSync(lf, who.badge);
     const zs = zooms.filter((z) => z.who === g.who && z.b > g.s && z.a < g.e).map((z) => ({ ...z, a: z.a - g.s, b: z.b - g.s }));
-    let badge = `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${who.ink}:fontsize=32:box=1:boxcolor=${who.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2`;
-    // WHOSE-PHONE (Rich, Dec 12): when the phone changes, a big "MEMBER 1 · Sam's phone" banner for 2.5 s, so nobody
-    // has to read the small badge to know whose phone and which role this is.
-    if (i > 0 && plan[i - 1].who !== g.who) {
-      const bf = path.join(VID, 'switch' + i + '.txt'); fs.writeFileSync(bf, who.badge + "'s phone");
-      badge += `,drawtext=fontfile=${FONT}:textfile=${bf}:fontcolor=${who.ink}:fontsize=52:box=1:boxcolor=${who.bg}:boxborderw=26:x=(w-text_w)/2:y=${Math.round(T2.H * 0.30)}:alpha='if(lt(t,0.25),t/0.25,if(lt(t,2.2),1,max(0,(2.5-t)/0.3)))':enable='lt(t,2.5)'`;
-    }
+    // The badge: CAST's, or a BADGE-OVERRIDE from its moment on (section time), each in its role's colours.
+    const looks = [{ a: 0, text: who.badge }].concat((g.badges || []).map((b) => ({ a: Math.max(0, b.t - g.s), text: b.text })));
+    const badge = looks.map((k, j) => {
+      const role = k.text.split(' ')[0], look = Object.values(CAST).find((c) => c.badge.split(' ')[0] === role) || who;
+      const lf = path.join(VID, 'badge' + i + '-' + j + '.txt'); fs.writeFileSync(lf, k.text);
+      const b = j + 1 < looks.length ? looks[j + 1].a : null;
+      const when = looks.length > 1 ? `:enable='${b == null ? `gte(t,${k.a.toFixed(2)})` : `between(t,${k.a.toFixed(2)},${(b - 0.001).toFixed(3)})`}'` : '';
+      return `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${look.ink}:fontsize=32:box=1:boxcolor=${look.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2${when}`;
+    }).join(',');
+    // NO-SPLASH (Rich, Dec 13): no big whose-phone banner when the phone changes; the badge at the top already says
+    // whose phone it is (the Dec 12 WHOSE-PHONE splash is gone). Checked on the file below.
     ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
     const got = Number(probe(path.join(VID, g.name)).format.duration);
     assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
@@ -484,6 +646,16 @@ export function cut2(L, src, cues, plan, zooms = []) {
   for (const c of cues) { const g = plan.find((x) => x.who === c.who && c.t >= x.s && c.t < x.e); if (g) timed.push({ id: c.id, at: g.off + (c.t - g.s) }); }
   timed.sort((a, b) => a.at - b.at);
   assert.ok(timed.length && timed[0].at <= 4, 'the hook is said in the first 4 s');
+  // NO-OVERLAP (Dec 13): each line's whole clip must end before the next line starts (0.05 s tolerance), and the
+  // last before the video ends. Lines are mixed at their cue times and the mix doesn't stop a clip early, so a line said
+  // while the one before is still playing puts two voices on top of each other (build-setlist: ~3 s of both).
+  // A failure here means the test moved on too soon after a line: add P.settle (or until) before the next R.say.
+  const OVERLAP_TOL = 0.05;
+  const over = timed.map((c, i) => ({ c, end: c.at + dur(c.id), next: i + 1 < timed.length ? timed[i + 1] : null }))
+    .filter(({ end, next }) => end > (next ? next.at : off) + OVERLAP_TOL)
+    .map(({ c, end, next }) => `${c.id} (${c.at.toFixed(2)}–${end.toFixed(2)} s) runs ${(end - (next ? next.at : off)).toFixed(2)} s into ${next ? next.id + ' at ' + next.at.toFixed(2) + ' s' : 'the end of the video'}`);
+  assert.deepEqual(over, [], `NO-OVERLAP ${slug}: two lines would play at once`);
+  console.log(`# NO-OVERLAP ${slug}: ${timed.length} lines, none overlaps (tolerance ${OVERLAP_TOL} s)`);
   timed.forEach((c, i) => { c.end = Math.min(i + 1 < timed.length ? timed[i + 1].at - 0.05 : off, c.at + dur(c.id) + 0.6); });
   // UP-NEXT (Rich, Dec 12): "Next: …" is also shown, in a designed card over the last screen, so it registers by eye as well as ear.
   const nextCue = timed.find((c) => /^Next:\s*/.test(LINE[c.id].text));
@@ -513,13 +685,27 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.
   const lit = (t) => { const b = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', t.toFixed(2), '-i', final, '-frames:v', '1', '-vf', `crop=240:${T2.BAR - 30}:(iw-240)/2:15,scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return (b[0] + b[1] + b[2]) / 3; };
   for (const g of plan) for (const t of [g.off + g.len / 2, g.off + g.len - 0.4]) assert.ok(lit(Math.max(0, t)) > 60, `${CAST[g.who].badge} shows at ${t.toFixed(1)} s`);
+  // NO-SPLASH, checked on the file: just after each phone change, the middle 40% of the screen matches that phone's own
+  // recording (nothing drawn over the phone). A banner moves >10% of those pixels; encoding noise moves well under 1%.
+  const band = (args) => execFileSync('ffmpeg', ['-loglevel', 'error', ...args, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 });
+  const y0 = Math.round(T2.H * 0.3), bh = Math.round(T2.H * 0.4), small = `scale=${T2.W / 4}:${Math.round(bh / 4)}`;
+  plan.forEach((g, i) => {
+    if (i === 0 || plan[i - 1].who === g.who) return;
+    for (const d of [0.6, 1.4, 2.2].filter((x) => x < g.len - 0.3 && (!nextCue || g.off + x < nextCue.at - 0.2))) {
+      const out = band(['-ss', (g.off + d).toFixed(2), '-i', final, '-vf', `crop=${T2.W}:${bh}:0:${y0},${small}`]);
+      const raw = band(['-ss', (g.s + d).toFixed(2), '-i', src[g.who], '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos,crop=${T2.W}:${bh}:0:${y0 - T2.BAR},${small}`]);
+      let moved = 0; for (let k = 0; k < out.length; k++) if (Math.abs(out[k] - raw[k]) > 60) moved++;
+      assert.ok(moved / out.length < 0.04, `NO-SPLASH: ${(100 * moved / out.length).toFixed(1)}% of the middle of the screen is covered ${d} s into ${CAST[g.who].badge} (section ${i}); nothing may be drawn over the phone at a phone change`);
+    }
+  });
   // The format, checked on the file itself.
   const p = probe(final), vs = p.streams.find((x) => x.codec_type === 'video');
   assert.deepEqual([vs.width, vs.height, vs.r_frame_rate], [T2.W, T2.H, `${T2.FPS}/1`], 'template 2 is 824×1780 at 30 fps');
   assert.ok(fastStart(final), '+faststart: the index comes first, so Help starts playing before the whole file arrives');
   const last = plan[plan.length - 1];
   const poster = path.join(OUT, 'posters', slug + '.jpg');
-  makePoster(final, Math.max(0, last.off + last.len - 1), poster);
+  // The payoff screen just before the UP NEXT card fades in (a poster of the card would show the next lesson's title).
+  makePoster(final, nextCue ? Math.max(0, nextCue.at - 0.3) : Math.max(0, last.off + last.len - 1), poster);
   const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(Math.round(off) / 60) + ':' + String(Math.round(off) % 60).padStart(2, '0'),
     rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), cues: caps.length, zooms: zooms.length,
     segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })) };

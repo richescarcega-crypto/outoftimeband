@@ -1,23 +1,23 @@
 {
- "seconds": 102.6,
+ "seconds": 135.4,
  "voices": [
-  "af_heart"
+  "af_bella"
  ],
- "len": "1:43",
- "rev": "63673c24",
- "cues": 17,
+ "len": "2:15",
+ "rev": "69bdab88",
+ "cues": 24,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 94.1,
+   "len": 119.7,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 94.1,
-   "len": 8.5,
+   "off": 119.7,
+   "len": 15.7,
    "zooms": 0
   }
  ]

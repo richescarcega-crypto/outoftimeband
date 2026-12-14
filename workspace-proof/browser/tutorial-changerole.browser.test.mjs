@@ -1,0 +1,127 @@
+// Browser story TUT-CHANGEROLE (request 141, Dec 13: one of three lessons split from roles): "Change someone's role",
+// in template 2, paced by tutorial-paced.mjs, on Pat's and Ed's phones. Harbor Street Band has its five people, logo and
+// band photo, set up off camera; Ed joined as a Musician.
+// Pat: Home (the question) → Mates → Ed (a Musician) → Ed's ⋮ → Change role → What can each role do? ringed (request
+// 168: not opened, the roles not described) → Admin (Role updated; the sheet closes by itself). Ed's phone: the bar says Admin, and what admins can do → Next.
+// It also proves ROLE-WORDS (Admin, Musician, Guest) and Ed stored as admin.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - the band is made off camera through the app's screens (band()): the invitation links are handed between phones by
+//     the test; Sam, Jo and Dana join on phones closed straight after;
+//   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { paced } from './tutorial-paced.mjs';
+import { band, homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('change-role', { v2: true });
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
+
+test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? ringed); Ed\'s phone says Admin', { timeout: 480000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R);
+  const pat = await J.phone('TUTCR-pat', [], L.INIT, L.VCTX);
+  pat.t0 = Date.now();
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const ed = await J.phone('TUTCR-ed', [], L.INIT, L.VCTX);
+  ed.t0 = Date.now();
+  const e = ed.page;
+  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { ed });
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await J.openTab(e, 'home', '#home-menu-btn');
+  await homeHasArt(e);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await homeHasArt(p);
+  if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
+
+  // ── Pat: Home (the question), Mates, Ed becomes an admin. ──
+  let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'hook');
+  await P.settle(pat);
+  R.say(pat, 'hook2');
+  await P.tap(pat, '#tb-band', 'Mates');
+  await mate(p, 'Ed Brooks').waitFor({ timeout: 20000 });
+  R.say(pat, 'role');
+  assert.equal(flat(await e.innerText('#oot-band-bar .bb-role')), 'Musician', 'ROLE-WORDS: Ed\'s band bar says Musician');
+  await P.show(pat, mate(p, 'Ed Brooks'));
+  await P.settle(pat);
+  R.say(pat, 'dots');
+  await P.quick(pat, mate(p, 'Ed Brooks').locator('.oot-pop-kebab'));
+  const chg = p.locator('.cal-ev-menu .mbr-role-item');
+  await chg.waitFor({ state: 'visible' });
+  assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
+  await P.settle(pat);
+  R.say(pat, 'role2');
+  await P.quick(pat, chg);
+  await p.waitForSelector('#oot-roles .roles-row');
+  const edRoles = p.locator('#oot-roles .roles-row', { hasText: 'Ed Brooks' });
+  assert.deepEqual(await edRoles.locator('.roles-set').allInnerTexts(), ['Admin', 'Musician', 'Guest'], 'ROLE-WORDS');
+  // Rich (request 168): the roles aren't described here; the sheet's own explainer is ringed, not opened.
+  const help = p.locator('#oot-roles summary', { hasText: 'What can each role do?' });
+  R.say(pat, 'rolehelp');
+  await P.show(pat, help);
+  await P.settle(pat);
+  R.say(pat, 'role3');
+  await toastTap(R, P, pat, edRoles.locator('.roles-set[data-role="admin"]'), 'Admin', 'roleset', /^Role updated$/);
+  // Picking a role closes the Roles sheet by itself (back on Mates), so there's no X to tap.
+  await p.locator('#oot-roles').waitFor({ state: 'detached', timeout: 10000 });
+  R.seg.end(g, pat);
+
+  // ── Ed: Admin, and what admins can do. ──
+  await e.waitForFunction(() => /Admin/.test((document.getElementById('oot-band-bar') || {}).innerText || ''), null, { timeout: 20000 });
+  if (RECORD) await e.waitForTimeout(800);
+  g = R.seg.start(ed, 'ed');
+  await P.hold(ed, 1200);
+  R.say(ed, 'admin');
+  assert.equal(flat(await e.innerText('#oot-band-bar .bb-role')), 'Admin');
+  await P.show(ed, e.locator('#oot-band-bar .bb-role'));
+  await P.settle(ed);
+  R.say(ed, 'admin2');
+  await P.show(ed, e.locator('#oot-home-photo'));
+  await P.settle(ed);
+  R.say(ed, 'next');
+  await P.settle(ed);
+  await P.hold(ed, 1500);
+  R.seg.end(g, ed);
+  R.allQuotedChecked();
+  console.log('[TUT-CHANGEROLE taps]', JSON.stringify(P.taps()));
+
+  const ms = Object.values(await listDocs(testEnv, `bands/${B}/memberships`));
+  assert.deepEqual(ms.filter((m) => m.displayName === 'Ed Brooks').map((m) => m.role), ['admin']);
+  assert.deepEqual(pageErrors.filter((x) => !/permission|insufficient/i.test(x)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));
+  const vp = RECORD ? await p.video().path() : null, ve = RECORD ? await e.video().path() : null;
+  await pat.ctx.close(); await ed.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, ed: ve }, R);
+  if (RECORD) console.log('[TUT-CHANGEROLE cut]', JSON.stringify(cut2(L, { pat: vp, ed: ve }, R.cues, R.segs)));
+});

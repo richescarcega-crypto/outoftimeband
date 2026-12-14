@@ -122,6 +122,9 @@
       var me = session.memberId;
       var want = {};
       roster.forEach(function (m) { if (m.id !== me) want[access.dmPairId(me, m.id)] = true; });
+      // DM-AFTER-REMOVAL (Rich, request 170): a removed bandmate's thread stays readable for the member who had it
+      // (the rules let a current member read their own pairs); nothing new can be sent to them.
+      former.forEach(function (m) { if (m.id !== me) want[access.dmPairId(me, m.id)] = true; });
       Object.keys(dm).forEach(function (pid) {
         if (want[pid]) return;
         dm[pid].unsubs.forEach(function (u) { try { u(); } catch (e) {} });

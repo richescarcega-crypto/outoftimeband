@@ -1,0 +1,81 @@
+{
+  "title": "Cancel a pending invitation",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "Request 172 revised (Dec 13): a new story. After Pat invited the new keyboard player Lee Park, plans change and Lee can't join, so Pat cancels the invite link before it's used: Home → Mates → Mates ⋮ → Invite a musician → Cancel invitation → Cancel invitation. Lee Park's phone then opens the link: This invitation was canceled. (A link sent to the wrong person is now in Invite your musicians.)",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Invited someone, but plans changed? Cancel their invite link before it's used."
+    },
+    {
+      "id": "lee",
+      "who": "pat",
+      "text": "Say you invited Lee Park to join the band. Now Lee can't join."
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Invitations are in the Mates menu. Tap the three dots at the top right."
+    },
+    {
+      "id": "invite",
+      "who": "pat",
+      "text": "To see your invitations, tap Invite a musician.",
+      "taps": [
+        "Invite a musician"
+      ]
+    },
+    {
+      "id": "pending",
+      "who": "pat",
+      "text": "Lee Park's invitation says Pending: it hasn't been used yet."
+    },
+    {
+      "id": "cancel",
+      "who": "pat",
+      "text": "To cancel it, tap Cancel invitation.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "confirm",
+      "who": "pat",
+      "text": "Tap Cancel invitation again to confirm.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "canceled",
+      "who": "pat",
+      "text": "Invitation canceled. Nobody can join with that invite link now."
+    },
+    {
+      "id": "leep",
+      "who": "lee",
+      "text": "If Lee opens the link now, it says: This invitation was canceled."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "Back on Pat's phone, tap the X at the top right to close this screen."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Band contacts."
+    }
+  ]
+}

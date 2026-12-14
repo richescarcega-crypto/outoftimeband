@@ -18,6 +18,8 @@ Watch the cut as a musician who has never seen the app. At every second you must
   - **Calendar**: always say which one: "the band app's Calendar" or "your phone's native calendar"
     (the iPhone's Calendar app or Google Calendar, named on first mention). The kits lint this.
   - **Notices**: "On Sam's phone, a banner shows up on Home. Tap it." Never "Home says/shows". The kits lint this.
+  - **Closing**: "Tap the X at the top right to close this screen." Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
+  - **Button rows**: name every button in a row, in on-screen order, ringing each as it is named ("Copy link copies it…", "Text it opens…", "Share opens…").
   - **Versions**: "revision 1", "revision 2". Never "the one Pat sent".
   - **Song time**: "song length" for one song; "playing time" for a set.
   - **People**: by name, never he/she, with no role asides.

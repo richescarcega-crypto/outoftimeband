@@ -7,7 +7,7 @@
     title: 'Mark a date you can’t make',
     steps: [
       { tab: 'cal', target: '#cgrid-wrap, #cal-viewseg button[data-v="month"][aria-pressed="false"]', text: 'On the Month calendar, tap the date you can’t make.' },
-      { target: '#evm button[data-type="blackout"]', text: 'Tap Unavailable.' },
+      { target: '#evm button[data-type="blackout"]', text: 'Tap Blackout.' },
       { target: ED + '.av-end', text: 'Away for more than one day? Pick the last day under Until date. It’s optional.', next: true },
       { target: ED + 'div:has(> div > .av-startTime)', text: 'Busy for only part of the day? Set From and Until. Leave them blank for all day.', next: true },
       { target: ED + '.av-note', text: 'Add a note if you like, such as Work or Travel. It’s optional.', next: true },

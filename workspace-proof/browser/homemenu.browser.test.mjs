@@ -104,7 +104,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   const i = L.indexOf('Change logo');
   assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
   assert.equal(await p.locator('#home-action-sheet .hm-help.hm-help-start .hm-new-dot').count(), 1, 'Help is highlighted with a dot before the overview is watched');
-  assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /Start here · the 2-minute overview/);
+  assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /Start here · a quick overview/);
   // HELP-ROW-GOLD: a filled gold card with navy words, in dark and light.
   for (const mode of ['dark', 'light']) {
     if (mode === 'light') await p.evaluate(() => { if (isDarkMode) toggleDarkMode(); });   // SHORTCUT: the app's own toggle, called through page.evaluate
@@ -203,16 +203,22 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await sp.click('#band-roster-menu-btn');
   assert.equal(await sp.locator('#band-roster-action-sheet .songs-sheet-btn-label', { hasText: /^My profile photo$/ }).count(), 1);
 
-  // ── HM5 (Dec 10, "tutorials don't stand out"): Sam joined today, so Home shows "New here? Watch the 2-minute overview".
+  // ── HM5 (Dec 10, "tutorials don't stand out"): Sam joined today, so Home shows "New here? Watch the overview".
   // Not now hides it for good (after a reload too); on Rich's phone, tapping it plays the overview, and then both the
   // line and the ⋮ dot are gone. ──
   for (const pg of [p, sp]) { await pg.mouse.click(6, 120); await pg.waitForSelector('#band-roster-action-backdrop', { state: 'detached' }); }
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForSelector('#oot-newhere .nh-go', { timeout: 8000 });
-  assert.match(await sp.innerText('#oot-newhere .nh-go'), /New here\?\s*Watch the 2-minute overview/);
+  assert.match(await sp.innerText('#oot-newhere .nh-go'), /New here\?\s*Watch the overview/);
   await shots(sp, 'hm5-newhere');
   await sp.click('#oot-newhere .nh-x');
   await sp.waitForSelector('#oot-newhere', { state: 'detached' });
+  // Closing it says where the overview and the tutorials are from now on (Rich, Dec 13); the menu row says so too.
+  await waitForToast(sp, (t) => t.text === "All tutorials, including the overview, are in Home's three-dot menu, under Help & tutorials. You'll find them useful.");
+  await sp.click('#home-menu-btn');
+  await sp.waitForSelector('#home-action-sheet .songs-sheet-btn-label');
+  assert.ok((await menuLabels(sp)).includes('Help & tutorials'), 'the note names the real menu row');
+  await closeMenu(sp);
   await sp.reload(); await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForTimeout(3200);
   assert.equal(await sp.locator('#oot-newhere').count(), 0, 'Not now stays hidden after a reload');

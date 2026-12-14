@@ -162,7 +162,7 @@ test('OB1 Rich and Mary each start a band from a blank phone; Rich invites his d
   }
   await rich.page.click('#tb-home');
   assert.equal(await rich.page.evaluate(() => String(ME) === firebase.auth().currentUser.uid && myName === 'Rich Rocker'), true, 'identity is the signed-in account');
-  assert.match((await waitForToast(rich.page, (t) => t.text.startsWith('Welcome to Out of Time'))).text, /Invite your first bandmate from Mates/);
+  assert.match((await waitForToast(rich.page, (t) => t.text.startsWith('Welcome to Out of Time'))).text, /^Welcome to Out of Time! Start with your logo and band photo\.$/);
   const mary = await phone('OB1-mary', { forbid: ['Out of Time', 'Rich Rocker', 'Dex Drums'] });
   await startBand(mary, 'Mary Maverick', 'mary@example.test', 'Mary and the Mavericks');
 
@@ -315,7 +315,7 @@ test('OB3 canceled and expired invitations show what to do next; reopening a val
   await late.page.goto(valid);
   await waitOnb(late.page, 'invite-expired');
   await late.page.click('#oot-onboard .onb-help summary');
-  assert.match(await cardText(late.page), /This invitation has expired.*Ask Rich Rocker to send you a new invitation link\..*Why did this happen\? Invitation links last 7 days, and a bandleader can cancel one at any time/);
+  assert.match(await cardText(late.page), /This invitation has expired.*Ask Rich Rocker to send you a new invitation link\..*Why did this happen\? Each invitation link works once, for one person, within 7 days, and a bandleader can cancel one at any time/);
   await shot(late.page, 'ob3-expired');
   await late.ctx.close();
 

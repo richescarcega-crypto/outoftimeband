@@ -14,6 +14,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ART = path.join(REPO_ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials/overview/art');
 const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const songs = [['September', 'Earth, Wind & Fire', '3:35'], ['Superstition', 'Stevie Wonder', '4:26'], ['Valerie', 'Amy Winehouse', '3:39'], ['Proud Mary', 'Creedence Clearwater Revival', '3:07'], ['Mustang Sally', 'Wilson Pickett', '3:07']];
+const COVERS = ['september', 'superstition', 'valerie', 'proud-mary', 'mustang-sally'];
+const COVER_IDS = ['ootSept0001', 'ootSupe0002', 'ootVale0003', 'ootProu0004', 'ootMust0005'];   // fictional video ids
 const BAND = 'Harbor Street Band';
 const SHOW = 'Friday Night Show';
 const SET = 'Friday at Marigold Hall';
@@ -28,10 +30,22 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
   configureHarness({ browser, origin: server.origin });
   try {
     await loadRules(composeBrowserRules()); await env.clearFirestore(); await clearAuthUsers();
-    const pat = await J.phone('TUT-TOUR-pat', [], null, CTX);
+    // SHORTCUT (seeding): Home's "New here?" banner starts dismissed (localStorage oot_newhere_off, as its ✕ leaves it),
+    // so it never covers the tour's stills. The tour is the overview the banner points to.
+    const NEWHERE_OFF = "try { localStorage.setItem('oot_newhere_off', '1'); } catch (e) {}";
+    const pat = await J.phone('TUT-TOUR-pat', [], NEWHERE_OFF, CTX);
     const p = pat.page;
+    // SHORTCUT (seeding): every song gets album art. Each fictional song links a fictional YouTube video (the app's own
+    // yt field), and the video's thumbnail is answered by the test with a local placeholder cover (page.route), since
+    // the emulator run has no YouTube. So no row in Songs or Setlists is blank.
+    await p.route('https://i.ytimg.com/vi/**', (route) => {
+      const id = new URL(route.request().url()).pathname.split('/')[2];
+      const k = COVER_IDS.indexOf(id);
+      if (k < 0) return route.abort();
+      return route.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(path.join(ART, 'covers', COVERS[k] + '.jpg')) });
+    });
     await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
-    const sam = await J.phone('TUT-TOUR-sam', [], null, CTX);
+    const sam = await J.phone('TUT-TOUR-sam', [], NEWHERE_OFF, CTX);
     await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
     await setInstruments(J, p, ['Pat Rivera', 'Sam Okafor']);   // MATES-INSTRUMENT: what each plays, through Mates ⋮
     const today = new Date();
@@ -55,6 +69,17 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-stage.jpg'));
     await p.click('#oot-media .med-save');
     await waitForToast(p, t => t.text.startsWith('Band photo saved'));
+    // Rich (request 111): Home shows the band's social media buttons. Through the app's own screen: Home ⋮ → Add social
+    // links → Facebook and Instagram (the two the app supports) → Save links. Fictional pages.
+    await p.click('#home-menu-btn');
+    const addLinks = p.locator('#home-menu-popup button', { hasText: 'Add social links' });
+    if (!(await addLinks.isVisible())) await p.locator('#home-menu-popup details:has(button:has-text("Add social links")) > summary').click();
+    await addLinks.click();
+    await p.fill('#oot-links .links-fb', 'facebook.com/harborstreetband');
+    await p.fill('#oot-links .links-ig', '@harborstreetband');
+    await p.click('#oot-links .links-save');
+    await waitForToast(p, t => t.text === 'Band links saved');
+    await p.locator('#oot-home-photo .oot-home-links .oot-link-ig').waitFor();
     await p.click('#home-menu-btn');
     await p.locator('#home-menu-popup button', { hasText: 'Announcements' }).click();
     await p.click('.ann-composer summary');
@@ -66,15 +91,15 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
 
     await J.openTab(p, 'songs', '#songs-menu-btn');
     // Capture fixture only: seed the fictional library through the app's writers, not production data.
-    await p.evaluate(async (rows) => {
+    await p.evaluate(async ([rows, COVER_IDS]) => {
       for (const [i, [title, artist, dur]] of rows.entries()) {
         const item = { id: 99001 + i, title, artist, dur };
         await _saveLibrarySong(item);
         await _ootSongDetailsWrite(item.id, { dur, key: 'A', bpm: i ? '100' : '126', vocal: 'Pat',
-          yt: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(title + ' ' + artist),
+          yt: 'https://www.youtube.com/watch?v=' + COVER_IDS[i],
           lyrics: 'https://genius.com/search?q=' + encodeURIComponent(title + ' ' + artist) });
       }
-    }, songs);
+    }, [songs, COVER_IDS]);
     await p.waitForFunction(() => (library || []).some(x => x.title === 'September'));
     await J.openTab(p, 'sets', '#sll');
     await p.locator('#sll .oot-needsl .nsl-row', { hasText: SHOW }).locator('.nsl-add').click();
@@ -128,21 +153,59 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     }
     await J.openTab(p, 'home', '#oot-home-logo');
     await shot('home', '#oot-home-logo');
+    // Where the social media buttons sit on the Home still (screenshot pixels), for the overview's ring.
+    const soc = await p.locator('#oot-home-photo .oot-home-links').boundingBox();
+    const box = (name, bb) => { if (OUT) fs.writeFileSync(path.join(OUT, name + '.json'), JSON.stringify({ x: bb.x * 2, y: bb.y * 2, w: bb.width * 2, h: bb.height * 2, W: CTX.viewport.width * 2, H: CTX.viewport.height * 2 })); };
+    box('home.social', soc);
+    // Rich (request 118): each tab is named over Home with its button in the bottom bar ringed, then its page.
+    for (const t of ['cal', 'songs', 'sets', 'chat', 'band', 'pay']) box('home.tab-' + t, await p.locator('#tb-' + t).boundingBox());
     await J.openTab(p, 'cal', '#sc-cal .dc');
     await J.toMonth(p, show.months);
     await shot('calendar', '#sc-cal .dc');
+    // Rich, Dec 13: the Calendar section sells Personal events. Through the app's own screens: tap a date, + Add event,
+    // Personal · only me, shared with the band as busy; then the month with it, and the key open.
+    const pday = show.day > 1 ? show.day - 1 : show.day + 1;
+    await p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + pday + '$') }) }).first().click();
+    if (!(await p.locator('#evm.on').count())) { await p.waitForSelector('#cal-drawer .cal-drawer-add-btn'); await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); }
+    await p.locator('#evm button[data-type="personal"]').click();
+    await p.waitForSelector('#oot-personal .ps-title');
+    await p.fill('#oot-personal .ps-title', 'Dentist');
+    await p.fill('#oot-personal .ps-start', '2'); await p.click('#oot-personal .ps-end');
+    await p.fill('#oot-personal .ps-end', '3'); await p.click('#oot-personal .ps-note');
+    await p.locator('#oot-personal .ps-band').first().check();
+    await shot('calendar-personal-sheet', '#oot-personal .ps-save');
+    await p.click('#oot-personal .ps-save');
+    await waitForToast(p, (t) => /only that you're busy/.test(t.text));
+    await J.closeOverlays(p);
+    await p.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });   // SHORTCUT (capture only): close the day drawer
+    await p.waitForTimeout(600);
+    await shot('calendar-personal', '#sc-cal .dc');
+    await p.click('#calendar-hero-menu-btn');
+    await p.locator('#cal-legend-panel .cal-legend-personal').waitFor({ state: 'visible' });
+    assert.deepEqual((await p.locator('#cal-legend-panel .cal-legend-item').allInnerTexts()).map((t) => t.trim()), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal', 'Holiday', 'Birthday'], 'the key, in order');
+    await shot('calendar-key', '#cal-legend-panel');
+    await p.click('#cal-key-sheet .songs-sheet-x');   // the key's × closes it
+    await p.locator('#cal-key-backdrop').waitFor({ state: 'detached' });
     await J.openGig(p, show);
     await shot('calendar-detail', '#gig-detail-modal.on #r366-gig-flyer');
     await p.click('#r366-gig-flyer');
     await shot('flyer', '#oot-flyer .fly-canvas');
     await J.closeOverlays(p);
     await J.openTab(p, 'songs', '#songs-menu-btn');
+    // Every song shows its album art before the still is taken (no blank row).
+    await p.waitForFunction((n) => { const im = [...document.querySelectorAll('#sc-songs .song-cover-box img.song-video-thumb')]; return im.length === n && im.every((i) => !i.hidden && i.complete && i.naturalWidth > 0); }, songs.length, { timeout: 15000 });
     await shot('songs', '#songs-menu-btn');
+    // Where the first song's album art sits on the Songs still (screenshot pixels), for the overview's ring and zoom.
+    const art = p.locator('#sc-songs .song-cover-box').first();
+    const ab = await art.boundingBox();
+    if (OUT) fs.writeFileSync(path.join(OUT, 'songs.art.json'), JSON.stringify({ x: ab.x * 2, y: ab.y * 2, w: ab.width * 2, h: ab.height * 2, W: CTX.viewport.width * 2, H: CTX.viewport.height * 2 }));
     await p.locator('#sc-songs.on').getByText('September', { exact: true }).first().click();
     await shot('song-detail', '#song-info-modal.on #si-title-edit');
     await p.click('#song-info-modal [aria-label="Close song details"]');
     await J.openTab(p, 'sets', '#sll');
     await p.locator('#sll .slc', { hasText: SET }).first().click();
+    await p.locator('#sll .setlist-expanded-panel').first().waitFor();
+    await p.waitForFunction(() => { const im = [...document.querySelectorAll('#sll .setlist-expanded-panel .song-cover-box img.song-video-thumb')]; return im.length > 0 && im.every((i) => !i.hidden && i.complete && i.naturalWidth > 0); }, null, { timeout: 15000 });
     await shot('setlists', '#sll .setlist-expanded-panel');
     await J.openBandChat(p);
     await shot('chat', '#cmsgs');
@@ -152,7 +215,12 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
     await shot('pay', '#pay-balances .pb-log-open');
     await p.click('#pay-balances .pb-log-open');
-    await p.locator('#oot-pay-log #pl .pay-log-row').first().click();
+    // Rich (request 120): the list of gigs (the Pay log) with the gig ringed, then its payout.
+    const payRow = p.locator('#oot-pay-log #pl .pay-log-row').first();
+    await payRow.waitFor({ state: 'visible' });
+    await shot('pay-log', '#oot-pay-log #pl .pay-log-row');
+    box('pay-log.row', await payRow.boundingBox());
+    await payRow.click();
     await shot('pay-detail', '#oot-pay-split .ps-row');
     assert.deepEqual(pageErrors, []);
   } finally {

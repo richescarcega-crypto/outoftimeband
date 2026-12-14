@@ -1,0 +1,93 @@
+{
+  "title": "Remove someone from the band",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat removes Jo from Home → Mates → Jo's ⋮ → Remove from band → Remove; Jo's past text stays in Band Chat, marked (left the band).",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Bandmate leaving? Here's how to remove someone from the band."
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "remove",
+      "who": "pat",
+      "text": "Say your bandmate Jo is leaving the band."
+    },
+    {
+      "id": "removedots",
+      "who": "pat",
+      "text": "To remove Jo, tap the three dots next to Jo's name."
+    },
+    {
+      "id": "row",
+      "who": "pat",
+      "text": "Remove from band affects this band only. Jo's other bands stay as they are."
+    },
+    {
+      "id": "remove2",
+      "who": "pat",
+      "text": "To remove Jo, tap Remove from band."
+    },
+    {
+      "id": "remove3",
+      "who": "pat",
+      "text": "It asks to remove Jo Marsh from Harbor Street Band."
+    },
+    {
+      "id": "access",
+      "who": "pat",
+      "text": "Jo loses access to this band and stops getting its notices."
+    },
+    {
+      "id": "confirm",
+      "who": "pat",
+      "text": "Past messages, votes and setlists stay. To confirm, tap Remove.",
+      "taps": [
+        "Remove"
+      ]
+    },
+    {
+      "id": "removed",
+      "who": "pat",
+      "text": "Jo Marsh is removed from the band."
+    },
+    {
+      "id": "chat",
+      "who": "pat",
+      "text": "Jo's past texts stay in the chat. To see them, tap Chat.",
+      "taps": [
+        "Chat"
+      ]
+    },
+    {
+      "id": "dms",
+      "who": "pat",
+      "text": "Bandmates keep their direct messages with Jo. Jo can't see this band's chats."
+    },
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "To open the band's texts, tap Band Chat."
+    },
+    {
+      "id": "left",
+      "who": "pat",
+      "text": "Jo's text is still here, marked left the band."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Cancel a pending invitation."
+    }
+  ]
+}

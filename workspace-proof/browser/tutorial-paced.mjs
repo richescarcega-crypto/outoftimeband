@@ -17,7 +17,7 @@
 // hidden before a tap, page.evaluate).
 import path from 'node:path';
 import { REPO_ROOT } from './test-app-server.mjs';
-import { RECORD } from './tutorial-kit.mjs';
+import { RECORD, toastsGone } from './tutorial-kit.mjs';
 import { waitForToast } from './app-page.mjs';
 
 export const ART = path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials', 'overview', 'art');
@@ -58,7 +58,7 @@ export function paced(R) {
   const HOLD_BEFORE = 1500, HOLD_AFTER = 2000;
   const ring = async (s, el) => {
     if (!RECORD) return;
-    await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
+    await toastsGone(s.page);
     await R.spot(s, el);
     await Promise.all([R.until(1, 0), s.page.waitForTimeout(HOLD_BEFORE)]);
   };
@@ -73,7 +73,7 @@ export function paced(R) {
     if (label) await R.sameLabel(s, labelSel || el, label);
     // The kit's tap (tutorial-action.mjs) already rings the target until the line is said and at least 1.8 s, and
     // holds the new screen 2 s after it; adding this file's own holds on top doubled them (4 s after every tap).
-    if (RECORD) await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
+    await toastsGone(s.page);
     await R.tap(s, el, null);
   };
   /** A choice from a list (a phone shows its own list; the test chooses with selectOption): ringed like a tap. */
@@ -98,7 +98,7 @@ export function paced(R) {
   const show = async (s, loc, min = HOLD_BEFORE) => {
     await loc.waitFor({ state: 'visible', timeout: 15000 });
     if (!RECORD) return;
-    await s.page.evaluate(() => window.__clearToasts && window.__clearToasts());
+    await toastsGone(s.page);
     await R.spot(s, loc);
     await Promise.all([R.until(1, 0), s.page.waitForTimeout(min)]);
     await R.unspot(s);

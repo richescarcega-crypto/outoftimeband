@@ -279,7 +279,12 @@
         if (web) c.web = web.slice(0, 200);
       }
       try { win._knownContactIds[String(id)] = true; } catch (e) {}   // added here: no "New contact added" banner on your own phone
-      win._ootBandWrite(function () { return win._ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
+      var saved = win._ootBandWrite(function () { return win._ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
+      // Private bands: like every other save, a green note once the band has it (Dec 13: Add contact showed nothing).
+      if (bandMode() && win._ootAfterWrite) {
+        var first = n.split(/\s+/)[0];
+        win._ootAfterWrite(saved, function () { win.toast(wasEditing ? first + '\u2019s contact updated.' : first + ' added to band contacts.', { tone: 'success' }); });
+      }
       editingId = null;
       if (win._ootSaveDone) win._ootSaveDone('contact-modal');   // saved: nothing left to discard
       win.clM('contact-modal');

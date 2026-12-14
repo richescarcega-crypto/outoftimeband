@@ -1,0 +1,228 @@
+{
+  "title": "Roles: admins, guests, and removing someone",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "TUT-RECUT lesson 6, made from members-roles 9–24, starting with Ed already in the band, on Pat's Home (rule 10). Jo is the one who leaves. Lee (keys) is invited on camera, the link texted to the wrong Lee, and canceled (Rich, request 79).",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Want to make someone an admin, or remove someone from the band?"
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "role",
+      "who": "pat",
+      "text": "Your bandmate Ed joined as a Musician."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
+    },
+    {
+      "id": "options",
+      "who": "pat",
+      "text": "You can edit Ed's name and instrument, change Ed's role, or remove Ed."
+    },
+    {
+      "id": "role2",
+      "who": "pat",
+      "text": "To give Ed a new role, tap Change role."
+    },
+    {
+      "id": "admins",
+      "who": "pat",
+      "text": "Admins help you run the band."
+    },
+    {
+      "id": "musician",
+      "who": "pat",
+      "text": "Musicians can vote on proposals and message the band."
+    },
+    {
+      "id": "guest",
+      "who": "pat",
+      "text": "A Guest, like a sub for one night, sees the schedule, not proposals or pay."
+    },
+    {
+      "id": "role3",
+      "who": "pat",
+      "taps": [
+        "Admin"
+      ],
+      "text": "For Ed, pick Admin."
+    },
+    {
+      "id": "roleset",
+      "who": "pat",
+      "text": "Role updated: Ed is an Admin now."
+    },
+    {
+      "id": "admin",
+      "who": "ed",
+      "text": "Now let's see Ed's phone. The bar at the top says Admin."
+    },
+    {
+      "id": "admin2",
+      "who": "ed",
+      "text": "Admins can invite people, edit gigs, and notify the band of changes."
+    },
+    {
+      "id": "remove",
+      "who": "pat",
+      "text": "Back on your phone, say your bandmate Jo is leaving the band."
+    },
+    {
+      "id": "removedots",
+      "who": "pat",
+      "text": "To remove Jo, tap the three dots next to Jo's name."
+    },
+    {
+      "id": "remove2",
+      "who": "pat",
+      "text": "Same menu. This time, tap Remove from band."
+    },
+    {
+      "id": "remove3",
+      "who": "pat",
+      "taps": [
+        "Remove"
+      ],
+      "text": "It asks to remove Jo Marsh from Harbor Street Band. Tap Remove."
+    },
+    {
+      "id": "removed",
+      "who": "pat",
+      "text": "Jo Marsh is removed from the band."
+    },
+    {
+      "id": "lee",
+      "who": "pat",
+      "text": "Let's say you want to invite a new keyboard player, Lee Park."
+    },
+    {
+      "id": "leedots",
+      "who": "pat",
+      "text": "First, open the Mates menu."
+    },
+    {
+      "id": "leedots2",
+      "who": "pat",
+      "text": "Tap the three dots at the top right."
+    },
+    {
+      "id": "options2",
+      "who": "pat",
+      "text": "Menu options include Invite a musician, Share contacts, and My profile photo."
+    },
+    {
+      "id": "options3",
+      "who": "pat",
+      "text": "Also How to pay me, Roles, Band photo, and Band logo."
+    },
+    {
+      "id": "leeinvite",
+      "who": "pat",
+      "text": "In this case, tap Invite a musician.",
+      "taps": [
+        "Invite a musician"
+      ]
+    },
+    {
+      "id": "leefor",
+      "who": "pat",
+      "text": "Type who it's for: Lee Park, keys."
+    },
+    {
+      "id": "leemusician",
+      "who": "pat",
+      "text": "Lee is joining as a full member, so leave Musician selected."
+    },
+    {
+      "id": "leecreate",
+      "who": "pat",
+      "text": "To make Lee's link, tap Create invitation link.",
+      "taps": [
+        "Create invitation link"
+      ]
+    },
+    {
+      "id": "leecopy",
+      "who": "pat",
+      "text": "To share it, tap Copy link.",
+      "taps": [
+        "Copy link"
+      ]
+    },
+    {
+      "id": "leecopied",
+      "who": "pat",
+      "text": "Link copied to your clipboard."
+    },
+    {
+      "id": "leepaste",
+      "who": "pat",
+      "text": "Paste it in a text to Lee."
+    },
+    {
+      "id": "oops",
+      "who": "pat",
+      "text": "Oops. You texted Lee Chen, a friend, not Lee Park, your new keyboard player."
+    },
+    {
+      "id": "oops2",
+      "who": "pat",
+      "text": "Cancel it, so Lee Chen can't join with that link."
+    },
+    {
+      "id": "wrong3",
+      "who": "pat",
+      "text": "Tap Cancel invitation.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "wrong4",
+      "who": "pat",
+      "text": "It asks to cancel the invitation for Lee Park. To confirm, tap Cancel invitation.",
+      "taps": [
+        "Cancel invitation"
+      ]
+    },
+    {
+      "id": "canceled",
+      "who": "pat",
+      "text": "Invitation canceled. Nobody can join with that link now."
+    },
+    {
+      "id": "newlink",
+      "who": "pat",
+      "text": "To invite Lee Park, make a new invitation, as in Invite your musicians."
+    },
+    {
+      "id": "wrongx",
+      "who": "pat",
+      "text": "Tap the X at the top right to close this screen."
+    },
+    {
+      "id": "owner",
+      "who": "pat",
+      "text": "Inviting, changing roles and removing people is up to you and your admins."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Band contacts."
+    }
+  ]
+}

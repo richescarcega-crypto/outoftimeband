@@ -1,6 +1,6 @@
 // Browser story ET1 (Rich, Dec 9: EVT-TYPES-NAMES, EVT-TYPES-ICONS, EVT-FILTER-ALL, EVT-PERSONAL-PRIVATE).
 // A bandleader books one of each event type through "What kind of event?" (+ Event in Agenda, or a date in Month,
-// which opens the same picker): Gig, Rehearsal, Unavailable, Important date and Personal. Every place that names a
+// which opens the same picker): Gig, Rehearsal, Blackout, Custom and Personal. Every place that names a
 // type — the calendar key, the picker, Agenda's type chips and the Agenda filter — shows the same word and the same
 // drawing (one SVG <symbol> per type, compared by its id). Filtering by each type shows only that type. A bandmate,
 // on her own phone, sees the gig, the rehearsal, the important date and the leader's unavailable day, and only
@@ -31,7 +31,7 @@ const J = journeys(() => server);
 const BAND = 'Fictional Fridays';
 const CTX = { viewport: { width: 412, height: 770 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const OUT = process.env.OOT_EVENT_TYPES_SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'oot-evtypes-'));
-const TYPES = [['gig', 'Gig'], ['rehearsal', 'Rehearsal'], ['blackout', 'Unavailable'], ['custom', 'Important date'], ['personal', 'Personal']];
+const TYPES = [['gig', 'Gig'], ['rehearsal', 'Rehearsal'], ['blackout', 'Blackout'], ['custom', 'Custom'], ['personal', 'Personal']];
 const SECRET = /Vet visit \(fictional\)|Bring Biscuit's chart/;
 
 before(async () => {
@@ -201,7 +201,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await dana.page.waitForFunction(() => document.querySelectorAll('#cal-agenda .ag-row').length >= 5, null, { timeout: 10000 }).catch(() => {});
   const danaRows = await dana.page.$$eval('#cal-agenda .ag-row', (r) => r.map((x) => [(x.className.match(/ag-k-(\w+)/) || [])[1], x.innerText.replace(/\s+/g, ' ').trim()]));
   assert.deepEqual(danaRows.map((r) => r[0]), ['gig', 'rehearsal', 'blackout', 'custom', 'blackout'], 'Dana: the band’s gig, rehearsal, Rich’s unavailable day, the important date, and Rich busy');
-  assert.match(danaRows[4][1], /Rich · Busy Unavailable$/, 'only busy, as Unavailable');
+  assert.match(danaRows[4][1], /Rich · Busy Blackout$/, 'only busy, as a Blackout');
   assert.ok(!danaRows.some((r) => SECRET.test(r[1])), 'no title or note');
   await shot(dana.page, 'et1-dana-agenda-dark');
   // Her filter: Personal shows only her own (none) — never Rich's.

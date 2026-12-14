@@ -16,21 +16,23 @@ behind this plan is in the line numbers below (`samples/tutorials/<name>/script.
 7. **Every Home that's filmed shows the band's logo and photo.** The bandleader saw a "weird looking screen" with no logo or photo in the gig and rehearsal footage. Before any Home is filmed, the recorder checks that both phones show the logo and the band photo. Only Create your band, which starts from an empty band, is allowed a bare Home.
 8. **Keep what worked.** Reuse the same band (Harbor Street Band: Pat, Sam, Ed, Rosa), the same songs and the same lines wherever the job didn't change.
 9. **Every phone on camera is labelled with role and name** (the bandleader, Dec 12: "when you say Pat … I forget who Pat is, so I don't know if I'm looking at an admin screen or a member screen"). The badges are ADMIN · Pat, MEMBER 1 · Sam, MEMBER 2 · Ed, MEMBER 3 · Jo, MEMBER 4 · Dana, SUB 1 · Rosa, and SUB 2 for a second sub (`CAST` in `tutorial-kit.mjs`). Everyone in the cast, Rosa included, has one of the bandleader's profile photos (`samples/tutorials/overview/art/*-portrait.jpg`), which each one adds on their own phone through Mates ⋮ → My profile photo (`myPhoto`), so their faces show on Mates and in Chat.
-10. **Every video starts on Home** (the bandleader, Dec 12: "Home is where people land when they open the app, it's home base"). The first shot is Home with the band's logo and photo; the first line asks the question ("Want to add a new song to the band?"); the second line is the tab tap ("Tap Songs."); then the lesson. Two exceptions, which start before there is a Home: Got an invite? (starts from the invite text) and Create your band (starts from sign-in).
+10. **Every video starts on Home** (the bandleader, Dec 12: "Home is where people land when they open the app, it's home base"). The first shot is Home with the band's logo and photo; the first line asks the question ("Want to add a new song to the band?"); the second line is the tab tap ("Tap Songs."); then the lesson. (Dec 13: the two lessons that started before there was a Home, Got an invite? and Create your band, are retired: Help is only opened inside a band.)
 
 ## The new list (Help order; ☝ = has a Show me walkthrough too)
 
 | # | Lesson id | Title | Who | Made from |
 |---|---|---|---|---|
-| — | overview | Watch the overview | Everyone | keep; last line becomes "Next: Got an invite? Join your band." |
+| — | overview | Watch the overview | Everyone | keep; last line becomes "Next: Add your profile photo." |
 | **Start here** |
-| 1 | invited | Got an invite? Join your band | Everyone | join-band, all; the "link not working" tip stays before Next |
+| ~~1~~ | ~~invited~~ | ~~Got an invite? Join your band~~ | — | **retired Dec 13** (Rich: whoever opens Help has already used their link). The bandmate's side of joining is now shown inside Invite your musicians. |
 | 2 | profile-photo ☝ | Add your profile photo | Everyone | photos-images 14–17 (new short video) |
-| 3 | start-band | Create your band | Bandleader | create-band 1–5 (stops on the new band's Home) |
-| 4 | invite | Invite your musicians | Bandleader | create-band 11–15; **the only place invites are taught** |
+| ~~3~~ | ~~start-band~~ | ~~Create your band~~ | — | **retired Dec 13**: Help is opened inside a band, so its viewer already made one; starting another band is in second-band. |
+| 4 | invite | Invite your musicians | Bandleader | create-band 11–15; **the only place invites are taught**; the first bandleader lesson: opens on the just-made band's Home, then the bandmate's phone with the link (invitation → account → Join band → Home), then the new bandmate on Mates and the link-not-working tip |
 | **Set up your band** |
 | 5 | band-look | Make it your band: logo and band photo | Bandleader | band-look, all; **the only place logo and photo are taught** |
-| 6 | roles | Roles: admins, guests, and removing someone | Bandleader | members-roles 9–24, starting with Ed already in the band |
+| 6 | change-role | Change someone's role | Bandleader | split from roles (request 141, Dec 13): Home → Mates → Ed's ⋮ → Change role → Admin; Ed's phone says Admin. The old id `roles` opens this one |
+| 6a | remove-member | Remove someone from the band | Bandleader | split from roles: Home → Mates → Jo's ⋮ → Remove from band → Remove; Jo's past text stays in Band Chat, marked "(left the band)" |
+| 6b | cancel-invite | Cancel a pending invitation | Bandleader | split from roles; new story (request 172, Dec 13): plans change after Lee Park was invited, so Pat cancels the invite link before it's used; Home → Mates → Mates ⋮ → Invite a musician → Cancel invitation; Lee Park's phone shows the link canceled. A link sent to the wrong person is cancelled and remade in Invite your musicians |
 | 7 | contacts | Band contacts | Everyone | contacts, all |
 | 7a | second-band ☝ | Start or join a second band, and switch between them | Everyone | new: from Home ⋮ start a second band (or open a second invite), then the band switcher; the wording about a second band that the bandleader asked for goes here, not in Create your band |
 | **Songs** |
@@ -86,7 +88,7 @@ The lessons that are walkthroughs only (alerts, quick-start, unavailable, switch
 11. **Up next in gold** *(Dec 12)*: the closing "Next: …" line is also shown on screen, in a gold box ("UP NEXT" over the lesson title), from when it's said to the end (tutorial-kit.mjs cut2, UP-NEXT). Every lesson is re-cut with it.
 12. **Coming back from YouTube or Maps** *(Dec 12)*: never "Back brings you right here". Say "When you're done listening, go back to the band app; you're right where you left off."
 13. **Suggestion wording** *(Dec 12)*: "suggestion", never "pick"; "After the vote, the bandleader decides", never "Bandleaders decide"; explain voting: everyone can vote, anyone who hasn't sees it on Home until they do. The full log is REQUESTS-LOG.md.
-14. **Whose phone** *(Dec 12)*: at every phone change the kit shows a big "<ROLE> · <Name>'s phone" banner for 2.5 s (WHOSE-PHONE), and the line said there names the role, e.g. "On Sam's phone, a band member, …" or "On Pat's phone, the admin, …".
+14. **Whose phone** *(Dec 12; Dec 13)*: the badge at the top says whose phone it is on every section (BADGE-EVERYWHERE). There is no big banner at a phone change any more (Rich, Dec 13: the badge already says it); the kit checks that nothing covers the middle of the screen at a phone change (NO-SPLASH). The line said there names whose phone it is, e.g. "Back on your phone, …" or "Here's what your new bandmate, Sam, sees …".
 15. **No zooming** *(Dec 12)*: the picture is never zoomed in; the whole phone stays in view (the kit ignores zooms).
 16. **Highlight what's named** *(Dec 12)*: when a line names things on screen ("its recording, BPM and length, all filled in"), ring each one in turn, in the order said, at least 1.8 s each (`R.showEach`). Never name something on screen without pointing at it.
 17. **Numbered** *(Dec 12)*: every video is sent and reported as "Video N · Title", N being its number in the table above (fixed; never renumbered).

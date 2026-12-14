@@ -37,7 +37,7 @@
     { date: '2026-12-11', notes: [
       'Every ⋮ menu is now the same sheet from the bottom of the screen: Home, Chat, a conversation and Calendar match Songs, Setlists, Mates and Pay.',
       'Home ⋮ is grouped (Help, Band, Make it yours, Me, Bands, About), with Help & tutorials at the top.',
-      'New to a band? Home shows "New here? Watch the 2-minute overview" for your first two weeks. Not now hides it.',
+      'New to a band? Home shows "New here? Watch the overview" for your first two weeks. Not now hides it.',
       'Pay: Band total and Your cut stay at the top while you scroll. Who\'s owed is one line you tap to open.',
       'Split gig pay: when someone gets more or less than one share, or a flat amount, pick why (Ran sound, Brought the PA / gear…, or Other). Everyone sees the reason on the payout and in their pay history.',
       'Pay no longer counts a bandmate twice after they move over from the original app.',
@@ -74,7 +74,7 @@
       'Find missing details shows a clear card for Length, BPM and Lyrics first, each marked Found, Already set, Different or Not found. More tempos are found, even for titles copied from a YouTube video, and a tidier title is offered for you to tick.',
       'Titles with an apostrophe keep the right capitals: Don\'t Stop Believin\', not Don\'T Stop Believin\'.',
       'Find missing times on a setlist says where each time came from.',
-      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Unavailable, Important date and Personal. Personal events are still seen only by you.',
+      'Every event type has one name and one icon in the calendar key, + Event, Agenda and the filter: Gig, Rehearsal, Blackout, Custom and Personal. Personal events are still seen only by you.',
       'Calendar has a fresh look: the month name in gold, gig days in gold and rehearsal days in blue with a bar underneath, today in a gold circle, and days already gone dimmed. Light mode is easier to read too.'
     ] },
     { date: '2026-12-08-2', notes: [

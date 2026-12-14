@@ -52,7 +52,7 @@
       "taps": [
         "Confirm rehearsal"
       ],
-      "text": "For rehearsal, Sam answered both nights Pat offered. Pat taps Confirm rehearsal, and it's on everyone's calendar."
+      "text": "For rehearsal, Sam answered both nights Pat offered. Pat taps Confirm rehearsal, and it's on the band app's Calendar for everyone."
     },
     {
       "id": "flyer",
@@ -108,7 +108,7 @@
     {
       "id": "close",
       "who": "card",
-      "text": "Start your band and invite your first musician."
+      "text": "Next: Add your profile photo."
     }
   ],
   "identity": "Harbor Street Band: a round lighthouse-and-guitar badge logo and a band-on-stage picture supplied by the bandleader (overview/art), uploaded through the app's own logo and Home photo pickers.",

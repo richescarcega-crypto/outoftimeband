@@ -1,0 +1,127 @@
+// Browser story TUT-PROFILE (TUT-RECUT lesson 2, Dec 12): "Add your profile photo", in template 2, paced by
+// tutorial-paced.mjs. Made from photos-images 14–17, on a musician's phone, with the same taps as its Show me
+// walkthrough (js/guides/profile-photo.js). Harbor Street Band has its five people, logo and band photo (off camera).
+// Sam: Home → Mates → ⋮ → My profile photo → Choose a photo → Save → her photo beside her name. Pat: Sam's face on Mates.
+// It also proves the photo is saved on Sam's membership and reaches Pat's Mates.
+//
+// Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones closed straight after;
+//   - the photo is handed to the picker with setInputFiles (a person picks it from the phone): the bandleader's picture
+//     for Sam; the band's logo and photo, and Pat's and Ed's profile photos, are handed to the app's pickers the same
+//     way, off camera;
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS } from './tutorial-kit.mjs';
+import { paced } from './tutorial-paced.mjs';
+import { band, homeHasArt, keepCut, menuTour, held, toastTap } from './tutorial-recut.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('profile-photo', { v2: true });
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const photoOf = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first().locator('.band-member-photo-tap img');
+
+test('TUT-PROFILE Add your profile photo: Sam sets her photo from Mates ⋮, and Pat sees her face on Mates', { timeout: 480000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R);
+  const pat = await J.phone('TUTPP-pat', [], L.INIT, L.VCTX);
+  pat.t0 = Date.now();
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const sam = await J.phone('TUTPP-sam', [], L.INIT, L.VCTX);
+  sam.t0 = Date.now();
+  const sp = sam.page;
+  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam }, { noPhoto: ['sam'] });   // Pat and Ed have theirs; Sam adds hers on camera
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await homeHasArt(sp);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  if (RECORD) await sp.waitForTimeout(6500);   // the "joined" toast has gone
+
+  // ── Sam. ──
+  let g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
+  await P.tap(sam, '#tb-band', 'Mates');
+  await sp.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  R.say(sam, 'nudge');   // Rich: every note on screen is spoken about
+  await P.show(sam, sp.locator('#oot-pphoto-prompt'));
+  await P.settle(sam);
+  R.say(sam, 'dots');
+  await P.quick(sam, sp.locator('#band-roster-menu-btn'));
+  const mine = sp.locator('#band-roster-action-sheet .rm-photo');
+  await mine.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'options');   // the ⋮ menu: each option ringed top to bottom
+  assert.deepEqual(await menuTour(R, sam, sp.locator('#band-roster-action-sheet')), ['Share contacts', 'My profile photo', 'How to pay me']);
+  R.say(sam, 'menu');
+  await P.tap(sam, mine, 'My profile photo', mine.locator('.songs-sheet-btn-label'));
+  await sp.waitForSelector('#oot-media[data-slot="portrait"]');
+  // The picker's three choices, top to bottom, each ringed as it's named (Rich, Dec 13); then the one used.
+  R.say(sam, 'choices');
+  await R.showEach(sam, ['choose', 'camera', 'recent'].map((k) => sp.locator('#oot-media .pc-pick-' + k)), 1500);
+  R.say(sam, 'choose');
+  await R.sameLabel(sam, '#oot-media .pc-pick-choose .med-pick-t', 'Choose a photo');
+  await P.show(sam, sp.locator('#oot-media .pc-pick-choose'));
+  await sp.setInputFiles('#oot-media .med-file', path.join(ART, PORTRAITS.sam));   // SHORTCUT: setInputFiles (the bandleader's picture for Sam)
+  await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await P.settle(sam);
+  R.say(sam, 'frame');
+  await P.show(sam, sp.locator('#oot-media .med-stage'));
+  await P.settle(sam);
+  R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
+  await R.showEach(sam, [sam.page.locator('#oot-media .med-mini-chat').locator('xpath=..'), sam.page.locator('#oot-media .med-mini-mates').locator('xpath=..')], 1800);   // the In Chat and On Mates previews, held
+  await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
+  await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
+  // After Save, Mates shows "How your bandmates see you" (BANDVIEW): her card with the new photo.
+  const bv = sp.locator('#oot-bv-card');
+  await bv.locator('.bv-photo img').waitFor({ state: 'visible', timeout: 20000 });
+  assert.match(await bv.innerText(), /How your bandmates see you/);
+  R.say(sam, 'done');
+  await R.showEach(sam, [bv.locator('.bv-photo').first(), bv.locator('.bv-photo').first().locator('xpath=..')]);   // rule 16: the photo, then it beside her name
+  await P.settle(sam);
+  R.seg.end(g, sam);
+
+  // ── Pat's phone. ──
+  await photoOf(p, CAST.sam.name).waitFor({ state: 'visible', timeout: 20000 });
+  if (RECORD) await p.waitForTimeout(800);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'pat');
+  await P.show(pat, p.locator('#ml [data-mid]', { hasText: CAST.sam.name }).first());
+  await P.settle(pat);
+  R.say(pat, 'next');
+  await P.settle(pat);
+  await P.hold(pat, 1500);
+  R.seg.end(g, pat);
+  R.allQuotedChecked();
+  console.log('[TUT-PROFILE taps]', JSON.stringify(P.taps()));
+  assert.deepEqual(pageErrors.filter((x) => !/permission|insufficient/i.test(x)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));
+  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  await pat.ctx.close(); await sam.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);
+  if (RECORD) console.log('[TUT-PROFILE cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs)));
+});

@@ -73,7 +73,7 @@ test('TW1 a one-time tutorials welcome on Home: the leader after starting a band
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
   await J.openTab(pat.page, 'home', '#home-menu-btn');
   await card(pat.page).waitFor({ timeout: 15000 });
-  assert.equal(await text(pat.page), '▶ NEW: VIDEO TUTORIALS Welcome to Harbor Street Band’s app Short videos show you how everything works: gigs, songs and setlists, rehearsals, chat and getting paid. Start with the 2-minute overview. ▶ Watch the tutorials Not now');
+  assert.equal(await text(pat.page), '▶ NEW: VIDEO TUTORIALS Welcome to Harbor Street Band’s app Short videos show you how everything works: gigs, songs and setlists, rehearsals, chat and getting paid. Start with the overview. ▶ Watch the tutorials Not now');
   await shots(pat.page, 'tw-1-welcome');
 
   // Not now → where to find them → Got it.

@@ -1,0 +1,70 @@
+{
+  "title": "Change someone's role",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat makes Ed an admin from Home → Mates → Ed's ⋮ → Change role; Ed's phone shows Admin. Request 168: the roles aren't described; What can each role do? is ringed, not tapped.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Give a bandmate more say in running the band by changing their role."
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "From Home, tap Mates.",
+      "taps": [
+        "Mates"
+      ]
+    },
+    {
+      "id": "role",
+      "who": "pat",
+      "text": "Your bandmate Ed joined as a Musician."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
+    },
+    {
+      "id": "role2",
+      "who": "pat",
+      "text": "To give Ed a new role, tap Change role."
+    },
+    {
+      "id": "rolehelp",
+      "who": "pat",
+      "text": "What can each role do? explains every role."
+    },
+    {
+      "id": "role3",
+      "who": "pat",
+      "text": "For Ed, pick Admin.",
+      "taps": [
+        "Admin"
+      ]
+    },
+    {
+      "id": "roleset",
+      "who": "pat",
+      "text": "Role updated: Ed is an Admin now."
+    },
+    {
+      "id": "admin",
+      "who": "ed",
+      "text": "Now let's see Ed's phone. The bar at the top says Admin."
+    },
+    {
+      "id": "admin2",
+      "who": "ed",
+      "text": "Admins can invite people, edit gigs, and notify the band of changes."
+    },
+    {
+      "id": "next",
+      "who": "ed",
+      "text": "Next: Remove someone from the band."
+    }
+  ]
+}

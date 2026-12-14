@@ -72,7 +72,7 @@
         ? '<div class="onb-brand">' + esc(REDONE.brand) + '</div><h1 class="onb-title">' + esc(REDONE.title) + '</h1><p class="onb-muted tw-lead">' + esc(REDONE.lead) + '</p>'
         : '<div class="onb-brand">NEW: VIDEO TUTORIALS</div>' +
           '<h1 class="onb-title">' + (bn ? 'Welcome to ' + esc(bn) + '’s app' : 'Welcome to the band’s app') + '</h1>' +
-          '<p class="onb-muted tw-lead">Short videos show you how everything works: gigs, songs and setlists, rehearsals, chat and getting paid. Start with the 2-minute overview.</p>') +
+          '<p class="onb-muted tw-lead">Short videos show you how everything works: gigs, songs and setlists, rehearsals, chat and getting paid. Start with the overview.</p>') +
       '<button type="button" class="onb-primary tw-go">▶ Watch the tutorials</button>' +
       '<button type="button" class="onb-secondary tw-later">Not now</button>');
     ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp(); } catch (e) {} };

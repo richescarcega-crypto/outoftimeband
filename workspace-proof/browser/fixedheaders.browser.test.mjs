@@ -18,7 +18,7 @@
 //       the gig page's "Load-in" / "Show", Gig details, Song details' facts, the ⋮ sheets' group headings, Pay's —
 //       are drawn in gold capitals by design (css/oot-colour-e.css section 6), so they are checked word for word,
 //       ignoring case, and are the one exception to the capitals check. CAPS-LEFT: the gig page's "Open in Maps", Mates'
-//       "Contact list" pill and the + event choices (Gig, Unavailable…) read as written, with no CSS case change.
+//       "Contact list" pill and the + event choices (Gig, Blackout…) read as written, with no CSS case change.
 //
 // Shortcuts a customer can't take: accounts are made in the emulator; `samples=1` stands for the staging build's flag
 // that offers Home ⋮ → Fill practice band (tapped like a person would); light mode is set through the app's saved
@@ -309,7 +309,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await J.openTab(page, 'band', '#band-roster-menu-btn');
   assert.equal((await page.innerText('#contacts-pill .oot-expand-pill-title')).trim(), 'Contact list', 'Mates\' contacts pill, as written');
-  // Calendar → an empty day → + : the event choices read as written (Gig, Rehearsal, Unavailable…).
+  // Calendar → an empty day → + : the event choices read as written (Gig, Rehearsal, Blackout…).
   const empty = dayFromToday(41);
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, empty.months);
@@ -317,5 +317,5 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await page.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 });
   if (!(await page.locator('#evm.on').count())) { await page.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await page.waitForSelector('#evm.on'); }
   const picks = await page.$$eval('#evm.on .evt-pick-l', (e) => e.map((x) => [x.innerText.trim(), getComputedStyle(x).textTransform]));
-  assert.ok(picks.length >= 2 && picks.every(([, t]) => t === 'none') && picks.some(([n]) => n === 'Gig') && picks.some(([n]) => n === 'Unavailable'), '+ event choices in sentence case: ' + JSON.stringify(picks));
+  assert.ok(picks.length >= 2 && picks.every(([, t]) => t === 'none') && picks.some(([n]) => n === 'Gig') && picks.some(([n]) => n === 'Blackout'), '+ event choices in sentence case: ' + JSON.stringify(picks));
 });

@@ -253,7 +253,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await openDay(dana.page, E);
   await dana.page.waitForSelector('#evm.on #eex button');
   const choices = await dana.page.$$eval('#eex button', (b) => b.map((x) => (x.querySelector('.evt-pick-l') || x).innerText.trim()));
-  assert.ok(choices.some((c) => /propose rehearsal/i.test(c)) && choices.some((c) => /unavailable/i.test(c)), 'propose and unavailable: ' + choices.join(' | '));
+  assert.ok(choices.some((c) => /propose rehearsal/i.test(c)) && choices.some((c) => /^blackout$/i.test(c)), 'propose and blackout: ' + choices.join(' | '));
   assert.ok(!choices.some((c) => /^gig$/i.test(c)) && !choices.some((c) => /^rehearsal$/i.test(c)), 'no direct booking for a musician');
   await shot(dana.page, 'ce2-musician-chooser');
   // She proposes this date, then confirms her own proposal (that books it, under the new rules too).
@@ -312,7 +312,7 @@ test('CE2 rehearsals: a directly booked one, edited and moved (filled in, agenda
   await phoneBack(dana.page);
   assert.equal(await dana.page.evaluate(() => { const el = document.getElementById('proposals-list'); return !!el && el.style.display === 'block'; }), false, 'Back closes the proposals list');
   await openDay(dana.page, U);
-  await dana.page.locator('#eex button', { hasText: 'UNAVAILABLE' }).click();
+  await dana.page.locator('#eex button', { hasText: 'Blackout' }).click();
   await dana.page.waitForSelector('#gd-body[data-av-editor] .av-save');
   await dana.page.click('#gd-body .av-save');
   await waitForToast(dana.page, (t) => /marked unavailable/.test(t.text));

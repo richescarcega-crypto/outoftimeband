@@ -495,6 +495,27 @@ describe('R8 band chat and direct messages', () => {
     await assertSucceeds(dbAs(A).doc(ref.path).delete());
   });
 
+  // DM-AFTER-REMOVAL (Rich, request 170): when a musician is removed, the bandmates they texted keep that history,
+  // read-only; the removed musician sees none of this band's chats; nobody sends a new direct message either way.
+  // Shortcut: the history is seeded with rules off, as it was written while both were members.
+  test('R8.5 after removal: a bandmate still reads their direct messages with the removed musician; no new ones either way; the removed musician reads nothing', async () => {
+    await seedRoster();
+    const gone = MEMBERS.nlRemoved;
+    const p = paths.dmMessages(NEON, ACCESS.dmPairId(A.memberId, gone.memberId));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection(p).add({ who: gone.memberId, to: A.memberId, txt: 'before I left', ts: 1 });
+      await ctx.firestore().collection(p).add({ who: A.memberId, to: gone.memberId, txt: 'see you', ts: 2 });
+    });
+    const hist = await assertSucceeds(dbAs(A).collection(p).get());
+    assert.deepEqual(hist.docs.map((d) => d.data().txt).sort(), ['before I left', 'see you'], 'the bandmate keeps the history');
+    await assertFails(send(A, p, { to: gone.memberId, txt: 'still there?' }), 'no new message to them');
+    await assertFails(dbAs(gone).collection(p).get(), 'the removed musician reads none of it');
+    await assertFails(send(gone, p, { to: A.memberId, txt: 'one more' }), 'and sends nothing');
+    await assertFails(dbAs(gone).collection(paths.bandMessages(NEON)).get(), 'nor band chat');
+    // Control: a current bandmate pair still works both ways.
+    await assertSucceeds(send(A, paths.dmMessages(NEON, ACCESS.dmPairId(A.memberId, B.memberId)), { to: B.memberId, txt: 'still here' }));
+  });
+
   test('R8.4 roster: band reads it; a member edits only their own name; status is not self-editable', async () => {
     await seedRoster();
     await assertSucceeds(dbAs(A).collection(paths.roster(NEON)).get());
@@ -1186,6 +1207,152 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: old.token, uid: OUT, displayName: 'Outsider' }), (e) => e.code === 'invite-expired');
     await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set({ uid: OUT, memberId: OUT, role: 'member', status: 'active', displayName: 'O', joinedAt: 1, inviteToken: old.token }));
     await assertFails(as(OUT).doc(`bands/${bandId}`).get());
+  });
+
+  test('R14.4 invite a sub (Rich, request 75): a sub\'s link joins as a Guest; a link gives only the role stored on it', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const mem = (uid, role, token) => ({ uid, memberId: uid, role, status: 'active', displayName: 'X', joinedAt: 1, inviteToken: token });
+    // The leader makes a sub's invitation; it stores role 'guest'. An invitation can't carry owner or admin.
+    const sub = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, forName: 'Rosa (sub)', role: 'guest' });
+    assert.equal(sub.role, 'guest');
+    assert.equal((await read(`bands/${bandId}/invites/${sub.token}`)).role, 'guest');
+    const raw = (role) => ({ bandId, bandName: 'x', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active', role });
+    await assertFails(as(RICH).doc(`bands/${bandId}/invites/${'o'.repeat(24)}`).set(raw('owner')), 'no invitation makes an owner');
+    await assertFails(as(RICH).doc(`bands/${bandId}/invites/${'a'.repeat(24)}`).set(raw('admin')), 'no invitation makes an admin');
+    await assertSucceeds(as(RICH).doc(`bands/${bandId}/invites/${'g'.repeat(24)}`).set(raw('guest')));
+    // A guest invitation can't join as a musician, admin or owner: only as a guest.
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'member', sub.token)), 'a sub\'s link can\'t join as a musician');
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'admin', sub.token)));
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set(mem(MARY, 'owner', sub.token)));
+    // Join through the app: Guest, in the membership and the roster.
+    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: sub.token, uid: MARY, displayName: 'Rosa' }), { already: false, bandId, role: 'guest', bandName: 'Out of Time' });
+    assert.equal((await read(`bands/${bandId}/memberships/${MARY}`)).role, 'guest');
+    assert.equal((await read(`bands/${bandId}/members/${MARY}`)).role, 'guest');
+    // A guest can't promote themselves.
+    await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).update({ role: 'member' }));
+    // A musician's invitation (made the usual way) still joins as a musician, and can't be used to join as a guest,
+    // an admin or an owner instead.
+    const mus = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    assert.equal((await read(`bands/${bandId}/invites/${mus.token}`)).role, 'member');
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'admin', mus.token)), 'no invitation yields admin');
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'owner', mus.token)), 'no invitation yields owner');
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, 'guest', mus.token)), 'only the role on the invitation');
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: mus.token, uid: DRUM, displayName: 'Dex' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    // An invitation made before subs (no role field at all) joins as a musician.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(`bands/${bandId}/invites/${'n'.repeat(24)}`).set({ bandId, bandName: 'Out of Time', invitedByName: 'Rich', createdBy: RICH, createdAt: 1, expiresAt: Date.now() + 86400000, status: 'active' }); });
+    await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set(mem(OUT, 'guest', 'n'.repeat(24))));
+    assert.equal((await SETUP.joinBand(as(OUT), { bandId, token: 'n'.repeat(24), uid: OUT, displayName: 'Old link' })).role, 'member');
+  });
+
+  test('R14.5 INVITE-ONCE (Rich, Dec 13): a link works once; the joiner marks it used; a second joiner is refused', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const mem = (uid, token) => ({ uid, memberId: uid, role: 'member', status: 'active', displayName: 'X', joinedAt: 1, inviteToken: token });
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, forName: 'Lee Park, keys' });
+    const path = `bands/${bandId}/invites/${inv.token}`;
+    // A membership on its own, without marking the invitation used in the same write, is refused.
+    await assertFails(as(DRUM).doc(`bands/${bandId}/memberships/${DRUM}`).set(mem(DRUM, inv.token)), 'joining must mark the link used');
+    // Nobody can mark a link used without joining with it, or for someone else.
+    await assertFails(as(OUT).doc(path).update({ status: 'accepted', acceptedBy: OUT, acceptedAt: 1 }), 'no membership, no marking');
+    // The first joiner, through the app: the link is now used, by them.
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: false, bandId, role: 'member', bandName: 'Out of Time' });
+    const used = await read(path);
+    assert.equal(used.status, 'accepted');
+    assert.equal(used.acceptedBy, DRUM);
+    assert.equal(typeof used.acceptedAt, 'number');
+    assert.equal(SETUP.inviteState(await SETUP.readInvite(dbSignedOut(), bandId, inv.token)), 'used', 'the link holder sees it is used');
+    // The first joiner opening it again is still fine (nothing new written).
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Lee Park' }), { already: true, bandId, role: 'member' });
+    // A second person with the same link: refused by the app, with the used-link message, and by the rules.
+    await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: inv.token, uid: OUT, displayName: 'Lee Chen' }),
+      (e) => e.code === 'invite-used' && e.message === 'This invitation has already been used. Ask your bandleader for a new link.');
+    await assertFails(as(OUT).doc(`bands/${bandId}/memberships/${OUT}`).set(mem(OUT, inv.token)), 'rules refuse a used link');
+    const out = as(OUT), batch = out.batch();
+    batch.set(out.doc(`bands/${bandId}/memberships/${OUT}`), mem(OUT, inv.token));
+    batch.update(out.doc(path), { status: 'accepted', acceptedBy: OUT, acceptedAt: 2 });
+    await assertFails(batch.commit(), 'a second joiner cannot re-mark a used link as theirs');
+    await assertFails(as(OUT).doc(`bands/${bandId}`).get());
+    // The joiner can't reopen or change the invitation afterwards; the owner can't cancel a used one.
+    await assertFails(as(DRUM).doc(path).update({ status: 'active' }));
+    await assertFails(as(RICH).doc(path).update({ status: 'revoked', revokedAt: 3, revokedBy: RICH }), 'a used link has nothing to cancel');
+    // While a link is pending, the joiner may set only status accepted, their own uid and the time: nothing else.
+    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    const p2 = `bands/${bandId}/invites/${inv2.token}`;
+    const tryJoin = (extra) => { const db = as(MARY), b = db.batch(); b.set(db.doc(`bands/${bandId}/memberships/${MARY}`), mem(MARY, inv2.token)); b.update(db.doc(p2), extra); return b.commit(); };
+    await assertFails(tryJoin({ status: 'accepted', acceptedBy: DRUM, acceptedAt: 1 }), 'only their own uid');
+    await assertFails(tryJoin({ status: 'accepted', acceptedBy: MARY, acceptedAt: 1, role: 'admin' }), 'no other fields');
+    await assertFails(tryJoin({ status: 'accepted', acceptedBy: MARY, acceptedAt: 1, expiresAt: Date.now() + 9e9 }), 'no other fields');
+    await assertSucceeds(tryJoin({ status: 'accepted', acceptedBy: MARY, acceptedAt: 1 }));
+  });
+
+  // REJOIN-REMOVED (Dec 13, from the INVITE-ONCE review): removal keeps the membership (status 'removed'). A fresh,
+  // unused invitation brings a removed member back, or raises a sub (Guest) to a musician, in the same batch that
+  // marks it used (INVITE-ONCE's one-use checks). Nothing else lets anyone change their own membership.
+  test('R14.6 REJOIN-REMOVED: a removed member comes back, and a sub becomes a musician, only with a fresh link, once', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const M = (uid) => `bands/${bandId}/memberships/${uid}`, I = (t) => `bands/${bandId}/invites/${t}`, R = (uid) => `bands/${bandId}/members/${uid}`;
+    // The owner changes someone's role or status as the app does (Mates ⋮): membership and roster in one batch.
+    const ownerSets = (uid, change) => { const db = as(RICH), b = db.batch(); b.update(db.doc(M(uid)), change); b.set(db.doc(R(uid)), change, { merge: true }); return b.commit(); };
+    // A hand-made rejoin batch (what joinBand writes), to try what the app never would.
+    const rejoin = (who, token, role, opts = {}) => {
+      const db = as(who), b = db.batch();
+      b.update(db.doc(M(who)), { role, status: 'active', inviteToken: token, displayName: 'X', joinedAt: 5, ...(opts.extra || {}) });
+      b.set(db.doc(R(who)), { name: 'X', status: 'active', role, uid: who }, { merge: true });
+      if (!opts.noAccept) b.update(db.doc(I(token)), { status: 'accepted', acceptedBy: opts.acceptedBy || who, acceptedAt: 5 });
+      return b.commit();
+    };
+    const first = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: first.token, uid: DRUM, displayName: 'Jo' });
+    await assertSucceeds(ownerSets(DRUM, { status: 'removed' }));
+
+    // A removed member can't come back without a link: not by flipping her status, not with her old (used) link,
+    // not without marking the new link used, and not with a link marked for someone else.
+    await assertFails(as(DRUM).doc(M(DRUM)).update({ status: 'active' }));
+    await assertFails(rejoin(DRUM, first.token, 'member'), 'her old link is used');
+    const back = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await assertFails(rejoin(DRUM, back.token, 'member', { noAccept: true }), 'the link must be marked used in the same batch');
+    await assertFails(rejoin(DRUM, back.token, 'admin'), 'only the link\'s role');
+    await assertFails(rejoin(DRUM, back.token, 'member', { extra: { memberId: 'someone-else' } }), 'nothing else changes');
+    // With the fresh link, through the app: back as a musician, roster too; the link is used, by her.
+    assert.deepEqual(await SETUP.joinBand(as(DRUM), { bandId, token: back.token, uid: DRUM, displayName: 'Jo Marsh' }),
+      { already: false, bandId, role: 'member', bandName: 'Out of Time', rejoined: true });
+    const jo = await read(M(DRUM));
+    assert.equal(jo.status, 'active'); assert.equal(jo.role, 'member'); assert.equal(jo.inviteToken, back.token);
+    assert.equal((await read(R(DRUM))).status, 'active');
+    assert.equal((await read(I(back.token))).acceptedBy, DRUM);
+    await assertSucceeds(as(DRUM).doc(`bands/${bandId}`).get());
+    // Once: removed again, the same link doesn't bring her back a second time.
+    await assertSucceeds(ownerSets(DRUM, { status: 'removed' }));
+    await assert.rejects(SETUP.joinBand(as(DRUM), { bandId, token: back.token, uid: DRUM, displayName: 'Jo' }), (e) => e.code === 'invite-used');
+    await assertFails(rejoin(DRUM, back.token, 'member'));
+    // A second account can't reuse a link someone came back with.
+    await assert.rejects(SETUP.joinBand(as(OUT), { bandId, token: back.token, uid: OUT, displayName: 'O' }), (e) => e.code === 'invite-used');
+
+    // A sub: raised only by a musician's link, only to Musician, once.
+    const sub = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, role: 'guest' });
+    await SETUP.joinBand(as(MARY), { bandId, token: sub.token, uid: MARY, displayName: 'Rosa' });
+    await assertFails(as(MARY).doc(M(MARY)).update({ role: 'member' }), 'not by herself');
+    const sub2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, role: 'guest' });
+    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: sub2.token, uid: MARY, displayName: 'Rosa' }), { already: true, bandId, role: 'guest' }, 'a sub\'s link leaves a sub as she is');
+    assert.equal((await read(I(sub2.token))).status, 'active', 'and unused');
+    await assertFails(rejoin(MARY, sub2.token, 'guest'), 'a Guest can only be raised');
+    const mus = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await assertFails(rejoin(MARY, mus.token, 'admin'), 'never to admin');
+    await assertFails(rejoin(MARY, mus.token, 'owner'), 'never to owner');
+    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: mus.token, uid: MARY, displayName: 'Rosa Diaz' }),
+      { already: false, bandId, role: 'member', bandName: 'Out of Time', raised: true });
+    assert.equal((await read(M(MARY))).role, 'member');
+    assert.equal((await read(R(MARY))).role, 'member');
+    // An active musician (or admin, or owner) is never changed by a link, and leaves it unused.
+    const spare = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    assert.deepEqual(await SETUP.joinBand(as(MARY), { bandId, token: spare.token, uid: MARY, displayName: 'Rosa' }), { already: true, bandId, role: 'member' });
+    await assertFails(rejoin(MARY, spare.token, 'member'), 'an active musician has nothing to rejoin');
+    await assertFails(rejoin(RICH, spare.token, 'member'), 'nor the owner');
+    // Nobody can touch someone else's roster entry or membership this way.
+    const other = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    const db = as(OUT), b = db.batch();
+    b.update(db.doc(M(DRUM)), { status: 'active', role: 'member', inviteToken: other.token, displayName: 'X', joinedAt: 5 });
+    b.update(db.doc(I(other.token)), { status: 'accepted', acceptedBy: OUT, acceptedAt: 5 });
+    await assertFails(b.commit());
   });
 
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
