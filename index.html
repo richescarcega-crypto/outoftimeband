@@ -31362,6 +31362,13 @@ function _ootMemberMenu(btn, m){
   if(self || (leader && m.sample)) items.push({ label: '☺ ' + (self ? 'Change my profile photo' : 'Change profile photo'), cls: 'mbr-portrait', sub: self ? 'Your picture on Mates and beside your messages' : m.name + ' has no account, so a leader sets it', fn: function(){ _ootOpenMediaEditor('portrait', { memberId: m.id }); } });
   if(self || (leader && m.sample)) items.push({ label: '📞 ' + (self ? 'My phone & email' : 'Phone & email'), cls: 'mbr-contact', sub: 'Shown to bandmates on Mates', fn: function(){ _ootOpenMemberContact(m); } });
   if(leader && !self && m.role !== 'owner' && !m.sample) items.push({ label: '★ Change role…', cls: 'mbr-role-item', sub: 'Now: ' + _ootRoleLabel(m), fn: function(){ _ootOpenRolesSheet(); } });
+  // DUPE-H path (a): the musician joined and said "that's me": confirm (or not) from the row's own ⋮ too.
+  var _waiting = leader && !self && m.sample ? _ootClaimWaitingFor(m) : null;
+  if(_waiting){
+    var _f = String(m.name || '').split(' ')[0];
+    items.push({ label: '✓ Yes, that\'s ' + _f, cls: 'mbr-claim-confirm', sub: 'Confirm ' + (_waiting.name || 'this account') + ' is ' + m.name + ': one ' + _f + ' on Mates and in Chat', fn: function(){ _ootR968Confirm(m.r968Id, m.name, m.inst, _waiting.name, _waiting.id); } });
+    items.push({ label: '✕ Not them', cls: 'mbr-claim-reject', sub: (_waiting.name || 'They') + ' stays in the band as themselves', fn: function(){ _ootR968Reject(m.r968Id, _waiting.name); } });
+  }
   // DUPE-H path (c): an account that joined with an ordinary invitation may be a musician from the original app.
   if(leader && !self && !m.sample && _ootMayBeStandIn(m).length) items.push({ label: '↺ Link to the original app…', cls: 'mbr-r968-link', sub: 'If ' + String(m.name || 'they').split(' ')[0] + ' is one of the band\'s musicians from the original app: one person on Mates, with their history', fn: function(){ _ootOpenR968LinkAccount(m); } });
   // A musician moved from r968 who hasn't joined yet: removing would delete the name their history shows (CHECKLIST MIG-4).

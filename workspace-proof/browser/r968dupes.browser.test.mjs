@@ -7,6 +7,7 @@
 //   (d) the owner tapped "Not them" (a mistaken claim): two different people, two rows
 //
 // RD1 builds the band and walks (a), (d), (b) and (c) through the screens: the owner's phone, two joiners' phones.
+// The owner confirms from the row's buttons (Sky) and from the row's ⋮ (Jules), and taps Not them on the row (Pat).
 // Fictional band and people only (demo emulator project).
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -295,8 +296,14 @@ test('RD1 one person, one row: claimed, confirmed, joined without a claim, Not t
   const c1 = await mates(lead.page);
   log.c_claimed = c1.filter((r) => /^Jules /.test(r.name));
   assert.equal(count(c1, /^Jules /), 1, 'one Jules while the owner decides');
+  // This time from the row's ⋮ (the same confirm, where a leader looks for a row's actions).
   await mates(lead.page);
-  await lead.page.click('#ml .mbr-claim[data-n="3"] .mbr-claim-yes');
+  await lead.page.locator('#ml .mc', { has: lead.page.locator('.mbr-claim[data-n="3"]') }).locator('.oot-pop-kebab').tap();
+  await lead.page.waitForSelector('.cal-ev-menu .mbr-claim-confirm');
+  await lead.page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } });
+  await lead.page.screenshot({ path: path.join(SHOTS, `${TAG}-a-row-menu-dark.png`) });
+  assert.match(await lead.page.innerText('.cal-ev-menu'), /Yes, that's Jules[\s\S]*Not them/);
+  await lead.page.click('.cal-ev-menu .mbr-claim-confirm');
   await lead.page.waitForSelector('#app-confirm .lk-pair');
   assert.doesNotMatch(await lead.page.innerText('#app-confirm'), /as on their account/, 'same name: nothing to explain');
   await lead.page.click('#app-confirm-ok');
