@@ -3711,10 +3711,10 @@ Walkthroughs added (js/guides/*.js, each proven by workspace-proof/browser/guide
 - **Still open (proposals, not changed):** (1) the sheet's intro still says "…and join <band> as a musician." when Sub is picked. (2) In light mode the "Text it" button's label is very faint (pale on pale) — pre-existing. (3) An accepted invitation's link keeps working for anyone until it expires or is canceled (joinBand never marks it used), and Accepted rows still offer Cancel invitation; a one-person invitation could close on first join.
 - **Proof:** rules R14.4 (guest token can't join as member/admin/owner, member token can't join as guest/admin/owner, legacy invite joins as member only, a guest can't self-promote); browser/invitesub.browser.test.mjs INVITE-SUB (Pat → Sub → Rosa joins as Guest; Musician → Sam joins as member; screenshots in dark and light with OOT_INVITE_SUB_SHOTS); onboarding, tutorial-invite, tutorial-roles, tutorial-join, tutorial-membersroles pass.
 
-### HELP-PAY-TITLE (found Dec 14 on recut-c, while matching Help to the re-cut videos)
-- **Who gets stuck:** a bandleader opening Help sees "Gig pay: split it and settle up", but that video now teaches only the split. Settling up is its own lesson ("Mark people paid, or report a pay mistake"). They watch to the end waiting for a settle-up step that never comes.
-- **Fix (a proposal, not made):** rename the Help row to the video's own title, "Split the gig pay", in js/oot-help.js. Update HELP-U1's expected Running the band titles to match.
-- **Proof:** HELP-U1 lists the new title, and the Help list on a phone shows it next to the 2:03 pay video.
+### HELP-PAY-TITLE (found and fixed Dec 14 on recut-c, while matching Help to the re-cut videos)
+- **Who got stuck:** a bandleader opening Help saw "Gig pay: split it and settle up", but that video now teaches only the split. Settling up is its own lesson ("Mark people paid, or report a pay mistake"). They watch to the end waiting for a settle-up step that never comes.
+- **Fixed (approved Dec 14):** the Help row is renamed to the video's own title, "Split the gig pay", in js/oot-help.js. HELP-U1's expected Running the band titles match.
+- **Proof:** HELP-U1 lists the new title, and the Help list on a phone shows it next to the 2:01 pay video.
 
 ### HELP-REV-DRIFT (found and fixed Dec 14 on recut-c)
 - **Who got stuck:** every musician on a phone that cached an earlier lesson. On recut-c, book-gig, chat, sub-gig, settle-up, announcement and pay had re-cut .mp4s with no matching Help `len`/`rev`. Phones kept playing the cached old cut, and the row showed the wrong length.

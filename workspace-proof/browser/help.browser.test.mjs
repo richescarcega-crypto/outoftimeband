@@ -94,11 +94,12 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Every row: who it is for and how long. Only lessons with a video are listed.
   // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Got an invite? Join your band', 'Everyone', '1:18'], ['Create your band & invite your musicians', 'Bandleader', '1:45'],
-    ['Bandleader quick start: songs, first gig, invites', 'Bandleader', ''], ['Add your profile photo', 'Everyone', '']]);
+    ['Bandleader quick start: songs, first gig, invites', 'Bandleader', ''], ['Notifications and reminders', 'Everyone', '1:52'],
+    ['Add your profile photo', 'Everyone', '']]);
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP) and Send feedback (this band
   // isn't in the beta, where Send feedback lives: GUIDE-FEEDBACK-BETA). GD-FB proves feedback is listed in a beta band.
   // Each lesson names the tab it happens on.
-  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Invite link', 'Home', 'Home', 'Home']);
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Invite link', 'Home', 'Home', 'Home', 'Home']);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
@@ -183,7 +184,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Band chat and direct messages Everyone · 2:24', '↺ Replay', '‹ All tutorials']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Band chat and direct messages Everyone · 2:16', '↺ Replay', '‹ All tutorials']);
   assert.equal(await page.evaluate(() => document.activeElement.className), 'hlp-end-next', 'Next has the focus');
   for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
@@ -201,7 +202,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Band chat and direct messages');
   assert.equal(await page.isVisible('#oot-help .hlp-end'), false);
   await ready(page, 60);
-  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/chat\.mp4\?v=65959fa2$/, 'Next plays the next lesson\'s file');
+  assert.match(await page.evaluate(() => document.querySelector('#oot-help video').currentSrc), /tutorials\/chat\.mp4\?v=d02aa00e$/, 'Next plays the next lesson\'s file');
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
   await page.click('#oot-help .hlp-end-list');
@@ -253,7 +254,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Got an invite? Join your band', false], ['Create your band & invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', true], ['Add your profile photo', false], ['Send feedback', true]]);
+    [['Got an invite? Join your band', false], ['Create your band & invite your musicians', false], ['Bandleader quick start: songs, first gig, invites', false], ['Get alerts on your phone', true], ['Notifications and reminders', false], ['Add your profile photo', false], ['Send feedback', true]]);
   // Start here's planned lessons with a walkthrough open it; alerts and feedback (not available in this band) show as planned.
   assert.match(await page.locator('#hlp-p-start .hlp-guideonly').nth(1).innerText(), /Everyone\s*Home\s*Show me, step by step/);
   assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);

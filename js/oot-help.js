@@ -36,7 +36,7 @@
         { id: 'start-band', title: 'Create your band & invite your musicians', aud: LEADER, file: 'tutorials/create-band', len: '1:45', rev: '7f178f16', burned: true },
         { id: 'invited', title: 'Got an invite? Join your band', aud: ALL, file: 'tutorials/join-band', len: '1:18', rev: '8545f352', burned: true },
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
-        { id: 'notifications', title: 'Notifications and reminders', aud: ALL },
+        { id: 'notifications', title: 'Notifications and reminders', aud: ALL, file: 'tutorials/notifications', len: '1:52', rev: 'd9445e2b', burned: false },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL }
       ] },
@@ -64,7 +64,7 @@
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:16', rev: 'd02aa00e', burned: false },
         { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/gig-flyer', len: '1:34', rev: 'ac8851a1', burned: true },
-        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:18', rev: 'eea9ecf9', burned: false }
+        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:21', rev: '7d2efe13', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
         { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '1:43', rev: '63673c24', burned: false },
@@ -74,7 +74,7 @@
         { id: 'mates', title: 'Members, invitations and roles', aud: LEADER, file: 'tutorials/members-roles', len: '2:21', rev: 'fbbb3dfe', burned: true },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '1:53', rev: 'd6317876', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Gig pay: split it and settle up', aud: LEADER, file: 'tutorials/pay', len: '2:01', rev: '9036a04f', burned: false },
+        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:01', rev: '9036a04f', burned: false },
         { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '0:50', rev: '943d8379', burned: false },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:51', rev: 'baa2dbc5', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '0:59', rev: 'f7a0b835', burned: true },

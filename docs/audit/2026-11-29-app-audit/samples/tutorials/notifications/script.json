@@ -1,0 +1,118 @@
+{
+ "title": "Notifications and reminders",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Request 147, from js/oot-asks.js and the app: rehearsal proposals remind whoever hasn't answered 24 h after proposing, then every 10 h, until they answer or a date is confirmed; song suggestions remind whoever hasn't voted 1 day after posting, then 1 day later, no more; the bandleader decides after a week, or once everyone has voted. Sam (Thursday): the red count on Calendar and the red dot on Chat; the rehearsal reminder banner → tap → the proposal on Calendar, with its reminder line; the suggestion reminder banner → tap → Song suggestions on that song, Still to vote and the next reminder; Pat: the same card with Your call; Sam: Home ⋮ → My notifications, the rows and Quiet hours / On stage, then the X. Lock-screen alerts are not claimed: the live app has no phone alerts yet (NOTIFICATIONS.md).",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Purpose first; no option or menu list read out; no repeated confirm line. The last line names the next lesson in Help, said over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "sam",
+   "text": "Reminders and red marks tell you what your band needs from you."
+  },
+  {
+   "id": "marks",
+   "who": "sam",
+   "text": "Red marks on tabs show what's new: a rehearsal vote, and a chat message."
+  },
+  {
+   "id": "reh",
+   "who": "sam",
+   "text": "Your bandleader Pat proposed a rehearsal two days ago. You haven't answered yet."
+  },
+  {
+   "id": "rehtap",
+   "who": "sam",
+   "text": "Here's a reminder about it. Tap it to open the proposal."
+  },
+  {
+   "id": "rehopen",
+   "who": "sam",
+   "text": "The proposal opens on the band app's Calendar, waiting for your answer."
+  },
+  {
+   "id": "rehwhen",
+   "who": "sam",
+   "text": "Reminders come 24 hours after proposing, then every 10 hours."
+  },
+  {
+   "id": "rehstop",
+   "who": "sam",
+   "text": "They stop once you answer, or once a date is confirmed."
+  },
+  {
+   "id": "sug",
+   "who": "sam",
+   "text": "Song suggestions get reminders too. Pat suggested a song yesterday."
+  },
+  {
+   "id": "sugtap",
+   "who": "sam",
+   "text": "Here's that reminder. Tap it to open the suggestion."
+  },
+  {
+   "id": "sugcard",
+   "who": "sam",
+   "text": "It shows who still has to vote, and when the next reminder comes."
+  },
+  {
+   "id": "sugwhen",
+   "who": "sam",
+   "text": "Reminders come one day after it's posted, then a day later. No more."
+  },
+  {
+   "id": "sugx",
+   "who": "sam",
+   "text": "Tap the X at the top right to close this screen."
+  },
+  {
+   "id": "lead",
+   "who": "pat",
+   "text": "On your bandleader Pat's phone, the same card shows when it's Pat's call."
+  },
+  {
+   "id": "lead2",
+   "who": "pat",
+   "text": "After a week, or once everyone votes, Pat accepts or declines the song."
+  },
+  {
+   "id": "home",
+   "who": "sam",
+   "text": "Back on your phone, to choose what reaches you, tap Home."
+  },
+  {
+   "id": "dots",
+   "who": "sam",
+   "text": "Tap the three dots at the top left."
+  },
+  {
+   "id": "mine",
+   "who": "sam",
+   "taps": ["My notifications"],
+   "text": "Tap My notifications."
+  },
+  {
+   "id": "rows",
+   "who": "sam",
+   "text": "Each kind of message has its own choice, from gig changes to band chat."
+  },
+  {
+   "id": "quiet",
+   "who": "sam",
+   "text": "Quiet hours and On stage silence routine alerts. Gig changes still come through."
+  },
+  {
+   "id": "close",
+   "who": "sam",
+   "text": "Tap the X at the top right to go back to Home."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Members, invitations and roles."
+  }
+ ]
+}
