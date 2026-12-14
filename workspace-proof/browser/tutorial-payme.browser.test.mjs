@@ -52,6 +52,9 @@ test('TUT-PAYME How to pay me: Sam saves his Venmo as the way he likes to be pai
   const sam = await J.phone('TUTPM-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
+  // Dec 14: on a busy machine this phone's camera started ~3 s after the dark page (ROLL failed twice: video 2.7-3.8 s
+  // short). Hold the dark page until the camera is rolling, then start the clock; VIDEO-OFFSET trims what's left.
+  if (RECORD) { await sp.waitForTimeout(4000); sam.t0 = Date.now(); }
   await harborStreet(J, pat, sam, { init });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);   // rule 7: the band's logo and photo on the filmed Home
