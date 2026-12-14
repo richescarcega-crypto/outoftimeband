@@ -137,7 +137,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.deepEqual(order.map(([c]) => ['text', 'call', 'email'].find((k) => c.includes('ct-act-' + k))), ['text', 'call', 'email'], 'Text, Call, Email on screen');
   assert.ok(order.every(([, x], i) => i === 0 || x > order[i - 1][1]), 'left to right');
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
-  await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')]);   // Text, Call, Email, as named
+  await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')], 1000);   // Text, Call, Email, as named (1 s each: 1.8 s left 5.8 s of quiet)
   await P.settle(sam);
   // Rich (requests 93, 95): the preferred one is highlighted (a gold border) and labelled Preferred: Text ringed as it's said.
   const pref = row.locator('.ct-act-text');

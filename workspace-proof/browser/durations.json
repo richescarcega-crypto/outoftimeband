@@ -70,7 +70,6 @@
  "browser/foundreport.browser.test.mjs": 150,
  "browser/tutorial-join.browser.test.mjs": 4,
  "browser/tutorial-createband.browser.test.mjs": 3,
- "browser/tutorial-findrecording.browser.test.mjs": 17,
  "browser/tutorial-proposesong.browser.test.mjs": 14,
  "browser/tutorial-buildsetlist.browser.test.mjs": 6,
  "browser/tutorial-bookgig.browser.test.mjs": 4,
