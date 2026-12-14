@@ -358,3 +358,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
   - integrate onto integ-g;
   - run the full suite;
   - prepare the live update for Rich's one GitHub approval in the morning.
+- 2026-12-14 (185): Name chosen: **BandRoom** (one word, capital B and capital R; Rich: "Keep it"). Product-facing text only. Infrastructure keeps its oot / Out of Time names (repo, Firebase, Cloudflare, address, code keys). Rich's band stays "Out of Time". Overview opener: "BandRoom is an app for running your band, from booking to payday." Trademark clearance is still recommended before paid launch.
+- 2026-12-14 (186): Setlist edit rights. Rich: only admins create, delete or reorder setlists by default, with a band toggle to allow everyone. Being built as "Who can change setlists: Owners and admins / Everyone in the band", default owners and admins, enforced in the rules. The rules change waits for Rich's GitHub approval.
