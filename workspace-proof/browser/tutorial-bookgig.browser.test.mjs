@@ -11,7 +11,9 @@
 //   - the band's logo and photo, and the profile photos, are given to the app's pickers with setInputFiles, off camera;
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples (they go once the tap opens or closes a screen: the kit's
+//     RING-STAYS-PUT, plus page.evaluate clears after the date tap and Add gig), badges in the cut.
+// Dec 14 re-take: purpose-first opener, and "On this sheet, tap Gig." without reading out the event types.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -19,7 +21,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, clearTapRing } from './tutorial-kit.mjs';
 import { typeInLine } from './tutorial-calfind.mjs';   // request 88: typing ends inside its line
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -72,17 +74,18 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await R.settle();
   R.say(pat, 'book');
   // No dead air (Rich, Dec 13): "Tap Gig…" starts about 1.9 s after the "What kind of event?" sheet is up.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#evm.on'); await p.waitForTimeout(1900); });
+  // The ripple of the date tap would sit over the sheet's Personal row (Dec 14 review): cleared as the sheet opens.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#evm.on'); await clearTapRing(p); await p.waitForTimeout(1900); });
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
   await p.waitForSelector('#evm.on');
-  // Rich's rule: the five kinds, named and ringed in order; then Gig on its own line.
+  // The five kinds are on the sheet (not read out: Dec 14 review, no option read-outs); the line says "On this sheet, tap Gig."
   const kindNames = (await p.locator('#evm.on button').evaluateAll((bs) => bs.filter((b) => b.offsetParent).map((b) => b.innerText.split('\n')[0].trim()))).filter((t) => /^(Gig|Rehearsal|Blackout|Custom|Personal)$/.test(t));
   assert.deepEqual(kindNames, ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal'], 'the kinds the line names, in order');
-  R.say(pat, 'kinds');
-  await R.showEach(pat, kindNames.map((t) => p.locator('#evm.on button', { hasText: new RegExp('^' + t) }).first()), 800);
   R.say(pat, 'book2');
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
+  // Silence gate (Dec 14 take: 3.6 s after "On this sheet, tap Gig."): the New gig sheet holds 1.2 s, then the next line.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gd-name'); await p.waitForTimeout(1200); });
   await R.quick(pat, gigBtn);
   await p.waitForSelector('#gd-name');
   // GIG-TIME-HINT: every empty box's hint reads in full (its drawn width fits inside the box; measured with
@@ -109,7 +112,8 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await R.settle();
   R.say(pat, 'add');
   // No dead air (Dec 13 review: 3.2 s of still Calendar before the ticket line): the next line starts ~1.2 s after the sheet closes.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 }); await p.waitForTimeout(1200); });
+  // Add gig's ripple would stay as an empty ring over the Calendar once the sheet is gone (Dec 14 review): cleared as it closes.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 }); await clearTapRing(p); await p.waitForTimeout(1200); });
   await R.tap(pat, '#gig-detail-modal #gd-body button.sb', 'Add gig');   // no toast: the new gig opens on its date (checked below)
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
   // The Calendar key's gig mark, on the new gig's date (Rich, Dec 13: the key is explained in the next lesson).

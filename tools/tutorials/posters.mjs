@@ -19,12 +19,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const H = createRequire(import.meta.url)(path.join(ROOT, 'js', 'oot-help.js'));
 const SAMPLES = path.join(ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials');
-// Seconds. overview: its Home still (01 HOME), the band's own space, as the first thing a new member sees in Help. No segment file for the first two; the others end on a menu, a sheet or a blurred link, so an earlier
-// payoff: create-band the new band's Home with its logo and photo; book-gig the change everyone acknowledged;
+// Seconds. No segment file for the first one; the others end on a menu, a sheet or a blurred link, so an earlier
+// payoff: create-band the new band's Home with its logo and photo;
 // chat the band chat with a reply; (build-setlist's pin went with its template-2 re-cut: 0.3 s before "Next:"); share-setlist the stage page with its version.
+// overview and book-gig left this list with their template-2 re-takes (Dec 14): 0.3 s before "Next:", as the kit cuts them.
 const AT = {
-  overview: 18, 'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
-  'book-gig': 84, chat: 47.5, 'share-setlist': 157.5,
+  'share-rehearsal-options': 40, 'join-band': 42, 'create-band': 61,
+  chat: 47.5, 'share-setlist': 157.5,
 };
 const MAX = 60 * 1024;
 

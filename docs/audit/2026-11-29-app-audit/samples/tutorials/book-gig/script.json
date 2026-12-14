@@ -5,13 +5,13 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson.",
+ "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to add a gig to the band's calendar? On Home, tap Book a gig."
+   "text": "Add a gig to the band's calendar, so everyone sees it. Tap Book a gig."
   },
   {
    "id": "book",
@@ -19,14 +19,9 @@
    "text": "To set the day, tap the show's date."
   },
   {
-   "id": "kinds",
-   "who": "pat",
-   "text": "Choose the event type: gig, rehearsal, blackout, custom, or personal."
-  },
-  {
    "id": "book2",
    "who": "pat",
-   "text": "Tap Gig, for a show or any paid event."
+   "text": "On this sheet, tap Gig."
   },
   {
    "id": "details",

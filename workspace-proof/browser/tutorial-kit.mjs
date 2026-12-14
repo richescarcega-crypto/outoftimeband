@@ -117,6 +117,12 @@ export async function fakeYouTube(ctx, catalogue = []) {
 }
 
 /** The narration-paced driver for one lesson: say a line, outline and tap what it names, let the result sit. */
+/** Recording only (footage, page.evaluate): remove the tap ripple once the screen it was tapped on is gone, so it
+ *  never sits over a sheet that opened, or a screen that closed, under it (bandleader's review of book-gig, Dec 14). */
+export async function clearTapRing(page) {
+  if (!RECORD) return;
+  await page.evaluate(() => document.querySelectorAll('.__tapring').forEach((d) => d.remove()));
+}
 /** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
 export async function toastsGone(page) {
   if (!RECORD) return;
@@ -373,11 +379,22 @@ export function clockScript(iso) {
 
 /** Footage helpers for template 2: the gold ring with the 30 % dim, the tap ripple, toast clearing, a stand-in share. */
 export const FOOTAGE2 = `addEventListener('pointerdown', function (e) {
-  var d = document.createElement('div');
+  var d = document.createElement('div'); d.className = '__tapring';
   d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - 26) + 'px;top:' + (e.clientY - 26) + 'px;width:52px;height:52px;border-radius:50%;background:rgba(245,197,24,.28);border:3px solid #f5c518;transition:transform .6s ease-out,opacity .6s ease-out;';
   (document.body || document.documentElement).appendChild(d);
   setTimeout(function () { d.style.transform = 'scale(1.7)'; d.style.opacity = '0'; }, 150);
   setTimeout(function () { d.remove(); }, 900);
+  // RING-STAYS-PUT (bandleader's review of book-gig, Dec 14): the ripple goes as soon as the tap opens or closes a
+  // screen, so it never sits over a sheet that opened (or a screen that closed) under it. Each frame, what is under the
+  // tap point must still be what was tapped (or inside it, or around it). The gold ring has done its job at the tap.
+  var tgt = e.target, x = e.clientX, y = e.clientY;
+  var spot = document.getElementById('__spot'); if (spot) spot.remove();
+  requestAnimationFrame(function chk() {
+    if (!d.isConnected) return;
+    var h = document.elementFromPoint(x, y);
+    if (!h || !tgt.isConnected || !(h === tgt || tgt.contains(h) || h.contains(tgt))) { d.remove(); return; }
+    requestAnimationFrame(chk);
+  });
 }, true);
 if (!navigator.share) navigator.share = function () { return Promise.resolve(); };
 document.addEventListener('DOMContentLoaded', function () {
