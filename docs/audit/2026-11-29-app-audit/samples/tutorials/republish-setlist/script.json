@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'. Starts on Home (TUT-RECUT rule 10).",
+  "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call by its handle, past the set break, to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it → View setlist: Last Call opens the set. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -52,7 +52,7 @@
     {
       "id": "saved",
       "who": "pat",
-      "text": "A green note says the new order is saved as a draft."
+      "text": "A green note says the new order is saved."
     },
     {
       "id": "draft2",
@@ -96,7 +96,7 @@
     {
       "id": "untick",
       "who": "pat",
-      "text": "Clear the check mark by your bandmate Dana, and the count says 3 of 4."
+      "text": "Clear the check mark next to Dana, and the count says 3 of 4."
     },
     {
       "id": "still",
@@ -142,9 +142,22 @@
       "text": "A green note confirms it."
     },
     {
+      "id": "view",
+      "who": "sam",
+      "text": "Then Sam taps View setlist to see the songs.",
+      "taps": [
+        "View setlist"
+      ]
+    },
+    {
+      "id": "opener",
+      "who": "sam",
+      "text": "Last Call now opens the set."
+    },
+    {
       "id": "next",
       "who": "sam",
-      "text": "Next: Stage view and other ways to share."
+      "text": "Next: Stage setlist and other ways to share."
     }
   ]
 }

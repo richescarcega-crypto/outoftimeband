@@ -5,7 +5,7 @@
 // by Sam (all off camera: tutorial-setlistband.mjs).
 // Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig →
 // "Last Call moved to the opener" → Who needs to know (all 4 ticked; Dana unticked: 3 of 4) → Publish revision 2. Sam: Home → the notice says what moved → Open the gig → Got it.
-// Ends: "Next: Stage view and other ways to share."
+// Ends: Sam taps View setlist and sees Last Call open the set; "Next: Stage setlist and other ways to share."
 //
 // It also proves what it shows: the second published version opens with Last Call, and Sam's Got it is stored.
 //
@@ -16,7 +16,7 @@
 //     the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones that are closed
 //     straight after; the logo and band photo are set with setInputFiles; the gig is chosen with selectOption; the
 //     first version is published and acknowledged off camera, through the same screens the lesson before shows;
-//   - the reorder uses Playwright's drag on the grip (a finger drag on a phone);
+//   - the reorder is a touch drag on the grip sent through the browser's DevTools protocol (fingerDrag: a finger on a phone);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -31,7 +31,7 @@ import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tuto
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { toastTap, keepCut } from './tutorial-recut.mjs';
-import { SET, SONGS, setlistBand, publishOff, gotItOff, joinOrder, JOIN_ORDER } from './tutorial-setlistband.mjs';
+import { SET, SONGS, setlistBand, publishOff, gotItOff, joinOrder, JOIN_ORDER, fingerDrag } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -104,9 +104,14 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
   await P.quick(pat, ro);
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
+  // Review (Dec 14): the drag itself is shown. Last Call's handle is ringed, then the row lifts and slides up past
+  // the set break and three songs over about 1.5 s, the way a finger moves it (fingerDrag).
+  assert.equal((await p.locator('#ssl .sr').count()), 5, 'four songs and the set break');
+  assert.match(flat(await p.locator('#ssl .sr').nth(4).innerText()), /Last Call/);
   R.say(pat, 'drag');
-  await P.show(pat, p.locator('#ssl .sr .grip').nth(3), 1200);
-  await dragSong(p, 3, 0);   // SHORTCUT: Playwright's drag on the grip
+  const grip = p.locator('#ssl .sr .grip').nth(4);
+  if (RECORD) { await R.spot(pat, grip); await P.hold(pat, 1300); await R.unspot(pat); }
+  await fingerDrag(p, grip, p.locator('#ssl .sr').nth(0), RECORD ? 1500 : 300);   // SHORTCUT: a touch drag sent through DevTools
   assert.match(flat(await p.locator('#ssl .sr').first().innerText()), /Last Call/);
   await P.settle(pat);
   R.say(pat, 'save');
@@ -181,7 +186,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 600);
+  await P.hold(sam, 250);   // review (Dec 14): with Pat's toast held 2.3 s, 600 ms here left 3.6 s with no voice
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#oot-home-notices'));
   const it = sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 2)' }).first();
@@ -203,14 +208,24 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap).
   await toastTap(R, P, sam, '#oot-gc-box .gc-ack', 'Got it', 'acked', /^Acknowledged — Pat Rivera can see you got it$/);
   await sp.waitForSelector('#oot-gc-box .gc-acked');
-  await R.closing(sam, 'next', sp.locator('#oot-gc-box'));
+  // Review (Dec 14): Sam sees the new order itself. The gig's View setlist opens the setlist on Setlists.
+  R.say(sam, 'view');
+  const vsl = sp.locator('#gig-detail-modal.on #r366-gig-setlist');
+  await R.sameLabel(sam, vsl.locator('b'), 'View setlist');
+  await P.quick(sam, vsl);
+  const rowsS = sp.locator('#sll .setlist-expanded-song');
+  await sp.waitForFunction(() => document.querySelectorAll('#sll .setlist-expanded-song').length === 4, null, { timeout: 15000 });
+  assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Salt Road']);
+  R.say(sam, 'opener');
+  await R.showEach(sam, [rowsS.nth(0)]);
+  await R.closing(sam, 'next', sp.locator('#sll .slc', { hasText: SET }).first());
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-REPUB taps]', JSON.stringify(P.taps()));
 
   // What it left behind: two published versions, Last Call first in the second; Sam acknowledged both.
   const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`)).sort((a, b) => a.rev - b.rev);
-  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, SONGS.map((s) => s[0])], [2, ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Salt Road']]]);
+  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, ['Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road', 'Last Call']], [2, ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road']]]);
   const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind === 'setlist');
   assert.equal(notes.filter((n) => n.ackAt).length, 2, 'Sam said Got it to both');
   const r2 = notes.filter((n) => /revision 2/.test(n.title || ''));
