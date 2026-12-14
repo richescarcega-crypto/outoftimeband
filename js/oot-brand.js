@@ -5,7 +5,7 @@
  * credits.html (<title>). `node tools/brand/set-name.mjs "<New name>"` rewrites all of them;
  * workspace-proof/test/product-name.unit.test.mjs fails if they disagree or if the name is typed anywhere else.
  *
- * The value below is a PLACEHOLDER until the final name is chosen (other band apps already use it). See docs/audit/2026-11-29-app-audit/RENAME-BANDROOM.md.
+ * The value below is the bandleader's choice, Dec 14 (after BandRoom was dropped). Trademark and domain checks are still to do. See docs/audit/2026-11-29-app-audit/RENAME-BANDROOM.md.
  * Loaded first, in <head>, before any script that names the app. Plain text only (no HTML).
  */
 (function (root, factory) {
@@ -14,6 +14,6 @@
   else root.OOT_BRAND = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var NAME = 'BandRoom';
+  var NAME = 'GigLine';
   return Object.freeze({ name: NAME, upper: NAME.toUpperCase() });
 });

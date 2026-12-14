@@ -1,5 +1,7 @@
 # The app's product name (PRODUCT-NAME, Dec 14): one place, placeholder "BandRoom"
 
+> **Dec 14 update:** BandRoom was dropped (other BandRoom apps exist). The bandleader chose **GigLine**; branch `rename-gigline` sets it with `node tools/brand/set-name.mjs "GigLine"`. Everything below about what was renamed and what was kept still applies; read "BandRoom" as the name at the time.
+
 > **"BandRoom" is a PLACEHOLDER.** Rich chose it on Dec 14, then it turned out other band-management apps already use
 > it (bandroom.co.uk in the UK, a Korean app on Google Play). The final name is on hold until Rich picks another, and
 > this branch (rename-bandroom) is not merged into a release until it is final.

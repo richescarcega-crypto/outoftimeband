@@ -1,5 +1,5 @@
-// PRODUCT-NAME (Dec 14): the app's name lives in ONE place, js/oot-brand.js (OOT_BRAND.name; "BandRoom" is a
-// placeholder until Rich picks the final name), plus the static copies that can't run code (manifest.json, the page
+// PRODUCT-NAME (Dec 14): the app's name lives in ONE place, js/oot-brand.js (OOT_BRAND.name; "GigLine",
+// the bandleader's choice since Dec 14), plus the static copies that can't run code (manifest.json, the page
 // <title> and iPhone title, credits.html); tools/brand/set-name.mjs rewrites them all. "Out of Time" is the name of the band the app was first built for
 // (r968), so it stays wherever it means that band: its name in the original app, its own logo and poster art, the
 // upgrade from the original app, and the original app's frozen release notes. Everywhere else a customer reads the

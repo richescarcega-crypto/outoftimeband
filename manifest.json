@@ -1,6 +1,6 @@
 {
-  "name": "BandRoom",
-  "short_name": "BandRoom",
+  "name": "GigLine",
+  "short_name": "GigLine",
   "description": "Schedules, setlists, chat and pay for your band, on every bandmate's phone.",
   "start_url": "/outoftimeband/",
   "scope": "/outoftimeband/",
