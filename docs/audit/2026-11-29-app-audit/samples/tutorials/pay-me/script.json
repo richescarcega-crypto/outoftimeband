@@ -46,7 +46,7 @@
   {
    "id": "save",
    "who": "sam",
-   "text": "To keep it, tap Save. Only owners and admins see it.",
+   "text": "Tap Save. Only owners and admins see it.",
    "taps": [
     "Save"
    ]
@@ -59,7 +59,7 @@
   {
    "id": "next",
    "who": "sam",
-   "text": "Next: Mark people paid, or report a mistake."
+   "text": "Next: Mark people paid, or report a pay mistake."
   }
  ]
 }

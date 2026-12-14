@@ -27,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { walkMenu, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -37,8 +37,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('chat', { v2: true });
-const MSG = 'Load-in is 5:30 on Friday. Bring the long cables!';
-const DM = 'Can I borrow your tuner on Friday?';
+// One story (Dec 14): the gig and the announcement say Saturday.
+const MSG = 'Load-in is 5:30 on Saturday. Bring the long cables!';
+const DM = 'Can I borrow your tuner on Saturday?';
 const REPLY = 'Sure, it\'s in my gig bag.';
 
 before(async () => {
@@ -71,6 +72,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
   // The clock reads Thursday evening (template 2).
   assert.match(await p.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Thursday 6:2\d PM$/);
+  // Off camera: the band's demo gig, Saturday Dec 19 (tutorial-kit.mjs PIER), so the message has a gig to be about.
+  await J.addGig(p, { months: 0, ...PIER });
+  await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await J.openTab(p, 'home', '#home-menu-btn');
   // Footage: Home has painted before the clip starts (it opened on Mates for a moment otherwise).
@@ -102,7 +106,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(pat, 'send');
   await R.spot(pat, p.locator('#cin'));
-  await typeInLine(R, L, pat, '#cin', MSG);
+  await typeInLine(R, L, pat, '#cin', MSG, 0.8);
   await R.unspot(pat);
   await R.showEach(pat, [p.locator('#cin')]);   // Rich, Dec 13: what was typed, held and ringed, before Send
   R.say(pat, 'send2');   // request 88: the line says what's typed; Send has its own cue
@@ -111,6 +115,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) R.afterNextTap(() => has(p, MSG));
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, MSG);
+  await R.settle();
+  // Review (Dec 14): the Update gig button under the message is explained (ringed, not tapped).
+  const upd = bubble(p, MSG).locator('.gc-chat-update');
+  await upd.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await upd.innerText()), 'Update gig');
+  R.say(pat, 'update');
+  await R.showEach(pat, [upd], 1500);
   await R.settle();
   R.seg.end(g, pat);
 
@@ -139,7 +150,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // The thread redraws once as Sam's read receipt saves; a person's tap a moment later lands on the settled message.
   await sp.waitForTimeout(1200);
   await R.settle();
-  R.say(sam, 'press');
+  R.say(sam, 'press');   // review (Dec 14): said as Sam's tap on Sam's phone, one line for each of the two taps
   let reacted = false, said = false;
   for (let i = 0; i < 4 && !reacted; i++) {
     await R.quick(sam, bubble(sp, MSG).locator('div[style*="backdrop-filter"]').first());
@@ -191,9 +202,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'go3'); await R.until(1, 0.3);   // Rich, request 84: the scene change's reason, on the new screen
   R.say(sam, 'dm');
+  assert.match(flat(await sp.locator('#chat-thread-screen .chat-back-btn').first().innerText()), /^Chats$/);
   await R.quick(sam, sp.locator('#chat-thread-screen .chat-back-btn').first());
   await sp.waitForSelector('#chat-threads .chat-member-row');
-  assert.equal(await sp.locator('#chat-threads .chat-member-row').count(), 4, 'Sam sees his four bandmates');
+  assert.equal(await sp.locator('#chat-threads .chat-member-row').count(), 4, 'Sam sees their four bandmates');
   const patRow = sp.locator('#chat-threads .chat-member-row', { hasText: 'Pat Rivera' });
   await R.settle();
   R.say(sam, 'dmname');
@@ -202,7 +214,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   assert.match(flat(await sp.innerText('#chat-thread-screen')), /Pat Rivera/);
   await R.settle();
   R.say(sam, 'dmsend');
-  await typeInLine(R, L, sam, '#cin', DM);
+  await typeInLine(R, L, sam, '#cin', DM, 0.8);   // 0.8: on a busy machine the full line ran 0.01 s over (Dec 14)
   await R.showEach(sam, [sp.locator('#cin')]);
   R.say(sam, 'dmsend2');
   if (RECORD) R.afterNextTap(() => has(sp, DM));
@@ -223,13 +235,17 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   });
 
   // ── Pat replies; the tip over the live screen. ──
+  // Review (Dec 14): Sam's message banner sat over Pat's header unmentioned; off camera, it has gone first.
+  await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText + ((document.getElementById('app-banner') || {}).innerText || '')), null, { timeout: 15000 }).catch(() => {});
+  if (RECORD) await p.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || b.style.display === 'none' || getComputedStyle(b).opacity === '0'; }, null, { timeout: 15000 });
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'reply');
+  assert.match(flat(await p.locator('#chat-thread-screen .chat-back-btn').first().innerText()), /^Chats$/);
   await R.quick(pat, p.locator('#chat-thread-screen .chat-back-btn').first());
   const samRow = p.locator('#chat-threads .chat-member-row', { hasText: 'Sam Okafor' });
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 });
-  assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner on Friday\?$/, 'one unread, from Sam, with its first words');
+  assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner on Saturday\?$/, 'one unread, from Sam, with its first words');
   // (Chats are listed in roster order, not by the newest message: the line says where the new one is by its red 1.)
   await R.settle();
   // Request 162: the red 1 on Sam's chat ringed, then tapped.

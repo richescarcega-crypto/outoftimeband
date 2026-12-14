@@ -22,6 +22,19 @@ PRONOUNCE = [
 ]
 
 
+# MONEY (Dec 14): the phonemizer reads "$1,050" as "dollar one thousand fifty" (the unit first, and singular). The
+# narration says "1,050 dollars" instead ("$300.00" → "300 dollars"); captions keep the plain "$1,050".
+MONEY = re.compile(r"\$(\d[\d,]*)(?:\.(\d\d))?")
+
+
+def spoken(text):
+    def say(m):
+        n, c = m.group(1), m.group(2)
+        unit = 'dollar' if n == '1' else 'dollars'
+        return n + ' ' + unit + (' and ' + str(int(c)) + ' cents' if c and c != '00' else '')
+    return MONEY.sub(say, text)
+
+
 def phonemes_for(k, text, lang='en-us'):
     """The line's phonemes with each override applied, or None when no override row matches the text."""
     rows = [r for r in PRONOUNCE if re.search(r[0], text, re.I)]
@@ -46,12 +59,13 @@ for v in voices:
     for ln in lines:
         # A line may ask to be said a touch slower or faster ("speed": 0.9); the lesson's own speed otherwise.
         sp = float(ln.get('speed', speed))
-        ph = phonemes_for(k, ln['text']) if ln.get('pron', True) else None
+        text = spoken(ln['text'])
+        ph = phonemes_for(k, text) if ln.get('pron', True) else None
         if ph is not None:
             prons[ln['id']] = ph
             a, sr = k.create(ph, voice=v, speed=sp, lang='en-us', is_phonemes=True)
         else:
-            a, sr = k.create(ln['text'], voice=v, speed=sp, lang='en-us')
+            a, sr = k.create(text, voice=v, speed=sp, lang='en-us')
         sf.write(os.path.join(out, v, ln['id'] + '.wav'), a, sr)
         durs[v][ln['id']] = round(len(a) / sr, 2)
 json.dump(durs, open(os.path.join(out, 'durations.json'), 'w'), indent=1)

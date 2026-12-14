@@ -58,16 +58,16 @@
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: LEADER, file: 'tutorials/add-song', len: '2:09', rev: '915915cb', burned: false },
         { id: 'import-songs', title: 'Import your song list', aud: LEADER, file: 'tutorials/import-songs', len: '1:20', rev: 'acee82b2', burned: false },
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '2:43', rev: '9a2de4fb', burned: false },
-        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:13', rev: '1d1150f4', burned: false },
+        { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:10', rev: '2b3b69ba', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
-        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:30', rev: '673ea687', burned: false },
-        { id: 'republish-setlist', title: 'Change the order and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '1:58', rev: '1870f13d', burned: false },
-        { id: 'stage-setlist', title: 'Stage view and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:29', rev: 'e5f7010b', burned: false }
+        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:13', rev: '98c2b9cf', burned: false },
+        { id: 'republish-setlist', title: 'Change the order and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:06', rev: 'fd7d14ef', burned: false },
+        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:27', rev: 'c7552ca1', burned: false }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
-        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:16', rev: 'd02aa00e', burned: false },
+        { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:22', rev: '53b24f54', burned: false },
         { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/flyer', len: '2:47', rev: 'f2e281c6', burned: false },
-        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:21', rev: '7d2efe13', burned: false }
+        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:23', rev: 'a7663827', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
         { id: 'band-look', title: 'Make it your band: logo and band photo', aud: LEADER, file: 'tutorials/band-look', len: '2:16', rev: '69bdab88', burned: false },
@@ -79,11 +79,11 @@
         { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '0:59', rev: '4ad8f6f1', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '1:25', rev: 'a51df8a8', burned: false },
         { id: 'cancel-invite', title: 'Cancel a pending invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:16', rev: 'd977931f', burned: false },
-        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '1:53', rev: 'd6317876', burned: false },
+        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '1:57', rev: '287c2722', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:01', rev: '9036a04f', burned: false },
-        { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '0:50', rev: '943d8379', burned: false },
-        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '1:51', rev: 'baa2dbc5', burned: false },
+        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:02', rev: '971fa15e', burned: false },
+        { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '0:50', rev: 'a415f6c2', burned: false },
+        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '2:07', rev: 'd507ac02', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '2:05', rev: '889a5b76', burned: false },
         { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:20', rev: '0b31d325', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }

@@ -1,47 +1,47 @@
 {
- "seconds": 135.3,
+ "seconds": 141.6,
  "voices": [
   "af_bella"
  ],
- "len": "2:15",
- "rev": "d02aa00e",
- "cues": 32,
+ "len": "2:22",
+ "rev": "53b24f54",
+ "cues": 33,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 27.6,
+   "len": 32.4,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 27.6,
-   "len": 27.1,
+   "off": 32.4,
+   "len": 28.4,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 54.7,
-   "len": 15,
+   "off": 60.8,
+   "len": 15.2,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 69.8,
-   "len": 26.3,
+   "off": 76.1,
+   "len": 25.2,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 96.1,
-   "len": 21.1,
+   "off": 101.2,
+   "len": 22,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 117.3,
-   "len": 18,
+   "off": 123.2,
+   "len": 18.4,
    "zooms": 0
   }
  ]

@@ -1,12 +1,12 @@
 // Browser story TUT-SUB (Dec 13 re-script; request 75 with A's INVITE-SUB 4188dcd, GUEST-UI 487b76e): the lesson "Bring
 // in a sub for a gig", on two phones, in template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people,
 // its logo and band photo, Pat's, Sam's and Ed's profile photos, and a gig on Saturday Dec 19.
-// Pat: Mates → ⋮ → Invite a musician → Musician | Sub, Sub → the note (a sub joins as a Guest) → Create invitation link →
+// Pat: Mates → ⋮ → Invite a musician → Who is it for? Rosa (sax) → Musician | Sub, Sub → the note (a sub joins as a Guest) → Create invitation link →
 // Copy link, Text it, Share… (the link blurred). Rosa (the sub): her phone is on the invitation's Join screen (she opened
 // the link and made her account off camera, as taught in "Invite your musicians") → Join band → the toast "as a sub
-// (Guest)" → what a Guest sees (Calendar, Setlists, Chat) and never sees (no Pay tab) → Calendar → the gig's date → the
+// (Guest)" → every tab but Pay → Calendar → the gig's date → the
 // Next gig shortcut (ringed, not tapped) → the gig → Gig details → its ⋮: Share gig, Open show view, Download calendar
-// file, and no Edit gig, Send a gig change or Cancel gig → the pay pointer → the next lesson.
+// file, and no Edit gig, Send a gig change or Cancel gig → the menu's X → the pay pointer → the next lesson.
 //
 // It also proves what a guest is: the invitation was made for a guest, Rosa's membership is a guest's, and with the rules
 // on she can read the gig and can't read pay.
@@ -91,9 +91,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(pat, 'mates');
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
-  R.say(pat, 'dots');   // request 103: the purpose first, then the tap on its own cue
-  await R.until(1, 0.3);
-  R.say(pat, 'dots1');
+  R.say(pat, 'dots');   // request 103: the purpose first; review (Dec 14): one line for the one tap
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
   R.say(pat, 'invite');
   await P.tap(pat, '#band-roster-action-sheet .rm-invite', 'Invite a musician', '#band-roster-action-sheet .rm-invite .songs-sheet-btn-label');
@@ -102,6 +100,14 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   const pressed = () => p.$$eval('#oot-invite .inv-role', (bs) => bs.map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed')]));
   assert.deepEqual(await pressed(), [['Musician', 'true'], ['Sub', 'false']], 'Musician | Sub, in that order, Musician picked');
   assert.equal(await p.locator('#oot-invite .inv-subnote').isVisible(), false, 'no note until Sub is picked');
+  // Review (Dec 14): Who is it for? is filled in, so the invitation names Rosa in the list.
+  const forBox = p.locator('#oot-invite .inv-for');
+  R.say(pat, 'for');
+  if (RECORD) { await R.spot(pat, forBox); await P.hold(pat, 900); await R.unspot(pat); }
+  await R.type(pat, forBox, 'Rosa (sax)', 80);
+  assert.equal(await forBox.inputValue(), 'Rosa (sax)');
+  await held(R, pat, forBox, 1500);
+  await R.until(1, 0.2);
   R.say(pat, 'role');   // "Choose Musician or Sub. Tap Sub.": both ringed in screen order, then Sub tapped
   // Silence gate (3.5 s; the first take had 4.5 s here): Musician is ringed without waiting for the line's end, Sub's own
   // ring runs inside the line, and the next line starts once the note is up (not after the tap's usual 2 s hold).
@@ -118,6 +124,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');
   assert.equal(await p.locator('#oot-invite .inv-row').first().getAttribute('data-role'), 'guest', 'the invitation is a sub\'s');
+  assert.match(flat(await p.locator('#oot-invite .inv-row').first().innerText()), /Sub · for Rosa \(sax\)/);
   // The link's buttons, left to right, each ringed as it's named (Rich, Dec 13: every option, in screen order).
   const ways = ['.inv-copy', '.inv-text', '.inv-share'].map((s) => p.locator('#oot-invite ' + s));
   const xs = [];
@@ -158,11 +165,20 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 10000 });
   const tabs = await rp.$$eval('#tabs .tb', (ts) => ts.filter((t) => t.offsetParent).map((t) => t.innerText.replace(/^\S+\s/, '').trim()));
   assert.deepEqual(tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'a guest has no Pay tab (GUEST-UI)');
-  R.say(rosa, 'sees');   // gigs, setlists and chat: the three tabs, ringed as named
-  await R.showEach(rosa, ['#tb-cal', '#tb-sets', '#tb-chat'].map((s) => rp.locator(s)), 900);
-  await R.until(1, 0.3);
-  R.say(rosa, 'never');   // the tab bar, with no Pay
-  await P.show(rosa, rp.locator('#tabs'));
+  // Review (Dec 14): checked against the app above: Home, Calendar, Songs, Setlists, Chat and Mates; no Pay.
+  R.say(rosa, 'sees');   // the whole tab bar, ringed
+  if (RECORD) {
+    // The bar runs edge to edge at the bottom, so a ring around it fell off the screen (only its top edge showed,
+    // review Dec 14): drawn 8 px inside the screen's sides and bottom instead.
+    const b = await rp.locator('#tabs').boundingBox();
+    const vw = rp.viewportSize().width, vh = rp.viewportSize().height;
+    const x = Math.max(b.x, 8), y = b.y + 2, w = Math.min(b.x + b.width, vw - 8) - x, h = Math.min(b.y + b.height, vh - 8) - y;
+    await rp.evaluate((r) => window.__spot(r), { x, y, width: w, height: h });
+    R.commit(true);   // RING-THEN-SPEAK
+    await Promise.all([R.until(1, 0), rp.waitForTimeout(2200)]);
+    await rp.waitForTimeout(400);
+    await R.unspot(rosa);
+  }
   await P.settle(rosa);
   R.say(rosa, 'cal');
   await P.tap(rosa, '#tb-cal', 'Calendar');
@@ -204,6 +220,10 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(rosa, 'never2');   // the menu, with no Edit gig, Send a gig change… or Cancel gig…
   await P.show(rosa, sheet.locator('.songs-sheet-btn').first().locator('xpath=..'));
   await P.settle(rosa);
+  // Review (Dec 14): the menu is closed before the pay pointer, so the last two lines play over the gig, not the menu.
+  R.say(rosa, 'close');
+  await P.quick(rosa, sheet.locator('.songs-sheet-x').first());
+  await sheet.waitFor({ state: 'hidden', timeout: 10000 });
   R.say(rosa, 'pay');
   await P.settle(rosa);
   await R.closing(rosa, 'next');

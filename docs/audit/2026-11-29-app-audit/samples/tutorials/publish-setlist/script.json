@@ -5,13 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish. Sam: Home → the setlist notice → Open the gig → Got it. Pat: the gig shows who has it. Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
+  "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → What changed (4 songs) and who's told (everyone checked) → Publish revision 1. Sam: Home → the New setlist notice → Open the gig → Got it → View setlist (the songs and the set break). Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Want to send a setlist to the band?"
+      "text": "Send the finished setlist to the band, and see who's got it."
     },
     {
       "id": "sets",
@@ -22,18 +22,6 @@
       "id": "open",
       "who": "pat",
       "text": "Tap the setlist to open it."
-    },
-    {
-      "id": "draft",
-      "who": "pat",
-      "speed": 0.9,
-      "text": "Any changes you make are saved as a draft."
-    },
-    {
-      "id": "draft2",
-      "who": "pat",
-      "speed": 0.9,
-      "text": "When you send it, the draft becomes the band's final setlist."
     },
     {
       "id": "dots",
@@ -51,17 +39,12 @@
     {
       "id": "summary",
       "who": "pat",
-      "text": "It shows what's in this setlist."
+      "text": "What changed says this first version has 4 songs."
     },
     {
       "id": "who",
       "who": "pat",
-      "text": "Choose who gets a notice. Select all and Select none change everyone at once."
-    },
-    {
-      "id": "whonames",
-      "who": "pat",
-      "text": "Sam, Ed, Jo and Dana are checked, so everyone gets a notice."
+      "text": "Choose who gets a notice. Everyone's checked, so all 4 get one."
     },
     {
       "id": "send",
@@ -84,7 +67,7 @@
     {
       "id": "opengig",
       "who": "sam",
-      "text": "The setlist is ready. Sam taps Open the gig in Harbor Street Band."
+      "text": "It's a new setlist. Sam taps Open the gig in Harbor Street Band."
     },
     {
       "id": "gotit",
@@ -104,7 +87,7 @@
     {
       "id": "songs",
       "who": "sam",
-      "text": "The songs appear in the order the band will play them."
+      "text": "The songs appear in playing order, with the set break."
     },
     {
       "id": "next",

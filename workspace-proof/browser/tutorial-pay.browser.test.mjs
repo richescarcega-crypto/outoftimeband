@@ -99,7 +99,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // Rich's rule: both entries, named and ringed in order, then the one tapped.
   const entries = p.locator('#pay-more button');
   assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Request reimbursement']);
-  await R.showEach(pat, [entries.nth(0), entries.nth(1)], 900);
+  // Review (Dec 14): the ring used to sit on Request reimbursement for most of "Tap Split gig pay" (showEach holds its
+  // last ring to the line's end); now each entry is ringed as it's named, then the tap's own ring moves to Split gig pay.
+  if (RECORD) { await R.spot(pat, entries.nth(0)); await p.waitForTimeout(1300); await R.spot(pat, entries.nth(1)); await p.waitForTimeout(1300); await R.unspot(pat); }
   // DEAD-AIR (Dec 13 re-take, 4.0 s): the form's own arrival ends the hold, not 2 s.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', '#pay-more .pay-new-split b');
@@ -154,7 +156,12 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.match(sum, /A share \$200\.00$/);
   assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
   R.say(pat, 'sum');
-  await R.showEach(pat, [p.locator('#pay-split [data-split-sum]'), row('Sam Okafor').locator('.psx-amt'), row('Rosa Diaz')], 1200);
+  // Each ring with its own phrase (review, Dec 14: with the dollars read out in full, 1.2 s each ran a second ahead).
+  if (RECORD) {
+    await R.spot(pat, p.locator('#pay-split [data-split-sum]')); await R.hold(pat, 2100);
+    await R.spot(pat, row('Sam Okafor').locator('.psx-amt')); await R.hold(pat, 1500);
+  }
+  await R.showEach(pat, [row('Rosa Diaz')], 1200);
   await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'add');
   await tapToast(R, pat, '#pf button.sb', 'Add', 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'), P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
