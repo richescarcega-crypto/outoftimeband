@@ -8,12 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Invited someone, but plans changed? Cancel their invite link before it's used."
-    },
-    {
-      "id": "lee",
-      "who": "pat",
-      "text": "Say you invited Lee Park to join the band. Now Lee can't join."
+      "text": "Here's how to cancel an invite link before anyone uses it."
     },
     {
       "id": "hook2",
@@ -24,9 +19,14 @@
       ]
     },
     {
+      "id": "lee",
+      "who": "pat",
+      "text": "Say you invited Lee Park, but Lee isn't joining after all."
+    },
+    {
       "id": "dots",
       "who": "pat",
-      "text": "Invitations are in the Mates menu. Tap the three dots at the top right."
+      "text": "Invitations are in the Mates menu. Tap the three dots at the top."
     },
     {
       "id": "invite",
@@ -70,12 +70,12 @@
     {
       "id": "close",
       "who": "pat",
-      "text": "Back on Pat's phone, tap the X at the top right to close this screen."
+      "text": "Back on Pat's phone, tap the X to close this screen."
     },
     {
       "id": "next",
       "who": "pat",
-      "text": "Next: Band contacts."
+      "text": "Next: Band contacts: call, text, email from the app."
     }
   ]
 }
