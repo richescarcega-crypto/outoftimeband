@@ -91,10 +91,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(pat, 'hook');
   await R.until(1, 0.3);
   R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
+  // DEAD-AIR (settle-up take, Dec 14: 3.8 s): a short tap line; the new screen holds 0.6 s once it's up, not the kit's 2 s.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(600); });
   await P.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
-  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   // No jumps: the pay logged off camera is said before its result is shown.
   R.say(pat, 'logged0');
   await R.showEach(pat, [p.locator('#pay-balances .pb-owed .pb-sum')], 1500);   // request 164: the $600 total ringed
