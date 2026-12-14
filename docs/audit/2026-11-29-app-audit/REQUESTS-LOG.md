@@ -311,3 +311,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
   - the duplicate Send-to-band-chat lines in the revision section (154/155)
   The flyer goes back to Rich after a re-take.
 - 2026-12-14: 49 older browser tests still use "Rich" as a fictional test user. C will rename them in a separate commit, after settle-up.
+- 2026-12-14: Video 54b chat re-take (ed862ff, 2:16) sent to Rich, covering requests 160–162. One flag for him: "To react, tap the message and pick one." plays over Sam's phone, while the other lines say "Sam taps…".
