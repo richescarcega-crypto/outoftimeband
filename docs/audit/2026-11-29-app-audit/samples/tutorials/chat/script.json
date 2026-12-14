@@ -5,23 +5,28 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
- "note": "TUT-RECUT 23, chat 1–21: announcements have their own lesson (24). The script for the re-recording. The chat.mp4 and chat.vtt beside it are the lesson as shipped (first format, earlier script).",
+ "note": "TUT-RECUT 23, chat: requests 160–162 (opener; the red dot on Chat and the red count on Band Chat and on a person's chat; tap the message to react, no list read out; Sam's phone shows Pat's reply). Announcements have their own lesson (24).",
  "rules": "One tap per line, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript).",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to text the band, or one bandmate?"
+   "text": "Message your bandmates right in the app, all together or one at a time."
   },
   {
    "id": "hook2",
    "who": "pat",
-   "text": "The Chat tab has the group chat and direct messages. Tap Chat at the bottom."
+   "text": "Tap Chat at the bottom."
+  },
+  {
+   "id": "rows",
+   "who": "pat",
+   "text": "Band Chat goes to all members. To message one person, tap their name."
   },
   {
    "id": "open",
    "who": "pat",
-   "text": "To text the whole band, tap Band Chat."
+   "text": "To message the whole band, tap Band Chat."
   },
   {
    "id": "send",
@@ -36,12 +41,22 @@
   {
    "id": "react",
    "who": "sam",
-   "text": "Every bandmate gets it. Here it is on your bandmate Sam's phone."
+   "text": "Every bandmate gets it. Here's your bandmate Sam's phone."
+  },
+  {
+   "id": "dot",
+   "who": "sam",
+   "text": "The red dot on Chat means there's something new to read."
   },
   {
    "id": "react2",
    "who": "sam",
-   "text": "Sam taps Chat at the bottom."
+   "text": "Sam taps Chat."
+  },
+  {
+   "id": "bandnew",
+   "who": "sam",
+   "text": "Band Chat has a red 1: one new message."
   },
   {
    "id": "react3",
@@ -56,12 +71,7 @@
   {
    "id": "press",
    "who": "sam",
-   "text": "Sam taps the message to react."
-  },
-  {
-   "id": "row",
-   "who": "sam",
-   "text": "The row has thumbs up, heart, laugh, fire, guitar and clap, then Hide and Select."
+   "text": "To react, tap the message and pick one."
   },
   {
    "id": "thumb",
@@ -116,7 +126,12 @@
   {
    "id": "replyopen",
    "who": "pat",
-   "text": "Sam's message is at the top, marked New. To read it, tap it."
+   "text": "Sam's chat has a red 1: a new message from Sam."
+  },
+  {
+   "id": "replyopen2",
+   "who": "pat",
+   "text": "To read it, tap it."
   },
   {
    "id": "replysend",
@@ -129,8 +144,28 @@
    "text": "Then tap Send."
   },
   {
+   "id": "sam3",
+   "who": "sam",
+   "text": "Here's Sam's phone."
+  },
+  {
+   "id": "sam4",
+   "who": "sam",
+   "text": "The red dot on Chat means Pat replied."
+  },
+  {
+   "id": "sam5",
+   "who": "sam",
+   "text": "Sam taps Chat. Your name, Pat Rivera, has a red 1."
+  },
+  {
+   "id": "sam6",
+   "who": "sam",
+   "text": "Sam taps it, and your reply is there."
+  },
+  {
    "id": "next",
-   "who": "pat",
+   "who": "sam",
    "text": "Next: Post an announcement."
   }
  ]

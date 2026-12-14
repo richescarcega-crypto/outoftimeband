@@ -1,8 +1,10 @@
 // Browser story TUT-H (VID-4f; recut TUT-RECUT 23): the lesson "Text the band, or one bandmate", on two phones, in
 // template 2. Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos
 // (their faces show in Chat). Announcements left this lesson for their own ("Post an announcement").
-// Pat: Chat → the band's chat → a message → send. Sam: the band chat → tap the message → 👍. Pat: the eye under the
-// message turns green → tap → Seen by Sam. Sam: Chat → Pat's name → a direct message. Pat: Chat shows it → open → reply.
+// Pat: Chat → Band Chat and a person's row ringed → the band's chat → a message → send. Sam: the red dot on Chat → Chat →
+// Band Chat's red 1 → the band chat → tap the message → 👍. Pat: the eye under the message turns green → tap → Seen by Sam.
+// Sam: Chat → Pat's name → a direct message. Pat: Chat, Sam's red 1 → open → reply. Sam: the red dot on Chat → Pat's red 1
+// → the reply (requests 160–162).
 // Looking for an old text: Chat ⋮ → Search chats → a word → a result. The last line names the next lesson.
 //
 // It also proves READ-BY: the Read by dialog had a bin and a red DELETE button; now it has one OK button.
@@ -77,16 +79,22 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 
   // ── Pat posts to the band. ──
+  const settleShort = async () => { await R.until(1, 0); if (RECORD) await new Promise((r) => setTimeout(r, 800)); };
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
   await R.until(1, 0.3);
-  R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
+  R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed, then tapped
+  // DEAD-AIR (chat takes 3-4, Dec 13): a short tap line rings 1.8 s, then the kit holds 2 s after the tap; here the
+  // new screen holds 0.7 s once it's up instead (also after react2, replyopen2 and sam5).
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row'); await p.waitForTimeout(700); });
   await R.quick(pat, p.locator('#tb-chat'));
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');
   assert.equal(flat(await bandRow.innerText()), 'Band Chat Group · all members');
-  await R.settle();
+  // Request 160: Band Chat ringed, then one person's row (not tapped).
+  R.say(pat, 'rows');
+  await R.showEach(pat, [bandRow, p.locator('#chat-threads .chat-member-row').first()], 1500);
   R.say(pat, 'open');
   await R.quick(pat, bandRow.locator('.chat-thread-open'));
   await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
@@ -110,9 +118,19 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'react'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
+  // Request 161: the red dot on Chat, ringed about 1.5 s.
+  const samDot = sp.locator('#tb-chat .tact-dot');
+  await samDot.waitFor({ state: 'visible', timeout: 15000 });
+  R.say(sam, 'dot');
+  await R.showEach(sam, [sp.locator('#tb-chat')], 1500);
   R.say(sam, 'react2');
+  if (RECORD) R.afterNextTap(async () => { await sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^1$/ }).waitFor({ state: 'visible', timeout: 15000 }); await sp.waitForTimeout(600); });
   await R.quick(sam, sp.locator('#tb-chat'));
   await sp.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
+  const samBandBadge = sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^1$/ });
+  await samBandBadge.waitFor({ state: 'visible', timeout: 15000 });
+  R.say(sam, 'bandnew');
+  await R.showEach(sam, [samBandBadge], 1500);
   R.say(sam, 'react3');
   if (RECORD) R.afterNextTap(() => has(sp, MSG));
   await R.quick(sam, sp.locator('#chat-threads .chat-band-row .chat-thread-open'));
@@ -134,10 +152,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
         // Rich's rule: the whole row, named and ringed in order: six reactions, then Hide and Select (no Delete on a bandmate's text).
         const row = sp.locator('[id^="emoji-picker-"] button');
         const names = await row.evaluateAll((bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
-        assert.deepEqual(names.map((n) => n.replace(/^✓\s*/, '')), ['👍', '❤️', '😂', '🔥', '🎸', '👏', 'Hide', 'Select'], 'the reaction row the line names: ' + names.join(' | '));
-        R.say(sam, 'row');
-        await R.showEach(sam, [...Array(8).keys()].map((k) => row.nth(k)), 600);
-        R.say(sam, 'thumb');
+        assert.deepEqual(names.map((n) => n.replace(/^✓\s*/, '')), ['👍', '❤️', '😂', '🔥', '🎸', '👏', 'Hide', 'Select'], 'the reaction row: ' + names.join(' | '));
+        R.say(sam, 'thumb');   // request 160: the row is not read out
       }
       if (RECORD) R.afterNextTap(() => sp.waitForFunction(() => /👍\s*1/.test(document.getElementById('cmsgs').innerText), null, { timeout: 10000 }));
       await R.quick(sam, thumb); reacted = true;
@@ -198,9 +214,11 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // Sam idled ~30 s on a live thread. After Sam's last scene, a still, opaque cover with animations paused; the app stays
   // live underneath, so Sam's copy of the reply is still checked on Sam's screen. Footage-only (page.evaluate), never cut in;
   // VIDEO-DRIFT still guards sync.
+  // Off camera, Sam leaves Chat for Home (request 162: Pat's reply then lights the dot on Chat).
+  await J.openTab(sp, 'home', '#home-menu-btn');
   if (RECORD) await sp.evaluate(() => {
-    const st = document.createElement('style'); st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
-    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#0a1020;z-index:2147483647;pointer-events:none';
+    const st = document.createElement('style'); st.id = 'oot-park-style'; st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
+    const d = document.createElement('div'); d.id = 'oot-park'; d.style.cssText = 'position:fixed;inset:0;background:#0a1020;z-index:2147483647;pointer-events:none';
     document.head.appendChild(st); document.body.appendChild(d);
   });
 
@@ -212,11 +230,15 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const samRow = p.locator('#chat-threads .chat-member-row', { hasText: 'Sam Okafor' });
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 });
   assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner on Friday\?$/, 'one unread, from Sam, with its first words');
+  // (Chats are listed in roster order, not by the newest message: the line says where the new one is by its red 1.)
   await R.settle();
+  // Request 162: the red 1 on Sam's chat ringed, then tapped.
   R.say(pat, 'replyopen');
+  await R.showEach(pat, [samRow.locator('.chat-thread-art > div', { hasText: /^1$/ })], 1500);
+  R.say(pat, 'replyopen2');
+  if (RECORD) R.afterNextTap(async () => { await has(p, DM); await p.waitForTimeout(600); });
   await R.quick(pat, samRow.locator('.chat-thread-open'));
   await has(p, DM);
-  await R.settle();
   R.say(pat, 'replysend');
   await typeInLine(R, L, pat, '#cin', REPLY);
   await R.showEach(pat, [p.locator('#cin')]);
@@ -224,12 +246,36 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) R.afterNextTap(() => has(p, REPLY));
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, REPLY);
+  await settleShort();   // DEAD-AIR (chat take 3, Dec 13): a short tap line, then 0.8 s, not 2 s
+  R.seg.end(g, pat);
+
+  // ── Request 162: Sam's phone: the red dot on Chat means Pat replied. ──
+  if (RECORD) await sp.evaluate(() => { for (const id of ['oot-park', 'oot-park-style']) { const e = document.getElementById(id); if (e) e.remove(); } });
+  await sp.locator('#tb-chat .tact-dot').waitFor({ state: 'visible', timeout: 15000 });
+  // NO-SPLASH (take 5, Dec 14): with the shorter holds, Pat's reply's 5 s in-app banner was still over Sam's phone at
+  // the phone change. Off camera, it has gone before Sam's part starts (the red dot it leaves is the point).
+  if (RECORD) await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || b.style.display === 'none' || getComputedStyle(b).opacity === '0'; }, null, { timeout: 15000 });
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 500);   // DEAD-AIR (takes 3-4: 3.8 s after replysend2): 0.5 s, not 1.2 s
+  R.say(sam, 'sam3'); await R.until(1, 0.5);   // its caption is up at least 1.5 s (1.40 s at 0.3, Dec 13)
+  R.say(sam, 'sam4');
+  await R.showEach(sam, [sp.locator('#tb-chat')], 1500);
+  R.say(sam, 'sam5');
+  const patRow2 = sp.locator('#chat-threads .chat-member-row', { hasText: 'Pat Rivera' });
+  const patBadge = patRow2.locator('.chat-thread-art > div', { hasText: /^1$/ });
+  if (RECORD) R.afterNextTap(async () => { await patBadge.waitFor({ state: 'visible', timeout: 15000 }); await sp.waitForTimeout(300); });
+  await R.quick(sam, sp.locator('#tb-chat'));
+  await patBadge.waitFor({ state: 'visible', timeout: 15000 });
+  await R.showEach(sam, [patBadge], 700);   // DEAD-AIR (take 3: 4.2 s): the line has named it; a 0.7 s ring
+  R.say(sam, 'sam6');
+  if (RECORD) R.afterNextTap(() => has(sp, REPLY));
+  await R.quick(sam, patRow2.locator('.chat-thread-open'));
   await has(sp, REPLY);
   await R.settle();
   // CHAT-CUT (coordinator, Dec 13): no search section here (finding an old text is its own task: TUT-RECUT chat-search).
   // The closing line names the next lesson (announcements have their own: TUT-RECUT 24).
-  await R.closing(pat, 'next', bubble(p, REPLY));
-  R.seg.end(g, pat);
+  await R.closing(sam, 'next', bubble(sp, REPLY));
+  R.seg.end(g, sam);
   R.allQuotedChecked();
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
@@ -243,12 +289,14 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // here (checkRoll's is 8); the start check (no more than 1.5 s short) is unchanged, and VIDEO-DRIFT in the cut still
   // guards sync. The take is kept before the check, so a failure can still be read with recut-kept.mjs.
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
-  checkRoll(pat, vp, closedAt);
-  if (RECORD) {
-    const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', vs])).trim());
-    const want = (closedAt - sam.t0) / 1000;
-    console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s (Sam, 12 s tail allowed)`);
-    assert.ok(got > want - 1.5 && got < want + 12, `Sam's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
+  // Request 162 (Dec 13) ends the lesson on Sam's phone, so now Pat's phone idles to the end: two takes ran Pat's file
+  // 8.1 and 8.2 s past its clock, and the second take's VIDEO-DRIFT markers agreed within 0.06 s on both phones (re-cut
+  // of the kept take). The same 12 s tail allowance now applies to both phones; the start check is unchanged.
+  if (RECORD) for (const [who, s, file] of [['Pat', pat, vp], ['Sam', sam, vs]]) {
+    const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])).trim());
+    const want = (closedAt - s.t0) / 1000;
+    console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s (${who}, 12 s tail allowed)`);
+    assert.ok(got > want - 1.5 && got < want + 12, `${who}'s video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
   }
   if (RECORD) console.log('[TUT-H cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });
