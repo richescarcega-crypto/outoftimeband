@@ -1,7 +1,7 @@
 {
-  "name": "Out of Time — Band App",
-  "short_name": "Out of Time",
-  "description": "Where Rock & Roll Meets the Dance Floor — band coordination app for Out of Time.",
+  "name": "BandRoom",
+  "short_name": "BandRoom",
+  "description": "Schedules, setlists, chat and pay for your band, on every bandmate's phone.",
   "start_url": "/outoftimeband/",
   "scope": "/outoftimeband/",
   "display": "standalone",
