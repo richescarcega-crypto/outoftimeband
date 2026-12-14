@@ -324,3 +324,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-14: Video 24 announcement re-take (22f0b4e, 1:21, 7d2efe13) approved by the lead under request 169, with the agreed opener, no six-groups line, and "Take down for everyone, then Take down".
 - 2026-12-14: New lesson "Notifications and reminders" (22f0b4e, 1:52, d9445e2b) sent to Rich for review.
 - 2026-12-14: "Notifications and reminders" lesson (22f0b4e) approved by Rich: "I'm okay with that video approved". The "band app's Calendar" line stays. All of Rich's queued videos are now approved.
+- 2026-12-14 (174): The flyer line "All the gig's details live here" mispronounces "live". It will be reworded to "This page has all the gig's details. Tap Make flyer." All scripts will be checked for words the voice can misread.
+- 2026-12-14 (175): Create your band: the Add your logo and Add a band photo pills aren't clearly ringed or shown being tapped, and in the logo editor the first picture looks too big for the screen. The lesson will be re-scripted and re-filmed to current rules, and the oversized logo checked as a possible app bug.
