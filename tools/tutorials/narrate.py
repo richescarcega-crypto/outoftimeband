@@ -19,15 +19,32 @@ from kokoro_onnx import Kokoro
 # wrong reading is swapped. Add a row for any other word Kokoro gets wrong.
 PRONOUNCE = [
     (r"\brecord(s|ed)?\b", ['ɹˈɛkɚd', 'ɹˈɛkɔːɹd'], 'ɹᵻkˈɔːɹd'),   # the noun REC-ord → the verb re-CORD
+    # Dec 15 pronunciation pass (the bandleader: check it before filming, so nothing is sent back):
+    (r"\buses?\b", ['jˈuːs'], 'jˈuːz'),            # "use the big yellow button" is the verb (yooz), not the noun (yoose)
+    (r"\binvite links?\b", ['ɪnvˈaɪt lˈɪŋk'], 'ˈɪnvaɪt lˈɪŋk'),   # "invite link": the noun, IN-vite
+    (r"\bOkafor\b", ['ˈɑːkæfɚ'], 'oʊkˈɑːfɔːɹ'),     # oh-KAH-for, not AH-kuh-fer
 ]
 
 
 # MONEY (Dec 14): the phonemizer reads "$1,050" as "dollar one thousand fifty" (the unit first, and singular). The
 # narration says "1,050 dollars" instead ("$300.00" → "300 dollars"); captions keep the plain "$1,050".
-MONEY = re.compile(r"\$(\d[\d,]*)(?:\.(\d\d))?")
+MONEY = re.compile(r"\$(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d\d))?")   # "$300, and" keeps its comma after "dollars"
+
+
+# TIMES (Dec 15): the phonemizer reads "6:00" as "six zero zero". On the hour it says "6" before AM/PM and "6 o'clock"
+# otherwise; "5:30" is said "5 30", "7:05" "7 oh 5". Captions keep "6:00".
+TIME = re.compile(r"\b(\d{1,2}):(\d\d)\b(\s*[AP]M\b)?")
+
+
+def clock(m):
+    h, mm, ampm = m.group(1), m.group(2), m.group(3) or ''
+    if mm == '00':   # "from 8:00 to 9:00 PM" → "from 8 to 9 PM"
+        return h + (ampm if ampm else ('' if m.string[m.end():m.end() + 4] == ' to ' else " o'clock"))
+    return h + ' ' + (('oh ' + mm[1]) if mm[0] == '0' else mm) + ampm
 
 
 def spoken(text):
+    text = TIME.sub(clock, text)
     def say(m):
         n, c = m.group(1), m.group(2)
         unit = 'dollar' if n == '1' else 'dollars'

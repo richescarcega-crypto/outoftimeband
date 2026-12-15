@@ -40105,7 +40105,8 @@ function openDayDrawer(day, de, opts){
         if(det.loadin) gparts.push('Load-in ' + det.loadin);
         if(det.sc) gparts.push('Sound check ' + det.sc);
       }
-      detailLine = gparts.join(' · ');
+      // Each time in its own span (Dec 15: the overview rings load-in, then show time); escaped, as typed text.
+      detailLine = gparts.map(function(p){ return '<span class="cal-ev-part">' + _ootE(p) + '</span>'; }).join(' · ');
     } else if(e.type === 'custom'){
       // For custom: show "Annual" tag if recurring
       if(e._customRecurring) detailLine = 'Annual';
