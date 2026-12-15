@@ -40,8 +40,11 @@ test('TS1 each video ends by saying which lesson comes next in Help', () => {
     // The overview stands alone (the bandleader, Dec 14): it ends on Help & tutorials, not on the next lesson.
     // It opens Help & tutorials near its end and stays in it: the list ("Here they are, sorted by task."), then (Dec 15
     // notes) Start here opened and closed again, so Help & tutorials is in its last four lines.
-    const tail2 = s.lines.slice(-4).map((x) => x.text).join(' ');
-    if (l.id === 'overview') { if (/^Next:/.test(said) || !/Help & tutorials/.test(tail2)) bad.push(`overview: ends "${said}" — should point to Help & tutorials, with no Next`); return; }
+    // Request 277 (Dec 15): after Help & tutorials it closes on the GigLine logo with how to send feedback, so the check
+    // is that the overview still opens Help & tutorials, then shows Send feedback, and never ends on a Next line.
+    const texts = s.lines.map((x) => x.text).join(' ');
+    const hlp = texts.indexOf('Help & tutorials'), fb = texts.indexOf('Send feedback');
+    if (l.id === 'overview') { if (/^Next:/.test(said) || hlp < 0 || fb < hlp) bad.push(`overview: ends "${said}" — should show Help & tutorials, then Send feedback, with no Next`); return; }
     // The last lesson says it's the end of its topic and where every lesson is (Help & tutorials), with no Next.
     if (!nx) { if (/^Next:/.test(said) || !/Help & tutorials/.test(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should point to Help & tutorials`); return; }
     const want = 'Next: ' + nx.title + (/[?!.]$/.test(nx.title) ? '' : '.');

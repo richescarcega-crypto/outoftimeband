@@ -80,7 +80,7 @@ test('FB-U6 Fixed needs the build to retest on; the tester reads the note; updat
   assert.deepEqual(ok, { status: 'fixed', fixBuild: 'r1002', fixNote: 'Save works now — add the song again.' });
   assert.equal(FB.testerLine(ok), 'Fixed in build r1002 — Save works now — add the song again. Please try it again.');
   assert.equal(FB.testerLine({ status: 'fixed', fixBuild: 'r1002' }), 'Fixed in build r1002. Please try it again.');
-  assert.equal(FB.testerLine({ status: 'new' }), 'Received. Rich will look at it.');
+  assert.equal(FB.testerLine({ status: 'new' }), 'Received. The GigLine team will look at it.');
   const mine = [{ id: 'a', status: 'fixed', statusAt: 500 }, { id: 'b', status: 'new', statusAt: 600 }, { id: 'c', status: 'review', statusAt: 100 }];
   assert.deepEqual(FB.updates(mine, 200).map((r) => r.id), ['a']);
   assert.deepEqual(FB.updates(mine, 0).map((r) => r.id), ['a', 'c']);

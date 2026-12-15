@@ -5,16 +5,18 @@
  * No DOM and no Firestore here; index.html (the form, My feedback) and js/oot-beta-dashboard.js (the inbox) use it.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.OOT_BETA_FEEDBACK = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./oot-brand.js'));
+  else root.OOT_BETA_FEEDBACK = factory(root.OOT_BRAND);
+})(typeof self !== 'undefined' ? self : this, function (BRAND) {
   'use strict';
+  // Request 277: every band sends feedback, so the replies name the team by the product's name (js/oot-brand.js).
+  var TEAM = ((BRAND && BRAND.name) || 'app') + ' team', TEAM_C = 'The ' + TEAM;
 
   var MAX_TEXT = 2000, MAX_NOTE = 300;
   var CATEGORIES = [
     { id: 'bug', label: 'Something broke', short: 'Bug', prompt: 'What did you try, and what happened?' },
     { id: 'idea', label: 'I have an idea', short: 'Idea', prompt: 'What would make this better for your band?' },
-    { id: 'other', label: 'Other feedback', short: 'Other', prompt: 'What would you like Rich to know?' }
+    { id: 'other', label: 'Other feedback', short: 'Other', prompt: 'What would you like the ' + TEAM + ' to know?' }
   ];
   var STATUSES = [
     { id: 'new', label: 'New' },
@@ -158,10 +160,10 @@
     var s = status(r.status);
     var note = String(r.fixNote || '').trim(), end = function (t) { return /[.!?]$/.test(t) ? t : t + '.'; };
     if (s.id === 'fixed') return end('Fixed' + (r.fixBuild ? ' in build ' + r.fixBuild : '') + (note ? ' — ' + note : '')) + ' Please try it again.';
-    if (s.id === 'review') return 'Rich is looking at this.';
+    if (s.id === 'review') return TEAM_C + ' is looking at this.';
     if (s.id === 'planned') return 'Planned — it’s on the list.';
     if (s.id === 'closed') return 'Closed.' + (note ? ' ' + end(note) : '');
-    return 'Received. Rich will look at it.';
+    return 'Received. ' + TEAM_C + ' will look at it.';
   }
   /** Reports whose status changed since the tester last opened My feedback. */
   function updates(reports, seenAt) {

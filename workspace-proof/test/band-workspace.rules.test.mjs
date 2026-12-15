@@ -1982,7 +1982,7 @@ describe('R21 beta study: opt-in, names only, admin-only reading, limited to bet
   });
 });
 
-describe('R22 Send feedback: beta bands only, created once, the tester reads their own, the administrator reads all', () => {
+describe('R22 Send feedback: every band (request 277), created once, the tester reads their own, the administrator reads all', () => {
   const ADMIN = { uid: 'uid-beta-admin' };
   const A = MEMBERS.nlMemberA, B = MEMBERS.nlMemberB, V = MEMBERS.vsMember, O = MEMBERS.nlOwner;
   let FieldValue = null;
@@ -2006,10 +2006,10 @@ describe('R22 Send feedback: beta bands only, created once, the tester reads the
   const send = (m, id, over) => dbAs(m).doc('betaFeedback/' + id).set(fb(m, over));
   const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
 
-  test('R22.1 a musician of a beta band sends a report; not for a band outside the beta', async () => {
+  test('R22.1 a musician sends a report, beta band or not (request 277); only for their own band', async () => {
     await setup();
     await assertSucceeds(send(A, 'fbaaaaaaaaaa01'));
-    await assertFails(send(V, 'fbvvvvvvvvvv01'), 'Velvet Static is not in the beta');
+    await assertSucceeds(send(V, 'fbvvvvvvvvvv01'));   // request 277: Velvet Static is not in the beta and can still send feedback
     await assertFails(send(A, 'fbaaaaaaaaaa02', { uid: B.uid }), 'only as yourself');
     await assertFails(send(A, 'fbaaaaaaaaaa03', { b: VELVET }), 'only for your own band');
     await assertFails(send(A, 'fbaaaaaaaaaa04', { text: '' }), 'a comment is required');

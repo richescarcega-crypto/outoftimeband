@@ -127,10 +127,10 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   const pat = await J.phone('fb-pat');
   await J.startBand(pat, 'Pat Harbor', 'pat.fb@harbor.test', 'Harbor Street Band');
   const leeLink = await J.inviteLink(pat.page);
-  // Not in the beta yet: no Send feedback anywhere.
+  // Request 277: not in the beta yet, and Send feedback is still there (every band can send feedback).
   await J.openTab(pat.page, 'songs', '#songs-menu-btn');
   await pat.page.click('#songs-menu-btn');
-  assert.equal(await pat.page.locator('#songs-action-sheet .oot-fb-entry').count(), 0, 'feedback is for beta bands');
+  await pat.page.locator('#songs-action-sheet .oot-fb-entry').waitFor({ state: 'visible', timeout: 10000 });   // every band, beta or not
   await pat.page.mouse.click(6, 6);
   const harborCode = await bandCode(pat.page);
   const morgan = await J.phone('fb-morgan');
@@ -339,7 +339,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
 
   // ── Later, Lee opens the app: told once, and My feedback shows what to retest. ──
   await page.reload(); await J.homeShows(page, 'Harbor Street Band');
-  await waitForToast(page, (t) => /Rich fixed something you reported \(build r1002-fb\)/.test(String(t.text || t)), 20000);
+  await waitForToast(page, (t) => /The GigLine team fixed something you reported \(build r1002-fb\)/.test(String(t.text || t)), 20000);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
   await page.locator('#home-menu-popup .oot-fb-entry', { hasText: 'Send feedback · 1 update' }).click();

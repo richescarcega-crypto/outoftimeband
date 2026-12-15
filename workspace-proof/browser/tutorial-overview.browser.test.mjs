@@ -23,6 +23,7 @@
 //   - off camera, Pat adds the band's sound engineer (Mates → Contact list → Add contact);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the cut to Home at the end: between the cuts, the New pay entry menu is closed and Pat goes to Home;
+//   - the GigLine title card at the end is laid over the phone with page.evaluate (a filming device, not the app);
 //   - footage only: the gold ring and dim, tap ripples (cleared with page.evaluate once the screen under them is gone),
 //     badges in the cut.
 import { test, before, after } from 'node:test';
@@ -38,6 +39,20 @@ import { artShows, paced } from './tutorial-paced.mjs';
 
 // OVSHOTS=<dir> (plain runs only): screenshots of the setlist, profile and Contacts beats, dark and light.
 // SHORTCUT a customer can't take: the theme is flipped with page.evaluate (body.light) for the light picture.
+/** Request 277: the GigLine title card, a filming device laid over the phone (page.evaluate; not part of the app and
+ *  not something a musician sees): the stacked gold logo, as large as the screen allows, on its own gold. */
+async function logoCard(pg, on) {
+  await pg.evaluate((show) => {
+    let c = document.getElementById('ov-logo-card');
+    if (!show) { if (c) c.remove(); return; }
+    if (c) return;
+    c = document.createElement('div'); c.id = 'ov-logo-card';
+    c.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#f5c619;display:flex;align-items:center;justify-content:center;padding:6vw;';
+    c.innerHTML = '<img src="brand/GigLine-stacked-gold.png" alt="GigLine" style="width:100%;max-width:100%;max-height:92vh;object-fit:contain;display:block">';
+    document.body.appendChild(c);
+  }, on);
+  if (on) await pg.waitForFunction(() => { const i = document.querySelector('#ov-logo-card img'); return i && i.complete && i.naturalWidth > 0; });
+}
 async function ovShot(pg, name) {
   const dir = process.env.OVSHOTS; if (!dir || RECORD) return;
   const fs = await import('node:fs'); fs.mkdirSync(dir, { recursive: true });
@@ -193,8 +208,14 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   if (RECORD) await p.waitForTimeout(1500);
 
   // ── Pat: Home. ──
+  await logoCard(p, true);   // request 278: the video opens on the GigLine logo
   let g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);   // the screen is up before its line is said
+  await P.hold(pat, 1000);
+  R.say(pat, 'welcome');
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(900);
+  await logoCard(p, false);
+  await P.hold(pat, 1000);   // Home is up before its line is said
   R.say(pat, 'intro');
   await R.show(pat, p.locator('#oot-home-logo'));   // the band's own logo: "your band"
   await R.settle();
@@ -334,6 +355,8 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await R.settle();
   R.say(pat, 'songs4');
   await R.settle();
+  // Request 275: the CSV line lingers two seconds, so the thought is clearly done before setlists start.
+  if (RECORD) await p.waitForTimeout(2000);
 
   // ── Setlists: the tab only (Dec 15: the setlist lessons go deeper). ──
   R.say(pat, 'sets');
@@ -357,6 +380,8 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   assert.ok(await openSet.isVisible(), 'the open setlist card is on screen to ring');   // (the ring itself runs only when filming)
   if (RECORD) { await R.spot(pat, openSet); await p.waitForTimeout(2000); await R.unspot(pat); }
   await R.settle();
+  // Request 275: one more second on the open setlist before moving to the next tab.
+  if (RECORD) await p.waitForTimeout(1000);
 
   // ── Mates: profiles, then the Contact list. ──
   R.say(pat, 'mates');
@@ -376,6 +401,7 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await P.tap(pat, samRow, 'Sam Okafor', samRow.locator('span', { hasText: /^Sam Okafor$/ }).first());
   const samCard = p.locator('#ml', { hasText: 'sam.okafor@example.com' });
   await samCard.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(flat(await p.locator('#ml .mbr-bday').first().innerText()), 'April 12', 'BDAY-FORMAT: the birthday reads April 12');
   await ovShot(p, 'sam-profile');
   R.say(pat, 'mates4');
   if (RECORD) { await p.waitForTimeout(300); }
@@ -431,6 +457,10 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 5, 'Who’s owed lists the five people');
   if (RECORD) await p.waitForTimeout(1500);   // the list stays on screen before it closes
   await ovShot(p, 'pay-owed');
+  // Request 276: while the list is open, point to the Pay lessons for recording a payment and clearing what's owed.
+  R.say(pat, 'payowedtip');
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(1800);   // request 276: the list lingers another second after the line
   R.say(pat, 'payowed2');
   await P.quick(pat, p.locator('#oot-pay-owed .ps-close'));
   await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
@@ -491,7 +521,54 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await P.quick(pat, startBtn);
   await p.waitForFunction(() => document.querySelector('#oot-help #hlp-t-start').getAttribute('aria-expanded') === 'false');
   await R.settle();
-  if (RECORD) await p.waitForTimeout(1200);   // the last screen stays a moment after the last word
+  if (RECORD) await p.waitForTimeout(1200);
+
+  // ── Request 277: a GigLine welcome on the logo, how to send comments, and the logo again to close. ──
+  R.say(pat, 'end7');
+  await P.quick(pat, p.locator('#oot-help .hlp-close'));
+  await p.waitForSelector('#oot-help', { state: 'detached' });
+  await R.settle();
+  await logoCard(p, true);
+  if (RECORD) await p.waitForTimeout(800);
+  R.say(pat, 'logo2');
+  await R.settle();
+  R.say(pat, 'logo3');
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(600);
+  await logoCard(p, false);
+  R.say(pat, 'fb1');
+  await P.quick(pat, p.locator('#home-menu-btn'));
+  const fbItem = p.locator('#home-menu-popup .oot-fb-entry');
+  await fbItem.waitFor({ state: 'visible' });
+  R.say(pat, 'fb2');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-card'); await p.waitForTimeout(500); });
+  await P.tap(pat, fbItem, 'Send feedback', fbItem.getByText('Send feedback', { exact: true }).first());
+  await p.waitForSelector('#oot-fb .fb-card');
+  const idea = p.locator('#oot-fb .fb-cat[data-cat="idea"]');
+  R.say(pat, 'fb3');
+  await P.tap(pat, idea, 'I have an idea', idea);
+  assert.equal(await idea.getAttribute('aria-checked'), 'true');
+  R.say(pat, 'fb4');
+  await R.type(pat, p.locator('#oot-fb .fb-text'), 'Love the Pay tab! Could it remind us when someone is still owed?', 45);
+  const send = p.locator('#oot-fb .fb-send');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-done', { timeout: 30000 }); await p.waitForTimeout(500); });
+  await P.tap(pat, send, 'Send', send);
+  await p.waitForSelector('#oot-fb .fb-done', { timeout: 30000 });
+  assert.match(flat(await p.innerText('#oot-fb .fb-done')), /Sent\. Thank you!.*The GigLine team will see it/);
+  await ovShot(p, 'feedback-sent');
+  R.say(pat, 'fb5');
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(800);
+  R.say(pat, 'fb6');
+  const done = p.locator('#oot-fb button', { hasText: /^Done$/ }).first();
+  await P.tap(pat, done, 'Done', done);
+  await p.waitForSelector('#oot-fb', { state: 'detached' });
+  await R.settle();
+  await logoCard(p, true);
+  await ovShot(p, 'logo-card');
+  R.say(pat, 'logo4');
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(3000);   // the GigLine logo holds as the video ends
   R.seg.end(g, pat);
   R.allQuotedChecked();
 

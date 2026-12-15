@@ -9,9 +9,14 @@
  "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). Unlike the other lessons, the overview names no next lesson: it ends on Help & tutorials, where every lesson is.",
  "lines": [
   {
+   "id": "welcome",
+   "who": "pat",
+   "text": "Welcome to GigLine, built for bandleaders like you to run the whole band."
+  },
+  {
    "id": "intro",
    "who": "pat",
-   "text": "GigLine is an app for running your band, from booking to payday."
+   "text": "Here's a quick tour of GigLine, from booking to payday."
   },
   {
    "id": "home",
@@ -193,7 +198,7 @@
   {
    "id": "sets",
    "who": "pat",
-   "text": "Setlists are part of every gig."
+   "text": "Let's talk about setlists."
   },
   {
    "id": "sets2",
@@ -313,6 +318,11 @@
    ]
   },
   {
+   "id": "payowedtip",
+   "who": "pat",
+   "text": "Watch the Pay lessons to learn how to record a payment and clear what’s owed."
+  },
+  {
    "id": "payowed2",
    "who": "pat",
    "text": "Tap the X to close this screen."
@@ -370,6 +380,68 @@
    "id": "end6",
    "who": "pat",
    "text": "Tap Start here again to close it."
+  },
+  {
+   "id": "end7",
+   "who": "pat",
+   "text": "Tap the X to close this screen."
+  },
+  {
+   "id": "logo2",
+   "who": "pat",
+   "text": "We hope you enjoy exploring and using the app."
+  },
+  {
+   "id": "logo3",
+   "who": "pat",
+   "text": "We'd love your comments. Here's how to send them."
+  },
+  {
+   "id": "fb1",
+   "who": "pat",
+   "text": "From Home, tap the three dots."
+  },
+  {
+   "id": "fb2",
+   "who": "pat",
+   "text": "Then tap Send feedback.",
+   "taps": [
+    "Send feedback"
+   ]
+  },
+  {
+   "id": "fb3",
+   "who": "pat",
+   "text": "Pick a topic, like I have an idea.",
+   "taps": [
+    "I have an idea"
+   ]
+  },
+  {
+   "id": "fb4",
+   "who": "pat",
+   "text": "Write your note, then tap Send.",
+   "taps": [
+    "Send"
+   ]
+  },
+  {
+   "id": "fb5",
+   "who": "pat",
+   "text": "It goes straight to the GigLine team. We read every one."
+  },
+  {
+   "id": "fb6",
+   "who": "pat",
+   "text": "When you're finished, tap Done.",
+   "taps": [
+    "Done"
+   ]
+  },
+  {
+   "id": "logo4",
+   "who": "pat",
+   "text": "Thanks for watching. See you at the next gig."
   }
  ]
 }

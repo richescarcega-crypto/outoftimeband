@@ -47200,6 +47200,12 @@ function rBand() {
           // Phone and email shown the one way (js/oot-contact-format.js) and tappable: tel: digits, mailto: the cleaned address.
           if(val && field==='ph'){ val = OOT_CONTACT_FORMAT.formatPhone(val); ro.href = 'tel:' + OOT_CONTACT_FORMAT.telDigits(val); ro.className = 'mbr-tel'; }
           if(val && field==='em'){ val = OOT_CONTACT_FORMAT.cleanEmail(val); ro.href = 'mailto:' + val; ro.className = 'mbr-mail'; }
+          // BDAY-FORMAT (the bandleader, Dec 15): a birthday reads "April 12", not the stored "04-12" (the saved value is unchanged).
+          if(val && field==='bday'){
+            var _bp = (typeof _ootBdayParts === 'function') ? _ootBdayParts(val) : null, _bm = _bp ? parseInt(_bp[1], 10) - 1 : -1;
+            if(_bm >= 0 && _bm <= 11) val = ['January','February','March','April','May','June','July','August','September','October','November','December'][_bm] + ' ' + parseInt(_bp[2], 10);
+            ro.className = 'mbr-bday';
+          }
           ro.textContent = val || 'Not set';
           row.appendChild(lbl);
           row.appendChild(ro);
@@ -49518,7 +49524,8 @@ function _ootBetaNotice(){
  *  or production deploy. (The update banner's marker, WHATS_NEW_VERSION, is stamped with the commit by each build: UPD-1.) */
 var OOT_APP_BUILD = window.OOT_APP_BUILD = 'band-2026-12-04.1';
 var _ootFb = { key: '', uid: '', band: '', mine: [], unsub: null, view: 'send', form: null, state: {}, toldAt: 0, shot: '' };
-function _ootFbOn(){ try { return !!(_ootIsBandMode() && OOT_ONB.user && _ootBetaRun.inBeta && _ootBetaRun.key && window.OOT_BETA_FEEDBACK); } catch(e){ return false; } }
+// Dec 15 (request 277): every band's musicians can send feedback, not only beta bands.
+function _ootFbOn(){ try { return !!(_ootIsBandMode() && OOT_ONB.user && _ootBetaRun.key && window.OOT_BETA_FEEDBACK); } catch(e){ return false; } }
 /** The same, after first catching up with the band showing now (a menu opened in the first half-second after joining). */
 function _ootFbOnNow(){ try { _ootBetaTick(); } catch(e){} return _ootFbOn(); }
 function _ootFbSeenKey(){ return 'oot-fb-seen:' + _ootFb.uid; }
@@ -49590,7 +49597,7 @@ function _ootFbSync(){
     if(ups.length && newest > F.toldAt && !document.getElementById('oot-fb')){
       F.toldAt = newest;
       var fixed = ups.filter(function(r){ return r.status === 'fixed'; })[0];
-      toast(fixed ? 'Rich fixed something you reported' + (fixed.fixBuild ? ' (build ' + fixed.fixBuild + ')' : '') + '. See ⋮ → Send feedback → My feedback.' : 'Rich updated feedback you sent. See ⋮ → Send feedback → My feedback.', { tone: 'success', duration: 6000 });
+      toast(fixed ? 'The ' + window.OOT_BRAND.name + ' team fixed something you reported' + (fixed.fixBuild ? ' (build ' + fixed.fixBuild + ')' : '') + '. See ⋮ → Send feedback → My feedback.' : 'The ' + window.OOT_BRAND.name + ' team updated feedback you sent. See ⋮ → Send feedback → My feedback.', { tone: 'success', duration: 6000 });
     }
     _ootFbRender();
   }, function(){});
@@ -49667,21 +49674,21 @@ function _ootFbRender(){
       return '<div class="fb-item" data-id="' + _ootE(r.id) + '" data-status="' + _ootE(s.id) + '"><div class="fb-item-top"><span class="fb-pill fb-st-' + _ootE(s.id) + '">' + _ootE(s.label) + '</span> ' + _ootE(FB.cat(r.cat).short) + ' · ' + _ootE(r.where || '') + ' · ' + _ootE(FB.fmtWhen(r.atMs)) + '</div>' +
         '<div class="fb-item-text">' + _ootE(r.text) + '</div><div class="fb-item-line">' + _ootE(FB.testerLine(r)) + '</div></div>';
     }));
-    body.innerHTML = rows.length ? rows.join('') : '<div class="fb-empty">Nothing sent yet. What you send shows here with what Rich does about it.</div>';
+    body.innerHTML = rows.length ? rows.join('') : '<div class="fb-empty">Nothing sent yet. What you send shows here with what the ' + window.OOT_BRAND.name + ' team does about it.</div>';
     body.querySelectorAll('.fb-retry').forEach(function(b){ b.onclick = function(){ var it = FB.outbox(_ootBetaLocal(), F.uid).filter(function(x){ return x.id === b.getAttribute('data-id'); })[0]; if(it) _ootFbPush(it); }; });
     return;
   }
   var f = F.form, st = F.state[f.id] || '', locked = st === 'sending' || st === 'waiting' || st === 'sent';
   var c = f.cat ? FB.cat(f.cat) : null, ctx = _ootFbCtx();
   if(st === 'sent'){
-    body.innerHTML = '<div class="fb-done" role="status"><b>✓ Sent. Thank you!</b><div>Rich will see it with where you were. You can follow it in My feedback.</div></div>' +
+    body.innerHTML = '<div class="fb-done" role="status"><b>✓ Sent. Thank you!</b><div>The ' + window.OOT_BRAND.name + ' team will see it with where you were. You can follow it in My feedback.</div></div>' +
       '<div class="fb-btns"><button type="button" class="fb-ok fb-primary">Done</button></div>';
     body.querySelector('.fb-ok').onclick = _ootFbClose; return;
   }
   body.innerHTML =
     '<div class="fb-cats" role="radiogroup" aria-label="What kind of feedback">' + FB.CATEGORIES.map(function(k){
       return '<button type="button" class="fb-cat" role="radio" data-cat="' + k.id + '" aria-checked="' + (f.cat === k.id) + '"' + (locked ? ' disabled' : '') + '>' + _ootE(k.label) + '</button>'; }).join('') + '</div>' +
-    '<label class="fb-prompt" for="oot-fb-text">' + _ootE(c ? c.prompt : 'What would you like Rich to know?') + '</label>' +
+    '<label class="fb-prompt" for="oot-fb-text">' + _ootE(c ? c.prompt : 'What would you like the ' + window.OOT_BRAND.name + ' team to know?') + '</label>' +
     '<textarea id="oot-fb-text" class="fb-text" rows="4" maxlength="' + FB.MAX_TEXT + '"' + (locked ? ' readonly' : '') + '></textarea>' +
     '<div class="fb-shot">' + (F.shot ? '<img class="fb-shot-img" alt="Screenshot you chose" src="' + F.shot + '">' + (locked ? '' : '<button type="button" class="fb-shot-rm">Remove screenshot</button>') :
       (locked ? '' : '<label class="fb-shot-add">＋ Add a screenshot (optional)<input type="file" accept="image/*" class="fb-shot-in" hidden></label><div class="fb-hint">Only a picture you choose. Take one first with your phone, then pick it here.</div>')) + '</div>' +
