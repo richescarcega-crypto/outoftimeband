@@ -103,8 +103,9 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await row('Sam Okafor').locator('.psx-plus').click();
   await row('Sam Okafor').locator('.psx-plus').click();
   await row('Sam Okafor').locator('.psx-why').selectOption('Brought the PA / gear');
-  await row('Rosa Diaz').locator('.psx-on').click();
-  await row('Rosa Diaz').locator('.psx-mode').click();
+  // A sub is added with + Add a sub (the pay screen, Dec 15) and starts on a flat fee.
+  await p.click('#pay-split .psx-addsub');
+  await p.locator('#pay-split .psx-pickone', { hasText: 'Rosa Diaz' }).click();
   await row('Rosa Diaz').locator('.psx-flat').fill('150');
   await row('Rosa Diaz').locator('.psx-why').selectOption('Agreed flat rate');
   assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');

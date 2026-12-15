@@ -35,7 +35,7 @@
         quit: function () { return !fb('.fb-text') && !fb('.fb-done'); },
         backIf: function () { var t = fb('.fb-text[data-rewrite]'); if (t) t.removeAttribute('data-rewrite'); return !!t; } },
       { target: '#oot-fb .fb-tab-mine', text: 'Tap My feedback.', done: function () { return !!fb('.fb-item'); } },
-      { target: '#oot-fb .fb-item', text: 'Done. Your feedback is here, and so is what Rich does about it.', final: true }
+      { target: '#oot-fb .fb-item', text: 'Done. Your feedback is here, with any reply and what happened to it.', final: true }
     ]
   });
 })();

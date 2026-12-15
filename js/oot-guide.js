@@ -84,7 +84,7 @@
     var G = GUIDES[id], first = G.steps[0] || {}, pre = [];
     var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + ' ' + (G.auto ? TOUR : HANDS_ON);
     // REQUEST 205: started while "Choose a band" is up (the band's Home is underneath), open a band first.
-    var ob = document.getElementById('oot-onboard');
+    var ob = typeof document !== 'undefined' ? document.getElementById('oot-onboard') : null;
     if (ob && ob.style.display !== 'none' && ob.getAttribute('data-onb') === 'choose-band')
       pre.push({ pre: 'band', target: '#oot-onboard[data-onb="choose-band"] .onb-bands', text: 'First, open your band: tap its name.', clip: 'tutorials/guide/nav/pick-band.mp3',
         done: function () { var o = document.getElementById('oot-onboard'); return !o || o.style.display === 'none'; } });

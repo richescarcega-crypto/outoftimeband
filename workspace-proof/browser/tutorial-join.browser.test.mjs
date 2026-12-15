@@ -80,8 +80,13 @@ test('TUT-J Got an invite? Join your band: Ed opens an ordinary invitation link,
   assert.match(await p.innerText('#oot-onboard'), /Pat Rivera invited you to Harbor Street Band/);
   assert.doesNotMatch(await p.innerText('#oot-onboard'), /original app|Are you/, 'an ordinary invitation: nothing about the original app');
   await R.settle();
-  R.say(ed, 'invite');
+  R.say(ed, 'check');
+  await R.show(ed, p.locator('#oot-onboard .onb-muted').first(), 0.9);
+  await R.settle();
+  R.say(ed, 'signin');
   await R.sameLabel(ed, '#oot-onboard .onb-go-signin', 'Sign in and join');
+  await R.settle();
+  R.say(ed, 'invite');
   await R.tap(ed, '#oot-onboard .onb-go-create', 'Create an account and join', 0.9);
   await J.waitOnb(p, 'create-account');
   await R.settle();

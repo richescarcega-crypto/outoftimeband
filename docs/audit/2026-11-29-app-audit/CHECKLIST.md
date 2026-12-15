@@ -3953,3 +3953,9 @@ Proof of a fix: start the walkthrough from the chooser and from Home on a phone 
 
 ### VOTE-CUE-TWICE: owing a vote shows two prompts on Home (REHEARSAL-VOTE-HOME, Dec 15)
 The older "1 rehearsal response needed" line on the logo panel and the new rehearsal pill both ask for the vote. Kept both for now (the line is the established needs-you cue and the Show me walkthrough uses it). Proposal for Rich: drop the line when the pill or strip already shows "Your vote needed".
+
+### INVITE-A-MEMBER: "Invite a member" wording (REQUEST 195d, Dec 14) — needs the bandleader's yes
+The bandleader said "you should use the phrase invite a member". Today the button, menus and the quick start say "Invite a musician" / "invite your musicians", and seven filmed lessons show that label (invite, create-band, quick-start, second-band, sub-gig, cancel-invite, overview). Who gets stuck: nobody (both read clearly), but the wording differs from what was asked. Proof of a fix: one label everywhere, the lessons that show it re-filmed, the name scan clean. Raised with the bandleader because it means re-filming those lessons.
+
+### NEXT-LINE-WORDING: spoken "Next:" paraphrases the Help title (audit, Dec 15)
+propose-song says "Next: Import your song list." (Help: "Import or paste songs"); import-songs says "Next: Add a song, one at a time." (Help: "Add a song with its recording and lyrics"). Same lesson, shorter words, so a musician finds it. Kept; change when those lessons are next re-filmed.

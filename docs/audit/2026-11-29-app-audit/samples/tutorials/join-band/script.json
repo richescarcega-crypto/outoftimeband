@@ -9,7 +9,20 @@
     {
       "id": "open",
       "who": "ed",
-      "text": "Here's Ed's phone. Pat texted Ed an invitation link, and Ed taps it."
+      "text": "Pat texted Ed an invitation link. On Ed's phone, Ed taps it."
+    },
+    {
+      "id": "check",
+      "who": "ed",
+      "text": "The invitation shows the band, and who invited Ed."
+    },
+    {
+      "id": "signin",
+      "who": "ed",
+      "taps": [
+        "Sign in and join"
+      ],
+      "text": "Already have an account? You'd tap Sign in and join."
     },
     {
       "id": "invite",
@@ -17,7 +30,7 @@
       "taps": [
         "Create an account and join"
       ],
-      "text": "Check the band and the person who invited you. If you already have an account, tap Sign in and join. Ed is new, so tap Create an account and join."
+      "text": "Ed is new, so Ed taps Create an account and join."
     },
     {
       "id": "form",
@@ -38,7 +51,7 @@
     {
       "id": "in",
       "who": "ed",
-      "text": "Ed's in, on the band's Home. The next gig and rehearsal are always at the top."
+      "text": "Ed's in. The next gig and rehearsal are always at the top of Home."
     },
     {
       "id": "setlist",
@@ -54,7 +67,7 @@
       "taps": [
         "Calendar"
       ],
-      "text": "To see upcoming gigs and rehearsals, tap Calendar."
+      "text": "To see upcoming gigs and rehearsals, tap the Calendar tab."
     },
     {
       "id": "nextgig",
@@ -78,12 +91,12 @@
       "taps": [
         "New here? Watch the quick overview"
       ],
-      "text": "The banner says New here? Watch the quick overview. Tap it for a tour of every tab."
+      "text": "Tap New here? Watch the quick overview, for a tour of every tab."
     },
     {
       "id": "problem",
       "who": "ed",
-      "text": "Link not working? Links last for a limited time, and the bandleader can cancel one. Ask them for a new link."
+      "text": "Link not working? It may have expired or been canceled. Ask for a new one."
     }
   ]
 }

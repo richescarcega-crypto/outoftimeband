@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Keep contact information for venues, sound techs and promoters where the band can find it."
+      "text": "Keep contact information for venues, sound techs and promoters, for the whole band."
     },
     {
       "id": "hook2",
@@ -102,7 +102,7 @@
     {
       "id": "cardem",
       "who": "sam",
-      "text": "Copy puts the email address on your clipboard. Paste it into your phone's email app."
+      "text": "Copy puts the email address on your clipboard, ready for your email app."
     },
     {
       "id": "cardorg",

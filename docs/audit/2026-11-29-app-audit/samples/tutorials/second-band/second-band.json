@@ -1,35 +1,35 @@
 {
- "seconds": 240.8,
+ "seconds": 241.7,
  "voices": [
   "af_bella"
  ],
- "len": "4:01",
- "rev": "a07408b5",
+ "len": "4:02",
+ "rev": "407d0a04",
  "cues": 46,
  "zooms": 0,
  "segments": [
   {
    "who": "sam",
    "off": 0,
-   "len": 148.8,
+   "len": 149.3,
    "zooms": 0
   },
   {
    "who": "jo",
-   "off": 148.8,
-   "len": 31.2,
+   "off": 149.3,
+   "len": 31,
    "zooms": 0
   },
   {
    "who": "maya",
-   "off": 180,
+   "off": 180.3,
    "len": 11.7,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 191.8,
-   "len": 49,
+   "off": 192,
+   "len": 49.7,
    "zooms": 0
   }
  ]
