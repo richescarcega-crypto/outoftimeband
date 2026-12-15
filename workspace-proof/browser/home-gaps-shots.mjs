@@ -2,7 +2,7 @@
 // Galaxy width (412 × 892 CSS px, 2× pictures), dark and light, with the gaps and image shapes measured.
 // Run inside the emulators: npx firebase emulators:exec --only firestore,auth --project demo-oot-workspace
 //   "node browser/home-gaps-shots.mjs <out-dir> <prefix>"      → <out-dir>/<prefix>-dark.png, <prefix>-light.png,
-//   <prefix>-dark-announcement.png (an announcement posted from the Home menu, HOME-PILLS-FILL)
+//   <prefix>-dark-announcement.png, <prefix>-light-announcement.png (an announcement posted from the Home menu, HOME-PILLS-FILL)
 // Shortcuts a customer can't take: accounts are made in the emulator; the band ("OOT Staging Band", fictional events)
 // is designated as Out of Time's by an injected band ID (as the staging build does); light mode is set through the
 // app's saved preference before load; measurements are read with page.evaluate.
@@ -65,8 +65,10 @@ try {
     await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
     measures[mode] = await homeGeometry(page);
     await page.screenshot({ path: path.join(OUT, PREFIX + '-' + mode + '.png') });
-    if (mode === 'dark') {
-      // An announcement posted from the Home menu (HOME-PILLS-FILL): where it sits on Home.
+    {
+      // An announcement posted from the Home menu (HOME-PILLS-FILL): where it sits on Home, dark and light (request 252).
+      // OOT_SHOTS_OLD_ANN_BORDER=1 puts back the border it had before request 252 (an injected style: before pictures only).
+      if (process.env.OOT_SHOTS_OLD_ANN_BORDER === '1') await page.addStyleTag({ content: '#announce-card .ann-b-card{border:1px solid rgba(245,197,24,.55) !important}' });
       await page.click('#home-menu-btn');
       await page.locator('button:visible, div[role="menuitem"]:visible', { hasText: 'Announcements' }).first().click();
       await page.click('#oot-ann .ann-composer > summary');
@@ -77,8 +79,8 @@ try {
       await page.waitForSelector('#announce-card .ann-b-card');
       await page.waitForTimeout(1500);
       await page.evaluate(() => { for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = 'none'; } });
-      measures['dark-announcement'] = await homeGeometry(page);
-      await page.screenshot({ path: path.join(OUT, PREFIX + '-dark-announcement.png') });
+      measures[mode + '-announcement'] = await homeGeometry(page);
+      await page.screenshot({ path: path.join(OUT, PREFIX + '-' + mode + '-announcement.png') });
     }
     await rich.ctx.close();
   }

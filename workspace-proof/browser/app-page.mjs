@@ -46,6 +46,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
       localStorage.setItem('oot_welcome_seen', '1');
       localStorage.setItem('oot_tut_welcome', '999');   // the tutorials card, every version (its own test, TW1, clears this)
       localStorage.setItem('oot_push_prompted', '1');
+      localStorage.setItem('oot_ios_install_done', '1');   // the iPhone Add to Home Screen notice (its own test, IOSI1, clears this)
       if (version) localStorage.setItem('oot_whats_new_seen', version);
     } catch (e) {}
     // Record every toast the app shows: { text, color }.

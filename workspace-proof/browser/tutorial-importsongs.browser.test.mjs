@@ -3,7 +3,7 @@
 // camera) and no songs. Pat: Songs ⋮ → Import or paste songs (only that item rung) → the paste box → Choose a file
 // (.csv) → the preview of the file's four songs → a check mark cleared and set again → Also find a YouTube recording
 // for each → Add 4 songs → the green note (recordings found) → Songs reads "lengths needed" (Rich, REQUESTS-LOG 47: a
-// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Add a song, one at a time." (the
+// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Fill in missing details." (the
 // add-song lesson; tutorial-filldetails fills in missing details).
 //
 // It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
