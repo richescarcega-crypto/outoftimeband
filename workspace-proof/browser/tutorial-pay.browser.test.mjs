@@ -140,12 +140,16 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'why');
   await P.pick(pat, row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
   await ringNow([row('Sam Okafor').locator('.psx-why')], 800);
+  // SUB-PICK (REQUEST 242, Rich Dec 15: "10 or 20 subs"): subs aren't rows of their own; Pat picks the one who played.
+  assert.equal(await row('Rosa Diaz').count(), 0, 'no row for every sub');
   R.say(pat, 'tick');
-  assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(guest\)$/, 'a sub (guest) starts unchecked');
-  await quickNow(row('Rosa Diaz').locator('.psx-on'));
-  await ringNow([row('Rosa Diaz')]);
-  R.say(pat, 'flat');
-  await P.tap(pat, row('Rosa Diaz').locator('.psx-mode'), 'Flat amount');
+  await quickNow(p.locator('#pay-split .psx-addsub'));
+  await p.waitForSelector('#pay-split .psx-pickone');
+  R.say(pat, 'pick');
+  await ringNow([p.locator('#pay-split .psx-picks')]);
+  await quickNow(p.locator('#pay-split .psx-pickone', { hasText: 'Rosa Diaz' }));
+  assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(sub\)/, 'Rosa is on the payout as a sub');
+  assert.equal(await row('Rosa Diaz').locator('.psx-flat').count(), 1, 'a sub starts on a flat fee');
   R.say(pat, 'fee');
   await typeInLine(R, L, pat, row('Rosa Diaz').locator('.psx-flat'), '150', 0.5);
   await P.pick(pat, row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');

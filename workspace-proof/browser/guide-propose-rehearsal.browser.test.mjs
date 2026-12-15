@@ -102,6 +102,16 @@ test('GD-VOTE Show me: Sam votes on Pat\'s rehearsal dates, tap by tap, ending o
   await finish(sp);
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4, 5, 6].map((n) => 'propose-rehearsal/' + n), voice.join(' '));
 
+  // REQUEST 231: Show me again with nothing left to vote on: step 3 says so and ends (it used to stop and wait).
+  await openGuide(J, sp, 'reh', 'propose-rehearsal');
+  await onStep(sp, 1, S[0], '#cal-viewbar .cal-more');
+  await sp.click('#cal-viewbar .cal-more');
+  await onStep(sp, 2, S[1], '#cal-more-menu [data-k="proposals"]');
+  await sp.click('#cal-more-menu [data-k="proposals"]');
+  const NONE = 'No rehearsal proposal is waiting for your vote right now. When one is, it shows here and on Home.';
+  await sp.waitForFunction((t) => document.querySelector('#oot-guide .gd-text')?.textContent.trim() === t, NONE, { timeout: 15000 });
+  await finish(sp);
+
   // What Pat's phone shows.
   await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
   await J.closeOverlays(p);

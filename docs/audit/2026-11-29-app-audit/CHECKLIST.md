@@ -3927,3 +3927,29 @@ Open, recorded here:
   - **Proposal (needs a yes, a visual change):** the sign-in and welcome cards never name the app; their top line says "YOUR BAND, IN ONE PLACE". Saying the app's name there gives a first-time bandleader the product's name on the first screen (pictures P1-welcome-proposal-brand-line-*.png).
   - **Proposal:** the staging build still installs as "OOT Staging" (staging/build-staging.mjs); "<name> Staging" if testers install it.
   - **Lessons to re-film** (they show the old name on screen): settle-up (the Settle up sheet, "Out of Time never moves money", about 0:27–0:57). The overview's on-screen section title "OUT OF TIME" is handled with its narration.
+- **Open rehearsal proposals are invisible once you've voted (REQUEST 225, Rich, Dec 14).** Who gets stuck: a bandmate who voted yes on Monday sees nothing on Home or Calendar afterwards, so they can't tell on days 1–4 that others haven't voted; the proposer sees nothing at all while waiting (they count as voted from the start); "everyone has answered" is only a small red dot on Calendar ⋮, visible on the Calendar screen, with no Home cue, tab badge or phone notice; Nudge exists but only inside Calendar ⋮ → Rehearsal proposals. Those who haven't voted do get a Home cue, a Calendar badge, a Vote needed button and reminders (24 h, then every 10 h, only while a bandmate's app is open). Proposed fix (needs Rich's yes on pictures first): one Home card for everyone in the band while a proposal is open, "Rehearsal vote · 2 of 5 answered · waiting on Ed, Jo, Dana", with Vote for those who owe one, View for those who've voted, Nudge for the proposer and admins, and Pick the date once everyone has answered (plus the Calendar tab badge then). Proof: a five-phone test where each role sees the card from Home, with no menu, on day 1 and after a simulated day 4.
+
+### ANN-END: announcements never end on their own (REQUEST 241, Dec 15)
+- **Who gets stuck:** a bandleader posts "Bring extra pillows Saturday", taps X on their own phone, and forgets it. Bandmates keep seeing it after the gig. Today nothing ends it except "Take down for everyone"; the only clean-up is a purge 90 days after *every* member has hidden it.
+- **Proposed fix (awaiting Rich's choice):** when posting, "Show until": the day after a chosen gig or rehearsal, a date, or until taken down. Ended ones move to "Taken down" by themselves. While any announcement is live for the band, the leader who hid it keeps a slim Home strip "1 announcement showing to the band · ends Sun, Dec 20". A member's X stays personal; an announcement tied to a gig also shows in that gig's show view until it ends.
+- **Proof:** two phones, fictional band: Pat posts one tied to a gig, hides it; Pat's Home shows the strip, Sam's Home shows the announcement; the clock passes the gig day; both phones show it under Taken down, no tap needed.
+
+### SUB-ID: one sub, two identities (found with REQUEST 242, Dec 15)
+- **Who gets stuck:** a bandleader pays "Rosa Diaz" by name for months, then Rosa joins the band as a sub. Her old payouts are under a name id, her new ones under her account, so her pay history and balance split in two. The new sub picker shows her once (matched by name) and uses her account for new payouts, but the old entries aren't re-linked.
+- **Fix:** when a sub joins, offer "Link to Rosa Diaz's past pay" (like Link to the original app), moving old lineup ids to the account.
+- **Proof:** fictional band: pay Rosa by name twice, Rosa joins, link; Pay → Rosa shows all three gigs and one balance.
+
+### SUB-GIG-LINK: the app doesn't know which sub played a gig
+- **Who gets stuck:** the bandleader still has to pick the sub on the payout even though they invited that sub for that gig. A "covering for Ed at this gig" mark on the gig would put Rosa on the payout already.
+- **Proof:** Bring in a sub for the Dec 19 gig → Split gig pay for that gig opens with Rosa on it and Ed unchecked.
+
+### IMPORT-WORD-XLSX: Word and Excel files can't be imported directly (REQUEST 212, Dec 15)
+Who gets stuck: a bandleader whose song list lives in a Word document or an Excel workbook. Import reads CSV or a pasted list; an Excel or Google Sheets user must save as CSV first, and a Word list must be copied and pasted. The lesson says "a spreadsheet, or a pasted list".
+Proof of a fix: pick a real .xlsx (first sheet) and a .docx (one song per line) in Songs ⋮ → Import or paste songs on a phone; the preview shows the right titles and artists; a browser test with fixture files.
+
+### GUIDE-SECONDBAND-RING: second band Show me ringed an empty box (REQUEST 205, Dec 14)
+Who gets stuck: a musician opening Show me → Start or join a second band. The first card ringed where ⋮ should be, with nothing there, and Exit landed on "Choose a band". Not reproduced in the test band yet; likely the band chooser (no band open) was on screen, so ⋮ wasn't there.
+Proof of a fix: start the walkthrough from the chooser and from Home on a phone with two bands; the first card always rings a visible ⋮ (or opens Home first), and Exit returns to Help.
+
+### VOTE-CUE-TWICE: owing a vote shows two prompts on Home (REHEARSAL-VOTE-HOME, Dec 15)
+The older "1 rehearsal response needed" line on the logo panel and the new rehearsal pill both ask for the vote. Kept both for now (the line is the established needs-you cue and the Show me walkthrough uses it). Proposal for Rich: drop the line when the pill or strip already shows "Your vote needed".

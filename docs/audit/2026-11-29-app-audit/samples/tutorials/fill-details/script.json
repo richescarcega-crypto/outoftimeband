@@ -5,13 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Harbor Street Band's four songs were imported with their recordings (off camera, through Import or paste songs). Pat: Songs → Find missing details → every length, BPM and lyrics page checked with its source → one check mark cleared and set again → Fill 11 details → Still missing lists Harbor Lights' tempo → Fill in opens the song at its empty BPM box → Tap tempo (96 BPM) → Save → back in Still missing: every song has its details → Done → Songs shows the full playing time → Setlists: the set's total playing time. Sam's phone has every length. Dec 14 (calsongs review): Fill in used instead of the Setlists → Songs → song detour; the repeated lines cut. The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
+  "note": "Starts where Import or paste songs ends (REQUEST 214, Rich, Dec 14): Harbor Street Band's four songs were imported off camera with every detail found except Harbor Lights' BPM, so Songs shows Find missing details (1). Pat: Songs → the button, explained → tap it → the app checks Harbor Lights again → still not found → See what's still missing → Still missing lists its BPM → Fill in opens the song at its empty BPM box → Tap tempo (96 BPM) → Save → back in Still missing: every song has its details → Done → the button is gone. Sam's phone has every detail. The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Let the app look up missing song lengths, tempos and lyrics pages."
+      "text": "When the app can't find a song detail, here's how to fill it in."
     },
     {
       "id": "tab",
@@ -21,67 +21,32 @@
     {
       "id": "notice",
       "who": "pat",
-      "text": "Find missing details shows that 4 songs have something missing."
+      "text": "During import, one detail wasn't found, so Find missing details shows here."
     },
     {
       "id": "find",
       "who": "pat",
-      "text": "The app can fill these in for you. Tap Find missing details."
+      "text": "To look again, tap Find missing details."
     },
     {
       "id": "looking",
       "who": "pat",
-      "text": "The app looks up every song for you, one at a time."
+      "text": "The app checks that song online once more."
     },
     {
-      "id": "waiting",
+      "id": "notfound",
       "who": "pat",
-      "text": "It checks each song's length, tempo and lyrics page. This takes a moment."
+      "text": "Its beats per minute still isn't found online."
     },
     {
-      "id": "nochange",
+      "id": "still",
       "who": "pat",
-      "text": "Nothing changes until you choose what to fill."
-    },
-    {
-      "id": "results",
-      "who": "pat",
-      "text": "A blue check mark means the app found that detail."
-    },
-    {
-      "id": "source",
-      "who": "pat",
-      "text": "Each shows where it came from: the length, the tempo and the lyrics page."
-    },
-    {
-      "id": "keep",
-      "who": "pat",
-      "text": "Only empty fields are filled. Anything your band entered stays unchanged."
-    },
-    {
-      "id": "untick",
-      "who": "pat",
-      "text": "To skip a detail, tap its check mark to clear it."
-    },
-    {
-      "id": "retick",
-      "who": "pat",
-      "text": "Tap it again to keep that detail."
-    },
-    {
-      "id": "fill",
-      "who": "pat",
-      "text": "To fill them all in, tap Fill 11 details."
-    },
-    {
-      "id": "filled",
-      "who": "pat",
-      "text": "It filled 11 details in 4 songs."
+      "text": "Tap See what's still missing."
     },
     {
       "id": "listed",
       "who": "pat",
-      "text": "Anything that wasn't found is listed here, like this song's tempo."
+      "text": "Harbor Lights is listed, with its blank: beats per minute."
     },
     {
       "id": "fillin",
@@ -91,7 +56,7 @@
     {
       "id": "empty",
       "who": "pat",
-      "text": "The song opens at its empty tempo box."
+      "text": "The song opens at its empty beats per minute box."
     },
     {
       "id": "type",
@@ -106,7 +71,7 @@
     {
       "id": "save",
       "who": "pat",
-      "text": "To keep the tempo, tap Save."
+      "text": "To keep it, tap Save."
     },
     {
       "id": "back",
@@ -119,24 +84,14 @@
       "text": "To close Still missing, tap Done."
     },
     {
-      "id": "after",
+      "id": "gone",
       "who": "pat",
-      "text": "Every song has a length now, so Songs shows the full playing time."
-    },
-    {
-      "id": "sets",
-      "who": "pat",
-      "text": "To see the set's playing time, tap Setlists at the bottom."
-    },
-    {
-      "id": "settime",
-      "who": "pat",
-      "text": "The setlist header shows the set's total playing time."
+      "text": "Every song is complete, so Find missing details is gone."
     },
     {
       "id": "sam",
       "who": "sam",
-      "text": "Everyone sees the lengths too. Here they are on your bandmate Sam's phone."
+      "text": "Everyone gets the details too. Here they are on your bandmate Sam's phone."
     },
     {
       "id": "next",

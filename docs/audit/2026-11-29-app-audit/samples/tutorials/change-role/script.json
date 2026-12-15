@@ -1,109 +1,104 @@
 {
-  "title": "Change someone's role",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat makes Ed an admin from Home → Mates → Ed's ⋮ → Change role; Ed's phone shows Admin. Review Dec 14 (request 178, lead): What can each role do? is tapped and its panel held while the roles are said in the app's own words (index.html: Admins run the band with the owner …; Musicians play, vote and chat; Guests (subs) can see the schedule but not proposals or pay); then Ed's new power is shown: Mates ⋮ → Invite a musician opens for Ed.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Give a bandmate more say in running the band by changing their role."
-    },
-    {
-      "id": "hook2",
-      "who": "pat",
-      "text": "From Home, tap Mates.",
-      "taps": [
-        "Mates"
-      ]
-    },
-    {
-      "id": "role",
-      "who": "pat",
-      "text": "Your bandmate Ed joined as a Musician."
-    },
-    {
-      "id": "dots",
-      "who": "pat",
-      "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
-    },
-    {
-      "id": "role2",
-      "who": "pat",
-      "text": "To give Ed a new role, tap Change role."
-    },
-    {
-      "id": "rolehelp",
-      "who": "pat",
-      "text": "To see what each role can do, tap What can each role do?",
-      "taps": [
-        "What can each role do"
-      ]
-    },
-    {
-      "id": "roles1",
-      "who": "pat",
-      "text": "Admins help run the band with the owner. Musicians play, vote and chat."
-    },
-    {
-      "id": "roles2",
-      "who": "pat",
-      "text": "Guests are for subs: they see the schedule, but not proposals or pay."
-    },
-    {
-      "id": "role3",
-      "who": "pat",
-      "text": "For Ed, pick Admin.",
-      "taps": [
-        "Admin"
-      ]
-    },
-    {
-      "id": "roleset",
-      "who": "pat",
-      "text": "Role updated: Ed is an Admin now."
-    },
-    {
-      "id": "admin",
-      "who": "ed",
-      "text": "Now let's see Ed's phone. The bar at the top says Admin."
-    },
-    {
-      "id": "edmates",
-      "who": "ed",
-      "text": "Admins can invite people now. To check, Ed taps Mates.",
-      "taps": [
-        "Mates"
-      ]
-    },
-    {
-      "id": "eddots",
-      "who": "ed",
-      "text": "Then Ed taps the three dots."
-    },
-    {
-      "id": "edinvite",
-      "who": "ed",
-      "text": "Invite a musician is there for Ed now. Ed taps it.",
-      "taps": [
-        "Invite a musician"
-      ]
-    },
-    {
-      "id": "edsheet",
-      "who": "ed",
-      "text": "Ed can make invite links, just like Pat."
-    },
-    {
-      "id": "edclose",
-      "who": "ed",
-      "text": "Ed taps the X to close this screen."
-    },
-    {
-      "id": "next",
-      "who": "ed",
-      "text": "Next: Remove someone from the band."
-    }
-  ]
+ "title": "Change someone's role",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat makes Ed an admin from Home → Mates → Ed's ⋮ → Change role; Ed's phone shows Admin. Review Dec 14 (request 178, lead): What can each role do? is tapped and its panel held while the roles are said in the app's own words (index.html: Admins run the band with the owner …; Musicians play, vote and chat; Guests (subs) can see the schedule but not proposals or pay); then Ed's new power is shown: Mates ⋮ → Invite a musician opens for Ed.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Give a bandmate more say in running the band by changing their role."
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "From Home, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "role",
+   "who": "pat",
+   "text": "Your bandmate Ed joined as a Musician."
+  },
+  {
+   "id": "dots",
+   "who": "pat",
+   "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
+  },
+  {
+   "id": "role2",
+   "who": "pat",
+   "text": "To give Ed a new role, tap Change role."
+  },
+  {
+   "id": "rolehelp",
+   "who": "pat",
+   "text": "To see what each role can do, tap What can each role do?",
+   "taps": [
+    "What can each role do"
+   ]
+  },
+  {
+   "id": "roleshere",
+   "who": "pat",
+   "text": "Each role is explained here, whenever you want to check."
+  },
+  {
+   "id": "role3",
+   "who": "pat",
+   "text": "For Ed, pick Admin.",
+   "taps": [
+    "Admin"
+   ]
+  },
+  {
+   "id": "roleset",
+   "who": "pat",
+   "text": "Role updated: Ed is an Admin now."
+  },
+  {
+   "id": "admin",
+   "who": "ed",
+   "text": "Now let's see Ed's phone. The bar at the top says Admin."
+  },
+  {
+   "id": "edmates",
+   "who": "ed",
+   "text": "Admins can invite people now. To check, Ed taps Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "eddots",
+   "who": "ed",
+   "text": "Then Ed taps the three dots."
+  },
+  {
+   "id": "edinvite",
+   "who": "ed",
+   "text": "Invite a musician is there for Ed now. Ed taps it.",
+   "taps": [
+    "Invite a musician"
+   ]
+  },
+  {
+   "id": "edsheet",
+   "who": "ed",
+   "text": "Ed can make invite links, just like Pat."
+  },
+  {
+   "id": "edclose",
+   "who": "ed",
+   "text": "Ed taps the X to close this screen."
+  },
+  {
+   "id": "next",
+   "who": "ed",
+   "text": "Next: Remove someone from the band."
+  }
+ ]
 }

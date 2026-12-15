@@ -194,7 +194,7 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   // 1) Nothing booked: both pills say so; the gold one carries the rotating encouragement and + Book a gig.
   let T = await state(`${pillIs('gig', 'none')} && ${pillIs('rehearsal', 'none')}`, 'empty');
   assert.match(T.gig.text, /^NO GIG YET .+ \+ Book a gig$/);
-  assert.equal(T.reh.text, 'NO REHEARSAL Nothing booked + Plan one in Calendar');
+  assert.equal(T.reh.text, 'NO REHEARSAL Nothing booked + Plan a rehearsal');
   assertTwinClean(T, 'empty');
   await shot(dana.page, 'band-1-empty');
   await rich.page.click('#oot-twin .oot-pill-gig');

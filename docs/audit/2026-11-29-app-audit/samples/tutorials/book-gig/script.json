@@ -1,65 +1,80 @@
 {
- "title": "Book a gig",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
- "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
- "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone.",
- "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
- "lines": [
-  {
-   "id": "hook",
-   "who": "pat",
-   "text": "Add a gig to the band's calendar, so everyone sees it. Tap Book a gig."
-  },
-  {
-   "id": "book",
-   "who": "pat",
-   "text": "To set the day, tap the show's date."
-  },
-  {
-   "id": "book2",
-   "who": "pat",
-   "text": "On this sheet, tap Gig."
-  },
-  {
-   "id": "details",
-   "who": "pat",
-   "text": "Enter the show's name and venue."
-  },
-  {
-   "id": "times",
-   "who": "pat",
-   "text": "Add the times. Load-in stays within the band; set time can appear on flyers."
-  },
-  {
-   "id": "add",
-   "who": "pat",
-   "text": "To save the gig, tap Add gig.",
-   "taps": [
-    "Add gig"
-   ]
-  },
-  {
-   "id": "mark",
-   "who": "pat",
-   "text": "A gold ticket on the date marks it as a gig."
-  },
-  {
-   "id": "sees",
-   "who": "sam",
-   "text": "Every bandmate gets the new gig. Here it is on your bandmate Sam's phone."
-  },
-  {
-   "id": "sees2",
-   "who": "sam",
-   "text": "The next gig is on Home, with its load-in."
-  },
-  {
-   "id": "next",
-   "who": "sam",
-   "text": "Next: Bring in a sub for a gig."
-  }
- ]
+  "title": "Book a gig",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone.",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Add a gig to the band app's Calendar, so everyone sees it."
+    },
+    {
+      "id": "empty",
+      "who": "pat",
+      "text": "With no gig booked yet, there's a Book a gig button on Home. Tap it."
+    },
+    {
+      "id": "book",
+      "who": "pat",
+      "text": "To set the day, tap the show's date."
+    },
+    {
+      "id": "book2",
+      "who": "pat",
+      "text": "On this sheet, tap Gig."
+    },
+    {
+      "id": "details",
+      "who": "pat",
+      "text": "Enter the show's name and venue."
+    },
+    {
+      "id": "times",
+      "who": "pat",
+      "text": "Add the times. Load-in stays within the band; set time can appear on flyers."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "To save the gig, tap Add gig.",
+      "taps": [
+        "Add gig"
+      ]
+    },
+    {
+      "id": "mark",
+      "who": "pat",
+      "text": "A gold ticket on the date marks it as a gig."
+    },
+    {
+      "id": "sees",
+      "who": "sam",
+      "text": "Every bandmate gets the new gig. Here it is on your bandmate Sam's phone."
+    },
+    {
+      "id": "sees2",
+      "who": "sam",
+      "text": "The next gig is on Home, with its load-in."
+    },
+    {
+      "id": "pillnow",
+      "who": "sam",
+      "text": "Once a gig is booked, this button shows the next gig, not Book a gig."
+    },
+    {
+      "id": "more",
+      "who": "sam",
+      "text": "To book more gigs, use Calendar at the bottom and pick the date."
+    },
+    {
+      "id": "next",
+      "who": "sam",
+      "text": "Next: Bring in a sub for a gig."
+    }
+  ]
 }

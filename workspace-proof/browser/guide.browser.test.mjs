@@ -20,6 +20,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { fakeYouTube } from './tutorial-kit.mjs';
+import { passIntro, guideEnded } from './guide-lessons-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -96,11 +97,12 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await show.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(SHOTS, 'gd-0-help.png') }); }
   await show.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
+  await passIntro(p);   // the opening card on Home (Start), then "Tap Songs at the bottom", tapped
 
   const S = G.GUIDES['propose-song'].steps.map((x) => x.text);
   assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'SUGGEST A SONG · STEP 1 OF 7');
   await onStep(p, 1, S[0]);
-  assert.ok(await p.locator('#sc-songs.on').count(), 'it went to Songs, as a person would');
+  assert.ok(await p.locator('#sc-songs.on').count(), 'the member went to Songs');
   await p.click('#songs-menu-btn');
   await onStep(p, 2, S[1]);
   await p.click('.ss-suggest');
@@ -126,7 +128,7 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   assert.match(await p.innerText('#oot-sugg'), /Neon Tide/, 'it ends on the suggestion itself');
   assert.equal((await p.innerText('#oot-guide .gd-go')).trim(), 'Finish');
   await p.click('#oot-guide .gd-go');
-  await p.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(p);
 
   // A voice clip for every step (step 6 twice: off and on again).
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4, 5, 6, 7].map((n) => 'propose-song/' + n), voice.join(' '));
@@ -139,12 +141,13 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-songs', 'aria-expanded')) !== 'true') await p.click('#hlp-t-songs');
   await p.click('#hlp-p-songs .hlp-show[data-g="propose-song"]');
+  await passIntro(p);
   await onStep(p, 1, S[0]);
   // Nothing on the card is red (red is only for delete or danger).
   const reds = await p.evaluate(() => [...document.querySelectorAll('#oot-guide, #oot-guide *')].flatMap((e) => { const cs = getComputedStyle(e); return [cs.color, cs.backgroundColor, cs.borderTopColor]; })
     .map((c) => (c.match(/\d+(\.\d+)?/g) || []).map(Number)).filter(([r, g, b, a]) => (a === undefined || a > 0.1) && r > 170 && g < 90 && b < 90));
   assert.deepEqual(reds, [], 'no red on the walkthrough');
   await p.click('#oot-guide .gd-x');
-  await p.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(p);
   assert.equal(await p.locator('#oot-sugg').count() + await p.locator('#oot-help').count(), 0, 'nothing left open');
 });

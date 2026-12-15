@@ -17,7 +17,10 @@
     role: 'leader',
     steps: [
       // Month grid (or, when the Calendar shows the Agenda list, the Month button that brings the grid back).
-      { tab: 'cal', target: '#cgrid-wrap, #cal-viewseg button[data-v="month"][aria-pressed="false"]', text: 'On the Month calendar, tap the date of the gig.' },
+      { tab: 'cal', target: '#cgrid-wrap, #cal-viewseg button[data-v="month"][aria-pressed="false"]', text: 'On the Month calendar, tap the date of the gig.',
+        // REQUEST 232: a date that already has something opens that day's details, not the new-event sheet; the card
+        // rings + Add event there and says so (it used to wait for a sheet that never came).
+        alt: { target: '#cal-drawer .cal-drawer-add-head', text: 'That date already has something on it. To add a gig there too, tap + Add event. Or tap the X and pick an empty date.' } },
       { target: '#evm button[data-type="gig"]', text: 'Tap Gig.' },
       { target: '#gd-name', text: 'Type the gig’s name.', done: function () { return typed('#gd-name'); } },
       { target: '#gd-venue', text: 'Type the venue.', done: function () { return typed('#gd-venue'); } },

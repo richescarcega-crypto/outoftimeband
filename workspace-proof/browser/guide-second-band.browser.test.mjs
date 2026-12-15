@@ -81,3 +81,40 @@ test('GD-2BAND Show me: start a second band from Home ⋮, then switch back to t
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await pat.ctx.close(); await sam.ctx.close();
 });
+
+// REQUEST 205: Show me started while "Choose a band" is up. SHORTCUT: the chooser hides the Home ⋮ that leads to Help,
+// so the walkthrough is started with page.evaluate (OOT_GUIDE.start), the way Help's Show me starts it.
+test('GD-2BAND-CHOOSER started from Choose a band: the first card rings the band list (never an empty spot), then the walkthrough runs on Home', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('GD-2BC-pat', [], null, PHONE);
+  await J.startBand(pat, 'Pat Rivera', 'pat.2bc@example.test', 'Harbor Street Band');
+  const sam = await J.phone('GD-2BC-sam', [], null, PHONE);
+  const p = sam.page;
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Rivers', 'sam.2bc@example.test', 'Harbor Street Band');
+  await p.click('#home-menu-btn');
+  await p.click('#home-menu-popup .hm-new-band');
+  await p.fill('#oot-onboard .onb-band-name', 'Lakeside Duo');
+  await p.click('#oot-onboard .onb-create-band');
+  await J.homeShows(p, 'Lakeside Duo');
+  await p.click('#oot-band-bar .bb-switch');
+  await J.waitOnb(p, 'choose-band');
+  await p.evaluate(() => window.OOT_GUIDE.start('second-band'));
+  await p.waitForFunction(() => document.getElementById('oot-guide')?.getAttribute('data-step') === 'band', null, { timeout: 15000 });
+  assert.equal((await p.innerText('#oot-guide .gd-text')).trim(), 'First, open your band: tap its name.');
+  const ring = await p.evaluate(() => {
+    const r = document.querySelector('#oot-guide .gd-ring')?.getBoundingClientRect();
+    const b = document.querySelector('#oot-onboard .onb-bands').getBoundingClientRect();
+    return r && { ok: r.width > 0 && Math.abs(r.top - b.top) < 20 && Math.abs(r.left - b.left) < 20, w: r.width };
+  });
+  assert.ok(ring && ring.ok, 'the ring sits on the visible band list: ' + JSON.stringify(ring));
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, ID + '-chooser.png') }); }
+  await p.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).click();
+  await J.homeShows(p, 'Harbor Street Band');
+  await p.waitForFunction(() => document.getElementById('oot-guide')?.getAttribute('data-step') === 'intro', null, { timeout: 15000 });
+  assert.match((await p.innerText('#oot-guide .gd-text')).trim(), /^Let’s look at playing in a second band/);
+  await p.click('#oot-guide .gd-go');
+  await onStep(p, ID, 1, guideSteps(ID).steps[0].text);
+  assert.ok(await p.locator('#home-menu-btn:visible').count(), 'step 1 rings a visible ⋮');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await pat.ctx.close(); await sam.ctx.close();
+});

@@ -1,7 +1,9 @@
 // Browser story TUT-REMOVE (request 141, Dec 13: one of three lessons split from roles): "Remove someone from the band",
 // in template 2, paced by tutorial-paced.mjs, on Pat's phone. Harbor Street Band has its five people, logo and band
 // photo, set up off camera, and Jo has texted the band and Pat.
-// Pat: Home (the question) → Mates → Jo → Jo's ⋮ → the Remove from band row (this band only) → Remove from band → the
+// Rebuilt Dec 14 from the bandleader's review: Pat: Home (the question) → Mates → Jo → back to Home: one app holds
+// several bands, Pat's Bands button ringed → Jo's phone: Switch → Jo's three bands (Jo's other two stay as they are) →
+// Pat: Mates → Jo's ⋮ → the Remove from band row (this band only) → Remove from band → the
 // dialog (what Jo loses; what stays) → Remove (the toast) → Chat → Band Chat: Jo's text is still there, marked
 // "(left the band)". On the way, the Chat list keeps Pat's direct messages with Jo, marked "(left the band)" (request
 // 170) → Next.
@@ -12,6 +14,8 @@
 //     the test; Sam, Ed and Dana join on phones closed straight after;
 //   - Jo's texts to the band and to Pat are sent off camera on Jo's phone, through Band Chat and Jo's chat with Pat
 //     (the app's own screens), before filming;
+//   - Jo's two other bands (Lantern Bay Trio, Northside Swing Collective) are started off camera on Jo's phone through
+//     Home ⋮ → Create another band, then Jo switches back to Harbor Street Band;
 //   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -26,7 +30,6 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
-import { CLOCK, CTX2, clockScript } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -35,6 +38,7 @@ const J = journeys(() => server);
 const L = lesson('remove-member', { v2: true });
 const JO_TEXT = 'Running ten minutes late tonight, save me a spot by the stage.';
 const JO_DM = 'Pat, I left the setlist binder in your trunk.';
+const JO_BANDS = ['Lantern Bay Trio', 'Northside Swing Collective'];
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -58,7 +62,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   pat.t0 = Date.now();
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const jo = await J.phone('TUTRM-jo', [], clockScript(CLOCK), CTX2);   // never filmed
+  const jo = await J.phone('TUTRM-jo', [], L.INIT, L.VCTX);   // filmed: Jo's three bands
+  jo.t0 = Date.now();
   await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { jo });
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   // Off camera: Jo texts the band from Band Chat.
@@ -71,7 +76,22 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await jo.page.fill('#cin', JO_DM);
   await jo.page.click('#send-btn');
   await jo.page.locator('#chat-thread-screen', { hasText: JO_DM }).waitFor({ timeout: 15000 });
-  await jo.ctx.close();
+  // Off camera: Jo starts two more bands (any member can), then goes back to Harbor Street Band.
+  const jp = jo.page;
+  for (const name of JO_BANDS) {
+    await jp.locator('#chat-thread-screen .chat-back-btn').first().click().catch(() => {});
+    await J.closeOverlays(jp);
+    await J.openTab(jp, 'home', '#home-menu-btn');
+    await jp.click('#home-menu-btn');
+    await jp.locator('#home-menu-popup .hm-new-band').click();
+    await J.waitOnb(jp, 'create-band');
+    await jp.fill('#oot-onboard .onb-band-name', name);
+    await jp.click('#oot-onboard .onb-create-band');
+    await J.homeShows(jp, name);
+  }
+  await J.switchBand(jp, 'Harbor Street Band');
+  await J.closeOverlays(jp);
+  if (RECORD) await jp.waitForTimeout(6500);   // the setup toasts have gone
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p);
   if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
@@ -80,19 +100,54 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
   await P.settle(pat);
-  R.say(pat, 'hook2');
+  R.say(pat, 'say1');
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
-  R.say(pat, 'remove');
+  R.say(pat, 'jo1');
   await P.show(pat, mate(p, 'Jo Marsh'));
   await P.settle(pat);
+  // The bandleader (Dec 14): before "Jo's other bands", say that one app holds several bands, and show Jo's.
+  R.say(pat, 'home');
+  await P.tap(pat, '#tb-home', 'Home');
+  await p.waitForSelector('#sc-home.on');
+  R.say(pat, 'multi');
+  await P.settle(pat);
+  const patBands = p.locator('#oot-band-bar .bb-switch');
+  assert.equal((await patBands.innerText()).trim(), 'Bands', 'Pat is in one band: the button reads Bands');
+  R.say(pat, 'bands');
+  await P.show(pat, patBands);
+  await P.settle(pat);
+  R.seg.end(g, pat);
+  // Jo's phone: Switch lists Jo's three bands.
+  if (RECORD) await jp.waitForTimeout(600);
+  let gj = R.seg.start(jo, 'jo');
+  await P.hold(jo, 1200);
+  R.say(jo, 'jophone');
+  await P.tap(jo, '#oot-band-bar .bb-switch', 'Switch');
+  await J.waitOnb(jp, 'choose-band');
+  const joBands = jp.locator('#oot-onboard .onb-band');
+  assert.deepEqual((await joBands.locator('b').allInnerTexts()).sort(), ['Harbor Street Band', ...JO_BANDS].sort(), 'Jo is in three bands');
+  R.say(jo, 'jolist');
+  await R.showEach(jo, ['Harbor Street Band', ...JO_BANDS].map((n) => jp.locator('#oot-onboard .onb-band', { hasText: n })), 900);
+  await P.settle(jo);
+  R.say(jo, 'jostay');
+  await R.showEach(jo, JO_BANDS.map((n) => jp.locator('#oot-onboard .onb-band', { hasText: n })), 1000);
+  await P.settle(jo);
+  R.seg.end(gj, jo);
+  // Back on Pat's phone.
+  if (RECORD) await p.waitForTimeout(600);
+  const g3 = R.seg.start(pat, 'pat');
+  await P.hold(pat, 300);
+  R.say(pat, 'back');
+  await P.tap(pat, '#tb-band', 'Mates');
+  await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'removedots');
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
   assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
   // Silence gate (Dec 14 take: 4.4 s here): the row is read as soon as the menu is up.
-  R.say(pat, 'row');   // the row's own words, ringed
+  R.say(pat, 'row');   // the row says the same: this band only
   await P.show(pat, rm);
   await P.settle(pat);
   R.say(pat, 'remove2');
@@ -106,6 +161,10 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await held(R, pat, '#app-confirm-card');
   await P.settle(pat);
   R.say(pat, 'access');
+  await held(R, pat, '#app-confirm-card');
+  await P.settle(pat);
+  // The bandleader (Dec 14): say what "stays" means: the band still sees what Jo sent.
+  R.say(pat, 'keep');
   await held(R, pat, '#app-confirm-card');
   await P.settle(pat);
   R.say(pat, 'confirm');
@@ -136,7 +195,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'next');
   await P.settle(pat);
   await P.hold(pat, 1500);
-  R.seg.end(g, pat);
+  R.seg.end(g3, pat);
   R.allQuotedChecked();
   console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));
 
@@ -146,7 +205,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));
   const vp = RECORD ? await p.video().path() : null;
-  await pat.ctx.close();
-  if (RECORD) keepCut(L, { pat: vp }, R);
-  if (RECORD) console.log('[TUT-REMOVE cut]', JSON.stringify(cut2(L, { pat: vp }, R.cues, R.segs)));
+  const vj = RECORD ? await jp.video().path() : null;
+  await pat.ctx.close(); await jo.ctx.close();
+  if (RECORD) keepCut(L, { pat: vp, jo: vj }, R);
+  if (RECORD) console.log('[TUT-REMOVE cut]', JSON.stringify(cut2(L, { pat: vp, jo: vj }, R.cues, R.segs)));
 });

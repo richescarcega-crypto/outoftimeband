@@ -15,7 +15,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { CTX, guideSteps, openShowMe, onStep, shot, goControls, cardNotRed, listenVoice } from './guide-walk.mjs';
+import { CTX, guideSteps, openShowMe, onStep, shot, goControls, cardNotRed, listenVoice, guideEnded } from './guide-walk.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -66,7 +66,7 @@ test('GD-CHAT Show me: Pat texts the band in Band Chat, step by step; Sam sees t
   assert.equal((await p.innerText('#oot-guide .gd-go')).trim(), 'Finish');
   await cardNotRed(p);
   await p.click('#oot-guide .gd-go');
-  await p.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(p);
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4].map((n) => 'chat/' + n), voice.join(' '));
 
   // Sam's own phone: the text is in Band Chat.

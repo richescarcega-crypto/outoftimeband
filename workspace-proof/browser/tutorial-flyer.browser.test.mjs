@@ -34,6 +34,21 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND } from './tutorial-kit.mjs';
 import { editFromCard } from './journeys.mjs';
+
+// FLYSHOTS=<dir> (plain runs only): dark and light screenshots of the flyer screens, for the text-size before/after.
+// SHORTCUT a customer can't take: the theme is flipped with page.evaluate (body.light) for the light picture.
+const FLYSHOTS = process.env.FLYSHOTS;
+async function flyShot(pg, name) {
+  if (!FLYSHOTS || RECORD) return;
+  const fs = await import('node:fs'); fs.mkdirSync(FLYSHOTS, { recursive: true });
+  const was = await pg.evaluate(() => document.body.classList.contains('light'));
+  for (const light of [false, true]) {
+    await pg.evaluate((l) => document.body.classList.toggle('light', l), light);
+    await pg.waitForTimeout(250);
+    await pg.screenshot({ path: path.join(FLYSHOTS, name + (light ? '-light' : '-dark') + '.png') });
+  }
+  await pg.evaluate((l) => document.body.classList.toggle('light', l), was);
+}
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast } from './tutorial-calfind.mjs';
 import { artShows, FIX, paced } from './tutorial-paced.mjs';
@@ -117,6 +132,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
   R.say(pat, 'start');
+  await flyShot(p, '1-start');
   assert.match(flat(await p.innerText('#oot-flyer')), new RegExp('^Flyer ' + GIG + ' · Sat, Dec ' + DAY + ' Not saved yet Use a design Made from the gig Use a photo Your photo \\+ the details Use a finished poster Kept exactly as it is'));
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'));
   await R.settle();
@@ -149,6 +165,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.tap(pat, again, 'Choose a different photo', 0.95, again.locator('.med-pick-t'));
   await (await chooser).setFiles(path.join(FIX, 'flyer-waterfront-mic.jpg'));
   await p.waitForFunction(() => /1024×1536/.test((document.querySelector('#oot-flyer-import .fim-orient') || {}).textContent || ''), null, { timeout: 15000 });
+  await flyShot(p, '2-photo');
   await p.locator('#oot-flyer-import .fim-fitseg').scrollIntoViewIfNeeded();   // SHORTCUT (a finger scroll)
   await R.settle();
   R.say(pat, 'fit1');
@@ -164,6 +181,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.showEach(pat, [p.locator('#oot-flyer .fly-canvas')]);   // before Save: what it saves
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save flyer', 'saved', /^Flyer saved$/);
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
+  await flyShot(p, '3-saved');
   assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera 💬 Send to band chat Posts it to Harbor Street Band's chat for everyone\. This is the image bandmates get\./);
   // Request 175 follow-up (Dec 14): the "Bandmates get this image, even if the band photo changes" line is cut (it confused people).
   // SHARE (requests 152–154; Rich's review Dec 14): Share, what it's for with the sizes in one sweep, then Band chat and Send.
@@ -172,6 +190,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await p.waitForSelector('#oot-flyer-share .fsh-chat');
   await p.waitForFunction(() => /×/.test((document.querySelector('#oot-flyer-share .fsh-dims') || {}).textContent || ''), null, { timeout: 15000 });
   assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-dims')), 'Full-screen story · 9:16 · 1080×1920', 'it opens on the story: no tap needed to show it');
+  await flyShot(p, '4-share');
   // Rich's flyer review (Dec 14, request 152): why we're here, not a read-out of every option. His sentence is 18
   // words, so it is two cues (the 15-word rule): what Share does, then the three sizes, each ringed.
   R.say(pat, 'sizes');
@@ -229,25 +248,39 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await R.settle();
   R.seg.end(g, pat);
 
-  // ── Off camera (a cut): the flyer closes and Pat moves the show to 9:00 PM in the gig's editor (the lesson "Change a
-  //    gig" shows that). Bandmates are told about the change by the app, as always.
+  // ── REQUEST 237 (Rich, Dec 14): the change happens on camera, so the viewer sees why Update flyer appears: the venue
+  //    moves the show, Pat edits the gig, and the app knows the saved flyer now shows the old time.
   await p.click('#oot-flyer .fly-close');
   await openDay();
-  await editFromCard(p, p.locator('#cal-drawer .cal-event-detail-card').first());
+  // VIDEO-DRIFT (flyer take, Dec 15): the last segment's end marker is painted after it ends; wait it out before the next starts.
+  if (RECORD) await p.waitForTimeout(1500);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 900);
+  R.say(pat, 'chg1');
+  await R.until(1, 0);
+  R.say(pat, 'chg2');
+  const gigCard = p.locator('#cal-drawer .cal-event-detail-card').first();
+  await R.quick(pat, gigCard.locator('.cal-ev-kebab'));
+  await p.waitForSelector('.cal-ev-menu .cal-ev-edit-item');
+  R.say(pat, 'chg2b');
+  await R.quick(pat, p.locator('.cal-ev-menu .cal-ev-edit-item'));
   await p.waitForSelector('#gig-detail-modal.on #gd-settime');
-  await p.fill('#gd-settime', '9:00 PM'); await p.locator('#gd-settime').blur();
-  await p.click('#gig-detail-modal #r366-gig-save');
+  R.say(pat, 'chg3');
+  const setBox = p.locator('#gd-settime');
+  await setBox.scrollIntoViewIfNeeded();
+  await setBox.fill('');
+  await R.type(pat, setBox, '9:00 PM', 70); await setBox.blur();
+  await R.quick(pat, p.locator('#gig-detail-modal #r366-gig-save'));
   await p.waitForSelector('#oot-edit-review .er-save', { timeout: 15000 });
-  await p.click('#oot-edit-review .er-save');
+  R.say(pat, 'chg4');
+  await R.quick(pat, p.locator('#oot-edit-review .er-save'));
   await waitForToast(p, (x) => /^Saved — \d+ bandmates? told/.test(x.text), 15000);
   await openDay();
   await pillState('update');
-  if (RECORD) await p.waitForTimeout(5000);   // the save toast has gone
-
-  g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
   R.say(pat, 'end3');
   assert.equal(flat(await cardPill().innerText()), 'Update flyer');
+  await R.until(1, 0);
+  R.say(pat, 'end3b');
   await R.showEach(pat, [cardPill()], 1200);
   R.say(pat, 'end4');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-flyer .fly-review', { state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
@@ -310,7 +343,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with his ow
   await artShows(sp);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
+  // REQUEST 238 (Rich, Dec 14): Sam notices the red dot on Chat; that's how Sam finds out about the new flyer and show time.
   R.say(sam, 'sam');
+  await sp.waitForSelector('#tb-chat .tact-dot', { timeout: 15000 });   // Chat has its red dot
+  await R.showEach(sam, [sp.locator('#tb-chat')], 1200);
+  R.say(sam, 'samb');
   await R.quick(sam, sp.locator('#tb-chat'));
   await sp.waitForSelector('#chat-threads .chat-band-row');
   await R.settle();

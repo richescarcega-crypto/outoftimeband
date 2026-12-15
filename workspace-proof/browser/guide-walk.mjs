@@ -1,6 +1,8 @@
 // Shared steps for the "Show me" walkthrough tests (guide-<id>.browser.test.mjs): open Help → group → Show me, check each
 // card (on screen, clear of the ring, its text), screenshots with OOT_GD_SHOTS, and a red check for go-ahead controls.
 import assert from 'node:assert/strict';
+import { passIntro, guideEnded } from './guide-lessons-kit.mjs';
+export { guideEnded };
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -30,6 +32,7 @@ export async function openShowMe(J, p, group, id) {
   if (SHOTS) { await b.scrollIntoViewIfNeeded(); await shot(p, id, '0-help'); }
   await b.first().click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
+  await passIntro(p);
   return true;
 }
 
@@ -91,6 +94,6 @@ export async function cardNotRed(p) {
 /** The voice clips the page asked for. */
 export function listenVoice(p) {
   const voice = [];
-  p.on('request', (r) => { const m = /\/tutorials\/guide\/([a-z-]+)\/(\d+)\.mp3/.exec(r.url()); if (m) voice.push(m[1] + '/' + m[2]); });
+  p.on('request', (r) => { const m = /\/tutorials\/guide\/([a-z-]+)\/(\d+|none)\.mp3/.exec(r.url()); if (m) voice.push(m[1] + '/' + m[2]); });
   return voice;
 }

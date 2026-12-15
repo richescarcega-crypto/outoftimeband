@@ -78,6 +78,23 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   await finish(p);
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4, 5, 6, 7].map((n) => 'book-gig/' + n), voice.join(' '));
 
+  // REQUEST 232: Show me again, tapping the date that now has the gig: the day's details open, and the card rings
+  // + Add event there and says why; tapping it carries on to Tap Gig.
+  await openGuide(J, p, 'gigs', 'book-gig');
+  await onStep(p, 1, S[0], '#cgrid-wrap');
+  await dateCell(p, when.day).click();
+  const ALT = 'That date already has something on it. To add a gig there too, tap + Add event. Or tap the X and pick an empty date.';
+  await p.waitForFunction((t) => document.querySelector('#oot-guide .gd-text')?.textContent.trim() === t, ALT, { timeout: 15000 });
+  const onAdd = await p.evaluate(() => {   // read-only probe: the ring sits on + Add event
+    const r = document.querySelector('#oot-guide .gd-ring').getBoundingClientRect(), b = document.querySelector('#cal-drawer .cal-drawer-add-head').getBoundingClientRect();
+    return r.left <= b.left + 2 && r.right >= b.right - 2 && r.top <= b.top + 2 && r.bottom >= b.bottom - 2;
+  });
+  assert.ok(onAdd, 'the ring is on + Add event');
+  await p.click('#cal-drawer .cal-drawer-add-head');
+  await onStep(p, 2, S[1], '#evm button[data-type="gig"]');
+  await p.click('#oot-guide .gd-x');
+  await p.waitForSelector('#oot-guide', { state: 'detached' });
+
   // What Sam's phone shows. And Sam, a musician, has the video but no Show me for booking (GUIDE-ROLE).
   await J.openTab(sam.page, 'home', '#home-menu-btn');
   await sam.page.click('#home-menu-btn');

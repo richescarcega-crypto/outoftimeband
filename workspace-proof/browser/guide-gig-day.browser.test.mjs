@@ -18,7 +18,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { CTX, guideSteps, openShowMe, onStep, cardNotRed, listenVoice } from './guide-walk.mjs';
+import { CTX, guideSteps, openShowMe, onStep, cardNotRed, listenVoice, guideEnded } from './guide-walk.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -105,6 +105,6 @@ test('GD-GIGDAY Show me: on gig day Sam opens Tonight from Home, finds the times
   assert.match(sl, /1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/, 'it ends on tonight\'s setlist with keys: ' + sl);
   await cardNotRed(sp);
   await sp.click('#oot-guide .gd-go');
-  await sp.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(sp);
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4].map((n) => 'gig-day/' + n), voice.join(' '));
 });

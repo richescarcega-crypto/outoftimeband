@@ -237,7 +237,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await R.until();
   if (RECORD) await R.unspot(pat);
   R.say(pat, 'bpm');
-  await RR.along(pat, 'bpm', [[p.locator('#si-bpm'), 'tempo box']]);   // the BPM it filled in, ringed as it's said
+  await RR.along(pat, 'bpm', [[p.locator('#si-bpm'), 'beats per minute box']]);   // the BPM it filled in, ringed as it's said
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
   // Request 139 follow-up (Rich): the key just typed in is named and rung too; the Save tap has its own line.

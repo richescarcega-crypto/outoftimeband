@@ -3,8 +3,8 @@
 // camera) and no songs. Pat: Songs ⋮ → Import or paste songs (only that item rung) → the paste box → Choose a file
 // (.csv) → the preview of the file's four songs → a check mark cleared and set again → Also find a YouTube recording
 // for each → Add 4 songs → the green note (recordings found) → Songs reads "lengths needed" (Rich, REQUESTS-LOG 47: a
-// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Fill in missing details." (that
-// lesson, tutorial-filldetails, fills them in).
+// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Add a song, one at a time." (the
+// add-song lesson; tutorial-filldetails fills in missing details).
 //
 // It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
 //
@@ -56,7 +56,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTIM-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
-  await songStandIns(pat.ctx);   // SHORTCUT: the lookups answered by the test
+  await songStandIns(pat.ctx, { noTempo: ['Harbor Lights'] });   // SHORTCUT: the lookups answered by the test; one tempo isn't found (REQUEST 214)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTIM-sam', [], L.INIT, L.VCTX);
@@ -120,24 +120,61 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await P.quick(pat, tick);
   assert.equal(await tick.isChecked(), true, 'and set again');
   assert.equal(flat(await p.innerText('#import-songs-commit-btn')), 'Add 4 songs');
+  // REQUEST 213 (Rich, Dec 14): every detail is found at import, so Find missing details never has to show. The box is
+  // checked by default; it's rung as its line is said, not tapped.
+  const look = p.locator('#import-songs-preview-list .ip-lookup');
+  assert.equal(await p.isChecked('#import-songs-lookup'), true, 'checked by default');
+  assert.equal(flat(await look.innerText()), 'Also find each song’s recording, length, BPM and lyrics page');
   R.say(pat, 'yt');
-  await P.quick(pat, p.locator('#import-songs-preview-list .ip-lookup'));
-  assert.equal(await p.isChecked('#import-songs-lookup'), true);
-  // The tick is seen in the tap's own 2 s hold (an extra ring here left a 4.3 s gap in the first take).
+  await RR.along(pat, 'yt', [[look, 'This box']]);
   R.say(pat, 'add');
   // Rich, Dec 13: before the Add, what it adds is ringed as it's said. The Add tap has its own line (calsongs review).
-  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'four songs'], [p.locator('#import-songs-preview-list .ip-lookup'), 'recording']]);
+  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'four songs'], [look, 'all their details']]);
   R.say(pat, 'tapadd');
   // The recordings are found after the songs are added; the green note says so, said while it's up (toastLine).
   const foundNote = p.locator('#app-toast').filter({ hasText: /^Found recordings for 4 songs/ });
   R.afterNextTap(() => foundNote.waitFor({ state: 'visible', timeout: 30000 }));
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
-  assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Check them in Song details.');
+  assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Now their details…');
   await toastLine(R, P, pat, 'found', /^Found recordings for 4 songs/);
-  const count = p.locator('#lib-count');
-  assert.equal(flat(await count.innerText()), '4 songs · lengths needed');
-  R.say(pat, 'lengths');
-  await RR.along(pat, 'lengths', [[count, 'Lengths']]);
+  // The details sheet opens on its own for the four songs just added, and checks each one.
+  await p.waitForSelector('#oot-bulk .bk-prog', { state: 'visible' });
+  R.say(pat, 'checks');
+  await P.show(pat, p.locator('#oot-bulk .bk-prog'));
+  // NO DEAD AIR (take 1, Dec 14: 6.4 s here while the four songs are checked): a second line while they run.
+  await R.until(1, 0); await P.hold(pat, 400);
+  R.say(pat, 'nochange');
+  await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
+  await R.until(1, 0);   // DEAD-AIR (take 2, Dec 15: 3.6 s here): no extra hold; the results line follows at once
+  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 11 details selected in 4 songs.');
+  // REQUEST 215 (Rich, Dec 14): the blue check marks, and each detail's source, beats per minute included. Rung on
+  // Lighthouse Road, which has all three (Harbor Lights has no tempo found).
+  const lr = p.locator('#oot-bulk .bk-song', { hasText: 'Lighthouse Road' }).first();
+  assert.match(flat(await lr.innerText()), /^Lighthouse Road · June Calloway ▶ video runs 3:44 Length 3:44 from MusicBrainz BPM 118 .*Lyrics page genius\.com/);
+  R.say(pat, 'results');
+  await R.showEach(pat, [0, 1, 2].map((i) => lr.locator('.bk-tick').nth(i)));
+  await R.until(1, 0);
+  R.say(pat, 'source');
+  await RR.along(pat, 'source', [['dur', 'length'], ['bpm', 'beats per minute'], ['lyrics', 'lyrics page']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"]`), w]), 200);
+  R.say(pat, 'review');
+  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 details');
+  // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
+  await p.waitForSelector('#oot-still .sm-head');
+  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 11 details in 4 songs · 1 song still needs something\.$/);
+  const smRow = p.locator('#oot-still .sm-row');
+  assert.equal(await smRow.count(), 1);
+  assert.match(flat(await smRow.innerText()), /^Harbor Lights\s*BPM\s*Not found online · add it yourself/);
+  R.say(pat, 'filled');
+  await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled'], [smRow, "this song's"]]);
+  R.say(pat, 'close');
+  await P.tap(pat, '#oot-still .sm-close', 'close Still missing');   // the X: its accessible name is Close Still missing
+  await p.waitForSelector('#oot-still', { state: 'detached' });
+  const fm = p.locator('#songs-find-missing');
+  await fm.waitFor({ state: 'visible' });
+  assert.equal(flat(await fm.innerText()), 'Find missing details (1)');
+  R.say(pat, 'missing1');
+  await RR.along(pat, 'missing1', [[fm, 'Find missing details']]);
+  R.say(pat, 'missing2');
   await P.settle(pat);
 
   R.seg.end(g, pat);
@@ -154,7 +191,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   R.allQuotedChecked();
   console.log('[TUT-IMPORT taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: four songs, each with its recording (lengths, tempos and lyrics are the next lesson).
+  // What it left behind: four songs, each with its recording, length, BPM and lyrics page, except Harbor Lights' BPM (REQUESTS 213–214).
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const det = await listDocs(testEnv, `bands/${B}/songdetails`);
@@ -166,6 +203,11 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
     const d = det[String(row.id)] || {};
     const all = JSON.stringify(Object.assign({}, row, d));
     assert.ok(all.includes(s.vid), s.title + ' has its recording');
+    const v = Object.assign({}, row, d);
+    assert.ok(v.dur, s.title + ' has its length');
+    if (s.title === 'Harbor Lights') assert.ok(!v.bpm, 'Harbor Lights has no BPM: not found, left for the next lesson');
+    else assert.equal(String(v.bpm), s.bpm, s.title + ' has its BPM');
+    assert.match(String(v.lyrics || ''), /genius\.com/, s.title + ' has its lyrics page');
   }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 

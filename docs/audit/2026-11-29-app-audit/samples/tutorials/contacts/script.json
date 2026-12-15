@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Keep your venue, sound tech and promoter numbers where the band can find them."
+      "text": "Keep contact information for venues, sound techs and promoters where the band can find it."
     },
     {
       "id": "hook2",
@@ -44,7 +44,12 @@
     {
       "id": "pref",
       "who": "pat",
-      "text": "Under Preferred way to reach them, pick Text."
+      "text": "Pick their preferred way if you know it. Otherwise, any way until you find out."
+    },
+    {
+      "id": "pref2",
+      "who": "pat",
+      "text": "Marco likes texts, so tap Text."
     },
     {
       "id": "save",
@@ -92,12 +97,12 @@
     {
       "id": "cardph",
       "who": "sam",
-      "text": "Tapping the number calls Marco."
+      "text": "Sam can tap the number or the Call button to call Marco."
     },
     {
       "id": "cardem",
       "who": "sam",
-      "text": "Copy puts the email address on your clipboard."
+      "text": "Copy puts the email address on your clipboard. Paste it into your phone's email app."
     },
     {
       "id": "cardorg",

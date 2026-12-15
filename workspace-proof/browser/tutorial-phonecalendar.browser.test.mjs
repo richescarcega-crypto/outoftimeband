@@ -161,6 +161,14 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   // A personal event (Sam's dentist visit): opened, the band checked, Save lights up and is tapped (calsongs review:
   // "check your band here" was rung but never checked, and Save stayed grey).
   assert.ok(await dayOf(17).evaluate((el) => /personal/.test(el.className + el.innerHTML)), 'Dec 17 shows the personal event');
+  // REQUEST 222 (Rich, Dec 14): say what the personal calendar is (inside the band calendar, both seen together) and
+  // that its details are never shared, before the dentist visit is opened.
+  R.say(sam, 'persa');
+  await P.settle(sam);
+  R.say(sam, 'persb');
+  await RR.along(sam, 'persb', [[dayOf(19), "band's bookings"], [dayOf(17), 'personal plans']]);
+  R.say(sam, 'persc');
+  await P.settle(sam);
   R.say(sam, 'pers');
   await P.quick(sam, dayOf(17));
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Dentist' }).first();

@@ -67,6 +67,10 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await R.settle();
+  // REQUEST 228 (Rich, Dec 14): Book a gig is on Home only while no gig is booked; after that the button is the next
+  // gig, and more gigs are booked from Calendar.
+  R.say(pat, 'empty');
   const bookPill = p.locator('#oot-twin .oot-pill-gig.oot-pill-empty');
   assert.match(flat(await bookPill.innerText()), /^NO GIG YET .* \+ Book a gig$/);
   await R.quick(pat, bookPill);   // rule 18: the button the opening line names, ringed, then tapped
@@ -136,6 +140,12 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.say(sam, 'sees'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
   R.say(sam, 'sees2');
   await R.show(sam, next);
+  await R.settle();
+  R.say(sam, 'pillnow');
+  await R.show(sam, next);
+  await R.settle();
+  R.say(sam, 'more');
+  await R.show(sam, sp.locator('#tb-cal'));
   await R.settle();
   await R.closing(sam, 'next', sp.locator('#oot-home-photo'));
   R.seg.end(g, sam);

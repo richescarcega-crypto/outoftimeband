@@ -231,6 +231,7 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await samRow.locator('.psx-why').selectOption('__other');
   await samRow.locator('.psx-note').fill('PA + sound');
   await p.click('#pay-split .psx-addsub');
+  await p.click('#pay-split .psx-subnew');   // SUB-PICK: a sub never paid before is added by name
   const subRow = p.locator('#pay-split .psx-p').last();
   await subRow.locator('.psx-subname').fill('Dee Lane');
   await subRow.locator('.psx-flat').fill('150');

@@ -2,7 +2,7 @@
 // do. Before: Rosa's phone showed a $0 Pay tab with + New pay entry, + Add new song, + Add setlist, New rehearsal
 // proposal and the band's contacts, and each would have failed or shown nothing. Now each is hidden from the one
 // permissions table (js/oot-band-access.js PERMISSIONS, kept in step with the rules by U-GUEST), and a musician still
-// sees all of them. Rosa stays payable: Pat's Split gig pay still lists Rosa (guest).
+// sees all of them. Rosa stays payable: Pat's Split gig pay still lists Rosa, under + Add a sub who played.
 // Fictional band, emulators only. Shortcuts a customer can't take: the band and its gig are set up off camera
 // (harborStreet, addGig); Rosa joins by invite link off camera (J.join); clocks are set by an init script.
 import { test, before, after } from 'node:test';
@@ -116,9 +116,12 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   await p.click('#sc-pay button.ab');
   await p.click('#pay-more .pay-new-split');
   await p.click('#pay-split .psx-change');
+  // SUB-PICK (Dec 15): a guest isn't a row of their own; Pat picks Rosa under + Add a sub who played.
+  await p.click('#pay-split .psx-addsub');
+  await p.locator('#pay-split .psx-pickone', { hasText: CAST.rosa.name }).click();
   const rosaPay = p.locator('#pay-split .psx-p', { hasText: CAST.rosa.name });
   await rosaPay.waitFor({ state: 'visible' });
-  assert.match(flat(await rosaPay.innerText()), /^Rosa Diaz \(guest\)/, 'the guest is in the split, payable by Pat');
+  assert.match(flat(await rosaPay.innerText()), /^Rosa Diaz \(sub\)/, 'the guest is in the split, payable by Pat');
 
   // Pictures for the decision (GUEST_UI_SHOTS=<dir>): A is what ships (no Pay tab); B is a MOCK of the alternative
   // ("Pay is for band members" behind a Pay tab), drawn through page.evaluate only for the comparison.

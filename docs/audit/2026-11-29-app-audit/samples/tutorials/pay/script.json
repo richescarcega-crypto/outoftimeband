@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. The day after the gig (the phones' clock reads Sunday Dec 20). Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Ed's check mark → Sam + + (1.5 shares) and why → check Rosa (a sub) → Flat amount → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at. Rich's note: the opener says what Pay does; Tap Pay on its own.",
+ "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. The day after the gig (the phones' clock reads Sunday Dec 20). Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Ed's check mark → Sam + + (1.5 shares) and why → + Add a sub who played → Rosa (a sub, on a flat fee) → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at. Rich's note: the opener says what Pay does; Tap Pay on its own.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -75,20 +75,17 @@
   {
    "id": "tick",
    "who": "pat",
-   "text": "Your sub Rosa covered for Ed. Subs start unchecked, so check Rosa."
+   "text": "Your sub Rosa covered for Ed. Tap Add a sub who played."
   },
   {
-   "id": "flat",
+   "id": "pick",
    "who": "pat",
-   "text": "Tap Flat amount to pay Rosa a set fee.",
-   "taps": [
-    "Flat amount"
-   ]
+   "text": "Every sub who has played with the band is listed. Tap Rosa."
   },
   {
    "id": "fee",
    "who": "pat",
-   "text": "Enter Rosa's fee and a reason. The band splits the rest."
+   "text": "Subs start on a flat fee. Enter Rosa's fee and a reason."
   },
   {
    "id": "sum",

@@ -137,6 +137,13 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(pat, 'send');
   await held(R, pat, '#oot-invite .inv-link');   // the link that's sent (blurred in the footage)
   await P.settle(pat);
+  // REQUEST 172 (Rich): a link sent to the wrong person is canceled on this same screen (as in Invite your musicians).
+  const subPending = p.locator('#oot-invite .inv-row[data-status="pending"]').first();
+  assert.match(await subPending.innerText(), /Pending · Sub · for Rosa \(sax\)/);
+  assert.equal(flat(await subPending.locator('.inv-revoke').innerText()), 'Cancel invitation');
+  R.say(pat, 'wrong');
+  await R.showEach(pat, [subPending.locator('.inv-revoke')], 1200);
+  await P.settle(pat);
   const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Rosa's phone by the test
   R.seg.end(g, pat);
 

@@ -11,6 +11,11 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
 //     machine; the YouTube search key is injected (addInitScript) as a build configures it;
+//   - footage only: at the end, the Find missing details button is shown for a few seconds (page.evaluate) to point
+//     out where it appears when a song has blanks; this song has none, so the app hides it, and the test checks that;
+//   - album art: the iTunes search and its picture are answered by the test with a made-up cover;
+//   - the band's lyrics helper is answered by the test too (its address injected the same way): the tempo comes from
+//     it, as Deezer's would on staging and live;
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -52,8 +57,34 @@ after(async () => {
 const YT = [{ match: 'neon', list: [
   { id: 'Lka7ga1Feuf', yt: 'The Tidewaters - Neon Tide (Official Video)', channel: 'Tidewaters Official', len: 'PT4M31S', hue: 280, label: 'Neon Tide' },
   { id: 'z4U5fBZY8mi', yt: 'Neon Tide', channel: 'The Tidewaters - Topic', len: 'PT4M14S', hue: 200, label: 'Neon Tide' },
-  { id: 'I6ZB0cqDAR2', yt: 'The Tidewaters - Neon Tide (Acoustic)', channel: 'Pier Street Sessions', len: 'PT3M52S', hue: 30, label: 'Acoustic' }] }];
+  { id: 'I6ZB0cqDAR2', yt: 'The Tidewaters - Neon Tide (Acoustic)', channel: 'Pier Street Sessions', len: 'PT3M52S', hue: 30, label: 'Acoustic' }],
+  // More results: the next three (the bandleader, Dec 14: "if none of those versions match … find the next three").
+  more: [
+  { id: 'Qm3Live0Pier', yt: 'The Tidewaters - Neon Tide (Live at the Pier)', channel: 'Tidewaters Official', len: 'PT5M02S', hue: 330, label: 'Live' },
+  { id: 'R8mstr2019x', yt: 'Neon Tide (2019 Remaster)', channel: 'The Tidewaters - Topic', len: 'PT4M15S', hue: 160, label: 'Remaster' },
+  { id: 'Cv9HarborLt', yt: 'Neon Tide - Tidewaters cover', channel: 'Harbor Lights Duo', len: 'PT3M40S', hue: 60, label: 'Cover' }] }];
 const LYRICS = 'https://genius.com/The-tidewaters-neon-tide-lyrics'   // a real-looking lyrics site for the fictional song;
+// The lyrics helper's /bpm answer for the studio recording (Deezer through the helper, as on staging and live).
+const HELPER = 'https://lyrics-helper.example.test';
+// Album art, looked up like Songs (iTunes search by song and artist): a made-up cover for the made-up song.
+const COVER = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d9a"/><stop offset="1" stop-color="#2a0b5e"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="150" cy="128" r="70" fill="none" stroke="#7ff6ff" stroke-width="10"/><path d="M40 230 Q95 200 150 230 T260 230" fill="none" stroke="#7ff6ff" stroke-width="8"/><text x="150" y="282" font-family="Arial" font-weight="700" font-size="30" fill="#fff" text-anchor="middle">NEON TIDE</text></svg>';
+async function albumArt(ctx) {
+  await ctx.route('https://itunes.apple.com/search**', (route) => {
+    const q = (new URL(route.request().url()).searchParams.get('term') || '').toLowerCase();
+    route.fulfill({ json: /neon tide/.test(q) ? { resultCount: 1, results: [{ trackName: 'Neon Tide', artistName: ART, artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/demo-neon-tide/100x100bb.jpg' }] } : { resultCount: 0, results: [] } });
+  });
+  await ctx.route('https://is1-ssl.mzstatic.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: COVER }));
+}
+async function tempoHelper(ctx) {
+  await ctx.addInitScript((u) => { window.OOT_LYRICS_URL = u; }, HELPER);
+  await ctx.route(HELPER + '/**', (route) => {
+    const u = new URL(route.request().url());
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: /neon tide/i.test(u.searchParams.get('title') || '') ? { ok: true, source: 'deezer', found: true, bpm: 118, url: 'https://www.deezer.com/track/918273645', title: 'Neon Tide' } : { ok: true, source: 'deezer', found: false, why: 'no-match' } });
+    route.fulfill({ headers: cors, json: { ok: true, found: false } });
+  });
+}
 async function musicBrainz(ctx) {
   await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
     const u = new URL(route.request().url());
@@ -74,12 +105,12 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTP-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
-  await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);   // SHORTCUT: the lookups answered by the test
+  await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx); await tempoHelper(pat.ctx); await albumArt(pat.ctx);   // SHORTCUT: the lookups answered by the test
   const pp = pat.page;
   pp.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTP-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
-  await fakeYouTube(sam.ctx, YT); await musicBrainz(sam.ctx);
+  await fakeYouTube(sam.ctx, YT); await musicBrainz(sam.ctx); await tempoHelper(sam.ctx); await albumArt(sam.ctx);
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, pp);
@@ -118,16 +149,30 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 3 && document.querySelectorAll('#oot-sugg .af-rlen').length === 3, null, { timeout: 10000 });
   R.say(sam, 'versions');
   await R.showEach(sam, [0, 1, 2].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)), 1100);
+  // The red ▶ beside each version plays it on YouTube. Ringed, not tapped: the recording stays on the app (a tap
+  // leaves for YouTube, which the fake search can't show).
+  const play = sp.locator('#oot-sugg .sg-rlisten').nth(1);
+  R.say(sam, 'listen1'); await R.spot(sam, play); await R.until(1, 0); await P.hold(sam, 400);   // a breath (take 2: 0 s)
+  R.say(sam, 'listen2'); await R.until(1, 0); await R.unspot(sam); await P.hold(sam, 300);
+  R.say(sam, 'more');
+  await P.tap(sam, '#oot-sugg .sg-more', 'More results');
+  await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 6 && document.querySelectorAll('#oot-sugg .af-rlen').length === 6, null, { timeout: 10000 });
+  // NO DEAD AIR (take 2, Dec 14: 5.8 s here): the three new versions are said as they're rung.
+  R.say(sam, 'more2');
+  await R.showEach(sam, [3, 4, 5].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)), 900);
+  await R.until(1, 0);
   R.say(sam, 'pick');
-  await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14
+  await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14 (the tap scrolls back to it)
   // NO DEAD AIR (first take, Dec 14: 4.2 s here): a short line while the look-up runs, as in Add a song.
   R.say(sam, 'lookup');
   await RR.along(sam, 'lookup', [[sp.locator('#oot-sugg .lk-panel'), 'recording']], 0);
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
   await R.until(1, 0); await P.hold(sam, 500);   // a breath between the two look-up lines (first take: 0.09 s)
-  assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', LYRICS]);
+  assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-bpm', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', '118', LYRICS]);
   R.say(sam, 'filled');
-  await RR.along(sam, 'filled', [[sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page']]);
+  await RR.along(sam, 'filled', [[sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="bpm"]'), 'beats per minute'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page'], [sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art'), 'album art']]);
+  // A detail the look-up can't find (not every recording has a tempo) is added later (the bandleader, Dec 14).
+  R.say(sam, 'later'); await R.until(1, 0); await P.hold(sam, 400);   // a breath (take 2: 0.08 s)
   R.say(sam, 'note');
   await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
   if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-note'));
@@ -155,14 +200,15 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const row = pp.locator('#oot-sugg .sg-row', { hasText: 'Neon Tide' });
   await row.waitFor({ timeout: 15000 });
   assert.equal(flat(await row.locator('.sg-rec').innerText()), '▶ Neon Tide · The Tidewaters - Topic', 'the recording Sam chose');
-  assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 4:14 (MusicBrainz) · Lyrics ↗ · video runs 4:14');
+  assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 4:14 (MusicBrainz) · 118 BPM (Deezer) · Lyrics ↗ · video runs 4:14');
   R.say(pat, 'see3');
   // NO RE-WALK (Rich, request 75): Sam's phone already walked the details; Pat's card is rung as a whole.
   await P.show(pat, row);
   // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
+  await row.locator('.sg-art .song-cover-box.has-art').waitFor({ timeout: 10000 });   // the album art, not the video frame
   R.say(pat, 'listen');
-  await RR.along(pat, 'listen', [[row.locator('.sg-art.sg-listen'), 'picture']]);
+  await RR.along(pat, 'listen', [[row.locator('.sg-art.sg-listen'), 'album art']]);
   // Calsongs review: "Pat taps thumbs up" was said while the ring was on the picture; the tap has its own line and ring.
   R.say(pat, 'vote');
   await P.quick(pat, row.locator('.sg-yes'));
@@ -175,7 +221,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
   R.say(pat, 'page');
-  await RR.along(pat, 'page', [[pp.locator('#song-info-modal #si-dur'), 'length'], [pp.locator('#song-info-modal #si-yt'), 'recording']]);
+  await RR.along(pat, 'page', [[pp.locator('#song-info-modal #si-dur'), 'length'], [pp.locator('#song-info-modal #si-bpm'), 'beats per minute'], [pp.locator('#song-info-modal #si-yt'), 'recording']]);
+  assert.equal(await pp.inputValue('#song-info-modal #si-bpm'), '118', 'the tempo from Sam’s look-up is on the song');
   // Calsongs review: "Neon Tide is in Songs now" was said over the song's page. Its page is closed, and the song is
   // rung in the Songs list underneath (the banner opened Song suggestions on the Songs tab).
   R.say(pat, 'close');
@@ -187,6 +234,20 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.match(flat(await card.innerText()), /4:14/, 'its length shows in the list');
   R.say(pat, 'insongs');
   await RR.along(pat, 'insongs', [[card, 'Neon Tide']]);
+  // Every detail was found while suggesting, so Find missing details is hidden (the bandleader, Dec 14: "in a perfect
+  // world … there's no missing items"). Footage only: it is shown briefly to say where it appears when something is.
+  const fm = pp.locator('#songs-find-missing');
+  assert.equal(await fm.isHidden(), true, 'nothing is missing, so Find missing details is hidden');
+  R.say(pat, 'missing1');
+  if (RECORD) {
+    await pp.evaluate(() => { const b = document.getElementById('songs-find-missing'); b.textContent = 'Find missing details (1)'; b.hidden = false; });
+    await R.spot(pat, fm);
+  }
+  await R.until(1, 0);
+  if (RECORD) { await pp.waitForTimeout(500); await R.unspot(pat); await pp.evaluate(() => { document.getElementById('songs-find-missing').hidden = true; }); }
+  R.say(pat, 'missing2');
+  await R.until(1, 0);
+  assert.equal(await fm.isHidden(), true);
   await P.settle(pat);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
@@ -201,7 +262,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
     if (det && det.lyrics) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  assert.deepEqual([lib.artist, lib.dur, det.lyrics, det.yt], [ART, '4:14', LYRICS, 'https://www.youtube.com/watch?v=z4U5fBZY8mi']);
+  assert.deepEqual([lib.artist, lib.dur, String(lib.bpm || det.bpm || ''), det.lyrics, det.yt], [ART, '4:14', '118', LYRICS, 'https://www.youtube.com/watch?v=z4U5fBZY8mi']);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

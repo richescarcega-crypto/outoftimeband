@@ -11,7 +11,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Print the setlist for the stage, or share it any way the band likes."
+      "text": "There are many ways to share and use a setlist."
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "Let me show you a few."
     },
     {
       "id": "sets",

@@ -1,6 +1,7 @@
 // Shared steps for the "Show me" walkthrough tests (guide-<lesson>.browser.test.mjs). Everything is a tap or a read of
 // what is on screen; geometry and colours are read in the page (page.evaluate, read only).
 import assert from 'node:assert/strict';
+import { passIntro, guideEnded } from './guide-lessons-kit.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -32,6 +33,7 @@ export async function openGuide(J, p, group, id, shotDir) {
   if (shotDir) { fs.mkdirSync(shotDir, { recursive: true }); await b.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(shotDir, '0-help.png') }); }
   await b.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
+  await passIntro(p);
 }
 /** The card is on step n with `text`, on screen, clear of the ring; the ring is around `sel` (when given). */
 export async function onStep(p, n, text, sel, shotDir) {
@@ -76,7 +78,7 @@ export async function cardNotRed(p) {
 export async function finish(p) {
   assert.equal((await p.innerText('#oot-guide .gd-go')).trim(), 'Finish');
   await p.click('#oot-guide .gd-go');
-  await p.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(p);
 }
 /** A date `days` from today: months ahead of this one and its day number. */
 export function dayAhead(days) {

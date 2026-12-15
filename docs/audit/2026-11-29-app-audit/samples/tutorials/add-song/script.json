@@ -11,7 +11,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Add a song with its recording, length and lyrics page."
+      "text": "Forgot a song? Add it one at a time, with its recording, length and tempo."
     },
     {
       "id": "tab",
@@ -76,12 +76,12 @@
     {
       "id": "lookup",
       "who": "pat",
-      "text": "The app looks that recording up."
+      "text": "The app looks up its length, beats per minute and lyrics page."
     },
     {
       "id": "details",
       "who": "pat",
-      "text": "The app fills in the length, the lyrics page, then the title and artist."
+      "text": "It fills in the length and lyrics page, then the title and artist."
     },
     {
       "id": "sources",
@@ -111,7 +111,7 @@
     {
       "id": "tempo",
       "who": "pat",
-      "text": "If no tempo is found, use Tap tempo and tap along with the beat."
+      "text": "No beats per minute found? Use Tap tempo and tap along with the beat."
     },
     {
       "id": "tapping",
@@ -121,7 +121,7 @@
     {
       "id": "bpm",
       "who": "pat",
-      "text": "The tempo box now shows the tempo you tapped."
+      "text": "The beats per minute box now shows the tempo you tapped."
     },
     {
       "id": "save",
@@ -136,7 +136,7 @@
     {
       "id": "added",
       "who": "pat",
-      "text": "A green note says Saltwater Shuffle is added, at 3:29."
+      "text": "A green note says Saltwater Shuffle is added."
     },
     {
       "id": "result",
@@ -151,7 +151,7 @@
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Import or paste songs."
+      "text": "Next: Fill in missing details."
     }
   ]
 }

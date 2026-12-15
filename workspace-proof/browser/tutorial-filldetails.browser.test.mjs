@@ -1,11 +1,10 @@
 // Browser story TUT-FILL (TUT-RECUT lesson 11, Dec 12): "Fill in missing details", on two phones, in template 2, paced
 // by tutorial-paced.mjs. One video from the old find-recording (its second half) and import-songs (its second half).
-// Harbor Street Band has its five people, its logo and band photo, and four songs imported with their recordings
-// (off camera, through Import or paste songs: the lesson "Import or paste songs").
-// Pat: Songs → Find missing details → every length, BPM and lyrics page checked with its source → a check mark cleared
-// and set again → Fill 11 details → Still missing lists Harbor Lights' tempo → Fill in opens the song at its empty BPM
-// box → Tap tempo → Save → back in Still missing, nothing left → Done → Songs: the full playing time → Setlists: the
-// set's total playing time. Sam: every song has its length.
+// Harbor Street Band has its five people, its logo and band photo, and four songs imported off camera through Import
+// or paste songs, as that lesson ends (REQUEST 214): every detail found except Harbor Lights' tempo.
+// Pat: Songs → Find missing details (1), explained → tap it → Harbor Lights checked again, its BPM still not found →
+// See what's still missing → Fill in opens the song at its empty BPM box → Tap tempo → Save → back in Still missing,
+// nothing left → Done → the button is gone. Sam: every song has its details.
 // Ends: "Next: Build a timed setlist."
 //
 // It also proves what it shows: the four songs are stored with the recording, length, BPM and lyrics page the lookup
@@ -17,7 +16,6 @@
 //     them; nothing leaves the machine;
 //   - a detail that isn't found: the GetSongBPM stand-in has no tempo for Harbor Lights (songStandIns noTempo), so
 //     Still missing lists it and its BPM box stays empty; Pat fills it with Tap tempo on camera;
-//   - the setlist "Saturday Set" is made off camera through the app's own screens (Setlists ⋮ → Add setlist → Add songs);
 //   - the four songs are imported off camera through the app's own Import or paste songs (the list is filled in by the test);
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
@@ -74,30 +72,20 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await bandArt(J, p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
-  // Off camera: the four songs, through Import or paste songs with "Also find a YouTube recording for each".
+  // Off camera: the four songs, through Import or paste songs, as that lesson ends (REQUEST 214): every detail found
+  // except Harbor Lights' tempo; Fill 11 details, then Still missing closed with its X.
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map((s) => s.title + ' - ' + s.artist).join('\n'));
-  await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
-  await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);
+  await p.click('#import-songs-preview-btn');
+  assert.equal(await p.isChecked('#import-songs-lookup'), true, 'find details is on by default');
+  await p.click('#import-songs-commit-btn');
+  await p.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
+  await p.click('#oot-bulk .bk-fill');
+  await p.waitForSelector('#oot-still .sm-close');
+  await p.click('#oot-still .sm-close');
   await J.closeOverlays(p);
-  // Off camera, through the app's own screens (request 108): a setlist of the four songs, its total not yet complete.
-  await J.openTab(p, 'sets', '#setlists-menu-btn');
-  await p.click('#setlists-menu-btn');
-  await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
-  await p.fill('#r636-setlist-name', 'Saturday Set');
-  await p.click('#r636-create-save');
-  await p.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
-  await p.click('#r639-empty-add-songs');
-  await p.waitForSelector('#song-picker', { state: 'visible' });
-  for (const s of SONGS) await p.locator('#picker-list > div', { hasText: s.title }).first().click();
-  await p.click('#song-picker button[onclick="addPickedSongs()"]');
-  await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4, null, { timeout: 15000 });
-  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');
-  await J.closeOverlays(p);
-  assert.match(flat(await p.locator('.slc .sl-time').first().innerText()), /^4 songs · lengths\s+needed$/);
-  await J.openTab(p, 'songs', '#songs-menu-btn');
-  await p.waitForFunction(() => /4 songs · lengths\s+needed/.test(document.getElementById('sc-songs').innerText));
+  await p.waitForFunction(() => (document.getElementById('songs-find-missing') || {}).textContent === 'Find missing details (1)', null, { timeout: 15000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   await J.openTab(sp, 'songs', '#song-search');
@@ -111,58 +99,31 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));
   await p.waitForSelector('#songs-find-missing', { state: 'visible' });
-  // REQUEST 105 (Rich, Video 32): the header button is explained before it's tapped. It shows "Find missing
-  // details (N)" while any song has a blank artist, length, BPM or lyrics page; N is said as on screen (4).
-  assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (4)');
+  // REQUEST 214 (Rich, Dec 14): the lesson starts from what the import left: one blank, so the button shows (1).
+  assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (1)');
   R.say(pat, 'notice');
   await RR.along(pat, 'notice', [[p.locator('#songs-find-missing'), 'Find missing details']]);
   R.say(pat, 'find');
   await P.quick(pat, p.locator('#songs-find-missing'));
   R.say(pat, 'looking');
   await P.show(pat, p.locator('#oot-bulk .bk-prog'), 900);
-  await P.settle(pat);
-  R.say(pat, 'waiting');   // the lookups take a while; a line while they run
-  await P.settle(pat);
-  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): a second line while the lookups run.
-  R.say(pat, 'nochange');
+  await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
   await R.until();
-  await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
-  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 11 details selected in 4 songs.');
-  R.say(pat, 'results');
-  // Harbor Lights has no tempo found; the check marks and sources are rung on the next song, which has all three.
-  console.log('[TUT-FILL harbor]', flat(await p.locator('#oot-bulk .bk-song', { hasText: 'Harbor Lights' }).first().innerText()));
-  const first = p.locator('#oot-bulk .bk-song', { hasText: 'Lighthouse Road' }).first();
-  assert.match(flat(await first.innerText()), /^Lighthouse Road · June Calloway ▶ video runs 3:44 Length 3:44 from MusicBrainz BPM 118 .*Lyrics page genius\.com/);
-  // REQUEST 106 (Rich): no "ticked"; each found detail has a blue check mark and its source. SHOW-EACH (rule 16).
-  await R.showEach(pat, [0, 1, 2].map((i) => first.locator('.bk-tick').nth(i)));
-  R.say(pat, 'source');
-  await RR.along(pat, 'source', [['dur', 'length'], ['bpm', 'tempo'], ['lyrics', 'lyrics page']].map(([f, w]) => [first.locator(`.lk-row[data-f="${f}"]`), w]), 200);
-  R.say(pat, 'keep');
-  await P.show(pat, p.locator('#oot-bulk .bk-prog'));
-  await P.settle(pat);
-  // Calsongs review (Dec 14): the check mark is cleared on camera (Fill 10), then set again (Fill 11).
-  const tick = first.locator('.bk-tick').first();
-  const fillBtn = p.locator('#oot-bulk .bk-fill');
-  R.say(pat, 'untick');
-  await P.quick(pat, tick);
-  assert.equal(await tick.isChecked(), false, 'the check mark is cleared');
-  assert.equal(flat(await fillBtn.innerText()), 'Fill 10 details');
-  R.say(pat, 'retick');
-  await P.quick(pat, first.locator('.bk-tick').first());
-  assert.equal(flat(await fillBtn.innerText()), 'Fill 11 details');
-  R.say(pat, 'fill');
-  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 details');
+  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 1 of 1 song. Nothing selected.');
+  const none = p.locator('#oot-bulk .bk-song', { hasText: 'Harbor Lights' }).locator('.bk-none');
+  assert.match(flat(await none.innerText()), /^Not found: BPM/);
+  R.say(pat, 'notfound');
+  await RR.along(pat, 'notfound', [[none, 'beats per minute']]);
+  R.say(pat, 'still');
+  await P.tap(pat, '#oot-bulk .bk-still', "See what's still missing");
   await p.waitForSelector('#oot-still .sm-head');
-  // The Still missing headline says what was filled (no toast repeats it on top: FILL-TOAST, Dec 13).
-  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 11 details in 4 songs · 1 song still needs something\.$/);
-  R.say(pat, 'filled');
-  await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled']]);
+  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^1 song still needs something\.$/);
   // REQUEST 107 (Rich): what wasn't found is listed, and rung as it's said: Harbor Lights' tempo.
   const smRow = p.locator('#oot-still .sm-row');
   assert.equal(await smRow.count(), 1);
   assert.match(flat(await smRow.innerText()), /^Harbor Lights\s*BPM\s*Not found online · add it yourself/);
   R.say(pat, 'listed');
-  await RR.along(pat, 'listed', [[smRow, 'listed here']]);
+  await RR.along(pat, 'listed', [[smRow, 'Harbor Lights']]);
   // Calsongs review (Dec 14): the sheet's own Fill in opens the song at its blank (no Setlists → Songs → song detour).
   R.say(pat, 'fillin');
   await P.tap(pat, smRow.locator('.sm-fill'), 'Fill in');
@@ -171,7 +132,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   assert.equal(await bpm.inputValue(), '', 'the BPM box is empty');
   assert.equal(await p.inputValue('#song-info-modal #si-title-edit'), 'Harbor Lights', 'Fill in opened Harbor Lights');
   R.say(pat, 'empty');
-  await RR.along(pat, 'empty', [[bpm, 'tempo box']]);
+  await RR.along(pat, 'empty', [[bpm, 'beats per minute box']]);
   // Rich's request 13 (Tap tempo, "and fill-details if BPM appears"): the empty BPM is filled with Tap tempo.
   const tt = p.locator('#song-info-modal #si-tap-tempo');
   await tt.scrollIntoViewIfNeeded();
@@ -193,30 +154,21 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // Still missing comes back after the Save, with nothing left.
   const smDone = p.locator('#oot-still .sm-done');
   await smDone.waitFor({ state: 'visible', timeout: 15000 });
-  assert.match(flat(await p.innerText('#oot-still .sm-head')), /every song has its details\.$/);
+  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Every song has its details\.$/);
   R.say(pat, 'back');
   await RR.along(pat, 'back', [[p.locator('#oot-still .sm-head'), 'Still missing'], [smDone, 'every song']]);
   R.say(pat, 'done');
   await P.tap(pat, '#oot-still .sm-ok', 'Done');
   await p.waitForSelector('#oot-still', { state: 'detached' }).catch(() => {});
-  // REQUEST 108 (Rich): the playing time is shown, not just said: Songs, then the set made off camera, now complete.
-  const libCount = p.locator('#lib-count');
-  await p.waitForFunction(() => /^4 songs · 14:20\s+playing\s+time$/.test((document.getElementById('lib-count') || {}).textContent || ''), null, { timeout: 15000 });
-  R.say(pat, 'after');
-  await RR.along(pat, 'after', [[libCount, 'playing time']]);
-  R.say(pat, 'sets');
-  await P.quick(pat, p.locator('#tb-sets'));
-  const setTime = p.locator('.slc .sl-time').first();
-  await setTime.waitFor({ state: 'visible', timeout: 15000 });
-  assert.match(flat(await setTime.innerText()), /^4 songs · 14:20\s+playing\s+time$/, 'the set total is complete');
-  assert.equal(await setTime.getAttribute('data-untimed'), '0', 'no song is flagged as missing a length');
-  R.say(pat, 'settime');
-  await RR.along(pat, 'settime', [[setTime, 'playing time']]);
+  const fm = p.locator('#songs-find-missing');
+  await fm.waitFor({ state: 'hidden', timeout: 15000 });
+  R.say(pat, 'gone');
+  await RR.along(pat, 'gone', [[p.locator('#library-list'), 'Every song']]);
   await P.settle(pat);
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
-  await sp.waitForFunction(() => /4 songs · 14:20/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
+  await sp.waitForFunction(() => /4 songs/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'sam');

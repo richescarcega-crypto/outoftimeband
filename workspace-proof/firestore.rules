@@ -1130,7 +1130,12 @@ service cloud.firestore {
       match /announcements/{aid} {
         allow read: if activeMember(bandId);
         allow create: if hasRole(bandId, ['owner', 'admin'])
-          && request.resource.data.keys().hasOnly(['text', 'by', 'byName', 'createdAt', 'dismissedBy', 'active'])
+          && request.resource.data.keys().hasOnly(['text', 'by', 'byName', 'createdAt', 'dismissedBy', 'active', 'endsOn', 'forEvent'])
+          // ANN-END (Dec 15): the last day it shows (YYYY-MM-DD), and the gig or rehearsal it's about.
+          && (!('endsOn' in request.resource.data) || (request.resource.data.endsOn is string && request.resource.data.endsOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+          && (!('forEvent' in request.resource.data) || (request.resource.data.forEvent is map && request.resource.data.forEvent.keys().hasOnly(['id', 'kind', 'date', 'title'])
+              && request.resource.data.forEvent.id is string && request.resource.data.forEvent.id.size() <= 80
+              && request.resource.data.forEvent.get('title', '') is string && request.resource.data.forEvent.get('title', '').size() <= 120))
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
           && request.resource.data.by == myMemberId(bandId)
           && request.resource.data.dismissedBy == [] && request.resource.data.active == true;

@@ -23,7 +23,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { guideSteps, PHONE, SHOTS, openFromHelp, onStep, listenForVoice, assertVoice, finish } from './guide-lessons-kit.mjs';
+import { guideSteps, PHONE, SHOTS, openFromHelp, passIntro, onStep, listenForVoice, assertVoice, finish } from './guide-lessons-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -65,6 +65,7 @@ test('GD-ALERTS Show me: Get alerts on your phone, from Help to the alerts setti
   await p.click('#oot-help .hlp-close');
   await p.waitForSelector('#oot-help', { state: 'detached' });
   assert.equal(await p.evaluate(() => window.OOT_GUIDE.start('alerts')), true);   // SHORTCUT: started through page.evaluate
+  await passIntro(p);
   await onStep(p, ID, 1, S[0]);
   await p.click('#home-menu-btn');
   await onStep(p, ID, 2, S[1]);

@@ -1436,3 +1436,9 @@ Today Import your song list takes a .csv file only, so a bandleader with an Exce
 - **Word (.docx):** read a table if there is one; otherwise one song per line ("Title – Artist").
 - **Proof:** a bandleader with no CSV imports a real-looking .xlsx and .docx list on a phone, sees the preview, and every bandmate sees the songs. Done with no seeding and no page.evaluate.
 - Free libraries only, loaded only when the picker is used, so the app stays fast.
+
+## Dec 15: Home asks for the rehearsal vote; release order
+
+- **Built:** an open rehearsal vote shows on every member's Home (the rehearsal pill, or a strip under the pills when a rehearsal is already booked): "Your vote needed", who the band is waiting on, then "pick the date" for the leader. One tap opens the vote. Announcements can end on a date or after an event.
+- **Release order:** the live database rules for announcement end dates (approved by the bandleader, request 245) go live first, then the app. Live publishing still waits for the bandleader's say.
+- **Still planned:** drop the older "rehearsal response needed" line once the pill carries the need (VOTE-CUE-TWICE, proposal for the bandleader); direct Excel and Word import (above).

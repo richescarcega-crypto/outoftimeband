@@ -82,9 +82,24 @@
       "text": "Tap the X to close that day."
     },
     {
+      "id": "persa",
+      "who": "sam",
+      "text": "GigLine gives each member a personal calendar, inside the band app's Calendar."
+    },
+    {
+      "id": "persb",
+      "who": "sam",
+      "text": "You see the band's bookings and your personal plans together."
+    },
+    {
+      "id": "persc",
+      "who": "sam",
+      "text": "Your personal details are never shared. Bandmates can only see that you're busy."
+    },
+    {
       "id": "pers",
       "who": "sam",
-      "text": "Your own plans go here too. Tap the 17th, your dentist visit."
+      "text": "Tap the 17th, your dentist visit."
     },
     {
       "id": "pers2",

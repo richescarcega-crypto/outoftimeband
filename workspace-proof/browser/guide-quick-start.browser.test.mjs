@@ -62,7 +62,7 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
   await at(1);
   assert.ok(await p.locator('#sc-band.on').count(), 'card 1 is on Mates');
   assert.equal(await p.locator('#oot-guide .gd-go').count(), 0, 'no Next button');
-  assert.ok(await p.locator('#oot-guide .gd-back').isDisabled(), 'Back is off on the first card');
+  assert.ok(!(await p.locator('#oot-guide .gd-back').isDisabled()), 'Back goes to the opening card');
   // Every card's voice is fetched as the tour opens, so no card waits on the network (the silent card, Dec 14).
   for (let k = 0; k < 40 && new Set(voice.filter((h) => h.startsWith(ID + '/'))).size < S.length; k++) await p.waitForTimeout(250);
   assert.equal(new Set(voice.filter((h) => h.startsWith(ID + '/'))).size, S.length, 'every card\'s voice is asked for on card 1: ' + voice.join(' '));

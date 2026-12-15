@@ -167,9 +167,39 @@
    ]
   },
   {
+   "id": "chg1",
+   "who": "pat",
+   "text": "Say the venue calls and moves the show from 8:00 to 9:00 PM."
+  },
+  {
+   "id": "chg2",
+   "who": "pat",
+   "text": "Change it in the gig's details. Tap the three dots."
+  },
+  {
+   "id": "chg2b",
+   "who": "pat",
+   "text": "Then tap Edit gig."
+  },
+  {
+   "id": "chg3",
+   "who": "pat",
+   "text": "Type the new set time, 9:00 PM. Then tap Save changes."
+  },
+  {
+   "id": "chg4",
+   "who": "pat",
+   "text": "Tap Save and tell, so the band hears about the change."
+  },
+  {
    "id": "end3",
    "who": "pat",
-   "text": "If the gig changes, the button says Update flyer."
+   "text": "The app knows the flyer now shows the old show time."
+  },
+  {
+   "id": "end3b",
+   "who": "pat",
+   "text": "So the flyer button now says Update flyer."
   },
   {
    "id": "end4",
@@ -221,7 +251,12 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "On your bandmate Sam's phone, Sam taps Chat at the bottom."
+   "text": "On your bandmate Sam's phone, notice the red dot on Chat at the bottom."
+  },
+  {
+   "id": "samb",
+   "who": "sam",
+   "text": "Something new was posted for the band. Sam taps Chat to read it."
   },
   {
    "id": "sam2",
@@ -231,7 +266,7 @@
   {
    "id": "sam2b",
    "who": "sam",
-   "text": "The new flyer is marked current; the old one, replaced."
+   "text": "The new flyer, with the 9:00 PM show, is marked current; the old one, replaced."
   },
   {
    "id": "sam3",

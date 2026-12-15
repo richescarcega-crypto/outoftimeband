@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pat: Home → Plan one in Calendar → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Pat: Calendar ⋮ → Rehearsal proposals → the proposal → Confirm rehearsal → Saturday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g).",
+  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Sam: closes it; Home's rehearsal pill keeps the vote (request 225). Pat: Home's rehearsal pill (All in · pick the date) → the proposal → Confirm rehearsal → Saturday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g).",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -16,7 +16,7 @@
     {
       "id": "tab",
       "who": "pat",
-      "text": "On the band's Home screen, tap Plan one in Calendar."
+      "text": "No rehearsal is booked yet. On Home, tap Plan a rehearsal."
     },
     {
       "id": "dots",
@@ -114,29 +114,29 @@
       "text": "It also shows who still has to answer."
     },
     {
+      "id": "closex",
+      "who": "sam",
+      "text": "Sam taps the X to close it."
+    },
+    {
+      "id": "stays",
+      "who": "sam",
+      "text": "Until a date is picked, the vote stays on everyone's Home."
+    },
+    {
+      "id": "stays2",
+      "who": "sam",
+      "text": "Sam sees who the band is still waiting on."
+    },
+    {
       "id": "ready",
       "who": "pat",
-      "text": "Back on your phone: once everyone votes, a red dot appears on the three dots."
+      "text": "Back on your phone: once everyone votes, Home tells you to pick the date."
     },
     {
       "id": "dots2",
       "who": "pat",
-      "text": "To confirm a date, tap the three dots."
-    },
-    {
-      "id": "opts2",
-      "who": "pat",
-      "text": "Rehearsal proposals now says one is ready to confirm."
-    },
-    {
-      "id": "ready2",
-      "who": "pat",
-      "text": "Tap Rehearsal proposals."
-    },
-    {
-      "id": "pick",
-      "who": "pat",
-      "text": "To see each date's answers, tap the proposal."
+      "text": "Tap the rehearsal vote to see everyone's answers."
     },
     {
       "id": "thu",
@@ -176,7 +176,7 @@
     {
       "id": "closed",
       "who": "pat",
-      "text": "Voting closes, and the reminders stop."
+      "text": "Voting closes, and Pat's Home now shows the next rehearsal."
     },
     {
       "id": "home",

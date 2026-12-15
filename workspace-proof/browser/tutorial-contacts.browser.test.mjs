@@ -99,7 +99,11 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await R.type(pat, '#ct-em', 'marco@example.test', 25);
   await held(R, pat, '#ct-em', 450);
   await P.settle(pat);
+  // REQUEST 203 (Rich, Dec 14): their preferred way if you know it, any way until you find out; then the pick.
   R.say(pat, 'pref');
+  await P.show(pat, p.locator('#ct-pref'));
+  await P.settle(pat);
+  R.say(pat, 'pref2');
   await P.pick(pat, p.locator('#ct-pref'), 'text');
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s before Save); the pick's own ring shows Text chosen
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
@@ -170,8 +174,11 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.deepEqual([...ys].sort((a, b) => a - b), ys, 'phone, email, venue, Prefers, ⋮: the order they are named');
   assert.match(flat(await phLine.innerText()), /555-0142/);
   assert.match(await phLine.locator('a').getAttribute('href'), /^tel:/, 'the number calls');
+  // REQUEST 203: the number and the Call button both call; both are ringed as they're named.
+  const callBtn = row.locator('.ct-act-call');
+  assert.match(String(await callBtn.getAttribute('href') || await callBtn.evaluate((e) => (e.closest('a') || e).getAttribute('href') || e.getAttribute('onclick') || '')), /tel:|call/i, 'the Call button calls');
   R.say(sam, 'cardph');
-  await P.show(sam, phLine.locator('a'));
+  await R.showEach(sam, [phLine.locator('a'), callBtn], 1000);
   await P.settle(sam);
   assert.equal(flat(await emLine.locator('.ct-copy-em').innerText()), 'Copy');
   R.say(sam, 'cardem');

@@ -76,6 +76,8 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
+  await P.settle(pat);
+  R.say(pat, 'hook2');   // REQUEST 220 (Rich, Dec 14): the opening says there are many ways, then shows a few
   await P.show(pat, sp.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
   await P.settle(pat);
   R.say(pat, 'sets');

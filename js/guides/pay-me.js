@@ -8,7 +8,7 @@
     steps: [
       { tab: 'pay', target: '#pay-menu-btn', text: 'Tap ⋮ for the pay options.', say: 'Tap the three dots for the pay options.' },
       { target: '#pay-action-sheet .pay-menu-handles', text: 'Tap How to pay me.' },
-      { target: '#oot-pay-handles label:has(.hp-venmo)', text: 'Type your Venmo username, then tap Next.', next: true },
+      { target: '#oot-pay-handles label:has(.hp-venmo)', text: 'Type your Venmo username, then tap Next step.', next: true },
       { target: '#oot-pay-handles .hp-prefer', text: 'Tap the way you’d like to be paid.',
         done: function () { return !!document.querySelector('#oot-pay-handles .hp-prefer button[aria-pressed="true"]'); } },
       { target: '#oot-pay-handles .hp-save', text: 'Tap Save.', done: function () { return !vis('#oot-pay-handles'); } },

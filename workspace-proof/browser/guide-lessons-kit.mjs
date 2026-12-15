@@ -35,7 +35,41 @@ export async function openFromHelp(J, p, group, id) {
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, id + '-0-help.png') }); }
   await row.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
+  await passIntro(p);
 }
+/** Every walkthrough opens on Home with a card that says what it shows (the bandleader, Dec 14). A hands-on one is
+ *  started with Start, then asks for the tap to its tab ("Your turn"), which is tapped here like a person would. A tour
+ *  moves on by itself. */
+/** Screenshots only (OOT_GD_SHOTS): the card in the dark theme, then light (body.light set in the page, a shortcut). */
+export async function bothShots(p, name) {
+  await p.screenshot({ path: path.join(SHOTS, name + '.png') });
+  await p.evaluate(() => document.body.classList.add('light')); await p.waitForTimeout(200);
+  await p.screenshot({ path: path.join(SHOTS, name + '-light.png') });
+  await p.evaluate(() => document.body.classList.remove('light'));
+}
+export async function passIntro(p) {
+  await p.waitForFunction(() => { const g = document.getElementById('oot-guide'); return g && g.getAttribute('data-step') === 'intro'; }, null, { timeout: 15000 });
+  assert.ok(await p.locator('#sc-home.on').count(), 'the walkthrough opens on Home');
+  const txt = (await p.innerText('#oot-guide .gd-text')).trim();
+  assert.match(txt, /^(Let’s|Here’s) /, 'the opening card says what the walkthrough shows: ' + txt);
+  const start = p.locator('#oot-guide .gd-go');
+  if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.waitForTimeout(500); await bothShots(p, 'intro'); }
+  if (!(await start.count())) { assert.match(txt, /moves on by itself/); return; }
+  assert.match(txt, /hands-on/, 'a hands-on walkthrough says so');
+  assert.equal((await start.innerText()).trim(), 'Start');
+  await p.waitForTimeout(300);
+  await start.click();
+  await p.waitForFunction(() => document.getElementById('oot-guide')?.getAttribute('data-step') !== 'intro', null, { timeout: 10000 });
+  const tab = await p.getAttribute('#oot-guide', 'data-tab');
+  if (tab) {
+    assert.match(await p.innerText('#oot-guide .gd-turn'), /Your turn/);
+    await p.waitForTimeout(450);
+    if (SHOTS) await bothShots(p, 'nav');
+    await p.click('#tb-' + tab);
+    await p.waitForFunction(() => document.getElementById('oot-guide')?.getAttribute('data-step') !== 'nav', null, { timeout: 10000 });
+  }
+}
+
 
 /** Step n is showing with `text`, the card is on screen and clear of the ringed control, and that control isn't red. */
 export async function onStep(p, id, n, text) {
@@ -70,9 +104,18 @@ export function listenForVoice(p) {
 export function assertVoice(heard, id, steps) {
   assert.deepEqual([...new Set(heard.filter((h) => h.startsWith(id + '/')))], Array.from({ length: steps }, (_, i) => id + '/' + (i + 1)), heard.join(' '));
 }
+/** The walkthrough has ended. One started from Help & tutorials comes back to that list (GUIDE-RETURN, Rich Dec 14):
+ *  Help reopens on the tab it was opened from, with the same group open; the member closes it with its X, as a person would. */
+export async function guideEnded(p, opts = {}) {
+  await p.waitForSelector('#oot-guide', { state: 'detached', timeout: opts.timeout || 30000 });
+  const back = await p.waitForSelector('#oot-help .hlp-list', { timeout: opts.fromHelp ? 5000 : 2500 }).then(() => true, () => false);
+  if (opts.fromHelp) assert.ok(back, 'Finish or Exit returns to Help & tutorials');
+  if (back) { await p.click('#oot-help .hlp-close'); await p.waitForSelector('#oot-help', { state: 'detached' }); }
+  return back;
+}
 /** Finish closes the walkthrough. */
 export async function finish(p) {
   assert.equal((await p.innerText('#oot-guide .gd-go')).trim(), 'Finish');
   await p.click('#oot-guide .gd-go');
-  await p.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(p);
 }

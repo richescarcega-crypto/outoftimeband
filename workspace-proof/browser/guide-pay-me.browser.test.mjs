@@ -15,7 +15,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { CTX, guideSteps, openShowMe, onStep, goControls, cardNotRed, listenVoice } from './guide-walk.mjs';
+import { CTX, guideSteps, openShowMe, onStep, goControls, cardNotRed, listenVoice, guideEnded } from './guide-walk.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -72,7 +72,7 @@ test('GD-PAYME Show me: Sam saves how to pay him (Venmo, preferred), step by ste
   assert.equal(await sp.getAttribute('#oot-pay-handles .hp-prefer button[data-m="venmo"]', 'aria-pressed'), 'true');
   await cardNotRed(sp);
   await sp.click('#oot-guide .gd-go');
-  await sp.waitForSelector('#oot-guide', { state: 'detached' });
+  await guideEnded(sp);
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'pay-me/' + n), voice.join(' '));
 
   // What the band holds for Sam (Pat sees it when he settles up).

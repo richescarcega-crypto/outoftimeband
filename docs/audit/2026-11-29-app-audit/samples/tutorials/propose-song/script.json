@@ -11,7 +11,7 @@
     {
       "id": "hook",
       "who": "sam",
-      "text": "Suggest a song to the band, with the exact recording you mean."
+      "text": "Suggest a song with the exact version you'd like the band to cover."
     },
     {
       "id": "tab",
@@ -60,9 +60,32 @@
       "text": "Up to three matching versions come back, each with its length."
     },
     {
+      "who": "sam",
+      "id": "listen1",
+      "text": "To hear one first, tap its red play button. It plays on YouTube."
+    },
+    {
+      "who": "sam",
+      "id": "listen2",
+      "text": "Listen for the version you'd like the band to cover."
+    },
+    {
+      "who": "sam",
+      "id": "more",
+      "text": "None of these? Tap More results for three more.",
+      "taps": [
+        "More results"
+      ]
+    },
+    {
+      "id": "more2",
+      "who": "sam",
+      "text": "Three more versions, each with how long it runs."
+    },
+    {
       "id": "pick",
       "who": "sam",
-      "text": "Tap the version you mean."
+      "text": "Back up top, tap the version you mean."
     },
     {
       "id": "lookup",
@@ -72,7 +95,12 @@
     {
       "id": "filled",
       "who": "sam",
-      "text": "The app fills in its length and lyrics page for you."
+      "text": "The app fills in its length, beats per minute, lyrics page and album art."
+    },
+    {
+      "id": "later",
+      "who": "sam",
+      "text": "Anything it can't find, add later with Find missing details in Songs."
     },
     {
       "id": "note",
@@ -110,7 +138,7 @@
     {
       "id": "listen",
       "who": "pat",
-      "text": "The picture plays Sam's recording, so Pat can listen first."
+      "text": "To hear it, tap the album art. It plays Sam's version on YouTube."
     },
     {
       "id": "vote",
@@ -138,7 +166,7 @@
     {
       "id": "page",
       "who": "pat",
-      "text": "Its page opens, with the length and recording Sam found."
+      "text": "Its page opens, with the length, beats per minute and recording Sam found."
     },
     {
       "id": "close",
@@ -148,12 +176,22 @@
     {
       "id": "insongs",
       "who": "pat",
-      "text": "Back in Songs, Neon Tide is in the list now, with its length."
+      "text": "Back in Songs, Neon Tide is in the list, with all its details."
+    },
+    {
+      "id": "missing1",
+      "who": "pat",
+      "text": "When a song has blanks, a Find missing details button shows here."
+    },
+    {
+      "id": "missing2",
+      "who": "pat",
+      "text": "Suggest a song found everything this time, so the button stays hidden."
     },
     {
       "id": "next",
       "who": "pat",
-      "text": "Next: Add a song with its recording and lyrics."
+      "text": "Next: Import your song list."
     }
   ]
 }

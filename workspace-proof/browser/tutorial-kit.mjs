@@ -96,14 +96,16 @@ const thumb = (title, hue) => `<svg xmlns="http://www.w3.org/2000/svg" width="32
  *  other search gets one fictional live recording with a length of its own. */
 export async function fakeYouTube(ctx, catalogue = []) {
   const vids = {};
-  for (const c of catalogue) for (const v of c.list) vids[v.id] = v;
+  for (const c of catalogue) for (const v of c.list.concat(c.more || [])) vids[v.id] = v;
   await ctx.addInitScript(() => { window.OOT_YT_SEARCH_KEY = 'test-key'; });
   const other = (q) => { let h = 7; for (const ch of q) h = (h * 31 + ch.charCodeAt(0)) % 1e9; const id = ('Fx' + h.toString(36) + 'xxxxxxxxx').slice(0, 11); vids[id] = { id, yt: q + ' (Live)', channel: 'Live Sessions', len: `PT${3 + (h % 2)}M${String(5 + (h % 50)).padStart(2, '0')}S`, hue: h % 360 }; return [vids[id]]; };
   await ctx.route('https://www.googleapis.com/youtube/v3/search**', (route) => {
     const q = new URL(route.request().url()).searchParams.get('q') || '';
     const hit = catalogue.find((c) => new RegExp(c.match, 'i').test(q));
-    const list = hit ? hit.list : other(q);
-    route.fulfill({ json: { kind: 'youtube#searchListResponse', items: list.map((v) => ({ id: { kind: 'youtube#video', videoId: v.id }, snippet: { title: v.yt, channelTitle: v.channel, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` } } } })) } });
+    // A catalogue entry with `more` has a second page (More results): YouTube's pageToken / nextPageToken.
+    const page2 = !!new URL(route.request().url()).searchParams.get('pageToken');
+    const list = hit ? (page2 ? hit.more || [] : hit.list) : other(q);
+    route.fulfill({ json: { kind: 'youtube#searchListResponse', ...(hit && hit.more && !page2 ? { nextPageToken: 'p2' } : {}), items: list.map((v) => ({ id: { kind: 'youtube#video', videoId: v.id }, snippet: { title: v.yt, channelTitle: v.channel, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg` } } } })) } });
   });
   await ctx.route('https://www.googleapis.com/youtube/v3/videos**', (route) => { const ids = (new URL(route.request().url()).searchParams.get('id') || '').split(','); route.fulfill({ json: { items: ids.filter((i) => vids[i]).map((i) => ({ id: i, contentDetails: { duration: vids[i].len } })) } }); });
   await ctx.route('https://www.youtube.com/oembed**', (route) => { const m = /v=([A-Za-z0-9_-]{11})/.exec(new URL(route.request().url()).searchParams.get('url') || ''); const v = m && vids[m[1]]; return v ? route.fulfill({ json: { title: v.yt, author_name: v.channel, thumbnail_url: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, type: 'video' } }) : route.fulfill({ status: 404, body: 'Not Found' }); });

@@ -98,6 +98,17 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await typeInLine(R, L, pat, '#oot-ann .ann-new', MSG);
   await R.showEach(pat, [p.locator('#oot-ann .ann-new')], 900);   // Rich, Dec 13: what was typed, held and ringed, before Post
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
+  // ANN-END (REQUEST 241, Rich Dec 15): it's about Saturday's gig, so it ends by itself after Saturday.
+  R.say(pat, 'until');
+  const gigOpt = await p.locator('#oot-ann .ann-until option').evaluateAll((os) => os.map((o) => o.textContent));
+  const want = gigOpt.find((t) => t.startsWith('The day of ' + PIER.name));
+  assert.ok(want, 'the gig is offered: ' + gigOpt.join(' | '));
+  assert.equal(gigOpt[0], gigOpt.find((t) => t.startsWith('A week, through')), 'a week is the default');
+  assert.deepEqual(gigOpt.slice(-2), ['A date I pick', 'Until I take it down']);
+  await P.pick(pat, p.locator('#oot-ann .ann-until'), want);
+  R.say(pat, 'until2');
+  await R.showEach(pat, [p.locator('#oot-ann .ann-until-note')], 1200);
+  await R.settle();
   R.say(pat, 'post');
   await tapToast(R, pat, '#oot-ann .ann-post', 'Post to the band', 'posted', /^Posted to the band\.$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-ann .ann-row');
@@ -106,13 +117,15 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   R.say(pat, 'banner');
   const banner = (pg) => pg.locator('#announce-card .ann-b-card');
   assert.equal(flat(await banner(p).locator('.ann-b-text').innerText()), MSG);
-  await P.show(pat, banner(p), 2000);
+  assert.match(flat(await banner(p).locator('.ann-b-meta').innerText()), /· Until Sat, Dec 19$/);
+  await P.show(pat, banner(p), 1200);
+  await P.show(pat, banner(p).locator('.ann-b-meta'), 1200);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.seg.end(g, pat);
 
   // ── Sam sees it. ──
   await banner(sp).waitFor({ timeout: 15000 });
-  assert.match(flat(await banner(sp).innerText()), new RegExp('^📣 Pat Rivera · Dec 10 ' + MSG.replace(/[.!]/g, '\\$&')));
+  assert.match(flat(await banner(sp).innerText()), new RegExp('^📣 Pat Rivera · Dec 10 · Until Sat, Dec 19 ' + MSG.replace(/[.!]/g, '\\$&')));
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
@@ -127,10 +140,18 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   // ── Pat takes it down. ──
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
-  R.say(pat, 'later');
-  await P.quick(pat, banner(p).locator('.ann-b-open'));
-  await p.waitForSelector('#oot-ann .ann-row');
-  const row = p.locator('#oot-ann .ann-row').first();
+  R.say(pat, 'patx');
+  await P.quick(pat, banner(p).locator('.ann-b-x'));
+  const strip = p.locator('#announce-card .ann-strip');
+  await strip.waitFor({ timeout: 15000 });
+  assert.equal(flat(await strip.innerText()), '📣 1 announcement you hid is still showing to the band · Until Sat, Dec 19');
+  R.say(pat, 'strip');
+  await P.show(pat, strip, 1500);
+  await R.settle();
+  R.say(pat, 'strip2');
+  await P.quick(pat, strip);
+  await p.waitForSelector('#oot-ann .ann-hidden[open] .ann-row');
+  const row = p.locator('#oot-ann .ann-hidden .ann-row').first();
   R.say(pat, 'more');
   await P.tap(pat, row.locator('.ann-manage summary'), 'More actions');
   R.say(pat, 'down');
@@ -157,7 +178,29 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   // What it left behind: one announcement by Pat, taken down.
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const ann = Object.values(await listDocs(testEnv, `bands/${B}/announcements`));
-  assert.deepEqual(ann.map((a) => [a.text, a.byName, a.active]), [[MSG, 'Pat Rivera', false]]);
+  assert.deepEqual(ann.map((a) => [a.text, a.byName, a.active, a.endsOn, a.forEvent && a.forEvent.title]), [[MSG, 'Pat Rivera', false, '2026-12-19', PIER.name]]);
+  // ANN-END, the day after (off camera). SHORTCUT a customer can't take: the phones' clocks can't move to Sunday mid-test,
+  // so an announcement whose last day was yesterday (Wed, Dec 9) is written straight to the emulator. Both phones show it
+  // ended by itself: not on Home, and in Pat's Taken down as "Ended Wed, Dec 9".
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection(`bands/${B}/announcements`).doc('ann-ended').set({ text: 'Bring extra pillows Wednesday', by: 'x', byName: 'Pat Rivera', createdAt: Date.now() - 86400000 * 3, dismissedBy: [], active: true, endsOn: '2026-12-09' });
+  });
+  await p.waitForTimeout(1500);
+  for (const pg of [p, sp]) assert.equal(await pg.locator('#announce-card', { hasText: 'extra pillows' }).count(), 0, 'an ended announcement is off Home');
+  if (await p.locator('#oot-ann .ann-close').isVisible()) await p.click('#oot-ann .ann-close');   // the sheet Pat took it down in
+  await p.locator('#oot-ann').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.click('#home-menu-btn');
+  await p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first().click();
+  await p.click('#oot-ann .ann-archive summary');
+  assert.match(flat(await p.locator('#oot-ann .ann-archive .ann-row', { hasText: 'extra pillows' }).innerText()), /· Ended Wed, Dec 9 /);
+  await p.click('#oot-ann .ann-close');
+  // A rules check (SHORTCUT: page.evaluate writes as Pat, as the app does): the same write with a real date is
+  // accepted, and with an end that isn't a date it's refused.
+  const annWrite = (endsOn) => p.evaluate(([b, e]) => _ootBandScopedCollection('announcements').add({ text: 'rules check', by: String(ME), byName: 'Pat', createdAt: Date.now(), dismissedBy: [], active: true, endsOn: e }).then((r) => r.id), [B, endsOn]);
+  const okId = await annWrite('2026-12-31');
+  assert.ok(okId, 'a real end date is accepted');
+  await assert.rejects(annWrite('soon'), 'an end that is not a date is refused');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

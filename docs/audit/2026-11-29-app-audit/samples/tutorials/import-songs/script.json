@@ -5,13 +5,13 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (only that item rung: the menu is toured once, in Suggest a song) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → Also find a YouTube recording for each → Add 4 songs → the green note (recordings found) → Songs reads lengths needed. Sam: the four songs. Ends: \"Next: Fill in missing details.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song.",
+  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (only that item rung: the menu is toured once, in Suggest a song) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → the details box, checked by default (recording, length, BPM, lyrics page) → Add 4 songs → the green note (recordings found) → the details sheet checks the four songs → Fill 11 details → Still missing names the one detail not found (Harbor Lights' BPM) → X → Songs shows Find missing details (1), where the Find missing details lesson starts (Rich, REQUESTS-LOG 213–214). Sam: the four songs. Ends: \"Next: Add a song, one at a time.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
       "id": "hook",
       "who": "pat",
-      "text": "Add your whole song list at once, from a spreadsheet or a pasted list."
+      "text": "Bring in the songs your band already plays, all at once. It's the fastest way."
     },
     {
       "id": "tab",
@@ -56,12 +56,12 @@
     {
       "id": "yt",
       "who": "pat",
-      "text": "Check this box to also find each song's YouTube recording."
+      "text": "This box finds each song's recording, length, beats per minute and lyrics page."
     },
     {
       "id": "add",
       "who": "pat",
-      "text": "That's four songs, and each gets its recording."
+      "text": "That's four songs, and the app finds all their details."
     },
     {
       "id": "tapadd",
@@ -71,12 +71,52 @@
     {
       "id": "found",
       "who": "pat",
-      "text": "A green note says it found a recording for each song."
+      "text": "A green note says it found each recording. Now it finds the rest."
     },
     {
-      "id": "lengths",
+      "id": "checks",
       "who": "pat",
-      "text": "Lengths are still needed, as it says here. The app can find them next."
+      "text": "It checks each song for its length, beats per minute and lyrics page."
+    },
+    {
+      "id": "nochange",
+      "who": "pat",
+      "text": "Nothing changes until you choose what to fill."
+    },
+    {
+      "id": "results",
+      "who": "pat",
+      "text": "A blue check mark means the app found that detail."
+    },
+    {
+      "id": "source",
+      "who": "pat",
+      "text": "Each shows where it came from: the length, beats per minute and lyrics page."
+    },
+    {
+      "id": "review",
+      "who": "pat",
+      "text": "Review what it found, then tap Fill 11 details."
+    },
+    {
+      "id": "filled",
+      "who": "pat",
+      "text": "It filled 11 details. One wasn't found: this song's beats per minute."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "Tap the X to close Still missing for now."
+    },
+    {
+      "id": "missing1",
+      "who": "pat",
+      "text": "One detail is still blank, so Find missing details shows here."
+    },
+    {
+      "id": "missing2",
+      "who": "pat",
+      "text": "The lesson Fill in missing details shows how to fill it in."
     },
     {
       "id": "sam",
@@ -86,7 +126,7 @@
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Fill in missing details."
+      "text": "Next: Add a song, one at a time."
     }
   ]
 }

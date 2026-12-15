@@ -101,10 +101,8 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? opened); Ed\'
   assert.match(said, /Musicians play, vote and chat\b/); // the sheet adds the setlist setting after this (SETLIST-MEMBER-EDIT)
   assert.match(said, /Guests \(subs\) can see the schedule but not proposals or pay\./);
   const body = panel.locator(':scope > :not(summary)').first();
-  R.say(pat, 'roles1');
-  await P.show(pat, body);
-  await P.settle(pat);
-  R.say(pat, 'roles2');
+  // The bandleader (Dec 14): point to the explainer, don't read the roles out; it's there for anyone who wants it.
+  R.say(pat, 'roleshere');
   await P.show(pat, body);
   await P.settle(pat);
   R.say(pat, 'role3');

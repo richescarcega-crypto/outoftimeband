@@ -1,7 +1,7 @@
 // Browser story GD-FB ("Show me": Send feedback). Send feedback is in the menus of bands in the beta, so: Pat Rivera
 // starts Harbor Street Band and sends its band code to Rich (Home ⋮ → About the beta); Rich adds it on his Beta dashboard;
-// Pat reads the beta terms on her phone and joins. Then Pat opens Home ⋮ → Help & tutorials → Start here → "Send
-// feedback" and follows it: Home ⋮ → Send feedback → I have an idea → her words → Send → My feedback. It ends on her
+// Pat reads the beta terms on their phone and joins. Then Pat opens Home ⋮ → Help & tutorials → Start here → "Send
+// feedback" and follows it: Home ⋮ → Send feedback → I have an idea → their words → Send → My feedback. It ends on their
 // report in My feedback.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -22,7 +22,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys, homeMenuItem, PW } from './journeys.mjs';
-import { guideSteps, PHONE, SHOTS, openFromHelp, onStep, listenForVoice, assertVoice, finish } from './guide-lessons-kit.mjs';
+import { guideSteps, PHONE, SHOTS, openFromHelp, onStep, listenForVoice, assertVoice, finish, bothShots, guideEnded } from './guide-lessons-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -83,7 +83,7 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   await rich.page.fill('#oot-beta-dash .bd-code', code);
   await rich.page.click('#oot-beta-dash .bd-add');
   await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: 'Harbor Street Band is in the beta.' }).waitFor({ timeout: 15000 });
-  await J.betaGate(p, 'join', 'Harbor Street Band');   // Pat's band closes itself when it joins the beta; she reads the terms
+  await J.betaGate(p, 'join', 'Harbor Street Band');   // Pat's band closes itself when it joins the beta; Pat reads the terms
 
   await openFromHelp(J, p, 'start', ID);
   await onStep(p, ID, 1, S[0]);
@@ -97,17 +97,61 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   await p.click('#home-menu-popup .oot-fb-entry');
   await onStep(p, ID, 3, S[2]);
   await p.click('#oot-fb .fb-cat[data-cat="idea"]');
+  // Card 4 types an example into the box (a demonstration), then clears it and moves on by itself.
   await onStep(p, ID, 4, S[3]);
-  await p.fill('#oot-fb .fb-text', WORDS);
-  await p.click('#oot-guide .gd-go');   // Next
+  assert.match(await p.innerText('#oot-guide .gd-turn'), /Watch the example/);
+  await p.waitForFunction(() => /^The calendar didn’t show Saturday’s rehearsal after I voted for it\.$/.test(document.querySelector('#oot-fb .fb-text').value), null, { timeout: 15000 });
   await onStep(p, ID, 5, S[4]);
-  await p.click('#oot-fb .fb-send');
+  assert.equal(await p.inputValue('#oot-fb .fb-text'), '', 'the example is cleared before the member types: it can never be sent');
+  assert.match(await p.innerText('#oot-guide .gd-turn'), /Your turn/);
+  await p.click('#oot-guide .gd-go');   // Next step, with nothing typed
   await onStep(p, ID, 6, S[5]);
-  await p.click('#oot-fb .fb-tab-mine');
+  // Send with an empty box says why, and offers both ways on (the bandleader, Dec 14).
+  await p.click('#oot-fb .fb-send');
+  const ask = p.locator('#oot-fb .fb-ask');
+  await ask.waitFor();
+  assert.match((await ask.innerText()).replace(/\s+/g, ' '), /There’s nothing to send yet\. Tell us in a few words what happened or what you’d like, then tap Send\./);
+  assert.deepEqual((await ask.locator('button').allInnerTexts()).map((t) => t.trim()), ['Write my feedback', 'Cancel feedback']);
+  // The walkthrough answers too: the message is ringed (so the card can't cover it) and the card says what to do.
+  await p.waitForFunction(() => /^The box is empty, so nothing was sent\. Tap Write my feedback and add a few words, or Cancel feedback to stop\.$/.test(document.querySelector('#oot-guide .gd-text').textContent), null, { timeout: 5000 });
+  await p.waitForTimeout(400);   // the ring slides to it (0.18 s)
+  const geo = await p.evaluate(() => { const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.top, b.bottom]; }; return { ask: r('#oot-fb .fb-ask'), card: r('#oot-guide .gd-card'), ring: r('#oot-guide .gd-ring'), vh: innerHeight }; });
+  assert.ok(geo.ask[0] >= 0 && geo.ask[1] <= geo.vh, 'the message is on screen: ' + JSON.stringify(geo));
+  assert.ok(geo.card[1] <= geo.ask[0] + 1 || geo.card[0] >= geo.ask[1] - 1, 'the card does not cover the message: ' + JSON.stringify(geo));
+  assert.ok(Math.abs(geo.ring[0] - (geo.ask[0] - 6)) <= 2, 'the message is ringed: ' + JSON.stringify(geo));
+  if (SHOTS) await bothShots(p, ID + '-empty');
+  // Write my feedback: back to the typing step, where the box can be tapped and typed in like a person would.
+  await ask.locator('.fb-write').click();
+  await ask.waitFor({ state: 'detached' });
+  await onStep(p, ID, 5, S[4]);
+  await p.click('#oot-fb .fb-text');
+  await p.keyboard.type(WORDS);
+  await p.click('#oot-guide .gd-go');   // Next step
+  await onStep(p, ID, 6, S[5]);
+  await p.click('#oot-fb .fb-send');
   await onStep(p, ID, 7, S[6]);
-  assert.match(await p.innerText('#oot-fb .fb-item'), new RegExp(WORDS.slice(0, 30)), 'it ends on the report she sent');
+  await p.click('#oot-fb .fb-tab-mine');
+  await onStep(p, ID, 8, S[7]);
+  assert.match(await p.innerText('#oot-fb .fb-item'), new RegExp(WORDS.slice(0, 30)), 'it ends on the report they sent');
   await finish(p);
   assertVoice(voice, ID, S.length);
+  // Cancel feedback after an empty Send closes the form, and the walkthrough ends with it instead of waiting.
+  await p.click('#oot-fb .fb-x');
+  await p.waitForSelector('#oot-fb', { state: 'hidden' });
+  await openFromHelp(J, p, 'start', ID);
+  await onStep(p, ID, 1, S[0]);
+  await p.click('#home-menu-btn');
+  await onStep(p, ID, 2, S[1]);
+  await p.click('#home-menu-popup .oot-fb-entry');
+  await onStep(p, ID, 3, S[2]);
+  await p.click('#oot-fb .fb-cat[data-cat="other"]');
+  await onStep(p, ID, 5, S[4]);
+  await p.click('#oot-guide .gd-go');
+  await onStep(p, ID, 6, S[5]);
+  await p.click('#oot-fb .fb-send');
+  await p.locator('#oot-fb .fb-ask .fb-discard').click();
+  await guideEnded(p);
+  assert.equal(await p.locator('#oot-fb .fb-text').count(), 0, 'the form is closed');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await rich.ctx.close(); await pat.ctx.close();
 });
