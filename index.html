@@ -30436,7 +30436,7 @@ function _ootOnbHide(){ var ov = document.getElementById('oot-onboard'); if(ov) 
 function _ootOnbScreen(state, title, html){
   var ov = _ootOnbEl();
   ov.setAttribute('data-onb', state);
-  // The full GigLine branding image (logo + name) on the first-impression screens only (Dec 15, request 263).
+  // The full branding image (logo + name) on the first-impression screens only (Dec 15, request 263).
   var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small'}[state];
   ov.innerHTML = '<div class="onb-card">' + (logo ? '<img class="onb-logo ' + logo + '" src="brand/GigLine-stacked-gold-480.png" alt="' + _ootOnbEsc(OOT_BRAND.name) + '" width="480" height="480" decoding="async">' : '') + '<div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
   return ov.querySelector('.onb-card');
