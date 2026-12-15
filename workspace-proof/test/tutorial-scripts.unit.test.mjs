@@ -38,8 +38,9 @@ test('TS1 each video ends by saying which lesson comes next in Help', () => {
     const s = scriptOf(l); if (!s) return;
     const nx = lessons[i + 1], said = lastLine(s);
     // The overview stands alone (the bandleader, Dec 14): it ends on Help & tutorials, not on the next lesson.
-    // It may open Help & tutorials in its last two lines and end on the list itself ("Here they are, sorted by task.").
-    const tail2 = s.lines.slice(-2).map((x) => x.text).join(' ');
+    // It opens Help & tutorials near its end and stays in it: the list ("Here they are, sorted by task."), then (Dec 15
+    // notes) Start here opened and closed again, so Help & tutorials is in its last four lines.
+    const tail2 = s.lines.slice(-4).map((x) => x.text).join(' ');
     if (l.id === 'overview') { if (/^Next:/.test(said) || !/Help & tutorials/.test(tail2)) bad.push(`overview: ends "${said}" — should point to Help & tutorials, with no Next`); return; }
     // The last lesson says it's the end of its topic and where every lesson is (Help & tutorials), with no Next.
     if (!nx) { if (/^Next:/.test(said) || !/Help & tutorials/.test(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should point to Help & tutorials`); return; }
