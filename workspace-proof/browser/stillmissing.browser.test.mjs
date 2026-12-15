@@ -113,7 +113,8 @@ for (const mode of ['dark', 'light']) {
     await songsMenu(rp);
     await rp.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
     await rp.fill('#import-songs-textarea', [OLD + ' - Journey', 'Harbor Lights - The Tidewaters', 'Paper Moon Waltz - The Tidewaters'].join('\n'));
-    await rp.click('#import-songs-preview-btn'); await rp.click('#import-songs-commit-btn');
+    // IMPORT-DETAILS: "Look up recordings and details" is ticked by default; Rich unticks it, to check the Songs tab's button.
+    await rp.click('#import-songs-preview-btn'); await rp.uncheck('#import-songs-lookup'); await rp.click('#import-songs-commit-btn');
     await waitForToast(rp, (t) => /3 songs/.test(t.text), 20000);
     assert.ok(await libRow(B, OLD), 'the old capitals came in as pasted');
 
