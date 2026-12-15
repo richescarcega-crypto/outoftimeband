@@ -80,6 +80,13 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);
+  // IMPORT-DETAILS: after an import, Find missing details opens on the new songs. Off camera, Pat lets it finish checking
+  // and taps outside it without tapping Fill, so the lengths stay blank for this lesson's Find missing lengths.
+  if (await p.waitForSelector('#oot-bulk', { timeout: 8000 }).catch(() => null)) {
+    await p.waitForSelector('#oot-bulk .bk-fill:not([disabled]), #oot-bulk .bk-still', { timeout: 60000 });
+    await p.mouse.click(8, 8);
+    await p.waitForSelector('#oot-bulk', { state: 'detached', timeout: 10000 });
+  }
   await J.addGig(p, { months: 0, ...PIER });   // the demo gig with every detail filled (tutorial-kit.mjs)
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll');

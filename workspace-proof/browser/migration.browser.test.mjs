@@ -263,6 +263,8 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   await page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 });
   await page.click('#announce-card .ann-b-x');
   await page.waitForFunction(() => !document.querySelector('#announce-card .ann-b-card'));
+  // ANN-TUCK (request 257): the card flies up into 📣 on the band bar; wait until it has landed (0.5 s).
+  await page.waitForFunction(() => !document.querySelector('.ann-ghost'));
   // Rich's membership in the new app is minutes old, so Home offers "New here?" along the top of the photo (870be97).
   // He has used the app for years: he taps Not now (✕), as he would, before the framing is compared.
   // (Recorded as NEW-HERE-MIGRATED: a band moved from r968 sees it for 14 days.)

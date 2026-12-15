@@ -1,5 +1,5 @@
 /**
- * "Add GigLine to your Home Screen" on iPhone and iPad (request 256, Dec 15, the bandleader: "the How To for iphone users
+ * "Add <app name> to your Home Screen" on iPhone and iPad (request 256, Dec 15, the bandleader: "the How To for iphone users
  * should be up front when the app is new on their phone … maybe have the notice deploy only on iphones … so it won't
  * deploy on android").
  *
@@ -9,7 +9,7 @@
  * Who sees it: someone in a band (band mode) on an iPhone, iPad or iPod, in a browser tab (not already opened from the
  * Home Screen), once Home is on screen and nothing else is open over it. It pops up from the bottom with three steps.
  *   - "Not now" hides it for 3 days on this phone.
- *   - "I've added it" hides it for good on this phone (and it never shows when GigLine is opened from the Home Screen).
+ *   - "I've added it" hides it for good on this phone (and it never shows when the app is opened from the Home Screen).
  *   - Inside another app's browser (Facebook, Instagram, Messenger…) the steps say to open the page in Safari first,
  *     because those browsers can't add to the Home Screen.
  * iPads that report themselves as a Mac are recognised by their touch screen.
@@ -19,6 +19,7 @@
   var LATER = 'oot_ios_install_later';   // ms timestamp: don't show before this
   var DONE = 'oot_ios_install_done';
   var DAYS3 = 3 * 24 * 3600 * 1000;
+  var APP = (window.OOT_BRAND && window.OOT_BRAND.name) || 'the app';   // the product name, one place (PRODUCT-NAME)
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -76,7 +77,7 @@
     var where = b === 'safari' ? (ipad ? 'at the top right' : 'at the bottom of the screen') : 'next to the address bar';
     return '<li>Tap <b>Share</b> ' + SHARE + ' ' + where + '.</li>' +
       '<li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
-      '<li>Tap <b>Add</b>. Then open GigLine from your Home Screen.</li>';
+      '<li>Tap <b>Add</b>. Then open ' + APP + ' from your Home Screen.</li>';
   }
   function close(el) { if (el) el.remove(); }
   function show() {
@@ -86,8 +87,8 @@
     el.id = 'oot-ios-install';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'ii-title');
     el.innerHTML = '<div class="ii-card">' +
-      '<div class="ii-head"><span class="ii-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div><div id="ii-title" class="ii-title">Add GigLine to your Home Screen</div>' +
-      '<div class="ii-why">On ' + (ipad ? 'iPad' : 'iPhone') + ', GigLine needs to be on your Home Screen to send you phone alerts. It also opens full screen, like an app.</div></div></div>' +
+      '<div class="ii-head"><span class="ii-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div><div id="ii-title" class="ii-title">Add ' + APP + ' to your Home Screen</div>' +
+      '<div class="ii-why">On ' + (ipad ? 'iPad' : 'iPhone') + ', ' + APP + ' needs to be on your Home Screen to send you phone alerts. It also opens full screen, like an app.</div></div></div>' +
       '<ol class="ii-steps">' + steps(browser(), ipad) + '</ol>' +
       '<div class="ii-btns"><button type="button" class="ii-later">Not now</button><button type="button" class="ii-done">I\'ve added it</button></div></div>';
     document.body.appendChild(el);

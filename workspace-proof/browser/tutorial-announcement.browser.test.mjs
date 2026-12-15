@@ -1,7 +1,7 @@
 // Browser story TUT-ANN (Dec 12; recut TUT-RECUT 24): the lesson "Post an announcement", for bandleaders, on two phones,
 // in template 2, paced by tutorial-paced.mjs; the last line names the next lesson ("Split the gig pay"). Harbor Street Band has its five people and its logo and band photo (set off camera).
 // Pat (owner): Home ⋮ → Announcements → ＋ New announcement → the message → Post to the band → × → the banner across the
-// top of Home. Sam (musician): the same banner on his Home; his × hides it only for him. Pat: the banner → More actions →
+// top of Home. Sam (musician): the same banner on his Home; his × hides it only for him. Pat: × tucks it into 📣 on the band bar; 📣 → the message → More actions →
 // Take down for everyone → Take down. Sam: it's gone from his Home.
 //
 // It also proves who can post: Sam's Announcements sheet has no New announcement and no Take down (firestore.rules:
@@ -142,14 +142,20 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'patx');
   await P.quick(pat, banner(p).locator('.ann-b-x'));
-  const strip = p.locator('#announce-card .ann-strip');
-  await strip.waitFor({ timeout: 15000 });
-  assert.equal(flat(await strip.innerText()), '📣 1 announcement you hid is still showing to the band · Until Sat, Dec 19');
+  // ANN-TUCK (request 257): the card flies up into the gold 📣 on the band bar; no strip on Home.
+  const mega = p.locator('#oot-band-bar .bb-ann');
+  await mega.waitFor({ timeout: 15000 });
+  await p.waitForFunction(() => !document.querySelector('.ann-ghost'));
+  assert.equal(await p.locator('#announce-card .ann-b-card').count(), 0, 'tucked: not on Home');
   R.say(pat, 'strip');
-  await P.show(pat, strip, 1500);
+  await P.show(pat, mega, 1500);
   await R.settle();
   R.say(pat, 'strip2');
-  await P.quick(pat, strip);
+  await P.quick(pat, mega);
+  const tucked = p.locator('#announce-card .ann-tucked');
+  await tucked.waitFor();
+  R.say(pat, 'open');
+  await P.quick(pat, tucked.locator('.ann-b-open'));
   await p.waitForSelector('#oot-ann .ann-hidden[open] .ann-row');
   const row = p.locator('#oot-ann .ann-hidden .ann-row').first();
   R.say(pat, 'more');

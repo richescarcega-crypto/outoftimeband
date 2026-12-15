@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
- "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down. Rich's notes: the opener says what an announcement is; the menu's six groups aren't read out; Take down for everyone, then Take down (one tap per line, so two cues). ANN-END (REQUEST 241, Dec 15): Show until (the day of Saturday's gig), it ends by itself the next day; Pat hides it with the X and Home keeps a reminder strip; the strip opens the announcements, where Pat takes it down early.",
+ "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down. Rich's notes: the opener says what an announcement is; the menu's six groups aren't read out; Take down for everyone, then Take down (one tap per line, so two cues). ANN-END (REQUEST 241, Dec 15): Show until (the day of Saturday's gig), it ends by itself the next day. ANN-TUCK (request 257, Dec 15): Pat's X tucks it into the gold 📣 on the band bar (it drops back down twice a day); 📣 → the message opens the announcements, where Pat takes it down early.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
  "lines": [
   {
@@ -80,22 +80,27 @@
   {
    "id": "samx",
    "who": "sam",
-   "text": "The X hides it on this phone only. Everyone else still sees it."
+   "text": "The X tucks it away on this phone only. Everyone else still sees it."
   },
   {
    "id": "patx",
    "who": "pat",
-   "text": "Back on your phone, Pat hides it here with the X."
+   "text": "Back on Pat's phone, the X tucks it into the gold megaphone at the top."
   },
   {
    "id": "strip",
    "who": "pat",
-   "text": "Home keeps a reminder that it's still showing to the band."
+   "text": "Twice a day it drops back down for a moment, so no one forgets."
   },
   {
    "id": "strip2",
    "who": "pat",
-   "text": "To end it early, tap the reminder."
+   "text": "To end it early, tap the megaphone."
+  },
+  {
+   "id": "open",
+   "who": "pat",
+   "text": "Then tap the message."
   },
   {
    "id": "more",
