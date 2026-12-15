@@ -8,6 +8,8 @@
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - local emulators; the account is made through the app's own sign-up (nothing seeded, no injected sign-in or config);
 //   - read-only page.evaluate probes in guide-lessons-kit.mjs (card and ring positions, the ringed control's colours);
+//   - a read-only probe in the page notes when each card first shows (window.__gdShown), so a card's time on screen
+//     is measured from when it appeared, not from when the test finished checking it;
 //   - the voice clips are counted from the browser's requests.
 // OOT_GD_SHOTS=<dir> saves every step at 390×844.
 import { test, before, after } from 'node:test';
@@ -52,6 +54,7 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
   await J.startBand(pat, 'Pat Rivera', 'pat.qs@example.test', 'Harbor Street Band');
 
   const t0 = Date.now();
+  await p.evaluate(() => { window.__gdShown = {}; let last = ''; setInterval(() => { const g = document.getElementById('oot-guide'); const k = g ? g.getAttribute('data-step') : ''; if (k && k !== last) window.__gdShown[k] = Date.now(); last = k || ''; }, 50); });   // read-only probe (named above)
   await openFromHelp(J, p, 'start', ID);
   const seen = {};
   const at = async (n) => { await onStep(p, ID, n, S[n - 1]); seen[n] = seen[n] || Date.now(); if (SHOTS && !shot[n]) { shot[n] = 1; fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, ID + '-' + n + '.png') }); if (n === 1 || n === 3 || n === 7) await lightShot(p, SHOTS, ID + '-' + n + '-light'); } };
@@ -105,7 +108,8 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
   assert.equal(await p.locator('#oot-guide .gd-pause').count(), 0, 'the last card has Finish, not Pause');
   assert.ok(!(await p.locator('#oot-guide .gd-back').isDisabled()), 'Back works on the last card');
   // Each card stays up for its line plus the reading time (at least 3.5 s), never a rush.
-  for (const [n, m] of [[3, 4], [4, 5], [5, 6], [6, 7]]) assert.ok(seen[m] - seen[n] >= 3400, 'card ' + n + ' stayed ' + (seen[m] - seen[n]) + ' ms');
+  const shownAt = await p.evaluate(() => window.__gdShown);   // read-only probe (named above)
+  for (const [n, m] of [[3, 4], [4, 5], [5, 6], [6, 7]]) assert.ok(shownAt[m] - shownAt[n] >= 3400, 'card ' + n + ' stayed ' + (shownAt[m] - shownAt[n]) + ' ms');
   assert.ok(Date.now() - t0 < 180000);
   await finish(p);
   assert.equal(await p.locator('#oot-invite, #band-roster-action-backdrop, .songs-options-sheet').count(), 0, 'nothing left open');
