@@ -126,7 +126,7 @@ function pngInfo(file) {
   const corner = [...raw.subarray(1, 1 + (colorType === 6 ? 4 : 3))];
   return { w, h, colorType, corner };
 }
-test('SW-U5 the home-screen icon: the round logo with see-through corners, an Android shape-safe version and an iPhone one', () => {
+test('SW-U5 the home-screen icon: the GigLine logo (BR-3, Dec 15) with see-through corners, an Android shape-safe version and an iPhone one', () => {
   const m = JSON.parse(fs.readFileSync(path.join(REPO, 'manifest.json'), 'utf8'));
   const any = m.icons.filter((i) => i.purpose === 'any'), mask = m.icons.filter((i) => i.purpose === 'maskable');
   assert.deepEqual(any.map((i) => i.sizes), ['192x192', '512x512']);

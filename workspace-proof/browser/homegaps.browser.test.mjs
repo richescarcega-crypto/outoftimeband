@@ -216,7 +216,7 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   assert.ok(ra.ann && ra.ann.top <= 42.5 && ra.ann.bottom <= ra.hero[1], 'the announcement first, under the band bar: ' + JSON.stringify(ra.ann));
   // Request 252 (Dec 15, approved): the announcement's border went from 1 px to 4 px, 6 px taller in all.
   assert.ok(ra.event[1] <= 408.8 + 6 + 0.5, 'the pills no lower under the announcement (408.8 px before, + 6 px for the thicker red border): ' + ra.event[1]);
-  assert.ok(ra.photoPanel[1] <= 496.8 - 20 && ra.photoPanel[3] >= 333.2 + 20, 'the photo starts higher and shows more (496.8 px, 333.2 px tall before): ' + ra.photoPanel);
+  assert.ok(ra.photoPanel[1] <= 496.8 - 20 + 6 && ra.photoPanel[3] >= 333.2 + 20, 'the photo starts higher and shows more (496.8 px, 333.2 px tall before; + 6 px for the thicker red border): ' + ra.photoPanel);
   await shot(page, 'hg1-4-galaxy-announcement');
   await dana.page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 }); await settle(dana.page);
   const da = await checkHome(dana.page, 'Dana, announcement', { logo: true, photo: true, wholeHeight: false });
