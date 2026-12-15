@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 21, re-taken for requests 150–155 (Dec 13). Pat: Calendar → the gig's date → the gig card's Make flyer (ringed) → the gig's details → Make flyer → In this example, Use a photo → Choose a photo → a busy photo, swapped with Choose a different photo → Fill & reposition → Use this image → Save flyer → Share (sizes and actions, one sweep each) → Band chat → Send. Ending: View flyer on the card; the show time changes off camera; Update flyer → Use the new details → Save revised flyer → Send to band chat (one tap) → View flyer shows the revised one. Sam: Chat → Band Chat → the new flyer marked current, the old one replaced → full size.",
+ "note": "TUT-RECUT 21, trimmed for request 269 (Dec 15, the bandleader's outline). Pat: Calendar → the gig's date → the gig card's Make flyer (ringed) → the gig's details → Make flyer → Use a photo → Choose a photo → a busy photo, swapped with Choose a different photo → Fill & reposition → Use this image → Save flyer. Sharing is described, not tapped: Share (sizes) and Send to band chat are ringed. One line says the app asks for an updated flyer when the gig changes. The last line names the next lesson.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -117,165 +117,21 @@
   {
    "id": "share",
    "who": "pat",
-   "text": "Now get it out there: tap Share.",
-   "taps": [
-    "Share"
-   ]
-  },
-  {
-   "id": "sizes",
-   "who": "pat",
-   "text": "Share sizes the flyer for where it's going:"
-  },
-  {
-   "id": "sizes2",
-   "who": "pat",
-   "text": "a social post, a full-screen story or a printed poster."
+   "text": "Next, share it. Share sizes it for a social post, a story or a poster."
   },
   {
    "id": "share2",
    "who": "pat",
-   "text": "To share it with the band in the app, tap Band chat.",
-   "taps": [
-    "Band chat"
-   ]
+   "text": "Send to band chat posts it for the whole band."
   },
   {
-   "id": "share3",
+   "id": "update",
    "who": "pat",
-   "text": "Then tap Send.",
-   "taps": [
-    "Send"
-   ]
-  },
-  {
-   "id": "posted",
-   "who": "pat",
-   "text": "Bandmates can open it there and share it wherever they like."
-  },
-  {
-   "id": "end1",
-   "who": "pat",
-   "text": "Your flyer is saved with the gig."
-  },
-  {
-   "id": "end2",
-   "who": "pat",
-   "text": "Tap View flyer, on its card or in its details, any time.",
-   "taps": [
-    "View flyer"
-   ]
-  },
-  {
-   "id": "chg1",
-   "who": "pat",
-   "text": "Say the venue calls and moves the show from 8:00 to 9:00 PM."
-  },
-  {
-   "id": "chg2",
-   "who": "pat",
-   "text": "Change it in the gig's details. Tap the three dots."
-  },
-  {
-   "id": "chg2b",
-   "who": "pat",
-   "text": "Then tap Edit gig."
-  },
-  {
-   "id": "chg3",
-   "who": "pat",
-   "text": "Type the new set time, 9:00 PM. Then tap Save changes."
-  },
-  {
-   "id": "chg4",
-   "who": "pat",
-   "text": "Tap Save and tell, so the band hears about the change."
-  },
-  {
-   "id": "end3",
-   "who": "pat",
-   "text": "The app knows the flyer now shows the old show time."
-  },
-  {
-   "id": "end3b",
-   "who": "pat",
-   "text": "So the flyer button now says Update flyer."
-  },
-  {
-   "id": "end4",
-   "who": "pat",
-   "text": "Tap it, and the app walks you through a revised flyer with the new details."
-  },
-  {
-   "id": "end5",
-   "who": "pat",
-   "text": "It shows what changed."
-  },
-  {
-   "id": "end5b",
-   "who": "pat",
-   "taps": [
-    "Use the new details"
-   ],
-   "text": "Tap Use the new details."
-  },
-  {
-   "id": "end6",
-   "who": "pat",
-   "text": "Then tap Save revised flyer.",
-   "taps": [
-    "Save revised flyer"
-   ]
-  },
-  {
-   "id": "end8",
-   "who": "pat",
-   "taps": [
-    "Send to band chat"
-   ],
-   "text": "To give everyone the new one, tap Send to band chat."
-  },
-  {
-   "id": "end8b",
-   "who": "pat",
-   "text": "The old one is marked replaced."
-  },
-  {
-   "id": "end9",
-   "who": "pat",
-   "text": "Tap View flyer again, and the revised flyer shows.",
-   "taps": [
-    "View flyer"
-   ]
-  },
-  {
-   "id": "sam",
-   "who": "sam",
-   "text": "On your bandmate Sam's phone, notice the red dot on Chat at the bottom."
-  },
-  {
-   "id": "samb",
-   "who": "sam",
-   "text": "Something new was posted for the band. Sam taps Chat to read it."
-  },
-  {
-   "id": "sam2",
-   "who": "sam",
-   "text": "To see the band's messages, Sam taps Band Chat."
-  },
-  {
-   "id": "sam2b",
-   "who": "sam",
-   "text": "The new flyer, with the 9:00 PM show, is marked current; the old one, replaced."
-  },
-  {
-   "id": "sam3",
-   "who": "sam",
-   "text": "Sam taps it to open it full size, ready to share or download."
+   "text": "If the gig changes later, the app asks you to update the flyer."
   },
   {
    "id": "next",
-   "who": "sam",
+   "who": "pat",
    "text": "Next: It's gig day: what do I open?"
   }
  ]
