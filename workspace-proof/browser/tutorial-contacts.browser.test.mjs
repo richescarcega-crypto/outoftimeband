@@ -1,8 +1,8 @@
 // Browser story TUT-CON: the lesson "Band contacts", on two phones, in template 2, paced by tutorial-paced.mjs
 // (TUT-RECUT lesson 7, Dec 12; split from "Gig pay and band contacts" on Dec 12). Harbor Street Band has its five
 // people, its logo and band photo (off camera).
-// Pat: Home (the question) → Mates → Contact list → Add contact → name, role, venue, phone, email, prefers a text → Add contact.
-// Sam: Home → Mates → Contact list → the contact, with its call / text / email buttons (the preferred one first).
+// Pat: Home (the question) → Mates → Contacts → Add contact → name, role, venue, phone, email, prefers a text → Add contact.
+// Sam: Home → Mates → Contacts → the contact, with its call / text / email buttons (the preferred one first).
 // Ends "Next: Start or join a second band, and switch between them."
 //
 // It also proves CONTACT-SELF: the person who added a contact isn't told about it (bandmates are).
@@ -76,7 +76,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#contacts-pill', { state: 'visible' });
   R.say(pat, 'list');
-  assert.equal(flat(await p.innerText('#contacts-pill .oot-expand-pill-title')), 'Contact list');
+  assert.equal(flat(await p.textContent('#contacts-pill .oot-expand-pill-title')), 'Contacts');   // request 272: the card is CONTACTS (capitals by CSS)
   await P.quick(pat, p.locator('#contacts-pill'));
   await p.waitForSelector('#contacts-add-btn button', { state: 'visible' });
   R.say(pat, 'add');

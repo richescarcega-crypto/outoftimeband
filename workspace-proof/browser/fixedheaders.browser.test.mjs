@@ -308,7 +308,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   assert.equal(await map.evaluate((e) => getComputedStyle(e).textTransform), 'none', 'no CSS case change on the gig page buttons');
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await J.openTab(page, 'band', '#band-roster-menu-btn');
-  assert.equal((await page.innerText('#contacts-pill .oot-expand-pill-title')).trim(), 'Contact list', 'Mates\' contacts pill, as written');
+  assert.equal((await page.textContent('#contacts-pill .oot-expand-pill-title')).trim(), 'Contacts', 'Mates\' contacts card, as written (capitals by CSS, request 272)');
   // Calendar → an empty day → + : the event choices read as written (Gig, Rehearsal, Blackout…).
   const empty = dayFromToday(41);
   await J.openTab(page, 'cal', '#sc-cal .dc');

@@ -17876,7 +17876,7 @@ body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6e
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 <link rel="stylesheet" href="css/oot-sheets.css">
-<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css">
+<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css">
 </head>
 <body>
 <div id="app">
@@ -18119,7 +18119,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="mates-contacts-heading" class="oot-gold-word" role="heading" aria-level="2"><i aria-hidden="true"></i><b>Contacts</b><i aria-hidden="true"></i></div>
   <div class="oot-expand-pill oot-band-contacts-pill" id="contacts-pill" onclick="toggleCard('contacts-list')" role="button" aria-controls="contacts-list" aria-expanded="false" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard('contacts-list');}">
     <div>
-      <div class="oot-expand-pill-title">Contact list</div>
+      <div class="oot-expand-pill-title">Contacts</div>
       <div class="oot-expand-pill-sub" id="contacts-pill-sub">Tap to view phone numbers · emails · band contact info</div>
     </div>
     <div class="oot-expand-pill-icon contact-photo contact-icon-img" aria-hidden="true"><img src="contact_icon.png?v=r444" alt="" loading="eager" decoding="async" onerror="this.onerror=null;this.onerror=null;this.src='Contact%20Icon.png?v=r444';">
@@ -25189,9 +25189,9 @@ function _collapseBandContactsForReset(reason){
     var pill = document.getElementById('contacts-pill');
     if(pill) pill.setAttribute('aria-expanded', 'false');
     var sub = document.getElementById('contacts-pill-sub');
-    if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     var sc = document.getElementById('sc-band');
     if(sc) sc.classList.remove('contacts-open');
+    if(typeof _ootContactsPillText === 'function') _ootContactsPillText(); else if(sub) sub.textContent = 'Tap to view phone numbers · emails · band contact info';
     if(typeof rContacts === 'function') rContacts();
     if(typeof _resetBandScrollAfterContactsCollapse === 'function') _resetBandScrollAfterContactsCollapse(reason || 'contacts-reset');
   } catch(e){}
@@ -38211,6 +38211,7 @@ function toggleCard(contentId, arrowId) {
       if(isOpen) bandSc.classList.add('contacts-open');
       else bandSc.classList.remove('contacts-open');
     }
+    if(typeof _ootContactsPillText === 'function') _ootContactsPillText();
     if(isOpen && typeof _scrollBandContactsIntoView === 'function'){
       _scrollBandContactsIntoView();
     }

@@ -36,6 +36,17 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
+// OVSHOTS=<dir> (plain runs only): screenshots of the setlist, profile and Contacts beats, dark and light.
+// SHORTCUT a customer can't take: the theme is flipped with page.evaluate (body.light) for the light picture.
+async function ovShot(pg, name) {
+  const dir = process.env.OVSHOTS; if (!dir || RECORD) return;
+  const fs = await import('node:fs'); fs.mkdirSync(dir, { recursive: true });
+  for (const light of [false, true]) {
+    await pg.evaluate((l) => document.body.classList.toggle('light', l), light); await pg.waitForTimeout(250);
+    await pg.screenshot({ path: dir + '/' + name + (light ? '-light' : '-dark') + '.png' });
+  }
+  await pg.evaluate(() => document.body.classList.remove('light'));
+}
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
@@ -143,6 +154,18 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await sp.fill('#cin', EARLY);   // Sam's earlier message (off camera); the one Pat reads on camera, Sam sends on camera
   await sp.click('#send-btn');
   await sp.locator('#cmsgs', { hasText: EARLY }).waitFor();
+  // Request 270: Sam's own phone, email, address and birthday (Mates → Sam's ⋮ → phone & email), off camera, through
+  // the app's own screens on Sam's phone, so Sam's profile has something to show when Pat opens it.
+  await J.openTab(sp, 'band', '#band-roster-menu-btn');
+  await sp.locator('#ml [data-mid]', { hasText: 'Sam Okafor' }).first().locator('.oot-pop-kebab').click();
+  await sp.click('.cal-ev-menu .mbr-contact');
+  await sp.waitForSelector('#oot-mbr-contact .mc-bday');
+  await sp.fill('#oot-mbr-contact .mc-ph', '555-0187');
+  await sp.fill('#oot-mbr-contact .mc-em', 'sam.okafor@example.com');
+  await sp.fill('#oot-mbr-contact .mc-addr', 'Harbor City');
+  await sp.fill('#oot-mbr-contact .mc-bday', '04-12');
+  await sp.click('#oot-mbr-contact .mc-save');
+  await waitForToast(sp, (t) => /Phone & email saved/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
   // The setlist card starts closed, as Setlists opens.
   await J.openTab(p, 'sets', '#sll .slc');
@@ -322,8 +345,17 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   if (RECORD) R.afterNextTap(async () => { await card.waitFor({ state: 'visible' }); await p.waitForTimeout(900); });
   await P.tap(pat, '#tb-sets', 'Setlists');
   await card.waitFor({ state: 'visible', timeout: 15000 });
+  // Request 270: the setlist opens, and stays open while the lesson pointer is said.
   R.say(pat, 'sets4');
-  await R.show(pat, card);
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sll .slc.expanded-setlist-header'); await p.waitForTimeout(700); });
+  await P.tap(pat, card, 'Pier Street Set', card.getByText(SET, { exact: true }).first());
+  await p.waitForSelector('#sll .slc.expanded-setlist-header');
+  assert.ok((await p.locator('#ssl .sr').count()) >= 3, 'the open setlist shows its songs');
+  await ovShot(p, 'setlist-open');
+  R.say(pat, 'sets5');
+  const openSet = p.locator('#sll .slc.expanded-setlist-header').first();
+  assert.ok(await openSet.isVisible(), 'the open setlist card is on screen to ring');   // (the ring itself runs only when filming)
+  if (RECORD) { await R.spot(pat, openSet); await p.waitForTimeout(2000); await R.unspot(pat); }
   await R.settle();
 
   // ── Mates: profiles, then the Contact list. ──
@@ -338,9 +370,18 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   R.say(pat, 'mates2');
   await R.showEach(pat, [mates.nth(0), mates.nth(1)], 1500);
   await R.settle();
+  // Request 270: Sam's profile opens on camera, with the phone, email, address and birthday Sam filled in.
+  const samRow = mates.filter({ hasText: 'Sam Okafor' }).first();
   R.say(pat, 'mates3');
-  await R.show(pat, mates.nth(0));
+  await P.tap(pat, samRow, 'Sam Okafor', samRow.locator('span', { hasText: /^Sam Okafor$/ }).first());
+  const samCard = p.locator('#ml', { hasText: 'sam.okafor@example.com' });
+  await samCard.waitFor({ state: 'visible', timeout: 15000 });
+  await ovShot(p, 'sam-profile');
+  R.say(pat, 'mates4');
+  if (RECORD) { await p.waitForTimeout(300); }
   await R.settle();
+  if (RECORD) await p.waitForTimeout(2000);
+  await ovShot(p, 'mates-contacts-closed');
   R.say(pat, 'contacts');
   await R.show(pat, p.locator('#contacts-pill'));
   await R.settle();
@@ -350,23 +391,49 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await R.settle();
   R.say(pat, 'contacts4');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#contacts-list [data-contact-id]', { state: 'visible' }); await p.waitForTimeout(700); });
-  await P.tap(pat, p.locator('#contacts-pill'), 'Contact list', p.locator('#contacts-pill .oot-expand-pill-title'));
+  await P.tap(pat, p.locator('#contacts-pill'), 'Contacts', p.locator('#contacts-pill .oot-expand-pill-title'));
   const marco = p.locator('#contacts-list [data-contact-id]', { hasText: 'Marco Ruiz' }).first();
   await marco.waitFor({ state: 'visible' });
   assert.match(flat(await marco.innerText()), /Sound engineer/);
-  if (RECORD) { await R.spot(pat, marco); await p.waitForTimeout(2000); await R.unspot(pat); }   // Dec 15: Marco stays two seconds
+  // Request 270: Marco is named as he shows, and stays on screen a few seconds.
+  await ovShot(p, 'contacts-open');
+  R.say(pat, 'contacts5');
+  if (RECORD) { await R.spot(pat, marco); }
+  await R.settle();
+  if (RECORD) { await p.waitForTimeout(2000); await R.unspot(pat); }
 
   // ── Pay: through the Pay log, and no further (Dec 15). ──
+  // Request 271 (Dec 15): the bandleader's opening for Pay; each top card named and ringed on its own; Who's owed
+  // opened and held; New pay entry's two choices shown (Request reimbursement seen, not talked about).
   R.say(pat, 'payhook');
   await R.show(pat, p.locator('#tb-pay'));
+  await R.until(1, 0);
+  R.say(pat, 'payhook2');
   await R.settle();
   R.say(pat, 'pay');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(900); });
   await P.tap(pat, '#tb-pay', 'Pay');
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
+  assert.match(flat(await p.locator('#bt').locator('..').innerText()), /^Band total \$600(\.00)? all gigs$/);
+  await ovShot(p, 'pay-top');
   R.say(pat, 'paytop');
-  await R.showEach(pat, [p.locator('#bt').locator('..'), p.locator('#mc2').locator('..'), p.locator('#pay-balances .pb-owed')], 1300);   // whole cards, so the ring clears their small print
+  await R.show(pat, p.locator('#bt').locator('..'));   // the whole card, so the ring clears its small print
+  await R.settle();
+  R.say(pat, 'paycut');
+  await R.show(pat, p.locator('#mc2').locator('..'));
+  await R.settle();
+  const owedPill = p.locator('#pay-balances .pb-owed .pb-toggle');
+  R.say(pat, 'payowed');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-owed .po-row'); await p.waitForTimeout(400); });
+  await P.tap(pat, owedPill, 'Who’s owed', p.locator('#pay-balances .pb-owed .pb-pill-t'));
+  await p.waitForSelector('#oot-pay-owed .po-row');
+  assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 5, 'Who’s owed lists the five people');
+  if (RECORD) await p.waitForTimeout(1500);   // the list stays on screen before it closes
+  await ovShot(p, 'pay-owed');
+  R.say(pat, 'payowed2');
+  await P.quick(pat, p.locator('#oot-pay-owed .ps-close'));
+  await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
   await R.settle();
   const newEntry = p.locator('#sc-pay button.ab').first();
   const more = p.locator('#pay-more');
@@ -375,15 +442,19 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await P.tap(pat, newEntry, 'New pay entry');
   await more.waitFor({ state: 'visible' });
   assert.deepEqual((await more.locator('button b').allInnerTexts()).map(flat), ['Split gig pay', 'Request reimbursement']);
+  await ovShot(p, 'pay-new');
+  R.say(pat, 'paynew2');
   await R.show(pat, more.locator('.pay-new-split'));
   await R.settle();
-  R.say(pat, 'payreimb');
-  await R.show(pat, more.locator('.pm-ask-btn'));
-  await R.settle();
+  if (RECORD) await p.waitForTimeout(1200);   // both choices stay on screen a moment
   const logPill = p.locator('#pay-balances .pb-pill', { hasText: 'Pay log' }).first();
+  // Request 271: the Pay log is named, opened and held, without a word about what's in it.
   R.say(pat, 'paylog');
-  await R.show(pat, logPill);
-  await R.settle();
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('.ps-close', { state: 'visible' }); await p.waitForTimeout(400); });
+  await P.tap(pat, logPill.locator('.pb-log-open'), 'Pay log', logPill.locator('.pb-pill-t'));
+  await p.waitForFunction(() => /Harbor Park/.test(document.body.innerText) && !!document.querySelector('.oot-sheet-ov .ps-close, [id^="oot-pay"] .ps-close'), null, { timeout: 15000 });
+  await ovShot(p, 'pay-log');
+  if (RECORD) await p.waitForTimeout(2000);   // the log stays on screen two seconds
   R.seg.end(g, pat);
 
   // ── The end: Help & tutorials, its groups closed so every one shows; then Start here opened and closed (Dec 15). ──

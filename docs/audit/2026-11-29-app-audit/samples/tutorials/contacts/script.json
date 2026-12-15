@@ -21,7 +21,7 @@
     {
       "id": "list",
       "who": "pat",
-      "text": "Tap Contact list."
+      "text": "Tap Contacts."
     },
     {
       "id": "add",
@@ -72,7 +72,7 @@
     {
       "id": "sam2",
       "who": "sam",
-      "text": "Sam taps Contact list."
+      "text": "Sam taps Contacts."
     },
     {
       "id": "sees",

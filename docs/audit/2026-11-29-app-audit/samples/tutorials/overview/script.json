@@ -211,6 +211,14 @@
   {
    "id": "sets4",
    "who": "pat",
+   "text": "Tap Pier Street Set to open it.",
+   "taps": [
+    "Pier Street Set"
+   ]
+  },
+  {
+   "id": "sets5",
+   "who": "pat",
    "text": "For a deeper dive, see the setlist lessons."
   },
   {
@@ -229,7 +237,15 @@
   {
    "id": "mates3",
    "who": "pat",
-   "text": "A profile holds contact info, birthday and instrument."
+   "text": "Tap Sam Okafor to open Sam's profile.",
+   "taps": [
+    "Sam Okafor"
+   ]
+  },
+  {
+   "id": "mates4",
+   "who": "pat",
+   "text": "A profile holds phone, email, address and birthday."
   },
   {
    "id": "contacts",
@@ -249,20 +265,30 @@
   {
    "id": "contacts4",
    "who": "pat",
-   "text": "Tap Contact list.",
+   "text": "Tap Contacts.",
    "taps": [
-    "Contact list"
+    "Contacts"
    ]
+  },
+  {
+   "id": "contacts5",
+   "who": "pat",
+   "text": "There's Marco Ruiz, your sound engineer."
   },
   {
    "id": "payhook",
    "who": "pat",
-   "text": "Splitting gig pay, and tracking who's been paid, can be a real headache."
+   "text": "Working bands know how tricky it can be to manage gig pay."
+  },
+  {
+   "id": "payhook2",
+   "who": "pat",
+   "text": "GigLine makes it easy, repeatable and trackable."
   },
   {
    "id": "pay",
    "who": "pat",
-   "text": "The Pay tab does the math and keeps the record. Tap Pay.",
+   "text": "GigLine does the math and keeps the record. Tap Pay.",
    "taps": [
     "Pay"
    ],
@@ -271,25 +297,46 @@
   {
    "id": "paytop",
    "who": "pat",
-   "text": "The band's total, your cut, and who's still owed are always right here."
+   "text": "The band's total pay from all gigs is kept here."
+  },
+  {
+   "id": "paycut",
+   "who": "pat",
+   "text": "Your own share of that pay is kept here."
+  },
+  {
+   "id": "payowed",
+   "who": "pat",
+   "text": "Anyone still owed is listed here. Tap Who’s owed.",
+   "taps": [
+    "Who’s owed"
+   ]
+  },
+  {
+   "id": "payowed2",
+   "who": "pat",
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "paynew",
    "who": "pat",
-   "text": "Record each gig with New pay entry. Split evenly, or give extra or partial shares.",
+   "text": "Record each gig with New pay entry.",
    "taps": [
     "New pay entry"
    ]
   },
   {
-   "id": "payreimb",
+   "id": "paynew2",
    "who": "pat",
-   "text": "Bandmates can request reimbursement for expenses they paid, from the same button."
+   "text": "Split evenly, or give extra or partial shares."
   },
   {
    "id": "paylog",
    "who": "pat",
-   "text": "Every payment is saved, so you can look it up anytime in the Pay log."
+   "text": "The Pay log holds all gig pay activity, to review anytime. Tap Pay log.",
+   "taps": [
+    "Pay log"
+   ]
   },
   {
    "id": "end1",

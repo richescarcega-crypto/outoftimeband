@@ -237,7 +237,8 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
         .catch(async () => { if (await page.locator(sel.sheet).first().isVisible()) throw new Error(name + ' (' + mode + '): × did not close it'); });
     }
     // The one heading that is not a section title: the gold "line, word, line" divider (divider B) Rich picked on Dec 8
-    // and kept on Dec 11, on Chat (Members, after Band Chat) and Mates (Contacts, before the Contact list).
+    // and kept on Dec 11, on Chat (Members, after Band Chat); on Mates (before the Contacts card) it is line, star, line
+    // since Dec 15 (request 272, option C).
     for (const [tab, ready, sel, word, shotName] of [
       ['chat', '#chat-threads .chat-thread-row', '#chat-threads > .oot-gold-word', 'Members', 'chat-divider'],
       ['band', '#ml', '#mates-contacts-heading.oot-gold-word', 'Contacts', 'mates-divider'],
@@ -264,12 +265,21 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
         assert.ok(Math.abs(l.mid - d.wordMid) <= 3, at + ': the lines sit level with the word');
       }
       assert.ok(d.lines[0].right <= d.wordLeft && d.lines[1].left >= d.wordRight, at + ': a line each side of the word');
-      assert.equal(d.color, d.shLabel, at + ': the word takes the section-title gold (--sh-label)');
-      assert.equal(d.color, mode === 'light' ? 'rgb(122, 88, 0)' : 'rgb(245, 197, 24)', at + ': #f5c518 dark, #7a5800 light');
-      assert.ok(d.contrast >= 4.5, at + ': the word reads at AA on the page: ' + d.contrast);
-      assert.equal(d.font, 'Russo One', at + ': the Dec 8 type');
-      assert.equal(d.transform, 'uppercase', at + ': capitals, as approved on Dec 8');
-      assert.equal(d.bgWord, mode === 'light' ? 'rgb(255, 248, 223)' : 'rgb(11, 26, 51)', at + ': the word in the live app\'s pill (navy dark, cream light; PAGES-BACK-TO-LIVE)');
+      if (tab === 'band') {
+        // Request 272 (Dec 15, option C): on Mates the divider is line, gold star, line; the header already says
+        // ROSTER & CONTACTS and the card below reads CONTACTS. The word stays the heading's name for screen readers.
+        const star = await page.locator(sel + ' > b').evaluate((el) => { const c = getComputedStyle(el, '::before'); return { content: c.content, color: c.color, fontSize: getComputedStyle(el).fontSize }; });
+        assert.match(star.content, /✦/, at + ': a gold star between the lines');
+        assert.equal(star.color, mode === 'light' ? 'rgb(200, 147, 12)' : 'rgb(245, 197, 24)', at + ': the star is gold');
+        assert.equal(star.fontSize, '0px', at + ': the word itself is not shown twice');
+      } else {
+        assert.equal(d.color, d.shLabel, at + ': the word takes the section-title gold (--sh-label)');
+        assert.equal(d.color, mode === 'light' ? 'rgb(122, 88, 0)' : 'rgb(245, 197, 24)', at + ': #f5c518 dark, #7a5800 light');
+        assert.ok(d.contrast >= 4.5, at + ': the word reads at AA on the page: ' + d.contrast);
+        assert.equal(d.font, 'Russo One', at + ': the Dec 8 type');
+        assert.equal(d.transform, 'uppercase', at + ': capitals, as approved on Dec 8');
+        assert.equal(d.bgWord, mode === 'light' ? 'rgb(255, 248, 223)' : 'rgb(11, 26, 51)', at + ': the word in the live app\'s pill (navy dark, cream light; PAGES-BACK-TO-LIVE)');
+      }
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, shotName + '-' + mode + '.png') }); }
     }
   }
