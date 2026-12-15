@@ -75,7 +75,9 @@ export async function passIntro(p) {
 export async function onStep(p, id, n, text) {
   await p.waitForFunction((k) => { const g = document.getElementById('oot-guide'); return !!g && g.getAttribute('data-step') === String(k); }, n, { timeout: 20000 });
   assert.equal((await p.locator('#oot-guide .gd-text').innerText()).trim(), text);
-  await p.waitForFunction(() => { const g = document.getElementById('oot-guide'); return g && !g.classList.contains('gd-wait'); }, null, { timeout: 15000 })
+  // Waits for the ring itself, not only for "not waiting": a card's first check runs before the tour has opened what
+  // it rings (the invitation sheet on a slow machine, Dec 15), so "not waiting" alone could pass a moment too early.
+  await p.waitForFunction(() => { const g = document.getElementById('oot-guide'); const r = g && g.querySelector('.gd-ring'); return g && !g.classList.contains('gd-wait') && r && getComputedStyle(r).display !== 'none'; }, null, { timeout: 15000 })
     .catch(() => { throw new Error(id + ' step ' + n + ': nothing is highlighted (the control is not on screen)'); });
   await p.waitForTimeout(450);   // the ring follows the control (0.25 s checks) and the scroll settles
   assert.equal(await p.evaluate(() => { const t = document.getElementById('app-toast'); return !!t && t.style.display !== 'none' && getComputedStyle(t).visibility !== 'hidden'; }), false, id + ' step ' + n + ': an app message is showing over the walkthrough');   // read-only probe
@@ -86,9 +88,10 @@ export async function onStep(p, id, n, text) {
     const el = [...document.querySelectorAll(s.target)].find((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; });
     const reds = el ? [el, ...el.querySelectorAll('button')].flatMap((e) => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.color]; })
       .map((c) => (c.match(/\d+(\.\d+)?/g) || []).map(Number)).filter(([R, G, B, a]) => (a === undefined || a > 0.1) && R > 170 && G < 90 && B < 90) : [];
-    return { ring: getComputedStyle(ring).display !== 'none' ? r(ring) : null, card: r(document.querySelector('#oot-guide .gd-card')), vh: innerHeight, reds };
+    const all = [...document.querySelectorAll(s.target)].map((e) => r(e));
+    return { ring: getComputedStyle(ring).display !== 'none' ? r(ring) : null, card: r(document.querySelector('#oot-guide .gd-card')), vh: innerHeight, reds, target: s.target, found: all, wait: document.getElementById('oot-guide').className, onb: (() => { const o = document.getElementById('oot-onboard'); return o ? [o.style.display, o.getAttribute('data-onb'), r(o), getComputedStyle(o).display] : null; })() };
   });
-  assert.ok(geo.ring, id + ' step ' + n + ' highlights a control');
+  assert.ok(geo.ring, id + ' step ' + n + ' highlights a control: ' + JSON.stringify({ target: geo.target, found: geo.found, guide: geo.wait, onb: geo.onb }));
   assert.ok(geo.card[1] >= 0 && geo.card[3] <= geo.vh, 'the card is on screen');
   assert.ok(geo.card[3] <= geo.ring[1] + 1 || geo.card[1] >= geo.ring[3] - 1, id + ' step ' + n + ': the card does not cover the control: ' + JSON.stringify(geo));
   assert.deepEqual(geo.reds, [], id + ' step ' + n + ': the ringed control is not red');

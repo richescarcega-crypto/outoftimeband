@@ -193,6 +193,9 @@
     var G = GUIDES[st.id], s = st.steps[st.i], g = layer(), n = st.i - st.pre + 1;
     g.querySelector('.gd-step').textContent = G.title + (s.pre ? ' · Show me' : ' · step ' + n + ' of ' + G.steps.length);
     g.querySelector('.gd-text').textContent = s.text;
+    // A new card never keeps the last card's ring: until this card's control is on screen (the invitation sheet is
+    // still loading, Dec 15), nothing is ringed and the card shows its "…".
+    var now = q(s.target); frame(now); g.classList.toggle('gd-wait', !now && !s.pre);
     // A card that waits for the member says so (Dec 14: "I'm staring at a screen waiting for it to go to the next screen").
     var turn = g.querySelector('.gd-turn');
     turn.textContent = st.auto || s.final || s.start ? '' : s.demo ? '👀 Watch the example.' : s.next ? '👆 Your turn. Tap Next step when you’re done.' : '👆 Your turn: tap what’s ringed in gold.';
