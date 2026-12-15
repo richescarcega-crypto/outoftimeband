@@ -16318,8 +16318,24 @@ body.oot-band-mode #announce-card[data-band-ann]{display:block !important;margin
 .ann-b-step:hover,.ann-b-step:focus-visible{background:#233b62;}
 .ann-b-more{margin-left:auto;text-decoration:underline;}
 .ann-section-title{font-size:12px;letter-spacing:.04em;margin:12px 0 4px;color:#c9d6ea;}
-.ann-strip{display:block;width:100%;margin-top:8px;padding:10px 12px;min-height:44px;border-radius:12px;border:1px dashed rgba(245,197,24,.6);background:rgba(245,197,24,.08);color:#ffe9a8;font:600 13.5px/1.35 'Exo 2',sans-serif;text-align:left;cursor:pointer;}
-body.light .ann-strip{background:#fff7dc;color:#6b4b00;border-color:#d9a400;}
+.ann-tucked{position:relative;overflow:hidden;}
+.ann-tucked + .ann-b-card{margin-top:8px;}
+.ann-t-row{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:4px;color:#c9d6ea;font-size:12px;}
+.ann-t-keep{margin-left:auto;border:1px solid rgba(245,197,24,.7);background:rgba(245,197,24,.12);color:#ffe28a;border-radius:999px;min-height:40px;padding:4px 14px;font:700 12.5px 'Exo 2',sans-serif;cursor:pointer;}
+body.light .ann-t-keep{background:#fff3c4;color:#6b4b00;border-color:#c99700;}
+body.light .ann-t-row{color:#425678;}
+.ann-peek-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#f5c518,#ffe28a);transform-origin:left;animation:annDrain linear forwards;}
+@keyframes annDrain{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+.ann-tucked.is-drop{animation:annDrop .42s cubic-bezier(.2,.9,.3,1.15);transform-origin:90% 0;}
+@keyframes annDrop{from{transform:translateY(-14px) scale(.92);opacity:0;}to{transform:none;opacity:1;}}
+#announce-card .ann-b-card.ann-ghost,.ann-ghost{border:4px solid #ff5a78;background:#0f1d36;box-sizing:border-box;}
+body.light .ann-ghost{border-color:#d0204a;background:#fff;}
+#oot-band-bar .bb-ann{flex-shrink:0;position:relative;border:1.5px solid #f5c518;background:radial-gradient(circle at 50% 40%,rgba(245,197,24,.28),rgba(245,197,24,.06));color:#fff;border-radius:999px;min-width:40px;min-height:30px;padding:3px 9px;font-size:14px;cursor:pointer;display:inline-flex;gap:4px;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(245,197,24,.35);}
+#oot-band-bar .bb-ann b{background:#f5c518;color:#0d2050;border-radius:999px;padding:0 6px;font-size:11px;font-family:'Russo One',sans-serif;}
+#oot-band-bar .bb-ann[aria-expanded="true"]{background:#f5c518;}
+#oot-band-bar .bb-ann.is-pop{animation:annPop .5s cubic-bezier(.3,1.6,.5,1);}
+@keyframes annPop{0%{transform:scale(1);}40%{transform:scale(1.28);box-shadow:0 0 18px rgba(245,197,24,.8);}100%{transform:scale(1);}}
+@media (prefers-reduced-motion: reduce){.ann-tucked.is-drop,#oot-band-bar .bb-ann.is-pop{animation:none;}.ann-peek-bar{animation-name:none;transform:scaleX(.5);}}
 #oot-show .sv-ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.5);color:#fff;}
 #oot-show .sv-ann span{display:block;font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1px;color:#f5c518;margin-bottom:3px;}
 body.light #oot-show .sv-ann{background:#fff7dc;color:#1a2a4a;border-color:#d9a400;} body.light #oot-show .sv-ann span{color:#7a5600;}
@@ -32046,7 +32062,7 @@ function _ootAnnCardHtml(a, idx, count){
 function _ootWireAnnCard(host, mine, idx){
   var c = host.querySelector('.ann-b-card'); if(!c) return;
   var id = c.getAttribute('data-id');
-  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnDismiss(id, true); };
+  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnPeekSeen(id); var r = c.cloneNode(true), at = c.getBoundingClientRect(); _ootAnnDismiss(id, true); _ootAnnFlyFrom(r, at); };
   var m = c.querySelector('.ann-b-more'); if(m) m.onclick = function(e){ e.stopPropagation(); _ootOpenAnnouncements(); };
   c.querySelector('.ann-b-open').onclick = function(){ _ootOpenAnnouncements(); };
   c.querySelectorAll('.ann-b-step').forEach(function(btn){
@@ -32067,17 +32083,20 @@ function _ootRenderAnnHome(){
   if(newest !== _ootAnn.latest){ _ootAnn.selected = newest; _ootAnn.latest = newest; }
   var idx = Math.max(0, mine.findIndex(function(a){ return a.id === _ootAnn.selected; }));
   var card = document.getElementById('announce-card');
-  var hid = _ootIsBandAdmin() ? _ootAnnHiddenLive() : [];
-  var strip = hid.length ? '<button type="button" class="ann-strip">📣 ' + (hid.length === 1 ? '1 announcement you hid is' : hid.length + ' announcements you hid are') + ' still showing to the band' +
-    (hid.length === 1 ? ' · ' + _ootE(hid[0].endsOn ? _ootAnnUntil(hid[0]) : 'until you take it down') : '') + '</button>' : '';
+  // ANN-TUCK (request 257): a hidden announcement is tucked into 📣 on the band bar, not a strip on Home.
+  var tucked = _ootAnnHiddenLive(), T = _ootAnnTuck;
+  if(T.open && !tucked.some(function(a){ return String(a.id) === T.open; })) _ootAnnTuckClose(true);
+  var ti = Math.max(0, tucked.findIndex(function(a){ return String(a.id) === T.open; }));
+  var out = place === 'home' && T.open ? _ootAnnTuckedHtml(tucked[ti], ti, tucked.length) : '';
   if(card){
-    if(place === 'home' && (mine.length || strip)){
-      card.innerHTML = (mine.length ? _ootAnnCardHtml(mine[idx], idx, mine.length) : '') + strip; card.style.display = 'block'; card.setAttribute('data-band-ann', '1');
+    if(place === 'home' && (mine.length || out)){
+      card.innerHTML = out + (mine.length ? _ootAnnCardHtml(mine[idx], idx, mine.length) : ''); card.style.display = 'block'; card.setAttribute('data-band-ann', '1');
       if(mine.length) _ootWireAnnCard(card, mine, idx);
-      var st = card.querySelector('.ann-strip'); if(st) st.onclick = function(){ _ootOpenAnnouncements({ hidden: true }); };
+      if(out) _ootWireAnnTucked(card, tucked, ti);
     }
     else { card.innerHTML = ''; card.style.display = 'none'; card.removeAttribute('data-band-ann'); }
   }
+  _ootRenderAnnMegaphone();
   var pin = document.getElementById('oot-ann-pin');
   var head = document.getElementById('chat-thread-screen');
   if(place === 'chat' && head){
@@ -32085,10 +32104,144 @@ function _ootRenderAnnHome(){
     if(pin){ pin.innerHTML = mine.length ? _ootAnnCardHtml(mine[idx], idx, mine.length) : ''; pin.style.display = mine.length ? 'block' : 'none'; _ootWireAnnCard(pin, mine, idx); }
   } else if(pin) pin.style.display = 'none';
 }
+/* ── ANN-TUCK (request 257, Dec 15). Rich: take an announcement off Home but stay aware it is still up.
+ *  × tucks the card into a 📣 button on the band bar (every tab), with a count when more than one.
+ *  It peeks: about every 12 hours on this phone, and again on its last day, opening Home drops the card back down for
+ *  6 seconds with a draining line, then it tucks itself away. Tap it while it peeks to keep it open; tap 📣 any time.
+ *  "Keep on Home" puts it back for good. When it ends, or a leader takes it down, 📣 goes away by itself. ── */
+var _ootAnnTuck = { open: '', mode: '', timer: 0, ticker: 0 };
+var OOT_ANN_PEEK_EVERY = 12 * 3600 * 1000, OOT_ANN_PEEK_FOR = 6000;
+function _ootAnnPeekKey(id){ return 'oot_ann_peek_' + _ootBandIdNow() + '_' + id; }
+function _ootAnnPeekSeen(id){ try { localStorage.setItem(_ootAnnPeekKey(id), String(Date.now())); } catch(e){} }
+/** Is a peek due on this phone? The first time a phone sees it tucked, the 12 hours start then (no peek straight away). */
+function _ootAnnPeekDue(a){
+  var last = 0;
+  try { last = Number(localStorage.getItem(_ootAnnPeekKey(a.id)) || 0); } catch(e){ return false; }
+  if(!last){ _ootAnnPeekSeen(a.id); return false; }
+  var now = Date.now(), today = _ootLocalDateKey(new Date());
+  if(now - last >= OOT_ANN_PEEK_EVERY) return true;
+  // Its last day: one more look that morning, so nobody forgets "Bring extra pillows" on the day itself.
+  if(a.endsOn && String(a.endsOn) === today && _ootLocalDateKey(new Date(last)) < today) return true;
+  return false;
+}
+function _ootAnnReduced(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
+function _ootAnnVisible(el){ return !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'); }
+/** Home is on screen and nothing is open over it. */
+function _ootAnnHomeFree(){
+  if(document.visibilityState && document.visibilityState !== 'visible') return false;
+  if(!_ootAnnVisible(document.getElementById('home-social-row'))) return false;
+  var sel = '.oot-sheet-ov, #oot-onboard, #oot-help, #oot-help-ov, .gd-card, #oot-guide, .oot-video-ov, #oot-ios-install, [role="dialog"], [role="menu"]';
+  return !Array.prototype.some.call(document.querySelectorAll(sel), _ootAnnVisible);
+}
+function _ootAnnTuckedHtml(a, i, n){
+  var peek = _ootAnnTuck.mode === 'peek';
+  return '<div class="ann-b-card ann-tucked' + (peek ? ' is-peek' : '') + '" data-id="' + _ootE(a.id) + '"><div class="ann-b-ico" aria-hidden="true">📣</div><div class="ann-b-main">' +
+    '<div class="ann-b-meta"><b>' + _ootE(a.byName || 'Bandleader') + '</b> · ' + _ootE(_ootAnnWhen(a.createdAt)) + (a.endsOn ? ' · ' + _ootE(_ootAnnUntil(a)) : '') + '</div>' +
+    '<button type="button" class="ann-b-text ann-b-open">' + _ootE(a.text) + '</button>' +
+    '<div class="ann-t-row">' + (n > 1 ? '<button type="button" class="ann-b-step ann-t-step" data-step="-1" aria-label="Previous tucked announcement">‹</button><span>' + (i + 1) + ' of ' + n + '</span><button type="button" class="ann-b-step ann-t-step" data-step="1" aria-label="Next tucked announcement">›</button>' : '') +
+    '<button type="button" class="ann-t-keep">Keep on Home</button></div>' +
+    '</div><button type="button" class="ann-b-x" title="Tuck away" aria-label="Tuck this announcement away">×</button>' +
+    (peek ? '<i class="ann-peek-bar" aria-hidden="true" style="animation-duration:' + OOT_ANN_PEEK_FOR + 'ms"></i>' : '') + '</div>';
+}
+function _ootWireAnnTucked(host, tucked, ti){
+  var c = host.querySelector('.ann-tucked'); if(!c) return;
+  var id = c.getAttribute('data-id');
+  // Touching it while it peeks keeps it open until × (no surprise tuck mid-read).
+  c.addEventListener('pointerdown', function(){ if(_ootAnnTuck.mode === 'peek'){ _ootAnnTuck.mode = 'pin'; clearTimeout(_ootAnnTuck.timer); c.classList.remove('is-peek'); var b = c.querySelector('.ann-peek-bar'); if(b) b.remove(); } });
+  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnTuckAway(c); };
+  c.querySelector('.ann-t-keep').onclick = function(e){ e.stopPropagation(); _ootAnnTuckClose(true); _ootAnnDismiss(id, false); };
+  c.querySelector('.ann-b-open').onclick = function(){ _ootAnnTuckClose(true); _ootOpenAnnouncements({ hidden: true }); };
+  c.querySelectorAll('.ann-t-step').forEach(function(btn){
+    btn.onclick = function(e){
+      e.stopPropagation(); _ootAnnTuck.mode = 'pin'; clearTimeout(_ootAnnTuck.timer);
+      _ootAnnTuck.open = String(tucked[(ti + Number(btn.getAttribute('data-step')) + tucked.length) % tucked.length].id);
+      _ootRenderAnnHome();
+      var nx = document.querySelector('#announce-card .ann-t-step[data-step="' + btn.getAttribute('data-step') + '"]'); if(nx) nx.focus({ preventScroll:true });
+    };
+  });
+}
+function _ootAnnTuckClose(quiet){ clearTimeout(_ootAnnTuck.timer); _ootAnnTuck.open = ''; _ootAnnTuck.mode = ''; if(!quiet) _ootRenderAnnHome(); }
+/** The card shrinks into 📣 at the top, then 📣 gives a small bounce: you can see where it went. */
+function _ootAnnFly(cardEl){
+  var mega = document.querySelector('#oot-band-bar .bb-ann');
+  if(!cardEl || _ootAnnReduced()){ if(mega){ mega.classList.remove('is-pop'); void mega.offsetWidth; mega.classList.add('is-pop'); } return; }
+  var r = cardEl.getBoundingClientRect(); if(!r.width) return;
+  var ghost = cardEl.cloneNode(true); ghost.classList.add('ann-ghost'); ghost.removeAttribute('data-id');
+  ghost.querySelectorAll('button').forEach(function(b){ b.tabIndex = -1; });
+  ghost.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;z-index:9000;pointer-events:none;transform-origin:0 0;transition:transform .48s cubic-bezier(.5,0,.2,1),opacity .48s ease-in,border-radius .48s;';
+  document.body.appendChild(ghost);
+  var land = function(){
+    var m = document.querySelector('#oot-band-bar .bb-ann');
+    var t = m ? m.getBoundingClientRect() : { left: innerWidth - 60, top: 8, width: 40, height: 28 };
+    var sx = Math.max(.04, t.width / r.width), sy = Math.max(.04, t.height / r.height);
+    ghost.style.transform = 'translate(' + (t.left - r.left) + 'px,' + (t.top - r.top) + 'px) scale(' + sx + ',' + sy + ')';
+    ghost.style.opacity = '0.15'; ghost.style.borderRadius = '40px';
+    setTimeout(function(){ ghost.remove(); var mm = document.querySelector('#oot-band-bar .bb-ann'); if(mm){ mm.classList.remove('is-pop'); void mm.offsetWidth; mm.classList.add('is-pop'); } }, 500);
+  };
+  requestAnimationFrame(function(){ requestAnimationFrame(land); });
+}
+/** × on a card already tucked (peeking or opened from 📣): back into 📣, nothing saved. */
+/** The card is gone from Home by the time 📣 appears, so fly a copy from where it was. */
+function _ootAnnFlyFrom(copy, at){
+  var tries = 0, holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;left:' + at.left + 'px;top:' + at.top + 'px;width:' + at.width + 'px;visibility:hidden;';
+  holder.appendChild(copy); document.body.appendChild(holder);
+  (function wait(){
+    if(!document.querySelector('#oot-band-bar .bb-ann') && tries++ < 20){ setTimeout(wait, 50); return; }
+    var fake = { getBoundingClientRect: function(){ return at; }, cloneNode: function(){ return copy; } };
+    holder.remove(); copy.style.visibility = ''; _ootAnnFly(fake);
+  })();
+}
+function _ootAnnTuckAway(cardEl){
+  var id = _ootAnnTuck.open; if(id) _ootAnnPeekSeen(id);
+  var r = cardEl; _ootAnnTuckClose(true); _ootAnnFly(r); _ootRenderAnnHome();
+}
+function _ootRenderAnnMegaphone(){
+  var bar = document.getElementById('oot-band-bar'); if(!bar) return;
+  var tucked = _ootIsBandMode() ? _ootAnnHiddenLive() : [];
+  var m = bar.querySelector('.bb-ann');
+  if(!tucked.length){ if(m) m.remove(); return; }
+  if(!m){
+    m = document.createElement('button'); m.type = 'button'; m.className = 'bb-ann';
+    bar.insertBefore(m, bar.querySelector('.bb-bell') || bar.querySelector('.bb-switch') || null);
+    m.onclick = _ootAnnMegaphoneTap;
+  }
+  var n = tucked.length;
+  m.innerHTML = '<span aria-hidden="true">📣</span>' + (n > 1 ? '<b>' + n + '</b>' : '');
+  m.setAttribute('aria-label', n === 1 ? '1 tucked-away announcement. Show it' : n + ' tucked-away announcements. Show them');
+  m.title = n === 1 ? 'Tucked-away announcement' : n + ' tucked-away announcements';
+  m.setAttribute('aria-expanded', _ootAnnTuck.open ? 'true' : 'false');
+}
+/** 📣: drop the tucked card down on Home and keep it there; tap again to tuck it back. */
+function _ootAnnMegaphoneTap(){
+  var tucked = _ootAnnHiddenLive(); if(!tucked.length) return;
+  var onHome = _ootAnnVisible(document.getElementById('home-social-row'));
+  if(_ootAnnTuck.open && onHome){ var c = document.querySelector('#announce-card .ann-tucked'); _ootAnnTuckAway(c); return; }
+  if(!onHome){ try { go('home', document.getElementById('tb-home')); } catch(e){} }
+  clearTimeout(_ootAnnTuck.timer);
+  _ootAnnTuck.open = String(tucked[0].id); _ootAnnTuck.mode = 'pin';
+  _ootRenderAnnHome();
+  var c2 = document.querySelector('#announce-card .ann-tucked');
+  if(c2){ c2.classList.add('is-drop'); try { c2.scrollIntoView({ block: 'nearest', behavior: _ootAnnReduced() ? 'auto' : 'smooth' }); } catch(e){} }
+}
+/** Every few seconds: if Home is free and a tucked announcement is due a look, it peeks. */
+function _ootAnnPeekTick(){
+  if(!_ootIsBandMode() || _ootAnnTuck.open || _ootAnnPlace() !== 'home' || !_ootAnnHomeFree()) return;
+  var a = _ootAnnHiddenLive().find(_ootAnnPeekDue); if(!a) return;
+  _ootAnnPeekSeen(a.id);
+  _ootAnnTuck.open = String(a.id); _ootAnnTuck.mode = 'peek';
+  _ootRenderAnnHome();
+  var c = document.querySelector('#announce-card .ann-tucked'); if(c) c.classList.add('is-drop');
+  _ootAnnTuck.timer = setTimeout(function(){
+    if(_ootAnnTuck.mode !== 'peek') return;
+    _ootAnnTuckAway(document.querySelector('#announce-card .ann-tucked'));
+  }, OOT_ANN_PEEK_FOR);
+}
+if(!_ootAnnTuck.ticker) _ootAnnTuck.ticker = setInterval(_ootAnnPeekTick, 2500);
 function _ootAnnDismiss(id, dismiss){
   var FV = firebase.firestore.FieldValue;
   _ootBandWrite(function(){ return _ootBandScopedCollection('announcements').doc(String(id)).update({ dismissedBy: dismiss ? FV.arrayUnion(String(ME)) : FV.arrayRemove(String(ME)) }); }, 'announcement')
-    .then(function(){ toast(dismiss ? (_ootIsBandAdmin() ? 'Hidden on your phone. The band still sees it' + (function(){ var a = _ootAnn.list.find(function(x){ return String(x.id) === String(id); }); return a && a.endsOn ? ' until ' + _ootNoticeDate(String(a.endsOn)) : ' until you take it down'; })() + '.' : 'Hidden for you. Find it again in Home ⋮ → Announcements.') : 'Back on your Home screen.', {tone:'success', duration:4000}); }, function(err){ toast('Not changed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+    .then(function(){ toast(dismiss ? (_ootIsBandAdmin() ? 'Tucked into 📣 at the top. The band still sees it' + (function(){ var a = _ootAnn.list.find(function(x){ return String(x.id) === String(id); }); return a && a.endsOn ? ' until ' + _ootNoticeDate(String(a.endsOn)) : ' until you take it down'; })() + '.' : 'Tucked into 📣 at the top. Tap 📣 to see it again.') : 'Back on your Home screen.', {tone:'success', duration:4000}); }, function(err){ toast('Not changed — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
 }
 /** Show until (ANN-END): a week by default; or through the day of a coming gig or rehearsal (it comes down the next
  *  day by itself); or a date picked; or until a leader takes it down. */
@@ -32340,6 +32493,7 @@ function _ootRenderNoticeBadges(){
     var bell = bar.querySelector('.bb-bell');
     if(!bell){ bell = document.createElement('button'); bell.type = 'button'; bell.className = 'bb-bell'; var sw = bar.querySelector('.bb-switch'); bar.insertBefore(bell, sw || null); bell.onclick = _ootOpenNoticeSheet; }
     bell.innerHTML = '<span aria-hidden="true">🔔</span>' + (open.length ? '<b>' + open.length + '</b>' : '');
+    try { _ootRenderAnnMegaphone(); } catch(e){}
     bell.setAttribute('aria-label', open.length ? open.length + ' gig change' + (open.length === 1 ? '' : 's') + ' need your attention' : 'Needs my attention: nothing new');
   }
   var row = document.getElementById('home-social-row');
