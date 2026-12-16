@@ -152,6 +152,11 @@ jobs:
           acct="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1)"
           [ -n "$acct" ] || { echo 'CLOUDFLARE_ACCOUNT_ID has no 32-character account ID in it'; exit 1; }
           export CLOUDFLARE_ACCOUNT_ID="$acct"
+          # A pasted token can pick up spaces or line breaks; keep only the token itself (40+ letters, digits, - or _).
+          tok="$(printf %s "$CLOUDFLARE_API_TOKEN" | grep -oE '[A-Za-z0-9_-]{40,}' | head -1)"
+          [ -n "$tok" ] || { echo 'CLOUDFLARE_API_TOKEN does not look like a Cloudflare API token'; exit 1; }
+          echo "::add-mask::$tok"
+          export CLOUDFLARE_API_TOKEN="$tok"
           cd staging/push-worker
           npx --yes wrangler@4.169.1 deploy worker.mjs --name oot-staging-push --compatibility-date 2024-11-01 \
             --var FIREBASE_PROJECT_ID:oot-staging --var ALLOWED_ORIGIN:https://oot-staging.web.app --var "ONESIGNAL_APP_ID:$app"
