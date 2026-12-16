@@ -4,7 +4,7 @@
 // tests do).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, verifyIdToken, allowedNow, prefTag, RATE_PER_HOUR, _test } from './worker.mjs';
+import { handle, verifyIdToken, allowedNow, prefTag, bandEntry, tagFor, appBase, RATE_PER_HOUR, URGENT, _test } from './worker.mjs';
 
 const P = 'oot-staging-test';
 const BAND = 'fictional-fridays';
@@ -56,8 +56,12 @@ function world(over = {}, os = {}) {
       const path = url.slice(docs.length).split('?')[0].split('/');
       if (path.length === 2) return json(200, { fields: flds(db.band) });
       if (path.length === 3 && path[2] === 'members') return json(200, { documents: Object.entries(db.members).map(([id, d]) => ({ name: docs + 'bands/' + BAND + '/members/' + id, fields: flds(d) })) });
-      const d = (db[path[2]] || {})[path[3]];
-      return d ? json(200, { fields: flds(d) }) : json(404, {});
+      // Sub-collections (a direct message: dms/{pair}/messages/{id}) are keyed by their collection path.
+      const d = (db[path.slice(2, -1).join('/')] || {})[path[path.length - 1]];
+      if (!d) return json(404, {});
+      // __created: Firestore's own create time for the document (the sender can't write it).
+      const { __created, ...f } = d;
+      return json(200, Object.assign({ fields: flds(f) }, __created ? { createTime: new Date(__created).toISOString() } : {}));
     }
     const um = url.match(/^https:\/\/api\.onesignal\.com\/apps\/[^/]+\/users\/by\/external_id\/(.+)$/);
     if (um) {
@@ -262,4 +266,143 @@ test('PW10 a payment marked (request 167): the person paid, once; only who recor
   const again = world({ pay });
   await handle(req(await token('u-ed'), { kind: 'pay-marked', bandId: BAND, ids: ['p1'] }), ENV, again.deps);
   assert.equal(again.calls.onesignal[0].body.idempotency_key, b.idempotency_key, 'the same payment twice: one alert');
+});
+
+test('PW11 a tapped alert opens inside the app on the live address (/outoftimeband/), never another site (PUSH-LINK-PATH)', async () => {
+  _test.resetKeys();
+  assert.equal(appBase({ ALLOWED_ORIGIN: 'https://x.github.io', APP_URL: 'https://x.github.io/outoftimeband/' }), 'https://x.github.io/outoftimeband/');
+  assert.equal(appBase({ ALLOWED_ORIGIN: 'https://x.github.io', APP_URL: 'https://x.github.io/outoftimeband/index.html?a=1' }), 'https://x.github.io/outoftimeband/');
+  assert.equal(appBase({ ALLOWED_ORIGIN: 'https://x.github.io', APP_URL: 'https://evil.example/outoftimeband/' }), 'https://x.github.io/', 'an address off the app\'s origin is ignored');
+  assert.equal(appBase({ ALLOWED_ORIGIN: 'https://x.github.io', APP_URL: 'https://x.github.io.evil.example/' }), 'https://x.github.io/', 'a look-alike host is ignored');
+  assert.equal(appBase({ ALLOWED_ORIGIN: 'https://s.web.app' }), 'https://s.web.app/', 'no APP_URL: the root (staging)');
+  const env = Object.assign({}, ENV, { ALLOWED_ORIGIN: 'https://x.github.io', APP_URL: 'https://x.github.io/outoftimeband/' });
+  const w = world({ gigChanges: { c1: change() } });
+  const r = await handle(req(await token('u-ed'), gigReq, 'https://x.github.io'), env, w.deps);
+  assert.equal(r.status, 200);
+  assert.equal(w.calls.onesignal[0].body.url, 'https://x.github.io/outoftimeband/?open=gigchange&band=' + BAND + '&change=c1');
+});
+
+test('PW12 one alert per gig on the phone: a newer change to the same gig replaces the older one (PUSH-DUPES)', async () => {
+  _test.resetKeys();
+  const w = world({ gigChanges: { c1: change(), c2: change({ changeId: 'c2', changes: [{ field: 'time', label: 'Start', from: '8 PM', to: '9 PM' }] }), c3: change({ changeId: 'c3', gigId: 'g2' }) } });
+  for (const id of ['c1', 'c2', 'c3']) await handle(req(await token('u-ed'), Object.assign({}, gigReq, { changeId: id })), ENV, w.deps);
+  const topics = w.calls.onesignal.map((c) => c.body.web_push_topic);
+  assert.deepEqual(topics, ['gig-' + BAND + '-g1', 'gig-' + BAND + '-g1', 'gig-' + BAND + '-g2'], 'same gig, same topic; another gig, its own');
+  assert.notEqual(w.calls.onesignal[0].body.idempotency_key, w.calls.onesignal[1].body.idempotency_key, 'the newer change still sends');
+  assert.equal(w.calls.onesignal[0].body.data.gigId, 'g1', 'the app can clear it by gig on Got it');
+});
+
+test('PW13 every band\'s choices fit in one or two tags (PUSH-TAG-LIMIT); the older one-tag-per-band form still reads', async () => {
+  _test.resetKeys();
+  const p = { schedule: 'alert', setlist: 'record', direct: 'quiet', chatter: 'mute', quiet: { on: true, from: '09:00', to: '11:00' }, tz: 480, onStageUntil: 0 };
+  const e = bandEntry(BAND, p);
+  assert.ok(e.length < 60, 'an entry is short: ' + e);
+  assert.equal(tagFor({ oot: 'other-band|mmmm||0|0;' + e }, BAND), prefTag(p), 'same meaning as the older form');
+  assert.equal(tagFor({ oot2: e }, BAND), prefTag(p), 'the overflow tag');
+  assert.equal(tagFor({ ['oot_' + BAND]: 's:m' }, BAND), 's:m', 'older form');
+  assert.equal(tagFor({ oot: 'other-band|mmmm||0|0' }, BAND), '', 'not listed: the defaults');
+  // Through the worker: Dana's one-tag entry says Direct messages quietly, so a proposal doesn't interrupt her.
+  const proposals = { p1: { title: 'Run-through', status: 'open', proposedBy: 'ed', proposedAt: NOW - MIN, options: [{ id: 'o1', date: '2026-12-20' }], responses: {}, expectedResponderIds: ['ed', 'dana'] } };
+  const w = world({ proposals }, { users: { 'u-dana': { tags: { oot: e } } } });
+  const out = await (await handle(req(await token('u-ed'), { kind: 'proposal-posted', bandId: BAND, proposalId: 'p1' }), ENV, w.deps)).json();
+  assert.deepEqual([out.sent, out.muted], [[], ['dana']]);
+});
+
+// ── Step 1c (ALERTS-PLAN.md): the new alert kinds ──
+const send = async (w, uid, body) => { const r = await handle(req(await token(uid), Object.assign({ bandId: BAND }, body)), ENV, w.deps); return { status: r.status, out: await r.json() }; };
+const quietTag = (tz) => ({ oot: bandEntry(BAND, { quiet: { on: true, from: '09:00', to: '12:00' }, tz }) });   // 10 AM in LA is inside
+
+test('PW14 a new gig on the Calendar: a leader only, recent, to the band (not guests); respects quiet hours (only changes break through)', async () => {
+  _test.resetKeys();
+  const ev = { id: 'g9', type: 'gig', title: 'Harbor Lights', date: '2026-12-20', note: 'Dockside Hall', createdBy: 'ed', __created: NOW - MIN };
+  const w = world({ events: { g9: ev, old: Object.assign({}, ev, { __created: NOW - 60 * MIN }), b1: Object.assign({}, ev, { type: 'blackout' }) } },
+    { users: { 'u-sam': { tags: quietTag(480) } } });
+  const r = await send(w, 'u-ed', { kind: 'event-added', id: 'g9' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.out.sent, ['dana']);
+  assert.deepEqual(r.out.muted, ['r968-4'], 'a new gig waits for quiet hours to end');
+  const n = w.calls.onesignal[0].body;
+  assert.match(n.headings.en, /^Fictional Fridays: new gig · Harbor Lights$/);
+  assert.match(n.contents.en, /Dockside Hall/);
+  assert.match(n.url, /open=event&band=fictional-fridays&event=g9$/);
+  assert.ok(!n.include_aliases.external_id.includes('u-gus'), 'not a guest');
+  assert.equal((await send(w, 'u-dana', { kind: 'event-added', id: 'g9' })).status, 403, 'a member can\'t announce a gig');
+  assert.equal((await send(w, 'u-ed', { kind: 'event-added', id: 'old' })).status, 403, 'an old event is not announced');
+  assert.equal((await send(w, 'u-ed', { kind: 'event-added', id: 'b1' })).status, 403, 'a blackout is never announced');
+  assert.equal(URGENT['event-added'], undefined);
+});
+
+test('PW15 a gig change still breaks quiet hours; a confirmed rehearsal now waits (NOTIF-RULES)', async () => {
+  const tag = tagFor(quietTag(480), BAND);
+  assert.equal(allowedNow(tag, 'schedule', NOW, true), true, 'a change or cancellation');
+  assert.equal(allowedNow(tag, 'schedule', NOW, false), false, 'news: a new gig, a confirmed rehearsal');
+  _test.resetKeys();
+  const w = world({ gigChanges: { c1: change() } }, { users: { 'u-dana': { tags: quietTag(480) } } });
+  const r = await send(w, 'u-ed', { kind: 'gig-change', changeId: 'c1' });
+  assert.ok(r.out.sent.includes('dana'), 'gig change reaches a quiet phone');
+});
+
+test('PW16 a published setlist: whoever published it, to who they picked; Setlist updates "Just keep a record" mutes it; not as a gig change', async () => {
+  _test.resetKeys();
+  const sc = change({ kind: 'setlist', changes: [{ field: 'setlist', label: 'Setlist', from: '', to: 'revision 1' }], recipients: ['dana', 'r968-4'], by: 'dana' });
+  const w = world({ gigChanges: { s1: sc } }, { users: { 'u-sam': { tags: { oot: bandEntry(BAND, { setlist: 'record' }) } } } });
+  const r = await send(w, 'u-dana', { kind: 'setlist-published', changeId: 's1' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.out.skipped, ['dana'], 'never the sender');
+  assert.deepEqual(r.out.muted, ['r968-4']);
+  assert.equal(w.calls.onesignal.length, 0);
+  const w2 = world({ gigChanges: { s1: Object.assign({}, sc, { by: 'ed' }) } });
+  const r2 = await send(w2, 'u-ed', { kind: 'setlist-published', changeId: 's1' });
+  const n = w2.calls.onesignal[0].body;
+  assert.equal(n.headings.en, 'Fictional Fridays: new setlist for Pier Street Social');
+  assert.match(n.url, /open=gigchange&band=fictional-fridays&change=s1$/);
+  assert.equal(n.web_push_topic, 'setlist-fictional-fridays-g1');
+  assert.deepEqual(r2.out.sent.sort(), ['dana', 'r968-4']);
+  assert.equal((await send(w2, 'u-ed', { kind: 'gig-change', changeId: 's1' })).status, 403, 'a setlist can\'t be sent as an urgent gig change');
+  const w3 = world({ gigChanges: { s2: Object.assign({}, sc, { by: 'ed', changes: [{ field: 'setlist', from: 'revision 1', to: 'revision 2' }] }) } });
+  await send(w3, 'u-ed', { kind: 'setlist-published', changeId: 's2' });
+  assert.equal(w3.calls.onesignal[0].body.headings.en, 'Fictional Fridays: setlist updated for Pier Street Social');
+  assert.equal((await send(w, 'u-ed', { kind: 'setlist-published', changeId: 's1' })).status, 403, 'not someone else\'s');
+});
+
+test('PW17 an announcement: a leader\'s own, just posted, to everyone in the band (guests too); words from the record', async () => {
+  _test.resetKeys();
+  const a = { text: 'Black shirts Saturday, please.', by: 'ed', byName: 'Ed Leader', createdAt: NOW - MIN, active: true, __created: NOW - MIN };
+  const w = world({ announcements: { a1: a, a2: Object.assign({}, a, { active: false }) } });
+  const r = await send(w, 'u-ed', { kind: 'announcement-posted', id: 'a1', text: 'FREE MONEY' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.out.sent.sort(), ['dana', 'gus', 'r968-4']);
+  const n = w.calls.onesignal[0].body;
+  assert.equal(n.headings.en, 'Fictional Fridays: announcement from Ed');
+  assert.equal(n.contents.en, 'Black shirts Saturday, please.');
+  assert.match(n.url, /open=home&band=fictional-fridays$/);
+  assert.equal((await send(w, 'u-dana', { kind: 'announcement-posted', id: 'a1' })).status, 403);
+  assert.equal((await send(w, 'u-ed', { kind: 'announcement-posted', id: 'a2' })).status, 403, 'taken down');
+});
+
+test('PW18 chat and direct messages: the writer only; a DM to its one person (Messages and requests), band chat to all (Band chat, can be muted); newest replaces older', async () => {
+  _test.resetKeys();
+  const msg = (o) => Object.assign({ who: 'dana', to: 'band', txt: 'Running 10 late', ts: NOW - 5000 }, o);
+  const pair = ['dana', 'r968-4'].sort().join('__');
+  const w = world({ messages: { m1: msg(), m2: msg({ ts: NOW - 60 * MIN }) }, ['dms/' + pair + '/messages']: { d1: msg({ to: 'r968-4', txt: 'Can you bring the DI box?' }) } },
+    { users: { 'u-ed': { tags: { oot: bandEntry(BAND, { chatter: 'mute' }) } }, 'u-sam': { tags: { oot: bandEntry(BAND, { chatter: 'quiet' }) } } } });
+  const c = await send(w, 'u-dana', { kind: 'chat-posted', id: 'm1' });
+  assert.equal(c.status, 200);
+  assert.deepEqual(c.out.sent, ['gus']);
+  assert.deepEqual(c.out.muted.sort(), ['ed', 'r968-4'], 'Band chat: Mute / Quietly');
+  let n = w.calls.onesignal[0].body;
+  assert.equal(n.headings.en, 'Fictional Fridays · Dana');
+  assert.equal(n.contents.en, 'Running 10 late');
+  assert.equal(n.web_push_topic, 'chat-fictional-fridays');
+  assert.match(n.url, /open=chat&band=fictional-fridays&thread=band&msg=m1$/);
+  const d = await send(w, 'u-dana', { kind: 'dm-posted', id: 'd1', to: 'r968-4' });
+  assert.deepEqual(d.out.sent, ['r968-4'], 'a DM is not muted by Band chat settings');
+  n = w.calls.onesignal[1].body;
+  assert.equal(n.headings.en, 'Dana (Fictional Fridays)');
+  assert.deepEqual(n.include_aliases.external_id, ['u-sam']);
+  assert.match(n.url, /thread=dana&msg=d1$/);
+  assert.equal((await send(w, 'u-ed', { kind: 'chat-posted', id: 'm1' })).status, 403, 'not the writer');
+  assert.equal((await send(w, 'u-dana', { kind: 'chat-posted', id: 'm2' })).status, 403, 'an old message');
+  assert.equal((await send(w, 'u-dana', { kind: 'dm-posted', id: 'd1', to: 'ed' })).status, 404, 'not in that conversation');
+  assert.equal((await send(w, 'u-dana', { kind: 'dm-posted', id: 'd1', to: '../x' })).status, 400);
 });

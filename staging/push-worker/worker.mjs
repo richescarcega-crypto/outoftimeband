@@ -13,8 +13,8 @@
 //      sender, never someone who already answered), each addressed by their ACCOUNT uid (gap e: phones sign in to
 //      OneSignal with their uid; a migrated member's roster id is not their uid);
 //   3. the words: built here from the document (gap a), so nobody can put arbitrary text on bandmates' lock screens;
-//   4. whether each recipient wants it now: their own choices, which their phone stores as a OneSignal tag on their
-//      own user (gap c: My notifications stays private; quiet hours and On stage are applied here).
+//   4. whether each recipient wants it now: their own choices, which their phone stores in one OneSignal tag ('oot') on
+//      their own user (gap c: My notifications stays private; quiet hours and On stage are applied here).
 // One alert per event per person: OneSignal's idempotency key is derived from the event's document id (a reminder's
 // id is already one per reminder per person), so a retry, a reload or two phones asking for the same event send once.
 // A per-sender limit (gap b) caps how many alerts one account can trigger in an hour.
@@ -28,6 +28,7 @@
 //   ALLOW_LIVE            production only: outoftimeband-27c19                                  plain variable
 //   ONESIGNAL_APP_ID      the OneSignal app id (public; also in the app)                       plain variable
 //   ALLOWED_ORIGIN        the app's origin, e.g. https://richescarcega-crypto.github.io          plain variable
+//   APP_URL (optional)    the app's full address when not at the root, e.g. …github.io/outoftimeband/  plain variable
 //   ONESIGNAL_REST_KEY    the OneSignal app's REST API key                                     SECRET (encrypt)
 //   RATE (optional)       a Workers KV namespace binding for the per-sender limit (free tier)
 // No Google service account: the sender's own token reads Firestore.
@@ -35,6 +36,7 @@
 import GC from '../../js/oot-gig-change.js';
 import REH from '../../js/oot-rehearsal.js';
 import SUG from '../../js/oot-suggestions.js';
+import TAG from '../../js/oot-alert-tag.js';
 
 const LIVE_PROJECT = 'outoftimeband-27c19';
 const LIVE_ONESIGNAL = 'e06e94e9-9159-4218-a2e0-50a9ea8d9138';
@@ -46,7 +48,12 @@ export const RATE_PER_HOUR = 60;          // alerts (OneSignal requests) one sen
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // Which My notifications category each kind belongs to. 'schedule' is never silenced by quiet hours or On stage
 // (as in the app); a musician can still choose "Just keep a record" for it.
-export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct' };
+export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'event-added': 'schedule', 'setlist-published': 'setlist',
+  'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
+  'chat-posted': 'chatter' };
+// NOTIF-RULES (ALERTS-PLAN.md): only a change or cancellation of a gig or rehearsal gets through quiet hours and On stage.
+// A new gig or a confirmed rehearsal is schedule news, but it waits like everything else.
+export const URGENT = { 'gig-change': true };
 
 let jwksCache = { at: 0, keys: [] };
 const memRate = new Map();
@@ -104,12 +111,13 @@ export function decode(v) {
 }
 const fields = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, x]) => [k, decode(x)]));
 
-/** One document read as the sender (their token, the band's rules). null when missing or denied. */
+/** One document read as the sender (their token, the band's rules). null when missing or denied.
+ *  _created is Firestore's own time the document was made (not something the sender wrote). */
 async function readDoc(ctx, path) {
   const r = await ctx.fetch(ctx.base + path, { headers: { Authorization: 'Bearer ' + ctx.token } });
   if (!r.ok) return null;
   const j = await r.json();
-  return fields(j.fields);
+  return Object.assign(fields(j.fields), { _created: j.createTime ? Date.parse(j.createTime) : 0 });
 }
 /** A collection (the roster) read as the sender. [{ id, ...fields }] */
 async function listDocs(ctx, path) {
@@ -144,12 +152,15 @@ export function prefTag(p) {
   parts.push('st:' + Number(p.onStageUntil || 0));
   return parts.join(',');
 }
+// Every band's choices in one tag ('oot', overflowing into 'oot2'): js/oot-alert-tag.js, shared with the app.
+export const bandEntry = TAG.bandEntry;
+export const tagFor = TAG.tagFor;
 /** May this alert interrupt the recipient now? (Missing tag: yes, the defaults.) Same rule as the app's _ootNotifAllows. */
-export function allowedNow(tag, category, now) {
+export function allowedNow(tag, category, now, urgent) {
   if (!tag) return true;
   const t = Object.fromEntries(String(tag).split(',').map((x) => x.split(':')));
   if ((t[CAT_KEY[category]] || 'a') !== 'a') return false;
-  if (category === 'schedule') return true;
+  if (urgent === undefined ? category === 'schedule' : urgent) return true;
   if (Number(t.st || 0) > now) return false;
   if (t.q) {
     const [a, b] = t.q.split('-').map(Number);
@@ -175,7 +186,16 @@ async function overLimit(env, uid, now, n) {
   return false;
 }
 
-const appUrl = (origin, q) => (origin || '') + '/' + (q ? '?' + q : '');
+// Where a tapped alert opens: APP_URL (the app's full address, e.g. https://x.github.io/outoftimeband/; it must be on
+// ALLOWED_ORIGIN), else the origin's root (PUSH-LINK-PATH: the live app isn't at the root).
+export function appBase(env) {
+  const o = String(env.ALLOWED_ORIGIN || '');
+  let u = String(env.APP_URL || '');
+  if (u && (!o || u.indexOf(o + '/') !== 0)) u = '';
+  u = u ? u.split(/[?#]/)[0] : o + '/';
+  return /\/$/.test(u) ? u : u.replace(/\/[^/]*$/, '/');
+}
+const appUrl = (base, q) => base + (q ? '?' + q : '');
 const noteLine = (ctx, r) => (r.note ? '“' + String(r.note).slice(0, 200) + '” — ' + (ctx.names[String(r.createdBy)] || 'a bandmate') + '\n' : '');
 
 /**
@@ -194,13 +214,14 @@ async function eventsFor(ctx, body, me, role) {
     if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
     const c = await readDoc(ctx, B + 'gigChanges/' + id);
     if (!c) return { status: 404, error: 'no-such-change' };
-    if (String(c.by) !== me || !recent(c.at)) return { status: 403, error: 'not-yours-or-old' };
+    if (String(c.by) !== me || !recent(c.at) || c.kind === 'setlist') return { status: 403, error: 'not-yours-or-old' };
     const cancel = c.kind === 'cancel';
     const title = ctx.bandName + ': ' + (c.gigTitle || (c.eventType === 'rehearsal' ? 'Rehearsal' : 'Gig')) + (cancel ? ' is canceled' : ' changed');
     const lines = cancel ? [c.gigDate ? REH.prettyDate(c.gigDate) : 'Canceled'] : (c.changes || []).map(GC.line);
     return [{ key: 'gig:' + id, recipients: (c.recipients || []).map(String), title,
       message: lines.join('\n') + (c.note ? '\n“' + c.note + '”' : '') + '\nTap to open it and tap Got it.',
-      url: appUrl(ctx.origin, 'open=gigchange&band=' + ctx.bandId + '&change=' + id), data: { ootCategory: 'gig-change', changeId: id } }];
+      url: appUrl(ctx.appBase, 'open=gigchange&band=' + ctx.bandId + '&change=' + id), data: { ootCategory: 'gig-change', changeId: id, gigId: String(c.gigId || '') },
+      topic: c.gigId ? 'gig-' + ctx.bandId + '-' + String(c.gigId) : '' }];
   }
   if (kind === 'reminder') {
     // Reminders the sender's phone just wrote (automatic, Nudge or Re-propose): one alert each, to its recipient.
@@ -225,12 +246,12 @@ async function eventsFor(ctx, body, me, role) {
         const m = REH.reminderMessage(ask, Number(r.reminderNumber || 1));
         title = ctx.bandName + ': ' + (r.mode === 'manual' ? 'please answer · ' : '') + (ask.title || 'Rehearsal proposal');
         message = noteLine(ctx, r) + m.message + '\nTap to pick the dates that work for you.';
-        url = appUrl(ctx.origin, 'open=proposal&band=' + ctx.bandId + '&proposal=' + askId);
+        url = appUrl(ctx.appBase, 'open=proposal&band=' + ctx.bandId + '&proposal=' + askId);
       } else {
         if (!SUG.isOpen(ask) || SUG.tally(ask, to).mine) continue;
         title = ctx.bandName + ': vote on “' + String(ask.title || 'a song') + '”';
         message = noteLine(ctx, r) + (ask.artist ? ask.artist + ' · ' : '') + 'suggested by ' + (ask.byName || 'a bandmate') + '\nTap to listen and vote.';
-        url = appUrl(ctx.origin, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + askId);
+        url = appUrl(ctx.appBase, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + askId);
       }
       out.push({ key: 'reminder:' + rid, recipients: [to], title, message, url, data: { ootCategory: 'reminder', reminderId: rid } });
     }
@@ -247,13 +268,13 @@ async function eventsFor(ctx, body, me, role) {
       return [{ key: 'posted:' + id, recipients: (p.expectedResponderIds || []).map(String).filter((m) => !REH.hasResponded(p, m)),
         title: ctx.bandName + ': ' + (ctx.names[me] || 'A bandmate').split(' ')[0] + ' proposed a rehearsal',
         message: (p.title || 'Rehearsal') + ' · ' + n + (n === 1 ? ' date' : ' dates') + (p.location ? ' · ' + p.location : '') + '\nTap to vote.',
-        url: appUrl(ctx.origin, 'open=proposal&band=' + ctx.bandId + '&proposal=' + id), data: { ootCategory: 'proposal', proposalId: id } }];
+        url: appUrl(ctx.appBase, 'open=proposal&band=' + ctx.bandId + '&proposal=' + id), data: { ootCategory: 'proposal', proposalId: id } }];
     }
     if (p.status !== 'confirmed' || String(p.confirmedBy) !== me || !recent(p.confirmedAt)) return { status: 403, error: 'not-yours-or-old' };
     const o = (p.options || []).find((x) => String(x.id) === String(p.confirmedOptionId));
     return [{ key: 'confirmed:' + id, recipients: (p.expectedResponderIds || []).map(String),
       title: ctx.bandName + ': rehearsal confirmed', message: (p.title || 'Rehearsal') + (o ? ' · ' + REH.optionLabel(o) : '') + (p.location ? ' · ' + p.location : '') + '\nIt\'s on the Calendar.',
-      url: appUrl(ctx.origin, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(p.confirmedEventId || '')), data: { ootCategory: 'rehearsal', proposalId: id } }];
+      url: appUrl(ctx.appBase, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(p.confirmedEventId || '')), data: { ootCategory: 'rehearsal', proposalId: id } }];
   }
   if (kind === 'suggestion-posted') {
     if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
@@ -263,7 +284,7 @@ async function eventsFor(ctx, body, me, role) {
     return [{ key: 'suggested:' + id, recipients: ctx.roster.filter((m) => m.role !== 'guest').map((m) => m.id),
       title: ctx.bandName + ': ' + (s.byName || 'A bandmate').split(' ')[0] + ' suggested a song',
       message: '“' + String(s.title || '') + '”' + (s.artist ? ' by ' + s.artist : '') + '\nTap to listen and vote.',
-      url: appUrl(ctx.origin, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + id), data: { ootCategory: 'suggestion', suggestionId: id } }];
+      url: appUrl(ctx.appBase, 'open=suggestion&band=' + ctx.bandId + '&suggestion=' + id), data: { ootCategory: 'suggestion', suggestionId: id } }];
   }
   if (kind === 'pay-marked') {
     // Request 167: payments the sender just recorded (Mark paid, Settle up); one alert to each person paid.
@@ -282,9 +303,72 @@ async function eventsFor(ctx, body, me, role) {
       out.push({ key: 'paid:' + pid, recipients: [to],
         title: ctx.bandName + ': ' + (ctx.names[me] || 'Your bandleader').split(' ')[0] + ' marked you paid ' + dollars,
         message: (what ? what + ' · ' : '') + (PAY_METHOD[d.method] || 'Paid') + '\nTap to see it on Pay.',
-        url: appUrl(ctx.origin, 'open=pay&band=' + ctx.bandId), data: { ootCategory: 'pay', payId: pid } });
+        url: appUrl(ctx.appBase, 'open=pay&band=' + ctx.bandId), data: { ootCategory: 'pay', payId: pid } });
     }
     return out;
+  }
+  if (kind === 'setlist-published') {
+    // A published setlist (Setlists → Publish): its gigChanges record of kind 'setlist', written by the sender.
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const c = await readDoc(ctx, B + 'gigChanges/' + id);
+    if (!c) return { status: 404, error: 'no-such-change' };
+    if (c.kind !== 'setlist' || String(c.by) !== me || !recent(c.at)) return { status: 403, error: 'not-yours-or-old' };
+    // The first one sent has no earlier revision (from ''); later ones are updates.
+    const sl = (c.changes || []).find((x) => x && x.field === 'setlist') || {};
+    const first = !sl.from;
+    const gig = (c.gigTitle || 'the gig') + (c.gigDate ? ' · ' + REH.prettyDate(c.gigDate) : '');
+    return [{ key: 'setlist:' + id, recipients: (c.recipients || []).map(String),
+      title: ctx.bandName + ': ' + (first ? 'new setlist' : 'setlist updated') + ' for ' + String(c.gigTitle || 'the gig').slice(0, 60),
+      message: gig + (c.note ? '\n“' + c.note + '”' : '') + '\nTap to see it.',
+      url: appUrl(ctx.appBase, 'open=gigchange&band=' + ctx.bandId + '&change=' + id), data: { ootCategory: 'setlist', changeId: id, gigId: String(c.gigId || '') },
+      topic: c.gigId ? 'setlist-' + ctx.bandId + '-' + String(c.gigId) : '' }];
+  }
+  if (kind === 'event-added') {
+    // A gig or rehearsal a leader just put on the Calendar (not a blackout, not a proposal's confirmed date).
+    if (!lead) return { status: 403, error: 'not-a-leader' };
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const e = await readDoc(ctx, B + 'events/' + id);
+    if (!e) return { status: 404, error: 'no-such-event' };
+    if ((e.type !== 'gig' && e.type !== 'rehearsal') || e.canceled || !recent(e._created) || (e.createdBy != null && String(e.createdBy) !== me)) return { status: 403, error: 'not-yours-or-old' };
+    const gig = e.type === 'gig';
+    const when = [e.date ? REH.prettyDate(e.date) : '', e.start || e.startTime || ''].filter(Boolean).join(' · ');
+    return [{ key: 'added:' + id, recipients: ctx.roster.filter((m) => m.role !== 'guest').map((m) => m.id),
+      title: ctx.bandName + ': new ' + (gig ? 'gig' : 'rehearsal') + ' · ' + String(e.title || (gig ? 'Gig' : 'Rehearsal')).slice(0, 60),
+      message: when + (e.note ? (when ? ' · ' : '') + String(e.note).slice(0, 80) : '') + '\nTap to see it on the Calendar.',
+      url: appUrl(ctx.appBase, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(id)), data: { ootCategory: 'event', eventId: id } }];
+  }
+  if (kind === 'announcement-posted') {
+    if (!lead) return { status: 403, error: 'not-a-leader' };
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const a = await readDoc(ctx, B + 'announcements/' + id);
+    if (!a) return { status: 404, error: 'no-such-announcement' };
+    if (String(a.by) !== me || !recent(a.createdAt) || !recent(a._created) || a.active === false) return { status: 403, error: 'not-yours-or-old' };
+    return [{ key: 'announce:' + id, recipients: ctx.roster.map((m) => m.id),
+      title: ctx.bandName + ': announcement from ' + (ctx.names[me] || 'your bandleader').split(' ')[0],
+      message: String(a.text || '').slice(0, 300),
+      url: appUrl(ctx.appBase, 'open=home&band=' + ctx.bandId), data: { ootCategory: 'announcement', announcementId: id } }];
+  }
+  if (kind === 'chat-posted' || kind === 'dm-posted') {
+    // A message the sender just wrote: band chat (to everyone) or a direct message (to the one person; only the two of
+    // them can read it, so the sender's own read proves they're in that conversation).
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const dm = kind === 'dm-posted';
+    const to = String(body.to || '');
+    if (dm && (!SAFE_ID.test(to) || to === me || to.indexOf('__') >= 0 || me.indexOf('__') >= 0)) return { status: 400, error: 'request' };
+    const path = dm ? 'dms/' + [me, to].sort().join('__') + '/messages/' + id : 'messages/' + id;
+    const m = await readDoc(ctx, B + path);
+    if (!m) return { status: 404, error: 'no-such-message' };
+    if (String(m.who) !== me || String(m.to) !== (dm ? to : 'band') || !recent(m.ts || m._created)) return { status: 403, error: 'not-yours-or-old' };
+    const who = (ctx.names[me] || 'A bandmate').split(' ')[0];
+    const share = String(m.shareType || '').split(':')[0];
+    const text = m.txt ? String(m.txt).slice(0, 240) : m.image ? '📷 Photo' : share ? 'Shared a ' + share : 'New message';
+    return [{ key: (dm ? 'dm:' : 'chat:') + id, recipients: dm ? [to] : ctx.roster.map((x) => x.id),
+      title: dm ? who + ' (' + ctx.bandName + ')' : ctx.bandName + ' · ' + who,
+      message: text,
+      url: appUrl(ctx.appBase, 'open=chat&band=' + ctx.bandId + '&thread=' + (dm ? encodeURIComponent(me) : 'band') + '&msg=' + id),
+      data: { ootCategory: dm ? 'dm' : 'chat', messageId: id, thread: dm ? me : 'band' },
+      // One chat alert per conversation on the phone: the newest replaces the one before.
+      topic: dm ? 'dm-' + ctx.bandId + '-' + me : 'chat-' + ctx.bandId }];
   }
   return { status: 400, error: 'request' };
 }
@@ -314,7 +398,7 @@ export async function handle(request, env, deps) {
   const bandId = String(body.bandId || '');
   if (!SAFE_ID.test(bandId) || !CATEGORY[body.kind]) return reply(400, { ok: false, error: 'request' });
 
-  const ctx = { fetch: deps.fetch, token, now: deps.now(), bandId, origin,
+  const ctx = { fetch: deps.fetch, token, now: deps.now(), bandId, origin, appBase: appBase(env),
     base: 'https://firestore.googleapis.com/v1/projects/' + P + '/databases/(default)/documents/' };
   const ms = await readDoc(ctx, 'bands/' + bandId + '/memberships/' + claims.sub);
   if (!ms || ms.status !== 'active') return reply(403, { ok: false, error: 'not-in-band' });
@@ -355,8 +439,8 @@ export async function handle(request, env, deps) {
       try { uj = await u.json(); } catch (e) {}
       const subs = (uj.subscriptions || []).filter((s) => /Push$/.test(String(s.type || '')) && s.enabled !== false);
       if (u.ok && !subs.length) { result.unavailable.push(r.mid); continue; }
-      const tag = ((uj.properties || {}).tags || {})['oot_' + bandId];
-      if (!allowedNow(tag, category, ctx.now)) { result.muted.push(r.mid); continue; }
+      const tag = tagFor((uj.properties || {}).tags, bandId);
+      if (!allowedNow(tag, category, ctx.now, !!URGENT[body.kind])) { result.muted.push(r.mid); continue; }
       go.push(r);
     }
     if (!go.length) continue;
@@ -367,6 +451,8 @@ export async function handle(request, env, deps) {
         include_aliases: { external_id: go.map((r) => r.uid) },
         headings: { en: ev.title.slice(0, 120) }, contents: { en: ev.message.slice(0, 400) },
         url: ev.url, data: Object.assign({ bandId, kind: body.kind }, ev.data),
+        // PUSH-DUPES: a newer alert for the same gig replaces the older one on the phone; Got it clears it (the app).
+        web_push_topic: ev.topic ? String(ev.topic).slice(0, 64) : undefined,
         // One alert per event per person: the event's id and who it's for.
         idempotency_key: await uuidFrom(P + ':' + bandId + ':' + ev.key + ':' + go.map((r) => r.uid).sort().join(','))
       })

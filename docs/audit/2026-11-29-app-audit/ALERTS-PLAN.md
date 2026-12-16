@@ -44,18 +44,25 @@ person's alert settings all stay the same; only the piece that does the sending 
 |---|---|---|
 | Gig changed or canceled (Save and tell) | Yes | **Yes**: a schedule change always gets through |
 | Rehearsal canceled | Yes | **Yes** |
-| New gig on the calendar | Yes | No |
+| New gig (or rehearsal) on the calendar | Yes | No |
 | Rehearsal proposed / confirmed | Yes | No |
 | Nudge from the leader (you haven't answered) | Yes, only to people who haven't answered | No |
 | Direct message | Yes | No |
 | Band chat | Yes, can be set to Quietly or Mute | No |
 | Announcement | Yes | No |
 | Setlist published | Yes | No |
-| Song suggestion and its vote reminders | Quiet (in the app, no lock-screen sound) | No |
+| Song suggestion and its vote reminders | Yes, under Messages and requests to me (can be set to Quietly). A silent lock-screen alert isn't possible with web push | No |
 | Pay recorded for you | Yes | No |
 
 Tapping an alert opens **that item in that band**, even if the phone was showing another band. Each gig shows one
 alert, always the newest; tapping **Got it** in the app clears it.
+
+## Status
+
+- **Step 1 done in code (Dec 16)**, proven on the local test databases with fictional bands: relay tests PW1–PW18;
+  browser tests AL1 (the app's own alert handling), AL2 (each new alert from the app's screens, and where its tap opens)
+  and AL3 (iPhone: Show me how opens the Add to Home Screen steps). Not yet on any real phone: that's step 3.
+- Next: step 2 (you, about 15 minutes).
 
 ## Steps
 

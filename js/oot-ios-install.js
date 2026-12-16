@@ -80,11 +80,14 @@
       '<li>Tap <b>Add</b>. Then open ' + APP + ' from your Home Screen.</li>';
   }
   function close(el) { if (el) el.remove(); }
-  function show() {
+  /** asked: opened by "Show me how" (the alerts offer, My notifications), so it stays until closed even after
+   *  "I've added it" on an earlier day. */
+  function show(asked) {
     if (document.getElementById('oot-ios-install')) return;
     var ipad = /ipad/i.test(navigator.userAgent || '') || /Macintosh/.test(navigator.userAgent || '');
     var el = document.createElement('div');
     el.id = 'oot-ios-install';
+    if (asked) el.setAttribute('data-asked', '1');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'ii-title');
     el.innerHTML = '<div class="ii-card">' +
       '<div class="ii-head"><span class="ii-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div><div id="ii-title" class="ii-title">Add ' + APP + ' to your Home Screen</div>' +
@@ -101,6 +104,7 @@
   var homeSince = 0;
   function tick() {
     var el = document.getElementById('oot-ios-install');
+    if (el && el.getAttribute('data-asked')) return;
     if (!due()) { close(el); homeSince = 0; return; }
     if (el) return;
     var home = document.getElementById('home-social-row');

@@ -10,8 +10,10 @@ This turns band events into real lock-screen alerts:
 1. **Reads the event from Firestore as the sender.** It uses their own token, so the band's security rules decide what it can see. It checks that the sender may announce this event and that the event is recent (15 minutes).
 2. **Decides who gets the alert.** It uses the event's own recipients and re-checks them against the roster. Only active members count: never the sender, a sample mate, a removed member, or someone who already answered. Each person is addressed by their **account uid**.
 3. **Writes the words itself, from the document.** Nobody can put their own text on a bandmate's lock screen.
-4. **Applies each person's own alert settings.** Their phone stores them privately as a OneSignal tag (`oot_<bandId>`): which kinds they want, quiet hours, and On stage.
+4. **Applies each person's own alert settings.** Their phone stores them privately in one OneSignal tag for all their bands (`oot`, overflowing into `oot2`; the free plan may allow only two tags a person): which kinds they want, quiet hours, and On stage.
 5. **Sends each alert once per event per person.** OneSignal's idempotency key comes from the event's id. Each sender is also limited to 60 alerts an hour.
+
+**What it announces** (`kind`): `gig-change` (Save and tell; cancels too), `setlist-published`, `event-added` (a new gig or rehearsal), `rehearsal-confirmed`, `proposal-posted`, `reminder` (Nudge and automatic), `suggestion-posted`, `announcement-posted`, `chat-posted`, `dm-posted`, `pay-marked`. Only `gig-change` gets through quiet hours and On stage (ALERTS-PLAN.md).
 
 It answers `{ sent, unavailable, muted, skipped }`. The leader sees "📱 alert sent", "in the app only (no phone alerts)" or "in the app only (their alert settings)" for each person.
 
@@ -58,6 +60,7 @@ Do this only at the switchover, after staging has passed the real-device checkli
    - `ALLOW_LIVE` = `outoftimeband-27c19` (the explicit production switch; without it the worker refuses)
    - `ONESIGNAL_APP_ID` = the live OneSignal app's id (the one already in the app: `e06e94e9-…`)
    - `ALLOWED_ORIGIN` = the live app's address, e.g. `https://richescarcega-crypto.github.io` (scheme and host only, no path)
+   - `APP_URL` = the live app's full address, `https://richescarcega-crypto.github.io/outoftimeband/`, so a tapped alert opens inside the app (it must start with `ALLOWED_ORIGIN`; anything else is ignored)
    - `ONESIGNAL_REST_KEY` = the **live** app's REST API key, as a **Secret**. Rich enters it in the Cloudflare dashboard (or with `npx wrangler secret put`), never in chat or in a file.
    - Optional `RATE` KV binding, as in A2.
 2. **Point the live app at it.** The production build adds one line after the OneSignal script:
