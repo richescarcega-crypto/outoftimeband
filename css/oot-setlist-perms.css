@@ -1,0 +1,48 @@
+/* Out of Time — "Who can change setlists" (SETLIST-MEMBER-EDIT, Dec 14; js/oot-setlist-perms.js).
+   The sheet is the standard Option E sheet (.oot-sheet-card: Stage Blue, gold title, quiet ×). Its two choices are
+   the same tick rows as Add to setlist / Add to rehearsal (js/oot-pickers.js): outlined, the chosen one gold with a
+   filled ✓ — here round, because only one can be chosen. Colours are only the --sh-* tokens (light mode swaps them).
+   Every rule starts with eight :not(#_n), like js/oot-pickers.js, so it wins over css/oot-sheets.css (four or seven). */
+
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms .slp-band{
+  margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms .slp-list{ display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt{
+  display: flex !important; flex-direction: row !important; align-items: center !important; gap: 12px !important; width: 100%; min-height: 60px;
+  padding: 10px 12px !important; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  background: var(--sh-secondary-bg) !important; background-image: none !important; border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 12px !important;
+  box-shadow: none !important; text-shadow: none !important; font-family: 'Exo 2', sans-serif !important; opacity: 1 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt .slp-mark{
+  flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--sh-secondary-line); display: inline-flex; align-items: center; justify-content: center;
+  font: 800 15px/1 system-ui, sans-serif !important; color: transparent !important; -webkit-text-fill-color: transparent !important; background: transparent;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt .slp-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt .slp-txt b{
+  font-size: 16px; font-weight: 600 !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt .slp-txt span{
+  font-size: 13px; font-weight: 400 !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt[aria-checked="true"]{
+  border-color: #f5c518 !important; background: rgba(245,197,24,.22) !important; box-shadow: 0 0 0 1px #f5c518 inset !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt[aria-checked="true"] .slp-mark{
+  background: #f5c518; border-color: #f5c518; color: #0b1a36 !important; -webkit-text-fill-color: #0b1a36 !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt:focus-visible{ outline: 2px solid var(--sh-focus) !important; outline-offset: 2px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms[data-saving="1"] button.slp-opt{ cursor: progress; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms .slp-help{
+  margin: 12px 2px 2px; font-size: 13px; line-height: 1.4; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important;
+}
+body.light:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #oot-sl-perms button.slp-opt[aria-checked="true"]{ background: #fff6d1 !important; }
+
+/* A musician's setlist ⋮ sheets end with one muted line saying why there's nothing to change. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) .oot-action-sheet .slp-sheet-note{
+  margin: 6px 4px 2px; padding-top: 10px; border-top: 1px solid var(--sh-line); font-size: 13px; line-height: 1.4;
+  color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; font-family: 'Exo 2', sans-serif !important;
+}
+
+/* Song details' "＋ Setlist" is for those who can change setlists (body[data-cant] lists what my role can't do). */
+body[data-cant~="setlist.update"] .sd-adds .sd-add-setlist{ display: none !important; }

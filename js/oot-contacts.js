@@ -300,9 +300,25 @@
       }).join('');
     }
     function line(cls, html) { var d = doc.createElement('div'); d.className = 'ct-line ' + cls; d.style.cssText = 'font-size:12px;color:#e8f0ff;margin-top:6px;'; d.innerHTML = html; return d; }
+    /** The Contacts card on Mates (request 272, option C): CONTACTS, how many, and up to two of their roles as chips
+     *  ("+N" for the rest), so a bandleader sees who's inside before opening it. Open: the count and "tap to close". */
+    win._ootContactsPillText = function () {
+      var pill = $('contacts-pill'); if (!pill) return;
+      var list = win.contacts || [], n = list.length, open = !!$('sc-band') && $('sc-band').classList.contains('contacts-open');
+      var t = pill.querySelector('.oot-expand-pill-title'); if (t) t.textContent = 'Contacts';
+      var sub = $('contacts-pill-sub');
+      if (sub) sub.textContent = !n ? (open ? 'Tap to close' : 'Venues, sound, booking: the people you call') : n + (n === 1 ? ' contact' : ' contacts') + (open ? ' · tap to close' : '');
+      var roles = [], seen = {};
+      list.forEach(function (c) { var r = String(c.role || '').trim(); var k = r.toLowerCase(); if (r && !seen[k]) { seen[k] = 1; roles.push(r); } });
+      var chips = pill.querySelector('.cd-chips');
+      if (!roles.length) { if (chips) chips.remove(); return; }
+      if (!chips) { chips = doc.createElement('div'); chips.className = 'cd-chips'; chips.setAttribute('aria-hidden', 'true'); if (sub) sub.parentNode.appendChild(chips); else return; }
+      chips.innerHTML = roles.slice(0, 2).map(function (r) { return '<span>' + E(r) + '</span>'; }).join('') + (roles.length > 2 ? '<span>+' + (roles.length - 2) + '</span>' : '');
+    };
     win.rContacts = function () {
       var el = $('contacts-list'); if (!el) return;
       var contacts = win.contacts || [], cardStates = win.cardStates || (win.cardStates = {});
+      win._ootContactsPillText();
       el.innerHTML = '';
       if (!contacts.length) {
         el.innerHTML = bandMode()

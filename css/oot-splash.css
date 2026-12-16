@@ -1,0 +1,25 @@
+/* Request 279 (Dec 15, the bandleader chose option C): the opening screen. The band's own logo first, then "PART OF"
+   and the product mark (brand/), for about two seconds while the app starts, then it fades into Home on its own. Only on a
+   fresh start (it's in the page itself, so switching back to the app from a text never shows it again). It never
+   takes a tap (pointer-events:none) and is removed once it has faded. */
+#oot-splash{position:fixed;inset:0;z-index:2147480000;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 30%,rgba(40,90,190,.55),transparent 60%),linear-gradient(180deg,#0b1f4d 0%,#08163a 55%,#050d26 100%);
+  transition:opacity .45s ease;padding:max(6vw,16px);}
+#oot-splash.sp-out{opacity:0;}
+#oot-splash [hidden]{display:none!important;}
+#oot-splash .sp-in{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:420px;}
+#oot-splash .sp-band{width:min(64vw,280px);aspect-ratio:1;object-fit:contain;border-radius:50%;
+  filter:drop-shadow(0 0 26px rgba(70,130,255,.55));}
+#oot-splash .sp-name{font-family:'Russo One','Exo 2',system-ui,sans-serif;font-size:clamp(22px,7vw,32px);letter-spacing:3px;
+  text-transform:uppercase;color:#fff;text-align:center;line-height:1.1;margin-top:4px;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.45);}
+#oot-splash .sp-part{display:flex;align-items:center;gap:12px;margin-top:22px;color:#f5c518;font-weight:800;font-size:13px;letter-spacing:4px;}
+#oot-splash .sp-part::before,#oot-splash .sp-part::after{content:"";width:56px;height:2px;background:linear-gradient(90deg,transparent,#f5c518);}
+#oot-splash .sp-part::after{transform:scaleX(-1);}
+#oot-splash .sp-gl{width:min(42vw,180px);aspect-ratio:1;border-radius:22px;display:block;box-shadow:0 0 0 2px rgba(245,197,24,.55),0 10px 34px rgba(245,197,24,.28);}
+/* No band logo known yet (a first visit, or a band without one): the product mark alone, large. */
+#oot-splash.sp-solo .sp-gl{width:min(70vw,300px);border-radius:28px;}
+#oot-splash.sp-light{background:radial-gradient(circle at 50% 30%,rgba(255,236,170,.75),transparent 60%),linear-gradient(180deg,#fffaf0 0%,#fbefcf 100%);}
+#oot-splash.sp-light .sp-name{color:#0d1f45;text-shadow:none;}
+#oot-splash.sp-light .sp-part{color:#b8860b;}
+#oot-splash.sp-light .sp-part::before,#oot-splash.sp-light .sp-part::after{background:linear-gradient(90deg,transparent,#c8930c);}
+@media (prefers-reduced-motion: reduce){#oot-splash{transition:none;}}

@@ -2,7 +2,8 @@
  * "New here?" on Home (Dec 10, Rich: "the tutorials, especially initially, are super important yet they don't stand
  * out"; design review: new members don't open ⋮ menus, so the first nudge belongs on Home).
  *
- * One line along the top of the Home photo: "New here? ▶ Watch the overview" and ✕ Not now. Tapping it opens
+ * One line along the top of the Home photo: "New here? ▶ Watch the quick overview" and ✕ Not now (Dec 14, the bandleader: it
+ * names no length, so it never states a wrong one). Tapping it opens
  * Help & tutorials and plays the overview. Who sees it: someone whose first band membership began after this shipped and
  * less than 14 days ago (OOT_ONB.bands[].joinedAt, the earliest across their bands, so joining a second band doesn't
  * count as new). It goes for good once the overview has been started on this phone (OOT_HELP.overviewWatched), once
@@ -58,7 +59,7 @@
     if (el) { place(row, el); return; }
     el = document.createElement('div');
     el.id = 'oot-newhere';
-    el.innerHTML = '<button type="button" class="nh-go"><span class="nh-play" aria-hidden="true">▶</span><span><b>New here?</b> Watch the overview</span></button>' +
+    el.innerHTML = '<button type="button" class="nh-go"><span class="nh-play" aria-hidden="true">▶</span><span><b>New here?</b> Watch the quick overview</span></button>' +
       '<button type="button" class="nh-x" aria-label="Not now">✕</button>';
     row.appendChild(el);
     place(row, el);

@@ -22,6 +22,17 @@
  *   next    true: the card shows a Next button (for an optional step such as a note)
  *   final   true: the last card (Finish), on the result
  *   say     what the voice says when it differs from text (a symbol such as ⋮ is spoken as words)
+ *   enter   () => void, run once the step's tab is showing (a tour opens a menu or sheet to show it)
+ *   leave   () => void, run when the walkthrough moves off the step, either way (closes what enter opened)
+ * Every walkthrough opens on Home with a card that says what it will show and how it works (the bandleader, Dec 14:
+ * "it should start by telling me … what we're trying to accomplish", and "you need to say … this is an interactive
+ * screen"). A hands-on walkthrough then asks for the tap to the task's tab, and each card that waits for the member
+ * says "Your turn". Those cards are added here, not in each guide: INTRO has each walkthrough's opening line, and
+ * their voices are tutorials/guide/<id>/intro.mp3 and tutorials/guide/nav/<tab>.mp3.
+ * A guide with `auto: true` is a tour the member watches (the bandleader, Dec 14: "it needs to move through those
+ * screens on its own … get rid of the next button … add a pause button … or return button"): each card moves on by
+ * itself once its line is spoken plus READ_MS to read it, a gold bar fills while it waits, and the card has Back and
+ * Pause instead of Next. The tour shows the controls itself, so in a tour the ringed control isn't tappable.
  * Narration: each step's line is spoken (tutorials/guide/<id>/<step>.mp3, made with tools/tutorials/narrate-guides.py,
  * voice af_bella, Rich's pick); 🔊 on the card mutes it, remembered on this phone. The words are always on the card too.
  */
@@ -46,22 +57,89 @@
   };
 
   var st = null;   // { id, i, timer }
-  var MUTE = 'oot_guide_mute', audio = null;
+  var MUTE = 'oot_guide_mute', audio = null, clips = {};
+  var READ_MS = 3500;   // reading time after a tour card's line is spoken (the bandleader: "3 seconds 4 seconds")
+  var INTRO = {
+    'propose-song': 'Let’s suggest a song to the band.',
+    'alerts': 'Let’s get the band’s alerts on your phone.',
+    'book-gig': 'Let’s book a gig on the calendar.',
+    'build-setlist': 'Let’s build a setlist.',
+    'chat': 'Let’s send a text to the whole band.',
+    'feedback': 'Let’s look at how to send feedback.',
+    'fill-details': 'Let’s fill in missing song details, like length and lyrics.',
+    'gig-day': 'Let’s see what you need on the day of a gig.',
+    'pay-me': 'Let’s set up how bandmates can pay you.',
+    'phone-calendar': 'Let’s put a gig in your phone’s own calendar.',
+    'profile-photo': 'Let’s add your profile photo.',
+    'propose-rehearsal': 'Let’s vote on rehearsal dates.',
+    'second-band': 'Let’s look at playing in a second band.',
+    'unavailable': 'Let’s mark a date you can’t make.',
+    'quick-start': 'Here’s a quick tour for bandleaders: invite your musicians, add your songs, and book your first gig.'
+  };
+  var HANDS_ON = 'This one’s hands-on: you do each step yourself. Tap what’s ringed in gold, and the next step appears.';
+  var TOUR = 'It moves on by itself. Tap Pause any time.';
+  var TAB_NAME = { home: 'Home', cal: 'Calendar', songs: 'Songs', sets: 'Setlists', chat: 'Chat', band: 'Mates', pay: 'Pay' };
+  /** The cards a walkthrough opens with (its intro on Home, then the tap to its tab), then its own steps. */
+  function stepsFor(id) {
+    var G = GUIDES[id], first = G.steps[0] || {}, pre = [];
+    var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + ' ' + (G.auto ? TOUR : HANDS_ON);
+    // REQUEST 205: started while "Choose a band" is up (the band's Home is underneath), open a band first.
+    var ob = typeof document !== 'undefined' ? document.getElementById('oot-onboard') : null;
+    if (ob && ob.style.display !== 'none' && ob.getAttribute('data-onb') === 'choose-band')
+      pre.push({ pre: 'band', target: '#oot-onboard[data-onb="choose-band"] .onb-bands', text: 'First, open your band: tap its name.', clip: 'tutorials/guide/nav/pick-band.mp3',
+        done: function () { var o = document.getElementById('oot-onboard'); return !o || o.style.display === 'none'; } });
+    pre.push({ pre: 'intro', tab: 'home', target: null, text: line, clip: clipUrl(id, 'intro'), start: !G.auto });
+    if (!G.auto && first.tab && first.tab !== 'home' && TAB_NAME[first.tab])
+      pre.push({ pre: 'nav', navTab: first.tab, target: '#tb-' + first.tab, text: 'Tap ' + TAB_NAME[first.tab] + ' at the bottom.', clip: 'tutorials/guide/nav/' + first.tab + '.mp3',
+        done: function () { var sc = document.getElementById('sc-' + first.tab); return !!(sc && sc.classList.contains('on')); } });
+    return pre.concat(G.steps);
+  }
+  function stepClip(i) { var s = st.steps[i]; return s.clip || clipUrl(st.id, i - st.pre + 1); }
   function muted() { try { return localStorage.getItem(MUTE) === '1'; } catch (e) { return false; } }
   function setMuted(m) { try { localStorage.setItem(MUTE, m ? '1' : '0'); } catch (e) {} }
-  function hush() { if (audio) { try { audio.pause(); } catch (e) {} audio = null; } }
-  function speak() {
+  function hush() { if (audio) { try { audio.pause(); audio.onended = audio.onerror = null; } catch (e) {} audio = null; } }
+  function clipUrl(id, n) { return 'tutorials/guide/' + id + '/' + n + '.mp3'; }
+  /** Every clip of a walkthrough starts downloading when it opens, so no card waits on the network for its voice
+   *  (the bandleader, Dec 14: a card sat silent for 3 to 4 seconds, "I thought the thing froze"). */
+  function preload(id) {
+    if (typeof Audio === 'undefined' || muted()) return;
+    for (var n = 0; n < st.steps.length; n++) {
+      var u = stepClip(n);
+      if (!clips[u]) { try { var a = new Audio(); a.preload = 'auto'; a.src = u; clips[u] = a; } catch (e) {} }
+    }
+  }
+  /** Speaks the step's line; onDone runs when it has been spoken (or at once when the voice is off or can't play). */
+  function speak(onDone) {
     hush();
-    if (!st || muted() || typeof Audio === 'undefined') return;
-    try { audio = new Audio('tutorials/guide/' + st.id + '/' + (st.i + 1) + '.mp3'); var p = audio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { audio = null; }
+    var done = function () { if (onDone) { var f = onDone; onDone = null; f(); } };
+    if (!st || muted() || typeof Audio === 'undefined') { done(); return; }
+    try {
+      var u = stepClip(st.i);
+      audio = clips[u] || new Audio(u);
+      try { audio.currentTime = 0; } catch (e) {}
+      audio.onended = done; audio.onerror = done;
+      var p = audio.play(); if (p && p.catch) p.catch(done);
+    } catch (e) { audio = null; done(); }
   }
   /** The first visible match; a list of selectors is tried in order (the first that is on screen wins). */
   function q(sel) {
     if (!sel) return null;
     if (Array.isArray(sel)) { for (var j = 0; j < sel.length; j++) { var hit = q(sel[j]); if (hit) return hit; } return null; }
     var all = document.querySelectorAll(sel);
-    for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); if (r.width > 0 && r.height > 0) return all[k]; }
+    var cover = onbCover();
+    for (var k = 0; k < all.length; k++) {
+      var r = all[k].getBoundingClientRect();
+      // REQUEST 205: a control under a full-screen sign-in or band chooser isn't on screen; never ring an empty spot.
+      if (r.width > 0 && r.height > 0 && !(cover && !cover.contains(all[k]))) return all[k];
+    }
     return null;
+  }
+  /** The full-screen onboarding layer (sign-in, Choose a band) when it's showing, else null. */
+  function onbCover() {
+    var o = document.getElementById('oot-onboard');
+    if (!o || o.style.display === 'none') return null;
+    var r = o.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? o : null;
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function onTab(tab) {
@@ -78,12 +156,16 @@
     g.innerHTML = '<div class="gd-shade gd-t"></div><div class="gd-shade gd-l"></div><div class="gd-shade gd-r"></div><div class="gd-shade gd-b"></div>' +
       '<div class="gd-ring" aria-hidden="true"></div>' +
       '<div class="gd-card" role="dialog" aria-live="polite"><div class="gd-top"><span class="gd-step"></span><button type="button" class="gd-snd"></button><button type="button" class="gd-x" aria-label="Exit the walkthrough">✕ Exit</button></div>' +
-      '<p class="gd-text"></p><div class="gd-acts"></div></div>';
+      '<p class="gd-text"></p><p class="gd-turn"></p><div class="gd-bar" aria-hidden="true"><i></i></div><div class="gd-acts"></div></div>';
     document.body.appendChild(g);
     g.querySelector('.gd-x').onclick = stop;
     var snd = g.querySelector('.gd-snd');
     var paint = function () { var m = muted(); snd.textContent = m ? '🔇' : '🔊'; snd.setAttribute('aria-label', m ? 'Turn the voice on' : 'Turn the voice off'); snd.setAttribute('aria-pressed', String(m)); };
-    snd.onclick = function () { setMuted(!muted()); paint(); if (muted()) hush(); else speak(); };
+    snd.onclick = function () {
+      setMuted(!muted()); paint();
+      if (st && st.auto) { if (!st.paused) { clearTimers(); if (muted()) { hush(); waitToRead(); } else speakThenRead(); } return; }
+      if (muted()) hush(); else speak();
+    };
     paint();
     return g;
   }
@@ -108,30 +190,106 @@
     else { card.style.top = Math.max(12, T - ch - 12) + 'px'; card.style.bottom = 'auto'; }
   }
   function show() {
-    var G = GUIDES[st.id], s = G.steps[st.i], g = layer();
-    g.querySelector('.gd-step').textContent = G.title + ' · step ' + (st.i + 1) + ' of ' + G.steps.length;
+    var G = GUIDES[st.id], s = st.steps[st.i], g = layer(), n = st.i - st.pre + 1;
+    g.querySelector('.gd-step').textContent = G.title + (s.pre ? ' · Show me' : ' · step ' + n + ' of ' + G.steps.length);
     g.querySelector('.gd-text').textContent = s.text;
+    // A new card never keeps the last card's ring: until this card's control is on screen (the invitation sheet is
+    // still loading, Dec 15), nothing is ringed and the card shows its "…".
+    var now = q(s.target); frame(now); g.classList.toggle('gd-wait', !now && !s.pre);
+    // A card that waits for the member says so (Dec 14: "I'm staring at a screen waiting for it to go to the next screen").
+    var turn = g.querySelector('.gd-turn');
+    turn.textContent = st.auto || s.final || s.start ? '' : s.demo ? '👀 Watch the example.' : s.next ? '👆 Your turn. Tap Next step when you’re done.' : '👆 Your turn: tap what’s ringed in gold.';
     var acts = g.querySelector('.gd-acts');
-    acts.innerHTML = s.final ? '<button type="button" class="gd-go">Finish</button>' : (s.next ? '<button type="button" class="gd-go">Next</button>' : '');
+    if (st.auto) {
+      // A tour: Back and Pause, and Finish on the last card. No Next: each card moves on by itself.
+      acts.innerHTML = '<div class="gd-row"><button type="button" class="gd-back"' + (st.i ? '' : ' disabled') + '>◀ Back</button>' +
+        (s.final ? '<button type="button" class="gd-go">Finish</button>' : '<button type="button" class="gd-pause" aria-pressed="false">❚❚ Pause</button>') + '</div>';
+      acts.querySelector('.gd-back').onclick = back;
+      var pz = acts.querySelector('.gd-pause'); if (pz) pz.onclick = togglePause;
+    } else acts.innerHTML = s.final ? '<button type="button" class="gd-go">Finish</button>' : s.start ? '<button type="button" class="gd-go">Start</button>' : (s.next ? '<button type="button" class="gd-go">Next step</button>' : '');
     var go = acts.querySelector('.gd-go');
     if (go) go.onclick = function () { if (s.final) stop(); else advance(); };
-    g.setAttribute('data-step', String(st.i + 1));
+    g.setAttribute('data-step', s.pre || String(n));
+    if (s.navTab) g.setAttribute('data-tab', s.navTab); else g.removeAttribute('data-tab');
     g.classList.toggle('gd-final', !!s.final);
-    speak();
+    var gx = g.querySelector('.gd-x'); if (gx) gx.hidden = !!s.final;   // the last card has one way out: Finish
+    g.classList.toggle('gd-auto', !!st.auto);
+    g.classList.remove('gd-paused');
+    bar(0, 0);
+    if (st.auto) { st.paused = false; if (s.final) speak(); else speakThenRead(); } else speak();
   }
-  function advance() { st.i++; st.shownAt = Date.now(); st.tabbed = false; show(); }   // each step with a `tab` switches to it, Next included
+  function leaveStep() { clearTimers(); var s = st && st.steps[st.i]; if (s && s.leave && st.entered) { try { s.leave(); } catch (e) {} } }
+  function go(i) { leaveStep(); st.i = i; st.shownAt = Date.now(); st.tabbed = false; st.entered = false; show(); }
+  function advance() { go(st.i + 1); }   // each step with a `tab` switches to it, Next included
+  function back() { if (st && st.i > 0) { go(st.i - 1); tick(); } }
+  // ── A tour's clock: the line is spoken, then READ_MS to read it (the bar fills), then the next card. ──
+  function clearTimers() { if (st && st.readT) { clearTimeout(st.readT); st.readT = null; } }
+  function bar(pct, ms) {
+    var b = document.querySelector('#oot-guide .gd-bar i'); if (!b) return;
+    b.style.transition = 'none'; b.style.width = pct + '%';
+    if (ms) { void b.offsetWidth; b.style.transition = 'width ' + ms + 'ms linear'; b.style.width = '100%'; }
+  }
+  function speakThenRead() {
+    var at = st.i;
+    st.phase = 'say';
+    // Without the voice, the line's own speaking time stands in for it, so the card isn't rushed.
+    var words = String(st.steps[st.i].text).split(/\s+/).length;
+    if (muted() || typeof Audio === 'undefined') { st.readLeft = st.readTotal = READ_MS + Math.max(2000, words * 380); waitToRead(); return; }
+    speak(function () { if (!st || st.i !== at) return; st.readLeft = st.readTotal = READ_MS; if (!st.paused) waitToRead(); });
+  }
+  function waitToRead() {
+    var at = st.i, ms = st.readLeft || READ_MS, total = Math.max(ms, st.readTotal || READ_MS);
+    st.readLeft = ms; st.phase = 'read'; st.readFrom = Date.now();
+    bar(100 * (1 - ms / total), ms);
+    clearTimers();
+    st.readT = setTimeout(function () { if (st && st.i === at && !st.paused) advance(); }, ms);
+  }
+  function togglePause() {
+    if (!st || !st.auto) return;
+    var g = document.getElementById('oot-guide'), pz = g && g.querySelector('.gd-pause');
+    st.paused = !st.paused;
+    if (st.paused) {
+      if (st.phase === 'read') {
+        clearTimers(); st.readLeft = Math.max(0, (st.readLeft || READ_MS) - (Date.now() - st.readFrom));
+        var b = g.querySelector('.gd-bar i'); var w = b.getBoundingClientRect().width, full = b.parentNode.getBoundingClientRect().width;
+        b.style.transition = 'none'; b.style.width = (full ? 100 * w / full : 0) + '%';
+      } else if (audio) { try { audio.pause(); } catch (e) {} }
+    } else {
+      if (st.phase === 'read') waitToRead();
+      else if (audio && !audio.ended) { var p = audio.play(); if (p && p.catch) p.catch(function () {}); }
+      else waitToRead();
+    }
+    g.classList.toggle('gd-paused', st.paused);
+    if (pz) { pz.textContent = st.paused ? '▶ Resume' : '❚❚ Pause'; pz.setAttribute('aria-pressed', String(st.paused)); }
+  }
   function stepDone(s, i) {
-    if (s.final || s.next) return false;
+    if (s.final || s.next || s.start || st.auto) return false;
     if (s.done) return s.done();
-    var nx = GUIDES[st.id].steps[i + 1];
+    var nx = st.steps[i + 1];
     return !!(nx && q(nx.target));
   }
   function tick() {
     if (!st) return;
-    var G = GUIDES[st.id], s = G.steps[st.i];
+    var s = st.steps[st.i];
     if (s.tab && !st.tabbed) { st.tabbed = true; onTab(s.tab); }
-    if (stepDone(s, st.i)) { advance(); s = G.steps[st.i]; if (s.tab) onTab(s.tab); }
-    var el = q(s.target);
+    if (s.enter && !st.entered) { st.entered = true; try { s.enter(); } catch (e) {} } else st.entered = true;
+    // `endIf`: the task can't happen here (no song has a blank, so there is nothing to find): the card says so and the
+    // walkthrough ends on it, rather than wait for a button that isn't there (the bandleader, Dec 14: "a very abrupt stop").
+    if (s.endIf && !s.final && Date.now() - st.shownAt > (s.endIf.after || 2000) && s.endIf.test()) {
+      var e = s.endIf; leaveStep();
+      st.steps[st.i] = { target: e.target || null, text: e.text, clip: e.clip, final: true };
+      st.shownAt = Date.now(); st.scrolled = -1; show(); frame(q(e.target)); return;
+    }
+    if (stepDone(s, st.i)) { advance(); s = st.steps[st.i]; if (s.tab) onTab(s.tab); }
+    // `backIf`: the member chose to go back a step (Write my feedback after an empty Send): the step before shows again.
+    if (s.backIf && s.backIf()) { back(); return; }
+    // `quit`: the member left the task (Cancel feedback closes the form): the walkthrough ends rather than wait.
+    if (s.quit && !s.final && Date.now() - st.shownAt > 800 && s.quit()) { stop(); return; }
+    // `alt`: something the app showed in answer (an empty Send's "nothing to send yet") is ringed instead, and the
+    // card says what to do about it; when it goes, the step is as it was.
+    var alt = s.alt ? q(s.alt.target) : null, el = alt || q(s.target), gt = document.querySelector('#oot-guide .gd-text');
+    if (gt) { var want = alt ? s.alt.text : s.text; if (gt.textContent !== want) gt.textContent = want; }
+    if (alt && st.altFor !== alt) { st.altFor = alt; st.scrolled = -1; } else if (!alt) st.altFor = null;
     // `optional`: a step whose control this screen doesn't have (a gig with no venue has no Directions) is skipped.
     if (!el && s.optional && !s.final && Date.now() - st.shownAt > 1500) { advance(); return; }
     // A control below or above the screen is brought into view once per step, as a person would scroll to it.
@@ -142,23 +300,36 @@
     }
     frame(el);
     var g = document.getElementById('oot-guide');
-    if (g) g.classList.toggle('gd-wait', !el);
+    if (g) g.classList.toggle('gd-wait', !el && !s.pre);
+    // A step whose control never shows (this band has nothing for it right now) doesn't leave the member staring at a
+    // card that can't move on (the bandleader, Dec 14: "I think the link is broken"): after 12 s it says so.
+    var tn = g && g.querySelector('.gd-turn'), STUCK = 'Not on your screen? It may not apply to your band right now. Tap Exit to leave.';
+    if (tn && !st.auto && !s.final && !s.pre && !s.next && !s.start) {
+      if (!el && Date.now() - st.shownAt > 12000) { if (tn.textContent !== STUCK) tn.textContent = STUCK; }
+      else if (tn.textContent === STUCK) tn.textContent = s.demo ? '👀 Watch the example.' : '👆 Your turn: tap what’s ringed in gold.';
+    }
   }
-  function start(id) {
+  function start(id, o) {
     if (!GUIDES[id]) return false;
+    if (st) st.onEnd = null;   // starting another walkthrough is not an ending
     stop();
-    st = { id: id, i: 0, shownAt: Date.now() };
+    st = { id: id, i: 0, shownAt: Date.now(), auto: !!GUIDES[id].auto, onEnd: o && o.onEnd };
+    st.steps = stepsFor(id); st.pre = st.steps.length - GUIDES[id].steps.length;
+    preload(id);
     layer(); show(); tick();
     st.timer = setInterval(function () { try { tick(); } catch (e) {} }, 250);
     window.addEventListener('resize', tick);
     return true;
   }
   function stop() {
+    if (st) leaveStep();
     hush();
     if (st && st.timer) clearInterval(st.timer);
+    var end = st && st.onEnd;
     st = null;
     window.removeEventListener('resize', tick);
     var g = document.getElementById('oot-guide'); if (g) g.remove();
+    if (end) { try { end(); } catch (e) {} }   // GUIDE-RETURN: back to Help & tutorials, where the member started it
   }
 
   var CSS =
@@ -180,6 +351,21 @@
     '#oot-guide .gd-acts{margin-top:12px;}' +
     '#oot-guide .gd-go{width:100%;min-height:46px;border:0;border-radius:12px;background:#f5c518;color:#0d2050;font:400 15px "Russo One",sans-serif;cursor:pointer;}' +
     '#oot-guide.gd-wait .gd-text::after{content:" …";}' +
+    // A tour shows the controls itself: the ringed control isn't tapped through (the ring covers it).
+    '#oot-guide.gd-auto .gd-ring{pointer-events:auto;}' +
+    '#oot-guide .gd-bar{display:none;height:4px;margin-top:10px;border-radius:2px;background:rgba(245,197,24,.2);overflow:hidden;}' +
+    '#oot-guide.gd-auto:not(.gd-final) .gd-bar{display:block;}' +
+    '#oot-guide .gd-bar i{display:block;height:100%;width:0;background:#f5c518;}' +
+    '#oot-guide .gd-row{display:flex;gap:8px;}' +
+    '#oot-guide .gd-turn{margin:8px 0 0;font:600 14px/1.35 "Exo 2",sans-serif;color:#f5c518;}' +
+    '#oot-guide .gd-turn:empty{display:none;}' +
+    'body.light #oot-guide .gd-turn{color:#8a6200;}' +
+    '#oot-guide .gd-row>button{flex:1;min-height:46px;border-radius:12px;font:400 15px "Russo One",sans-serif;cursor:pointer;}' +
+    '#oot-guide .gd-back,#oot-guide .gd-pause{border:1px solid rgba(245,197,24,.7);background:transparent;color:#f5c518;}' +
+    '#oot-guide .gd-back:disabled{opacity:.4;cursor:default;}' +
+    '#oot-guide.gd-paused .gd-pause{background:#f5c518;color:#0d2050;}' +
+    'body.light #oot-guide .gd-back,body.light #oot-guide .gd-pause{color:#8a6200;border-color:#c99a00;}' +
+    'body.light #oot-guide.gd-paused .gd-pause{background:#f5c518;color:#0d2050;}' +
     'body.light #oot-guide .gd-card{background:#fffdf4;color:#1a2a4a;border-color:#c99a00;}' +
     'body.light #oot-guide .gd-text{color:#1a2a4a;}' +
     'body.light #oot-guide .gd-step{color:#8a6200;}' +
@@ -190,7 +376,7 @@
   }
   /** More walkthroughs live in js/guides/<id>.js and register themselves: OOT_GUIDE.add('<lesson id>', { title, steps }). */
   function add(id, def) { GUIDES[id] = def; }
-  var api = { GUIDES: GUIDES, add: add, start: start, stop: stop, has: function (id) { var g = GUIDES[id]; if (!g) return false; if (!g.when) return true; try { return !!g.when(); } catch (e) { return false; } }, running: function () { return st ? { id: st.id, step: st.i + 1 } : null; } };
+  var api = { GUIDES: GUIDES, add: add, stepsFor: stepsFor, start: start, stop: stop, has: function (id) { var g = GUIDES[id]; if (!g) return false; if (!g.when) return true; try { return !!g.when(); } catch (e) { return false; } }, running: function () { return st ? { id: st.id, step: st.i - st.pre + 1, pre: st.steps[st.i].pre || '' } : null; } };
   root.OOT_GUIDE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -55,6 +55,13 @@
     '#pay-split .psx-head{display:flex;align-items:center;gap:10px;}',
     '#pay-split .psx-what{flex:1;min-width:0;}',
     '#pay-split .psx-line{font-size:15px;font-weight:700;color:#fff;}',
+    '#pay-split .psx-pick{margin-top:10px;padding:10px;border-radius:12px;border:1px solid rgba(74,158,255,.45);background:rgba(10,22,40,.35);display:grid;gap:8px;}',
+    'body.light #pay-split .psx-pick{background:#f3f7fd;border-color:#9db4d8;}',
+    '#pay-split .psx-picks{display:grid;gap:6px;max-height:260px;overflow:auto;}',
+    '#pay-split .psx-pickone{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid rgba(74,158,255,.45);background:transparent;color:inherit;font:inherit;cursor:pointer;}',
+    '#pay-split .psx-pickone b{font-size:15px;} #pay-split .psx-pickone small{font-size:13px;color:var(--sh-muted,#c3d3ec);}',
+    'body.light #pay-split .psx-pickone{border-color:#9db4d8;} body.light #pay-split .psx-pickone small{color:var(--sh-muted,#4a5d7e);}',
+    '#pay-split .psx-pickacts{display:flex;justify-content:space-between;}',
     '#pay-split .psx-sub{font-size:13px;color:var(--sh-muted,#c3d3ec);margin-top:2px;}',
     'body.light #pay-split .psx-line{color:#0b1830;} body.light #pay-split .psx-sub{color:var(--sh-muted,#4a5d7e);}',
     '#pay-split .psx-btn{min-height:40px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;cursor:pointer;touch-action:manipulation;white-space:nowrap;}',
@@ -218,7 +225,10 @@
     // Remove this payout…: "Also undo the N payments" in the confirm.
     '#app-confirm .ps-undo-pm{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;text-align:left;cursor:pointer;}',
     '#app-confirm .ps-undo-pm input{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:#f5c518;}',
-    '.oot-pay-sheet .pp-pm-acts{display:flex;gap:14px;}'
+    '.oot-pay-sheet .pp-pm-acts{display:flex;gap:14px;}',
+    // How to pay me → I prefer, and Settle up / Mark paid → How: the chosen method keeps the sheets' selected chip
+    // (filled, css/oot-sheets.css) with a check mark, so in dark mode the pale fill reads as chosen, not greyed out.
+    '.oot-pay-sheet :is(.hp-prefer, .pm-how) button[aria-pressed="true"]::before{content:"\\2713\\00a0";}'
   ].join('\n');
   function injectCss() {
     if (document.getElementById('oot-pay-style')) return;
@@ -237,10 +247,23 @@
       });
     } catch (e) { return false; }
   }
-  function knownSubs() {
-    var s = {};
-    entries().forEach(function (e) { (e && e.lineup || []).forEach(function (p) { if (p && p.sub && p.name) s[p.name] = true; }); });
-    return Object.keys(s).sort();
+  function knownSubs() { return subChoices().map(function (x) { return x.name; }); }
+  /** SUB-PICK (Rich, Dec 15: "a band with 10 or 20 subs"): everyone who has subbed, one entry each, most recent first:
+   *  subs who joined the band (Guests) and subs paid before by name. Each keeps its last gig and last flat fee, so the
+   *  same sub is the same person on every payout. */
+  function subChoices() {
+    var by = {}, key = function (n) { return String(n || '').trim().toLowerCase(); };
+    roster().forEach(function (m) { if (m.role === 'guest' && m.name) by[key(m.name)] = { id: String(m.id), name: m.name, joined: true, last: '', flat: null }; });
+    entries().forEach(function (e) {
+      (e && e.lineup || []).forEach(function (p) {
+        if (!p || !p.name) return;
+        var k = key(p.name), x = by[k];
+        if (!p.sub && !(x && x.joined && String(x.id) === String(p.id))) return;
+        if (!x) x = by[k] = { id: String(p.id || ('sub-' + slug(p.name))), name: p.name, joined: false, last: '', flat: null };
+        if (String(e.date || '') >= x.last) { x.last = String(e.date || ''); x.flat = p.flat != null ? p.flat : null; }
+      });
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.last === b.last ? a.name.localeCompare(b.name) : (a.last < b.last ? 1 : -1); });
   }
   function cents(id) { var el = document.getElementById(id); return el ? M().toCents(el.value) : 0; }
   function gigDate() {
@@ -254,7 +277,7 @@
     labelFields();
     var pfEl = document.getElementById('pf'); if (pfEl) pfEl.classList.add('psx-form');
     var date = gigDate();
-    form = { open: false, costs: [], people: roster().map(function (m) {
+    form = { open: false, picking: false, costs: [], people: roster().filter(function (m) { return m.role !== 'guest'; }).map(function (m) {
       var away = blackoutOn(m.id, date);
       return { id: String(m.id), name: m.name || 'Bandmate', on: m.role !== 'guest' && !away, shares: 1, flat: null, mode: 'shares', note: '', sub: false, unavailable: away, guest: m.role === 'guest' };
     }) };
@@ -343,6 +366,21 @@
       '<option value="__other"' + (other ? ' selected' : '') + '>Other…</option></select>' +
       (other ? '<input class="psx-in psx-note" maxlength="60" placeholder="Type the reason" aria-label="Reason for ' + esc(p.name || 'the sub') + '" value="' + esc(note) + '">' : '') + '</div>';
   }
+  /** Subs who played: a short list to pick from (search past 6), not a row for every sub the band ever had. */
+  function subPicker() {
+    if (!form.picking) return '<button type="button" class="psx-link psx-addsub">+ Add a sub who played</button>';
+    var have = {}; form.people.forEach(function (p) { if (p.sub && p.id) have[p.id] = true; });
+    var list = subChoices().filter(function (x) { return !have[x.id]; }), q = String(form.subQ || '').trim().toLowerCase();
+    var shown = list.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0; });
+    return '<div class="psx-pick" role="group" aria-label="Pick the sub who played"><div class="psx-line" style="font-size:14px">Which sub played?</div>' +
+      (list.length > 6 ? '<input class="psx-in psx-subq" type="search" placeholder="Search your subs" aria-label="Search your subs" value="' + esc(form.subQ || '') + '">' : '') +
+      (list.length ? '' : '<div class="psx-sub">No subs yet. Add one by name below.</div>') +
+      '<div class="psx-picks">' + shown.map(function (x) {
+        var meta = x.last ? 'Last paid ' + dateLabel(x.last) + (x.flat != null ? ' · ' + fmt(x.flat) + ' flat' : '') : (x.joined ? 'Joined as a sub' : '');
+        return '<button type="button" class="psx-pickone" data-sub="' + esc(x.id) + '"><b>' + esc(x.name) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</button>';
+      }).join('') + (q && !shown.length ? '<div class="psx-sub">No sub matches “' + esc(form.subQ) + '”.</div>' : '') + '</div>' +
+      '<div class="psx-pickacts"><button type="button" class="psx-link psx-subnew">+ Someone new</button><button type="button" class="psx-link psx-subcancel">Cancel</button></div></div>';
+  }
   function drawForm() {
     var host = document.getElementById('pay-split'); if (!host || !form) return;
     var c = compute(), hl = headlines(c), lead = admin();
@@ -353,7 +391,7 @@
         var amt = p.on ? fmt(c.by[p.id] || 0) : '';
         var row = '<div class="psx-p" data-i="' + i + '" data-on="' + (p.on ? 1 : 0) + '" data-person="' + esc(p.id) + '"><div class="psx-row">' +
           '<label class="psx-name">' + (p.sub ? '' : '<input type="checkbox" class="psx-on"' + (p.on ? ' checked' : '') + ' aria-label="' + esc(p.name) + ' played">') +
-          (p.sub ? '<input class="psx-in psx-subname" maxlength="60" list="psx-subs" placeholder="Sub’s name" value="' + esc(p.name === 'Sub' ? '' : p.name) + '" style="flex:1;min-width:0">' : '<span>' + esc(p.name) + (p.unavailable ? ' <small class="psx-unit">(marked unavailable)</small>' : '') + (p.guest ? ' <small class="psx-unit">(guest)</small>' : '') + '</span>') + '</label>' +
+          (p.sub && p.picked ? '<span>' + esc(p.name) + ' <small class="psx-unit">(sub)</small></span>' : p.sub ? '<input class="psx-in psx-subname" maxlength="60" list="psx-subs" placeholder="Sub’s name" value="' + esc(p.name === 'Sub' ? '' : p.name) + '" style="flex:1;min-width:0">' : '<span>' + esc(p.name) + (p.unavailable ? ' <small class="psx-unit">(marked unavailable)</small>' : '') + (p.guest ? ' <small class="psx-unit">(guest)</small>' : '') + '</span>') + '</label>' +
           '<span class="psx-amt">' + amt + '</span>' + (p.sub ? '<button type="button" class="psx-x psx-drop" aria-label="Remove this sub">×</button>' : '') + '</div>';
         if (p.on && lead) {
           row += '<div class="psx-ctl">' + (p.mode === 'flat'
@@ -362,7 +400,7 @@
             whyHtml(p) + '</div>';
         }
         return row + '</div>';
-      }).join('') + '</div><button type="button" class="psx-link psx-addsub">+ Add a sub</button><datalist id="psx-subs">' + knownSubs().map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>';
+      }).join('') + '</div>' + subPicker() + '<datalist id="psx-subs">' + knownSubs().map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>';
     }
     h += '</div>';
     // Out of pocket: paid back to who paid it, kept apart from their pay. Owners and admins enter it here; a musician
@@ -417,11 +455,25 @@
       drawForm(); if (p.whyOther) { var f = host.querySelector('[data-i="' + i + '"] .psx-note'); if (f) f.focus(); }
     }; });
     host.querySelectorAll('.psx-mode').forEach(function (b) { b.onclick = function () { var p = form.people[idx(b)]; p.mode = p.mode === 'flat' ? 'shares' : 'flat'; if (p.mode === 'shares' && !(p.shares > 0)) p.shares = 1; drawForm(); var f = host.querySelector('[data-i="' + idx(b) + '"] ' + (p.mode === 'flat' ? '.psx-flat' : '.psx-shares')); if (f) f.focus(); }; });
-    host.querySelector('.psx-addsub') && (host.querySelector('.psx-addsub').onclick = function () {
+    host.querySelector('.psx-addsub') && (host.querySelector('.psx-addsub').onclick = function () { form.picking = true; form.subQ = ''; drawForm(); var q = host.querySelector('.psx-subq'); if (q) q.focus(); });
+    host.querySelector('.psx-subcancel') && (host.querySelector('.psx-subcancel').onclick = function () { form.picking = false; drawForm(); });
+    host.querySelector('.psx-subq') && (host.querySelector('.psx-subq').oninput = function (ev) {
+      form.subQ = ev.target.value; var at = ev.target.selectionStart; drawForm();
+      var q = host.querySelector('.psx-subq'); if (q) { q.focus(); try { q.setSelectionRange(at, at); } catch (e) {} }
+    });
+    host.querySelectorAll('.psx-pickone').forEach(function (b) { b.onclick = function () {
+      var x = subChoices().find(function (c) { return c.id === b.getAttribute('data-sub'); }); if (!x) return;
+      // The sub's last flat fee comes back, ready to change (owners and admins set amounts).
+      form.people.push({ id: x.id, name: x.name, on: true, shares: 1, flat: admin() && x.flat != null ? x.flat : null, mode: admin() ? 'flat' : 'shares', note: '', sub: true, picked: true });
+      form.picking = false; drawForm();
+      var f = host.querySelector('[data-person="' + x.id + '"] .psx-flat'); if (f && !f.value) f.focus();
+    }; });
+    host.querySelector('.psx-subnew') && (host.querySelector('.psx-subnew').onclick = function () {
+      form.picking = false;
       form.people.push({ id: '', name: '', on: true, shares: 1, flat: null, mode: admin() ? 'flat' : 'shares', note: '', sub: true });
       drawForm(); var f = host.querySelectorAll('.psx-subname'); if (f.length) f[f.length - 1].focus();
     });
-    host.querySelectorAll('.psx-subname').forEach(function (b) { b.oninput = function () { var p = form.people[idx(b)]; p.name = b.value.trim(); p.id = p.name ? 'sub-' + slug(p.name) : ''; refresh(); }; });
+    host.querySelectorAll('.psx-subname').forEach(function (b) { b.oninput = function () { var p = form.people[idx(b)]; p.name = b.value.trim(); var known = p.name && subChoices().find(function (x) { return x.name.toLowerCase() === p.name.toLowerCase(); }); p.id = known ? known.id : (p.name ? 'sub-' + slug(p.name) : ''); refresh(); }; });
     host.querySelectorAll('.psx-drop').forEach(function (b) { b.onclick = function () { form.people.splice(idx(b), 1); drawForm(); }; });
     if (host.querySelector('.psx-addcost')) host.querySelector('.psx-addcost').onclick = function () { form.costs.push({ paidBy: '', label: '', cents: 0 }); drawForm(); var s = host.querySelectorAll('.psx-paidby'); if (s.length) s[s.length - 1].focus(); };
     host.querySelectorAll('.psx-paidby').forEach(function (b) { b.onchange = function () { form.costs[idx(b)].paidBy = b.value; }; });
@@ -644,7 +696,7 @@
           '<div class="onb-muted" style="margin-top:6px">To pay someone with Venmo, Cash App or PayPal from here, use Mark paid on their own line.</div>') +
       (links.length || h.zelle ? '<div class="onb-label">Pay with a tap</div><div class="pm-links">' + links.map(function (l) { return '<button type="button" class="onb-secondary pm-link" data-url="' + esc(l.url) + '" data-m="' + l.method + '">Pay ' + fmt(p0.cents) + ' with ' + l.label + '</button>'; }).join('') +
         (h.zelle ? '<div class="pm-zelle"><span>Zelle: <b>' + esc(h.zelle) + '</b></span><button type="button" class="ps-mini pm-copy">Copy</button></div>' : '') +
-        '<div class="onb-muted pm-never" style="margin-top:6px">Opens the app with ' + esc(String(p0.name).split(' ')[0]) + ', the amount and a note filled in. Out of Time never moves money and can’t see whether it went through.</div></div>' : '') +
+        '<div class="onb-muted pm-never" style="margin-top:6px">Opens the app with ' + esc(String(p0.name).split(' ')[0]) + ', the amount and a note filled in. ' + esc(window.OOT_BRAND.name) + ' never moves money and can’t see whether it went through.</div></div>' : '') +
       // PAY-NOTICE-DIRECT: with no pay link, say what the How buttons do (and, once loaded, that no details were saved).
       (single && !neg && !links.length && !h.zelle ? '<div class="onb-muted pm-how-why" style="margin-top:8px">No money moves here. Pick how you paid so the band’s records match.</div>' +
         (handlesReady && !h.venmo && !h.cashapp && !h.paypal && !h.zelle ? '<div class="onb-muted pm-no-handles" style="font-size:12.5px;opacity:.85">' + esc(String(p0.name).split(' ')[0]) + ' hasn’t added Venmo or other payment details yet.</div>' : '') : '') +
@@ -669,7 +721,7 @@
         try { window.open(b.getAttribute('data-url'), '_blank', 'noopener'); } catch (e) {}
         ov.querySelector('.pm-form').hidden = true;
         var ask = ov.querySelector('.pm-ask'); ask.hidden = false;
-        ov.querySelector('.pm-ask-why').textContent = 'You opened ' + label + ' to pay ' + p0.name + ' ' + fmt(p0.cents) + '. Out of Time can’t see whether it went through: check ' + label + ', then answer here.';
+        ov.querySelector('.pm-ask-why').textContent = 'You opened ' + label + ' to pay ' + p0.name + ' ' + fmt(p0.cents) + '. ' + window.OOT_BRAND.name + ' can’t see whether it went through: check ' + label + ', then answer here.';
         ov.querySelector('.pm-yes').textContent = 'Yes, mark paid (' + label + ')';
       };
     });

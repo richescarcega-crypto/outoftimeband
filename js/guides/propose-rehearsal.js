@@ -14,8 +14,14 @@
     title: 'Vote on rehearsal dates',
     steps: [
       { tab: 'cal', target: '#cal-viewbar .cal-more', text: 'Tap ⋮ for the calendar options.', say: 'Tap the three dots for the calendar options.' },
-      { target: '#cal-more-menu [data-k="proposals"]', text: 'Tap Rehearsal proposals.' },
+      { target: '#cal-more-menu [data-k="proposals"]', text: 'Tap Rehearsal proposals.',
+        // Done once the list is open (REQUEST 231: with nothing to vote on there is no Vote button to wait for).
+        done: function () { var l = document.getElementById('proposals-list'); if (!l) return false; var r = l.getBoundingClientRect(); return r.width > 0 && r.height > 0; } },
       { target: '#proposals-list .reh-card[data-needs-vote="1"] [data-reh-action="vote"]', text: 'Tap Vote on the rehearsal.',
+        // REQUEST 231: with no proposal waiting for this member's vote, say so and end (it used to wait for a Vote button).
+        endIf: { target: '#proposals-list', clip: 'tutorials/guide/propose-rehearsal/none.mp3',
+          text: 'No rehearsal proposal is waiting for your vote right now. When one is, it shows here and on Home.',
+          test: function () { var l = document.getElementById('proposals-list'); if (!l) return false; var r = l.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !l.querySelector('.reh-card[data-needs-vote="1"]'); } },
         done: function () { var s = document.querySelector('#reh-sheet[data-proposal-id]'); if (s && document.querySelector('#reh-sheet .reh-vote-row')) { mem.id = s.getAttribute('data-proposal-id'); return true; } return false; } },
       // The ring moves to the next date without an answer.
       { get target() { var r = unanswered(); return r ? '#reh-sheet .reh-vote-row[data-option-id="' + r.getAttribute('data-option-id') + '"]' : '#reh-sheet .reh-vote-row'; },
