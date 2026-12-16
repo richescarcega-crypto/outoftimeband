@@ -435,6 +435,9 @@ export async function handle(request, env, deps) {
     for (const r of send) {
       const u = await deps.fetch('https://api.onesignal.com/apps/' + env.ONESIGNAL_APP_ID + '/users/by/external_id/' + encodeURIComponent(r.uid), { headers: osHeaders });
       if (u.status === 404) { result.unavailable.push(r.mid); continue; }
+      // A refused lookup (a wrong or missing REST key, a wrong app id) is the sender's problem, not the phone's: say so
+      // in the answer and the Cloudflare log (status codes only, never the key).
+      if (!u.ok) { console.log('onesignal user lookup', u.status); result.unavailable.push(r.mid); result.ok = false; result.error = 'onesignal-' + u.status; continue; }
       let uj = {};
       try { uj = await u.json(); } catch (e) {}
       const subs = (uj.subscriptions || []).filter((s) => /Push$/.test(String(s.type || '')) && s.enabled !== false);
@@ -459,11 +462,13 @@ export async function handle(request, env, deps) {
     });
     let j = {};
     try { j = await res.json(); } catch (e) {}
-    if (!res.ok) { go.forEach((r) => result.unavailable.push(r.mid)); result.ok = false; result.error = 'onesignal'; continue; }
+    if (!res.ok) { console.log('onesignal send', res.status, JSON.stringify(j.errors || '').slice(0, 300)); go.forEach((r) => result.unavailable.push(r.mid)); result.ok = false; result.error = 'onesignal-' + res.status; continue; }
     const invalid = ((j.errors && j.errors.invalid_aliases && j.errors.invalid_aliases.external_id) || []).map(String);
     const nobody = !j.id || (Array.isArray(j.errors) && j.errors.some((e) => /not subscribed/i.test(String(e))));
+    if (nobody || invalid.length) console.log('onesignal send reached nobody', JSON.stringify(j.errors || '').slice(0, 300));
     go.forEach((r) => (nobody || invalid.indexOf(r.uid) >= 0 ? result.unavailable : result.sent).push(r.mid));
   }
+  console.log('alert', body.kind, 'sent', result.sent.length, 'unavailable', result.unavailable.length, 'muted', result.muted.length, result.error || '');
   return reply(result.ok ? 200 : 502, result);
 }
 
