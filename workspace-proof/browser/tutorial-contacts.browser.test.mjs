@@ -169,8 +169,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.settle(sam);
   // Rich (request 94): the open card, top to bottom, each part ringed briefly as it's named.
   const phLine = row.locator('.ct-ph-line'), emLine = row.locator('.ct-em-line'), orgLine = row.locator('.ct-org-line'), prefLine = row.locator('.ct-pref-line');
-  const ys = [];
-  for (const l of [phLine, emLine, orgLine, prefLine, row.locator('.oot-contact-actions .oot-pop-kebab')]) ys.push((await l.boundingBox()).y);
+  // All five read in one frame: read one at a time, a scroll settling between reads moved some and not others (Dec 16).
+  const ys = await row.evaluate((r) => ['.ct-ph-line', '.ct-em-line', '.ct-org-line', '.ct-pref-line', '.oot-contact-actions .oot-pop-kebab'].map((q) => r.querySelector(q).getBoundingClientRect().top));
   assert.deepEqual([...ys].sort((a, b) => a - b), ys, 'phone, email, venue, Prefers, ⋮: the order they are named');
   assert.match(flat(await phLine.innerText()), /555-0142/);
   assert.match(await phLine.locator('a').getAttribute('href'), /^tel:/, 'the number calls');

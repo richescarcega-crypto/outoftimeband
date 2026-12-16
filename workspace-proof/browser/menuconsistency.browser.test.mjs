@@ -114,7 +114,8 @@ function check(r, name, mode, opts = {}) {
   assert.ok(r.title && r.title.t, at + ': a header title');
   assert.equal(r.title.c, r.shTitle, at + ': the title is gold (--sh-title): ' + r.title.t);
   assert.ok(r.title.fs >= 17, at + ': the title is title-sized: ' + r.title.fs);
-  assert.ok(r.title.left <= 40 && r.title.top <= 60, at + ': the title is top left: ' + JSON.stringify(r.title));
+  // Help's title follows the small GigLine mark (request 279), so it starts after the 30 px mark.
+  assert.ok(r.title.left <= (r.title.t === 'Help & tutorials' ? 70 : 40) && r.title.top <= 60, at + ': the title is top left: ' + JSON.stringify(r.title));
   assert.ok(r.close, at + ': a × in the header');
   assert.ok(r.close.round && r.close.w >= 36 && r.close.right <= 30 && r.close.top <= 40, at + ': a round × top right: ' + JSON.stringify(r.close));
   for (const l of r.labels) {

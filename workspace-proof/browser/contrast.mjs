@@ -2,6 +2,8 @@
 // the colour it is drawn in, measured against the pixels actually behind it. Runs in the page (page.evaluate).
 /** Every visible label on screen with the colour it is drawn in and the colour actually behind it. */
 export async function measure(page) {
+  // The opening screen (request 279) covers the app for its first 1.8 s; a person reads the app once it has gone.
+  await page.waitForSelector('#oot-splash', { state: 'detached', timeout: 8000 }).catch(() => {});
   // Let sliding banners and fading sheets finish first: the two screenshots must show the same frame.
   await page.evaluate(() => Promise.race([
     Promise.all(document.getAnimations().filter((a) => a.playState === 'running' && a.effect && isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))),
