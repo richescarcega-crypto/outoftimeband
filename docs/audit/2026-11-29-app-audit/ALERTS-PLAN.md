@@ -62,7 +62,12 @@ alert, always the newest; tapping **Got it** in the app clears it.
 - **Step 1 done in code (Dec 16)**, proven on the local test databases with fictional bands: relay tests PW1–PW18;
   browser tests AL1 (the app's own alert handling), AL2 (each new alert from the app's screens, and where its tap opens)
   and AL3 (iPhone: Show me how opens the Add to Home Screen steps). Not yet on any real phone: that's step 3.
-- Next: step 2 (you, about 15 minutes).
+- **Step 2 done (Dec 16).** The staging relay runs on Cloudflare as `oot-staging-push` (https://oot-staging-push.rich-escarcega.workers.dev),
+  deployed by the staging workflow after the tests pass. It sends through the OneSignal web app "GigLine staging" (site
+  https://oot-staging.web.app; only a Custom link prompt, so OneSignal never asks on its own; no welcome alert; taps open in
+  the app tab already open). The OneSignal REST key sits only in the worker's Cloudflare secret. Staging serves
+  `OOT_BAND_PUSH` and `OneSignalSDKWorker.js`. The live app, its OneSignal app and its `oot-push` worker are untouched.
+- Next: step 3 (real phones, staging README section C).
 
 ## Steps
 
