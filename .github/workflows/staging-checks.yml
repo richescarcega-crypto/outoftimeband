@@ -158,7 +158,9 @@ jobs:
           echo "::add-mask::$tok"
           export CLOUDFLARE_API_TOKEN="$tok"
           cd staging/push-worker
-          npx --yes wrangler@4.169.1 deploy worker.mjs --name oot-staging-push --compatibility-date 2024-11-01 \
+          # Keep the worker's Cloudflare logs on across deploys (a deploy without this switches them off).
+          printf '[observability]\nenabled = true\n[observability.logs]\nenabled = true\ninvocation_logs = true\n' > "$RUNNER_TEMP/wrangler.toml"
+          npx --yes wrangler@4.169.1 deploy worker.mjs --config "$RUNNER_TEMP/wrangler.toml" --name oot-staging-push --compatibility-date 2024-11-01 \
             --var FIREBASE_PROJECT_ID:oot-staging --var ALLOWED_ORIGIN:https://oot-staging.web.app --var "ONESIGNAL_APP_ID:$app"
           printf '{ "oneSignalAppId": "%s", "bandPushUrl": "%s" }\n' "$app" "${PUSH_URL%/}" > ../push.json
           echo "Staging alerts point at ${PUSH_URL%/} (OneSignal app $app)."

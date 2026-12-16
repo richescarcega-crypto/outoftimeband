@@ -67,7 +67,12 @@ alert, always the newest; tapping **Got it** in the app clears it.
   https://oot-staging.web.app; only a Custom link prompt, so OneSignal never asks on its own; no welcome alert; taps open in
   the app tab already open). The OneSignal REST key sits only in the worker's Cloudflare secret. Staging serves
   `OOT_BAND_PUSH` and `OneSignalSDKWorker.js`. The live app, its OneSignal app and its `oot-push` worker are untouched.
-- Next: step 3 (real phones, staging README section C).
+- **Step 3 started (Dec 16), Galaxy:** a real Galaxy in Chrome (musician account, staging) got the gig-change alert on
+  "Save and tell" from the leader's computer; tapping it opened that gig with Got it. The first attempts said "alerts not
+  available"; they went through after the OneSignal REST key was made again (the first key was likely mis-copied).
+  On the lock screen it showed as a Chrome alert with sound; the content was only visible after unlocking. Still to do:
+  the rest of the Galaxy checklist (new gig, Nudge, chat), an installed Home-screen copy, and an iPhone.
+- Next: finish step 3 (real phones, staging README section C).
 
 ## Steps
 
