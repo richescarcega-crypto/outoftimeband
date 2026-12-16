@@ -148,6 +148,10 @@ jobs:
           echo "$app" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' || { echo 'STAGING_ONESIGNAL_APP_ID is not an App ID'; exit 1; }
           [ "$app" != "e06e94e9-9159-4218-a2e0-50a9ea8d9138" ] || { echo 'Refusing the live OneSignal app'; exit 1; }
           echo "$PUSH_URL" | grep -Eq '^https://oot-staging-push\.[a-z0-9-]+\.workers\.dev/?$' || { echo 'STAGING_PUSH_URL must be https://oot-staging-push.<you>.workers.dev'; exit 1; }
+          # The account ID is 32 hex characters; accept it pasted with the dashboard address around it.
+          acct="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1)"
+          [ -n "$acct" ] || { echo 'CLOUDFLARE_ACCOUNT_ID has no 32-character account ID in it'; exit 1; }
+          export CLOUDFLARE_ACCOUNT_ID="$acct"
           cd staging/push-worker
           npx --yes wrangler@4.169.1 deploy worker.mjs --name oot-staging-push --compatibility-date 2024-11-01 \
             --var FIREBASE_PROJECT_ID:oot-staging --var ALLOWED_ORIGIN:https://oot-staging.web.app --var "ONESIGNAL_APP_ID:$app"
