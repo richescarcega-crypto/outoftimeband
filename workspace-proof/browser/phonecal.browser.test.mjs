@@ -27,6 +27,9 @@ import { startPushSender } from './push-sender.mjs';
 import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys, editFromCard, shareSchedule } from './journeys.mjs';
 
+// Gig changes only: adding a gig also sends a "new gig" alert request (event-added, ALERTS-PLAN step 1).
+const gigChanges = (sender) => sender.got.filter((g) => g.body.kind === 'gig-change');
+const gigAlerts = (sender) => sender.alerts.filter((a) => a.data && a.data.kind === 'gig-change');
 const require = createRequire(import.meta.url);
 const BRAND = require('../../js/oot-brand.js');   // the product's name (PRODUCT-NAME): tests read it, never type it
 const RXB = (src) => new RegExp(src.replace(/@BRAND@/g, BRAND.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
@@ -267,20 +270,20 @@ async function pc2(sender) {
   };
   await moveTo(sun, '5:00 PM');
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app (phone alerts aren\'t set up in this version)');
-  assert.equal(sender.got.length, 0);
+  assert.equal(gigChanges(sender).length, 0, 'adding the gigs sends only "new gig" alerts');
 
   // With a sender configured (named shortcut: injected config, as a staging build with staging/push.json would have).
   await rich.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
   await page.reload(); await J.homeShows(page, 'Fictional Fridays');
   await moveTo(sat, '5:30 PM');
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
-  assert.equal(sender.got.length, 1);
-  const [m1] = sender.got;
+  assert.equal(gigChanges(sender).length, 1);
+  const [m1] = gigChanges(sender);
   assert.deepEqual(Object.keys(m1.body).sort(), ['bandId', 'changeId', 'kind'], 'the app names only the event; the sender builds the words');
   assert.equal(m1.body.kind, 'gig-change');
   assert.equal(jwtPayload(m1.auth).user_id, richId, 'signed by the leader (the sender checks this token)');
-  assert.equal(sender.alerts.length, 1);
-  const a1 = sender.alerts[0];
+  assert.equal(gigAlerts(sender).length, 1);
+  const a1 = gigAlerts(sender)[0];
   assert.deepEqual(a1.to, [danaId], 'only Dana (by her account): never the leader');
   assert.equal(a1.title, 'Fictional Fridays: Harbor Night changed');
   assert.equal(a1.message, 'Date: ' + pretty(sun) + ' → ' + pretty(sat) + '\nLoad-in: 5:00 PM → 5:30 PM\nTap to open it and tap Got it.');
@@ -292,7 +295,7 @@ async function pc2(sender) {
   await page.waitForSelector('#oot-gc .gc-save');
   await page.click('#oot-gc .gc-save');
   await waitForToast(page, (t) => t.text === 'Gig canceled — notice sent to 1 in the app · phone alert sent to 1');
-  const m2 = sender.alerts[1];
+  const m2 = gigAlerts(sender)[1];
   assert.deepEqual(m2.to, [danaId]);
   assert.equal(m2.title, 'Fictional Fridays: Brunch Set is canceled');
   assert.match(m2.message, new RegExp('^' + pretty(sat)));

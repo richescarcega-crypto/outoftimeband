@@ -28,6 +28,9 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys, editFromCard, openInvite, openProposalsMenu } from './journeys.mjs';
 
+// Gig changes only: adding a gig also sends a "new gig" alert request (event-added, ALERTS-PLAN step 1).
+const gigChanges = (sender) => sender.got.filter((g) => g.body.kind === 'gig-change');
+const gigAlerts = (sender) => sender.alerts.filter((a) => a.data && a.data.kind === 'gig-change');
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
@@ -221,10 +224,10 @@ async function rm1(sender) {
   await page.click('#oot-edit-review .er-save');
   const told = await waitForToast(page, (t) => /^Saved — 2 bandmates told/.test(t.text));
   assert.equal(told.text, 'Saved — 2 bandmates told in the app · phone alert sent to 2');
-  assert.equal(sender.got.length, 1);
-  assert.deepEqual(Object.keys(sender.got[0].body).sort(), ['bandId', 'changeId', 'kind'], 'the app names only the event');
-  assert.equal(sender.alerts.length, 1);
-  const alert1 = sender.alerts[0];
+  assert.equal(gigChanges(sender).length, 1);
+  assert.deepEqual(Object.keys(gigChanges(sender)[0].body).sort(), ['bandId', 'changeId', 'kind'], 'the app names only the event');
+  assert.equal(gigAlerts(sender).length, 1);
+  const alert1 = gigAlerts(sender)[0];
   assert.deepEqual(alert1.to.sort(), [danaUid, samUid].sort());
   assert.equal(alert1.title, 'Fictional Fridays: Harbor Night changed');
   assert.match(alert1.message, /Load-in: 5:30 PM → 5:00 PM[\s\S]*Venue moved us; side entrance/);
@@ -306,9 +309,9 @@ async function rm1(sender) {
   assert.deepEqual(await page.$$eval('#oot-edit-review .er-r', (cs) => cs.map((c) => c.closest('label').innerText.trim())), ['Sam'], 'only who remains');
   await page.click('#oot-edit-review .er-save');
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
-  assert.deepEqual(sender.alerts[1].to, [samUid]);
+  assert.deepEqual(gigAlerts(sender)[1].to, [samUid]);
   const notices = Object.values(await listDocs(testEnv, `bands/${bandId}/gigNotices`));
-  assert.deepEqual(notices.filter((n) => n.changeId === sender.got[1].body.changeId).map((n) => n.to), [samUid], 'no notice for Dana');
+  assert.deepEqual(notices.filter((n) => n.changeId === gigChanges(sender)[1].body.changeId).map((n) => n.to), [samUid], 'no notice for Dana');
   // Rehearsal nudge: Rich proposes; Sam hasn't answered → Nudge 1 member (Sam); the alert goes to Sam only.
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
