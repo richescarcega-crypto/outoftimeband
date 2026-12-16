@@ -11,6 +11,8 @@ const cr = (a, b) => { const x = L(...a), y = L(...b); return (Math.max(x, y) + 
 
 /** { groups: { name: { n, min, minWorst, need } }, rows } for the Month panel on screen. */
 export async function calContrast(page, dpr = 2) {
+  // The opening screen (request 279) covers the app for its first 1.8 s; measure the calendar a person reads after it.
+  await page.waitForSelector('#oot-splash', { state: 'detached', timeout: 8000 }).catch(() => {});
   const items = await page.evaluate(() => {
     const parse = (s) => { const m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
     const stops = (bg) => (bg.match(/rgba?\([^)]+\)/g) || []).map(parse).filter((c) => c && c[3] > 0.5);
