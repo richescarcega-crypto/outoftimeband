@@ -37909,7 +37909,9 @@ function saveMsg(msg){
     try { p = _ootChatStore().send(msg); } catch(err){ p = Promise.reject(err); }
     // Phone alerts: band chat (Band chat settings) or a direct message (Messages and requests to me).
     var chatBand = _ootBandIdNow(), chatTo = (msg && msg.to != null) ? String(msg.to) : 'band';
-    p.then(function(id){ _ootPushEvent(chatTo === 'band' ? 'chat-posted' : 'dm-posted', 'id', id, chatTo === 'band' ? null : { to: chatTo }, chatBand); }, function(){});
+    // The "📌 Gig updated" line from Save and tell has its own gig-change alert, so it sends no chat alert too.
+    var ownAlert = msg && String(msg.shareType || '').split(':')[0] === 'gig-change';
+    if(!ownAlert) p.then(function(id){ _ootPushEvent(chatTo === 'band' ? 'chat-posted' : 'dm-posted', 'id', id, chatTo === 'band' ? null : { to: chatTo }, chatBand); }, function(){});
     p.catch(function(err){
       try { console.warn('[chat] send failed', err); } catch(e){}
       var code = err && (err.code || (err.cause && err.cause.code));

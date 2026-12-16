@@ -406,3 +406,12 @@ test('PW18 chat and direct messages: the writer only; a DM to its one person (Me
   assert.equal((await send(w, 'u-dana', { kind: 'dm-posted', id: 'd1', to: 'ed' })).status, 404, 'not in that conversation');
   assert.equal((await send(w, 'u-dana', { kind: 'dm-posted', id: 'd1', to: '../x' })).status, 400);
 });
+
+test('PW19 one gig change, one alert: the "📌 Gig updated" chat line from Save and tell sends no chat alert (it has its own gig-change alert)', async () => {
+  _test.resetKeys();
+  const w = world({ messages: { g1: { who: 'dana', to: 'band', txt: '📌 Gig updated — Fictional Fridays (Dec 24): Show 7:30 PM', shareType: 'gig-change', ts: NOW - 5000 } } });
+  const c = await send(w, 'u-dana', { kind: 'chat-posted', id: 'g1' });
+  assert.equal(c.status, 200);
+  assert.deepEqual(c.out.sent, []);
+  assert.equal((w.calls.onesignal || []).length, 0, 'nothing sent to OneSignal');
+});

@@ -359,8 +359,10 @@ async function eventsFor(ctx, body, me, role) {
     const m = await readDoc(ctx, B + path);
     if (!m) return { status: 404, error: 'no-such-message' };
     if (String(m.who) !== me || String(m.to) !== (dm ? to : 'band') || !recent(m.ts || m._created)) return { status: 403, error: 'not-yours-or-old' };
-    const who = (ctx.names[me] || 'A bandmate').split(' ')[0];
     const share = String(m.shareType || '').split(':')[0];
+    // The "📌 Gig updated" line that Save and tell posts already has its own gig-change alert: one change, one alert.
+    if (share === 'gig-change') return [];
+    const who = (ctx.names[me] || 'A bandmate').split(' ')[0];
     const text = m.txt ? String(m.txt).slice(0, 240) : m.image ? '📷 Photo' : share ? 'Shared a ' + share : 'New message';
     return [{ key: (dm ? 'dm:' : 'chat:') + id, recipients: dm ? [to] : ctx.roster.map((x) => x.id),
       title: dm ? who + ' (' + ctx.bandName + ')' : ctx.bandName + ' · ' + who,
