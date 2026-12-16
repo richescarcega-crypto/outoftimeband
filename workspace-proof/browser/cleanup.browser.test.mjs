@@ -248,7 +248,7 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.equal(await page.isVisible('#si-delete-btn'), false, 'no Delete beside Save');
   assert.equal(await page.innerText('#si-save-btn'), 'Save');
   await page.click('#si-more');
-  assert.deepEqual(await popItems(page), ['Delete song…']);
+  assert.deepEqual(await popItems(page), ['Delete song…', 'Send feedback']);   // request 277: Send feedback in every band
   await page.click('.cal-ev-menu .songs-sheet-x');   // the ⋮ sheet's × (POP-MENUS-NAVY)
   await page.evaluate(() => document.getElementById('si-action-row').scrollIntoView({ block: 'end' }));
   await shot(page, 'h-song-editor');

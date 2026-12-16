@@ -635,7 +635,13 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig �
   assert.match(await amy.innerText('#cal-drawer .r633-flyer-member'), /VIEW FLYER/i);
   await amy.click('#cal-drawer .r633-flyer-member');
   await amy.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
-  assert.equal(await amy.getByRole('button', { name: 'Flyer options' }).count(), 0, 'no edit menu for a musician');
+  // Request 277: every band has Send feedback, so a musician's saved flyer has a ⋮ holding only that, never Edit.
+  await amy.getByRole('button', { name: 'Flyer options' }).click();
+  const amyFly = amy.locator('.cal-ev-menu[data-for="saved-flyer"]');
+  await amyFly.locator('.oot-fb-entry').waitFor({ state: 'visible' });
+  assert.equal(await amyFly.locator('.fly-edit').count(), 0, 'no edit menu for a musician');
+  await amy.mouse.click(6, 6);   // a tap outside the menu closes it
+  await amyFly.waitFor({ state: 'hidden', timeout: 5000 });
   await shot(amy, 'story-1-amy-saved-flyer');
   await amy.click('#oot-flyer .fly-close');
   // Its setlist → a song → Song details (key, BPM, practice recording); Back returns to the setlist.

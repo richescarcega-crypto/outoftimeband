@@ -48,13 +48,13 @@
         { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:02', rev: 'e9922a0a', burned: false },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:34', rev: '294c554d', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
-        { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:32', rev: 'ee44fe3a', burned: false },
+        { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:34', rev: 'df013d7e', burned: false },
         // Until "Put a gig in your phone's native calendar (optional)" is recorded (then this one goes).
         { id: 'share-rehearsal', title: 'Share a rehearsal', aud: ALL, file: 'tutorials/share-rehearsal', len: '1:00', rev: '4ac05d55', burned: false }
       ] },
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".
-        { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:36', rev: 'c14ad8ff', burned: false },
+        { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:38', rev: 'd5840a98', burned: false },
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: LEADER, file: 'tutorials/add-song', len: '2:09', rev: 'aa7c90c1', burned: false },
         { id: 'import-songs', title: 'Import or paste songs', aud: LEADER, file: 'tutorials/import-songs', len: '2:01', rev: '04fccac2', burned: false },
         { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '1:23', rev: '92e69931', burned: false },
@@ -334,7 +334,7 @@
     var ov = T.overview;
     var box = doc.createElement('div');
     box.id = 'oot-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Help and tutorials');
-    box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
+    box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><img class="hlp-gl" src="brand/GigLine-stacked-gold-480.png" alt=""><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
       '<div class="hlp-list">' +
         '<button type="button" class="hlp-item hlp-overview" data-l="overview"><img class="hlp-thumb" alt="" src="' + esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev)) + '"><span class="hlp-tx"><b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) + '</span><span class="hlp-play" aria-hidden="true">▶</span></button>' +
         (J ? mid + feat : feat + mid) + '<div class="hlp-topics">' + tabs + '</div>' +

@@ -204,7 +204,7 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   await more.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'native');
   await P.quick(sam, more);
-  await RR.menu(sam, sp.locator('#cal-action-sheet'), [['opts', 3]], ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule']);
+  await RR.menu(sam, sp.locator('#cal-action-sheet'), [['opts', 4]], ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule', 'Send feedback']);   // request 277
   const share = sp.locator('#cal-action-sheet .songs-sheet-btn[data-k="share"]');
   R.say(sam, 'nshare');
   await P.tap(sam, share, 'Share band schedule', share.locator('.songs-sheet-btn-label'));

@@ -196,7 +196,13 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   await sp.click('#cal-drawer .r633-flyer-member');
   await sp.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
   assert.ok(await sp.isVisible('#oot-flyer .fly-share'));
-  assert.equal(await sp.getByRole('button', { name: 'Flyer options' }).count(), 0, 'no edit menu for a musician');
+  // Request 277: every band has Send feedback, so a musician's saved flyer has a ⋮ holding only that, never Edit.
+  await sp.getByRole('button', { name: 'Flyer options' }).click();
+  const flyMenu = sp.locator('.cal-ev-menu[data-for="saved-flyer"]');
+  await flyMenu.locator('.oot-fb-entry').waitFor({ state: 'visible' });
+  assert.equal(await flyMenu.locator('.fly-edit').count(), 0, 'no edit for a musician');
+  await sp.mouse.click(6, 6);   // a tap outside the menu closes it
+  await flyMenu.waitFor({ state: 'hidden', timeout: 5000 });
   await shot(sp, 'beta-l-sam-views-flyer');
   await sp.click('#oot-flyer .fly-close');
 

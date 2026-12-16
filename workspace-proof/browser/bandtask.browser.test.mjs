@@ -159,7 +159,12 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   await shot(dp, 'band1-c-dana-rehearsal-cue');
   await dp.click('#gig-detail-modal .reh-song');
   await dp.waitForSelector('#song-info-modal.on .sd-summary');
-  assert.equal(await dp.locator('#si-more:visible').count(), 0, 'a musician gets no Delete song…');
+  // Request 277: the song screen's ⋮ holds Send feedback for everyone; a musician gets no Delete song… in it.
+  await dp.click('#si-more');
+  await dp.locator('.cal-ev-menu[data-for="song-editor"] .oot-fb-entry').waitFor({ state: 'visible' });
+  assert.equal(await dp.locator('.cal-ev-menu[data-for="song-editor"] .si-delete-item').count(), 0, 'a musician gets no Delete song…');
+  await dp.mouse.click(6, 6);   // a tap outside the menu closes it
+  await dp.locator('.cal-ev-menu[data-for="song-editor"]').waitFor({ state: 'hidden', timeout: 5000 });
   await phoneBack(dp);
   await dp.waitForFunction(() => !document.querySelector('#song-info-modal.on') && !!document.querySelector('#gig-detail-modal.on .reh-song-line'), null, { timeout: 5000 });
   await dp.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();

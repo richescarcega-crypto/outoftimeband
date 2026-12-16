@@ -17759,6 +17759,9 @@ body.light #oot-whatsnew .wn-legacy summary{color:#13233f;}
 #oot-help.hlp-return{z-index:30001;}
 #oot-help .hlp-card{background:#0a1628;border:1px solid rgba(245,197,24,.45);border-radius:16px;padding:14px;width:min(420px,94vw);max-height:88vh;overflow:auto;}
 #oot-help .hlp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-family:'Russo One',sans-serif;color:#ffd84a;font-size:16px;}
+/* Request 279: a small product mark (brand/) beside the Help title (Help is about the app itself). */
+#oot-help .hlp-head .hlp-gl{width:30px;height:30px;border-radius:7px;flex:none;margin-right:10px;box-shadow:0 0 0 1px rgba(245,197,24,.5);}
+#oot-help .hlp-head .hlp-gl + b{flex:1;min-width:0;}
 #oot-help .hlp-close,#oot-help .hlp-back{background:transparent;border:1px solid rgba(143,194,255,.55);color:#e6efff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;}
 #oot-help .hlp-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(6,16,40,.6);border:1px solid rgba(143,194,255,.35);border-radius:12px;padding:11px 12px;margin-bottom:8px;color:#e8f0ff;cursor:pointer;}
 #oot-help .hlp-item b{display:block;font-size:14px;}
@@ -17876,9 +17879,34 @@ body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6e
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
 <link rel="stylesheet" href="css/oot-sheets.css">
-<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css">
+<link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-splash.css">
+<link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css">
 </head>
 <body>
+<!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
+     name (localStorage oot_splash, written when Home draws the band's logo); the product mark alone until then. -->
+<div id="oot-splash" aria-hidden="true"><div class="sp-in"><img class="sp-band" alt="" hidden><div class="sp-name" hidden></div><div class="sp-part" hidden>PART OF</div><img class="sp-gl" alt="" src="brand/GigLine-stacked-gold-480.png"></div></div>
+<script>
+(function(){
+  var el = document.getElementById('oot-splash'), t0 = Date.now(), MIN = 1800, MAX = 6000, c = null;
+  try { c = JSON.parse(localStorage.getItem('oot_splash') || 'null'); } catch(e){}
+  try { if(localStorage.getItem('darkMode') === '0') el.classList.add('sp-light'); } catch(e){}
+  if(c && c.logo){
+    var b = el.querySelector('.sp-band'); b.src = c.logo; b.hidden = false;
+    if(c.name){ var n = el.querySelector('.sp-name'); n.textContent = c.name; n.hidden = false; }
+    el.querySelector('.sp-part').hidden = false;
+  } else el.classList.add('sp-solo');
+  // Ready: Home has drawn its band logo (or knows there is none), or a sign-in / band screen is up.
+  function ready(){
+    var l = document.getElementById('oot-home-logo');
+    if(l && l.getAttribute('data-state') && l.getAttribute('data-state') !== 'loading') return true;
+    return !!document.querySelector('.onb-card, #oot-onb, .onb-wrap');
+  }
+  function out(){ if(!el.parentNode || el.classList.contains('sp-out')) return; el.classList.add('sp-out'); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 500); }
+  (function tick(){ var t = Date.now() - t0; if(t >= MAX || (t >= MIN && ready())) return out(); setTimeout(tick, 120); })();
+  window._ootSplashOut = out;
+})();
+</script>
 <div id="app">
 <!-- r49: tabs moved to bottom — see end of #app -->
 <div id="oot-band-bar" role="banner" aria-label="Current band"></div>
@@ -30632,7 +30660,7 @@ function _ootOnbCreate(){
 function _ootOnbBandCap(){
   var u = OOT_ONB.user;
   var card = _ootOnbScreen('band-cap', 'You\'ve started 3 bands',
-    // "Send feedback" is only in the ⋮ menus of beta bands (_ootFbOn), so only point there when it exists.
+    // "Send feedback" is in every band's ⋮ menus (request 277); _ootFbOn still guards the moment before sign-in.
     '<p class="onb-muted">Each account can start up to 3 bands for now.' + (_ootFbOnNow() ? ' Need another? Send feedback from the ⋮ menu.' : '') + ' No band was created.</p>' +
     (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-secondary onb-back-create" type="button">Back</button><button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
@@ -31097,6 +31125,11 @@ function _ootRenderBandHomeImages(){
     if(lb) lb.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
     var limg = ls.querySelector('#oot-band-logo');
     if(limg && adminL) limg.onclick = function(e){ e.stopPropagation(); _ootOpenMediaEditor('logo'); };
+    // Request 279: what the opening screen shows next time this phone starts the app (the band's logo and name).
+    if(_ootBrand.ready){ try {
+      var spLogo = _ootBrand.logoSrc && String(_ootBrand.logoSrc).length < 400000 ? String(_ootBrand.logoSrc) : '';
+      localStorage.setItem('oot_splash', JSON.stringify(spLogo ? { logo: spLogo, name: _ootBandName() } : {}));
+    } catch(e){} }
     hero.classList.toggle('oot-has-logo', !!_ootBrand.logoSrc);
     hero.classList.toggle('oot-logo-loading', !_ootBrand.logoSrc && !_ootBrand.ready);   // HOME-PHOTO-FLASH: no bare name while the logo loads
     // The band's tagline, drawn as r968 draws its catchphrase: gold italic, one line, under the lettering.

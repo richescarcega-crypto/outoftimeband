@@ -135,7 +135,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
   // The full Songs ⋮ tour: Suggest a song is the first lesson in Help that opens it (Rich's menu rule).
-  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 3], ['opts2', 3]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library']);
+  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 3], ['opts2', 4]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Send feedback']);   // request 277: Send feedback in every band
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));

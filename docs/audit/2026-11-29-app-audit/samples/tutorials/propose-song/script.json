@@ -1,197 +1,197 @@
 {
-  "title": "Suggest a song",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ (toured: the first lesson in Help that opens it) → Suggest a song → type → Find → tap the version (length and lyrics page fill in) → a note → what goes (ringed) → Suggest song. Pat: the banner on Home → Song suggestions → Sam's suggestion → the picture (listen) → thumbs up → two votes → Accept into Songs → the song's page → X → Songs → Neon Tide in the list. Re-taken Dec 14 (calsongs review): statement opener, one tap per line with the ring on it, every named thing rung. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
-  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "sam",
-      "text": "Suggest a song with the exact version you'd like the band to cover."
-    },
-    {
-      "id": "tab",
-      "who": "sam",
-      "text": "Suggestions start in Songs. Tap Songs at the bottom."
-    },
-    {
-      "id": "dots",
-      "who": "sam",
-      "text": "To suggest a song, tap the three dots."
-    },
-    {
-      "id": "opts",
-      "who": "sam",
-      "text": "It has Add new song, Import or paste songs and Suggest a song."
-    },
-    {
-      "id": "opts2",
-      "who": "sam",
-      "text": "Then Song suggestions, Find missing details and Share library."
-    },
-    {
-      "id": "open",
-      "who": "sam",
-      "text": "Tap Suggest a song.",
-      "taps": [
-        "Suggest a song"
-      ]
-    },
-    {
-      "id": "find",
-      "who": "sam",
-      "text": "Type the song and who plays it."
-    },
-    {
-      "id": "go",
-      "who": "sam",
-      "text": "Then tap Find.",
-      "taps": [
-        "Find"
-      ]
-    },
-    {
-      "id": "versions",
-      "who": "sam",
-      "text": "Up to three matching versions come back, each with its length."
-    },
-    {
-      "who": "sam",
-      "id": "listen1",
-      "text": "To hear one first, tap its red play button. It plays on YouTube."
-    },
-    {
-      "who": "sam",
-      "id": "listen2",
-      "text": "Listen for the version you'd like the band to cover."
-    },
-    {
-      "who": "sam",
-      "id": "more",
-      "text": "None of these? Tap More results for three more.",
-      "taps": [
-        "More results"
-      ]
-    },
-    {
-      "id": "more2",
-      "who": "sam",
-      "text": "Three more versions, each with how long it runs."
-    },
-    {
-      "id": "pick",
-      "who": "sam",
-      "text": "Back up top, tap the version you mean."
-    },
-    {
-      "id": "lookup",
-      "who": "sam",
-      "text": "The app looks up that recording's details."
-    },
-    {
-      "id": "filled",
-      "who": "sam",
-      "text": "The app fills in its length, beats per minute, lyrics page and album art."
-    },
-    {
-      "id": "later",
-      "who": "sam",
-      "text": "Anything it can't find, add later with Find missing details in Songs."
-    },
-    {
-      "id": "note",
-      "who": "sam",
-      "text": "You can add a note for the band, saying why you like it."
-    },
-    {
-      "id": "send",
-      "who": "sam",
-      "text": "The song, its length and your note go to the band."
-    },
-    {
-      "id": "tapsend",
-      "who": "sam",
-      "text": "Tap Suggest song.",
-      "taps": [
-        "Suggest song"
-      ]
-    },
-    {
-      "id": "sent",
-      "who": "sam",
-      "text": "A green note says it's sent, so your bandmates can listen and vote."
-    },
-    {
-      "id": "see",
-      "who": "pat",
-      "text": "Everyone gets a banner. Here it is on your bandleader Pat's phone. Pat taps it."
-    },
-    {
-      "id": "see3",
-      "who": "pat",
-      "text": "Pat sees Sam's suggestion, with all its details."
-    },
-    {
-      "id": "listen",
-      "who": "pat",
-      "text": "To hear it, tap the album art. It plays Sam's version on YouTube."
-    },
-    {
-      "id": "vote",
-      "who": "pat",
-      "text": "Then Pat taps thumbs up."
-    },
-    {
-      "id": "votes",
-      "who": "pat",
-      "text": "Suggesting it counts as Sam's vote, so Pat's thumbs up makes two."
-    },
-    {
-      "id": "accept",
-      "who": "pat",
-      "text": "The bandleader has the final say. Pat taps Accept into Songs.",
-      "taps": [
-        "Accept into Songs"
-      ]
-    },
-    {
-      "id": "added",
-      "who": "pat",
-      "text": "A green note says Neon Tide was added to the song list."
-    },
-    {
-      "id": "page",
-      "who": "pat",
-      "text": "Its page opens, with the length, beats per minute and recording Sam found."
-    },
-    {
-      "id": "close",
-      "who": "pat",
-      "text": "Pat taps the X to close this screen."
-    },
-    {
-      "id": "insongs",
-      "who": "pat",
-      "text": "Back in Songs, Neon Tide is in the list, with all its details."
-    },
-    {
-      "id": "missing1",
-      "who": "pat",
-      "text": "When a song has blanks, a Find missing details button shows here."
-    },
-    {
-      "id": "missing2",
-      "who": "pat",
-      "text": "Suggest a song found everything this time, so the button stays hidden."
-    },
-    {
-      "id": "next",
-      "who": "pat",
-      "text": "Next: Add a song with its recording and lyrics."
-    }
-  ]
+ "title": "Suggest a song",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ (toured: the first lesson in Help that opens it) → Suggest a song → type → Find → tap the version (length and lyrics page fill in) → a note → what goes (ringed) → Suggest song. Pat: the banner on Home → Song suggestions → Sam's suggestion → the picture (listen) → thumbs up → two votes → Accept into Songs → the song's page → X → Songs → Neon Tide in the list. Re-taken Dec 14 (calsongs review): statement opener, one tap per line with the ring on it, every named thing rung. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+ "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "sam",
+   "text": "Suggest a song with the exact version you'd like the band to cover."
+  },
+  {
+   "id": "tab",
+   "who": "sam",
+   "text": "Suggestions start in Songs. Tap Songs at the bottom."
+  },
+  {
+   "id": "dots",
+   "who": "sam",
+   "text": "To suggest a song, tap the three dots."
+  },
+  {
+   "id": "opts",
+   "who": "sam",
+   "text": "It has Add new song, Import or paste songs and Suggest a song."
+  },
+  {
+   "id": "opts2",
+   "who": "sam",
+   "text": "Then Song suggestions, Find missing details, Share library and Send feedback."
+  },
+  {
+   "id": "open",
+   "who": "sam",
+   "text": "Tap Suggest a song.",
+   "taps": [
+    "Suggest a song"
+   ]
+  },
+  {
+   "id": "find",
+   "who": "sam",
+   "text": "Type the song and who plays it."
+  },
+  {
+   "id": "go",
+   "who": "sam",
+   "text": "Then tap Find.",
+   "taps": [
+    "Find"
+   ]
+  },
+  {
+   "id": "versions",
+   "who": "sam",
+   "text": "Up to three matching versions come back, each with its length."
+  },
+  {
+   "who": "sam",
+   "id": "listen1",
+   "text": "To hear one first, tap its red play button. It plays on YouTube."
+  },
+  {
+   "who": "sam",
+   "id": "listen2",
+   "text": "Listen for the version you'd like the band to cover."
+  },
+  {
+   "who": "sam",
+   "id": "more",
+   "text": "None of these? Tap More results for three more.",
+   "taps": [
+    "More results"
+   ]
+  },
+  {
+   "id": "more2",
+   "who": "sam",
+   "text": "Three more versions, each with how long it runs."
+  },
+  {
+   "id": "pick",
+   "who": "sam",
+   "text": "Back up top, tap the version you mean."
+  },
+  {
+   "id": "lookup",
+   "who": "sam",
+   "text": "The app looks up that recording's details."
+  },
+  {
+   "id": "filled",
+   "who": "sam",
+   "text": "The app fills in its length, beats per minute, lyrics page and album art."
+  },
+  {
+   "id": "later",
+   "who": "sam",
+   "text": "Anything it can't find, add later with Find missing details in Songs."
+  },
+  {
+   "id": "note",
+   "who": "sam",
+   "text": "You can add a note for the band, saying why you like it."
+  },
+  {
+   "id": "send",
+   "who": "sam",
+   "text": "The song, its length and your note go to the band."
+  },
+  {
+   "id": "tapsend",
+   "who": "sam",
+   "text": "Tap Suggest song.",
+   "taps": [
+    "Suggest song"
+   ]
+  },
+  {
+   "id": "sent",
+   "who": "sam",
+   "text": "A green note says it's sent, so your bandmates can listen and vote."
+  },
+  {
+   "id": "see",
+   "who": "pat",
+   "text": "Everyone gets a banner. Here it is on your bandleader Pat's phone. Pat taps it."
+  },
+  {
+   "id": "see3",
+   "who": "pat",
+   "text": "Pat sees Sam's suggestion, with all its details."
+  },
+  {
+   "id": "listen",
+   "who": "pat",
+   "text": "To hear it, tap the album art. It plays Sam's version on YouTube."
+  },
+  {
+   "id": "vote",
+   "who": "pat",
+   "text": "Then Pat taps thumbs up."
+  },
+  {
+   "id": "votes",
+   "who": "pat",
+   "text": "Suggesting it counts as Sam's vote, so Pat's thumbs up makes two."
+  },
+  {
+   "id": "accept",
+   "who": "pat",
+   "text": "The bandleader has the final say. Pat taps Accept into Songs.",
+   "taps": [
+    "Accept into Songs"
+   ]
+  },
+  {
+   "id": "added",
+   "who": "pat",
+   "text": "A green note says Neon Tide was added to the song list."
+  },
+  {
+   "id": "page",
+   "who": "pat",
+   "text": "Its page opens, with the length, beats per minute and recording Sam found."
+  },
+  {
+   "id": "close",
+   "who": "pat",
+   "text": "Pat taps the X to close this screen."
+  },
+  {
+   "id": "insongs",
+   "who": "pat",
+   "text": "Back in Songs, Neon Tide is in the list, with all its details."
+  },
+  {
+   "id": "missing1",
+   "who": "pat",
+   "text": "When a song has blanks, a Find missing details button shows here."
+  },
+  {
+   "id": "missing2",
+   "who": "pat",
+   "text": "Suggest a song found everything this time, so the button stays hidden."
+  },
+  {
+   "id": "next",
+   "who": "pat",
+   "text": "Next: Add a song with its recording and lyrics."
+  }
+ ]
 }

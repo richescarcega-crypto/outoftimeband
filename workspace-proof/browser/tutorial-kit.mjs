@@ -454,7 +454,11 @@ export function checkScript(SCRIPT) {
 
 /** A line's words as caption cues: lines of at most 42 characters, two lines a cue, the line's time shared by length. */
 export function captionCues(text, at, end) {
-  const lines = text.split(/\s+/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= T2.CAP_CHARS) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+  const wrap = (max) => text.split(/\s+/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+  let lines = wrap(T2.CAP_CHARS);
+  // An odd count leaves the last cue one short line (a lone "feedback." flashed for 0.6 s, Dec 16): wrap narrower so the
+  // last cue is two lines too, when the words allow it.
+  if (lines.length > 2 && lines.length % 2) for (let m = T2.CAP_CHARS - 1; m >= 16; m--) { const ls = wrap(m); if (ls.length === lines.length + 1) { lines = ls; break; } if (ls.length > lines.length + 1) break; }
   const groups = []; for (let i = 0; i < lines.length; i += T2.CAP_LINES) groups.push(lines.slice(i, i + T2.CAP_LINES).join('\n'));
   const total = groups.reduce((n, g) => n + g.length, 0); let t = at;
   return groups.map((g, i) => { const e = i === groups.length - 1 ? end : t + (end - at) * g.length / total; const c = { at: t, end: e, text: g }; t = e; return c; });

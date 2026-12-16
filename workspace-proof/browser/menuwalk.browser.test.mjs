@@ -130,7 +130,12 @@ test('MW1 Songs, Setlists, Mates and Chat menus as leader and musician: each Add
   assert.ok(!menus.songsMusician.includes('Delete songs'), 'a musician isn\'t offered Delete songs (rules: owners/admins)');
   await addSong(dp, 'Dana Tune (fictional)');
   await openSongEditor(dp, 'Dana Tune');
-  assert.equal(await dp.isVisible('#si-more'), false, 'no Delete song… for a musician');
+  // Request 277: the song editor's ⋮ now holds Send feedback for everyone; a musician gets no Delete song… in it.
+  await dp.click('#si-more');
+  await dp.locator('.cal-ev-menu[data-for="song-editor"] .oot-fb-entry').waitFor({ state: 'visible' });
+  assert.equal(await dp.locator('.cal-ev-menu[data-for="song-editor"] .si-delete-item').count(), 0, 'no Delete song… for a musician');
+  await dp.mouse.click(6, 6);   // a tap outside the menu closes it
+  await dp.locator('.cal-ev-menu[data-for="song-editor"]').waitFor({ state: 'hidden', timeout: 5000 });
   await dp.fill('#si-bpm', '96');
   await dp.click('#si-save-btn');
   await dp.waitForTimeout(800);
