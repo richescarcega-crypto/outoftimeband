@@ -129,6 +129,30 @@ jobs:
       - name: Install the pinned Firebase CLI
         working-directory: workspace-proof
         run: npm ci
+      # Phone alerts (ALERTS-PLAN.md step 2): the relay worker goes to Cloudflare as "oot-staging-push" (never the live
+      # app's "oot-push"). It runs only once the staging OneSignal App ID (public) and the Cloudflare token are set.
+      # The OneSignal REST key is never here: Rich types it into the worker's own secret box in Cloudflare.
+      - name: Deploy the staging alert relay to Cloudflare
+        id: push
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ONESIGNAL_APP_ID: ${{ vars.STAGING_ONESIGNAL_APP_ID }}
+          PUSH_URL: ${{ vars.STAGING_PUSH_URL || 'https://oot-staging-push.rich-escarcega.workers.dev' }}
+        run: |
+          app="$(printf %s "$ONESIGNAL_APP_ID" | tr -d '[:space:]')"
+          if [ -z "$app" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Alert relay not set up yet (needs STAGING_ONESIGNAL_APP_ID, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID); skipping."
+            exit 0
+          fi
+          echo "$app" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' || { echo 'STAGING_ONESIGNAL_APP_ID is not an App ID'; exit 1; }
+          [ "$app" != "e06e94e9-9159-4218-a2e0-50a9ea8d9138" ] || { echo 'Refusing the live OneSignal app'; exit 1; }
+          echo "$PUSH_URL" | grep -Eq '^https://oot-staging-push\.[a-z0-9-]+\.workers\.dev/?$' || { echo 'STAGING_PUSH_URL must be https://oot-staging-push.<you>.workers.dev'; exit 1; }
+          cd staging/push-worker
+          npx --yes wrangler@4.169.1 deploy worker.mjs --name oot-staging-push --compatibility-date 2024-11-01 \
+            --var FIREBASE_PROJECT_ID:oot-staging --var ALLOWED_ORIGIN:https://oot-staging.web.app --var "ONESIGNAL_APP_ID:$app"
+          printf '{ "oneSignalAppId": "%s", "bandPushUrl": "%s" }\n' "$app" "${PUSH_URL%/}" > ../push.json
+          echo "Staging alerts point at ${PUSH_URL%/} (OneSignal app $app)."
       - name: Create the staging-only configuration
         env:
           FIREBASE_WEB_CONFIG: ${{ secrets.STAGING_FIREBASE_WEB_CONFIG }}

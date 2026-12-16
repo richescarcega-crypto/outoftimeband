@@ -31,7 +31,14 @@ Tests:
    - Keep the defaults and save.
    - Note the **App ID**, which is public.
    - The **REST API Key** (Settings → Keys & IDs) is secret. It goes only into step 2's secret field.
-2. **Cloudflare Worker.** Deploy it with wrangler from a computer with Node. The worker imports three shared app files (`js/oot-gig-change.js`, `js/oot-rehearsal.js`, `js/oot-suggestions.js`), and wrangler bundles them in; the dashboard's code editor can't.
+2. **Cloudflare Worker, automatic (the usual way).** The staging deploy in `.github/workflows/staging-checks.yml` puts this worker on Cloudflare as `oot-staging-push` and writes `staging/push.json`, once these are set in GitHub (repository Settings → Secrets and variables → Actions):
+   - secret `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template;
+   - secret `CLOUDFLARE_ACCOUNT_ID`: the Account ID on the Cloudflare Workers & Pages overview;
+   - variable `STAGING_ONESIGNAL_APP_ID`: the staging App ID (public);
+   - optional variable `STAGING_PUSH_URL` if the worker's address isn't `https://oot-staging-push.rich-escarcega.workers.dev`.
+   After the first deploy, Rich types `ONESIGNAL_REST_KEY` into Cloudflare (Workers & Pages → `oot-staging-push` → Settings → Variables and Secrets → Add → type **Secret**). Deploys keep it. It never goes in GitHub or chat.
+
+   **By hand instead:** Deploy it with wrangler from a computer with Node. The worker imports three shared app files (`js/oot-gig-change.js`, `js/oot-rehearsal.js`, `js/oot-suggestions.js`), and wrangler bundles them in; the dashboard's code editor can't.
    1. `cd staging/push-worker && cp wrangler.toml.example wrangler.toml`, then fill in the three plain values.
    2. `npx wrangler login`, then `npx wrangler deploy`.
    3. `npx wrangler secret put ONESIGNAL_REST_KEY`, then type or paste the REST API key at its prompt yourself.
