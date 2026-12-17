@@ -1,98 +1,98 @@
 {
-  "title": "Send the setlist to the band",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional bass player)",
-  "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → What changed (4 songs) and who's told (everyone checked) → Publish revision 1. Sam: Home → the New setlist notice → Open the gig → Got it → View setlist (the songs and the set break). Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
-  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Send the finished setlist to the band, and see who's got it."
-    },
-    {
-      "id": "sets",
-      "who": "pat",
-      "text": "Tap Setlists at the bottom."
-    },
-    {
-      "id": "open",
-      "who": "pat",
-      "text": "Tap the setlist to open it."
-    },
-    {
-      "id": "dots",
-      "who": "pat",
-      "text": "To send it to the band, tap the three dots."
-    },
-    {
-      "id": "publish",
-      "who": "pat",
-      "text": "Tap Publish for the gig.",
-      "taps": [
-        "Publish for the gig"
-      ]
-    },
-    {
-      "id": "summary",
-      "who": "pat",
-      "text": "What changed says this first version has 4 songs."
-    },
-    {
-      "id": "who",
-      "who": "pat",
-      "text": "Choose who gets a notice. Everyone's checked, so all 4 get one."
-    },
-    {
-      "id": "send",
-      "who": "pat",
-      "text": "This first version is revision 1. Tap Publish revision 1.",
-      "taps": [
-        "Publish revision 1"
-      ]
-    },
-    {
-      "id": "sent",
-      "who": "pat",
-      "text": "A green note says it went to all 4 bandmates."
-    },
-    {
-      "id": "sam",
-      "who": "sam",
-      "text": "Everyone gets a banner. Here it is on your bandmate Sam's phone. Sam taps it."
-    },
-    {
-      "id": "opengig",
-      "who": "sam",
-      "text": "It's a new setlist. Sam taps Open the gig in Harbor Street Band."
-    },
-    {
-      "id": "gotit",
-      "who": "sam",
-      "text": "Sam taps Got it, so you know it arrived."
-    },
-    {
-      "id": "acked",
-      "who": "sam",
-      "text": "A green note confirms it."
-    },
-    {
-      "id": "view",
-      "who": "sam",
-      "text": "Then Sam taps View setlist to see the songs."
-    },
-    {
-      "id": "songs",
-      "who": "sam",
-      "text": "The songs appear in playing order, with the set break."
-    },
-    {
-      "id": "next",
-      "who": "sam",
-      "text": "Next: Change the order and send it again."
-    }
-  ]
+ "title": "Send the setlist to the band",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → What changed (4 songs) and who's told (everyone checked) → Publish revision 1. Sam: Home → the New setlist notice → Open the gig → Got it → View setlist (the songs and the set break). Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'the Publish button' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
+ "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Send the finished setlist to the band, and see who's got it."
+  },
+  {
+   "id": "sets",
+   "who": "pat",
+   "text": "Tap Setlists at the bottom."
+  },
+  {
+   "id": "open",
+   "who": "pat",
+   "text": "Tap the setlist to open it."
+  },
+  {
+   "id": "dots",
+   "who": "pat",
+   "text": "To send it to the band, tap the three dots."
+  },
+  {
+   "id": "publish",
+   "who": "pat",
+   "text": "Tap Publish for the gig.",
+   "taps": [
+    "Publish for the gig"
+   ]
+  },
+  {
+   "id": "summary",
+   "who": "pat",
+   "text": "What changed says this first version has 4 songs."
+  },
+  {
+   "id": "who",
+   "who": "pat",
+   "text": "Choose who gets a notice. Everyone's checked, so all 4 get one."
+  },
+  {
+   "id": "send",
+   "who": "pat",
+   "text": "This first version is revision 1. Tap Publish revision 1.",
+   "taps": [
+    "Publish revision 1"
+   ]
+  },
+  {
+   "id": "sent",
+   "who": "pat",
+   "text": "A green note says it went to all 4 bandmates."
+  },
+  {
+   "id": "sam",
+   "who": "sam",
+   "text": "Everyone gets a banner. Here it is on your bandmate Sam's phone. Sam taps it."
+  },
+  {
+   "id": "opengig",
+   "who": "sam",
+   "text": "It's a new setlist. Sam taps Open the gig in Harbor Street Band."
+  },
+  {
+   "id": "gotit",
+   "who": "sam",
+   "text": "Sam taps Got it, so you know it arrived."
+  },
+  {
+   "id": "acked",
+   "who": "sam",
+   "text": "A green note confirms it."
+  },
+  {
+   "id": "view",
+   "who": "sam",
+   "text": "Then Sam taps View setlist to see the songs."
+  },
+  {
+   "id": "songs",
+   "who": "sam",
+   "text": "The songs appear in playing order, with the set break."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Change a sent setlist and send it again."
+  }
+ ]
 }

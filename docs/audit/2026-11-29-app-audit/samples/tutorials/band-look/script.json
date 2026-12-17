@@ -1,169 +1,169 @@
 {
-  "title": "Make it your band: logo and band photo",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional guitarist)",
-  "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said.",
-  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Give your band its own look with a logo and a band photo."
-    },
-    {
-      "id": "newhome",
-      "who": "pat",
-      "text": "A new band starts with buttons on Home to add both."
-    },
-    {
-      "id": "addlogo",
-      "who": "pat",
-      "text": "To add your logo, tap Add your logo.",
-      "taps": [
-        "Add your logo"
-      ]
-    },
-    {
-      "id": "choose",
-      "who": "pat",
-      "text": "Tap Choose a photo.",
-      "taps": [
-        "Choose a photo"
-      ]
-    },
-    {
-      "id": "heic",
-      "who": "pat",
-      "text": "Say you pick an iPhone photo in a format the app can't read yet."
-    },
-    {
-      "id": "heichelp",
-      "who": "pat",
-      "text": "The app shows two ways to save it in a format that works."
-    },
-    {
-      "id": "best",
-      "who": "pat",
-      "text": "For a logo, a PNG with a see-through background works best."
-    },
-    {
-      "id": "choose2",
-      "who": "pat",
-      "text": "Tap Choose a photo again, and pick your logo.",
-      "taps": [
-        "Choose a photo"
-      ]
-    },
-    {
-      "id": "shape",
-      "who": "pat",
-      "text": "Original shape keeps it as it is."
-    },
-    {
-      "id": "circle",
-      "who": "pat",
-      "taps": [
-        "Circle"
-      ],
-      "text": "For a round logo, tap Circle to hide the corners."
-    },
-    {
-      "id": "preview",
-      "who": "pat",
-      "text": "The preview shows how it will look in the app. Blurry here means blurry everywhere."
-    },
-    {
-      "id": "size",
-      "who": "pat",
-      "text": "Your logo starts big, like a poster. To show more, lower Size on Home."
-    },
-    {
-      "id": "save",
-      "who": "pat",
-      "text": "To keep your logo, tap Save.",
-      "taps": [
-        "Save"
-      ]
-    },
-    {
-      "id": "logosaved",
-      "who": "pat",
-      "text": "Your logo is saved for the whole band."
-    },
-    {
-      "id": "logohome",
-      "who": "pat",
-      "text": "The Add button is gone, and your logo is in its place."
-    },
-    {
-      "id": "addphoto",
-      "who": "pat",
-      "text": "Now the photo. To add one, tap Add a band photo.",
-      "taps": [
-        "Add a band photo"
-      ]
-    },
-    {
-      "id": "choose3",
-      "who": "pat",
-      "text": "Tap Choose a photo, and pick a sharp, well-lit photo of the band.",
-      "taps": [
-        "Choose a photo"
-      ]
-    },
-    {
-      "id": "whole",
-      "who": "pat",
-      "taps": [
-        "Show the whole photo"
-      ],
-      "text": "Fill the frame crops to fit. Show the whole photo keeps everyone in."
-    },
-    {
-      "id": "photosave",
-      "who": "pat",
-      "text": "To keep the photo, tap Save.",
-      "taps": [
-        "Save"
-      ]
-    },
-    {
-      "id": "photosaved",
-      "who": "pat",
-      "text": "Band photo saved."
-    },
-    {
-      "id": "photohome",
-      "who": "pat",
-      "text": "Its Add button is gone too, and everyone's in the picture."
-    },
-    {
-      "id": "changedots",
-      "who": "pat",
-      "text": "To change them later, tap the three dots on Home."
-    },
-    {
-      "id": "changelogo",
-      "who": "pat",
-      "text": "Change logo replaces or reframes your logo."
-    },
-    {
-      "id": "changephoto",
-      "who": "pat",
-      "text": "Change band photo picks a new photo for Home."
-    },
-    {
-      "id": "sam",
-      "who": "sam",
-      "text": "Every band member gets the new look. Here it is on your bandmate Sam's phone."
-    },
-    {
-      "id": "next",
-      "who": "sam",
-      "text": "Next: Change someone's role."
-    }
-  ]
+ "title": "Make it your band: logo and band photo",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional guitarist)",
+ "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Give your band its own look with a logo and a band photo."
+  },
+  {
+   "id": "newhome",
+   "who": "pat",
+   "text": "A new band starts with buttons on Home to add both."
+  },
+  {
+   "id": "addlogo",
+   "who": "pat",
+   "text": "To add your logo, tap Add your logo.",
+   "taps": [
+    "Add your logo"
+   ]
+  },
+  {
+   "id": "choose",
+   "who": "pat",
+   "text": "Tap Choose a photo.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "heic",
+   "who": "pat",
+   "text": "Say you pick an iPhone photo in a format the app can't read yet."
+  },
+  {
+   "id": "heichelp",
+   "who": "pat",
+   "text": "The app shows two ways to save it in a format that works."
+  },
+  {
+   "id": "best",
+   "who": "pat",
+   "text": "For a logo, a PNG with a see-through background works best."
+  },
+  {
+   "id": "choose2",
+   "who": "pat",
+   "text": "Tap Choose a photo again, and pick your logo.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "shape",
+   "who": "pat",
+   "text": "Original shape keeps it as it is."
+  },
+  {
+   "id": "circle",
+   "who": "pat",
+   "taps": [
+    "Circle"
+   ],
+   "text": "For a round logo, tap Circle to hide the corners."
+  },
+  {
+   "id": "preview",
+   "who": "pat",
+   "text": "The preview shows how it will look in the app. Blurry here means blurry everywhere."
+  },
+  {
+   "id": "size",
+   "who": "pat",
+   "text": "Your logo starts big, like a poster. To show more, lower Size on Home."
+  },
+  {
+   "id": "save",
+   "who": "pat",
+   "text": "To keep your logo, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "logosaved",
+   "who": "pat",
+   "text": "Your logo is saved for the whole band."
+  },
+  {
+   "id": "logohome",
+   "who": "pat",
+   "text": "The Add button is gone, and your logo is in its place."
+  },
+  {
+   "id": "addphoto",
+   "who": "pat",
+   "text": "Now the photo. To add one, tap Add a band photo.",
+   "taps": [
+    "Add a band photo"
+   ]
+  },
+  {
+   "id": "choose3",
+   "who": "pat",
+   "text": "Tap Choose a photo, and pick a sharp, well-lit photo of the band.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "whole",
+   "who": "pat",
+   "taps": [
+    "Show the whole photo"
+   ],
+   "text": "Fill the frame crops to fit. Show the whole photo keeps everyone in."
+  },
+  {
+   "id": "photosave",
+   "who": "pat",
+   "text": "To keep the photo, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "photosaved",
+   "who": "pat",
+   "text": "Band photo saved."
+  },
+  {
+   "id": "photohome",
+   "who": "pat",
+   "text": "Its Add button is gone too, and everyone's in the picture."
+  },
+  {
+   "id": "changedots",
+   "who": "pat",
+   "text": "To change them later, tap the three dots on Home."
+  },
+  {
+   "id": "changelogo",
+   "who": "pat",
+   "text": "Change logo replaces or reframes your logo."
+  },
+  {
+   "id": "changephoto",
+   "who": "pat",
+   "text": "Change band photo picks a new photo for Home."
+  },
+  {
+   "id": "sam",
+   "who": "sam",
+   "text": "Every band member gets the new look. Here it is on your bandmate Sam's phone."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Invite your musicians."
+  }
+ ]
 }

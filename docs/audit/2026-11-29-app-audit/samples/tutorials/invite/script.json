@@ -1,176 +1,176 @@
 {
-  "title": "Invite your musicians",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, then Sam Okafor",
-  "note": "TUT-RECUT lesson 4, the first bandleader lesson (Dec 13: 'Got an invite?' and 'Create your band' retired; their useful parts are here). Pat's band was just created off camera, with its logo and photo; Pat makes Sam's invitation, then Sam's phone shows what a bandmate sees with the link, then Sam on Pat's Mates.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Here's how to invite your musicians to the band. From Home, tap Mates.",
-      "taps": [
-        "Mates"
-      ]
-    },
-    {
-      "id": "justyou",
-      "who": "pat",
-      "text": "It's just you so far. Only the bandleader and admins can invite members."
-    },
-    {
-      "id": "invite",
-      "who": "pat",
-      "taps": [
-        "Invite a musician"
-      ],
-      "text": "To add a bandmate, tap Invite a musician."
-    },
-    {
-      "id": "forwho",
-      "who": "pat",
-      "text": "Under Who is it for, type Sam's name, so you can keep track."
-    },
-    {
-      "id": "musician",
-      "who": "pat",
-      "text": "Choose Musician or Sub. Sam is joining as a full member, so leave Musician selected."
-    },
-    {
-      "id": "createlink",
-      "who": "pat",
-      "text": "To make Sam's invite link, tap Create invitation link.",
-      "taps": [
-        "Create invitation link"
-      ]
-    },
-    {
-      "id": "blur",
-      "who": "pat",
-      "text": "Here's Sam's invite link. We blurred it: the first person to open it can join."
-    },
-    {
-      "id": "copy",
-      "who": "pat",
-      "text": "Copy link puts it on your clipboard, to paste into an email or any app."
-    },
-    {
-      "id": "textit",
-      "who": "pat",
-      "text": "Text it opens a text message with the link."
-    },
-    {
-      "id": "share",
-      "who": "pat",
-      "text": "Share opens your phone's share menu, for WhatsApp, Messenger and more."
-    },
-    {
-      "id": "days",
-      "who": "pat",
-      "text": "The note says it works once, for one person, within 7 days."
-    },
-    {
-      "id": "another",
-      "who": "pat",
-      "text": "Invite another starts a new link, so each musician gets their own."
-    },
-    {
-      "id": "list",
-      "who": "pat",
-      "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
-    },
-    {
-      "id": "wrong",
-      "who": "pat",
-      "text": "Sent it to the wrong person? Tap Cancel invitation right here.",
-      "taps": [
-        "Cancel invitation"
-      ]
-    },
-    {
-      "id": "wrongok",
-      "who": "pat",
-      "text": "To confirm, tap Cancel invitation.",
-      "taps": [
-        "Cancel invitation"
-      ]
-    },
-    {
-      "id": "wrongdone",
-      "who": "pat",
-      "text": "Invitation canceled. Nobody can join with that invite link now."
-    },
-    {
-      "id": "newlink",
-      "who": "pat",
-      "text": "Type Sam's name again, then tap Create invitation link.",
-      "taps": [
-        "Create invitation link"
-      ]
-    },
-    {
-      "id": "close",
-      "who": "pat",
-      "text": "Tap the X to close this screen."
-    },
-    {
-      "id": "sees",
-      "who": "sam",
-      "text": "Here's what your new bandmate, Sam, sees after tapping the invite link."
-    },
-    {
-      "id": "check",
-      "who": "sam",
-      "text": "It shows the band's name and who invited Sam."
-    },
-    {
-      "id": "create",
-      "who": "sam",
-      "taps": [
-        "Create an account and join"
-      ],
-      "text": "New to the app? Sam taps Create an account and join."
-    },
-    {
-      "id": "form",
-      "who": "sam",
-      "taps": [
-        "Create account"
-      ],
-      "text": "Sam fills in a name, email and password, then taps Create account."
-    },
-    {
-      "id": "join",
-      "who": "sam",
-      "taps": [
-        "Join band"
-      ],
-      "text": "One more step: Sam taps Join band."
-    },
-    {
-      "id": "joined",
-      "who": "sam",
-      "text": "Sam has joined Harbor Street Band."
-    },
-    {
-      "id": "home",
-      "who": "sam",
-      "text": "Sam lands on the band's Home, with a short overview ready to watch."
-    },
-    {
-      "id": "mates",
-      "who": "pat",
-      "text": "Back on your phone, Sam now appears on Mates."
-    },
-    {
-      "id": "expired",
-      "who": "pat",
-      "text": "If a bandmate's invite link has expired, send a new one from the three dots."
-    },
-    {
-      "id": "next",
-      "who": "pat",
-      "text": "Next: Notifications and reminders."
-    }
-  ]
+ "title": "Invite your musicians",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, then Sam Okafor",
+ "note": "TUT-RECUT lesson 4, the first bandleader lesson (Dec 13: 'Got an invite?' and 'Create your band' retired; their useful parts are here). Pat's band was just created off camera, with its logo and photo; Pat makes Sam's invitation, then Sam's phone shows what a bandmate sees with the link, then Sam on Pat's Mates.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Here's how to invite your musicians to the band. From Home, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "justyou",
+   "who": "pat",
+   "text": "It's just you so far. Only the bandleader and admins can invite members."
+  },
+  {
+   "id": "invite",
+   "who": "pat",
+   "taps": [
+    "Invite a musician"
+   ],
+   "text": "To add a bandmate, tap Invite a musician."
+  },
+  {
+   "id": "forwho",
+   "who": "pat",
+   "text": "Under Who is it for, type Sam's name, so you can keep track."
+  },
+  {
+   "id": "musician",
+   "who": "pat",
+   "text": "Choose Musician or Sub. Sam is joining as a full member, so leave Musician selected."
+  },
+  {
+   "id": "createlink",
+   "who": "pat",
+   "text": "To make Sam's invite link, tap Create invitation link.",
+   "taps": [
+    "Create invitation link"
+   ]
+  },
+  {
+   "id": "blur",
+   "who": "pat",
+   "text": "Here's Sam's invite link. We blurred it: the first person to open it can join."
+  },
+  {
+   "id": "copy",
+   "who": "pat",
+   "text": "Copy link puts it on your clipboard, to paste into an email or any app."
+  },
+  {
+   "id": "textit",
+   "who": "pat",
+   "text": "Text it opens a text message with the link."
+  },
+  {
+   "id": "share",
+   "who": "pat",
+   "text": "Share opens your phone's share menu, for WhatsApp, Messenger and more."
+  },
+  {
+   "id": "days",
+   "who": "pat",
+   "text": "The note says it works once, for one person, within 7 days."
+  },
+  {
+   "id": "another",
+   "who": "pat",
+   "text": "Invite another starts a new link, so each musician gets their own."
+  },
+  {
+   "id": "list",
+   "who": "pat",
+   "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
+  },
+  {
+   "id": "wrong",
+   "who": "pat",
+   "text": "Sent it to the wrong person? Tap Cancel invitation right here.",
+   "taps": [
+    "Cancel invitation"
+   ]
+  },
+  {
+   "id": "wrongok",
+   "who": "pat",
+   "text": "To confirm, tap Cancel invitation.",
+   "taps": [
+    "Cancel invitation"
+   ]
+  },
+  {
+   "id": "wrongdone",
+   "who": "pat",
+   "text": "Invitation canceled. Nobody can join with that invite link now."
+  },
+  {
+   "id": "newlink",
+   "who": "pat",
+   "text": "Type Sam's name again, then tap Create invitation link.",
+   "taps": [
+    "Create invitation link"
+   ]
+  },
+  {
+   "id": "close",
+   "who": "pat",
+   "text": "Tap the X to close this screen."
+  },
+  {
+   "id": "sees",
+   "who": "sam",
+   "text": "Here's what your new bandmate, Sam, sees after tapping the invite link."
+  },
+  {
+   "id": "check",
+   "who": "sam",
+   "text": "It shows the band's name and who invited Sam."
+  },
+  {
+   "id": "create",
+   "who": "sam",
+   "taps": [
+    "Create an account and join"
+   ],
+   "text": "New to the app? Sam taps Create an account and join."
+  },
+  {
+   "id": "form",
+   "who": "sam",
+   "taps": [
+    "Create account"
+   ],
+   "text": "Sam fills in a name, email and password, then taps Create account."
+  },
+  {
+   "id": "join",
+   "who": "sam",
+   "taps": [
+    "Join band"
+   ],
+   "text": "One more step: Sam taps Join band."
+  },
+  {
+   "id": "joined",
+   "who": "sam",
+   "text": "Sam has joined Harbor Street Band."
+  },
+  {
+   "id": "home",
+   "who": "sam",
+   "text": "Sam lands on the band's Home, with a short overview ready to watch."
+  },
+  {
+   "id": "mates",
+   "who": "pat",
+   "text": "Back on your phone, Sam now appears on Mates."
+  },
+  {
+   "id": "expired",
+   "who": "pat",
+   "text": "If a bandmate's invite link has expired, send a new one from the three dots."
+  },
+  {
+   "id": "next",
+   "who": "pat",
+   "text": "Next: Change someone's role."
+  }
+ ]
 }
