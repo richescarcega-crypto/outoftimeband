@@ -72,7 +72,13 @@ alert, always the newest; tapping **Got it** in the app clears it.
   available"; they went through after the OneSignal REST key was made again (the first key was likely mis-copied).
   On the lock screen it showed as a Chrome alert with sound; the content was only visible after unlocking. Still to do:
   the rest of the Galaxy checklist (new gig, Nudge, chat), an installed Home-screen copy, and an iPhone.
-- Next: finish step 3 (real phones, staging README section C).
+- **Galaxy done (Dec 17):** one alert per gig change (the "📌 Gig updated" chat line no longer adds a second);
+  a new gig opens its details; band chat opens Band chat; installed from Chrome (Install) it lands on the Home Screen
+  once Samsung's "Add new apps to Home screen" is on, and alerts work from the installed app after "Turn on phone
+  alerts" again (removing the app removed the sign-up: ALERTS-LOST-ON-REINSTALL). The app keeps alerts quiet while it
+  is open on the screen, by design. A dozing screen plays the sound without lighting up (Samsung behaviour).
+- Next: the iPhone (iOS 16.4+, Home Screen), then the fixes found on the Galaxy: ALERTS-LOST-ON-REINSTALL,
+  REHEARSAL-ADDED-NO-ALERT, CATCHUP-TOASTS-FAST, ANDROID-INSTALL-HOME, INVITE-LOST-ON-SIGNUP.
 
 ## Steps
 
