@@ -122,6 +122,8 @@ test('AL2 a new gig, an announcement, band chat, a direct message and a publishe
     await tapAlert(sp, chat);
     await sp.waitForSelector('#chat-thread-screen', { state: 'visible', timeout: 20000 });
     await sp.locator('#msg-' + chat.data.messageId).waitFor({ timeout: 15000 });
+    // The band chat it opens counts the band, never "0 members" (seen on a real Galaxy, Dec 17).
+    await sp.waitForFunction(() => document.getElementById('thread-sub').textContent === 'Everyone in the band · 2 members', null, { timeout: 15000 });
 
     // 4. A direct message to Sam.
     await pp.goto(J.appUrl());

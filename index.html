@@ -27182,6 +27182,7 @@ function _ootListenBandChat(){
     }
     members = JSON.parse(JSON.stringify(st.roster()));
     _ootApplyMemberContacts();
+    _ootRefreshBandThreadSub();   // band chat opened from an alert before the roster loaded showed "0 members"
     try { if(_ootRehStoreInstance && members.length) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}   // reminders that waited for names
     try {
       var _role = _ootMyBandRole();
@@ -46043,6 +46044,16 @@ function _refreshChatHeroImage(){
   }catch(e){}
 }
 
+/** Band chat's subtitle: "Everyone in the band · 3 members". Before the roster arrives (an alert opened the chat
+ *  straight away) it says just "Everyone in the band", and the roster's arrival fills in the count. */
+function _ootBandThreadSub(){
+  if(!_ootIsBandMode()) return 'Visible to all members';
+  var n = _ootRosterShown().filter(function(m){ return (m.status || 'active') === 'active'; }).length;
+  return 'Everyone in the band' + (n ? ' · ' + n + (n === 1 ? ' member' : ' members') : '');
+}
+function _ootRefreshBandThreadSub(){
+  try { var el = document.getElementById('thread-sub'); if(el && String(chatTo) === 'band' && /^Everyone in the band/.test(el.textContent || '')) el.textContent = _ootBandThreadSub(); } catch(e){}
+}
 function openThread(id){
   // Defensive: shouldn't ever be called with ME (chat list filters self out),
   // but if some path leaks it, fall back to band chat instead of opening self-thread.
@@ -46083,7 +46094,7 @@ function openThread(id){
     avEl.classList.add('chat-photo-avatar');
     _ootPortraitTapTarget(avEl, null);
     nameEl.textContent = _ootIsBandMode() ? _ootBandName() + ' chat' : 'Band Chat';
-    subEl.textContent = _ootIsBandMode() ? 'Everyone in the band · ' + _ootRosterShown().filter(function(m){ return (m.status || 'active') === 'active'; }).length + ' members' : 'Visible to all members';
+    subEl.textContent = _ootBandThreadSub();
   } else {
     var m=gM(id);
     threadColor = m.color || '#4a9eff';
