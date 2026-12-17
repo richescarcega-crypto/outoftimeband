@@ -52,7 +52,7 @@ for (const job of jobs) {
   // Narrate the new line alone, in the lesson's voice.
   const one = { ...script, lines: [{ ...last, text }] };
   const oneFile = path.join(dir, 'script.json'); fs.writeFileSync(oneFile, JSON.stringify(one, null, 1));
-  const voice = script.voice || 'af_bella';
+  const voice = (String(script.voice || '').match(/\b[a-z]{2}_[a-z]+\b/) || ['af_bella'])[0];   // the script names it in a sentence: "af_bella (Voice two: …)"
   execFileSync('python3', [path.join(ROOT, 'tools/tutorials/narrate.py'), oneFile, kokoro, path.join(dir, 'narr'), voice], { stdio: 'pipe' });
   const wav = path.join(dir, 'narr', voice, last.id + '.wav'), d = probe(wav);
   const tail = Math.max(D - t0, d + 1.0);
