@@ -115,6 +115,11 @@
    "text": "All events, except Personal Events, are shared with every member."
   },
   {
+   "id": "perspat",
+   "who": "pat",
+   "text": "The purple mark on December 22 is Pat's Personal Event."
+  },
+  {
    "id": "personal",
    "who": "pat",
    "text": "Personal Events are covered in another lesson."
@@ -128,6 +133,11 @@
    "id": "samcal",
    "who": "sam",
    "text": "Sam's Calendar tab shows the same events as Pat's."
+  },
+  {
+   "id": "perssam",
+   "who": "sam",
+   "text": "But not Pat's Personal Event. Only Pat sees it."
   },
   {
    "id": "day",

@@ -114,6 +114,7 @@ async function addSong(page, [title, artist, key, dur]) {
   await page.click('#si-save-btn');
   await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
 }
+const PDAY = 22;   // Pat's Personal event (request 296): an empty date in December 2026
 const dateCell = (pg, d) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first();
 const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 20000 }).catch(() => {});
 
@@ -203,6 +204,19 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await sp.click('#oot-mbr-contact .mc-save');
   await waitForToast(sp, (t) => /Phone & email saved/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
+  // Request 296: Pat's own Personal event (purple) on December 22, made off camera through Pat's own screens (Calendar →
+  // the date → Personal), so on camera Pat's month shows it and Sam's month doesn't.
+  await J.openTab(p, 'cal', '#sc-cal.on .dc');
+  await dateCell(p, PDAY).click();
+  await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 });
+  if (!(await p.locator('#evm.on').count())) { await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await p.waitForSelector('#evm.on'); }
+  await p.click('#evm button[data-type="personal"]');
+  await p.waitForSelector('#oot-personal .ps-save');
+  await p.fill('#oot-personal .ps-title', 'Dentist');
+  await p.fill('#oot-personal .ps-start', '10:00 AM'); await p.fill('#oot-personal .ps-end', '11:00 AM');
+  await p.click('#oot-personal .ps-save');
+  await p.waitForSelector('#oot-personal', { state: 'detached' });
+  await waitForToast(p, (t) => /only you see it/.test(t.text));
   // The setlist card starts closed, as Setlists opens.
   await J.openTab(p, 'sets', '#sll .slc');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
@@ -329,6 +343,11 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(pat, 'shared');
   await R.settle();
+  // Request 296: Pat's purple Personal mark, then (on Sam's phone) the same date without it.
+  R.say(pat, 'perspat');
+  await ovShot(p, 'cal-personal');
+  await R.show(pat, dateCell(p, PDAY));
+  await R.settle();
   R.say(pat, 'personal');
   await R.settle();
   R.say(pat, 'samlook');
@@ -340,6 +359,11 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'samcal');
   await R.show(sam, dateCell(sp, DAY));
+  await R.settle();
+  R.say(sam, 'perssam');
+  await ovShot(sp, 'sam-cal-no-personal');
+  assert.ok(!/Dentist/.test(await sp.innerText('body')), "Pat's Personal event is nowhere on Sam's phone");
+  await R.show(sam, dateCell(sp, PDAY));
   await R.settle();
   R.seg.end(g, sam);
 
