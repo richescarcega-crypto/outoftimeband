@@ -111,7 +111,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
       label: document.querySelector('#home-action-sheet .hm-glword')?.getAttribute('aria-label') };
   });
   assert.ok(gl.mark && gl.word && gl.loaded, 'the GigLine mark and word are at the top of the menu');
-  assert.equal(gl.label, 'GigLine');
+  assert.equal(gl.label, 'GigLine');   // the screen-reader name comes from OOT_BRAND
   assert.ok(gl.word.left >= gl.mark.right, 'the word sits to the right of the mark');
   assert.ok(Math.abs((gl.word.top + gl.word.height / 2) - (gl.mark.top + gl.mark.height / 2)) <= 1.5, 'the word is centered on the mark top to bottom: ' + JSON.stringify(gl));
   assert.ok(gl.title.top >= gl.mark.bottom, 'Menu sits under the logo row');

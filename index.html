@@ -50886,7 +50886,7 @@ function toggleHomeMenu(ev){
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Home options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button>' +
-    (band ? '<div class="hm-glrow"><img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="GigLine"></span></div>' : '') +
+    (band ? '<div class="hm-glrow"><img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + _ootE(OOT_BRAND.name) + '"></span></div>' : '') +
     '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
