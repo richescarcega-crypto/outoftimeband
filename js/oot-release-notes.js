@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: '2026-12-16', notes: [
+    { date: '2026-12-17', notes: [
       'The app has a new name: ' + BRAND.name + '. Your bands, messages, songs and pay are all where you left them.',
       'New in Help & tutorials: Show me. Tap it next to a lesson and the app walks you through it on your own screen, one step at a time, with a gold ring on what to tap and a voice reading each step. Tap Exit to stop.',
       'New lesson: How to pay me. "Switch bands" is now "Start or join a second band, and switch between them".',
