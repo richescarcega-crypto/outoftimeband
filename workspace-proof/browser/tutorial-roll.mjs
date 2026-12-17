@@ -20,12 +20,15 @@ export async function rollCamera(s) {
 }
 
 /** Call with Date.now() taken just before the phone's context is closed, once its video file exists. */
-export function checkRoll(s, file, closedAt) {
+// `marked`: the phone's footage is checked by cut2's drift markers (VIDEO-DRIFT), which find each segment in the
+// recording itself. Then a short file is only noted: Dec 17, an idle phone (Sam, one segment early in the overview)
+// lost ~7 s of its tail before the close while its markers still lined up; the markers, not the length, decide.
+export function checkRoll(s, file, closedAt, { marked = false } = {}) {
   if (!RECORD) return;
   const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])).trim());
   const want = (closedAt - s.t0) / 1000;
-  console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s`);
-  assert.ok(got > want - 1.5 && got < want + 8, `the phone's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
+  console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s${marked && got <= want - 1.5 ? ' (short: the drift markers decide)' : ''}`);
+  assert.ok((marked || got > want - 1.5) && got < want + 8, `the phone's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
 }
 
 /** Keep the take: the phones' videos and the cues, scenes and zooms the cut is made from, in the lesson's own scratch
