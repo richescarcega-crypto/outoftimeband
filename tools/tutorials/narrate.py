@@ -22,7 +22,7 @@ PRONOUNCE = [
     # Dec 15 pronunciation pass (the bandleader: check it before filming, so nothing is sent back):
     (r"\buses?\b", ['jˈuːs'], 'jˈuːz'),            # "use the big yellow button" is the verb (yooz), not the noun (yoose)
     (r"\binvite links?\b", ['ɪnvˈaɪt lˈɪŋk'], 'ˈɪnvaɪt lˈɪŋk'),   # "invite link": the noun, IN-vite
-    (r"\bOkafor\b", ['ˈɑːkæfɚ'], 'oʊkˈɑːfɔːɹ'),     # oh-KAH-for, not AH-kuh-fer
+    (r"\bOkafor\b", ['ˈɑːkæfɚ'], 'ˈoʊkɑːfɔːɹ'),     # OH-kah-for (request 295: stress on the first syllable), not AH-kuh-fer
 ]
 
 

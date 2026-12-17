@@ -427,7 +427,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   // Request 275: one more second on the open setlist before moving to the next tab.
   if (RECORD) await p.waitForTimeout(1000);
 
-  // ── Chat: the tab and its red mark only (Dec 15: messaging is its own lesson); after Setlists, in tab order (request 291). ──
+  // ── Chat: the tab, its red mark and Sam's message in Band Chat (Dec 15: messaging is its own lesson); after Setlists, in tab order (request 291). ──
   R.say(pat, 'chat');
   await R.show(pat, p.locator('#tb-chat'));
   await R.settle();
@@ -440,6 +440,25 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' }); await p.waitForTimeout(1200); });
   await P.tap(pat, '#tb-chat', 'Chat');
   await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
+  // Request 294: open Band Chat to show Sam's message, let it linger, then a break before the next tab.
+  R.say(pat, 'chatband');
+  const samMsg = p.locator('#cmsgs', { hasText: EARLY });
+  if (RECORD) R.afterNextTap(async () => { await samMsg.waitFor({ state: 'visible' }); await p.waitForTimeout(700); });
+  const bandRow = p.locator('#chat-threads .chat-band-row .chat-thread-open');
+  await P.tap(pat, bandRow, 'Band Chat', bandRow.getByText('Band Chat', { exact: true }).first());
+  await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
+  await samMsg.waitFor({ state: 'visible', timeout: 15000 });
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(3000);   // the message lingers on screen
+  if (!(await p.locator('#tb-band').isVisible())) {
+    // The thread covers the tab bar: back to the Chat list between cuts (off camera), so Mates can be tapped.
+    R.seg.end(g, pat);
+    await p.click('#chat-thread-screen .chat-back-btn');
+    await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
+    await clearTapRing(p); if (RECORD) await p.waitForTimeout(1500);
+    g = R.seg.start(pat, 'pat');
+    await P.hold(pat, 1200);
+  } else if (RECORD) await p.waitForTimeout(1500);   // a break before the next tab
 
   // ── Mates: profiles, then the Contact list. ──
   R.say(pat, 'mates');

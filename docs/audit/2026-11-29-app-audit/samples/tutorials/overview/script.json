@@ -260,6 +260,14 @@
    ]
   },
   {
+   "id": "chatband",
+   "who": "pat",
+   "text": "Tap Band Chat to read Sam's message.",
+   "taps": [
+    "Band Chat"
+   ]
+  },
+  {
    "id": "mates",
    "who": "pat",
    "text": "Manage your band's roster on the Mates tab. Tap Mates.",
