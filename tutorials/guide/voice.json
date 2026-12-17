@@ -286,8 +286,8 @@
    },
    {
     "clip": "5.mp3",
-    "text": "Anything not found is listed here. Tap Fill in to add it yourself.",
-    "seconds": 3.9
+    "text": "What the lookup couldn\u2019t find is listed here, song by song. Tap a detail to add it yourself.",
+    "seconds": 5.59
    },
    {
     "clip": "6.mp3",
@@ -306,8 +306,13 @@
    },
    {
     "clip": "none.mp3",
-    "text": "No song has a blank right now, so there\u2019s nothing to find. When one does, Find missing details shows here on Songs.",
-    "seconds": 7.62
+    "text": "Every song has its details, so there\u2019s nothing to fill in. When one needs a detail, Songs shows how to add it.",
+    "seconds": 6.7
+   },
+   {
+    "clip": "1-done.mp3",
+    "text": "The online lookup is done. Tap See what\u2019s left.",
+    "seconds": 2.82
    }
   ],
   "gig-day": [

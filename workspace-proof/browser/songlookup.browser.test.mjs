@@ -322,7 +322,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   await rp.waitForFunction(() => !document.getElementById('oot-bulk'));
   // STILL-MISSING: what's left opens in its place.
   await rp.waitForSelector('#oot-still .sm-head');
-  assert.equal(flat(await rp.innerText('#oot-still .sm-head')), 'Filled 2 details in 1 song · 2 songs still need something.');
+  assert.equal(flat(await rp.innerText('#oot-still .sm-head')), 'Filled 2 details in 1 song · 2 songs have details left to add.');
   // FILL-TOAST (Dec 13): the headline says what was filled, so no toast says it again on top of it.
   await rp.waitForTimeout(800);
   assert.deepEqual((await toasts(rp)).filter((t) => /^Filled \d+ details? in \d+ songs?/.test(t.text)), [], 'no "Filled" toast over the Still missing headline');

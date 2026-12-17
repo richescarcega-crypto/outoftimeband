@@ -94,6 +94,6 @@ export async function cardNotRed(p) {
 /** The voice clips the page asked for. */
 export function listenVoice(p) {
   const voice = [];
-  p.on('request', (r) => { const m = /\/tutorials\/guide\/([a-z-]+)\/(\d+|none)\.mp3/.exec(r.url()); if (m) voice.push(m[1] + '/' + m[2]); });
+  p.on('request', (r) => { const m = /\/tutorials\/guide\/([a-z-]+)\/(\d+(?:-[a-z]+)?|none)\.mp3/.exec(r.url()); if (m) voice.push(m[1] + '/' + m[2]); });
   return voice;
 }

@@ -1,6 +1,6 @@
 // Browser story GD-FILL ("Show me" Fill in missing details): Pat starts Harbor Street Band, invites Sam, and pastes four
-// songs with Songs ⋮ → Import or paste songs; the import finds every detail but Harbor Lights' BPM. Show me: Find missing
-// details (1) → the look-up finds nothing new → See what's still missing → Fill in → BPM typed → Save → Done → the songs.
+// songs with Songs ⋮ → Import or paste songs; the import finds every detail but Harbor Lights' BPM. Show me: the lookup
+// is done (FIND-COUNT, Dec 17), so it rings See what's left → BPM → BPM typed → Save → Done → the songs.
 // Then Show me again, with nothing missing: it says so and ends (REQUEST 230). Sam's Songs show the total.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
@@ -64,27 +64,22 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await p.click('#oot-bulk .bk-fill');
   await p.waitForSelector('#oot-still .sm-close');
   await p.click('#oot-still .sm-close');
-  await p.waitForFunction(() => (document.getElementById('songs-find-missing') || {}).textContent === 'Find missing details (1)', null, { timeout: 15000 });
+  // FIND-COUNT (Dec 17): the import looked every song up, so the button is gone and the quiet line says so.
+  await p.waitForSelector('#songs-missing-note .smn-done', { timeout: 15000 });
+  assert.equal(await p.locator('#songs-find-missing').isVisible(), false, 'every song was looked up: no Find missing details');
 
   const G = guideSteps('fill-details'), S = G.steps.map((x) => x.text);
   assert.ok(await openShowMe(J, p, 'songs', 'fill-details'), 'Help has the walkthrough row for Fill in missing details');
-  assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'FILL IN MISSING DETAILS · STEP 1 OF 8');
-  await onStep(p, 'fill-details', 1, S[0]);
+  assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'FILL IN MISSING SONG DETAILS · STEP 1 OF 8');
+  // Step 1 rings See what's left (alt) instead of the button, and says why.
+  await onStep(p, 'fill-details', 1, G.steps[0].alt.text);
   assert.ok(await p.locator('#sc-songs.on').count(), 'it went to Songs, as a person would');
-  const reds = await goControls(p, 'GD-FILL', ['#songs-find-missing']);
-  await p.click('#songs-find-missing');
-  // Step 2 (looked up online) shows while the look-up runs; the stand-ins answer fast, so it may pass by.
-  await onStep(p, 'fill-details', 3, S[2], { light: true });
-  await p.waitForSelector('#oot-bulk .bk-still', { timeout: 30000 });
-  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 1 of 1 song. Nothing selected.');
-  await p.click('#oot-guide .gd-go');   // Next
-  // Nothing new was found: the card says so and rings See what's still missing (alt).
-  await p.waitForFunction(() => document.getElementById('oot-guide').getAttribute('data-step') === '4', null, { timeout: 10000 });
-  await p.waitForFunction(() => /^Nothing new was found online\. Tap See what’s still missing\.$/.test(document.querySelector('#oot-guide .gd-text').textContent), null, { timeout: 5000 });
-  await p.click('#oot-bulk .bk-still');
+  const reds = await goControls(p, 'GD-FILL', ['#songs-missing-note .smn-review']);
+  await p.click('#songs-missing-note .smn-review');
+  // The look-up steps (2 to 4) are skipped: straight to the list.
   await onStep(p, 'fill-details', 5, S[4]);
-  assert.match(flat(await p.innerText('#oot-still .sm-row')), /^Harbor Lights\s*BPM/);
-  await p.click('#oot-still .sm-fill');
+  assert.match(flat(await p.innerText('#oot-still .sm-row')), /^Harbor Lights Find online BPM · Tap tempo$/);
+  await p.click('#oot-still .sm-chip[data-f="bpm"]');
   await onStep(p, 'fill-details', 6, S[5]);
   await p.fill('#song-info-modal #si-bpm', '96');
   await p.click('#si-save-btn');
@@ -122,7 +117,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await p.click('#oot-guide .gd-x');
   await guideEnded(p, { fromHelp: true });
   const heard = [...new Set(voice)];
-  for (const n of [1, 3, 5, 6, 7, 8, 'none']) assert.ok(heard.includes('fill-details/' + n), 'voice ' + n + ': ' + heard.join(' '));
+  for (const n of [1, '1-done', 5, 6, 7, 8, 'none']) assert.ok(heard.includes('fill-details/' + n), 'voice ' + n + ': ' + heard.join(' '));
 
   // Sam's own phone: the songs with their lengths.
   await J.openTab(sp, 'songs', '#song-search');

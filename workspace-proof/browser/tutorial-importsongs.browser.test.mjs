@@ -160,20 +160,22 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 details');
   // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
   await p.waitForSelector('#oot-still .sm-head');
-  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 11 details in 4 songs · 1 song still needs something\.$/);
+  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 11 details in 4 songs · 1 song has details left to add\.$/);
   const smRow = p.locator('#oot-still .sm-row');
   assert.equal(await smRow.count(), 1);
-  assert.match(flat(await smRow.innerText()), /^Harbor Lights\s*BPM\s*Not found online · add it yourself/);
+  assert.match(flat(await smRow.innerText()), /^Harbor Lights Find online BPM · Tap tempo$/);
   R.say(pat, 'filled');
   await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled'], [smRow, "this song's"]]);
   R.say(pat, 'close');
-  await P.tap(pat, '#oot-still .sm-close', 'close Still missing');   // the X: its accessible name is Close Still missing
+  await P.tap(pat, '#oot-still .sm-close', 'close');   // the X: its accessible name is Close What's left to add
   await p.waitForSelector('#oot-still', { state: 'detached' });
-  const fm = p.locator('#songs-find-missing');
-  await fm.waitFor({ state: 'visible' });
-  assert.equal(flat(await fm.innerText()), 'Find missing details (1)');
+  // FIND-COUNT (Rich, Dec 17): every song has been looked up, so the button is gone and the quiet line says so.
+  const fm = p.locator('#songs-missing-note');
+  await fm.locator('.smn-done').waitFor({ state: 'visible' });
+  assert.equal(flat(await fm.innerText()), "✓ Lookup done · 15 of 16 details filled · See what's left");
+  assert.equal(await p.locator('#songs-find-missing').isVisible(), false);
   R.say(pat, 'missing1');
-  await RR.along(pat, 'missing1', [[fm, 'Find missing details']]);
+  await RR.along(pat, 'missing1', [[fm, 'This line']]);
   R.say(pat, 'missing2');
   await P.settle(pat);
 

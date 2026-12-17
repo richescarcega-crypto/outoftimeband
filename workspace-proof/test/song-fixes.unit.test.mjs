@@ -73,6 +73,22 @@ test('STILL-U1 blanks, what a lookup checked, and the memory going stale when ti
   assert.deepEqual([s.miss.map((m) => m.s.title), s.fresh.map((m) => m.s.title)], [['A', 'B'], ['A']]);
 });
 
+test('LOOKUP-BUSY a busy or offline lookup is not "not found"; memories from before the fix are looked up again', () => {
+  const rows = [
+    { field: 'dur', action: 'none', note: 'MusicBrainz busy; try again in a minute' },
+    { field: 'bpm', action: 'none', note: 'Tempo lookup no connection' },
+    { field: 'lyrics', action: 'none', note: 'No verified lyrics page for this song' },
+    { field: 'artist', action: 'fill', note: '' }];
+  assert.deepEqual(F.notFoundOf(rows), ['lyrics']);
+  assert.deepEqual(F.notFoundOf([{ field: 'bpm', action: 'none', note: 'Deezer has no tempo for this recording' }]), ['bpm']);
+  assert.deepEqual(F.notFoundOf([{ field: 'bpm', action: 'none', note: 'Left blank until the version is chosen' }]), []);
+  const cur = { title: 'Paper Moon Waltz', artist: 'The Tidewaters', yt: '', dur: '', bpm: '', lyrics: '' };
+  const lk = F.remember(cur, ['dur'], 1);
+  assert.equal(lk.v, 2);
+  const { v, ...old } = lk;
+  assert.deepEqual(F.unchecked(cur, old), ['dur', 'bpm', 'lyrics'], 'a memory saved before Dec 17 may hold busy answers');
+});
+
 test('STILL-U2 tap tempo', () => {
   assert.equal(F.tapBpm([0]), 0);
   assert.equal(F.tapBpm([0, 500, 1000, 1500]), 120);

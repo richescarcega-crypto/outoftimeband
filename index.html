@@ -48840,7 +48840,7 @@ function _ootBulkRender(){
         (none.length ? '<div class="bk-none">Not found: ' + none.map(function(r){ return _ootE(r.label) + (r.note ? ' <small>(' + _ootE(r.note) + ')</small>' : ''); }).join(', ') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
     html += '<button type="button" class="onb-primary bk-fill"' + (t.n ? '' : ' disabled') + '>' + (t.n ? 'Fill ' + t.n + ' detail' + (t.n === 1 ? '' : 's') : 'Nothing selected') + '</button>';
-    if(!t.n) html += '<button type="button" class="onb-secondary bk-still">See what\'s still missing</button>';
+    if(!t.n) html += '<button type="button" class="onb-secondary bk-still">See what\'s left</button>';
   }
   html += _ootLkCredit({ fields: B.items.reduce(function(o, it, k){ (it.rows || []).forEach(function(r, n){ o[k + '-' + n] = { source: r.source, options: r.options }; }); return o; }, {}) }) + '</div>';
   var keep = ov.querySelector('.bk-list'), sc = keep ? keep.scrollTop : 0;

@@ -1,102 +1,87 @@
 {
-  "title": "Fill in missing details",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional bass player)",
-  "note": "Starts where Import or paste songs ends (REQUEST 214, Rich, Dec 14): Harbor Street Band's four songs were imported off camera with every detail found except Harbor Lights' BPM, so Songs shows Find missing details (1). Pat: Songs → the button, explained → tap it → the app checks Harbor Lights again → still not found → See what's still missing → Still missing lists its BPM → Fill in opens the song at its empty BPM box → Tap tempo (96 BPM) → Save → back in Still missing: every song has its details → Done → the button is gone. Sam's phone has every detail. The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
-  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "When the app can't find a song detail, here's how to fill it in."
-    },
-    {
-      "id": "tab",
-      "who": "pat",
-      "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
-    },
-    {
-      "id": "notice",
-      "who": "pat",
-      "text": "During import, one detail wasn't found, so Find missing details shows here."
-    },
-    {
-      "id": "find",
-      "who": "pat",
-      "text": "To look again, tap Find missing details."
-    },
-    {
-      "id": "looking",
-      "who": "pat",
-      "text": "The app checks that song online once more."
-    },
-    {
-      "id": "notfound",
-      "who": "pat",
-      "text": "Its beats per minute still isn't found online."
-    },
-    {
-      "id": "still",
-      "who": "pat",
-      "text": "Tap See what's still missing."
-    },
-    {
-      "id": "listed",
-      "who": "pat",
-      "text": "Harbor Lights is listed, with its blank: beats per minute."
-    },
-    {
-      "id": "fillin",
-      "who": "pat",
-      "text": "Tap Fill in to add it now."
-    },
-    {
-      "id": "empty",
-      "who": "pat",
-      "text": "The song opens at its empty beats per minute box."
-    },
-    {
-      "id": "type",
-      "who": "pat",
-      "text": "Type it in, or use Tap tempo and tap along with the beat."
-    },
-    {
-      "id": "tapping",
-      "who": "pat",
-      "text": "Keep tapping in time with the song. The tempo updates with each tap."
-    },
-    {
-      "id": "save",
-      "who": "pat",
-      "text": "To keep it, tap Save."
-    },
-    {
-      "id": "back",
-      "who": "pat",
-      "text": "You're back in Still missing, and every song has its details."
-    },
-    {
-      "id": "done",
-      "who": "pat",
-      "text": "To close Still missing, tap Done."
-    },
-    {
-      "id": "gone",
-      "who": "pat",
-      "text": "Every song is complete, so Find missing details is gone."
-    },
-    {
-      "id": "sam",
-      "who": "sam",
-      "text": "Everyone gets the details too. Here they are on your bandmate Sam's phone."
-    },
-    {
-      "id": "next",
-      "who": "sam",
-      "text": "Next: Build a timed setlist."
-    }
-  ]
+ "title": "Fill in missing details",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Starts where Import or paste songs ends (REQUEST 214, Rich, Dec 14): Harbor Street Band's four songs were imported off camera with every detail found except Harbor Lights' BPM. FIND-COUNT (Rich, Dec 17): every song has been looked up, so Songs shows \"✓ Lookup done · 15 of 16 details filled · See what's left\" instead of the button. Pat: Songs → the line, explained → See what's left → What's left to add lists Harbor Lights' BPM → BPM opens the song at its empty BPM box → Tap tempo (96 BPM) → Save → back in the list: every song has its details → Done → the line is gone. Sam's phone has every detail. The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
+ "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "When the app can't find a song detail, here's how to fill it in."
+  },
+  {
+   "id": "tab",
+   "who": "pat",
+   "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
+  },
+  {
+   "id": "notice",
+   "who": "pat",
+   "text": "The online lookup is done, and one detail wasn't found."
+  },
+  {
+   "id": "still",
+   "who": "pat",
+   "text": "To add it yourself, tap See what's left."
+  },
+  {
+   "id": "listed",
+   "who": "pat",
+   "text": "Harbor Lights is listed, with its blank: beats per minute."
+  },
+  {
+   "id": "fillin",
+   "who": "pat",
+   "text": "Tap BPM to add it now."
+  },
+  {
+   "id": "empty",
+   "who": "pat",
+   "text": "The song opens at its empty beats per minute box."
+  },
+  {
+   "id": "type",
+   "who": "pat",
+   "text": "Type it in, or use Tap tempo and tap along with the beat."
+  },
+  {
+   "id": "tapping",
+   "who": "pat",
+   "text": "Keep tapping in time with the song. The tempo updates with each tap."
+  },
+  {
+   "id": "save",
+   "who": "pat",
+   "text": "To keep it, tap Save."
+  },
+  {
+   "id": "back",
+   "who": "pat",
+   "text": "You're back in the list, and every song has its details."
+  },
+  {
+   "id": "done",
+   "who": "pat",
+   "text": "To close the list, tap Done."
+  },
+  {
+   "id": "gone",
+   "who": "pat",
+   "text": "Every detail is filled, so that line is gone."
+  },
+  {
+   "id": "sam",
+   "who": "sam",
+   "text": "Everyone gets the details too. Here they are on your bandmate Sam's phone."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Build a timed setlist."
+  }
+ ]
 }

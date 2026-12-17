@@ -32,6 +32,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var FIELDS = ['artist', 'dur', 'bpm', 'lyrics'];
+  var TRANSIENT = /busy|try again|no connection|didn.t answer|daily limit|offline|not set up|until the version/i;   // a lookup that couldn't ask, not "not found"
   var LABELS = { artist: 'Artist', dur: 'Length', bpm: 'BPM', lyrics: 'Lyrics page' };
 
   function str(v) { return v == null ? '' : String(v).trim(); }
@@ -49,23 +50,29 @@
     cur = cur || {};
     return [str(cur.title).toLowerCase(), str(cur.artist).toLowerCase(), videoKey(cur.yt)].join('|');
   }
-  function valid(lookup, cur) { return !!(lookup && lookup.sig === sig(cur) && Array.isArray(lookup.checked)); }
+  // LOOKUP-BUSY: memories from before Dec 17 (v missing) may hold "busy" answers saved as not found, so they don't count.
+  var LK_V = 2;
+  function valid(lookup, cur) { return !!(lookup && lookup.v >= LK_V && lookup.sig === sig(cur) && Array.isArray(lookup.checked)); }
   /** Blanks no lookup has checked for this title, artist and recording. */
   function unchecked(cur, lookup) {
     var b = blanks(cur);
     if (!valid(lookup, cur)) return b;
     return b.filter(function (f) { return lookup.checked.indexOf(f) < 0; });
   }
+  /** Fields a lookup asked about and got a real "nothing found" for (not a busy service, no connection or a limit). */
+  function notFoundOf(rows) {
+    return (rows || []).filter(function (r) { return r.action === 'none' && !TRANSIENT.test(String(r.note || '')); }).map(function (r) { return r.field; });
+  }
   /** The memory a finished lookup leaves: the blanks it checked, and which of them it found nothing for. */
   function remember(cur, notFound, at) {
     var b = blanks(cur);
-    return { at: at || Date.now(), sig: sig(cur), checked: b, notFound: (notFound || []).filter(function (f) { return b.indexOf(f) >= 0; }) };
+    return { v: LK_V, at: at || Date.now(), sig: sig(cur), checked: b, notFound: (notFound || []).filter(function (f) { return b.indexOf(f) >= 0; }) };
   }
   /** The memory after a lookup's own fill changed the artist (still valid: the lookup did it). */
   function resig(lookup, cur, patch) {
     if (!valid(lookup, cur)) return null;
     var next = { title: patch && patch.title != null ? patch.title : cur.title, artist: patch && patch.artist != null ? patch.artist : cur.artist, yt: cur.yt };
-    return { at: lookup.at || Date.now(), sig: sig(next), checked: lookup.checked.slice(), notFound: (lookup.notFound || []).slice() };
+    return { v: LK_V, at: lookup.at || Date.now(), sig: sig(next), checked: lookup.checked.slice(), notFound: (lookup.notFound || []).slice() };
   }
   /** The song editor's Save: the memory is kept while title, artist and recording are unchanged. */
   function keepLookup(det, next) {
@@ -151,7 +158,7 @@
     return bpm < 20 ? 20 : bpm > 400 ? 400 : bpm;
   }
 
-  var api = { FIELDS: FIELDS, LABELS: LABELS, blanks: blanks, sig: sig, valid: valid, unchecked: unchecked, remember: remember, resig: resig, keepLookup: keepLookup, summary: summary, fixCaps: fixCaps, capsPlan: capsPlan, tapBpm: tapBpm };
+  var api = { FIELDS: FIELDS, LABELS: LABELS, blanks: blanks, sig: sig, valid: valid, unchecked: unchecked, remember: remember, notFoundOf: notFoundOf, resig: resig, keepLookup: keepLookup, summary: summary, fixCaps: fixCaps, capsPlan: capsPlan, tapBpm: tapBpm };
 
   // ───────────────────────────── In the app (browser only) ─────────────────────────────
   api._boot = function (W) {
@@ -159,17 +166,20 @@
     var CSS =
       '#songs-missing-note{flex:0 0 auto;align-self:flex-end;margin:2px 8px 6px;font:500 12.5px/1.35 Arial,sans-serif;color:#b9cbe8;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}' +
       '#songs-missing-note[hidden],.sd-findmissing[hidden]{display:none!important;}' +
+      '#songs-missing-note .smn-done{color:#39d98a;font-weight:700;} body.light #songs-missing-note .smn-done{color:#11733f;}' +
       '#songs-missing-note .smn-review{background:none;border:0;padding:6px 2px;min-height:32px;color:#f5c518;font:700 12.5px Arial,sans-serif;text-decoration:underline;cursor:pointer;}' +
       'body.light #songs-missing-note{color:#46597a;} body.light #songs-missing-note .smn-review{color:#143c84;}' +
       '.sm-head{margin:8px 0 4px;font-weight:700;color:var(--sh-value,#fff);font-size:15px;line-height:1.35;}' +
       '.sm-sub{margin:0 0 10px;}' +
       '.sm-list{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px;}' +
-      '.sm-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--sh-field-bg,rgba(255,255,255,.07));}' +
+      '.sm-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:12px;background:var(--sh-field-bg,rgba(255,255,255,.07));}' +
       '.sm-row .sm-t{flex:1;min-width:0;}' +
       '.sm-row .sm-t b{display:block;color:var(--sh-value,#fff);font-size:14.5px;overflow-wrap:anywhere;}' +
-      '.sm-row .sm-f{display:block;color:var(--sh-icon,#8fb6e6);font-size:13px;font-weight:600;margin-top:2px;}' +
+      '.sm-row .sm-f{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px;}' +
+      '.sm-row .sm-chip{min-height:32px;padding:0 10px;border-radius:999px;border:1.5px solid var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:700 13px Arial,sans-serif;cursor:pointer;}' +
+      '.sm-row .sm-chip small{font-weight:600;opacity:.85;font-size:12px;}' +
       '.sm-row .sm-why{display:block;color:var(--sh-muted,#c3d3ec);font-size:12px;margin-top:2px;}' +
-      '.sm-row .sm-fill{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:700 13px Arial,sans-serif;cursor:pointer;white-space:nowrap;}' +
+      '.sm-row .sm-fill{flex:0 0 auto;min-height:36px;padding:0 14px;border-radius:10px;border:1.5px solid var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:700 13px Arial,sans-serif;cursor:pointer;white-space:nowrap;}' +
       '.sm-done{margin:12px 0;color:var(--sh-value,#fff);}' +
       '.fc-list{display:flex;flex-direction:column;gap:8px;margin:8px 0;}' +
       '.fc-row{padding:10px 12px;border-radius:12px;background:var(--sh-field-bg,rgba(255,255,255,.07));}' +
@@ -218,7 +228,9 @@
       return Promise.all(chunks.map(function (part) {
         var b = W.db.batch();
         part.forEach(function (it) {
-          var nf = it.rows.filter(function (r) { return r.action === 'none'; }).map(function (r) { return r.field; });
+          // LOOKUP-BUSY (Dec 17, the band's 88 songs): "MusicBrainz busy; try again in a minute", no connection or a
+          // daily limit is not "not found": those blanks stay not looked up, so Find missing details asks again.
+          var nf = notFoundOf(it.rows);
           var lk = remember(it.cur, nf, now);
           // FIND-STAYS: only what was not found counts as looked up; a value found but not filled (the sheet closed
           // without Fill, or left unticked) is offered again by the Songs tab's button.
@@ -241,20 +253,24 @@
       }
       if (!canFill() || !lib().length) { btn.hidden = true; note.hidden = true; renderOpen(); return; }
       var st = state();
-      // FIND-STAYS (Rich, Dec 12): the button stays while any song is missing something and goes when every song is
-      // complete. It looks up what hasn't been looked up yet; when everything has, it checks every blank again.
-      if (st.miss.length) {
-        var onlyNew = st.fresh.length > 0, ownN = st.miss.length - st.fresh.length;
-        btn.hidden = false;
-        btn.textContent = 'Find missing details (' + st.miss.length + ')';
-        btn.setAttribute('aria-label', 'Find missing details for ' + plural(st.miss.length, 'song') + ' with a blank');
-        btn.onclick = function () { if (fn('_ootOpenBulkMissing')) W._ootOpenBulkMissing(true, onlyNew); };
-        note.hidden = !ownN;
-        if (ownN) {
-          note.innerHTML = '<span>' + plural(ownN, 'song needs', 'songs need') + ' details you add yourself</span><span aria-hidden="true">·</span><button type="button" class="smn-review">Review</button>';
-          note.querySelector('.smn-review').onclick = function () { api.openStillMissing(); };
-        }
-      } else { btn.hidden = true; note.hidden = true; }
+      // FIND-COUNT (Rich, Dec 17: "88 songs … sounds like the lookup didn't work"): the button shows only while some
+      // song has a blank the online lookup hasn't checked, and counts those songs. Once the lookup has run, a quiet line
+      // says it worked and how much is filled: "✓ Lookup done · 264 of 352 details filled · See what's left", and
+      // See what's left opens What's left to add (one row per song, only its own blanks). (Replaces FIND-STAYS, Dec 12.)
+      var fresh = st.fresh.length, looked = st.miss.length - fresh;
+      btn.hidden = !fresh;
+      if (fresh) {
+        btn.textContent = 'Find missing details (' + fresh + ')';
+        btn.setAttribute('aria-label', 'Find missing details for ' + plural(fresh, 'song') + ' not looked up yet');
+        btn.onclick = function () { if (fn('_ootOpenBulkMissing')) W._ootOpenBulkMissing(true, true); };
+      }
+      note.hidden = !looked;
+      if (looked) {
+        var total = lib().length * FIELDS.length, left = st.miss.reduce(function (n, it) { return n + it.blanks.length; }, 0);
+        note.innerHTML = (fresh ? '' : '<span class="smn-done"><span aria-hidden="true">✓ </span>Lookup done</span><span aria-hidden="true">·</span>') +
+          '<span>' + (total - left) + ' of ' + total + ' details filled</span><span aria-hidden="true">·</span><button type="button" class="smn-review">See what\'s left</button>';
+        note.querySelector('.smn-review').onclick = function () { api.openStillMissing(); };
+      }
       renderOpen();
     };
 
@@ -264,24 +280,33 @@
     function render() {
       var ov = D.getElementById('oot-still'); if (!ov || !SM) return;
       var st = state(), n = st.miss.length;
-      var head = (SM.headline ? SM.headline + ' · ' : '') + (n ? plural(n, 'song still needs', 'songs still need') + ' something.' : 'every song has its details.');
+      var head = (SM.headline ? SM.headline + ' · ' : '') + (n ? plural(n, 'song has', 'songs have') + ' details left to add.' : 'every song has its details.');
+      var fewN = st.miss.filter(function (it) { return it.blanks.length <= 2; }).length;
+      var sub = st.fresh.length
+        ? plural(st.fresh.length, 'song hasn\'t', 'songs haven\'t') + ' been looked up online yet: Find missing details below checks ' + (st.fresh.length === 1 ? 'it' : 'them') + '. Tap a detail to add it yourself.'
+        : 'The online lookup checked every song. ' + (n === 1 ? '' : fewN * 2 >= n ? 'Most need just one or two details, like the BPM or a lyrics page. ' : 'Each song shows only what it still needs. ') + 'Tap a detail to add it.';
       head = head.charAt(0).toUpperCase() + head.slice(1);
       var keep = ov.querySelector('.sm-list'), sc = keep ? keep.scrollTop : 0, cardSc = ov.querySelector('.oot-sheet-card') ? ov.querySelector('.oot-sheet-card').scrollTop : 0;
-      ov.innerHTML = '<div class="onb-card oot-sheet-card sm-card" role="dialog" aria-modal="true" aria-labelledby="oot-still-title"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" id="oot-still-title" style="flex:1;margin:0">Still missing</div>' + (fn('_ootCloseBtn') ? W._ootCloseBtn('sm-close', 'Close Still missing') : '<button type="button" class="oot-x sm-close" aria-label="Close Still missing">×</button>') + '</div>' +
+      ov.innerHTML = '<div class="onb-card oot-sheet-card sm-card" role="dialog" aria-modal="true" aria-labelledby="oot-still-title"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" id="oot-still-title" style="flex:1;margin:0">What\'s left to add</div>' + (fn('_ootCloseBtn') ? W._ootCloseBtn('sm-close', 'Close What\'s left to add') : '<button type="button" class="oot-x sm-close" aria-label="Close What\'s left to add">×</button>') + '</div>' +
         '<div class="sm-head" role="status">' + esc(head) + '</div>' +
-        (n ? '<div class="onb-muted sm-sub">Fill in opens the song at the first blank. After Save you come back here.</div><div class="sm-list">' + st.miss.map(function (it) {
+        (n ? '<div class="onb-muted sm-sub">' + esc(sub) + '</div><div class="sm-list">' + st.miss.map(function (it) {
           var looked = !it.unchecked.length;
-          return '<div class="sm-row" data-id="' + esc(it.s.id) + '"><span class="sm-t"><b>' + esc(it.s.title) + '</b><span class="sm-f">' + it.blanks.map(function (f) { return esc(LABELS[f]); }).join(', ') + '</span>' +
-            '<span class="sm-why">' + (looked ? (it.notFound.length ? 'Not found online' : 'Looked up') + ' · add it yourself' : 'Not looked up yet') + '</span></span>' +
-            '<button type="button" class="sm-fill" data-id="' + esc(it.s.id) + '" data-f="' + it.blanks[0] + '" aria-label="Fill in ' + esc(it.blanks.map(function (f) { return LABELS[f]; }).join(', ')) + ' for ' + esc(it.s.title) + '">Fill in</button></div>';
-        }).join('') + '</div>' + (st.fresh.length ? '<button type="button" class="onb-secondary sm-find">Find missing details (' + st.fresh.length + ')</button>' : '')
+          // Each blank is its own button: it opens the song at that box (BPM sits beside Tap tempo).
+          // The title and Find online share the top line; the detail buttons wrap across the whole row under them.
+          return '<div class="sm-row" data-id="' + esc(it.s.id) + '"><span class="sm-t"><b>' + esc(it.s.title) + '</b>' +
+            (looked ? '' : '<span class="sm-why">Not looked up yet</span>') + '</span>' +
+            '<button type="button" class="sm-fill" data-id="' + esc(it.s.id) + '" aria-label="Search online again for ' + esc(it.s.title) + '">Find online</button>' +
+            '<span class="sm-f">' + it.blanks.map(function (f) { return '<button type="button" class="sm-chip" data-id="' + esc(it.s.id) + '" data-f="' + f + '" aria-label="Add ' + esc(LABELS[f]) + ' for ' + esc(it.s.title) + '"><span class="sm-cl">' + esc(LABELS[f]) + '</span>' + (f === 'bpm' ? ' <small>· Tap tempo</small>' : '') + '</button>'; }).join('') + '</span></div>';
+        }).join('') + '</div>' + (st.fresh.length ? '<button type="button" class="onb-secondary sm-find">Find missing details (' + st.fresh.length + ')</button>' : '<button type="button" class="onb-secondary sm-again">Search online again</button>')
           : '<div class="sm-done">Every song has its artist, length, BPM and lyrics page.</div><button type="button" class="onb-primary sm-ok">Done</button>') + '</div>';
       var nl = ov.querySelector('.sm-list'); if (nl) nl.scrollTop = sc;
       var card = ov.querySelector('.oot-sheet-card'); if (card) card.scrollTop = cardSc;
       ov.querySelector('.sm-close').onclick = close;
       var ok = ov.querySelector('.sm-ok'); if (ok) ok.onclick = close;
       var fd = ov.querySelector('.sm-find'); if (fd) fd.onclick = function () { close(); try { W._ootOpenBulkMissing(true, true); } catch (e) {} };
-      Array.prototype.forEach.call(ov.querySelectorAll('.sm-fill'), function (b) { b.onclick = function () { fillIn(b.getAttribute('data-id'), b.getAttribute('data-f')); }; });
+      var ag = ov.querySelector('.sm-again'); if (ag) ag.onclick = function () { close(); try { W._ootOpenBulkMissing(true, false); } catch (e) {} };
+      Array.prototype.forEach.call(ov.querySelectorAll('.sm-chip'), function (b) { b.onclick = function () { fillIn(b.getAttribute('data-id'), b.getAttribute('data-f')); }; });
+      Array.prototype.forEach.call(ov.querySelectorAll('.sm-fill'), function (b) { b.onclick = function () { fillIn(b.getAttribute('data-id'), null, true); }; });
     }
     function close() { var ov = D.getElementById('oot-still'); if (ov) ov.remove(); SM = null; }
     /** o.filled / o.songs: what Fill just saved (the headline starts with it). True when the sheet opened. */
@@ -301,12 +326,14 @@
       return true;
     };
     var FIELD_EL = { artist: 'si-artist-edit', dur: 'si-dur', bpm: 'si-bpm', lyrics: 'si-lyrics', title: 'si-title-edit' };
-    function fillIn(id, field) {
+    /** Opens the song at one blank's box (field), or (online) with its own Find missing details started. */
+    function fillIn(id, field, online) {
       var s = lib().find(function (x) { return String(x.id) === String(id); }); if (!s) { render(); return; }
       var ov = D.getElementById('oot-still'); if (ov) ov.style.display = 'none';
       SM.hidden = true; SM.waiting = true;
       try { if (fn('_ootOpenSong')) W._ootOpenSong(s.id, 'songs'); else W.showSongInfo(s.id); } catch (e) {}
       setTimeout(function () {
+        if (online) { var fm = D.querySelector('#song-info-modal.on .sd-findmissing'); if (fm && !fm.hidden) { try { fm.scrollIntoView({ block: 'center' }); } catch (e) {} fm.click(); } return; }
         var el = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (!el) return;
         try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
         try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
@@ -337,7 +364,7 @@
       var put = function (b) { sheet.insertBefore(b, ref); };
       var st = canFill() ? state() : null;
       if (st && st.miss.length) {
-        var b1 = btn('Still missing (' + st.miss.length + ')', esc(plural(st.miss.length, 'song has', 'songs have') + ' a blank to fill in yourself, one at a time'), '✎', function () { api.openStillMissing(); });
+        var b1 = btn('What\'s left to add (' + st.miss.length + ')', esc(plural(st.miss.length, 'song has', 'songs have') + ' details to add, one at a time'), '✎', function () { api.openStillMissing(); });
         b1.classList.add('ss-stillmissing'); put(b1);
       }
       if (isLeader()) {

@@ -21,7 +21,9 @@
     { date: 'unreleased', notes: [
       'Help & tutorials is sorted into 11 topics: Start here, Set up your band, Members & contacts, Calendar, Rehearsals, Gigs, Songs, Setlists, Chat & announcements, Getting paid, and Your bands & account.',
       'New lesson: Change or cancel a gig.',
-      'Song titles with an old capital after an apostrophe, like Don\'T, are fixed by themselves now, in Songs and in setlists. Pasted song lists are fixed too.'
+      'Song titles with an old capital after an apostrophe, like Don\'T, are fixed by themselves now, in Songs and in setlists. Pasted song lists are fixed too.',
+      'Songs shows when the online lookup is done and how many details are filled. See what\'s left lists each song with only the details it still needs; tap one to add it.',
+      'Find missing details now asks again for songs the lookup service was too busy to answer, instead of counting them as not found.'
     ] },
     { date: '2026-12-17', notes: [
       'The app has a new name: ' + BRAND.name + '. Your bands, messages, songs and pay are all where you left them.',
