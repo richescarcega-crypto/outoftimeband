@@ -37,7 +37,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, clearTapRing } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, clearTapRing, fakeYouTube } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
@@ -111,9 +111,13 @@ async function addSong(page, [title, artist, key, dur]) {
   await page.fill('#si-artist-edit', artist);
   await page.fill('#si-key', key);
   await page.fill('#si-dur', dur);
+  await page.fill('#si-yt', 'https://www.youtube.com/watch?v=' + ytId(title));   // request 298: the band's version, so the album art shows
   await page.click('#si-save-btn');
   await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
 }
+// Request 298: each song's chosen recording (a fictional YouTube video, answered by the test: fakeYouTube).
+const ytId = (title) => (title.replace(/[^A-Za-z]/g, '') + 'Vid0000000').slice(0, 11);
+const YT = SONGS.map(([title], k) => ({ match: '^$', list: [{ id: ytId(title), yt: title + ' (Harbor Street cover)', channel: 'Harbor Street Band', len: 'PT3M30S', hue: [25, 200, 280, 140, 330][k], label: title }] }));
 const PDAY = 22;   // Pat's Personal event (request 296): an empty date in December 2026
 const dateCell = (pg, d) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first();
 const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 20000 }).catch(() => {});
@@ -128,6 +132,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const sam = await J.phone('TUT0-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);
   const sp = sam.page;
+  await fakeYouTube(pat.ctx, YT); await fakeYouTube(sam.ctx, YT);   // SHORTCUT: YouTube answered by the test (fictional videos and art)
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
   // Request 292, off camera through the app's own screens: Pat also leads a second band (Home ⋮ → Create another band),
   // then switches back to Harbor Street Band (Switch → Harbor Street Band), so Switch lists two bands on camera.
@@ -423,8 +428,35 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(pat, 'songs4');
   await R.settle();
-  // Request 275: the CSV line lingers two seconds, so the thought is clearly done before setlists start.
+  // Request 298: the rehearsal moment. The album art plays the band's version (pointed out, not tapped: it leaves the
+  // app), then the song itself opens its details, then a pointer to the song lessons.
+  const sally = p.locator('#library-list .song-lib-card', { hasText: 'Mustang Sally' }).first();
+  const sallyArt = sally.locator('.song-cover-box').first();
+  await sallyArt.waitFor({ state: 'visible' });
+  await p.waitForFunction(() => { const b = [...document.querySelectorAll('#library-list .song-lib-card')].find((c) => /Mustang Sally/.test(c.innerText)); return !!(b && b.querySelector('.song-cover-box.has-art, .song-cover-box img')); }, null, { timeout: 15000 });
+  R.say(pat, 'songs5');
+  await R.settle();
+  R.say(pat, 'songs6');
+  await R.show(pat, sallyArt);
+  await R.settle();
+  R.say(pat, 'songs7');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#song-info-modal.on'); await clearTapRing(p); await p.waitForTimeout(900); });
+  const sallyTitle = sally.locator('.song-card-title').first();
+  await P.tap(pat, sallyTitle, 'Mustang Sally');
+  await p.waitForSelector('#song-info-modal.on');
+  await ovShot(p, 'song-details');
+  if (RECORD) await p.waitForTimeout(1500);
+  R.say(pat, 'songs8');
+  await R.settle();
+  // Request 275: the line lingers two seconds, so the thought is clearly done before setlists start.
   if (RECORD) await p.waitForTimeout(2000);
+  // The song's details close between cuts (off camera), so Setlists starts from the Songs list.
+  R.seg.end(g, pat);
+  await p.click('#song-info-modal button[aria-label="Close song details"]');
+  await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 });
+  await clearTapRing(p); if (RECORD) await p.waitForTimeout(1500);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
 
   // ── Setlists: the tab only (Dec 15: the setlist lessons go deeper). ──
   R.say(pat, 'sets');

@@ -216,6 +216,29 @@
    "text": "Import a whole list from a CSV file, or add songs one at a time."
   },
   {
+   "id": "songs5",
+   "who": "pat",
+   "text": "At rehearsal, someone forgets how a song starts."
+  },
+  {
+   "id": "songs6",
+   "who": "pat",
+   "text": "Tap its album art to play the band's version on YouTube."
+  },
+  {
+   "id": "songs7",
+   "who": "pat",
+   "text": "Tap Mustang Sally to see its details and edit them.",
+   "taps": [
+    "Mustang Sally"
+   ]
+  },
+  {
+   "id": "songs8",
+   "who": "pat",
+   "text": "The Songs tab does much more. See the song lessons for details."
+  },
+  {
    "id": "sets",
    "who": "pat",
    "text": "Let's talk about setlists."
