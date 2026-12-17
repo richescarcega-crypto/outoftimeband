@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone.",
+ "note": "Dec 17 rewrite (request 291): set the stage first (two phones, Pat the bandleader and Sam a member; the whose-phone label; the band's name; the role pill, Owner or Musician; the bell; then, request 292, \"Multiple music projects\": Pat is in two bands, so the button reads Switch; it opens on both bands, held without a word, then a cut to Home), then Home (next rehearsal, next gig, then announcements in one line), then the tabs in their order: Calendar (the key, Dec 19's ticket, shared events; Sam's phone) → the gig's details and the flyer maker → Songs → Setlists → Chat (the tab and its red mark) → Mates → Pay → Help & tutorials → Send feedback. Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone.",
  "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). Unlike the other lessons, the overview names no next lesson: it ends on Help & tutorials, where every lesson is.",
  "lines": [
   {
@@ -17,6 +17,44 @@
    "id": "intro",
    "who": "pat",
    "text": "Here's a quick tour of GigLine, from booking to payday."
+  },
+  {
+   "id": "twophones",
+   "who": "pat",
+   "text": "We'll switch between two phones: Pat, the bandleader, and Sam, a band member."
+  },
+  {
+   "id": "badge",
+   "who": "pat",
+   "text": "The label at the very top shows whose phone you're seeing."
+  },
+  {
+   "id": "bandname",
+   "who": "pat",
+   "text": "Below it is the band's name, Harbor Street Band."
+  },
+  {
+   "id": "role",
+   "who": "pat",
+   "text": "Next to it is your role. Pat is the Owner; Sam is a Musician."
+  },
+  {
+   "id": "bell",
+   "who": "pat",
+   "text": "The bell holds your notices."
+  },
+  {
+   "id": "projects",
+   "who": "pat",
+   "text": "Multiple music projects can be managed within GigLine."
+  },
+  {
+   "id": "switch",
+   "who": "pat",
+   "text": "Tap Switch to move between your music projects.",
+   "taps": [
+    "Switch"
+   ]
   },
   {
    "id": "home",
@@ -36,35 +74,7 @@
   {
    "id": "ann",
    "who": "pat",
-   "text": "Want to post a special announcement to the band? You can."
-  },
-  {
-   "id": "ann2",
-   "who": "pat",
-   "text": "Announcements appear in a banner across the top of the Home tab."
-  },
-  {
-   "id": "chat",
-   "who": "pat",
-   "text": "Start a chat with the whole band, or with any one member."
-  },
-  {
-   "id": "chatdot",
-   "who": "pat",
-   "text": "Notice the red mark on the Chat tab."
-  },
-  {
-   "id": "chatdot2",
-   "who": "pat",
-   "text": "It means you have a new chat message."
-  },
-  {
-   "id": "chattap",
-   "who": "pat",
-   "text": "To read it and reply, tap Chat.",
-   "taps": [
-    "Chat"
-   ]
+   "text": "Post announcements to the whole band. They show here, across the top."
   },
   {
    "id": "cal",
@@ -225,6 +235,29 @@
    "id": "sets5",
    "who": "pat",
    "text": "For a deeper dive, see the setlist lessons."
+  },
+  {
+   "id": "chat",
+   "who": "pat",
+   "text": "Start a chat with the whole band, or with any one member."
+  },
+  {
+   "id": "chatdot",
+   "who": "pat",
+   "text": "Notice the red mark on the Chat tab."
+  },
+  {
+   "id": "chatdot2",
+   "who": "pat",
+   "text": "It means you have a new chat message."
+  },
+  {
+   "id": "chattap",
+   "who": "pat",
+   "text": "To read it and reply, tap Chat.",
+   "taps": [
+    "Chat"
+   ]
   },
   {
    "id": "mates",

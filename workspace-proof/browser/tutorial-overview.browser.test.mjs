@@ -1,4 +1,6 @@
 // Browser story TUT0: the lesson "Watch the overview", the first video a new band sees, on two phones, in template 2.
+// Dec 17 (request 291): it sets the stage first (two phones, whose phone, the band's name, the role pill, the bell and
+// Bands), keeps announcements to one line, and follows the tabs in order (Chat after Setlists).
 // Re-made Dec 15 from the bandleader's line-by-line notes: each Home shortcut ringed while its own words are said;
 // Chat shown as a tab with its red mark (messaging has its own lesson); Calendar's key, Dec 19's yellow ticket and
 // shared events, then Sam's phone with the same gig; the gig's details (load-in, then show time) and what the flyer
@@ -21,6 +23,8 @@
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too, and
 //     Home's "New here?" banner starts dismissed (localStorage, as its ✕ leaves it);
 //   - off camera, Pat adds the band's sound engineer (Mates → Contact list → Add contact);
+//   - off camera, Pat starts a second band, Night Shift Jazz Trio (Home ⋮ → Create another band) and switches back
+//     (Switch → Harbor Street Band); on camera Switch's list is closed with Back between two cuts (request 292);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the cut to Home at the end: between the cuts, the New pay entry menu is closed and Pat goes to Home;
 //   - the GigLine title card at the end is laid over the phone with page.evaluate (a filming device, not the app);
@@ -67,7 +71,21 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('overview', { v2: true });
-const GIG = 'Pier Street Social', DAY = 19, SET = 'Pier Street Set';
+const GIG = 'Pier Street Social', DAY = 19, SET = 'Pier Street Set', SIDE = 'Night Shift Jazz Trio';
+async function p0CreateSide(pg) {
+  await pg.click('#home-menu-btn');
+  await pg.locator('#home-menu-popup .hm-new-band').click();
+  await J.waitOnb(pg, 'create-band');
+  await pg.fill('#oot-onboard .onb-band-name', SIDE);
+  await pg.click('#oot-onboard .onb-create-band');
+  await J.waitOnb(pg, 'none');
+  await J.homeShows(pg, SIDE);
+  await pg.click('#oot-band-bar .bb-switch');
+  await J.waitOnb(pg, 'choose-band');
+  await pg.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).click();
+  await J.waitOnb(pg, 'none');
+  await J.homeShows(pg, 'Harbor Street Band');
+}
 const SONGS = [['September', 'Earth, Wind & Fire', 'A', '3:35'], ['Superstition', 'Stevie Wonder', 'Eb', '4:26'], ['Valerie', 'Amy Winehouse', 'Eb', '3:39'], ['Proud Mary', 'Creedence Clearwater Revival', 'D', '3:07'], ['Mustang Sally', 'Wilson Pickett', 'C', '3:07']];
 const EARLY = 'Can we open with Mustang Sally on Wednesday?';   // off camera: the red mark on Pat's Chat tab
 const ANN = 'Pier Street Social is confirmed for Saturday. Load-in at 6.';
@@ -99,7 +117,7 @@ async function addSong(page, [title, artist, key, dur]) {
 const dateCell = (pg, d) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first();
 const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 20000 }).catch(() => {});
 
-test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay; Sam\'s Home has the same plan', { timeout: 600000 }, async () => {
+test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay in tab order; Sam\'s phone has the same plan', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUT0-pat', [], L.INIT, L.VCTX);
@@ -110,6 +128,9 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await rollCamera(sam);
   const sp = sam.page;
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
+  // Request 292, off camera through the app's own screens: Pat also leads a second band (Home ⋮ → Create another band),
+  // then switches back to Harbor Street Band (Switch → Harbor Street Band), so Switch lists two bands on camera.
+  await p0CreateSide(pat.page);
 
   // ── Off camera, through the app's own screens. ──
   await J.openTab(p, 'songs', '#library-list');
@@ -219,6 +240,45 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   R.say(pat, 'intro');
   await R.show(pat, p.locator('#oot-home-logo'));   // the band's own logo: "your band"
   await R.settle();
+  // Request 291 (Dec 17): set the stage before Home. Two phones; the whose-phone label (laid on in the cut, above the
+  // app, so it isn't ringed); the band's name; the role pill (Owner here, Musician on Sam's phone: it shows the role,
+  // not the name); the bell and Bands.
+  const bar = p.locator('#oot-band-bar');
+  assert.equal(flat(await bar.locator('.bb-name').innerText()), 'Harbor Street Band');
+  assert.equal(flat(await bar.locator('.bb-role').innerText()), 'Owner');
+  assert.equal(flat(await sp.locator('#oot-band-bar .bb-role').innerText()), 'Musician');
+  assert.equal(flat(await bar.locator('.bb-switch').innerText()), 'Switch', 'Pat is in two bands');
+  R.say(pat, 'twophones');
+  await R.settle();
+  R.say(pat, 'badge');
+  await R.settle();
+  R.say(pat, 'bandname');
+  await R.show(pat, bar.locator('.bb-name'));
+  await R.settle();
+  R.say(pat, 'role');
+  await R.show(pat, bar.locator('.bb-role'));
+  await R.settle();
+  R.say(pat, 'bell');
+  await R.show(pat, bar.locator('.bb-bell'));
+  await R.settle();
+  // Request 292: Pat's second band (made off camera) shows on Switch: both bands, held without a word, no band tapped.
+  R.say(pat, 'projects');
+  await R.settle();
+  R.say(pat, 'switch');
+  await P.tap(pat, '#oot-band-bar .bb-switch', 'Switch');
+  await J.waitOnb(p, 'choose-band');
+  assert.deepEqual((await p.locator('#oot-onboard .onb-band b').allInnerTexts()).sort(), [SIDE, 'Harbor Street Band'].sort(), 'Pat is in both bands');
+  await R.settle();
+  if (RECORD) await p.waitForTimeout(2500);   // both bands on screen, nothing said
+  R.seg.end(g, pat);
+  // Off camera, between the cuts: Back closes the list (the app's own button); Pat is still on Harbor Street's Home.
+  await p.click('#oot-onboard .onb-back');
+  await J.waitOnb(p, 'none');
+  await J.homeShows(p, 'Harbor Street Band');
+  await clearTapRing(p);
+  if (RECORD) await p.waitForTimeout(1500);
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
   const reh = p.locator('#oot-twin .oot-pill-reh').first(), gigPill = p.locator('#oot-twin .oot-pill-gig').first();
   assert.match(flat(await reh.innerText()), /^NEXT REHEARSAL Run-through Wed, Dec 16 · 7:00 PM$/);
   assert.match(flat(await gigPill.innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM$'));
@@ -234,24 +294,8 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   const banner = p.locator('#announce-card .ann-b-card');
   assert.equal(flat(await banner.locator('.ann-b-text').innerText()), ANN);
   R.say(pat, 'ann');
-  await R.settle();
-  R.say(pat, 'ann2');
   await R.show(pat, banner);
   await R.settle();
-
-  // ── Chat: the tab and its red mark only (Dec 15: messaging is its own lesson). ──
-  R.say(pat, 'chat');
-  await R.show(pat, p.locator('#tb-chat'));
-  await R.settle();
-  R.say(pat, 'chatdot');
-  await R.show(pat, chatDot);
-  await R.settle();
-  R.say(pat, 'chatdot2');
-  await R.settle();
-  R.say(pat, 'chattap');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' }); await p.waitForTimeout(1200); });
-  await P.tap(pat, '#tb-chat', 'Chat');
-  await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
 
   // ── Calendar. ──
   R.say(pat, 'cal');
@@ -382,6 +426,20 @@ test('TUT0 Watch the overview: Pat tours Home, Calendar, Songs, Setlists, Chat, 
   await R.settle();
   // Request 275: one more second on the open setlist before moving to the next tab.
   if (RECORD) await p.waitForTimeout(1000);
+
+  // ── Chat: the tab and its red mark only (Dec 15: messaging is its own lesson); after Setlists, in tab order (request 291). ──
+  R.say(pat, 'chat');
+  await R.show(pat, p.locator('#tb-chat'));
+  await R.settle();
+  R.say(pat, 'chatdot');
+  await R.show(pat, chatDot);
+  await R.settle();
+  R.say(pat, 'chatdot2');
+  await R.settle();
+  R.say(pat, 'chattap');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' }); await p.waitForTimeout(1200); });
+  await P.tap(pat, '#tb-chat', 'Chat');
+  await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
 
   // ── Mates: profiles, then the Contact list. ──
   R.say(pat, 'mates');
