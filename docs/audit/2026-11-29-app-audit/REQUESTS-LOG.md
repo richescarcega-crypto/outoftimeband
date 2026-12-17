@@ -494,3 +494,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - 2026-12-17 (302): "one more.line up all 5 togehter.  take B and add GigLIne to the right of the small logo.  center it relateive to the small logo from top to bottom clear?" Read as: option E = B with the GigLine word to the right of the small logo, centered top to bottom; picture of all five, nothing built.
 - 2026-12-17 (303): "Build E" Built option E in Home ⋮ (GigLine mark + name, centered), homemenu test extended; tap target still open (MENU-LOGO-TAP).
 - 2026-12-17 (304): "publish" Published f48c87e to the band's app (overview 6:38, Home ⋮ option E, everything on staging) after all 10 checks passed.
+- 2026-12-17 (305): band text for swapping to the GigLine icon (iPhone + Samsung), given in chat.
+- 2026-12-17 (306): tutorial questions (personal events, no Calendar heading, flyer, notifications, sharing, rehearsal proposals, new band / several bands, subs, song autofill) and "prepare a document ... structure of the tutorial ... main topics ... make sure your list is thorough". Made the Tutorial map page; no lesson or menu changes yet (Rich: "hold off").
