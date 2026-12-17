@@ -6,7 +6,7 @@
   function vis(sel) { var e = document.querySelector(sel); if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
   var SONG = '#song-info-modal.on';
   G.add('fill-details', {
-    title: 'Fill in missing details',
+    title: 'Fill in missing song details',
     steps: [
       { tab: 'songs', target: '#songs-find-missing', text: 'Tap Find missing details.',
         endIf: { target: '#lib-count', clip: 'tutorials/guide/fill-details/none.mp3',

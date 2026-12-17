@@ -45,7 +45,9 @@
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
         { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:54', rev: '26c8fecf', burned: false },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book or change a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:02', rev: 'e9922a0a', burned: false },
+        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:02', rev: 'e9922a0a', burned: false },
+        // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14, joins the menu.
+        { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '1:53', rev: '0cddf170', burned: false },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:34', rev: '294c554d', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'phone-calendar', title: 'Your band\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:34', rev: 'df013d7e', burned: false },
@@ -57,12 +59,12 @@
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:38', rev: 'd5840a98', burned: false },
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: LEADER, file: 'tutorials/add-song', len: '2:09', rev: 'aa7c90c1', burned: false },
         { id: 'import-songs', title: 'Import or paste songs', aud: LEADER, file: 'tutorials/import-songs', len: '2:01', rev: '04fccac2', burned: false },
-        { id: 'fill-details', title: 'Fill in missing details', aud: LEADER, file: 'tutorials/fill-details', len: '1:23', rev: '92e69931', burned: false },
+        { id: 'fill-details', title: 'Fill in missing song details (autofill and Tap tempo)', aud: LEADER, file: 'tutorials/fill-details', len: '1:23', rev: '92e69931', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:09', rev: 'eda07c52', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:13', rev: 'c9e38ca5', burned: false },
-        { id: 'republish-setlist', title: 'Change the order and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:08', rev: '53ffbb47', burned: false },
-        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: LEADER, file: 'tutorials/stage-setlist', len: '1:29', rev: '1108fc60', burned: false }
+        { id: 'republish-setlist', title: 'Change a sent setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:08', rev: '53ffbb47', burned: false },
+        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: ALL, file: 'tutorials/stage-setlist', len: '1:29', rev: '1108fc60', burned: false }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:24', rev: '30dacc31', burned: false },
@@ -104,23 +106,29 @@
   var GROUPS = [
     { id: 'start', title: 'Getting started', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'alerts', 'notifications', 'quick-start'] },
     { id: 'home', title: 'Home', ico: '🏠', c: '#f5a623', d: '#936415', ids: ['gig-day', 'band-look', 'announcement', 'second-band', 'feedback'] },
-    { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'book-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable'] },
+    { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'book-gig', 'change-gig', 'propose-rehearsal', 'share-rehearsal', 'flyer', 'sub-gig', 'unavailable'] },
     { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'import-songs', 'fill-details'] },
     { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
     { id: 'chat', title: 'Chat', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat'] },
     { id: 'mates', title: 'Mates', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['change-role', 'remove-member', 'cancel-invite', 'contacts'] },
-    { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-contacts'] }
+    { id: 'pay', title: 'Pay', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up'] }
   ];
   // HELP-JOBS (Dec 12, approved): the lessons grouped by what a musician is trying to do (env.layout 'tabs' keeps the old by-tab list),
   // in the order a band meets them. Each lesson keeps a small chip naming the tab it happens on.
+  // Request 307 (Dec 17, approved): 11 headings a musician can guess. Ids of lessons still being made are listed in their
+  // place already; a heading shows only the lessons that are recorded (or have a Show me guide), and is dropped while empty.
   var JOB_GROUPS = [
-    { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['profile-photo', 'invite', 'quick-start', 'alerts', 'notifications', 'feedback'] },
-    { id: 'setup', title: 'Set up your band', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band'] },
-    { id: 'songs', title: 'Songs & setlists', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
-    { id: 'reh', title: 'Rehearsals', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'unavailable'] },
-    { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'sub-gig', 'flyer', 'gig-day'] },
-    { id: 'talk', title: 'Talk to the band', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'announcement'] },
-    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'pay-contacts'] }
+    { id: 'start', title: 'Start here', sub: 'Your first steps', ico: '🚀', c: '#e866b4', d: '#9c2f74', ids: ['install', 'alerts', 'read-home', 'profile-photo', 'my-details', 'notifications'] },
+    { id: 'setup', title: 'Set up your band', ico: '🎸', c: '#f5a623', d: '#936415', ids: ['quick-start', 'band-look', 'invite', 'setlist-permission', 'original-app'] },
+    { id: 'members', title: 'Members & contacts', ico: '', img: 'css/tab-mates.png', c: '#ff8a3d', d: '#995325', ids: ['change-role', 'remove-member', 'cancel-invite', 'band-activity', 'contacts', 'share-contacts'] },
+    { id: 'cal', title: 'Calendar', ico: '📅', c: '#4f7bff', d: '#2f4a99', ids: ['phone-calendar', 'unavailable', 'personal-event', 'calendar-event', 'phone-calendar-file'] },
+    { id: 'reh', title: 'Rehearsals', ico: '🥁', c: '#2f6bd6', d: '#1d4386', ids: ['propose-rehearsal', 'book-rehearsal', 'change-rehearsal', 'rehearsal-songs', 'share-rehearsal'] },
+    { id: 'gigs', title: 'Gigs', ico: '🎤', c: '#7a5cff', d: '#45339b', ids: ['book-gig', 'change-gig', 'sub-gig', 'flyer', 'share-flyer', 'share-gig', 'gig-day'] },
+    { id: 'songs', title: 'Songs', ico: '📀', c: '#14b8a6', d: '#0c6e64', ids: ['import-songs', 'add-song', 'fill-details', 'song-page', 'propose-song', 'vote-song', 'share-songs'] },
+    { id: 'sets', title: 'Setlists', ico: '🎵', c: '#9b6bff', d: '#5d4099', ids: ['build-setlist', 'edit-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist'] },
+    { id: 'talk', title: 'Chat & announcements', ico: '💬', c: '#22b8e8', d: '#146e8b', ids: ['chat', 'chat-find', 'announcement'] },
+    { id: 'pay', title: 'Getting paid', ico: '💰', c: '#2fbf6a', d: '#1c7340', ids: ['pay', 'pay-me', 'settle-up', 'reimburse', 'pay-reports'] },
+    { id: 'account', title: 'Your bands & account', ico: '👤', c: '#7a8aa6', d: '#495366', ids: ['switch-bands', 'second-band', 'sign-in', 'display-tabs', 'app-version', 'privacy-signout', 'feedback'] }
   ];
   /** The tab a lesson happens on (from the by-tab groups), for the chip in the jobs layout. */
   function tabOf(id) {

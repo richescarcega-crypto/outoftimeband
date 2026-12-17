@@ -48216,6 +48216,7 @@ function songsFilterTap(label){
 }
 
 function rLib() {
+  try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.autoFix) OOT_SONG_FIXES.autoFix(); } catch(e){}   // CAPS-AUTO: old "Don'T" capitals fixed by themselves
   var searchEl=document.getElementById('song-search');
   var q=(searchEl||{value:''}).value.trim().toLowerCase();
   var cancelSearch=document.getElementById('song-search-cancel');

@@ -12,7 +12,7 @@ import { PROJECT_ID, FIRESTORE } from './emulator-helpers.mjs';
 
 const ONESIGNAL_APP_ID = '00000000-0000-4000-8000-000000000000';   // a made-up id: nothing is sent anywhere
 
-/** opts.origin (required): the app's origin, as ALLOWED_ORIGIN. opts.users: { uid: { subscribed?: boolean (default true), tags?: { oot: '<bandId>|aaaa||0|0' } (js/oot-alert-tag.js) } }; opts.unsubscribed: [uid]. */
+/** opts.origin (required): the app's origin, as ALLOWED_ORIGIN. opts.now: the sender's clock (default Date.now). opts.users: { uid: { subscribed?: boolean (default true), tags?: { oot: '<bandId>|aaaa||0|0' } (js/oot-alert-tag.js) } }; opts.unsubscribed: [uid]. */
 export function startPushSender(opts = {}) {
   if (!opts.origin) throw new Error('push-sender: pass the app origin');
   const got = [], alerts = [];
@@ -21,7 +21,7 @@ export function startPushSender(opts = {}) {
   const docsPrefix = 'https://firestore.googleapis.com/v1/';
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const deps = {
-    now: () => Date.now(),
+    now: opts.now || (() => Date.now()),   // opts.now: a test whose phones run on a set clock (tutorials) passes the same clock
     async fetch(url, init = {}) {
       url = String(url);
       if (url.startsWith(docsPrefix)) return fetch('http://' + FIRESTORE.host + ':' + FIRESTORE.port + '/v1/' + url.slice(docsPrefix.length), init);

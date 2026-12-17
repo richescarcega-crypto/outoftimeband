@@ -13,6 +13,10 @@
 //   - the gig is added off camera through Calendar;
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - phone alerts go through the test's alert sender (push-sender.mjs: the real worker code, OneSignal stood in, every
+//     bandmate's phone with alerts on), pointed at by an injected window.OOT_BAND_PUSH as a live build sets it, so the
+//     toast and the status list read as they do for a band with alerts (re-filmed Dec 17: the emulator's "phone alerts
+//     aren't set up in this version" is never on a band's phone);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //     the "Change saved" toast, which in the test build says phone alerts aren't set up, is hidden with page.evaluate.
 import { test, before, after } from 'node:test';
@@ -26,6 +30,7 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { startPushSender } from './push-sender.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -50,7 +55,10 @@ after(async () => {
 test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got it, Pat sees who has it; Cancel gig is in the gig\'s menu', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
+  const clockOff = Date.parse(CLOCK) - Date.now();   // the sender keeps the phones' clock, so the change isn't "old" to it
+  const sender = await startPushSender({ origin: server.origin, now: () => Date.now() + clockOff });
   const pat = await J.phone('TUTCHG-pat', [], L.INIT, L.VCTX);
+  await pat.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);   // shortcut (named above)
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
@@ -137,8 +145,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   R.say(pat, 'send');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 4', 'the button says how many get it');
-  // The emulator build has no phone alerts, so the toast ends "(phone alerts aren't set up in this version)": shown and
-  // narrated as it is (coordinator, Dec 13), never hidden.
+  // With alerts on every phone the toast reads "… in the app · phone alert sent to 4", as on a band's phone.
   await tapToast(R, pat, p.locator('#oot-gc .gc-save'), null, 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');   // Pat stays on the gig's details
   await R.settle();
@@ -196,6 +203,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
+  await sender.close?.();
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
   checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);

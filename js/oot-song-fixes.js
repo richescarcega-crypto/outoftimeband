@@ -392,6 +392,24 @@
         });
       };
     };
+    // CAPS-AUTO (Rich, Dec 17: "Don't" still showed "Don'T" on the song list because nobody had tapped Fix capitals):
+    // when a bandleader or admin's Songs list draws and some saved title still has a contraction capital, the app
+    // fixes it by itself, once a session, with the same safe rule, and says so. Fix capitals (N) stays in Songs ⋮ for
+    // anything a save couldn't reach.
+    var autoTried = {};
+    api.autoFix = function () {
+      if (!isLeader()) return;
+      var plan = currentPlan();
+      if (!plan.changes.length) return;
+      var key = plan.changes.map(function (c) { return c.before; }).join('\n');
+      if (autoTried[key]) return;
+      autoTried[key] = 1;
+      var first = plan.changes[0];
+      api.applyFixCaps(plan).then(function (r) {
+        if (r.done) toast('Fixed old capitals: ' + first.before + ' → ' + first.after + (plan.changes.length > 1 ? ' and ' + plural(plan.changes.length - 1, 'more') : ''), { tone: 'success', duration: 4500 });
+        try { W.rLib(); } catch (e) {}
+      });
+    };
     api.applyFixCaps = function (plan) {
       var done = 0, failed = 0;
       var col = function (n) { return W._ootBandScopedCollection(n); };

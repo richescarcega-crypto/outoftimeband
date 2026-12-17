@@ -2,8 +2,8 @@
 // what needs to be filled so I can do it manually one at a time… will the Find missing details button go away?"
 //
 // Rich leads Quayside Lanterns (a fictional band) on a 390 px phone; Sam plays in it and joins by the invitation link.
-//   1. Rich Quick Pastes three songs, one with a title from before the Dec 8 capitals fix ("Don'T Stop Believin'": a list
-//      copied from the old app keeps its capitals, so pasting it is how a band gets one; no seeding).
+//   1. Rich Quick Pastes three songs, one with a title from before the Dec 8 capitals fix ("Don'T Stop Believin'", as a
+//      list copied from the old app has it): it comes in as "Don't Stop Believin'" (CAPS-PASTE, Dec 17).
 //   2. Songs: "Find missing details (3)" → it checks → Fill 1 detail → the Still missing sheet: "Filled 1 detail
 //      in 1 song · 3 songs still need something.", one row per song naming its blanks.
 //      Before that, FIND-STAYS (Rich, Dec 12): he closes the first check without Fill; the button stays, and the next
@@ -13,8 +13,10 @@
 //   4. Fill in on Paper Moon Waltz opens it with the cursor in Length; he types the length, taps the tempo, pastes the
 //      lyrics page and saves: back on the list, the row has dropped off ("2 songs still need something.").
 //      Its song editor has no Find missing details button any more (nothing blank) and no read-only summary.
-//   5. "+ Setlist" puts Don'T Stop Believin' in the Friday set (the setlist keeps its own copy of the title).
-//   6. Songs ⋮ → Fix capitals (1): before → after, where (Songs, the setlist), nothing changed until Fix; Fix.
+//   5. "+ Setlist" puts Don't Stop Believin' in the Friday set (the setlist keeps its own copy of the title).
+//   6. CAPS-AUTO (Rich, Dec 17: "Don'T" still showed because nobody had tapped Fix capitals): an old "Don'T" title in
+//      Songs and in the setlist's copy (written into the emulator: no build can save one any more) is fixed by itself
+//      when Rich's Songs list draws, with a toast; Songs ⋮ has no Fix capitals left.
 //   7. Sam's phone: the setlist and Songs read "Don't Stop Believin'"; his Songs ⋮ has Still missing (2) and no Fix
 //      capitals (leaders only).
 // Run once in dark and once in light mode; screenshots of each changed screen go to OOT_STILL_OUT (default: samples).
@@ -24,6 +26,7 @@
 //     are injected (addInitScript) as a build configures them;
 //   - light mode is set through localStorage before the app loads (a person uses the theme switch);
 //   - what was saved is also read from the emulator; screenshots hide the toast through page.evaluate;
+//   - step 6's old "Don'T" capitals are written straight into the emulator (seeding), as bands saved them before Dec 8;
 //   - the band-start approval is off (composeBrowserRules default; proved in R24/UPG6).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -116,7 +119,7 @@ for (const mode of ['dark', 'light']) {
     // IMPORT-DETAILS: "Look up recordings and details" is ticked by default; Rich unticks it, to check the Songs tab's button.
     await rp.click('#import-songs-preview-btn'); await rp.uncheck('#import-songs-lookup'); await rp.click('#import-songs-commit-btn');
     await waitForToast(rp, (t) => /3 songs/.test(t.text), 20000);
-    assert.ok(await libRow(B, OLD), 'the old capitals came in as pasted');
+    assert.ok(await libRow(B, NEW) && !(await libRow(B, OLD)), 'the pasted old capitals came in fixed');
 
     // ── 2. The Songs tab: Find missing details (3) → Fill → Still missing. ──
     await J.openTab(rp, 'songs', '#song-search');
@@ -146,7 +149,7 @@ for (const mode of ['dark', 'light']) {
     await rp.waitForFunction(() => /Filled 1 detail in 1 song · 3 songs still need something\./.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });
     const rows = async () => (await rp.locator('#oot-still .sm-row').allInnerTexts()).map(flat);
     assert.deepEqual(await rows(), [
-      OLD + ' Length, BPM, Lyrics page Not found online · add it yourself Fill in',
+      NEW + ' Length, BPM, Lyrics page Not found online · add it yourself Fill in',
       'Harbor Lights BPM, Lyrics page Not found online · add it yourself Fill in',
       'Paper Moon Waltz Length, BPM, Lyrics page Not found online · add it yourself Fill in']);
     await shot(rp, mode + '-2-still-missing');
@@ -215,7 +218,7 @@ for (const mode of ['dark', 'light']) {
     await rp.fill('#r636-setlist-name', 'Friday set');
     await rp.click('#r636-create-save');
     await rp.waitForSelector('#r639-empty-add-songs', { state: 'visible', timeout: 15000 });
-    await openSong(rp, OLD);
+    await openSong(rp, NEW);
     await rp.click('#song-info-modal .sd-add-setlist');
     await rp.waitForSelector('#oot-song-pick .sp-add');
     await rp.click('#oot-song-pick button.sp-row');   // tick it (ADD-MULTI: nothing is ticked at first)
@@ -224,28 +227,28 @@ for (const mode of ['dark', 'light']) {
     await rp.click('#song-info-modal button[aria-label="Close song details"]');
     let setl = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).find((s) => s.name === 'Friday set');
     for (let i = 0; i < 20 && !(setl?.songs || []).length; i++) { await rp.waitForTimeout(250); setl = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).find((s) => s.name === 'Friday set'); }
-    assert.equal(setl.songs[0].t, OLD);
+    assert.equal(setl.songs[0].t, NEW);
 
-    // ── 6. Fix capitals: a preview, then Fix. ──
-    await songsMenu(rp);
-    assert.equal(flat(await rp.locator('.songs-sheet-btn.ss-stillmissing .songs-sheet-btn-label').innerText()), 'Still missing (2)');
-    assert.equal(flat(await rp.locator('.songs-sheet-btn.ss-fixcaps .songs-sheet-btn-label').innerText()), 'Fix capitals (1)');
-    await shot(rp, mode + '-7-songs-menu');
-    await rp.click('.songs-sheet-btn.ss-fixcaps');
-    await rp.waitForSelector('#oot-fixcaps .fc-go');
-    assert.deepEqual((await rp.locator('#oot-fixcaps .fc-row').allInnerTexts()).map(flat), [OLD + ' → ' + NEW + ' Songs · Setlist: Friday set']);
-    assert.equal(flat(await rp.innerText('#oot-fixcaps .fc-go')), 'Fix 1 title');
-    assert.ok(await libRow(B, OLD), 'nothing changed by the preview');
-    await shot(rp, mode + '-8-fix-capitals');
-    await rp.click('#oot-fixcaps .fc-go');
-    await waitForToast(rp, (t) => t.text === 'Fixed capitals in 2 places');
+    // ── 6. CAPS-AUTO: old capitals saved before Dec 8 (seeded, named above) are fixed by themselves. ──
+    await J.openTab(rp, 'home', '#home-menu-btn');
+    const libs = await listDocs(testEnv, `bands/${B}/library`), sets = await listDocs(testEnv, `bands/${B}/setlists`);
+    const libId = Object.keys(libs).find((k) => libs[k].title === NEW), setId = Object.keys(sets).find((k) => sets[k].name === 'Friday set');
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(`bands/${B}/library/${libId}`).update({ title: OLD });
+      await db.doc(`bands/${B}/setlists/${setId}`).update({ songs: sets[setId].songs.map((x, i) => (i === 0 ? { ...x, t: OLD } : x)) });
+    });
+    await J.openTab(rp, 'songs', '#song-search');
+    await waitForToast(rp, (t) => t.text === 'Fixed old capitals: ' + OLD + ' → ' + NEW, 20000);
     let fixed = await libRow(B, NEW);
     for (let i = 0; i < 20 && !fixed; i++) { await rp.waitForTimeout(250); fixed = await libRow(B, NEW); }
     assert.ok(fixed && !(await libRow(B, OLD)), 'Songs has the fixed title');
     setl = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).find((s) => s.name === 'Friday set');
     assert.equal(setl.songs[0].t, NEW, 'the setlist\'s copy is fixed');
     await songsMenu(rp);
-    assert.equal(await rp.locator('.songs-sheet-btn.ss-fixcaps').count(), 0, 'nothing left to fix: the entry is gone');
+    assert.equal(flat(await rp.locator('.songs-sheet-btn.ss-stillmissing .songs-sheet-btn-label').innerText()), 'Still missing (2)');
+    assert.equal(await rp.locator('.songs-sheet-btn.ss-fixcaps').count(), 0, 'nothing left to fix: no Fix capitals entry');
+    await shot(rp, mode + '-7-songs-menu');
     await rp.click('#songs-action-sheet .songs-sheet-x');
     // The lookup memory survived the capitals fix (capitals don't count as a new title).
     await J.openTab(rp, 'songs', '#song-search');

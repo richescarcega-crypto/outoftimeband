@@ -65,7 +65,7 @@ test('GD-SET Show me: Pat builds a setlist step by step and it ends on the setli
   await p.waitForFunction((t) => (document.getElementById('lib-count') || {}).textContent.includes(t), TOTAL, { timeout: 15000 });
 
   const G = guideSteps('build-setlist'), S = G.steps.map((x) => x.text);
-  assert.ok(await openShowMe(J, p, 'songs', 'build-setlist'), 'Help has Show me for Build a timed setlist');
+  assert.ok(await openShowMe(J, p, 'sets', 'build-setlist'), 'Help has Show me for Build a timed setlist');
   assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'BUILD A SETLIST · STEP 1 OF 8');
   await onStep(p, 'build-setlist', 1, S[0]);
   assert.ok(await p.locator('#sc-sets.on').count(), 'it went to Setlists, as a person would');

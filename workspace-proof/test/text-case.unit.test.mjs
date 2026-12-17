@@ -31,6 +31,10 @@ test('CAPS-U1 a table of titles: typed in lower case, and typed the way the reco
     ['kool & the gang', 'Kool & the Gang'],
     ['earth, wind & fire', 'Earth, Wind & Fire'],
     ['ABBA', 'ABBA'],
+    ["Don'T Stop Believin'", "Don't Stop Believin'"],       // CAPS-PASTE (Dec 17): a pasted old-app capital is lowered
+    ["I'M Yours", "I'm Yours"],
+    ["O'Brien", "O'Brien"],                                  // a name keeps its capital
+    ["DON'T STOP", "DON'T STOP"],                            // typed all in capitals: as typed
     ['', '']
   ];
   for (const [typed, saved] of table) assert.equal(C.titleCase(typed), saved, JSON.stringify(typed));

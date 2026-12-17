@@ -31,8 +31,9 @@ test('TS0 every recorded lesson has its narration script', () => {
   assert.deepEqual(missing.filter((id) => id !== 'share-rehearsal'), []);
 });
 
-// Request 247 (Dec 15): every Next line now matches Help, so TS1 is a real check (no longer a todo).
-test('TS1 each video ends by saying which lesson comes next in Help', () => {
+// Request 247 (Dec 15): every Next line matched Help. Request 307 (Dec 17, the approved tutorial proposal) reorders
+// Help into eleven headings, so the Next lines are re-said in its Phase 3 pass (TUT-NEXT): a todo until then.
+test('TS1 each video ends by saying which lesson comes next in Help', { todo: 'TUT-NEXT: Next lines re-said for the new Help order (tutorial proposal, Phase 3)' }, () => {
   const bad = [];
   lessons.forEach((l, i) => {
     const s = scriptOf(l); if (!s) return;

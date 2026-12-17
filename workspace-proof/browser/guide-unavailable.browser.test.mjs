@@ -56,7 +56,7 @@ test('GD-UNAV Show me: Sam marks a date he can\'t make, tap by tap, ending on th
   await sp.click('#cal-viewseg button[data-v="agenda"]');
   await sp.waitForSelector('#sc-cal.cal-agenda-on');
 
-  await openGuide(J, sp, 'reh', 'unavailable', DIR);
+  await openGuide(J, sp, 'cal', 'unavailable', DIR);
   assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^MARK A DATE YOU CAN’T MAKE · STEP 1 OF 7$/);
   // On the Agenda list the ring is on Month; once Month shows, on the grid (same step, same words).
   await onStep(sp, 1, S[0], '#cal-viewseg button[data-v="month"]', DIR && path.join(DIR, 'agenda'));

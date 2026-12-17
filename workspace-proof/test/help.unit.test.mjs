@@ -41,49 +41,37 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
 });
 
-test('HELP-U3 Next follows the listed order (Start here, then the jobs in a band\'s order); planned ones never play', () => {
+test('HELP-U3 Next follows the listed order (request 307: 11 headings in a band\'s order); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'profile-photo', 'invite', 'notifications', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'second-band', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'sub-gig', 'flyer', 'gig-day', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up']);
+  assert.deepEqual(plain, ['overview', 'profile-photo', 'notifications', 'band-look', 'invite', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'change-gig', 'sub-gig', 'flyer', 'gig-day', 'import-songs', 'add-song', 'fill-details', 'propose-song', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up', 'second-band']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
-  assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');   // 'invited' and 'start-band' retired Dec 13
-  assert.equal(H.nextOf(T, 'profile-photo', {}).id, 'invite');
-  assert.equal(H.nextOf(T, 'invite', {}).id, 'notifications');
-  assert.equal(H.nextOf(T, 'notifications', {}).id, 'band-look');   // Dec 14: mates and photos retired
-  assert.equal(H.nextOf(T, 'second-band', {}).id, 'propose-song');   // import-songs moved into Songs & setlists
-  assert.equal(H.nextOf(T, 'add-song', {}).id, 'import-songs');
-  assert.equal(H.nextOf(T, 'import-songs', {}).id, 'fill-details');
-  for (const [old, now] of [['photos', 'band-look'], ['photos-images', 'band-look'], ['mates', 'invite'], ['members-roles', 'invite']]) assert.equal(H.byId(T, old).id, now, 'the retired ' + old + ' id opens ' + now);
+  assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');
+  assert.equal(H.nextOf(T, 'book-gig', {}).id, 'change-gig', 'request 307: the change-and-cancel lesson follows booking');
+  assert.equal(H.nextOf(T, 'change-gig', {}).id, 'sub-gig');
+  assert.equal(H.nextOf(T, 'import-songs', {}).id, 'add-song', 'Songs starts with the fastest way in');
+  assert.equal(H.nextOf(T, 'stage-setlist', {}).id, 'chat');
+  assert.equal(H.nextOf(T, 'second-band', {}), null);
+  for (const [old, now] of [['photos', 'band-look'], ['photos-images', 'band-look'], ['mates', 'invite'], ['members-roles', 'invite'], ['roles', 'change-role'], ['share-setlist', 'publish-setlist'], ['find-recording', 'add-song']]) assert.equal(H.byId(T, old).id, now, 'the retired ' + old + ' id opens ' + now);
   assert.ok(!all.some((l) => l.id === 'photos' || l.id === 'mates'), 'photos and mates are no longer listed');
-  assert.equal(H.nextOf(T, 'gig-day', {}).id, 'chat');
-  assert.equal(H.nextOf(T, 'settle-up', {}), null);
-  assert.equal(H.nextOf(T, 'change-role', {}).id, 'remove-member');   // request 141: roles split three ways
-  assert.equal(H.nextOf(T, 'cancel-invite', {}).id, 'contacts');
-  assert.equal(H.byId(T, 'roles').id, 'change-role', 'the old roles id still opens a lesson');
-  // Dec 14: Share your setlist became lessons 13-15, in the videos' own order; the old ids still open a lesson.
-  assert.equal(H.nextOf(T, 'build-setlist', {}).id, 'publish-setlist');
-  assert.equal(H.nextOf(T, 'publish-setlist', {}).id, 'republish-setlist');
-  assert.equal(H.nextOf(T, 'republish-setlist', {}).id, 'stage-setlist');
-  assert.equal(H.nextOf(T, 'stage-setlist', {}).id, 'phone-calendar');
-  assert.equal(H.byId(T, 'share-setlist').id, 'publish-setlist', 'the old share-setlist id still opens a lesson');
-  assert.equal(H.byId(T, 'find-recording').id, 'add-song', 'the old find-recording id still opens a lesson');
   // The old by-tab list is still there behind env.layout 'tabs'.
   assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 4), ['overview', 'profile-photo', 'invite', 'notifications']);
 });
 
-test('HELP-U5 HELP-JOBS: Start here, then the jobs in a band\'s order; every lesson listed once (none left for More); each has its tab chip', () => {
-  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Set up your band', 'Songs & setlists', 'Rehearsals', 'Gigs', 'Talk to the band', 'Getting paid']);
+test('HELP-U5 HELP-JOBS (request 307): 11 headings; every lesson listed once (none left for More); each has its tab chip', () => {
+  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Set up your band', 'Members & contacts', 'Calendar', 'Rehearsals', 'Gigs', 'Songs', 'Setlists', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   const shown = H.groups(T, { planned: true });
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
   assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 1, 'each lesson is listed once');
+  const ids = H.JOB_GROUPS.flatMap((g) => g.ids);
+  assert.equal(new Set(ids).size, ids.length, 'no lesson id is listed under two headings');
   assert.ok(H.JOB_GROUPS.every((g) => !/^#(e|f)[0-4]/i.test(g.c)), 'no red groups: red is only for delete');
-  // Start here is listed while it holds a recorded lesson (profile-photo, invite; Dec 13: Got an invite? and Create your band retired).
-  const startRecorded = H.JOB_GROUPS[0].ids.some((id) => all.some((l) => l.id === id && l.file));
-  assert.deepEqual(H.groups(T, {}).map((g) => g.id), [...(startRecorded ? ['start'] : []), 'setup', 'songs', 'reh', 'gigs', 'talk', 'pay'], 'groups with no recorded lesson are not listed');
+  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'setup', 'members', 'cal', 'reh', 'gigs', 'songs', 'sets', 'talk', 'pay', 'account'], 'every heading holds a recorded lesson today');
   for (const l of all.filter((x) => x.file && x.id !== 'overview')) assert.ok(H.tabOf(l.id), l.id + ' names its tab');
-  assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('change-role'), 'Mates'); assert.equal(H.tabOf('invite'), 'Mates');
+  assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('change-gig'), 'Calendar'); assert.equal(H.tabOf('change-role'), 'Mates'); assert.equal(H.tabOf('invite'), 'Mates');
+  assert.equal(H.byId(T, 'stage-setlist').aud, 'everyone', 'everyone can use Stage setlist');
 });
 
 test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {

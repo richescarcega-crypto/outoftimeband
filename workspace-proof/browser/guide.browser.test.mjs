@@ -86,14 +86,14 @@ test('GD1 Show me: Suggest a song as a walkthrough on Pat\'s own screen, a voice
   await J.startBand(s, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
   await J.openTab(p, 'home', '#home-menu-btn');
 
-  // Help → Songs & setlists → Show me beside Suggest a song.
+  // Help → Songs → Show me beside Suggest a song.
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-overview');
   if ((await p.getAttribute('#hlp-t-songs', 'aria-expanded')) !== 'true') await p.click('#hlp-t-songs');
   const show = p.locator('#hlp-p-songs .hlp-show[data-g="propose-song"]');
   assert.equal((await show.innerText()).replace(/\s+/g, ' ').trim(), '☝ Show me');
-  assert.deepEqual(await p.locator('#hlp-p-songs .hlp-show').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-g'))), ['propose-song', 'fill-details', 'build-setlist'], 'only lessons with a walkthrough and a video have Show me in Songs & setlists (three since Fill in missing details got its video)');
+  assert.deepEqual(await p.locator('#hlp-p-songs .hlp-show').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-g'))), ['fill-details', 'propose-song'], 'only lessons with a walkthrough and a video have Show me in Songs (Build a timed setlist moved to Setlists, request 307)');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await show.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(SHOTS, 'gd-0-help.png') }); }
   await show.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });
