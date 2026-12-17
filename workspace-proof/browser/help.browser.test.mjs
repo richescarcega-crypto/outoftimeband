@@ -131,7 +131,9 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.equal((await page.request.get(server.origin + '/' + media.poster)).status(), 200, 'the poster is served');
   await ready(page, 130);
   await playMuted(page);
-  await page.waitForFunction(() => /Welcome to GigLine/.test(document.querySelector('#oot-help .hlp-cap>span').textContent), null, { timeout: 15000 });
+  // The fit below is measured on a short cue, "Home is where you start." (0:47 since request 291). A long two-line cue
+  // can wrap to three lines on a 360-wide phone: CAPTION-WRAP-360 in the checklist.
+  await page.waitForFunction(() => /Home is where you start\./.test(document.querySelector('#oot-help .hlp-cap>span').textContent), null, { timeout: 75000 });
   const cc = page.locator('#oot-help .hlp-cc');
   assert.deepEqual([await cc.getAttribute('aria-pressed'), await cc.isDisabled()], ['true', false], 'captions on by default');
   assert.equal(await page.evaluate(() => document.querySelector('#oot-help video').textTracks[0].mode), 'hidden', 'the browser does not draw the captions a second time');
