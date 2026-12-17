@@ -101,6 +101,21 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.equal(L[0], 'Help & tutorials', 'Help first: ' + L.join(' | '));
   assert.equal(L[L.length - 1], 'Sign out', 'Sign out last');
   assert.deepEqual(await menuGroups(p), ['Help', 'Band', 'Make it yours', 'Me', 'Bands', 'About']);
+  // HM-GL (request 302, option E): the GigLine mark with the word GigLine to its right, centered on it top to bottom,
+  // above Menu and the band's name; the X stays clear of the word.
+  const gl = await p.evaluate(() => {
+    const r = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect().toJSON(); };
+    const img = document.querySelector('#home-action-sheet .hm-glrow img');
+    return { mark: r('#home-action-sheet .hm-glrow img'), word: r('#home-action-sheet .hm-glword'), title: r('#home-action-sheet .songs-sheet-title'),
+      x: r('#home-action-sheet .songs-sheet-x'), loaded: !!(img && img.complete && img.naturalWidth > 0),
+      label: document.querySelector('#home-action-sheet .hm-glword')?.getAttribute('aria-label') };
+  });
+  assert.ok(gl.mark && gl.word && gl.loaded, 'the GigLine mark and word are at the top of the menu');
+  assert.equal(gl.label, 'GigLine');
+  assert.ok(gl.word.left >= gl.mark.right, 'the word sits to the right of the mark');
+  assert.ok(Math.abs((gl.word.top + gl.word.height / 2) - (gl.mark.top + gl.mark.height / 2)) <= 1.5, 'the word is centered on the mark top to bottom: ' + JSON.stringify(gl));
+  assert.ok(gl.title.top >= gl.mark.bottom, 'Menu sits under the logo row');
+  assert.ok(gl.x.left >= gl.word.right || gl.x.top >= gl.word.bottom, 'the X does not cover the word');
   const i = L.indexOf('Change logo');
   assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
   assert.equal(await p.locator('#home-action-sheet .hm-help.hm-help-start .hm-new-dot').count(), 1, 'Help is highlighted with a dot before the overview is watched');

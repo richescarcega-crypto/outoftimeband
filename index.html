@@ -17813,6 +17813,10 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 #home-menu-popup .hm-admin[open] { padding-bottom:4px; }
 #home-menu-popup .hm-admin button { padding-left:24px !important; }
 /* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign out red. */
+#home-action-sheet .hm-glrow { display:flex; align-items:center; gap:12px; padding:2px 64px 12px 4px; }
+#home-action-sheet .hm-glrow img { width:56px; height:56px; border-radius:12px; display:block; }
+#home-action-sheet .hm-glword { display:block; height:34px; aspect-ratio:298/105; background:#f5c518; -webkit-mask:url(brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(brand/GigLine-wordmark.png) center/contain no-repeat; }
+body.light #home-action-sheet .hm-glword { background:#0d2050; }
 #home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
 /* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
@@ -50882,7 +50886,8 @@ function toggleHomeMenu(ev){
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Home options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    (band ? '<div class="hm-glrow"><img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="GigLine"></span></div>' : '') +
+    '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
   function mk(label, ico, onClick, opts){
