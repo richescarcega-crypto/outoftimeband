@@ -581,12 +581,14 @@ function zoomFilter(zs) {
 export function markerTimes(file) {
   const half = Math.round(ANCHOR_PX / 2);
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', `crop=${half}:${half}:2:2,showinfo`, '-an', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const runs = []; let on = false;
+  // Hits within ANCHOR_MS + 0.2 s of a run's start are the same marker (Dec 17: a busy recorder showed one marker as
+  // two flashes 0.4 s apart in the overview take; real markers are seconds apart).
+  const runs = []; let on = false, last = -9;
   for (const line of String(r.stderr).split('\n')) {
     const t = /pts_time:\s*([\d.]+)/.exec(line), m = /mean:\[(\d+) (\d+) (\d+)\]/.exec(line);
     if (!t || !m) continue;
-    const hit = Number(m[2]) > 180 && Number(m[3]) > 180;
-    if (hit && !on) runs.push(Number(t[1]));
+    const hit = Number(m[2]) > 180 && Number(m[3]) > 180, at = Number(t[1]);
+    if (hit && !on && at - last > ANCHOR_MS / 1000 + 0.2) { runs.push(at); last = at; }
     on = hit;
   }
   return runs;

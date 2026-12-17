@@ -52,7 +52,7 @@ test('GD-2BAND Show me: start a second band from Home ⋮, then switch back to t
   const voice = listenForVoice(p);
   await J.join(sam, await J.inviteLink(pat.page), 'Sam Rivers', 'sam.2band@example.test', 'Harbor Street Band');
 
-  await openFromHelp(J, p, 'setup', ID);
+  await openFromHelp(J, p, 'account', ID);
   await onStep(p, ID, 1, S[0]);
   await p.click('#home-menu-btn');
   await onStep(p, ID, 2, S[1]);

@@ -85,7 +85,7 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: 'Harbor Street Band is in the beta.' }).waitFor({ timeout: 15000 });
   await J.betaGate(p, 'join', 'Harbor Street Band');   // Pat's band closes itself when it joins the beta; Pat reads the terms
 
-  await openFromHelp(J, p, 'start', ID);
+  await openFromHelp(J, p, 'account', ID);
   await onStep(p, ID, 1, S[0]);
   // Send feedback shows once the beta status has loaded (a person who doesn't see it closes and reopens the menu).
   for (let i = 0; i < 20; i++) {
@@ -138,7 +138,7 @@ test('GD-FB Show me: Send feedback, from Help to the report in My feedback', { t
   // Cancel feedback after an empty Send closes the form, and the walkthrough ends with it instead of waiting.
   await p.click('#oot-fb .fb-x');
   await p.waitForSelector('#oot-fb', { state: 'hidden' });
-  await openFromHelp(J, p, 'start', ID);
+  await openFromHelp(J, p, 'account', ID);
   await onStep(p, ID, 1, S[0]);
   await p.click('#home-menu-btn');
   await onStep(p, ID, 2, S[1]);

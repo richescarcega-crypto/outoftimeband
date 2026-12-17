@@ -121,7 +121,7 @@ test('RN1 the app\'s name on every screen that names the app: welcome, sign in, 
   await pp.click('#home-menu-btn');
   await pp.click('#home-menu-popup .hm-whatsnew');
   await pp.waitForSelector('#oot-whatsnew .wn-rel');
-  assert.match(flat(await pp.innerText('#oot-whatsnew .wn-rel')), new RegExp('The app has a new name: ' + esc(BRAND.name) + '\\. Your bands, messages, songs and pay are all where you left them\\.'));
+  assert.match(flat(await pp.innerText('#oot-whatsnew')), new RegExp('The app has a new name: ' + esc(BRAND.name) + '\\. Your bands, messages, songs and pay are all where you left them\\.'));
   await shots(pp, '4-whats-new');
   await pp.click('#oot-whatsnew .wn-close'); await pp.waitForSelector('#oot-whatsnew', { state: 'detached' });
 

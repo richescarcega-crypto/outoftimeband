@@ -55,7 +55,7 @@ test('GD-QS Show me: Bandleader quick start, a tour of songs, the first gig and 
 
   const t0 = Date.now();
   await p.evaluate(() => { window.__gdShown = {}; let last = ''; setInterval(() => { const g = document.getElementById('oot-guide'); const k = g ? g.getAttribute('data-step') : ''; if (k && k !== last) window.__gdShown[k] = Date.now(); last = k || ''; }, 50); });   // read-only probe (named above)
-  await openFromHelp(J, p, 'start', ID);
+  await openFromHelp(J, p, 'setup', ID);
   const seen = {};
   const at = async (n) => { await onStep(p, ID, n, S[n - 1]); seen[n] = seen[n] || Date.now(); if (SHOTS && !shot[n]) { shot[n] = 1; fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, ID + '-' + n + '.png') }); if (n === 1 || n === 3 || n === 7) await lightShot(p, SHOTS, ID + '-' + n + '-light'); } };
   const shot = {};
