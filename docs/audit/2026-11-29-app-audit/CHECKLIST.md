@@ -4032,4 +4032,13 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - [ ] **TR-EDIT-VS-SEND** The gig ⋮ has both "Edit gig" and "Send a gig change…"; it's unclear whether Edit gig tells anyone. *Proof:* one path, or Edit gig says who'll be told.
 - [ ] **TR-LOGO-FRAMING** The band logo editor's sticky "Use this framing" button half-covers the Original shape / Circle row where the sheet opens; it looks right only at one scroll position. *Proof:* bottom padding equal to the button, so the row is whole at any scroll. (The band-look lesson scrolls to that position; a named shortcut.)
 - [ ] **TR-BANDS-SWITCH** The top-bar band control reads "Switch" for a leader in 2 bands and "Bands" for Sam, for the same thing. *Proof:* one word in both shots.
+- [ ] **TR-GUEST-PROPOSE** (check first) A sub (Guest) sees "+ Add event" with "Propose rehearsal", but the invite sheet says subs get "not proposals or pay". *Who:* a bandleader who trusted the sub's limits. *Proof:* a guest test shows no Propose rehearsal, and the database rules refuse a guest's proposal.
+- [ ] **TR-YOU-OVER-LOGO** The "You: <name>" label sits on top of a large band logo (Low Tide Trio). *Proof:* label clear of the logo in shots.
+- [ ] **TR-INVITE-WRAP** The invite list wraps "Dec / 17" onto two lines. *Proof:* one line at 360 wide.
+- [ ] **TR-RING-FLASH** (tutorial kit) The dim behind a ring turns off and on between rings, so the screen flashes bright. *Proof:* the dim stays on from ring to ring in a recording.
+- [ ] **TR-MUSICIAN-BOOK** A Musician's Home shows "+ Book a gig" (the card isn't role-limited, index.html ~24711). *Proof:* a musician test sees no Book a gig; a leader still does.
+- [ ] **TR-NOTIF-NOGIG** (video story) The notifications lesson shows "NO GIG YET" on Sam's Home while the overview just before shows Pier Street Social. *Proof:* re-film with the PIER gig seeded.
+- [ ] **TR-GUEST-SUB-LABEL** A sub is "(guest)" in Edit payout but "(sub)" on the payout. *Proof:* one word in both.
+- [ ] **TR-CONFIRM-DARK** The Confirm rehearsal dialog sits on an almost-black backdrop. *Proof:* the same dim as other sheets.
+- [ ] **TR-HOME-TILE-CUT** The Home rehearsal tile cuts the title ("Run-through for Pier …"). *Proof:* two lines or a shorter layout at 360 wide.
 - Shortcut named: **INVITE-CLOCK** — tutorial filming moves an emulator invite's expiry forward before a join, because the story's clock (Dec 10) is behind the real clock the database rules use. A customer can't do this; it only keeps fictional invites open on camera.
