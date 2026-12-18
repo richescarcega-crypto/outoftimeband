@@ -25,7 +25,7 @@
   /** "don't stop believin'" -> "Don't Stop Believin'"; "livin' on a prayer" -> "Livin' on a Prayer". */
   function titleCase(v) {
     var s = String(v == null ? '' : v);
-    return s.replace(/(^|[\s\-\/(\[{])(["'“‘«]?)([a-z])/g, function (m, before, quote, letter, at) {
+    var out = s.replace(/(^|[\s\-\/(\[{])(["'“‘«]?)([a-z])/g, function (m, before, quote, letter, at) {
       var start = at + before.length + quote.length;
       var word = /^[A-Za-z'’]*/.exec(s.slice(start))[0].replace(/['’]+$/, '').toLowerCase();
       var first = !s.slice(0, at + before.length).trim();
@@ -33,6 +33,14 @@
       if (!first && !last && SMALL[word] && /\s/.test(before)) return m;   // a small word inside a title: as typed
       return before + quote + letter.toUpperCase();
     });
+    return lowerContractions(out);
+  }
+  // CAPS-PASTE (Dec 17): a capital after an apostrophe at a contraction's end (Don'T, I'M) is never wanted, so pasted
+  // or carried-over text loses it too. Names (O'Brien) and titles typed all in capitals (DON'T STOP) stay as they are.
+  var CONTRACTION = /([A-Za-z])(['’])(t|s|m|d|ll|re|ve)(?![A-Za-z0-9])/gi;
+  function lowerContractions(s) {
+    if (!/[a-z]/.test(s.replace(CONTRACTION, '$1$2'))) return s;
+    return s.replace(CONTRACTION, function (m, a, q, end) { return a + q + end.toLowerCase(); });
   }
   function sentenceCase(v) {
     return String(v == null ? '' : v).replace(/^(\s*["'“‘]?)([a-z])/, function (m, p1, p2) { return p1 + p2.toUpperCase(); });

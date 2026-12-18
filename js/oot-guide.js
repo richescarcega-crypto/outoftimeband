@@ -109,12 +109,12 @@
     }
   }
   /** Speaks the step's line; onDone runs when it has been spoken (or at once when the voice is off or can't play). */
-  function speak(onDone) {
+  function speak(onDone, clip) {
     hush();
     var done = function () { if (onDone) { var f = onDone; onDone = null; f(); } };
     if (!st || muted() || typeof Audio === 'undefined') { done(); return; }
     try {
-      var u = stepClip(st.i);
+      var u = clip || stepClip(st.i);
       audio = clips[u] || new Audio(u);
       try { audio.currentTime = 0; } catch (e) {}
       audio.onended = done; audio.onerror = done;
@@ -289,7 +289,8 @@
     // card says what to do about it; when it goes, the step is as it was.
     var alt = s.alt ? q(s.alt.target) : null, el = alt || q(s.target), gt = document.querySelector('#oot-guide .gd-text');
     if (gt) { var want = alt ? s.alt.text : s.text; if (gt.textContent !== want) gt.textContent = want; }
-    if (alt && st.altFor !== alt) { st.altFor = alt; st.scrolled = -1; } else if (!alt) st.altFor = null;
+    // An alt with its own voice (alt.clip) says its line when it shows, so the voice matches the card (FIND-COUNT, Dec 17).
+    if (alt && st.altFor !== alt) { st.altFor = alt; st.scrolled = -1; if (s.alt.clip && !st.auto) speak(null, s.alt.clip); } else if (!alt) st.altFor = null;
     // `optional`: a step whose control this screen doesn't have (a gig with no venue has no Directions) is skipped.
     if (!el && s.optional && !s.final && Date.now() - st.shownAt > 1500) { advance(); return; }
     // A control below or above the screen is brought into view once per step, as a person would scroll to it.
