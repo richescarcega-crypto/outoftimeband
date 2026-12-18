@@ -65,7 +65,7 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   sam.t0 = Date.now();
   const sp = sam.page;
   // Off camera: the band, four songs, the gig on Dec 19 and its setlist (tutorial-setlistband.mjs).
-  await setlistBand(J, pat, sam, init);
+  await setlistBand(J, pat, sam, init, { city: 'Harbor City' });   // review r1-B: a real-sounding fictional city, as in the overview
   await J.addRehearsal(p, { months: 0, day: 15, title: REH, loc: 'The Garage', start: '7:00 PM', end: '9:00 PM', ...PIER_REH });   // a focus and notes: never "No focus, songs or notes yet"
   await J.closeOverlays(p);
   // Off camera: Pat can't play on Dec 22 (Calendar → the day → Blackout → Mark unavailable).
@@ -204,7 +204,9 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   await more.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'native');
   await P.quick(sam, more);
-  await RR.menu(sam, sp.locator('#cal-action-sheet'), [['opts', 4]], ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule', 'Send feedback']);   // request 277
+  await sp.locator('#cal-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await P.settle(sam);
   const share = sp.locator('#cal-action-sheet .songs-sheet-btn[data-k="share"]');
   R.say(sam, 'nshare');
   await P.tap(sam, share, 'Share band schedule', share.locator('.songs-sheet-btn-label'));

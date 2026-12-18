@@ -3,7 +3,7 @@
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
- "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. The same taps as the Show me walkthrough (js/guides/profile-photo.js).",
+ "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. Review r1-B (Dec 17): Sam taps the card's own Add photo (what a new member sees first; it opens the same editor as Mates ⋮ → My profile photo, the Show me walkthrough's way, which the lesson names for later).",
  "lines": [
   {
    "id": "hook",
@@ -16,25 +16,10 @@
   {
    "id": "nudge",
    "who": "sam",
-   "text": "Mates prompts you to add a photo. It's also in the Mates menu."
-  },
-  {
-   "id": "dots",
-   "who": "sam",
-   "text": "To add your photo, tap the three dots."
-  },
-  {
-   "id": "options",
-   "who": "sam",
-   "text": "Here you can share your contacts, add a profile photo, or set how you're paid."
-  },
-  {
-   "id": "menu",
-   "who": "sam",
+   "text": "A card here asks for your photo. Tap Add photo.",
    "taps": [
-    "My profile photo"
-   ],
-   "text": "Tap My profile photo."
+    "Add photo"
+   ]
   },
   {
    "id": "choices",
@@ -78,9 +63,27 @@
    "text": "Your new photo is saved."
   },
   {
+   "id": "preview",
+   "who": "sam",
+   "text": "This card shows how your bandmates now see you."
+  },
+  {
+   "id": "donetap",
+   "who": "sam",
+   "text": "Tap Done to close the preview.",
+   "taps": [
+    "Done"
+   ]
+  },
+  {
    "id": "done",
    "who": "sam",
    "text": "Your photo now appears beside your name on Mates."
+  },
+  {
+   "id": "later",
+   "who": "sam",
+   "text": "To change it later, use the three dots here, then My profile photo."
   },
   {
    "id": "pat",

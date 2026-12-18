@@ -1,65 +1,93 @@
 {
- "title": "How to pay me",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
- "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
- "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ (each option ringed) → How to pay me → a Venmo name → Venmo preferred → Save. Request 163: the opener; the menu not read out; the preferred way picked in one cue.",
- "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
- "lines": [
-  {
-   "id": "hook",
-   "who": "sam",
-   "text": "To help your bandleader pay you, add your payment preferences in the Pay tab."
-  },
-  {
-   "id": "hook2",
-   "who": "sam",
-   "text": "Tap Pay at the bottom."
-  },
-  {
-   "id": "dots",
-   "who": "sam",
-   "text": "To add how you'd like to be paid, tap the three dots."
-  },
-  {
-   "id": "open",
-   "who": "sam",
-   "text": "Tap How to pay me."
-  },
-  {
-   "id": "type",
-   "who": "sam",
-   "text": "Enter your Venmo, Cash App, PayPal or Zelle. Here, a Venmo username."
-  },
-  {
-   "id": "prefer",
-   "who": "sam",
-   "text": "Pick your preferred way to be paid. In this example, tap Venmo."
-  },
-  {
-   "id": "prefer3",
-   "who": "sam",
-   "text": "Venmo is now your preferred way to be paid."
-  },
-  {
-   "id": "save",
-   "who": "sam",
-   "text": "Tap Save. Only owners and admins see it.",
-   "taps": [
-    "Save"
-   ]
-  },
-  {
-   "id": "saved",
-   "who": "sam",
-   "text": "It's saved. Your bandleader Pat can now see how to pay you."
-  },
-  {
-   "id": "next",
-   "who": "sam",
-   "text": "Next: Mark people paid, or report a pay mistake."
-  }
- ]
+  "title": "How to pay me",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "TUT-RECUT 26, from pay 16–21. Sam: Home → Pay → ⋮ (each option ringed) → How to pay me → a Venmo name → Venmo preferred → Save. Request 163: the opener; the menu not read out; the preferred way picked in one cue. Dec 18 (review r2-C): a short shot on Pat's phone ends it: Pay → Who’s owed → Sam → Settle up, where Sam's Venmo shows as Pay $300.00 with Venmo (the payout from Split the gig pay, logged off camera).",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "To help your bandleader pay you, add your payment preferences in the Pay tab."
+    },
+    {
+      "id": "hook2",
+      "who": "sam",
+      "text": "Tap Pay at the bottom."
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "To add how you'd like to be paid, tap the three dots."
+    },
+    {
+      "id": "more",
+      "who": "sam",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
+      "id": "open",
+      "who": "sam",
+      "text": "Tap How to pay me."
+    },
+    {
+      "id": "type",
+      "who": "sam",
+      "text": "Enter your Venmo, Cash App, PayPal or Zelle. Here, a Venmo username."
+    },
+    {
+      "id": "prefer",
+      "who": "sam",
+      "text": "Pick your preferred way to be paid. In this example, tap Venmo."
+    },
+    {
+      "id": "prefer3",
+      "who": "sam",
+      "text": "Venmo is now your preferred way to be paid."
+    },
+    {
+      "id": "save",
+      "who": "sam",
+      "text": "Tap Save. Only you and the band's owners and admins see it.",
+      "taps": [
+        "Save"
+      ]
+    },
+    {
+      "id": "saved",
+      "who": "sam",
+      "text": "It's saved. Here's where your bandleader Pat sees it."
+    },
+    {
+      "id": "pat",
+      "text": "On Pat's phone, in Pay, Pat taps Who’s owed.",
+      "who": "pat",
+      "taps": [
+        "Who’s owed"
+      ]
+    },
+    {
+      "id": "patsam",
+      "text": "Pat taps Sam.",
+      "who": "pat"
+    },
+    {
+      "id": "patsettle",
+      "text": "Pat taps Settle up.",
+      "who": "pat"
+    },
+    {
+      "id": "patvenmo",
+      "text": "Sam's Venmo is right here, so Pat can pay Sam with one tap.",
+      "who": "pat"
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Mark people paid, or report a pay mistake."
+    }
+  ]
 }

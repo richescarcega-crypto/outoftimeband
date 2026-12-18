@@ -35,6 +35,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -65,7 +66,7 @@ const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 
 test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-suggestion reminder that open what they remind about, the leader\'s call, My notifications', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTNF-pat', [], L.INIT + '\n' + clockScript(TUE), L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -135,8 +136,9 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'hook');
   await R.until(1, 0.3);
+  // Review r1-B: each tab ringed as its word comes (the Calendar badge alone was too small to see the ring).
   R.say(sam, 'marks');
-  await R.showEach(sam, [calMark, chatMark], 1500);
+  await RR.along(sam, 'marks', [[sp.locator('#tb-cal'), 'Calendar tab'], [sp.locator('#tb-chat'), 'chat message']]);
   await P.settle(sam);
 
   // ── The rehearsal reminder: two days on, the app's reminder check runs (on Pat's phone, off camera). ──
@@ -199,7 +201,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await p.locator('.ss-sugg').click();
   const patRem = p.locator('#oot-sugg .sg-row', { hasText: SONG }).locator('.sg-rem');
   await patRem.waitFor({ timeout: 15000 });
-  assert.match(flat(await patRem.innerText()), /· Your call /);
+  assert.match(flat(await patRem.innerText()), /· Your call Wed, Dec 16\b/);   // review r2-B: the line says the date it shows
   if (RECORD) await p.waitForTimeout(800);
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
@@ -219,6 +221,9 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await sp.waitForSelector('#sc-home.on #home-menu-btn');
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#home-menu-btn'));
+  await sp.locator('#home-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
+  R.say(sam, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await P.settle(sam);
   const item = sp.locator('#home-menu-popup .hm-notif');
   R.say(sam, 'mine');
   await P.tap(sam, item, 'My notifications', item.locator('.songs-sheet-btn-label'));
@@ -233,10 +238,10 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   const stageRow = sp.locator('#oot-prefs .np-row', { has: sp.locator('.np-stage-state') });
   assert.match(flat(await quietRow.innerText()), /Only schedule changes interrupt between/);
   R.say(sam, 'quiet');
-  await R.showEach(sam, [quietRow, stageRow], 1500);
+  await R.showEach(sam, [quietRow, stageRow], 2000);   // review r2-B: Quiet hours ringed while it's said, then On stage
   await R.settle();
   R.say(sam, 'quiet2');   // the Quiet hours row's own words: only schedule changes interrupt
-  await P.show(sam, quietRow);
+  await P.show(sam, row('schedule'));   // review r1-B: the Schedule changes row, ringed while it's said
   await R.settle();
   R.say(sam, 'close');
   await P.quick(sam, sp.locator('#oot-prefs .np-close'));

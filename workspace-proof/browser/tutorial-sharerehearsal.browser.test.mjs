@@ -90,6 +90,7 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   const share = sp.locator('.cal-ev-menu .cal-ev-share').first();
   await share.waitFor({ state: 'visible', timeout: 10000 });
   if (EXPLORE) console.log('[EXPLORE menu]', JSON.stringify(await sp.locator('.cal-ev-menu').first().innerText()));
+  // Sam's ⋮ here has one item (Share rehearsal), so no menu line (menuOneItem, HARD RULE 1).
   R.say(sam, 'share');
   await P.tap(sam, share, 'Share rehearsal');
   const one = sp.locator('#oot-schedshare .ss-one');
@@ -100,7 +101,8 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   await RR.along(sam, 'what', [[one, 'preview']]);
   const ss = (c) => sp.locator('#oot-schedshare ' + c);
   R.say(sam, 'ways');
-  await RR.along(sam, 'ways', [[ss('.ss-chat'), 'band chat'], [ss('.ss-member'), 'one bandmate'], [ss('.ss-text'), 'text'], [ss('.ss-email'), 'email']]);
+  // Review r1-D: the line names four routes; the ring ended on one of them. The Send to block is ringed as a whole.
+  await RR.along(sam, 'ways', [[ss('.ss-dest'), 'band chat']]);
   R.say(sam, 'files');   // named and ringed, not tapped (no native-calendar demo)
   await RR.along(sam, 'files', [[ss('.ss-ics'), 'send'], [ss('.ss-icsdl'), 'download']]);
   // Calsongs review (Dec 14): the sheet's own note, said and rung: a calendar file doesn't follow later changes.

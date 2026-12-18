@@ -75,18 +75,28 @@
   {
    "id": "swap",
    "who": "pat",
+   "text": "Not quite right? Tap Choose a different photo.",
    "taps": [
     "Choose a different photo"
-   ],
-   "text": "Not quite right? No need to save. Tap Choose a different photo."
+   ]
+  },
+  {
+   "id": "calm",
+   "who": "pat",
+   "text": "This calmer photo leaves room for the words."
   },
   {
    "id": "fit1",
    "who": "pat",
+   "text": "Tap Fill & reposition, so the photo fills the frame.",
    "taps": [
     "Fill & reposition"
-   ],
-   "text": "Tap Fill & reposition."
+   ]
+  },
+  {
+   "id": "zoom",
+   "who": "pat",
+   "text": "Drag the picture, or use Zoom, to frame it."
   },
   {
    "id": "use",
@@ -99,7 +109,12 @@
   {
    "id": "fit2",
    "who": "pat",
-   "text": "Photo added, with the gig's details on top. Check how it looks."
+   "text": "A green note says the photo is added. Save the flyer to keep it."
+  },
+  {
+   "id": "look",
+   "who": "pat",
+   "text": "The gig's details sit on top. Check how it looks."
   },
   {
    "id": "save",
@@ -112,17 +127,25 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "The flyer is saved, marked Saved by you."
+   "text": "It's saved. The top now reads Saved, by Pat Rivera."
   },
   {
    "id": "share",
    "who": "pat",
-   "text": "Next, share it. Share sizes it for a social post, a story or a poster."
+   "text": "Share sizes it for a social post, a story or a poster."
   },
   {
-   "id": "share2",
+   "id": "send",
    "who": "pat",
-   "text": "Send to band chat posts it for the whole band."
+   "text": "To post it for the whole band, tap Send to band chat.",
+   "taps": [
+    "Send to band chat"
+   ]
+  },
+  {
+   "id": "sent",
+   "who": "pat",
+   "text": "A green note says the flyer is posted to band chat."
   },
   {
    "id": "update",
@@ -130,8 +153,23 @@
    "text": "If the gig changes later, the app asks you to update the flyer."
   },
   {
+   "id": "sam1",
+   "who": "sam",
+   "text": "Here's Sam's phone. Sam taps Chat."
+  },
+  {
+   "id": "sam2",
+   "who": "sam",
+   "text": "Then Sam opens Band Chat."
+  },
+  {
+   "id": "sam3",
+   "who": "sam",
+   "text": "Pat's flyer is here for the whole band, marked Current flyer."
+  },
+  {
    "id": "next",
-   "who": "pat",
+   "who": "sam",
    "text": "Next: It's gig day: what do I open?"
   }
  ]

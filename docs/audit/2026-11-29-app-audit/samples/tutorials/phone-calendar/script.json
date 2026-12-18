@@ -109,7 +109,7 @@
   {
    "id": "pers3",
    "who": "sam",
-   "text": "To tell the band you're busy then, check your band here."
+   "text": "To show the band you're busy then, tick Harbor Street Band."
   },
   {
    "id": "psave",
@@ -135,9 +135,9 @@
    "text": "To put the band's dates in your phone's native calendar, tap the three dots."
   },
   {
-   "id": "opts",
+   "id": "more",
    "who": "sam",
-   "text": "It has New rehearsal proposal, Rehearsal proposals, Share band schedule and Send feedback."
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "nshare",

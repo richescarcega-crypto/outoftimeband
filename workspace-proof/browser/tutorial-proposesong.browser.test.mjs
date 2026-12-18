@@ -2,7 +2,7 @@
 // tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera).
 // Sam: Songs ⋮ → Suggest a song → Find "neon tide tidewaters" → pick a version (length and lyrics
 // page fill in) → a note → Suggest song. Pat: Songs ⋮ → Song suggestions shows Sam's recording and details → 👍 →
-// Accept into Songs → the song is in Songs with its details. Ends: "Next: Add a song with its recording and lyrics."
+// Accept into Songs → the song is in Songs with its details. Ends: "Next: Build a timed setlist."
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/propose-song/ and tutorials/.
 //
@@ -11,8 +11,6 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
 //     machine; the YouTube search key is injected (addInitScript) as a build configures it;
-//   - footage only: at the end, the Find missing details button is shown for a few seconds (page.evaluate) to point
-//     out where it appears when a song has blanks; this song has none, so the app hides it, and the test checks that;
 //   - album art: the iTunes search and its picture are answered by the test with a made-up cover;
 //   - the band's lyrics helper is answered by the test too (its address injected the same way): the tempo comes from
 //     it, as Deezer's would on staging and live;
@@ -38,6 +36,10 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('propose-song', { v2: true });
+// Review r1-D: the kit's toastsGone treats a fixed toast (offsetParent null) as gone, so it never waits; this waits for
+// the app's toast to fade for real (display none or opacity 0). Recording only.
+const toastFaded = (pg) => (RECORD ? pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 12000 }).catch(() => {}) : Promise.resolve());
+
 const ART = 'The Tidewaters';
 
 before(async () => {
@@ -134,8 +136,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#songs-menu-btn'));
-  // The full Songs ⋮ tour: Suggest a song is the first lesson in Help that opens it (Rich's menu rule).
-  await RR.menu(sam, sp.locator('#songs-action-sheet'), [['opts', 3], ['opts2', 4]], ['Add new song', 'Import or paste songs', 'Suggest a song', 'Song suggestions', 'Find missing details', 'Share library', 'Send feedback']);   // request 277: Send feedback in every band
+  await sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest').waitFor({ state: 'visible', timeout: 10000 });
+  // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
+  R.say(sam, 'menu'); await R.until(1, 0); await P.hold(sam, 600);
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
@@ -148,12 +151,14 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.tap(sam, '#oot-sugg .sg-find-go', 'Find');
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 3 && document.querySelectorAll('#oot-sugg .af-rlen').length === 3, null, { timeout: 10000 });
   R.say(sam, 'versions');
-  await R.showEach(sam, [0, 1, 2].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)), 1100);
+  // Review r1-D: the line is about all three, so the whole results block is ringed (a ring on one row read as a tap).
+  await P.show(sam, sp.locator('#oot-sugg .sg-results'));
   // The red ▶ beside each version plays it on YouTube. Ringed, not tapped: the recording stays on the app (a tap
   // leaves for YouTube, which the fake search can't show).
   const play = sp.locator('#oot-sugg .sg-rlisten').nth(1);
-  R.say(sam, 'listen1'); await R.spot(sam, play); await R.until(1, 0); await P.hold(sam, 400);   // a breath (take 2: 0 s)
-  R.say(sam, 'listen2'); await R.until(1, 0); await R.unspot(sam); await P.hold(sam, 300);
+  R.say(sam, 'listen1'); await R.spot(sam, play); await R.until(1, 0); await P.hold(sam, 400); await R.unspot(sam);   // a breath (take 2: 0 s)
+  // Review r1-D: the ring no longer sits on the play button through the next line (8 s with nothing playing).
+  R.say(sam, 'listen2'); await R.until(1, 0); await P.hold(sam, 300);
   R.say(sam, 'more');
   await P.tap(sam, '#oot-sugg .sg-more', 'More results');
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 6 && document.querySelectorAll('#oot-sugg .af-rlen').length === 6, null, { timeout: 10000 });
@@ -186,6 +191,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // Calsongs review: "Tap Suggest song" was said while the ring was still on the note; the tap has its own line now.
   R.say(sam, 'tapsend');
   await toastTap(R, P, sam, '#oot-sugg .sg-save', 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
+  // Review r1-D: the toast lay over the suggestion card; the card is seen clear before the phone changes.
+  await toastFaded(sp); await P.hold(sam, 1500);
   R.seg.end(g, sam);
 
   // ── Pat sees it, votes and accepts. ──
@@ -234,20 +241,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.match(flat(await card.innerText()), /4:14/, 'its length shows in the list');
   R.say(pat, 'insongs');
   await RR.along(pat, 'insongs', [[card, 'Neon Tide']]);
-  // Every detail was found while suggesting, so Find missing details is hidden (the bandleader, Dec 14: "in a perfect
-  // world … there's no missing items"). Footage only: it is shown briefly to say where it appears when something is.
-  const fm = pp.locator('#songs-find-missing');
-  assert.equal(await fm.isHidden(), true, 'nothing is missing, so Find missing details is hidden');
-  R.say(pat, 'missing1');
-  if (RECORD) {
-    await pp.evaluate(() => { const b = document.getElementById('songs-find-missing'); b.textContent = 'Find missing details (1)'; b.hidden = false; });
-    await R.spot(pat, fm);
-  }
-  await R.until(1, 0);
-  if (RECORD) { await pp.waitForTimeout(500); await R.unspot(pat); await pp.evaluate(() => { document.getElementById('songs-find-missing').hidden = true; }); }
-  R.say(pat, 'missing2');
-  await R.until(1, 0);
-  assert.equal(await fm.isHidden(), true);
+  // Every detail was found while suggesting, so Find missing details is hidden (the bandleader, Dec 14). Review r1-D:
+  // the footage no longer fakes the button with page.evaluate; the 'later' line already says where it lives.
+  assert.equal(await pp.locator('#songs-find-missing').isHidden(), true, 'nothing is missing, so Find missing details is hidden');
   await P.settle(pat);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);

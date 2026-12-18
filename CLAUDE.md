@@ -33,3 +33,10 @@ If a request needs something you can't do well here (for example painted or phot
 - The bandleader drives the decisions. Bring them a clear recommendation and the evidence, then do what they choose.
 - Change only what was asked. If a task names an area (for example "menus and sub-menus"), colours, backgrounds, cards, headers, borders and pills elsewhere stay as they are. Anything outside that area is a proposal: show pictures first and wait for a yes.
 - Before a visual change goes to staging, compare it side by side with the live app, in dark and light, on every tab it touches. If it looks duller, flatter or less saturated than live, it's worse: don't ship it.
+
+## Tutorial videos: hard rules
+
+The bandleader's video rules are hard rules, not suggestions. They live in
+[TUTORIAL-STYLE.md](docs/audit/2026-11-29-app-audit/TUTORIAL-STYLE.md) under "HARD RULES", and the kit's checks
+enforce what can be checked. Read them before scripting, filming or reviewing any lesson. When the bandleader
+gives a new standing rule for videos, add it there (and a check where possible) in the same change.

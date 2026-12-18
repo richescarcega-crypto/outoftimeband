@@ -134,6 +134,7 @@ export function journeys(getServer) {
   /** Opens an invitation: a new account signs up; an existing signed-in account just joins.
    *  beta: 'join' | 'decline' when the band is in the private beta (its beta screen comes next). */
   async function join(s, link, name, email, bandName, beta) {
+    if (globalThis.__ootBeforeJoin) await globalThis.__ootBeforeJoin(link);   // the tutorial kit's INVITE-CLOCK fix (tutorial-kit.mjs)
     await s.page.goto(link);
     await s.page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return o && o.style.display !== 'none' && /^(invite|join)$/.test(o.getAttribute('data-onb')); }, null, { timeout: 15000 });
     if (await s.page.evaluate(() => document.getElementById('oot-onboard').getAttribute('data-onb')) === 'invite') {

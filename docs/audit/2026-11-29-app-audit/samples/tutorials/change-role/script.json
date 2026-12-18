@@ -21,12 +21,17 @@
   {
    "id": "role",
    "who": "pat",
-   "text": "Your bandmate Ed joined as a Musician."
+   "text": "Your bandmate Ed joined as a Musician: no label by a name means Musician."
   },
   {
    "id": "dots",
    "who": "pat",
    "text": "Let's make Ed an admin. Tap the three dots next to Ed's name."
+  },
+  {
+   "id": "more",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "role2",
@@ -78,9 +83,14 @@
    "text": "Then Ed taps the three dots."
   },
   {
+   "id": "edmore",
+   "who": "ed",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
    "id": "edinvite",
    "who": "ed",
-   "text": "Invite a musician is there for Ed now. Ed taps it.",
+   "text": "Ed taps Invite a musician.",
    "taps": [
     "Invite a musician"
    ]

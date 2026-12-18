@@ -87,6 +87,9 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
+  // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
+  R.say(pat, 'menu');
+  await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');

@@ -45,7 +45,7 @@ test('TS1 each video ends by saying which lesson comes next in Help', () => {
     // Request 277 (Dec 15): after Help & tutorials it closes on the GigLine logo with how to send feedback, so the check
     // is that the overview still opens Help & tutorials, then shows Send feedback, and never ends on a Next line.
     const texts = s.lines.map((x) => x.text).join(' ');
-    const hlp = texts.indexOf('Help & tutorials'), fb = texts.indexOf('Send feedback');
+    const hlp = texts.indexOf('Help & tutorials'), fb = texts.lastIndexOf('Send feedback');
     if (l.id === 'overview') { if (/^Next:/.test(said) || hlp < 0 || fb < hlp) bad.push(`overview: ends "${said}" — should show Help & tutorials, then Send feedback, with no Next`); return; }
     // The last lesson says it's the end of its topic and where every lesson is (Help & tutorials), with no Next.
     if (!nx) { if (/^Next:/.test(said) || !/Help & tutorials/.test(said)) bad.push(`${l.id}: ends "${said}" — the last lesson should point to Help & tutorials`); return; }

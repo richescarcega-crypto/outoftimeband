@@ -25,6 +25,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CAST } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
@@ -51,7 +52,7 @@ after(async () => {
 test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans change; the link says it was canceled', { timeout: 480000 }, async () => {
   CAST.lee = CAST.lee || LEE;   // SHORTCUT: the fictional outsider's badge, added at run time (CAST itself is unchanged)
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTCI-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
@@ -90,7 +91,10 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
   const inv = p.locator('#band-roster-action-sheet .rm-invite');
   await inv.waitFor({ state: 'visible', timeout: 10000 });
-  // Silence gate (Dec 14 take: 4.5 s here): the next line starts as soon as the menu is up.
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  await p.locator('#band-roster-action-sheet .rm-invite').waitFor({ state: 'visible' });
+  R.say(pat, 'more');
+  await R.settle();
   R.say(pat, 'invite');
   await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
   const lee = p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG });

@@ -11,7 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Add a gig to the band app's Calendar, so everyone sees it."
+   "text": "Add a gig to the Calendar tab, so everyone sees it."
   },
   {
    "id": "empty",
@@ -21,7 +21,7 @@
   {
    "id": "book",
    "who": "pat",
-   "text": "To set the day, tap the show's date."
+   "text": "To set the day, tap the show's date, here December 19."
   },
   {
    "id": "book2",
@@ -36,7 +36,7 @@
   {
    "id": "times",
    "who": "pat",
-   "text": "Add the times. Load-in stays within the band; set time can appear on flyers."
+   "text": "Add the times. Load-in is just for the band; set time is the show time."
   },
   {
    "id": "add",

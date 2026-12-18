@@ -1,10 +1,10 @@
 // Browser story TUT-ADD (TUT-RECUT lesson 9, Dec 12): "Add a song with its recording and lyrics", in template 2,
 // paced by tutorial-paced.mjs. Made from the first half of the old find-recording lesson (that test stays for now).
-// Harbor Street Band has its five people, its logo and band photo (set off camera), and no songs.
-// Pat: Songs → the big yellow Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
+// Harbor Street Band has its five people, its logo and band photo, and its four songs (set off camera).
+// Pat: Songs → ⋮ (every option named) → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
 // times → the first play button opens that version on YouTube (filmed) → back in the app, the official video → title,
 // artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart →
-// the key typed in → Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Import or paste songs."
+// the key typed in → Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details (autofill and Tap tempo)."
 //
 // It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
 // lyrics page and the recording, which is also the practice reference (LOOK-4).
@@ -18,6 +18,7 @@
 //     phone the YouTube app or site opens there, with that version playing;
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - the band's four songs are added off camera through Songs ⋮ → Add new song;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -32,6 +33,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CAST } from './tutorial-kit.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { SONGS as BAND_SONGS } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -106,9 +108,22 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, p);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Off camera (review r1-B, Dec 17: "Forgot a song?" means the band has songs): the band's four songs, as in the
+  // setlist lessons (tutorial-setlistband.mjs), through Songs ⋮ → Add new song. With songs, the big yellow Add new song
+  // button is gone (the app shows it only on an empty list), so the lesson goes through the three dots, as a band does.
+  await J.openTab(p, 'songs', '#library-list');
+  for (const [title, key, dur] of BAND_SONGS) {
+    await p.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
+    await sheetBtn(p, 'Add new song').click();
+    await p.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+    await p.fill('#si-title-edit', title); await p.fill('#si-key', key); await p.fill('#si-dur', dur);
+    await p.click('#si-save-btn');
+    await p.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
+  }
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'songs', '#song-search');
+  await sp.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, BAND_SONGS.length, { timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
@@ -121,17 +136,16 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
-  // REQUEST 133 (Rich): the big yellow Add new song button on the empty Songs screen is the main path. It's rung and
-  // tapped; the three dots menu is pointed at as the other way in (Suggest a song reads that menu out).
-  const first = p.locator('.oot-first-song');
-  await first.waitFor({ state: 'visible' });
-  assert.equal(flat(await first.innerText()).replace(/^\W+/, ''), 'Add new song');
+  // Review r1-B (Dec 17): the band has songs, so Add new song is in the three dots menu: opened, seen, then tapped.
+  assert.equal(await p.locator('.oot-first-song').count(), 0, 'no big yellow button once the band has songs');
   R.say(pat, 'add');
-  await RR.along(pat, 'add', [[first, 'Add new song']]);
-  R.say(pat, 'also');
-  await RR.along(pat, 'also', [[p.locator('#songs-menu-btn'), 'three dots']]);
-  R.say(pat, 'tapadd');   // the tap has its own line, so the ring before it is spoken over (no dead air)
-  await P.quick(pat, first);
+  await P.quick(pat, p.locator('#songs-menu-btn'));
+  await p.locator('#songs-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await P.settle(pat);
+  const addItem = sheetBtn(p, 'Add new song');
+  R.say(pat, 'tapadd');
+  await P.tap(pat, addItem, 'Add new song', addItem.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the Find tap has its own line, said as Find is ringed,
   // so the ring-hold before the tap is spoken over; the typing (28 keys at 50 ms) ends inside its line (request 88).
@@ -146,9 +160,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
     'Saltwater Shuffle The Tidewaters - Topic 3:29',
     'The Tidewaters - Saltwater Shuffle (Live at the Pier) Pier Street Sessions 4:18']);
   R.say(pat, 'versions');
-  // SHOW-EACH (rule 16): each version is rung in turn, with how long it runs.
-  const vers = p.locator('#si-find .af-result');
-  await R.showEach(pat, Array.from({ length: Math.min(3, await vers.count()) }, (_, i) => vers.nth(i)));
+  // Review r1-B: the three together (one version ringed alone read as "this one"; the first is picked later).
+  await RR.along(pat, 'versions', [[p.locator('#si-find .af-results'), 'three versions']]);
   // REQUEST 138 (Rich): picking a version is a process: listen to each, then come back and pick. Calsongs review
   // (Dec 14): "Each play button opens it on YouTube", and show it. Each play button is rung; the first is tapped and
   // the page it opens is filmed on Pat's phone (a neutral stand-in, named in the shortcuts), then back to the app.

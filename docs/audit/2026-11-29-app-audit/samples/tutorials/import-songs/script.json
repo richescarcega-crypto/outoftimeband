@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (only that item rung: the menu is toured once, in Suggest a song) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → the details box, checked by default (recording, length, BPM, lyrics page) → Add 4 songs → the green note (recordings found) → the details sheet checks the four songs → Fill 11 details → Still missing names the one detail not found (Harbor Lights' BPM) → X → Songs shows Find missing details (1), where the Find missing details lesson starts (Rich, REQUESTS-LOG 213–214). Sam: the four songs. Ends: \"Next: Add a song, one at a time.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song. FIND-COUNT (Dec 17): after the import every song has been looked up, so Find missing details is gone and the line under the search reads \"✓ Lookup done · 15 of 16 details filled · See what's left\".",
+ "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (every option named and rung, review r1 Dec 17) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → the details box, checked by default (recording, length, BPM, lyrics page) → Add 4 songs → the green note (recordings found) → the details sheet checks the four songs → Fill 11 details → Still missing names the one detail not found (Harbor Lights' BPM) → X → Songs shows Find missing details (1), where the Find missing details lesson starts (Rich, REQUESTS-LOG 213–214). Sam: the four songs. Ends: \"Next: Add a song, one at a time.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song. FIND-COUNT (Dec 17): after the import every song has been looked up, so Find missing details is gone and the line under the search reads \"✓ Lookup done · 15 of 16 details filled · See what's left\".",
  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
  "lines": [
   {
@@ -22,6 +22,11 @@
    "id": "dots",
    "who": "pat",
    "text": "Tap the three dots at the top."
+  },
+  {
+   "id": "more",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "paste",
@@ -61,7 +66,7 @@
   {
    "id": "add",
    "who": "pat",
-   "text": "That's four songs, and the app finds all their details."
+   "text": "That's four songs. Leave this on and the app looks up their details."
   },
   {
    "id": "tapadd",
@@ -91,7 +96,7 @@
   {
    "id": "source",
    "who": "pat",
-   "text": "Each shows where it came from: the length, beats per minute and lyrics page."
+   "text": "Under each detail is the website it came from."
   },
   {
    "id": "review",
@@ -116,7 +121,7 @@
   {
    "id": "missing2",
    "who": "pat",
-   "text": "The lesson Fill in missing details shows how to fill it in."
+   "text": "To fill in the last one, watch Fill in missing song details."
   },
   {
    "id": "sam",

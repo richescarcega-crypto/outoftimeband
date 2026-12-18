@@ -5,7 +5,8 @@
 // Pat: both Add buttons named and ringed → + Add your logo → an iPhone HEIC photo is turned away with the app's own
 // how-to → the PNG logo (what works best, said as it's picked) → Circle → How it looks in the app → drag Size on Home →
 // Save; the Add button is gone and the logo is in its place. Add a band photo → the photo → Show the whole photo → Save;
-// its Add button is gone too. Home ⋮: Change logo and Change band photo named and ringed (for later changes). Sam: their
+// its Add button is gone too. Home ⋮ (the menu line over the open menu, request 317) → Change logo → its current logo
+// with Reframe logo (Change band photo works the same way) → the X. Sam: their
 // Home shows it.
 //
 // It also proves what the app accepts and says: a HEIC file gets "This photo is in HEIC format, which the app can't read
@@ -105,8 +106,8 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   R.say(pat, 'heichelp');
   await P.show(pat, p.locator('#oot-media .med-help-format'), 2500);
   await P.settle(pat);
-  R.say(pat, 'best');
-  await R.until(1, 0.3);
+  // Review r1 (Dec 17): the PNG advice moved to 'shape', where the editor's own "A transparent PNG keeps its own
+  // shape." is on screen and ringed.
   await pick('choose2', HARBOR_ART.logo);
   await p.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await p.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
@@ -115,7 +116,10 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   assert.deepEqual(await p.$$eval('#oot-media .med-shape', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.v)), ['original', 'circle'], 'the shape row is these two, both named');
   R.say(pat, 'shape');
   await R.sameLabel(pat, '#oot-media .med-shape[data-v="original"]', 'Original shape');
-  await P.show(pat, p.locator('#oot-media .med-shape[data-v="original"]'));
+  const shapeHint = p.locator('#oot-media .med-shapeseg + .onb-muted');
+  assert.match(flat(await shapeHint.innerText()), /A transparent PNG keeps its own shape\.$/);
+  await R.showEach(pat, [p.locator('#oot-media .med-shape[data-v="original"]')], 1900);
+  await P.show(pat, shapeHint);
   R.say(pat, 'circle');
   await P.tap(pat, '#oot-media .med-shape[data-v="circle"]', 'Circle');
   assert.equal(await p.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
@@ -127,7 +131,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   R.say(pat, 'size');
   const slider = p.locator('#oot-media .med-place-size');
   await slider.scrollIntoViewIfNeeded();
-  await P.show(pat, slider, 900);
+  await P.show(pat, p.locator('#oot-media .med-place-wrap'), 900);   // review r1: the label and the slider, so "Size on Home" reads whole
   const b = await slider.boundingBox(), at = (v) => b.x + 8 + (b.width - 16) * (v - 0.4) / 1.2;
   await p.mouse.move(at(Number(await slider.inputValue())), b.y + b.height / 2);
   await p.mouse.down();
@@ -143,7 +147,9 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await p.waitForSelector('#oot-band-logo');
   assert.equal(await p.locator('#oot-home-logo .oot-logo-add').count(), 0, 'the Add button is gone once the logo is saved');
   R.say(pat, 'logohome');
-  await P.show(pat, p.locator('#oot-band-logo'));
+  // Review r2 (Dec 18): the poster-size logo reaches under "You: Pat Rivera", so a ring round the logo cut through it;
+  // the whole logo panel is ringed instead.
+  await P.show(pat, p.locator('#sc-home #oot-home-logo'));
   await P.settle(pat);
 
   // ── The band photo, added the same way. ──
@@ -175,13 +181,52 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   // ── Changing them later: Home ⋮, each row named and ringed (no change made: naming them reads better). ──
   R.say(pat, 'changedots');
   await P.quick(pat, p.locator('#home-menu-btn'));
-  R.say(pat, 'changelogo');
-  await R.sameLabel(pat, '#home-menu-popup .hm-change-logo .songs-sheet-btn-label', 'Change logo');
-  await P.show(pat, p.locator('#home-menu-popup .hm-change-logo'));
+  const chLogo = p.locator('#home-menu-popup .hm-change-logo');
+  await chLogo.waitFor({ state: 'visible', timeout: 10000 });
+  // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
+  R.say(pat, 'menu');
   await P.settle(pat);
+  R.say(pat, 'changelogo');
+  await P.tap(pat, chLogo, 'Change logo', chLogo.locator('.songs-sheet-btn-label'));
+  // Change logo opens straight into reframing the saved logo, with Use a different image under it.
+  await p.waitForSelector('#oot-media[data-slot="logo"].med-reframing .med-stage', { state: 'visible', timeout: 15000 });
+  const other = p.locator('#oot-media .med-other');
+  assert.equal(flat(await other.innerText()), 'Use a different image');
+  await other.scrollIntoViewIfNeeded();   // the sheet's top (Use a different image) and the logo both in view before the line
+  if (RECORD) await p.waitForTimeout(700);
+  // Review r2 (Dec 18): the sticky "Use this framing" button sat over the Original shape / Circle row, which peeked out
+  // above and below it. The sheet is scrolled on a little (as a finger would: SHORTCUT, the mouse wheel) until that row
+  // is whole above the button, with Use a different image still in view. Read-only checks of where they sit.
+  {
+    const shapeRow = p.locator('#oot-media .med-shapeseg'), useBtn = p.locator('#oot-media .med-save');
+    assert.equal(flat(await useBtn.innerText()), 'Use this framing');
+    const pv = await p.locator('#oot-media .med-preview').boundingBox();
+    await p.mouse.move(pv.x + pv.width / 2, pv.y + pv.height / 2);
+    for (let k = 0; k < 40; k++) {
+      const [r, b] = [await shapeRow.boundingBox(), await useBtn.boundingBox()];
+      if (r.y + r.height + 8 <= b.y) break;
+      await p.mouse.wheel(0, 12);
+      await p.waitForTimeout(RECORD ? 50 : 20);
+    }
+    if (RECORD) await p.waitForTimeout(500);
+    const [r, b, o] = [await shapeRow.boundingBox(), await useBtn.boundingBox(), await other.boundingBox()];
+    console.log('[TUT-LOOK reframe]', JSON.stringify({ shapeRow: r, useBtn: b, other: o }));
+    assert.ok(r.y + r.height <= b.y, 'the Original shape / Circle row is whole above Use this framing');
+    const hdr = await p.locator('#oot-media .med-close').boundingBox();
+    assert.ok(o.y >= hdr.y + hdr.height - 2, 'Use a different image is still in view, under the sheet\'s header');
+  }
   R.say(pat, 'changephoto');
-  await R.sameLabel(pat, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label', 'Change band photo');
-  await P.show(pat, p.locator('#home-menu-popup .hm-change-photo'));
+  // Rung directly as each is named (P.show waits out any toast first, which put this ring after the line, Dec 18 take).
+  if (RECORD) {
+    await R.spot(pat, p.locator('#oot-media .med-preview')); await p.waitForTimeout(1500);
+    await R.spot(pat, other); await R.until(1, 0.3); await R.unspot(pat);
+  }
+  // Review r2 (Dec 18): its own line, said over the same screen; nothing on it is the band photo, so nothing is ringed.
+  R.say(pat, 'samephoto');
+  await P.settle(pat);
+  R.say(pat, 'closelogo');
+  await P.tap(pat, '#oot-media .med-close', null);
+  await p.waitForSelector('#oot-media', { state: 'detached', timeout: 10000 });
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s at the change to Sam's phone)
   R.seg.end(g, pat);
 

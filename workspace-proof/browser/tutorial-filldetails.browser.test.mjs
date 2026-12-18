@@ -114,7 +114,16 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   assert.equal(await smRow.count(), 1);
   assert.match(flat(await smRow.innerText()), /^Harbor Lights Find online BPM · Tap tempo$/);
   R.say(pat, 'listed');
-  await RR.along(pat, 'listed', [[smRow, 'Harbor Lights']]);
+  await RR.along(pat, 'listed', [[smRow, 'Harbor Lights'], [smRow.locator('.sm-chip[data-f="bpm"]'), 'beats per minute']]);
+  // Review r1 (Dec 17): the title says autofill, so the two online buttons are named and ringed too.
+  const findOne = smRow.locator('.sm-fill'), again = p.locator('#oot-still .sm-again');
+  assert.equal(flat(await findOne.innerText()), 'Find online');
+  assert.equal(flat(await again.innerText()), 'Search online again');
+  // Review r2 (Dec 18): one sentence a line, so each caption is a whole sentence.
+  R.say(pat, 'findonline');
+  await RR.along(pat, 'findonline', [[findOne, 'Find online']]);
+  R.say(pat, 'searchagain');
+  await RR.along(pat, 'searchagain', [[again, 'Search online again']]);
   // Each blank is its own button: BPM opens the song at its empty BPM box (no Setlists → Songs → song detour).
   R.say(pat, 'fillin');
   await P.tap(pat, smRow.locator('.sm-chip[data-f="bpm"]'), 'BPM', smRow.locator('.sm-chip[data-f="bpm"] .sm-cl'));   // the chip's own word; "· Tap tempo" beside it is a hint
@@ -122,6 +131,21 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const bpm = p.locator('#song-info-modal #si-bpm');
   assert.equal(await bpm.inputValue(), '', 'the BPM box is empty');
   assert.equal(await p.inputValue('#song-info-modal #si-title-edit'), 'Harbor Lights', 'BPM opened Harbor Lights');
+  // Review r1 (Dec 17): the song opens scrolled to its BPM box with half the Title box showing under the header; a
+  // little more scroll (as a finger would: SHORTCUT, the mouse wheel) tucks it away. Read-only check of what's on top.
+  if (RECORD) await p.waitForTimeout(700);   // the app's own scroll to the BPM box has finished
+  {
+    const title = p.locator('#song-info-modal #si-title-edit');
+    const bb = await bpm.boundingBox();
+    await p.mouse.move(bb.x - 120, bb.y);
+    for (let k = 0; k < 20; k++) {
+      const tb = await title.boundingBox();
+      const shows = tb && await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.id === 'si-title-edit'); }, [tb.x + 12, tb.y + tb.height - 3]);
+      if (!shows) break;
+      await p.mouse.wheel(0, 20);
+      await p.waitForTimeout(RECORD ? 60 : 20);
+    }
+  }
   R.say(pat, 'empty');
   await RR.along(pat, 'empty', [[bpm, 'beats per minute box']]);
   // Rich's request 13 (Tap tempo, "and fill-details if BPM appears"): the empty BPM is filled with Tap tempo.
@@ -164,6 +188,16 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.hold(sam, 1200);
   R.say(sam, 'sam');
   await RR.along(sam, 'sam', [[sp.locator('#library-list'), 'Here they are']]);
+  await P.settle(sam);
+  // Review r1 (Dec 17): the tempo Pat tapped is shown on Sam's phone, not only claimed.
+  const sCard = sp.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first();
+  R.say(sam, 'samopen');
+  await P.quick(sam, sCard);
+  await sp.waitForSelector('#song-info-modal.on', { timeout: 15000 });
+  const sBpm = sp.locator('#song-info-modal.on #si-bpm');
+  assert.equal(await sBpm.inputValue(), String(tapped), "Sam's phone has the BPM Pat tapped");
+  R.say(sam, 'sambpm');
+  await P.show(sam, sBpm.locator('xpath=..'));
   await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

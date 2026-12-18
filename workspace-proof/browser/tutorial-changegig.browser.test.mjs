@@ -1,9 +1,9 @@
 // Browser story TUT-CHG (TUT-RECUT 19, from book-gig 5–15): the lesson "Change or cancel a gig", on two phones, in
 // template 2. Harbor Street Band has its five people, its art and profile photos, and a gig on Saturday Dec 19 (booked
 // off camera: the lesson "Book a gig" shows that).
-// Pat: Calendar → the key → Next gig (or the date) → the gig card ⋮ (each option ringed) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
+// Pat: Calendar → the key → Next gig (or the date) → the gig card ⋮ (seen, not read out: MENU-RULE) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
 // NEEDS MY ATTENTION → Open the gig in Harbor Street Band → Got it. Pat: the gig shows Acknowledged (1) · Sam Okafor, and
-// the three still waiting. Cancel gig is ringed in the card ⋮, not tapped.
+// the three still waiting; Cancel gig named at the end (in the same ⋮, not tapped).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/change-gig/ and tutorials/.
 //
@@ -34,7 +34,7 @@ import { startPushSender } from './push-sender.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-let testEnv, server, browser;
+let testEnv, server, browser, sender;
 const J = journeys(() => server);
 const L = lesson('change-gig', { v2: true });
 const GIG = PIER.name, DAY = PIER.day;
@@ -47,6 +47,7 @@ before(async () => {
   configureHarness({ browser, origin: server.origin });
 });
 after(async () => {
+  if (sender) await sender.close?.();   // a failed take must still end (an open sender kept node --test alive, holding the film lock)
   if (browser) await browser.close();
   if (server) await server.close();
   if (testEnv) await testEnv.cleanup();
@@ -56,7 +57,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const clockOff = Date.parse(CLOCK) - Date.now();   // the sender keeps the phones' clock, so the change isn't "old" to it
-  const sender = await startPushSender({ origin: server.origin, now: () => Date.now() + clockOff });
+  sender = await startPushSender({ origin: server.origin, now: () => Date.now() + clockOff });
   const pat = await J.phone('TUTCHG-pat', [], L.INIT, L.VCTX);
   await pat.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);   // shortcut (named above)
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -68,7 +69,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
   // The demo gig with every detail the lines name filled (address, sound check, the booking contact, notes), booked
   // with its 6:00 load-in: this lesson moves it to 5:30 (PIER's load-in from here on).
-  await J.addGig(p, { months: 0, ...PIER, loadin: '6:00', settime: '8:00', contact: 'Jordan Vale, Pier Street Hall bookings · 555-0142' });
+  await J.addGig(p, { months: 0, ...PIER, city: 'Harbor City', loadin: '6:00', settime: '8:00', contact: 'Jordan Vale, Pier Street Hall bookings · 555-0142' });
   await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
@@ -110,15 +111,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   const opt = (t) => p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: t }).first();
   const labels = await p.locator('#detail-action-sheet .songs-sheet-btn').evaluateAll((els) => els.map((e) => (e.querySelector('.songs-sheet-btn-label') || e).innerText.split('\n')[0].trim()));
-  // Rich's rule: every option named, in screen order, each ringed as it's named. The lines name exactly these eight.
+  // What the gig ⋮ holds (checked, not read out: MENU-RULE). The closing names Cancel gig, so it must be here.
   const ALL = ['Edit gig', 'Share gig', 'Open show view', 'Note for next time here', 'Download calendar file', 'Send a gig change…', 'Cancel gig…', 'Delete gig…'];
-  assert.deepEqual(labels, ALL, 'the gig ⋮ lists the eight options the lines name, in this order');
-  R.say(pat, 'menu');
-  await R.showEach(pat, ALL.slice(0, 4).map(opt), 900);
-  R.say(pat, 'menu1b');
-  await R.showEach(pat, ALL.slice(4).map(opt), 900);
-  R.say(pat, 'menu2');
-  await R.showEach(pat, [opt('Cancel gig')]);
+  assert.deepEqual(labels, ALL, 'the gig ⋮ options, in this order');
+  R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
   await R.settle();
   R.say(pat, 'change4');
   await R.quick(pat, opt('Send a gig change'));
@@ -135,7 +131,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'preview');
   assert.match(flat(await p.innerText('#oot-gc .gc-preview')), new RegExp('^' + BAND + ' Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM Goes to 4: '));
   assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
-  await R.showEach(pat, [p.locator('#oot-gc .gc-preview .gc-pv > b')]);
+  await R.showEach(pat, [p.locator('#oot-gc .gc-preview')]);   // review r1-B: the whole preview box (a ring on its one line overlapped the lines around it)
   await R.settle();
   // Who gets it: the list, ringed; no untick/retick here (republish-setlist shows unticking).
   R.say(pat, 'who');
@@ -148,6 +144,14 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // With alerts on every phone the toast reads "… in the app · phone alert sent to 4", as on a band's phone.
   await tapToast(R, pat, p.locator('#oot-gc .gc-save'), null, 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');   // Pat stays on the gig's details
+  await R.settle();
+  // Review r1-B: the toast lay over the Load-in box; once it has gone (R.show waits, never hides), the new load-in is
+  // ringed on the gig itself.
+  const loadPart = p.locator('#gig-detail-modal.on #gd-body .r366-gig-label:visible', { hasText: /^Load-in$/ }).first().locator('xpath=..');
+  await p.locator('#gig-detail-modal.on #gd-body .r366-gig-label:visible', { hasText: /^Load-in$/ }).first().locator('xpath=..', { hasText: '5:30 PM' }).waitFor({ timeout: 10000 });
+  assert.match(flat(await loadPart.innerText()), /5:30 PM/);
+  R.say(pat, 'newload');
+  await R.show(pat, loadPart);
   await R.settle();
   R.seg.end(g, pat);
 
@@ -189,6 +193,11 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'acked2');
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
   await R.settle();
+  // Cancel gig, named once the menu is closed (the lesson is "Change or cancel a gig"); review r2-B: the ⋮ it's in is
+  // ringed while it's said (the menu stays closed: MENU-RULE).
+  R.say(pat, 'cancel');
+  await R.show(pat, kebab);
+  await R.settle();
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();
@@ -203,9 +212,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
-  await sender.close?.();
+  await sender.close?.(); sender = null;
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
-  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  checkRoll(pat, vp, closedAt, { marked: true }); checkRoll(sam, vs, closedAt, { marked: true });   // the drift markers decide (Sam idles through the cancel line and the close, and an idle phone can lose its tail)
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-CHG cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

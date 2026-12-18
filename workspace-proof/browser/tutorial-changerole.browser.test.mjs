@@ -83,6 +83,8 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? opened); Ed\'
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
+  R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await P.settle(pat);
   // Silence gate (Dec 14 take: 4.5 s here): role2 follows as soon as the menu is up; its tap ring holds the menu.
   R.say(pat, 'role2');
   await P.quick(pat, chg);
@@ -128,6 +130,8 @@ test('TUT-CHANGEROLE Pat makes Ed an admin (What can each role do? opened); Ed\'
   await P.quick(ed, e.locator('#band-roster-menu-btn'));
   const edInv = e.locator('#band-roster-action-sheet .rm-invite');
   await edInv.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(ed, 'edmore');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await P.settle(ed);
   R.say(ed, 'edinvite');
   await P.tap(ed, edInv, 'Invite a musician', edInv.locator('.songs-sheet-btn-label'));
   await e.waitForSelector('#oot-invite .inv-create');

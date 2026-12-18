@@ -127,11 +127,12 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await J.waitOnb(jp, 'choose-band');
   const joBands = jp.locator('#oot-onboard .onb-band');
   assert.deepEqual((await joBands.locator('b').allInnerTexts()).sort(), ['Harbor Street Band', ...JO_BANDS].sort(), 'Jo is in three bands');
+  // Review r1-D: the ring sat on one band (Northside Swing Collective) through both lines, as if it were tapped. The
+  // line is about all three, so the whole list is ringed; the next line is said over the list, with no ring.
   R.say(jo, 'jolist');
-  await R.showEach(jo, ['Harbor Street Band', ...JO_BANDS].map((n) => jp.locator('#oot-onboard .onb-band', { hasText: n })), 900);
+  await P.show(jo, jp.locator('#oot-onboard .onb-bands'));
   await P.settle(jo);
   R.say(jo, 'jostay');
-  await R.showEach(jo, JO_BANDS.map((n) => jp.locator('#oot-onboard .onb-band', { hasText: n })), 1000);
   await P.settle(jo);
   R.seg.end(gj, jo);
   // Back on Pat's phone.
@@ -146,10 +147,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
   assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
-  // Silence gate (Dec 14 take: 4.4 s here): the row is read as soon as the menu is up.
-  R.say(pat, 'row');   // the row says the same: this band only
-  await P.show(pat, rm);
-  await P.settle(pat);
+  // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
+  R.say(pat, 'menu'); await R.until(1, 0); await P.hold(pat, 600);
   R.say(pat, 'remove2');
   await P.quick(pat, rm);
   await p.waitForSelector('#app-confirm', { state: 'visible' });

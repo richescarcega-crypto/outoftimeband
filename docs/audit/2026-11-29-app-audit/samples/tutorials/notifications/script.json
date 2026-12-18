@@ -16,7 +16,7 @@
   {
    "id": "marks",
    "who": "sam",
-   "text": "Red marks on tabs show what's new: a rehearsal vote, and a chat message."
+   "text": "Red marks show a rehearsal vote on the Calendar tab and a chat message."
   },
   {
    "id": "reh",
@@ -31,7 +31,7 @@
   {
    "id": "rehopen",
    "who": "sam",
-   "text": "The proposal opens on the band app's Calendar, waiting for your answer."
+   "text": "The proposal opens on the Calendar tab, waiting for your answer."
   },
   {
    "id": "rehwhen",
@@ -76,7 +76,7 @@
   {
    "id": "lead",
    "who": "pat",
-   "text": "On your bandleader Pat's phone, the same card shows when it's Pat's call."
+   "text": "On Pat's phone, the card shows when Pat must decide: Wed, Dec 16."
   },
   {
    "id": "lead2",
@@ -94,6 +94,11 @@
    "text": "Tap the three dots at the top left."
   },
   {
+   "id": "more",
+   "who": "sam",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
    "id": "mine",
    "who": "sam",
    "taps": [
@@ -104,12 +109,12 @@
   {
    "id": "rows",
    "who": "sam",
-   "text": "Each kind of message has its own notification setting, from schedule changes to band chat."
+   "text": "Each kind of message has its own setting, from schedule changes to band chat."
   },
   {
    "id": "quiet",
    "who": "sam",
-   "text": "Quiet hours and On stage silence routine alerts."
+   "text": "Quiet hours and On stage both mute routine alerts."
   },
   {
    "id": "quiet2",

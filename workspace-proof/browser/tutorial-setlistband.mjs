@@ -29,14 +29,15 @@ async function addSong(page, title, key, dur) {
   await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
 }
 
-/** The band, its songs, the gig and its setlist, off camera. Sam is on the phone passed in. */
-export async function setlistBand(J, pat, sam, init) {
+/** The band, its songs, the gig and its setlist, off camera. Sam is on the phone passed in. `gig` (optional) overrides
+ *  PIER's fields for this lesson's gig (e.g. { city: 'Harbor City' }); without it, the gig is PIER as before. */
+export async function setlistBand(J, pat, sam, init, gig = {}) {
   const p = pat.page;
   await harborStreet(J, pat, sam, { init });
   await bandArt(J, p);
   await J.openTab(p, 'songs', '#library-list');
   for (const [t, k, d] of SONGS) await addSong(p, t, k, d);
-  await J.addGig(p, { months: 0, ...PIER });   // every detail filled (PIER): no "Not set" on Gig details or the show view
+  await J.addGig(p, { months: 0, ...PIER, ...gig });   // every detail filled (PIER): no "Not set" on Gig details or the show view
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#setlists-menu-btn');
   await p.click('#setlists-menu-btn');

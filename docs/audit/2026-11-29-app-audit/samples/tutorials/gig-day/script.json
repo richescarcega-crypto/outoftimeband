@@ -26,7 +26,7 @@
   {
    "id": "where",
    "who": "sam",
-   "text": "The gig details are all on this page: load-in, show time, setlist and venue."
+   "text": "It's all on this page: load-in, sound check, show time, setlist and venue."
   },
   {
    "id": "maps",
@@ -59,7 +59,7 @@
   {
    "id": "more",
    "who": "sam",
-   "text": "With weak or no signal at the venue, this page still shows your last update."
+   "text": "With weak or no signal at the venue, it shows what your phone last loaded."
   },
   {
    "id": "next",

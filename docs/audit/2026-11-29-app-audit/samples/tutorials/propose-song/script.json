@@ -24,14 +24,9 @@
    "text": "To suggest a song, tap the three dots."
   },
   {
-   "id": "opts",
+   "id": "menu",
    "who": "sam",
-   "text": "It has Add new song, Import or paste songs and Suggest a song."
-  },
-  {
-   "id": "opts2",
-   "who": "sam",
-   "text": "Then Song suggestions, Find missing details, Share library and Send feedback."
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "open",
@@ -62,7 +57,7 @@
   {
    "who": "sam",
    "id": "listen1",
-   "text": "To hear one first, tap its red play button. It plays on YouTube."
+   "text": "To hear one first, tap its play button. It plays on YouTube."
   },
   {
    "who": "sam",
@@ -177,16 +172,6 @@
    "id": "insongs",
    "who": "pat",
    "text": "Back in Songs, Neon Tide is in the list, with all its details."
-  },
-  {
-   "id": "missing1",
-   "who": "pat",
-   "text": "When a song has blanks, a Find missing details button shows here."
-  },
-  {
-   "id": "missing2",
-   "who": "pat",
-   "text": "Suggest a song found everything this time, so the button stays hidden."
   },
   {
    "id": "next",

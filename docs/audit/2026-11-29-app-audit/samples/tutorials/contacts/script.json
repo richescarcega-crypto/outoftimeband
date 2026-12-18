@@ -44,12 +44,12 @@
   {
    "id": "pref",
    "who": "pat",
-   "text": "Pick their preferred way if you know it. Otherwise, any way until you find out."
+   "text": "Pick their preferred way if you know it. Otherwise, leave No preference."
   },
   {
    "id": "pref2",
    "who": "pat",
-   "text": "Marco likes texts, so tap Text."
+   "text": "Marco likes texts, so choose Text here."
   },
   {
    "id": "save",
@@ -102,7 +102,7 @@
   {
    "id": "cardem",
    "who": "sam",
-   "text": "Copy puts the email address on your clipboard, ready for your email app."
+   "text": "Copy puts the email address on Sam's clipboard, ready to paste."
   },
   {
    "id": "cardorg",
@@ -112,7 +112,8 @@
   {
    "id": "carddots",
    "who": "sam",
-   "text": "Sam taps the contact's three dots."
+   "text": "Sam taps the contact's three dots.",
+   "menuOneItem": true
   },
   {
    "id": "cardedit",

@@ -5,8 +5,10 @@
 // Copy link, Text it, Share… (the link blurred). Rosa (the sub): her phone is on the invitation's Join screen (she opened
 // the link and made her account off camera, as taught in "Invite your musicians") → Join band → the toast "as a sub
 // (Guest)" → every tab but Pay → Calendar → the gig's date → the
-// Next gig shortcut (ringed, not tapped) → the gig → Gig details → its ⋮: Share gig, Open show view, Download calendar
-// file, and no Edit gig, Send a gig change or Cancel gig → the menu's X → the pay pointer → the next lesson.
+// Next gig shortcut (ringed, not tapped) → the gig → Gig details → its ⋮ (Share gig, Open show view, Download calendar
+// file, and no Edit gig, Send a gig change or Cancel gig; held open, nothing ringed) → Open show view (review r2-C,
+// Dec 18: the menu rule taps one item, never just closes the menu) → the night's times, place, directions and notes,
+// with no ⋮ for a guest → the pay pointer → the next lesson.
 //
 // It also proves what a guest is: the invitation was made for a guest, Rosa's membership is a guest's, and with the rules
 // on she can read the gig and can't read pay.
@@ -32,9 +34,10 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, PIER } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, PIER, freshenInvites } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { gigDetails, tapToast } from './tutorial-calfind.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { held } from './tutorial-recut.mjs';
 
@@ -65,7 +68,7 @@ after(async () => {
 
 test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as a Guest and finds the gig', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
   const pat = await J.phone('TUTSUB-pat', [], L.INIT + '\n' + SHARE + (RECORD ? '\n' + BLUR : ''), L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -93,6 +96,10 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');   // request 103: the purpose first; review (Dec 14): one line for the one tap
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  await p.locator('#band-roster-action-sheet .rm-invite').waitFor({ state: 'visible' });
+  R.say(pat, 'more');
+  await R.settle();
   R.say(pat, 'invite');
   await P.tap(pat, '#band-roster-action-sheet .rm-invite', 'Invite a musician', '#band-roster-action-sheet .rm-invite .songs-sheet-btn-label');
   await p.waitForSelector('#oot-invite .inv-create');
@@ -166,6 +173,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await R.until(1, 0.3);
   R.say(rosa, 'join');
   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end.
+  await freshenInvites(link);   // INVITE-CLOCK (kit): only this invitation, not expired by the real clock
   await tapToast(R, rosa, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band as a sub \(Guest\)\.$/, P);
   await J.waitOnb(rp, 'none');
   await J.homeShows(rp, BAND);
@@ -221,16 +229,25 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   for (let i = 0; i < await items.count(); i++) if (await items.nth(i).isVisible()) shown.push(items.nth(i));
   const labels = await Promise.all(shown.map(async (b) => flat(await b.locator('.songs-sheet-btn-label').innerText())));
   assert.deepEqual(labels, ['Share gig', 'Open show view', 'Download calendar file'], 'a guest\'s gig ⋮: the three named, in this order');
-  R.say(rosa, 'menu');
-  await R.showEach(rosa, shown, 1000);
-  await R.until(1, 0.3);
-  R.say(rosa, 'never2');   // the menu, with no Edit gig, Send a gig change… or Cancel gig…
-  await P.show(rosa, sheet.locator('.songs-sheet-btn').first().locator('xpath=..'));
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  R.say(rosa, 'more2');
+  await R.settle();
+  // Review r2-C (Dec 18): the one item a sub uses on the night, tapped (the menu is never just closed).
+  R.say(rosa, 'showview');
+  await P.tap(rosa, shown[1], 'Open show view', shown[1].locator('.songs-sheet-btn-label'));
+  const sv = rp.locator('#oot-show .sv-card');
+  await sv.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await sv.locator('.sv-title').innerText()), new RegExp('^' + GIG + '$'));
+  const svWhere = sv.locator('.sv-sec', { hasText: VENUE }).first();
+  const svNotes = sv.locator('.sv-sec', { hasText: PIER.notes }).first();
+  for (const l of [sv.locator('.sv-grid'), svWhere, sv.locator('.sv-maps'), svNotes]) await l.waitFor({ state: 'visible' });
+  R.say(rosa, 'showview2');   // "Times, place, directions and notes": each ringed as it is named, in screen order
+  await R.showEach(rosa, [sv.locator('.sv-grid'), svWhere.locator('b').first(), sv.locator('.sv-maps'), svNotes], 700);
+  await R.settle();
+  // A guest's show view has no ⋮ (a leader's has Edit / Send a gig change / Cancel gig: OOT_EVENT_CANCEL.decorateShow).
+  assert.equal(await rp.locator('#oot-show .sv-kebab').count(), 0, 'no Gig options ⋮ for a guest');
+  R.say(rosa, 'never2');   // a guest's gig ⋮ has no Edit gig, Send a gig change… or Cancel gig… (asserted above)
   await P.settle(rosa);
-  // Review (Dec 14): the menu is closed before the pay pointer, so the last two lines play over the gig, not the menu.
-  R.say(rosa, 'close');
-  await P.quick(rosa, sheet.locator('.songs-sheet-x').first());
-  await sheet.waitFor({ state: 'hidden', timeout: 10000 });
   R.say(rosa, 'pay');
   await P.settle(rosa);
   await R.closing(rosa, 'next');
@@ -253,7 +270,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   const vp = RECORD ? await p.video().path() : null, vr = RECORD ? await rp.video().path() : null;
   const closedAt = Date.now();
   await Promise.all([pat.ctx.close(), rosa.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
-  checkRoll(pat, vp, closedAt); checkRoll(rosa, vr, closedAt);
+  checkRoll(pat, vp, closedAt, { marked: true }); checkRoll(rosa, vr, closedAt, { marked: true });   // the drift markers decide (Rosa idles on a dark page through Pat's part)
   if (RECORD) keepTake(L, { pat: vp, rosa: vr }, R);
   if (RECORD) console.log('[TUT-SUB cut]', JSON.stringify(cut2(L, { pat: vp, rosa: vr }, R.cues, R.segs, R.zooms)));
 });

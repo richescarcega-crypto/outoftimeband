@@ -11,7 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Want to change or cancel a gig? Tap Calendar in the band app."
+   "text": "Want to change or cancel a gig? Tap Calendar."
   },
   {
    "id": "date",
@@ -41,22 +41,12 @@
   {
    "id": "change3",
    "who": "pat",
-   "text": "To change the gig, tap the three dots."
+   "text": "To change the gig and tell the band, tap the three dots."
   },
   {
-   "id": "menu",
+   "id": "more",
    "who": "pat",
-   "text": "Edit the gig, share it, open show view, or add a note for next time."
-  },
-  {
-   "id": "menu1b",
-   "who": "pat",
-   "text": "Or download a calendar file, send a gig change, cancel the gig, or delete it."
-  },
-  {
-   "id": "menu2",
-   "who": "pat",
-   "text": "Cancel marks it canceled on the band app's calendar, and tells everyone."
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "change4",
@@ -89,6 +79,11 @@
    "text": "The notice was sent to all 4 bandmates."
   },
   {
+   "id": "newload",
+   "who": "pat",
+   "text": "The gig itself now shows the new load-in, 5:30 PM."
+  },
+  {
    "id": "notice",
    "who": "sam",
    "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
@@ -106,7 +101,7 @@
   {
    "id": "ackd",
    "who": "sam",
-   "text": "You now know Sam has seen it."
+   "text": "Pat can now see that Sam got it."
   },
   {
    "id": "acked",
@@ -117,6 +112,11 @@
    "id": "acked2",
    "who": "pat",
    "text": "It also shows who hasn't seen the change yet."
+  },
+  {
+   "id": "cancel",
+   "who": "pat",
+   "text": "To cancel a gig instead, use Cancel gig in the same three dots menu."
   },
   {
    "id": "next",

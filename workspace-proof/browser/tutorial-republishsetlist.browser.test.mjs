@@ -100,6 +100,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const ro = p.locator('button.songs-sheet-btn', { hasText: /Reorder songs/ }).first();
   await ro.waitFor({ state: 'visible', timeout: 10000 });
+  // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
+  R.say(pat, 'menu');
+  await P.settle(pat);
   R.say(pat, 'reorder');
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
   await P.quick(pat, ro);
@@ -147,6 +150,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.quick(pat, kebab);
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'menu3');   // HARD RULE (request 317): every time a menu opens
+  await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');

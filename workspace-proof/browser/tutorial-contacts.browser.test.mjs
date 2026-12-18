@@ -103,9 +103,18 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(pat, 'pref');
   await P.show(pat, p.locator('#ct-pref'));
   await P.settle(pat);
+  // Review r1 (Dec 17): the phone's own option list can't be filmed (SHORTCUT: selectOption), so the line says
+  // "choose Text here" and the ring stays on the box as it changes to Text, until the line ends. The box takes the
+  // focus first, as a finger's tap would, so Email's focus outline doesn't look like a second ring.
   R.say(pat, 'pref2');
-  await P.pick(pat, p.locator('#ct-pref'), 'text');
-  await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s before Save); the pick's own ring shows Text chosen
+  const prefSel = p.locator('#ct-pref');
+  await prefSel.focus();
+  assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'No preference');
+  if (RECORD) { await R.spot(pat, prefSel); await P.hold(pat, 1400); }
+  await prefSel.selectOption('text');   // SHORTCUT: selectOption
+  assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
+  await R.until(1, 0.6);
+  await R.unspot(pat);
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   await held(R, pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]'));
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
@@ -148,7 +157,14 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.deepEqual(order.map(([c]) => ['text', 'call', 'email'].find((k) => c.includes('ct-act-' + k))), ['text', 'call', 'email'], 'Text, Call, Email on screen');
   assert.ok(order.every(([, x], i) => i === 0 || x > order[i - 1][1]), 'left to right');
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
-  await R.showEach(sam, [row.locator('.ct-act-text'), row.locator('.ct-act-call'), row.locator('.ct-act-email')], 1000);   // Text, Call, Email, as named (1 s each: 1.8 s left 5.8 s of quiet)
+  // Review r1 (Dec 17): one ring round all three buttons while "Text, call or email" is said (footage only).
+  if (RECORD) {
+    const bs = await Promise.all(['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k).boundingBox()));
+    const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
+    await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y });
+    await sp.waitForTimeout(1500); await R.until(1, 0.2);
+    await R.unspot(sam);
+  }
   // No settle here (review Dec 14: 5.8 s of quiet); showEach already holds past the line's end.
   // Rich (requests 93, 95): the preferred one is highlighted (a gold border) and labelled Preferred: Text ringed as it's said.
   const pref = row.locator('.ct-act-text');

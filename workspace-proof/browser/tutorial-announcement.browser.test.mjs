@@ -25,6 +25,7 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -48,7 +49,7 @@ after(async () => {
 
 test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, it tops every Home, Sam sees it, Pat takes it down', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   // A toast that ends a phone's part (silence gate, 3.5 s; 4.9 s here before): its line, the 0.3 s check, then 0.8 s on
   // screen instead of the usual 2 s, before the next phone's 1.2 s opening hold.
   const Pend = Object.assign({}, P, { settle: async (s) => { await R.until(1, 0); if (RECORD) await s.page.waitForTimeout(800); } });
@@ -87,8 +88,9 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.quick(pat, p.locator('#home-menu-btn'));
   const item = p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first();
   await item.waitFor({ state: 'visible' });
-  // Rich's note (announcement re-take): the menu's six groups are not read out; straight to Announcements.
-  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  R.say(pat, 'opts');
+  await R.settle();
   R.say(pat, 'menu');
   await P.tap(pat, item, 'Announcements', item.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-ann .ann-composer');
@@ -106,8 +108,12 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   assert.equal(gigOpt[0], gigOpt.find((t) => t.startsWith('A week, through')), 'a week is the default');
   assert.deepEqual(gigOpt.slice(-2), ['A date I pick', 'Until I take it down']);
   await P.pick(pat, p.locator('#oot-ann .ann-until'), want);
+  // Review r2-C (Dec 18): a phone's own option list can't be filmed, and the select cuts the chosen option short ("…Sat,
+  // Dec": an app issue, listed). So the line claims only what shows: "that day" with the chosen value ringed, then the
+  // note's "comes down by itself the day after", ringed as it is said.
+  assert.equal(await p.locator('#oot-ann .ann-until option:checked').textContent(), want);
   R.say(pat, 'until2');
-  await R.showEach(pat, [p.locator('#oot-ann .ann-until-note')], 1200);
+  await R.showEach(pat, [p.locator('#oot-ann .ann-until'), p.locator('#oot-ann .ann-until-note')], 1400);
   await R.settle();
   R.say(pat, 'post');
   await tapToast(R, pat, '#oot-ann .ann-post', 'Post to the band', 'posted', /^Posted to the band\.$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
@@ -213,7 +219,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
-  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  checkRoll(pat, vp, closedAt, { marked: true }); checkRoll(sam, vs, closedAt, { marked: true });   // the drift markers decide (an idle phone can lose its tail)
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-ANN cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

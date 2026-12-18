@@ -6,7 +6,8 @@
 // shared events, then Sam's phone with the same gig; the gig's details (load-in, then show time) and what the flyer
 // maker does, without its options; Songs (two ways to fill it); Setlists (the tab, the setlist lessons go deeper);
 // Mates (profiles, the Contact list, Marco held two seconds); Pay through the Pay log; Help & tutorials with every group
-// closed, then Start here opened, held two seconds and closed. It ends there: the overview stands alone (no Next).
+// closed, then Start here opened, held two seconds and closed; then Send feedback. It ends on the GigLine logo with a
+// welcome, where the videos are and where to start (the bandleader, Dec 17): the overview stands alone (no Next).
 // Harbor Street Band has its five people, its logo and band photo, and their profile photos.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/overview/ and tutorials/.
@@ -24,9 +25,8 @@
 //     Home's "New here?" banner starts dismissed (localStorage, as its ✕ leaves it);
 //   - off camera, Pat adds the band's sound engineer (Mates → Contact list → Add contact);
 //   - off camera, Pat starts a second band, Night Shift Jazz Trio (Home ⋮ → Create another band) and switches back
-//     (Switch → Harbor Street Band); on camera Switch's list is closed with Back between two cuts (request 292);
+//     (Switch → Harbor Street Band); on camera Pat opens Switch and taps Harbor Street Band to go back (request 292, r2-B);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - the cut to Home at the end: between the cuts, the New pay entry menu is closed and Pat goes to Home;
 //   - the GigLine title card at the end is laid over the phone with page.evaluate (a filming device, not the app);
 //   - footage only: the gold ring and dim, tap ripples (cleared with page.evaluate once the screen under them is gone),
 //     badges in the cut.
@@ -37,7 +37,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, clearTapRing, fakeYouTube } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, clearTapRing, fakeYouTube, CAST } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
@@ -120,6 +120,16 @@ const ytId = (title) => (title.replace(/[^A-Za-z]/g, '') + 'Vid0000000').slice(0
 const YT = SONGS.map(([title], k) => ({ match: '^$', list: [{ id: ytId(title), yt: title + ' (Harbor Street cover)', channel: 'Harbor Street Band', len: 'PT3M30S', hue: [25, 200, 280, 140, 330][k], label: title }] }));
 const PDAY = 22;   // Pat's Personal event (request 296): an empty date in December 2026
 const dateCell = (pg, d) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first();
+/** A person's swipe (mouse wheel over the sheet) until `el`'s bottom clears `cover`'s top (a sticky footer), if needed. */
+async function swipeIntoView(pg, el, cover) {
+  for (let i = 0; i < 6; i++) {
+    const a = await el.boundingBox(), c = await cover.boundingBox().catch(() => null);
+    if (!a || !c || a.y + a.height + 8 <= c.y) return;
+    await pg.mouse.move(206, Math.max(100, a.y - 40));
+    await pg.mouse.wheel(0, Math.ceil(a.y + a.height + 16 - c.y));
+    await pg.waitForTimeout(350);
+  }
+}
 const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 20000 }).catch(() => {});
 
 test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay in tab order; Sam\'s phone has the same plan', { timeout: 600000 }, async () => {
@@ -250,11 +260,13 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   // ── Pat: Home. ──
   await logoCard(p, true);   // request 278: the video opens on the GigLine logo
   let g = R.seg.start(pat, 'pat');
+  R.seg.badge(g, pat, '');   // the GigLine logo isn't anyone's phone: no badge over it
   await P.hold(pat, 1000);
   R.say(pat, 'welcome');
   await R.settle();
   if (RECORD) await p.waitForTimeout(900);
   await logoCard(p, false);
+  R.seg.badge(g, pat, CAST.pat.badge);
   await P.hold(pat, 1000);   // Home is up before its line is said
   R.say(pat, 'intro');
   await R.show(pat, p.locator('#oot-home-logo'));   // the band's own logo: "your band"
@@ -275,29 +287,27 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.show(pat, bar.locator('.bb-name'));
   await R.settle();
   R.say(pat, 'role');
-  await R.show(pat, bar.locator('.bb-role'));
+  await R.show(pat, bar.locator('.bb-role'));   // review r2-B: Owner only (Sam's Musician pill isn't on screen)
   await R.settle();
   R.say(pat, 'bell');
   await R.show(pat, bar.locator('.bb-bell'));
   await R.settle();
-  // Request 292: Pat's second band (made off camera) shows on Switch: both bands, held without a word, no band tapped.
+  // Request 292: Pat's second band (made off camera) shows on Switch's "Choose a band". Review r2-B: the screen's own
+  // words, and the way back shown on camera (Pat taps Harbor Street Band, ringed), with no silent wait on the list.
   R.say(pat, 'projects');
   await R.settle();
   R.say(pat, 'switch');
+  if (RECORD) R.afterNextTap(async () => { await J.waitOnb(p, 'choose-band'); await clearTapRing(p); await p.waitForTimeout(600); });
   await P.tap(pat, '#oot-band-bar .bb-switch', 'Switch');
   await J.waitOnb(p, 'choose-band');
   assert.deepEqual((await p.locator('#oot-onboard .onb-band b').allInnerTexts()).sort(), [SIDE, 'Harbor Street Band'].sort(), 'Pat is in both bands');
-  await R.settle();
-  if (RECORD) await p.waitForTimeout(2500);   // both bands on screen, nothing said
-  R.seg.end(g, pat);
-  // Off camera, between the cuts: Back closes the list (the app's own button); Pat is still on Harbor Street's Home.
-  await p.click('#oot-onboard .onb-back');
+  const harbor = p.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).first();
+  R.say(pat, 'switchback');
+  if (RECORD) R.afterNextTap(async () => { await J.waitOnb(p, 'none'); await clearTapRing(p); await p.waitForTimeout(900); });
+  await P.tap(pat, harbor, 'Harbor Street Band', harbor.locator('b').first());
   await J.waitOnb(p, 'none');
   await J.homeShows(p, 'Harbor Street Band');
-  await clearTapRing(p);
-  if (RECORD) await p.waitForTimeout(1500);
-  g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await R.settle();
   const reh = p.locator('#oot-twin .oot-pill-reh').first(), gigPill = p.locator('#oot-twin .oot-pill-gig').first();
   assert.match(flat(await reh.innerText()), /^NEXT REHEARSAL Run-through Wed, Dec 16 · 7:00 PM$/);
   assert.match(flat(await gigPill.innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM$'));
@@ -387,7 +397,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const parts = dcard.locator('.cal-ev-part');
   assert.deepEqual((await parts.allInnerTexts()).map(flat), ['Load-in 6:00 PM', 'Show 8:00 PM']);
   R.say(pat, 'times');
-  await R.showEach(pat, [parts.nth(0), parts.nth(1)], 1500);
+  await R.show(pat, parts.nth(0).locator('..'));   // review r2-B: the whole line, load-in and show
   await R.settle();
   const make = p.locator('#cal-drawer .r633-flyer-pill').first();
   await p.waitForFunction(() => { const b = document.querySelector('#cal-drawer .r633-flyer-pill'); return b && b.getAttribute('data-flyer-state') === 'make'; }, null, { timeout: 15000 });
@@ -398,12 +408,22 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.waitForSelector('#oot-flyer .fly-canvas', { state: 'visible', timeout: 15000 });
   // Dec 15 review: what the flyer maker does, said over the flyer; its options aren't shown (they're the Flyer lesson).
   const canvas = p.locator('#oot-flyer .fly-canvas');
+  await canvas.waitFor({ state: 'visible' });
   R.say(pat, 'flyer2');
-  await R.show(pat, canvas);
+  await R.show(pat, p.locator('#oot-flyer .fly-start[data-start="photo"]'));   // review r2-B: the Use a photo choice the line names
   await R.settle();
+  // Review r1-B: each size ringed as it's named (Social post and Full-screen story, then Print poster), with the line
+  // under them in view (it sat clipped behind Save flyer).
+  const fmt = (k) => p.locator('#oot-flyer .fly-format[data-format="' + k + '"]');
+  await fmt('print').waitFor({ state: 'visible' });
+  await fmt('print').scrollIntoViewIfNeeded();
+  await swipeIntoView(p, p.locator('#oot-flyer .fly-fmt-note'), p.locator('#oot-flyer .fly-save, #oot-flyer button:has-text("Save flyer")').first());
+  await ovShot(p, 'flyer-formats');
   R.say(pat, 'flyer3');
+  await R.showEach(pat, [fmt('feed'), fmt('phone')], 2000);
   await R.settle();
   R.say(pat, 'flyer4');
+  await R.showEach(pat, [fmt('print')], 1500);
   await R.settle();
   R.say(pat, 'xfly');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-flyer .fly-canvas', { state: 'detached', timeout: 10000 }).catch(() => {}); await clearTapRing(p); await p.waitForTimeout(1200); });
@@ -424,9 +444,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'songs2');
   await R.show(pat, p.locator('#library-list'));
   await R.settle();
+  // Review r2-B (HARD MENU RULE): the tour doesn't open the Songs ⋮ (opening it only to close it broke the rule); the ⋮
+  // is ringed while the line says songs are added from it. The Add a song lesson walks through it.
   R.say(pat, 'songs3');
-  await R.settle();
-  R.say(pat, 'songs4');
+  await R.show(pat, p.locator('#songs-menu-btn'));
   await R.settle();
   // Request 298: the rehearsal moment. The album art plays the band's version (pointed out, not tapped: it leaves the
   // app), then the song itself opens its details, then a pointer to the song lessons.
@@ -450,13 +471,12 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   // Request 275: the line lingers two seconds, so the thought is clearly done before setlists start.
   if (RECORD) await p.waitForTimeout(2000);
-  // The song's details close between cuts (off camera), so Setlists starts from the Songs list.
-  R.seg.end(g, pat);
-  await p.click('#song-info-modal button[aria-label="Close song details"]');
+  // Review r2-B: the song's details close on camera, said, so Setlists starts from the Songs list.
+  R.say(pat, 'songsclose');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(900); });
+  await P.quick(pat, p.locator('#song-info-modal button[aria-label="Close song details"]'));
   await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 });
-  await clearTapRing(p); if (RECORD) await p.waitForTimeout(1500);
-  g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await R.settle();
 
   // ── Setlists: the tab only (Dec 15: the setlist lessons go deeper). ──
   R.say(pat, 'sets');
@@ -526,7 +546,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   for (const n of ['Pat Rivera', 'Sam Okafor', 'Ed Brooks', 'Jo Marsh', 'Dana Reyes']) assert.ok(roster.includes(n), n + ' is on Mates');
   assert.match(flat(await mates.first().innerText()), /Pat Rivera .*Guitar & vocals/);
   R.say(pat, 'mates2');
-  await R.showEach(pat, [mates.nth(0), mates.nth(1)], 1500);
+  await R.show(pat, p.locator('#sc-band.on #ml'));   // review r2-B: "like these": every row and photo
   await R.settle();
   // Request 270: Sam's profile opens on camera, with the phone, email, address and birthday Sam filled in.
   const samRow = mates.filter({ hasText: 'Sam Okafor' }).first();
@@ -564,10 +584,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   // ── Pay: through the Pay log, and no further (Dec 15). ──
   // Request 271 (Dec 15): the bandleader's opening for Pay; each top card named and ringed on its own; Who's owed
   // opened and held; New pay entry's two choices shown (Request reimbursement seen, not talked about).
-  R.say(pat, 'payhook');
-  await R.show(pat, p.locator('#tb-pay'));
-  await R.until(1, 0);
-  R.say(pat, 'payhook2');
+  R.say(pat, 'payhook');   // review r1-B: nothing ringed yet; Pay is ringed when "Tap Pay" is said
   await R.settle();
   R.say(pat, 'pay');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(900); });
@@ -585,7 +602,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const owedPill = p.locator('#pay-balances .pb-owed .pb-toggle');
   R.say(pat, 'payowed');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-owed .po-row'); await p.waitForTimeout(400); });
-  await P.tap(pat, owedPill, 'Who’s owed', p.locator('#pay-balances .pb-owed .pb-pill-t'));
+  await P.quick(pat, owedPill);   // review r1-B: "Tap it" (no curly-apostrophe label in the captions)
   await p.waitForSelector('#oot-pay-owed .po-row');
   assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 5, 'Who’s owed lists the five people');
   if (RECORD) await p.waitForTimeout(1500);   // the list stays on screen before it closes
@@ -599,17 +616,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
   await R.settle();
   const newEntry = p.locator('#sc-pay button.ab').first();
-  const more = p.locator('#pay-more');
+  // Review r1-B + MENU-RULE: New pay entry is ringed and named, not opened (its choices are the Getting paid lessons).
   R.say(pat, 'paynew');
-  if (RECORD) R.afterNextTap(async () => { await more.waitFor({ state: 'visible' }); await p.waitForTimeout(400); });
-  await P.tap(pat, newEntry, 'New pay entry');
-  await more.waitFor({ state: 'visible' });
-  assert.deepEqual((await more.locator('button b').allInnerTexts()).map(flat), ['Split gig pay', 'Request reimbursement']);
-  await ovShot(p, 'pay-new');
-  R.say(pat, 'paynew2');
-  await R.show(pat, more.locator('.pay-new-split'));
+  await R.show(pat, newEntry);
   await R.settle();
-  if (RECORD) await p.waitForTimeout(1200);   // both choices stay on screen a moment
   const logPill = p.locator('#pay-balances .pb-pill', { hasText: 'Pay log' }).first();
   // Request 271: the Pay log is named, opened and held, without a word about what's in it.
   R.say(pat, 'paylog');
@@ -617,22 +627,29 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.tap(pat, logPill.locator('.pb-log-open'), 'Pay log', logPill.locator('.pb-pill-t'));
   await p.waitForFunction(() => /Harbor Park/.test(document.body.innerText) && !!document.querySelector('.oot-sheet-ov .ps-close, [id^="oot-pay"] .ps-close'), null, { timeout: 15000 });
   await ovShot(p, 'pay-log');
-  if (RECORD) await p.waitForTimeout(2000);   // the log stays on screen two seconds
-  R.seg.end(g, pat);
+  // Review r2-B: what the Pay log holds, then closed and back to Home on camera.
+  R.say(pat, 'paylog2');
+  await R.show(pat, p.locator('#oot-pay-log #pl'));
+  await R.settle();
+  R.say(pat, 'paylogx');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 }).catch(() => {}); await clearTapRing(p); await p.waitForTimeout(700); });
+  await P.quick(pat, p.locator('#oot-pay-log .ps-close'));
+  await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 });
+  R.say(pat, 'payhome');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-home.on #home-menu-btn'); await clearTapRing(p); await p.waitForTimeout(900); });
+  await P.tap(pat, p.locator('#tb-home'), 'Home', p.locator('#tb-home span').nth(1));
+  await p.waitForSelector('#sc-home.on #home-menu-btn');
+  await R.settle();
 
   // ── The end: Help & tutorials, its groups closed so every one shows; then Start here opened and closed (Dec 15). ──
-  // Off camera, between the cuts: Pat closes the pay menu and goes to Home.
-  await J.closeOverlays(p);
-  await J.openTab(p, 'home', '#home-menu-btn');
-  if (RECORD) await p.waitForTimeout(1500);   // the Pay segment's end marker is gone before this segment's pre-roll
-  g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
   R.say(pat, 'end1');
   await R.settle();
   R.say(pat, 'end2');
   await P.quick(pat, p.locator('#home-menu-btn'));
   const helpItem = p.locator('#home-menu-popup .hm-help');
   await helpItem.waitFor({ state: 'visible' });
+  R.say(pat, 'endmore');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await R.settle();
   R.say(pat, 'end3');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.tap(pat, helpItem, 'Help & tutorials', helpItem.locator('.songs-sheet-btn-label'));
@@ -661,18 +678,15 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.quick(pat, p.locator('#oot-help .hlp-close'));
   await p.waitForSelector('#oot-help', { state: 'detached' });
   await R.settle();
-  await logoCard(p, true);
-  if (RECORD) await p.waitForTimeout(800);
-  R.say(pat, 'logo2');
-  await R.settle();
+  // The bandleader (Dec 17): feedback comes before the closing, so the video ends on the welcome and the logo.
   R.say(pat, 'logo3');
   await R.settle();
-  if (RECORD) await p.waitForTimeout(600);
-  await logoCard(p, false);
   R.say(pat, 'fb1');
   await P.quick(pat, p.locator('#home-menu-btn'));
   const fbItem = p.locator('#home-menu-popup .oot-fb-entry');
   await fbItem.waitFor({ state: 'visible' });
+  R.say(pat, 'fbmore');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  await R.settle();
   R.say(pat, 'fb2');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-card'); await p.waitForTimeout(500); });
   await P.tap(pat, fbItem, 'Send feedback', fbItem.getByText('Send feedback', { exact: true }).first());
@@ -697,10 +711,13 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.tap(pat, done, 'Done', done);
   await p.waitForSelector('#oot-fb', { state: 'detached' });
   await R.settle();
+  // The bandleader's closing (Dec 17, overrides r1-B's Next line): the GigLine logo full screen, a welcome, where the
+  // other videos are and where to start; the logo is the last frame. The overview has no Next line.
   await logoCard(p, true);
+  R.seg.badge(g, pat, '');   // no "Pat's phone" badge over the closing logo
   await ovShot(p, 'logo-card');
-  R.say(pat, 'logo4');
-  await R.settle();
+  if (RECORD) await p.waitForTimeout(800);
+  for (const id of ['close1', 'close2', 'close3']) { R.say(pat, id); await R.settle(); }
   if (RECORD) await p.waitForTimeout(3000);   // the GigLine logo holds as the video ends
   R.seg.end(g, pat);
   R.allQuotedChecked();

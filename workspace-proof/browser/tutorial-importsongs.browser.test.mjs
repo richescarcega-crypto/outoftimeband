@@ -3,8 +3,8 @@
 // camera) and no songs. Pat: Songs ⋮ → Import or paste songs (only that item rung) → the paste box → Choose a file
 // (.csv) → the preview of the file's four songs → a check mark cleared and set again → Also find a YouTube recording
 // for each → Add 4 songs → the green note (recordings found) → Songs reads "lengths needed" (Rich, REQUESTS-LOG 47: a
-// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Fill in missing details." (the
-// add-song lesson; tutorial-filldetails fills in missing details).
+// CSV file is the main path). Sam: their Songs tab has the four songs. Ends: "Next: Add a song with its recording and lyrics." (the
+// add-song lesson; tutorial-filldetails fills in missing details). Review r1 (Dec 17): the Song options menu is named in full.
 //
 // It also proves what it shows: the four songs are stored with the YouTube recording the lookup found.
 //
@@ -82,8 +82,10 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await p.waitForSelector('#songs-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#songs-menu-btn'));
-  // Calsongs review (Dec 14): the Songs ⋮ menu is toured once, in Suggest a song (first in Help); here only the item
-  // tapped is rung and named.
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  await p.locator('#songs-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible' });
+  R.say(pat, 'more');
+  await R.settle();
   const imp = p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first();
   assert.equal(flat(await imp.locator('.songs-sheet-btn-sub').innerText().catch(() => '')), 'Paste a list, or choose a spreadsheet file (.csv)');
   R.say(pat, 'paste');
@@ -129,7 +131,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await RR.along(pat, 'yt', [[look, 'This box']]);
   R.say(pat, 'add');
   // Rich, Dec 13: before the Add, what it adds is ringed as it's said. The Add tap has its own line (calsongs review).
-  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'four songs'], [look, 'all their details']]);
+  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'four songs'], [look, 'Leave this on']]);
   R.say(pat, 'tapadd');
   // The recordings are found after the songs are added; the green note says so, said while it's up (toastLine).
   const foundNote = p.locator('#app-toast').filter({ hasText: /^Found recordings for 4 songs/ });
@@ -155,7 +157,8 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await R.showEach(pat, [0, 1, 2].map((i) => lr.locator('.bk-tick').nth(i)));
   await R.until(1, 0);
   R.say(pat, 'source');
-  await RR.along(pat, 'source', [['dur', 'length'], ['bpm', 'beats per minute'], ['lyrics', 'lyrics page']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"]`), w]), 200);
+  // Each detail's source, rung as it's named (review r1: the sources, not the details, are what's said).
+  await RR.along(pat, 'source', [['dur', 'each detail'], ['bpm', 'website'], ['lyrics', 'came from']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"] .lk-why`), w]), 200);
   R.say(pat, 'review');
   await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 details');
   // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
@@ -177,6 +180,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   R.say(pat, 'missing1');
   await RR.along(pat, 'missing1', [[fm, 'This line']]);
   R.say(pat, 'missing2');
+  await RR.along(pat, 'missing2', [[fm.locator('.smn-review'), 'the last one']]);   // review r1: See what's left is rung
   await P.settle(pat);
 
   R.seg.end(g, pat);

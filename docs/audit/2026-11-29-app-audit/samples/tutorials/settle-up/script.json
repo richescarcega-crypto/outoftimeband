@@ -52,7 +52,7 @@
   {
    "id": "venmo2",
    "who": "pat",
-   "text": "It opens Venmo with everything filled in. The band app never moves money."
+   "text": "It opens Venmo with everything filled in. GigLine never moves money."
   },
   {
    "id": "how",
@@ -126,6 +126,11 @@
    "text": "Sam's report is sent to you."
   },
   {
+   "id": "waiting",
+   "who": "sam",
+   "text": "Sam's report now reads Waiting for the bandleader."
+  },
+  {
    "id": "bell",
    "who": "pat",
    "text": "Back on your phone, the bell shows Sam's report. Tap the bell."
@@ -141,11 +146,57 @@
   {
    "id": "fix",
    "who": "pat",
-   "text": "Sam's note is on top. Tap Edit payout, or Not a mistake."
+   "text": "Sam's note is on top. Not a mistake lets you reply, saying why it stands."
+  },
+  {
+   "id": "edit",
+   "who": "pat",
+   "text": "Here Sam is right, so tap Edit payout.",
+   "taps": [
+    "Edit payout"
+   ]
+  },
+  {
+   "id": "editopen",
+   "who": "pat",
+   "text": "The payout opens, with Sam's note at the top."
+  },
+  {
+   "id": "shares",
+   "who": "pat",
+   "text": "Type Sam's new shares: two, for playing all three sets."
+  },
+  {
+   "id": "pot",
+   "who": "pat",
+   "text": "Same pot, so everyone else's share drops to $180."
+  },
+  {
+   "id": "why",
+   "who": "pat",
+   "text": "Then say what changed. Your bandmates see it."
+  },
+  {
+   "id": "save",
+   "who": "pat",
+   "text": "Tap Save changes.",
+   "taps": [
+    "Save changes"
+   ]
+  },
+  {
+   "id": "saved",
+   "who": "pat",
+   "text": "A green note says it's updated, and everyone whose pay changed is told."
+  },
+  {
+   "id": "samfixed",
+   "who": "sam",
+   "text": "On Sam's phone, the report now says Fixed: the payout was edited."
   },
   {
    "id": "last",
-   "who": "pat",
+   "who": "sam",
    "text": "Next: Start or join a second band, and switch between them."
   }
  ]

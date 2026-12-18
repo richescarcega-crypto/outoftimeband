@@ -1,5 +1,30 @@
 # How the bandleader wants a lesson video to feel
 
+## HARD RULES (not suggestions: a lesson that breaks one is not sent)
+
+The bandleader's standing rules for every lesson video. Where a rule says *checked*, the kit or a unit test fails
+the lesson automatically; the rest are checked by hand in every review, every time.
+
+1. **Menus (request 317, Dec 17).** Never list or ring a menu's options. Open the menu; the next line, said over
+   the open menu so the viewer sees every option, is exactly: *"You can explore the other options any time, or find lessons in Help & tutorials."* Then the next line taps the one item the lesson needs. Every menu, every time, except a menu with only one item (nothing else to explore): mark its opener "menuOneItem": true.
+   *Checked:* tutorial-kit.mjs `menuRuleProblems` (in checkScript) and unit test TK-MENU.
+2. **Endings.** Each lesson ends "Next: <the next lesson's title in Help order>." *Checked:* unit test TS1.
+   The **overview** is the exception (request 316): it ends on the GigLine logo with the welcome close — "Welcome to
+   GigLine, built for bandleaders like you…", that every task has its own video below it in Help & tutorials, and
+   to begin with Start here. Send feedback comes before that close.
+3. **At most 15 words a line**; a tapped label is said in its line. *Checked:* checkScript.
+4. **Show only what a real person can do.** No faked screens (no page.evaluate in what's filmed). Fixture data
+   agrees across lessons (same gig, same setlist, same times).
+5. **Say it = show it.** What a line names is on screen, ringed, with the screen's own words; no toast or popup
+   covers it; values agree with the screen.
+6. **Current app only.** The app is GigLine; screens match the current build.
+7. **People:** fictional, they/them, nobody named Rich. **Voice:** Kokoro af_bella.
+8. **Red** means delete, danger or needs-you, nothing else.
+9. **Review before sending:** every lesson's frames checked line by line by an independent reviewer, fixed, and
+   checked again (request 315).
+10. **Sending:** one video at a time, under 20 MB, shown inline.
+
+
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
 
@@ -14,8 +39,8 @@ Watch the cut as a musician who has never seen the app. At every second you must
   together or one at a time." / "To help your bandleader pay you, add your payment preferences in the Pay tab." No
   "Want to…?" and no other question opener: the bandleader replaced them with plain statements of purpose
   (requests 143, 159, 160, 163). No "own", no stacked possessives, no app jargon ("role" → "make someone an admin").
-- Don't read a list of fields or options aloud ("name, date, venue, set time…"), unless the button-row or ⋮ menu
-  rule below requires it. Anything you do name, ring on screen while it's named.
+- Don't read a list of fields or options aloud ("name, date, venue, set time…"), unless the button-row rule below requires it
+  (menus: never, HARD RULE 1). Anything you do name, ring on screen while it's named.
 - Introduce things the way you'd show a friend: "Let me show you the band app's calendar key." Never a quiz
   ("Not sure what the marks mean?").
 - Name things precisely, every time:
@@ -38,10 +63,8 @@ Watch the cut as a musician who has never seen the app. At every second you must
 
 ## 3. Walk menus the same way every time
 
-"To share this rehearsal, tap the three dots." (the purpose, then the tap) → in the first lesson in Help order that
-opens this menu, ring and name every item in on-screen order as it drops down; in every other lesson, ring and name
-only the item it taps → "Tap X." (See **Menus (⋮)** under "Before any cut leaves your hands"; the Calendar ⋮ is toured in Your band's calendar, the
-Songs ⋮ in Suggest a song.)
+See HARD RULE 1: "To share this rehearsal, tap the three dots." → (menu open) "You can explore the other options any time, or find lessons in Help & tutorials." → "Tap Share." Never list or ring the options (this replaces the older
+full-tour rule).
 
 ## 4. When there are choices, say so, then pick one
 
@@ -73,7 +96,7 @@ Songs ⋮ in Suggest a song.)
 - **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
 - **Closing a screen:** say "Tap the X to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
 - **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
-- **Menus (⋮):** never ring an item that is not named. Short menus (up to ~7): name every item in on-screen order. Long menus: full tour once, in the first lesson that opens it; elsewhere ring and name only the item tapped. No "and more".
+- **Menus (⋮):** HARD RULE 1 (above). Never list or ring the options.
 
 ## 7. Rich's notes from Videos 29–38, applied to every remaining lesson
 

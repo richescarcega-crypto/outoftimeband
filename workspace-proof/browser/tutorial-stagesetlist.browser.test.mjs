@@ -75,13 +75,9 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
 
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
+  // Review r1 (Dec 17): one opening line, then the tap (REQUEST 220: a few of the many ways are shown).
   R.say(pat, 'hook');
-  await P.settle(pat);
-  R.say(pat, 'hook2');   // REQUEST 220 (Rich, Dec 14): the opening says there are many ways, then shows a few
-  await P.show(pat, sp.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
-  await P.settle(pat);
-  R.say(pat, 'sets');
-  await P.quick(pat, sp.locator('#tb-sets'));
+  await P.tap(pat, '#tb-sets', 'Setlists');
   const card = sp.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
   R.say(pat, 'open');
@@ -95,6 +91,9 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   await P.quick(pat, kebab);
   const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Stage setlist' }).first();
   await stage.waitFor({ state: 'visible', timeout: 10000 });
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  R.say(pat, 'more');
+  await R.settle();
   R.say(pat, 'stage');
   await P.tap(pat, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
@@ -150,6 +149,8 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   await P.quick(pat, kebab);
   const share = sp.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).first();
   await share.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'more2');   // MENU RULE (bandleader, Dec 17)
+  await R.settle();
   R.say(pat, 'share');
   await P.tap(pat, share, 'Share setlist', share.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-share-pv .spv-text');

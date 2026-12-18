@@ -1,172 +1,177 @@
 {
-  "title": "Build a timed setlist",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional bass player)",
-  "note": "Harbor Street Band has four songs (Harbor Lights, Midnight Ferry, Salt Road, Last Call), each with a recording and no length yet, and the gig Pier Street Social on Saturday Dec 19 that needs a setlist (both off camera). Pat: Setlists → the gig's Add setlist → Pier Street Set → Create setlist → Add songs → four songs in playing order → Add selected songs (Saved to Pier Street Set) → Done → the card → Find missing lengths → the X → songs and total playing time → ⋮ → Add set break → After Midnight Ferry → SET 2 divider. The same setlist, songs and break are sent, changed and shared in the next three lessons (one story, Dec 14). Starts on Home (TUT-RECUT rule 10).",
-  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
-  "lines": [
-    {
-      "id": "hook",
-      "text": "Build a setlist for a gig, with each song's length and the total playing time.",
-      "who": "pat"
-    },
-    {
-      "id": "tab",
-      "text": "Tap Setlists at the bottom.",
-      "who": "pat"
-    },
-    {
-      "id": "need",
-      "text": "You can start any setlist with the yellow Add setlist button.",
-      "who": "pat"
-    },
-    {
-      "id": "need2",
-      "text": "This gig needs one, so tap its Add setlist. It's linked for you.",
-      "who": "pat",
-      "taps": [
-        "Add setlist"
-      ]
-    },
-    {
-      "id": "create",
-      "text": "It starts with the gig's name. Here, rename it Pier Street Set.",
-      "who": "pat"
-    },
-    {
-      "id": "create2",
-      "text": "To make the setlist, tap Create setlist.",
-      "who": "pat",
-      "taps": [
-        "Create setlist"
-      ]
-    },
-    {
-      "id": "created",
-      "text": "A green note says the setlist is created, linked to the gig.",
-      "who": "pat"
-    },
-    {
-      "id": "add",
-      "text": "To fill the set, tap Add songs.",
-      "who": "pat",
-      "taps": [
-        "Add songs"
-      ]
-    },
-    {
-      "id": "pick",
-      "text": "Tap the songs in the order you'll play them.",
-      "who": "pat"
-    },
-    {
-      "id": "p1",
-      "text": "First, Harbor Lights.",
-      "who": "pat"
-    },
-    {
-      "id": "p2",
-      "text": "Then Midnight Ferry.",
-      "who": "pat"
-    },
-    {
-      "id": "p3",
-      "text": "Then Salt Road.",
-      "who": "pat"
-    },
-    {
-      "id": "p4",
-      "text": "And to close, Last Call.",
-      "who": "pat"
-    },
-    {
-      "id": "addsel",
-      "text": "To put them in the set, tap Add selected songs.",
-      "who": "pat",
-      "taps": [
-        "Add selected songs"
-      ]
-    },
-    {
-      "id": "saved",
-      "text": "A green note says they're saved to Pier Street Set.",
-      "who": "pat"
-    },
-    {
-      "id": "order",
-      "text": "There's your running order. You can change it any time. Tap Done.",
-      "who": "pat"
-    },
-    {
-      "id": "card",
-      "text": "Tap the setlist card to open it.",
-      "who": "pat"
-    },
-    {
-      "id": "times",
-      "text": "None of these songs has a song length yet, so the playing time is incomplete.",
-      "who": "pat",
-      "speed": 0.9
-    },
-    {
-      "id": "find",
-      "text": "To fill them in, tap Find missing lengths. The app looks up each one.",
-      "who": "pat",
-      "taps": [
-        "Find missing lengths"
-      ],
-      "speed": 0.9
-    },
-    {
-      "id": "found",
-      "text": "It found all 4 song lengths and saved them.",
-      "who": "pat"
-    },
-    {
-      "id": "total",
-      "text": "Tap the X to go back to the setlist.",
-      "who": "pat"
-    },
-    {
-      "id": "total2",
-      "text": "It shows how many songs there are and the total playing time.",
-      "who": "pat"
-    },
-    {
-      "id": "brk",
-      "text": "To split the set in two, tap the three dots.",
-      "who": "pat"
-    },
-    {
-      "id": "brk2",
-      "text": "Tap Add set break.",
-      "who": "pat",
-      "taps": [
-        "Add set break"
-      ]
-    },
-    {
-      "id": "brk3",
-      "text": "Choose the song the break comes after. Here, after Midnight Ferry.",
-      "who": "pat"
-    },
-    {
-      "id": "brknote",
-      "text": "A green note says Set 2 starts after Midnight Ferry.",
-      "who": "pat"
-    },
-    {
-      "id": "done",
-      "text": "The break shows as a divider. The songs after it are your second set.",
-      "who": "pat"
-    },
-    {
-      "id": "next",
-      "text": "Next: Send the setlist to the band.",
-      "who": "pat"
-    }
-  ]
+ "title": "Build a timed setlist",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional bass player)",
+ "note": "Harbor Street Band has four songs (Harbor Lights, Midnight Ferry, Salt Road, Last Call), each with a recording and no length yet, and the gig Pier Street Social on Saturday Dec 19 that needs a setlist (both off camera). Pat: Setlists → the gig's Add setlist → Pier Street Set → Create setlist → Add songs → four songs in playing order → Add selected songs (Saved to Pier Street Set) → Done → the card → Find missing lengths → the X → songs and total playing time → ⋮ → Add set break → After Midnight Ferry → SET 2 divider. The same setlist, songs and break are sent, changed and shared in the next three lessons (one story, Dec 14). Starts on Home (TUT-RECUT rule 10).",
+ "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "text": "Build a setlist for a gig, with each song's length and the total playing time.",
+   "who": "pat"
+  },
+  {
+   "id": "tab",
+   "text": "Tap Setlists at the bottom.",
+   "who": "pat"
+  },
+  {
+   "id": "need",
+   "text": "You can start any setlist with the yellow Add setlist button.",
+   "who": "pat"
+  },
+  {
+   "id": "need2",
+   "text": "This gig needs one, so tap its Add setlist. It's linked for you.",
+   "who": "pat",
+   "taps": [
+    "Add setlist"
+   ]
+  },
+  {
+   "id": "create",
+   "text": "It starts with the gig's name. Here, rename it Pier Street Set.",
+   "who": "pat"
+  },
+  {
+   "id": "create2",
+   "text": "To make the setlist, tap Create setlist.",
+   "who": "pat",
+   "taps": [
+    "Create setlist"
+   ]
+  },
+  {
+   "id": "created",
+   "text": "A green note says the setlist is created, linked to the gig.",
+   "who": "pat"
+  },
+  {
+   "id": "add",
+   "text": "To fill the set, tap Add songs.",
+   "who": "pat",
+   "taps": [
+    "Add songs"
+   ]
+  },
+  {
+   "id": "pick",
+   "text": "Tap the songs in the order you'll play them.",
+   "who": "pat"
+  },
+  {
+   "id": "p1",
+   "text": "First, Harbor Lights.",
+   "who": "pat"
+  },
+  {
+   "id": "p2",
+   "text": "Then Midnight Ferry.",
+   "who": "pat"
+  },
+  {
+   "id": "p3",
+   "text": "Then Salt Road.",
+   "who": "pat"
+  },
+  {
+   "id": "p4",
+   "text": "And to close, Last Call.",
+   "who": "pat"
+  },
+  {
+   "id": "addsel",
+   "text": "To put them in the set, tap Add selected songs.",
+   "who": "pat",
+   "taps": [
+    "Add selected songs"
+   ]
+  },
+  {
+   "id": "saved",
+   "text": "A green note says they're saved to Pier Street Set.",
+   "who": "pat"
+  },
+  {
+   "id": "order",
+   "text": "There's your running order. You can change it any time. Tap Done.",
+   "who": "pat"
+  },
+  {
+   "id": "card",
+   "text": "Tap the setlist card to open it.",
+   "who": "pat"
+  },
+  {
+   "id": "times",
+   "text": "None of these songs has a song length yet, so the playing time is incomplete.",
+   "who": "pat",
+   "speed": 0.9
+  },
+  {
+   "id": "find",
+   "text": "To fill them in, tap Find missing lengths. The app looks up each one.",
+   "who": "pat",
+   "taps": [
+    "Find missing lengths"
+   ],
+   "speed": 0.9
+  },
+  {
+   "id": "found",
+   "text": "It found all 4 song lengths and saved them.",
+   "who": "pat"
+  },
+  {
+   "id": "total",
+   "text": "Tap the X to go back to the setlist.",
+   "who": "pat"
+  },
+  {
+   "id": "total2",
+   "text": "It shows how many songs there are and the total playing time.",
+   "who": "pat"
+  },
+  {
+   "id": "brk",
+   "text": "To split the set in two, tap the three dots.",
+   "who": "pat"
+  },
+  {
+   "id": "menu",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
+   "id": "brk2",
+   "text": "Tap Add set break.",
+   "who": "pat",
+   "taps": [
+    "Add set break"
+   ]
+  },
+  {
+   "id": "brk3",
+   "text": "Choose the song the break comes after. Here, after Midnight Ferry.",
+   "who": "pat"
+  },
+  {
+   "id": "brknote",
+   "text": "A green note says Set 2 starts after Midnight Ferry.",
+   "who": "pat"
+  },
+  {
+   "id": "done",
+   "text": "The break shows as a divider. The songs after it are your second set.",
+   "who": "pat"
+  },
+  {
+   "id": "next",
+   "text": "Next: Send the setlist to the band.",
+   "who": "pat"
+  }
+ ]
 }

@@ -3999,3 +3999,37 @@ Who got stuck: Add a song said "Next: Fill in missing details" right after showi
 - [x] **WHATSNEW-DATE** *(fixed Dec 17)* The source kept the Dec 17 What's New entry as 'unreleased' after it was published, so the next publish would have shown those notes again as new. Dated 2026-12-17 (as published); this update's notes are a new entry on top.
 - [ ] **TUT-NEXT** *(before the Phase 1 publish)* The new Help order (request 307) leaves 15 videos ending on a "Next:" line and Up next card that name the old next lesson. tools/tutorials/resay-next.mjs re-says only that line (narrated alone, the last still screen held with the new card, captions rebuilt) without re-filming. *Proof:* TS1 back to a real test (today a todo).
 
+
+### Dec 18: app issues seen in the two-round tutorial review (requests 315–320)
+Found by independent reviewers watching every lesson. These are app changes, so each waits for the bandleader's yes; the videos show the app as it is.
+- [ ] **TR-CANT-RED** The "Can't" vote button and pill are red, but red means delete, danger or needs-you. *Who:* every musician voting. *Proof:* a neutral Can't in dark and light shots.
+- [ ] **TR-PAY-COUNT** Pay reads "/ 6 members" in a 5-member band (former member or leader counted twice). *Who:* a bandleader checking who's paid. *Proof:* pay test with 5 members reads "/ 5".
+- [ ] **TR-TOAST-COVER** Toasts ("Got it", "Marco added", "Band photo saved") sit over the content they confirm. *Proof:* toast placed low, clear of the list, in a screenshot.
+- [ ] **TR-CONTACT-SELECT** Contacts uses a plain native select for its filter; a segmented control would match the app. *Proof:* screenshot.
+- [ ] **TR-SHOWUNTIL-CUT** Announcement "Show until" select cuts its text ("…Sat, Dec"). *Proof:* full date visible at 360 wide.
+- [ ] **TR-IMPORT-PLACEHOLDER** The Import songs paste box placeholder is cut off. *Proof:* placeholder fits at 360 wide.
+- [ ] **TR-INVITE-DATES** The invite screen mixes "12/17/2026" and "Dec 17". *Proof:* one date style on the screen.
+- [ ] **TR-PAY-FROM** Pay ledger says "from Dec 9" next to a Dec 5 gig. *Proof:* ledger date matches the gig.
+- [ ] **TR-PAID-RED** A "you were paid" notice shows under red "Needs my attention". *Proof:* good news isn't in red.
+- [ ] **TR-SETLIST-TITLE-RED** A setlist title shows in red/pink. *Proof:* title in the normal title colour.
+- [ ] **TR-ISO-DATE** The linked-gig select in setlists shows an ISO date (2026-12-19). *Proof:* "Sat, Dec 19".
+- [ ] **TR-SETTIME-SHOW** "Set time" on one screen and "Show" on another for the same time. *Proof:* one word everywhere.
+- [ ] **TR-REHEARSAL-CARD** The rehearsal card in Chat differs from the share preview. *Proof:* side-by-side shots match.
+- [ ] **TR-FLYER-JUMP** The flyer sheet jumps after "Send to band chat". *Proof:* no jump in a recording.
+- [ ] **TR-BOOKING-NOTSET** Gig details shows "Booking contact: Not set" for every gig with none. *Proof:* the row hides when empty, or reads "Add booking contact".
+- [ ] **TR-APOSTROPHE** "Who's owed" uses a straight apostrophe in one place and a curly one in another. *Proof:* grep.
+- [ ] **TR-KIT-CITY** (test kit only) PIER.city "Port Fiction" vs the Harbor City override in lessons. *Proof:* one city in the kit.
+- [ ] **TR-WHATSNEW-RED** The ⋮ menu's "What's new" row has a red "1" badge; news isn't delete, danger or needs-you. *Proof:* a gold or neutral badge in shots.
+- [ ] **TR-PLAN-REHEARSAL** Home's "Plan a rehearsal" opens Calendar, not the proposal form (two extra taps). *Who:* a bandleader planning practice. *Proof:* one tap opens the form.
+- [ ] **TR-LENGTH-SOURCE** Find missing lengths takes lengths from YouTube, while the song lookup says video length isn't used. *Proof:* one rule, and the label says where each length came from.
+- [ ] **TR-PICK-ORDER** The Pick songs sheet is dark and shows no pick order. *Proof:* numbered picks with readable contrast in shots.
+- [ ] **TR-STICKY-FOOTER** Flyer sheets' sticky footer (Discard / Use this image, Save flyer) covers the content above it. *Proof:* bottom padding equal to the footer; the last control is fully visible when scrolled down.
+- [ ] **TR-ANNOUNCE-RED** The announcement card has a red-pink border; an announcement isn't danger or needs-you. *Proof:* gold or neutral border in shots.
+- [ ] **TR-ALERT-CLAIM** After a gig change the pop-up says "phone alert sent to 4", while Notification settings says phone alerts aren't set up in this version. *Who:* a bandleader trusting the alert reached a closed phone. *Proof:* both screens say the same true thing.
+- [ ] **TR-CHAT-TIME** Chat times show a leading zero ("06:21 PM"); the rest of the app shows "6:00 PM". *Proof:* chat shows "6:21 PM".
+- [ ] **TR-SEND-PINK** The chat send button is hot pink even with an empty box. *Proof:* a dimmed button until there's text.
+- [ ] **TR-CHANGE-TWICE** The gig-change preview lists the same change twice. *Proof:* one row per change.
+- [ ] **TR-EDIT-VS-SEND** The gig ⋮ has both "Edit gig" and "Send a gig change…"; it's unclear whether Edit gig tells anyone. *Proof:* one path, or Edit gig says who'll be told.
+- [ ] **TR-LOGO-FRAMING** The band logo editor's sticky "Use this framing" button half-covers the Original shape / Circle row where the sheet opens; it looks right only at one scroll position. *Proof:* bottom padding equal to the button, so the row is whole at any scroll. (The band-look lesson scrolls to that position; a named shortcut.)
+- [ ] **TR-BANDS-SWITCH** The top-bar band control reads "Switch" for a leader in 2 bands and "Bands" for Sam, for the same thing. *Proof:* one word in both shots.
+- Shortcut named: **INVITE-CLOCK** — tutorial filming moves an emulator invite's expiry forward before a join, because the story's clock (Dec 10) is behind the real clock the database rules use. A customer can't do this; it only keeps fictional invites open on camera.

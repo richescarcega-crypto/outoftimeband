@@ -26,7 +26,8 @@
   {
    "id": "dots",
    "who": "sam",
-   "text": "To share this rehearsal, tap the three dots."
+   "text": "To share this rehearsal, tap the three dots.",
+   "menuOneItem": true
   },
   {
    "id": "share",
@@ -36,7 +37,7 @@
   {
    "id": "what",
    "who": "sam",
-   "text": "This preview is what gets sent."
+   "text": "This preview shows what gets sent."
   },
   {
    "id": "ways",

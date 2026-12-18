@@ -1,7 +1,8 @@
 // Browser story TUT-PROFILE (TUT-RECUT lesson 2, Dec 12): "Add your profile photo", in template 2, paced by
 // tutorial-paced.mjs. Made from photos-images 14–17, on a musician's phone, with the same taps as its Show me
 // walkthrough (js/guides/profile-photo.js). Harbor Street Band has its five people, logo and band photo (off camera).
-// Sam: Home → Mates → ⋮ → My profile photo → Choose a photo → Save → their photo beside their name. Pat: Sam's face on Mates.
+// Sam: Home → Mates → the card's Add photo → Choose a photo → Save → the preview → Done → their photo beside their name
+// (Mates ⋮ → My profile photo named as the way back). Pat: Sam's face on Mates.
 // It also proves the photo is saved on Sam's membership and reaches Pat's Mates.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -21,7 +22,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, menuTour, held, toastTap } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -71,17 +72,12 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   R.say(sam, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
   await P.tap(sam, '#tb-band', 'Mates');
   await sp.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
+  // Review r1-B (Dec 17): the card's own Add photo is what a new member sees first, so it's the way in; Mates ⋮ → My
+  // profile photo is named at the end as the way back.
+  const card = sp.locator('#oot-pphoto-prompt'), addBtn = card.locator('.oot-pphoto-add');
   R.say(sam, 'nudge');   // Rich: every note on screen is spoken about
-  await P.show(sam, sp.locator('#oot-pphoto-prompt'));
-  await P.settle(sam);
-  R.say(sam, 'dots');
-  await P.quick(sam, sp.locator('#band-roster-menu-btn'));
-  const mine = sp.locator('#band-roster-action-sheet .rm-photo');
-  await mine.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'options');   // the ⋮ menu: each option ringed top to bottom
-  assert.deepEqual(await menuTour(R, sam, sp.locator('#band-roster-action-sheet')), ['Share contacts', 'My profile photo', 'How to pay me']);
-  R.say(sam, 'menu');
-  await P.tap(sam, mine, 'My profile photo', mine.locator('.songs-sheet-btn-label'));
+  await P.show(sam, card);
+  await P.tap(sam, addBtn, 'Add photo');
   await sp.waitForSelector('#oot-media[data-slot="portrait"]');
   // The picker's three choices, top to bottom, each ringed as it's named (Rich, Dec 13); then the one used.
   R.say(sam, 'choices');
@@ -121,9 +117,21 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   const bv = sp.locator('#oot-bv-card');
   await bv.locator('.bv-photo img').waitFor({ state: 'visible', timeout: 20000 });
   assert.match(await bv.innerText(), /How your bandmates see you/);
+  // Review r1-B: the preview card is named as what it is, closed with Done, and then Sam's own row on Mates is ringed.
+  R.say(sam, 'preview');
+  await R.showEach(sam, [bv], 1500);
+  await P.settle(sam);
+  R.say(sam, 'donetap');
+  await P.tap(sam, bv.locator('.oot-bv-done'), 'Done');
+  await bv.waitFor({ state: 'detached', timeout: 10000 });
+  const myRow = sp.locator('#ml [data-mid]:has(.oot-pop-kebab)', { hasText: CAST.sam.name }).first();
+  await myRow.locator('img').first().waitFor({ state: 'visible', timeout: 20000 });
   R.say(sam, 'done');
-  await R.showEach(sam, [bv.locator('.bv-photo').first(), bv.locator('.bv-photo').first().locator('xpath=..')]);   // rule 16: the photo, then it beside their name
-  // no settle: showEach already holds past the line, and the cut to Pat's phone has its own hold (silence gate)
+  await R.showEach(sam, [myRow], 1500);
+  await P.settle(sam);
+  R.say(sam, 'later');
+  await R.showEach(sam, [sp.locator('#band-roster-menu-btn')], 1500);
+  await P.settle(sam);
   R.seg.end(g, sam);
 
   // ── Pat's phone. ──

@@ -24,12 +24,18 @@
    "text": "To record the gig's pay, tap New pay entry.",
    "taps": [
     "New pay entry"
-   ]
+   ],
+   "menu": true
+  },
+  {
+   "id": "menu",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "split",
    "who": "pat",
-   "text": "Choose Split gig pay or Request reimbursement. Tap Split gig pay.",
+   "text": "Tap Split gig pay.",
    "taps": [
     "Split gig pay"
    ]

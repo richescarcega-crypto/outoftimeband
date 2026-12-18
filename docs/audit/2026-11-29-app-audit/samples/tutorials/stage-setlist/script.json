@@ -11,17 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "There are many ways to share and use a setlist."
-  },
-  {
-   "id": "hook2",
-   "who": "pat",
-   "text": "Let me show you a few."
-  },
-  {
-   "id": "sets",
-   "who": "pat",
-   "text": "Tap Setlists at the bottom."
+   "text": "Here are a few ways to share and use a setlist. Tap Setlists."
   },
   {
    "id": "open",
@@ -32,6 +22,11 @@
    "id": "dots",
    "who": "pat",
    "text": "Tap the three dots for this setlist."
+  },
+  {
+   "id": "more",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "stage",
@@ -88,6 +83,11 @@
    "id": "dots2",
    "who": "pat",
    "text": "To share it another way, tap the three dots again."
+  },
+  {
+   "id": "more2",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "share",

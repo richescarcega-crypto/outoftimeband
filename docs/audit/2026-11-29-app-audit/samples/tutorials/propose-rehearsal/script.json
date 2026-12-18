@@ -24,6 +24,11 @@
       "text": "To propose a rehearsal, tap the three dots."
     },
     {
+      "id": "menu",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
       "id": "new",
       "who": "pat",
       "text": "Tap New rehearsal proposal."
@@ -176,7 +181,7 @@
     {
       "id": "closed",
       "who": "pat",
-      "text": "Voting closes, and Pat's Home now shows the next rehearsal."
+      "text": "Voting closes, and your Home now shows the next rehearsal."
     },
     {
       "id": "home",

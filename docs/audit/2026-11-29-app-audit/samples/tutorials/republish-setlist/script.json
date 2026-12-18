@@ -29,6 +29,11 @@
       "text": "To change the order, tap the three dots for this setlist."
     },
     {
+      "id": "menu",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
       "id": "reorder",
       "who": "pat",
       "text": "Tap Reorder songs.",
@@ -76,6 +81,11 @@
       "text": "Back on your phone, to send the revised setlist, tap the three dots again."
     },
     {
+      "id": "menu3",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
       "id": "publish",
       "who": "pat",
       "taps": [
@@ -96,7 +106,7 @@
     {
       "id": "untick",
       "who": "pat",
-      "text": "Clear the check mark next to Dana, and the count says 3 of 4."
+      "text": "Dana's away this week, so clear Dana's check mark. Now it says 3 of 4."
     },
     {
       "id": "still",

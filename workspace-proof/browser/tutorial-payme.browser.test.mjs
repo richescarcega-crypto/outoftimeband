@@ -1,14 +1,18 @@
 // Browser story TUT-PAYME (TUT-RECUT 26, from pay 16–21): the lesson "How to pay me", on Sam's phone, in template 2.
 // Harbor Street Band has its five people, its logo and band photo, and the profile photos.
-// Sam: Home → Pay → ⋮ → How to pay me → his Venmo → Venmo, the way he likes → Save. Only he and the band's owners and
-// admins can see it; Settle up offers it to the bandleader (the next lesson, "Mark people paid, or report a mistake").
+// Sam: Home → Pay → ⋮ → How to pay me → their Venmo → Venmo, the way they like → Save. Only they and the band's owners
+// and admins can see it. Pat (review r2-C, Dec 18: "Pat can now see how to pay you" is shown, not only said): Pay → Who’s
+// owed → Sam → Settle up, where Sam's Venmo is the one-tap "Pay $300.00 with Venmo" (ringed, not tapped: the next lesson,
+// "Mark people paid, or report a pay mistake", goes on from here). The payout is the one "Split the gig pay" logs.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/pay-me/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after (harborStreet); Pat's phone isn't filmed; the art and profile photos go to the app's pickers
-//     with setInputFiles;
+//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
+//   - Rosa joins off camera (J.join) and Pat makes her a guest off camera; the gig is added through Calendar and its pay
+//     logged through Split gig pay off camera, as in "Mark people paid" (the lessons before show those); the reasons are
+//     picked with selectOption; Pat's phone is put on Pay off camera ("in Pay" is said);
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -19,10 +23,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, CAST, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -45,10 +50,12 @@ after(async () => {
 
 test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be paid', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = clockScript(CLOCK);
-  const pat = await J.phone('TUTPM-pat', [], init, CTX2);   // not filmed
-  pat.page.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const pat = await J.phone('TUTPM-pat', [], L.INIT, L.VCTX);   // filmed at the end (review r2-C)
+  await rollCamera(pat);
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTPM-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
@@ -56,6 +63,48 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // short). Hold the dark page until the camera is rolling, then start the clock; VIDEO-OFFSET trims what's left.
   if (RECORD) { await sp.waitForTimeout(4000); sam.t0 = Date.now(); }
   await harborStreet(J, pat, sam, { init });
+  // Off camera, the story so far (as in "Mark people paid"): Rosa subs as a guest, and last Saturday's gig pay is
+  // logged as "Split the gig pay" shows: $1,200 less $150 expenses, Ed sat out, Sam 1.5 shares ($300), Rosa $150 flat.
+  const VENUE = 'Pier Street Hall';
+  const rosa = await J.phone('TUTPM-rosa', [], init, CTX2);
+  await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
+  if (PORTRAITS.rosa) await myPhoto(J, rosa.page, 'rosa');
+  await rosa.ctx.close();
+  await setInstruments(J, p, [CAST.rosa.name]);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
+  await rosaRow.waitFor({ timeout: 15000 });
+  await rosaRow.locator('.oot-pop-kebab').click();
+  await p.click('.cal-ev-menu .mbr-role-item');
+  await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
+  await waitForToast(p, (t) => /^Role updated$/.test(t.text));
+  await J.closeOverlays(p);
+  await J.addGig(p, { months: 0, day: 5, name: 'Pier Street Social', venue: VENUE, settime: '8:00 PM' });
+  await J.closeOverlays(p);
+  await J.openTab(p, 'pay', '#sc-pay button.ab');
+  await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
+  await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
+  assert.equal(await p.inputValue('#pv'), VENUE);
+  await p.fill('#pg', '1200');
+  await p.fill('#pe', '150');
+  await p.locator('#pe').blur();
+  await p.click('#pay-split .psx-change');
+  const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
+  await row('Ed Brooks').locator('label.psx-name').click();
+  await row('Sam Okafor').locator('.psx-plus').click();
+  await row('Sam Okafor').locator('.psx-plus').click();
+  await row('Sam Okafor').locator('.psx-why').selectOption('Brought the PA / gear');
+  await p.click('#pay-split .psx-addsub');
+  await p.locator('#pay-split .psx-pickone', { hasText: 'Rosa Diaz' }).click();
+  await row('Rosa Diaz').locator('.psx-flat').fill('150');
+  await row('Rosa Diaz').locator('.psx-why').selectOption('Agreed flat rate');
+  assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
+  await p.click('#pf button.sb');
+  await waitForToast(p, (t) => new RegExp(VENUE + ' logged').test(t.text));
+  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
+  await J.openTab(p, 'pay', '#pay-balances .pb-owed');
+  await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
+  await sp.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);   // rule 7: the band's logo and photo on the filmed Home
   if (RECORD) await sp.waitForTimeout(6500);   // the "saved" toasts have gone
@@ -74,7 +123,9 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
   const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
   assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log']);
-  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s (request 163: the menu isn't read out)
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  R.say(sam, 'more');
+  await R.settle();
   R.say(sam, 'open');
   await P.quick(sam, hpItem);
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
@@ -101,8 +152,31 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(sam, 'save');
   await tapToast(R, sam, '#oot-pay-handles .hp-save', 'Save', 'saved', /^Saved: how to pay you$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  await R.closing(sam, 'next');
   R.seg.end(g, sam);
+
+  // ── Pat's phone (review r2-C): where the bandleader sees how to pay Sam. On Pay already (off camera, said "in Pay"). ──
+  await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
+  if (RECORD) await p.waitForTimeout(800);
+  const g2 = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'pat');
+  await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
+  await p.waitForSelector('#oot-pay-owed .po-row');
+  R.say(pat, 'patsam');
+  await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));
+  await p.waitForSelector('#oot-pay-person .pp-settle');
+  assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $300.00');
+  R.say(pat, 'patsettle');   // the button reads "Settle up $300.00" (asserted above)
+  await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));
+  const link = p.locator('#oot-pay-mark .pm-link[data-m="venmo"]');
+  await link.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(flat(await link.innerText()), 'Pay $300.00 with Venmo', 'Sam\'s Venmo, as Sam just saved it, offered to Pat');
+  R.say(pat, 'patvenmo');   // ringed, not tapped (it opens the Venmo app; the next lesson goes on from here)
+  await R.showEach(pat, [link], 1500);
+  await R.settle();
+  await R.closing(pat, 'next');
+  R.seg.end(g2, pat);
   R.allQuotedChecked();
   console.log('[TUT-PAYME taps]', JSON.stringify(P.taps()));
 
@@ -113,10 +187,10 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
-  const vs = RECORD ? await sp.video().path() : null;
+  const vs = RECORD ? await sp.video().path() : null, vp = RECORD ? await p.video().path() : null;
   const closedAt = Date.now();
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
-  checkRoll(sam, vs, closedAt);
-  if (RECORD) keepTake(L, { sam: vs }, R);
-  if (RECORD) console.log('[TUT-PAYME cut]', JSON.stringify(cut2(L, { sam: vs }, R.cues, R.segs, R.zooms)));
+  checkRoll(pat, vp, closedAt, { marked: true }); checkRoll(sam, vs, closedAt, { marked: true });   // the drift markers decide (Sam idles through Pat's part, and an idle phone can lose its tail)
+  if (RECORD) keepTake(L, { sam: vs, pat: vp }, R);
+  if (RECORD) console.log('[TUT-PAYME cut]', JSON.stringify(cut2(L, { sam: vs, pat: vp }, R.cues, R.segs, R.zooms)));
 });

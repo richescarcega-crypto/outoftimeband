@@ -13,7 +13,7 @@
   {
    "id": "hook2",
    "who": "sam",
-   "text": "Sam wants to manage that band's activity in this app too."
+   "text": "Sam wants to run that band in GigLine too."
   },
   {
    "id": "anyone",
@@ -24,6 +24,11 @@
    "id": "dots",
    "who": "sam",
    "text": "To start the new band, tap the three dots at the top."
+  },
+  {
+   "id": "more",
+   "who": "sam",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "create",
@@ -57,7 +62,7 @@
   {
    "id": "logopick",
    "who": "sam",
-   "text": "Pick the band's logo."
+   "text": "Tap Choose a photo, then pick the band's logo on your phone."
   },
   {
    "id": "logocircle",
@@ -91,7 +96,7 @@
   {
    "id": "photopick",
    "who": "sam",
-   "text": "Pick a photo of the band."
+   "text": "Tap Choose a photo again, then pick a photo of the band."
   },
   {
    "id": "photowhole",
@@ -120,9 +125,14 @@
    "text": "Don't like how it fits? Tap the three dots on Home."
   },
   {
+   "id": "more2",
+   "who": "sam",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
    "id": "changephoto",
    "who": "sam",
-   "text": "Change band photo lets you pick another."
+   "text": "To pick another, tap Change band photo."
   },
   {
    "id": "lookvideo",
@@ -132,7 +142,7 @@
   {
    "id": "menuclose",
    "who": "sam",
-   "text": "Tap the X to close the menu."
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "invitehow",

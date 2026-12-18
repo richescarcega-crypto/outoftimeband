@@ -95,13 +95,12 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'new');
   await P.tap(pat, '#sc-pay button.ab', 'New pay entry');
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
-  R.say(pat, 'split');
-  // Rich's rule: both entries, named and ringed in order, then the one tapped.
+  // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   const entries = p.locator('#pay-more button');
   assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Request reimbursement']);
-  // Review (Dec 14): the ring used to sit on Request reimbursement for most of "Tap Split gig pay" (showEach holds its
-  // last ring to the line's end); now each entry is ringed as it's named, then the tap's own ring moves to Split gig pay.
-  if (RECORD) { await R.spot(pat, entries.nth(0)); await p.waitForTimeout(1300); await R.spot(pat, entries.nth(1)); await p.waitForTimeout(1300); await R.unspot(pat); }
+  R.say(pat, 'menu');
+  await P.settle(pat);
+  R.say(pat, 'split');
   // DEAD-AIR (Dec 13 re-take, 4.0 s): the form's own arrival ends the hold, not 2 s.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.tap(pat, '#pay-more .pay-new-split', 'Split gig pay', '#pay-more .pay-new-split b');

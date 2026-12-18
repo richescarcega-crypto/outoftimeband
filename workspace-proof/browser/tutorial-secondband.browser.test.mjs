@@ -40,8 +40,9 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RECORD, lesson, recorder, cut2, BAND, CAST } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, BAND, CAST, freshenInvites } from './tutorial-kit.mjs';
 import { paced, ART, HARBOR_ART } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
@@ -80,7 +81,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   const art = haveTrioArt ? TRIO_ART : HARBOR_ART;
   CAST.maya = CAST.maya || MAYA;   // SHORTCUT: the fictional outsider's badge, added at run time (CAST itself is unchanged)
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUT2B-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const sam = await J.phone('TUT2B-sam', [], L.INIT + '\n' + BLUR + '\n' + NOSMS, L.VCTX);
@@ -111,6 +112,13 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await P.quick(sam, sp.locator('#home-menu-btn'));
   const mk = sp.locator('#home-menu-popup .hm-new-band');
   await mk.waitFor({ state: 'visible' });
+  // Review r1 (Dec 17): swiped all the way down, as a thumb would, so no section label is cut in half at the top.
+  await sp.locator('#home-action-sheet').hover();
+  await sp.mouse.wheel(0, 3000);
+  if (RECORD) await sp.waitForTimeout(500);
+  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  R.say(sam, 'more');
+  await R.settle();
   R.say(sam, 'create');
   await P.tap(sam, mk, 'Create another band', mk.locator('.songs-sheet-btn-label'));
   await J.waitOnb(sp, 'create-band');
@@ -123,6 +131,8 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Start with your logo and band photo\.$/);
   await J.waitOnb(sp, 'none');
   await J.homeShows(sp, TRIO);
+  // Review r1 (Dec 17): the welcome note sat on the Add a band photo box; it clears before the next line.
+  await sp.locator('#app-toast').filter({ hasText: /^Welcome to The Low Tide Trio/ }).waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
   const addLogo = sp.locator('#oot-home-logo .oot-logo-add'), addPhoto = sp.locator('#oot-home-photo .oot-home-photo-add');
   await addLogo.waitFor({ state: 'visible', timeout: 20000 });
   await addPhoto.waitFor({ state: 'visible', timeout: 20000 });
@@ -131,9 +141,10 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await sp.waitForSelector('#oot-media[data-slot="logo"]');
   let choose = sp.locator('#oot-media label.pc-pick-choose');
   await choose.waitFor({ state: 'visible' });
+  // Review r1 (Dec 17): Choose a photo is tapped on camera; the phone's picker is answered by the test.
   R.say(sam, 'logopick');
-  await P.show(sam, choose, 900);
-  await sp.setInputFiles('#oot-media .med-file', art.logo);   // SHORTCUT: setInputFiles
+  let [chooser] = await Promise.all([sp.waitForEvent('filechooser'), P.quick(sam, choose)]);
+  await chooser.setFiles(art.logo);   // SHORTCUT: the phone's file picker answered by the test (setFiles)
   await sp.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await sp.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
   await P.settle(sam);
@@ -151,8 +162,8 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   choose = sp.locator('#oot-media label.pc-pick-choose');
   await choose.waitFor({ state: 'visible' });
   R.say(sam, 'photopick');
-  await P.show(sam, choose, 900);
-  await sp.setInputFiles('#oot-media .med-file', art.photo);   // SHORTCUT: setInputFiles
+  [chooser] = await Promise.all([sp.waitForEvent('filechooser'), P.quick(sam, choose)]);
+  await chooser.setFiles(art.photo);   // SHORTCUT: the phone's file picker answered by the test (setFiles)
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await P.settle(sam);
   R.say(sam, 'photowhole');   // Rich's photo is wide, with a musician at each edge: Fill the frame would crop them
@@ -166,21 +177,22 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await sp.waitForSelector('#oot-media', { state: 'detached' });
   await sp.waitForSelector('#oot-home-photo img.oot-home-photo-img');
   assert.equal(await addPhoto.count(), 0, 'the Add a band photo button is gone');
-  // Rich (request 156): where to change it later, ringed, not tapped: Home ⋮ → Change band photo.
+  // Rich (request 156): where to change it later: Home ⋮ → Change band photo. MENU RULE (bandleader, Dec 17): the open
+  // menu is seen with its own line (no option listed or rung), then the item is tapped for real and its screen closed.
   R.say(sam, 'changefit');
   await P.quick(sam, sp.locator('#home-menu-btn'));
   const chPhoto = sp.locator('#home-menu-popup .hm-change-photo');
   await chPhoto.waitFor({ state: 'visible' });
+  R.say(sam, 'more2');
+  await R.settle();
   R.say(sam, 'changephoto');
-  await R.sameLabel(sam, '#home-menu-popup .hm-change-photo .songs-sheet-btn-label', 'Change band photo');
-  await P.show(sam, chPhoto);
+  await P.tap(sam, chPhoto, 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
+  await sp.waitForSelector('#oot-media[data-slot="home"]');
+  R.say(sam, 'lookvideo');   // the lesson with the details, named as Help names it
   await P.settle(sam);
-  R.say(sam, 'lookvideo');   // the lesson with the details, named as Help names it: Help is in this same menu
-  await P.show(sam, sp.locator('#home-menu-popup .hm-help'));
-  await P.settle(sam);
-  R.say(sam, 'menuclose');   // the sheet covers the three dots on a phone: its own X closes it
-  await P.quick(sam, sp.locator('#home-action-sheet .songs-sheet-x'));
-  await sp.locator('#home-menu-popup').waitFor({ state: 'detached', timeout: 10000 });
+  R.say(sam, 'menuclose');
+  await P.quick(sam, sp.locator('#oot-media .med-close'));
+  await sp.locator('#oot-media').waitFor({ state: 'detached', timeout: 10000 });
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.5 s before "Now invite people")
 
   // ── Sam's phone: a link each for Jo and Maya (links work once). ──
@@ -244,6 +256,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await P.show(jo, jp.locator('#oot-onboard .onb-title'));
   await P.settle(jo);
   R.say(jo, 'jojoin');
+  await freshenInvites(links.jo);   // INVITE-CLOCK (kit): only Jo's invitation (Maya's keeps its story date, review r2-C)
   await toastTap(R, P, jo, '#oot-onboard .onb-join', 'Join band', 'jojoined', /^You joined The Low Tide Trio\.$/);
   await J.waitOnb(jp, 'none');
   await J.homeShows(jp, TRIO);
@@ -282,6 +295,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await mp.fill('#oot-onboard .onb-password', PW);
   await mp.click('#oot-onboard .onb-submit');
   await J.waitOnb(mp, 'join');
+  await freshenInvites(links.maya);
   await mp.click('#oot-onboard .onb-join');
   await J.waitOnb(mp, 'none');
 
@@ -305,9 +319,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'switch');
   await P.tap(sam, '#oot-band-bar .bb-switch', 'Switch');
   await J.waitOnb(sp, 'choose-band');
-  const hsb = sp.locator('#oot-onboard .onb-band', { hasText: BAND }), trioRow = sp.locator('#oot-onboard .onb-band', { hasText: TRIO });
+  const hsb = sp.locator('#oot-onboard .onb-band', { hasText: BAND });
   R.say(sam, 'both');
-  await R.showEach(sam, [trioRow, hsb]);
+  await R.showEach(sam, [sp.locator('#oot-onboard .onb-bands')]);   // review r2-C: both bands, not Harbor Street alone before its tap
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 3.7 s here)
   R.say(sam, 'own');
   await P.show(sam, sp.locator('#oot-onboard .onb-bands'));
@@ -323,8 +337,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'nothing');
   await P.show(sam, sp.locator('#ml'));
   await P.settle(sam);
-  R.say(sam, 'removed');   // Rich (request 131)
-  await P.show(sam, sp.locator('#oot-band-bar .bb-switch'));
+  R.say(sam, 'removed');   // Rich (request 131); review r1: no ring, nothing is tapped
   await P.settle(sam);
   R.say(sam, 'next');
   await P.settle(sam);

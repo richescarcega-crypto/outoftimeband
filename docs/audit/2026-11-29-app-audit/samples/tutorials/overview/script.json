@@ -36,7 +36,7 @@
   {
    "id": "role",
    "who": "pat",
-   "text": "Next to it is your role. Pat is the Owner; Sam is a Musician."
+   "text": "Next to it is your role. Pat is the Owner."
   },
   {
    "id": "bell",
@@ -46,14 +46,22 @@
   {
    "id": "projects",
    "who": "pat",
-   "text": "Multiple music projects can be managed within GigLine."
+   "text": "Play in more than one band? GigLine keeps them all."
   },
   {
    "id": "switch",
    "who": "pat",
-   "text": "Tap Switch to move between your music projects.",
+   "text": "Tap Switch to choose a band.",
    "taps": [
     "Switch"
+   ]
+  },
+  {
+   "id": "switchback",
+   "who": "pat",
+   "text": "Pat is in 2 bands. Tap Harbor Street Band to go back.",
+   "taps": [
+    "Harbor Street Band"
    ]
   },
   {
@@ -87,7 +95,7 @@
   {
    "id": "key",
    "who": "pat",
-   "text": "The key shows every kind of event you can add. Tap it."
+   "text": "The key shows what each mark on the band's Calendar means. Tap it."
   },
   {
    "id": "keygig",
@@ -112,17 +120,17 @@
   {
    "id": "shared",
    "who": "pat",
-   "text": "All events, except Personal Events, are shared with every member."
+   "text": "All events, except personal events, are shared with every member."
   },
   {
    "id": "perspat",
    "who": "pat",
-   "text": "The purple mark on December 22 is Pat's Personal Event."
+   "text": "The purple mark on December 22 is Pat's personal event."
   },
   {
    "id": "personal",
    "who": "pat",
-   "text": "Personal Events are covered in another lesson."
+   "text": "Personal events are covered in the lesson Your band's calendar."
   },
   {
    "id": "samlook",
@@ -137,7 +145,7 @@
   {
    "id": "perssam",
    "who": "sam",
-   "text": "But not Pat's Personal Event. Only Pat sees it."
+   "text": "But not Pat's personal event. Only Pat sees it."
   },
   {
    "id": "day",
@@ -170,12 +178,12 @@
   {
    "id": "flyer2",
    "who": "pat",
-   "text": "Pick a photo to use as the flyer's background."
+   "text": "Use a photo puts your own picture behind the gig's details."
   },
   {
    "id": "flyer3",
    "who": "pat",
-   "text": "Size flyers to fit each social media platform."
+   "text": "Size it as a social post or a full-screen story."
   },
   {
    "id": "flyer4",
@@ -208,12 +216,7 @@
   {
    "id": "songs3",
    "who": "pat",
-   "text": "Band admins can fill this tab two ways."
-  },
-  {
-   "id": "songs4",
-   "who": "pat",
-   "text": "Import a whole list from a CSV file, or add songs one at a time."
+   "text": "Band admins add songs from the three dots menu, up here."
   },
   {
    "id": "songs5",
@@ -223,7 +226,7 @@
   {
    "id": "songs6",
    "who": "pat",
-   "text": "Tap its album art to play the band's version on YouTube."
+   "text": "Tap its album art to hear the song on YouTube."
   },
   {
    "id": "songs7",
@@ -237,6 +240,11 @@
    "id": "songs8",
    "who": "pat",
    "text": "The Songs tab does much more. See the song lessons for details."
+  },
+  {
+   "id": "songsclose",
+   "who": "pat",
+   "text": "Tap the X to close the song."
   },
   {
    "id": "sets",
@@ -287,7 +295,7 @@
   {
    "id": "chattap",
    "who": "pat",
-   "text": "To read it and reply, tap Chat.",
+   "text": "To read it, tap Chat.",
    "taps": [
     "Chat"
    ]
@@ -311,7 +319,7 @@
   {
    "id": "mates2",
    "who": "pat",
-   "text": "Each member's profile can be spiced up with a photo, like these."
+   "text": "Each member's profile can show a photo, like these."
   },
   {
    "id": "mates3",
@@ -339,7 +347,7 @@
   {
    "id": "contacts3",
    "who": "pat",
-   "text": "Set them up once, and they're one tap away by text, phone or email."
+   "text": "Set them up once, and they're one tap away by text or phone."
   },
   {
    "id": "contacts4",
@@ -358,11 +366,6 @@
    "id": "payhook",
    "who": "pat",
    "text": "Working bands know how tricky it can be to manage gig pay."
-  },
-  {
-   "id": "payhook2",
-   "who": "pat",
-   "text": "GigLine makes it easy, repeatable and trackable."
   },
   {
    "id": "pay",
@@ -386,15 +389,12 @@
   {
    "id": "payowed",
    "who": "pat",
-   "text": "Anyone still owed is listed here. Tap Who’s owed.",
-   "taps": [
-    "Who’s owed"
-   ]
+   "text": "Anyone still owed is listed here. Tap it to see who."
   },
   {
    "id": "payowedtip",
    "who": "pat",
-   "text": "Watch the Pay lessons to learn how to record a payment and clear what’s owed."
+   "text": "See the Getting paid lessons to record a payment and clear what's owed."
   },
   {
    "id": "payowed2",
@@ -404,15 +404,7 @@
   {
    "id": "paynew",
    "who": "pat",
-   "text": "Record each gig with New pay entry.",
-   "taps": [
-    "New pay entry"
-   ]
-  },
-  {
-   "id": "paynew2",
-   "who": "pat",
-   "text": "Split evenly, or give extra or partial shares."
+   "text": "Record each gig's pay with New pay entry."
   },
   {
    "id": "paylog",
@@ -420,6 +412,24 @@
    "text": "The Pay log holds all gig pay activity, to review anytime. Tap Pay log.",
    "taps": [
     "Pay log"
+   ]
+  },
+  {
+   "id": "paylog2",
+   "who": "pat",
+   "text": "Each gig is listed with its pay and your share."
+  },
+  {
+   "id": "paylogx",
+   "who": "pat",
+   "text": "Tap the X to close the Pay log."
+  },
+  {
+   "id": "payhome",
+   "who": "pat",
+   "text": "Tap Home to go back to the start.",
+   "taps": [
+    "Home"
    ]
   },
   {
@@ -431,6 +441,11 @@
    "id": "end2",
    "who": "pat",
    "text": "You'll find them all from Home. Tap the three dots."
+  },
+  {
+   "id": "endmore",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "end3",
@@ -461,11 +476,6 @@
    "text": "Tap the X to close this screen."
   },
   {
-   "id": "logo2",
-   "who": "pat",
-   "text": "We hope you enjoy exploring and using the app."
-  },
-  {
    "id": "logo3",
    "who": "pat",
    "text": "We'd love your comments. Here's how to send them."
@@ -474,6 +484,11 @@
    "id": "fb1",
    "who": "pat",
    "text": "From Home, tap the three dots."
+  },
+  {
+   "id": "fbmore",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "fb2",
@@ -513,9 +528,19 @@
    ]
   },
   {
-   "id": "logo4",
+   "id": "close1",
    "who": "pat",
-   "text": "Thanks for watching. See you at the next gig."
+   "text": "Welcome to GigLine, built for bandleaders like you to run the whole band."
+  },
+  {
+   "id": "close2",
+   "who": "pat",
+   "text": "Every task has its own short video, listed below this one in Help & tutorials."
+  },
+  {
+   "id": "close3",
+   "who": "pat",
+   "text": "Not sure where to start? Begin with Start here, at the top of the list."
   }
  ]
 }

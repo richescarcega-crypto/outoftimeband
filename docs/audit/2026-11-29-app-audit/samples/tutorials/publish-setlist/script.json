@@ -29,6 +29,11 @@
    "text": "To send it to the band, tap the three dots."
   },
   {
+   "id": "menu",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
    "id": "publish",
    "who": "pat",
    "text": "Tap Publish for the gig.",

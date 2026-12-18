@@ -133,7 +133,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
-  // Calsongs review (Dec 14): the Calendar ⋮ is toured once, in Your band's calendar; here only the item tapped is rung.
+  // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
+  R.say(pat, 'menu');
+  await P.settle(pat);
   R.say(pat, 'new');
   await P.tap(pat, np, 'New rehearsal proposal', np.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#reh-sheet .reh-field-title');
@@ -181,7 +183,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const box = await cue.boundingBox();
   assert.ok(box.height >= 36, 'the cue is ' + box.height + 'px tall');
   assert.equal(await sp.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#home-proposal-micro-cue'), { x: box.x + box.width / 2, y: box.y + box.height / 2 }), true, 'a tap on it reaches it');
-  await P.quick(sam, cue);
+  // Review r2 (Dec 18): the cue's thumb-sized box runs past the screen edge and over "You: Sam Okafor"; the ring goes
+  // round the words themselves (its own dark pill), and the tap lands on them, inside the cue.
+  const cueWords = cue.locator(':scope > span:last-child');
+  assert.equal(flat(await cueWords.innerText()), '1 rehearsal response needed');
+  await P.quick(sam, cueWords);
   await sp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.match(flat(await sp.innerText('#reh-sheet')), new RegExp(TITLE + ' NEEDS YOUR VOTE The Garage, 12 Elm Street · Proposed by Pat Rivera'));
   const vote = sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first();
@@ -196,7 +202,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(sam, 'cant');
   // Rule 16: Yes, Maybe and Can't are rung in turn as they're named; Can't is then the tap, on its own line.
   const ans = (a) => vr.nth(0).locator(`.reh-answer[data-answer="${a}"]`);
-  await RR.along(sam, 'cant', [[ans('yes'), 'Yes'], [ans('maybe'), 'Maybe'], [ans('no'), "Can't"]]);
+  // Review r1 (Dec 17): one ring round all three answers for Thursday while they're named; Can't alone is the next line's.
+  await RR.along(sam, 'cant', [[ans('yes').locator('xpath=..'), 'Yes']]);
   R.say(sam, 'cant2');
   await P.quick(sam, no);
   R.say(sam, 'yes');
@@ -224,7 +231,8 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(sam, 'stays');
   await RR.along(sam, 'stays', [[samPill, 'vote']]);
   R.say(sam, 'stays2');
-  await RR.along(sam, 'stays2', [[samPill.locator('.op-s'), 'waiting']], 200);   // NO DEAD AIR: Pat's footage follows straight on
+  // Review r2 (Dec 18): a ring round the "Waiting on" line alone covered the line above it; the whole tile is ringed.
+  await RR.along(sam, 'stays2', [[samPill, 'waiting']], 200);   // NO DEAD AIR: Pat's footage follows straight on
   R.seg.end(g, sam);
 
   // Off camera: Ed, Jo and Dana answer on their own phones; Saturday works for everyone. Each phone (no video) is
@@ -259,7 +267,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // What the line says is what's on screen: Sam and Dana can't, Jo is a maybe.
   assert.deepEqual([await names(0, 'no'), await names(0, 'maybe')], [['Dana', 'Sam'], ['Jo']], 'Thursday: who can\'t and who might');
   R.say(pat, 'thu');
-  await R.showEach(pat, [grp(0, 'no'), grp(0, 'maybe')]);
+  await P.show(pat, optRows.nth(0));   // review r1: the whole Thursday block (Can't and Maybe both), not one row
   R.say(pat, 'thu2');
   await P.show(pat, optRows.nth(0).locator('.reh-opt-tally'));
   await P.settle(pat);

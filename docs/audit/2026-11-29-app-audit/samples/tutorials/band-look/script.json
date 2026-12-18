@@ -45,11 +45,6 @@
    "text": "The app shows two ways to save it in a format that works."
   },
   {
-   "id": "best",
-   "who": "pat",
-   "text": "For a logo, a PNG with a see-through background works best."
-  },
-  {
    "id": "choose2",
    "who": "pat",
    "text": "Tap Choose a photo again, and pick your logo.",
@@ -60,7 +55,7 @@
   {
    "id": "shape",
    "who": "pat",
-   "text": "Original shape keeps it as it is."
+   "text": "Original shape keeps it as it is. A see-through PNG keeps its own shape."
   },
   {
    "id": "circle",
@@ -146,19 +141,37 @@
    "text": "To change them later, tap the three dots on Home."
   },
   {
+   "id": "menu",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
    "id": "changelogo",
    "who": "pat",
-   "text": "Change logo replaces or reframes your logo."
+   "text": "Tap Change logo to replace or reframe your logo.",
+   "taps": [
+    "Change logo"
+   ]
   },
   {
    "id": "changephoto",
    "who": "pat",
-   "text": "Change band photo picks a new photo for Home."
+   "text": "It opens ready to reframe. Use a different image swaps it."
+  },
+  {
+   "id": "samephoto",
+   "who": "pat",
+   "text": "The band photo works the same way."
+  },
+  {
+   "id": "closelogo",
+   "who": "pat",
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Every band member gets the new look. Here it is on your bandmate Sam's phone."
+   "text": "Once your musicians join, they all see it. Here's your bandmate Sam's phone."
   },
   {
    "id": "next",

@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd); re-taken Dec 14 (review): Pat: Mates ⋮ → Invite a musician → Who is it for? Rosa (sax) → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); every tab but Pay; both ways to the gig (every detail filled); the gig ⋮ for a guest, closed; the pay pointer.",
+  "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd); re-taken Dec 14 (review): Pat: Mates ⋮ → Invite a musician → Who is it for? Rosa (sax) → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); every tab but Pay; both ways to the gig (every detail filled); the gig ⋮ for a guest → Open show view (Dec 18, review r2-C: the menu rule); the pay pointer.",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
   "lines": [
     {
@@ -21,7 +21,12 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "To open the Mates menu, tap the three dots at the top."
+      "text": "To open Band options, tap the three dots at the top."
+    },
+    {
+      "id": "more",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
     },
     {
       "id": "invite",
@@ -66,12 +71,12 @@
     {
       "id": "open",
       "who": "rosa",
-      "text": "On your sub Rosa's phone, Rosa opens the link and signs in."
+      "text": "On your sub Rosa's phone, Rosa opens the link."
     },
     {
       "id": "open2",
       "who": "rosa",
-      "text": "The Invite your musicians video shows those steps."
+      "text": "Rosa made an account first. Invite your musicians shows those steps."
     },
     {
       "id": "join",
@@ -116,22 +121,30 @@
     {
       "id": "dots2",
       "who": "rosa",
-      "text": "To share or save the gig, Rosa taps the three dots."
+      "text": "For the gig's run sheet, Rosa taps the three dots."
     },
     {
-      "id": "menu",
+      "id": "more2",
       "who": "rosa",
-      "text": "Share gig, open show view, or download a calendar file."
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
+      "id": "showview",
+      "text": "Rosa taps Open show view.",
+      "who": "rosa",
+      "taps": [
+        "Open show view"
+      ]
+    },
+    {
+      "id": "showview2",
+      "text": "Times, place, directions and notes for the night, all on one screen.",
+      "who": "rosa"
     },
     {
       "id": "never2",
       "who": "rosa",
-      "text": "Rosa never sees Edit gig, Send a gig change or Cancel gig."
-    },
-    {
-      "id": "close",
-      "who": "rosa",
-      "text": "Rosa taps the X to close the menu."
+      "text": "As a sub, Rosa can't edit, change or cancel the gig."
     },
     {
       "id": "pay",

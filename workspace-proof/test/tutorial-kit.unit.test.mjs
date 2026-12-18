@@ -42,3 +42,27 @@ test('TK-CLOSEX a "Tap the X" line says it closes or goes back; "to finish" and 
   assert.doesNotThrow(() => checkScript(script('Tap the X at the top right to close this screen.')));
   assert.throws(() => checkScript(script('Tap the X at the top right to finish.')), /to close this screen/);
 });
+
+// HARD RULE (the bandleader, request 317): open the menu, say MENU_INTRO over it (never list the options), then tap one item.
+import { MENU_INTRO, menuRuleProblems } from '../browser/tutorial-kit.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+test('TK-MENU opening a menu: the next line is the menu line, then one tap; listing options fails', () => {
+  assert.doesNotThrow(() => checkScript(script('To share it, tap the three dots.', MENU_INTRO, 'Tap Share.')));
+  assert.throws(() => checkScript(script('Tap the three dots.', 'It can rename, reorder, share or delete.', 'Tap Share.')), /must be exactly/);
+  assert.throws(() => checkScript(script('Tap the three dots.', MENU_INTRO, 'Share sends it.')), /taps the one item/);
+  assert.throws(() => checkScript(script('Tap Share.', MENU_INTRO)), /right after the line that opens/);
+  const s = script('Tap Mates options.', MENU_INTRO, 'Tap Invite.'); s.lines[0].menu = true;
+  assert.doesNotThrow(() => checkScript(s));
+});
+test('TK-MENU every lesson in Help & tutorials follows the menu rule', () => {
+  const dir = path.join(import.meta.dirname, '../../docs/audit/2026-11-29-app-audit/samples/tutorials');
+  const bad = [];
+  for (const id of fs.readdirSync(dir)) {
+    const f = path.join(dir, id, 'script.json');
+    if (!fs.existsSync(f)) continue;
+    const s = JSON.parse(fs.readFileSync(f, 'utf8'));
+    if (!s.retired) for (const b of menuRuleProblems(s.lines || [])) bad.push(id + ' ' + b);
+  }
+  assert.deepEqual(bad, []);
+});

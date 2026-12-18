@@ -6,7 +6,8 @@
 // Pat: Pay → Who’s owed → Sam → Settle up → Pay $300.00 with Venmo (ringed, not tapped: it opens Venmo) → How: Venmo →
 // Mark paid. Sam: the "Pat marked you paid" banner and the red dot on Pay (request 167) → Pay log → the gig: Sam's line
 // says Paid → Something’s wrong with this payout? → the app's own example → Send to the bandleader. Pat: the bell →
-// Review it → Edit payout / Not a mistake. Ends: "That's Pay. Find every lesson in Help & tutorials." (no Next in Help).
+// Review it → Not a mistake (said) → Edit payout → Sam's shares 2 → What changed → Save changes. Sam: the report says
+// Fixed. Ends on Sam's phone: "Next: Start or join a second band, and switch between them." 
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
@@ -28,6 +29,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
@@ -39,6 +41,10 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('settle-up', { v2: true });
+// Review r1-D: the kit's toastsGone treats a fixed toast (offsetParent null) as gone, so it never waits; this waits for
+// the app's toast to fade for real (display none or opacity 0). Recording only.
+const toastFaded = (pg) => (RECORD ? pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 12000 }).catch(() => {}) : Promise.resolve());
+
 const VENUE = 'Pier Street Hall';
 // The app's own example (the box's placeholder): a mistake in the payout, not an expense (review, Dec 14).
 const NOTE = 'I played all three sets, not two';
@@ -58,7 +64,7 @@ after(async () => {
 
 test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with Sam by Venmo; Sam sees Paid and reports a problem; Pat gets it under the bell', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   // A toast that ends a phone's part (silence gate, 3.5 s; 3.9 and 4.9 s here before): its line, the 0.3 s check, then
   // 0.8 s on screen instead of the usual 2 s, before the next phone's 1.2 s opening hold.
   const Pend = Object.assign({}, P, { settle: async (s) => { await R.until(1, 0); if (RECORD) await s.page.waitForTimeout(800); } });
@@ -227,6 +233,13 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.showEach(sam, [sp.locator('#pe-rep-note')], 900);   // what was typed, held and ringed, before Send
   await tapToast(R, sam, '#oot-pay-problem .pe-rep-send', 'Send to the bandleader', 'sent', /^Sent to the bandleader$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You reported/.test((document.querySelector('#oot-pay-split .pe-report') || {}).innerText || ''), null, { timeout: 10000 });
+  // Review r1-D: the toast lay over the status under it; once it has faded, the status is said and ringed.
+  await toastFaded(sp);
+  const repBox = sp.locator('#oot-pay-split .pe-rep-box');
+  assert.match(flat(await repBox.innerText()), /Waiting for the bandleader$/);
+  R.say(sam, 'waiting');
+  await R.showEach(sam, [repBox], 1500);
+  await R.settle();
   R.seg.end(g, sam);
 
   // ── Pat: the bell. ──
@@ -245,12 +258,58 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await corr.waitFor();
   assert.deepEqual((await corr.locator('.ps-actions button').allInnerTexts()).map(flat), ['Edit payout', 'Not a mistake']);
   assert.match(flat(await corr.locator('.pe-quote').innerText()), new RegExp(NOTE));
+  // Review r1-D: the lesson said "Tap Edit payout, or Not a mistake" and stopped. Now Not a mistake is explained, and
+  // Edit payout is shown through to what Sam sees.
   R.say(pat, 'fix');
-  await R.showEach(pat, [corr.locator('.pe-quote'), corr.locator('.pe-dec-edit'), corr.locator('.pe-dec-no')], 1300);
-  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  // The last lesson in Help's order (nextOf is null): no Next, no Up next card (review, Dec 14).
-  await R.closing(pat, 'last');
+  await RR.along(pat, 'fix', [[corr.locator('.pe-quote'), 'note'], [corr.locator('.pe-dec-no'), 'Not a mistake']]);
+  R.say(pat, 'edit');
+  await P.tap(pat, corr.locator('.pe-dec-edit'), 'Edit payout');
+  const top = p.locator('#pf #pe-top');
+  await top.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await top.innerText()), new RegExp('Sam Okafor says.*' + NOTE));
+  R.say(pat, 'editopen');
+  await P.show(pat, top);
+  const shares = p.locator('#pay-split .psx-p', { hasText: 'Sam Okafor' }).locator('.psx-shares');
+  await shares.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await shares.inputValue(), '1.5');
+  R.say(pat, 'shares');
+  await shares.scrollIntoViewIfNeeded();
+  if (RECORD) await R.spot(pat, shares);
+  await shares.fill('');
+  await typeInLine(R, L, pat, shares, '2');
+  await RR.done(pat, shares);
+  await R.settle();
+  // Review r2-D: two shares for Sam split the same pot, so Pat, Dana and Jo drop from $200 to $180. The Changes box
+  // shows it; the line says it, with the box ringed.
+  const chg = p.locator('#pe-changes');
+  await p.waitForFunction(() => /Pat \$200\.00 → \$180\.00/.test((document.getElementById('pe-changes') || {}).innerText || ''), null, { timeout: 10000 });
+  const chgText = flat(await chg.innerText());
+  for (const n of ['Pat', 'Dana', 'Jo']) assert.match(chgText, new RegExp(n + ' \\$200\\.00 → \\$180\\.00'));
+  R.say(pat, 'pot');
+  await R.show(pat, chg);
+  await R.settle();
+  R.say(pat, 'why');
+  const why = p.locator('#pe-why');
+  await why.scrollIntoViewIfNeeded();
+  if (RECORD) await R.spot(pat, why);
+  await typeInLine(R, L, pat, why, 'Sam played all three sets');
+  await RR.done(pat, why);
+  R.say(pat, 'save');
+  await tapToast(R, pat, p.locator('#pf .r2 button').first(), 'Save changes', 'saved', new RegExp('^' + VENUE + ' updated · \\d+ bandmates? told'), Pend);
   R.seg.end(g, pat);
+
+  // ── Sam: the report says Fixed. ──
+  const st = sp.locator('#oot-pay-split .pe-rep-st');
+  await sp.waitForFunction(() => /Fixed: the payout was edited/.test((document.querySelector('#oot-pay-split .pe-rep-st') || {}).innerText || ''), null, { timeout: 20000 });
+  await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 1200);
+  R.say(sam, 'samfixed');
+  await R.showEach(sam, [st], 1500);
+  await R.settle();
+  // The last lesson in Help's order before second-band: its Next line, on Sam's phone (what the bandmate sees).
+  await R.closing(sam, 'last');
+  R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-SETTLE taps]', JSON.stringify(P.taps()));
 
@@ -258,14 +317,14 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const pay = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
   assert.deepEqual(pay.filter((x) => x.kind === 'payment').map((x) => [x.toName, x.cents, x.method]), [['Sam Okafor', 30000, 'venmo']]);
-  assert.deepEqual(Object.values(await listDocs(testEnv, `bands/${B}/payCorrections`)).map((c) => [c.toName, c.note, c.status]), [['Sam Okafor', NOTE, 'waiting']]);
+  assert.deepEqual(Object.values(await listDocs(testEnv, `bands/${B}/payCorrections`)).map((c) => [c.toName, c.note, c.status]), [['Sam Okafor', NOTE, 'fixed']]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
-  checkRoll(pat, vp, closedAt); checkRoll(sam, vs, closedAt);
+  checkRoll(pat, vp, closedAt, { marked: true }); checkRoll(sam, vs, closedAt, { marked: true });   // the drift markers decide (an idle phone can lose its tail)
   if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
   if (RECORD) console.log('[TUT-SETTLE cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

@@ -11,7 +11,8 @@
 //     plain run too;
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
-//   - off camera, through the app's own screens: Pat's songs, the gig, its setlist (published), and a load-in change;
+//   - off camera, through the app's own screens: Pat's songs, the gig, its setlist with its set break (published: the
+//     same as "Build a timed setlist" and "Send the setlist to the band", tutorial-setlistband.mjs), and a load-in change;
 //     Sam's Got it for the setlist (the setlist lessons show that);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the venue's signal going down is Playwright's context.setOffline on Sam's phone (request 121), on camera; off camera,
@@ -28,6 +29,7 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { setlistBand, publishOff } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -36,7 +38,8 @@ const J = journeys(() => server);
 const L = lesson('gig-day', { v2: true });
 const GIG = 'Pier Street Social', DAY = 19;
 const GIGDAY = '2026-12-19T14:30:00-06:00';   // Saturday, the day of the gig
-const SONGS = [['Harbor Lights', 'G'], ['Midnight Ferry', 'E'], ['Last Call', 'D']];
+// The published setlist as the show view lists it: four songs with their keys, Set 2 after Midnight Ferry.
+const SETRE = /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E .*Set 2.* 3\. Salt Road C 4\. Last Call D/i;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -51,16 +54,6 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-async function addSong(page, title, key) {
-  await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
-  await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
-  await page.fill('#si-title-edit', title);
-  await page.fill('#si-key', key);
-  await page.click('#si-save-btn');
-  await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
-}
-
 test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the place, the latest change (Got it), tonight\'s note and the published setlist on one screen', { timeout: 400000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
@@ -73,36 +66,12 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const sam = await J.phone('TUTD-sam', [], L.INIT + '\n' + clockScript(GIGDAY), L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init: day });
+  // Review r1-D: one story with "Build a timed setlist" and "Send the setlist to the band": the same four songs with the
+  // set break after Midnight Ferry, published as revision 1 (tutorial-setlistband.mjs), on the PIER gig.
+  await setlistBand(J, pat, sam, day);
   assert.match(await sp.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Saturday 2:3\d PM$/);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  await J.openTab(p, 'songs', '#library-list');
-  for (const [t, k] of SONGS) await addSong(p, t, k);
-  await J.addGig(p, { months: 0, day: TODAY, name: GIG, venue: 'Pier Street Hall', street: '200 Pier Road', city: 'Port Fiction', loadin: '5:30', settime: '8', notes: 'Use the side door on Pier Road' });
-  await J.closeOverlays(p);
-  await J.openTab(p, 'sets', '#setlists-menu-btn');
-  await p.click('#setlists-menu-btn');
-  await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
-  await p.fill('#r636-setlist-name', 'Pier Street Set');
-  const opt = await p.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Pier Street Social/.test(x[1])));
-  await p.selectOption('#r636-setlist-gig', opt[0]);
-  await p.click('#r636-create-save');
-  await waitForToast(p, (t) => t.text === 'Linked setlist created');
-  await p.click('#r639-empty-add-songs');
-  await p.waitForSelector('#song-picker', { state: 'visible' });
-  for (const [t] of SONGS) await p.locator('#picker-list > div', { hasText: new RegExp('^\\s*' + t + '\\b') }).first().click();
-  await p.click('#song-picker button[onclick="addPickedSongs()"]');
-  await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 3, null, { timeout: 15000 });
-  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');
-  await J.closeOverlays(p);
-  await J.openTab(p, 'sets', '#sll .slc');
-  const card = p.locator('#sll .slc', { hasText: 'Pier Street Set' }).first();
-  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
-  await p.locator('.setlist-expanded-kebab').first().click();
-  await p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first().click();
-  await p.click('#oot-pub .pub-save');
-  await waitForToast(p, (t) => t.text === 'Published revision 1 — sent to 4');
-  await J.closeOverlays(p);
+  await publishOff(J, p, 1);
   // Sam has the setlist (Got it), off camera.
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForFunction(() => /Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
@@ -143,10 +112,10 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'where');
   const sv = flat(await sp.innerText('#oot-show'));
   assert.match(sv, new RegExp(BAND + ' ' + GIG + ' .* · TONIGHT'));
-  assert.match(sv, /Load-in 5:00 PM Show 8:00 PM/i);
+  assert.match(sv, /Load-in 5:00 PM Sound check 6:30 PM Show 8:00 PM/i);
   assert.match(sv, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
   // NAMED-RINGS (calsongs review, Dec 14): each part rung as its word is said (it was rung ahead of the words).
-  await RR.along(sam, 'where', [[sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), 'load-in'], [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), 'show time'], [sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-songs') }).first(), 'setlist'], [sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first(), 'venue']]);
+  await RR.along(sam, 'where', [[sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), 'load-in'], [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-sc') }).first(), 'sound check'], [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), 'show time'], [sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-songs') }).first(), 'setlist'], [sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first(), 'venue']]);
   await R.settle();
   R.say(sam, 'maps');
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
@@ -168,7 +137,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.settle();
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
-  assert.match(sv2, /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
+  assert.match(sv2, SETRE);
   R.say(sam, 'note');
   await R.show(sam, sp.locator('#oot-show .sv-note'));
   await R.settle();
@@ -182,10 +151,10 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await sp.waitForFunction(() => /Offline — showing what this phone last loaded at/.test((document.querySelector('#oot-show .sv-sync') || {}).innerText || ''), null, { timeout: 10000 });
   const offline = async () => {
     const t = flat(await sp.innerText('#oot-show'));
-    assert.match(t, /Load-in 5:00 PM Show 8:00 PM/i);
+    assert.match(t, /Load-in 5:00 PM Sound check 6:30 PM Show 8:00 PM/i);
     assert.match(t, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
     assert.match(t, /For this show Use the side door on Pier Road/i);
-    assert.match(t, /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E 3\. Last Call D/i);
+    assert.match(t, SETRE);
   };
   await offline();   // everything Sam's phone last loaded is still on the screen with no signal
   // "Offline — showing what this phone last loaded at …", rung for the whole line (a ring round "this page" would be

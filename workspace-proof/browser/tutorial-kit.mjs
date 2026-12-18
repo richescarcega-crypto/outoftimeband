@@ -122,7 +122,7 @@ export async function clearTapRing(page) {
 /** Rich, Dec 13: a toast is never hidden by the kit; a tap waits for the app's toast to fade on its own. */
 export async function toastsGone(page) {
   if (!RECORD) return;
-  await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 12000 }).catch(() => {});
+  await page.waitForFunction(() => { const t = document.getElementById('app-toast'); const c = t && getComputedStyle(t); return !t || c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || !t.isConnected; }, null, { timeout: 12000 }).catch(() => {});
 }
 export function recorder(L) {
   const { LINE, dur } = L;
@@ -260,7 +260,7 @@ export function recorder(L) {
     },
     end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
     /** BADGE-OVERRIDE (Rich, Dec 13): from now on in this segment the badge reads `text` (e.g. Sam is the bandleader of the
-     *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. */
+     *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. An empty `text` shows no badge (the overview's GigLine logo card). */
     badge: (g, s, text) => { (g.badges = g.badges || []).push({ t: at(s), text }); },
     /** The same, from the moment of the next tap on this phone (the tap that makes it so, e.g. Create my band). */
     badgeAtNextTap: (g, s, text) => { badgeAtTap = { g, s, text }; }
@@ -359,7 +359,34 @@ export function cut(L, src, cues, plan) {
 // ── Template 2 (eval3 §7, Dec 9): see the top of this file. ─────────────────────────────────────────────────────────
 export const T2 = { W: 824, H: 1780, BAR: 80, PHONE_H: 1700, FPS: 30, CAP_CHARS: 42, CAP_LINES: 2, CUE_MIN: 1.5, CUE_MAX: 6, WORDS: 15, CARD_MAX: 2 };
 export const CTX2 = { viewport: { width: 412, height: 850 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'America/Chicago', locale: 'en-US' };
-export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
+export const CLOCK = '2026-12-10T18:20:00-06:00';
+/** SHORTCUT (Dec 18, INVITE-CLOCK): the phones run on CLOCK, so an invitation's expiresAt is CLOCK + 7 days, but the
+ *  Firestore rules check it against the real time. Once the real date passes that, every join would fail. While a
+ *  lesson runs against the emulator, the kit moves any active invitation that has expired (or is about to, by the
+ *  real clock) to 6 hours past the real time, through the emulator's admin access, just before each join. A customer's invitation is made on
+ *  a phone showing the real date, so it never needs this. Side effect: a "works until" date read from the invitation
+ *  after this shows the real date. */
+export async function freshenInvites(link) {
+  const host = process.env.FIRESTORE_EMULATOR_HOST; if (!host) return;
+  const base = `http://${host}/v1/projects/demo-oot-workspace/databases/(default)/documents`;
+  const H = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  try {
+    const r = await fetch(base + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'invites', allDescendants: true }] } }) });
+    const now = Date.now();
+    for (const row of await r.json()) {
+      const d = row.document; if (!d) continue;
+      const f = d.fields || {}, exp = Number((f.expiresAt || {}).integerValue ?? (f.expiresAt || {}).doubleValue ?? 0);
+      if ((f.status || {}).stringValue !== 'active' || exp > now + 3600e3) continue;
+      // Only the invitation being used (Dec 18): another pending invite on camera keeps its story date.
+      if (link && !String(link).includes(d.name.split('/').pop())) continue;
+      await fetch(`http://${host}/v1/${d.name}?updateMask.fieldPaths=expiresAt`, { method: 'PATCH', headers: H, body: JSON.stringify({ fields: { expiresAt: { integerValue: String(now + 6 * 3600e3) } } }) });
+    }
+  } catch (e) { /* the emulator isn't up yet, or is shutting down */ }
+}
+// Not on a timer (Dec 18): a pending invitation on camera keeps its story date ("works until Dec 17"); it is moved
+// only just before someone joins (J.join, harborStreet, or a lesson's own await freshenInvites()).
+globalThis.__ootBeforeJoin = freshenInvites;   // every J.join awaits it first (journeys.mjs)
+   // Thursday, Dec 10, 6:20 PM in Chicago
 export const BAND = 'Harbor Street Band';
 /** The band's demo gig, one story across the lessons (Dec 14): Pier Street Social at Pier Street Hall on Saturday Dec 19,
  *  with every detail filled, so Calendar → Gig details, the show view and a sub's view never read "Not set". Load-in is
@@ -434,8 +461,25 @@ export function closeXWrong(text) {
   }
   return '';
 }
-export function checkScript(SCRIPT) {
+/** HARD RULE (the bandleader, request 317, Dec 17): a lesson never lists or rings a menu's options. Every time it opens a
+ *  menu (a line that taps the three dots, or any line marked "menu": true), the very next line is MENU_INTRO, said over
+ *  the open menu so the viewer can see the options, and the line after that taps the one item the lesson needs. */
+export const MENU_INTRO = 'You can explore the other options any time, or find lessons in Help & tutorials.';
+export function menuRuleProblems(lines) {
   const bad = [];
+  lines.forEach((l, i) => {
+    // A menu with a single item has no other options to explore: its opener is marked "menuOneItem": true (Dec 18).
+    const opens = l.menuOneItem !== true && (l.menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(l.text));
+    if (!opens) { if (l.text.includes(MENU_INTRO.slice(0, 30)) && !(i > 0 && (lines[i - 1].menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(lines[i - 1].text)))) bad.push(`${l.id}: the menu line comes right after the line that opens the menu`); return; }
+    const intro = lines[i + 1], tap = lines[i + 2];
+    if (!intro || intro.text !== MENU_INTRO) bad.push(`${l.id}: opens a menu, so the next line must be exactly "${MENU_INTRO}" (never list the options)`);
+    else if (!tap || !/\btaps?\b/i.test(tap.text)) bad.push(`${intro.id}: after the menu line, the next line taps the one item the lesson needs`);
+    else if (/\b(close|closes|dismiss(es)?)\b|\bthe X\b/i.test(tap.text)) bad.push(`${tap.id}: after the menu line, tap one of the menu's items, not close the menu`);
+  });
+  return bad;
+}
+export function checkScript(SCRIPT) {
+  const bad = SCRIPT.retired ? [] : menuRuleProblems(SCRIPT.lines);
   // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
   // who does what ("Sam taps Join band."): a bare "Tap …/Type …/Pick …" there tells the viewer to do it (Dec 13).
   const viewer = (SCRIPT.lines[0] || {}).who;
@@ -497,7 +541,7 @@ export async function bandArt(J, page) {
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img');
   await page.waitForSelector('#oot-band-logo', { state: 'attached' });
   // The "saved" toast runs out by itself before anything is filmed.
-  if (RECORD) await page.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 15000 }).catch(() => {});
+  if (RECORD) await page.waitForFunction(() => { const t = document.getElementById('app-toast'); const c = t && getComputedStyle(t); return !t || c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || !t.isConnected; }, null, { timeout: 15000 }).catch(() => {});
 }
 
 /** The cast's own profile photos (the bandleader's pictures, Dec 12), so no bubble on Mates or Chat is empty.
@@ -530,6 +574,7 @@ export async function harborStreet(J, pat, sam, opts = {}) {
   for (const k of ['sam', 'ed', 'jo', 'dana']) {
     const link = await J.inviteLink(pat.page);
     const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], opts.init || null, CTX2);
+    await freshenInvites();   // INVITE-CLOCK: awaited here, so the 1 s poll can't miss an invitation joined right away
     await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
     if (PORTRAITS[k]) await myPhoto(J, s.page, k);
     if (k !== 'sam') await s.ctx.close();
@@ -653,15 +698,16 @@ export function cut2(L, src, cues, plan, zooms = []) {
     // The badge: CAST's, or a BADGE-OVERRIDE from its moment on (section time), each in its role's colours.
     const looks = [{ a: 0, text: who.badge }].concat((g.badges || []).map((b) => ({ a: Math.max(0, b.t - g.s), text: b.text })));
     const badge = looks.map((k, j) => {
+      if (!k.text) return null;   // BADGE-OVERRIDE '' (Dec 18): no badge, e.g. over the overview's full-screen GigLine logo
       const role = k.text.split(' ')[0], look = Object.values(CAST).find((c) => c.badge.split(' ')[0] === role) || who;
       const lf = path.join(VID, 'badge' + i + '-' + j + '.txt'); fs.writeFileSync(lf, k.text);
       const b = j + 1 < looks.length ? looks[j + 1].a : null;
       const when = looks.length > 1 ? `:enable='${b == null ? `gte(t,${k.a.toFixed(2)})` : `between(t,${k.a.toFixed(2)},${(b - 0.001).toFixed(3)})`}'` : '';
       return `drawtext=fontfile=${FONT}:textfile=${lf}:fontcolor=${look.ink}:fontsize=32:box=1:boxcolor=${look.bg}:boxborderw=12:x=(w-text_w)/2:y=(${T2.BAR}-text_h)/2${when}`;
-    }).join(',');
+    }).filter(Boolean).join(',');
     // NO-SPLASH (Rich, Dec 13): no big whose-phone banner when the phone changes; the badge at the top already says
     // whose phone it is (the Dec 12 WHOSE-PHONE splash is gone). Checked on the file below.
-    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020,${badge}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
+    ff(['-ss', String(g.s), '-to', String(g.e), '-i', src[g.who], '-an', '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos${zoomFilter(zs)},pad=${T2.W}:${T2.H}:0:${T2.BAR}:0x0a1020${badge ? ',' + badge : ''}`, '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', path.join(VID, g.name)]);
     const got = Number(probe(path.join(VID, g.name)).format.duration);
     assert.ok(got > g.len - 1, `${g.who}'s section ${i} (${g.s.toFixed(1)}–${g.e.toFixed(1)} s) is ${got || 0} s long: the phone's recording doesn't reach it`);
     g.zooms = zs.length; off += g.len;
@@ -711,7 +757,10 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // BADGE-EVERYWHERE (Rich, Dec 12): whose phone it is shows on every section, the closing screen included. Checked on
   // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.
   const lit = (t) => { const b = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', t.toFixed(2), '-i', final, '-frames:v', '1', '-vf', `crop=240:${T2.BAR - 30}:(iw-240)/2:15,scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return (b[0] + b[1] + b[2]) / 3; };
-  for (const g of plan) for (const t of [g.off + g.len / 2, g.off + g.len - 0.4]) assert.ok(lit(Math.max(0, t)) > 60, `${CAST[g.who].badge} shows at ${t.toFixed(1)} s`);
+  // The badge in force at cut time t: CAST's, or the last BADGE-OVERRIDE before t ('' = no badge on purpose, e.g. the
+  // overview's GigLine logo card, so nothing is checked there).
+  const badgeAt = (g, t) => (g.badges || []).filter((b) => g.off + Math.max(0, b.t - g.s) <= t).reduce((x, b) => b.text, CAST[g.who].badge);
+  for (const g of plan) for (const t of [g.off + g.len / 2, g.off + g.len - 0.4]) if (badgeAt(g, t)) assert.ok(lit(Math.max(0, t)) > 60, `${badgeAt(g, t)} shows at ${t.toFixed(1)} s`);
   // NO-SPLASH, checked on the file: just after each phone change, the middle 40% of the screen matches that phone's own
   // recording (nothing drawn over the phone). A banner moves >10% of those pixels; encoding noise moves well under 1%.
   const band = (args) => execFileSync('ffmpeg', ['-loglevel', 'error', ...args, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 24 });

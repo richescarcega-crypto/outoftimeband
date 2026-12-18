@@ -3,7 +3,7 @@
 // recording, no length yet) and a gig on Saturday Dec 19 that needs a setlist. On Pat's phone: Setlists → the gig's
 // Add setlist → name → Create setlist → Add songs → four songs in playing order → Add selected songs → Done → the card
 // says lengths are needed → Find missing lengths (from the songs' recordings) → the card shows songs and total playing
-// time → ⋮ → Add set break → After Midnight Ferry → SET 2 divider. One story (Dec 14): the setlist, songs and break
+// time → ⋮ (MENU-RULE line) → Add set break → After Midnight Ferry → SET 2 divider. One story (Dec 14): the setlist, songs and break
 // the next three lessons send, change and share (tutorial-setlistband.mjs). Ends: "Next: Send the setlist to the band."
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/build-setlist/ and tutorials/.
@@ -188,7 +188,8 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await P.quick(pat, p.locator('.setlist-expanded-kebab').first());
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
-  // Rich, Dec 13: no menu tours; the three dots are tapped for Add set break and nothing else is read out.
+  // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
+  R.say(pat, 'menu'); await R.until(1, 0); await P.hold(pat, 600);
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Midnight Ferry' });

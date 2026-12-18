@@ -39,7 +39,7 @@
   {
    "id": "bands",
    "who": "pat",
-   "text": "You reach your own bands with the button at the top."
+   "text": "Your bands are under Bands, at the top. With more bands, it reads Switch."
   },
   {
    "id": "jophone",
@@ -73,9 +73,9 @@
    "text": "Tap the three dots next to Jo's name."
   },
   {
-   "id": "row",
+   "id": "menu",
    "who": "pat",
-   "text": "Remove from band takes Jo off this band only."
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "remove2",

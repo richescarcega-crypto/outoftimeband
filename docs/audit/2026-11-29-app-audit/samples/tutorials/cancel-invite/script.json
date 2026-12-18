@@ -26,7 +26,12 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "Invitations are in the Mates menu. Tap the three dots at the top."
+      "text": "Invitations are under Band options. Tap the three dots at the top."
+    },
+    {
+      "id": "more",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
     },
     {
       "id": "invite",

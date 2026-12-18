@@ -73,10 +73,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // The clock reads Thursday evening (template 2).
   assert.match(await p.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Thursday 6:2\d PM$/);
   // Off camera: the band's demo gig, Saturday Dec 19 (tutorial-kit.mjs PIER), so the message has a gig to be about.
-  await J.addGig(p, { months: 0, ...PIER });
+  // Booked with its 6:00 load-in (as in the overview and change-gig), so "Load-in is 5:30" is news and Update gig has
+  // something to change (review r1-B, Dec 17: with PIER's 5:30 the message changed nothing).
+  await J.addGig(p, { months: 0, ...PIER, loadin: '6:00 PM', city: 'Harbor City' });
   await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForFunction(() => /Load-in 6:00 PM/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || ''), null, { timeout: 15000 });   // Home's next gig reads 6:00 before the message
   // Footage: Home has painted before the clip starts (it opened on Mates for a moment otherwise).
   await p.waitForSelector('#oot-twin', { state: 'visible' });
   await artShows(p);   // rule 7: the band's logo and photo on every filmed Home

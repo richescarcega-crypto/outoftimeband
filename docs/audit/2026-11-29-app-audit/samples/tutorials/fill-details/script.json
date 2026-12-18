@@ -31,7 +31,17 @@
   {
    "id": "listed",
    "who": "pat",
-   "text": "Harbor Lights is listed, with its blank: beats per minute."
+   "text": "Harbor Lights is listed. It's missing its beats per minute (BPM)."
+  },
+  {
+   "id": "findonline",
+   "who": "pat",
+   "text": "Find online retries this song."
+  },
+  {
+   "id": "searchagain",
+   "who": "pat",
+   "text": "Search online again retries every song with a blank."
   },
   {
    "id": "fillin",
@@ -71,12 +81,22 @@
   {
    "id": "gone",
    "who": "pat",
-   "text": "Every detail is filled, so that line is gone."
+   "text": "Every detail is filled, so the lookup line is gone."
   },
   {
    "id": "sam",
    "who": "sam",
    "text": "Everyone gets the details too. Here they are on your bandmate Sam's phone."
+  },
+  {
+   "id": "samopen",
+   "who": "sam",
+   "text": "Sam taps Harbor Lights."
+  },
+  {
+   "id": "sambpm",
+   "who": "sam",
+   "text": "The BPM you tapped is there too."
   },
   {
    "id": "next",
