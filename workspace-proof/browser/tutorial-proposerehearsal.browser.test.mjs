@@ -1,10 +1,10 @@
 // Browser story TUT-R (TUT-RECUT lesson 16, Dec 12): "Find a rehearsal date everyone can make", on two phones, in
 // template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo.
-// Pat: Calendar ⋮ → New rehearsal proposal → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post
-// proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. Ed, Jo and Dana
-// vote off camera (Thursday: Ed Yes, Jo Maybe, Dana Can't; Saturday: all Yes). Pat: the red dot on Calendar ⋮ →
-// Rehearsal proposals (1 ready to confirm) → the proposal → Thursday's and Saturday's answers, each rung → Confirm
-// rehearsal → Saturday → Confirm rehearsal. Sam: Home shows NEXT REHEARSAL with Saturday's date and 7:00 PM.
+// Pat: Calendar ⋮ → New rehearsal proposal → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post
+// proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. Ed, Jo and Dana
+// vote off camera (Monday: Ed Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: the red dot on Calendar ⋮ →
+// Rehearsal proposals (1 ready to confirm) → the proposal → Monday's and Tuesday's answers, each rung → Confirm
+// rehearsal → Tuesday → Confirm rehearsal. Sam: Home shows NEXT REHEARSAL with Tuesday's date and 7:00 PM.
 // Ends: "Next: Share a rehearsal."
 //
 // It also proves REH-CUE: Home's "1 rehearsal response needed" was 11px tall and under the header row, so a tap on
@@ -43,7 +43,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('propose-rehearsal', { v2: true });
 const TITLE = 'Run-through for Pier Street';
-const THU = { ymd: '2026-12-17', pretty: 'Thu, Dec 17' }, SAT = { ymd: '2026-12-19', pretty: 'Sat, Dec 19' };
+// Review r3-2 (Dec 18): the dates are before the Pier Street Social gig (Sat, Dec 19), and Tuesday wins, as share-rehearsal
+// (the next lesson) shows: Tue, Dec 15, 7:00–9:00 PM.
+const MON = { ymd: '2026-12-14', pretty: 'Mon, Dec 14' }, TUE = { ymd: '2026-12-15', pretty: 'Tue, Dec 15' };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -122,8 +124,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // Rule 18: Home's own rehearsal button (none booked: "+ Plan a rehearsal") is rung, then tapped; it opens Calendar.
   const rehPill = p.locator('#oot-twin .oot-pill-reh.oot-pill-empty');
   assert.match(flat(await rehPill.innerText()), /NO REHEARSAL\s+Nothing booked\s+\+ Plan a rehearsal/);
-  R.say(pat, 'hook');
-  await P.show(pat, rehPill);
+  R.say(pat, 'hook');   // review r3-2: nothing is ringed until the line that says to tap it
   await P.settle(pat);
   R.say(pat, 'tab');
   await R.sameLabel(pat, rehPill.locator('.op-s'), 'Plan a rehearsal');
@@ -157,13 +158,13 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
     await RR.done(pat, rows.nth(i));   // Rich, Dec 13: the finished date and times are seen
   };
   R.say(pat, 'first');
-  await fillRow(0, THU);
+  await fillRow(0, MON);
   await P.settle(pat);
   R.say(pat, 'another');
   await P.tap(pat, p.locator('#reh-sheet .reh-add-date'), 'Add another date');
   await rows.nth(1).waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'second');
-  await fillRow(1, SAT);
+  await fillRow(1, TUE);
   await P.settle(pat);
   R.say(pat, 'post');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap, recut-a).
@@ -195,14 +196,14 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.tap(sam, vote, 'Vote');
   await sp.waitForSelector('#reh-sheet .reh-vote-row');
   const vr = sp.locator('#reh-sheet .reh-vote-row');
-  assert.match(flat(await vr.nth(0).innerText()), new RegExp('^' + THU.pretty + ' · 7:00 PM–9:00 PM'));
-  assert.match(flat(await vr.nth(1).innerText()), new RegExp('^' + SAT.pretty + ' · 7:00 PM–9:00 PM'));
+  assert.match(flat(await vr.nth(0).innerText()), new RegExp('^' + MON.pretty + ' · 7:00 PM–9:00 PM'));
+  assert.match(flat(await vr.nth(1).innerText()), new RegExp('^' + TUE.pretty + ' · 7:00 PM–9:00 PM'));
   const no = vr.nth(0).locator('.reh-answer[data-answer="no"]');
   assert.equal(flat(await no.innerText()).replace(/^\W+/, ''), "Can't");
   R.say(sam, 'cant');
   // Rule 16: Yes, Maybe and Can't are rung in turn as they're named; Can't is then the tap, on its own line.
   const ans = (a) => vr.nth(0).locator(`.reh-answer[data-answer="${a}"]`);
-  // Review r1 (Dec 17): one ring round all three answers for Thursday while they're named; Can't alone is the next line's.
+  // Review r1 (Dec 17): one ring round all three answers for Monday while they're named; Can't alone is the next line's.
   await RR.along(sam, 'cant', [[ans('yes').locator('xpath=..'), 'Yes']]);
   R.say(sam, 'cant2');
   await P.quick(sam, no);
@@ -235,7 +236,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await RR.along(sam, 'stays2', [[samPill, 'waiting']], 200);   // NO DEAD AIR: Pat's footage follows straight on
   R.seg.end(g, sam);
 
-  // Off camera: Ed, Jo and Dana answer on their own phones; Saturday works for everyone. Each phone (no video) is
+  // Off camera: Ed, Jo and Dana answer on their own phones; Tuesday works for everyone. Each phone (no video) is
   // opened only now, after Sam's footage, signs in through the app, votes, and closes (VIDEO-DRIFT: less load).
   for (const [k, answers] of [['ed', ['yes', 'yes']], ['jo', ['maybe', 'yes']], ['dana', ['no', 'yes']]]) {
     const s = await J.phone('vote-' + k, [], init, CTX2);
@@ -263,11 +264,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const optRows = p.locator('#reh-sheet .reh-card .reh-opt');
   const grp = (i, k) => optRows.nth(i).locator(`.reh-opt-group[data-answer="${k}"]`);
   const names = async (i, k) => (await grp(i, k).locator('.reh-person').allInnerTexts()).map(flat).sort();
-  assert.match(flat(await optRows.nth(0).locator('.reh-opt-label').innerText()), new RegExp('^' + THU.pretty));
+  assert.match(flat(await optRows.nth(0).locator('.reh-opt-label').innerText()), new RegExp('^' + MON.pretty));
   // What the line says is what's on screen: Sam and Dana can't, Jo is a maybe.
-  assert.deepEqual([await names(0, 'no'), await names(0, 'maybe')], [['Dana', 'Sam'], ['Jo']], 'Thursday: who can\'t and who might');
+  assert.deepEqual([await names(0, 'no'), await names(0, 'maybe')], [['Dana', 'Sam'], ['Jo']], 'Monday: who can\'t and who might');
   R.say(pat, 'thu');
-  await P.show(pat, optRows.nth(0));   // review r1: the whole Thursday block (Can't and Maybe both), not one row
+  await P.show(pat, optRows.nth(0));   // review r1: the whole Monday block (Can't and Maybe both), not one row
   R.say(pat, 'thu2');
   await P.show(pat, optRows.nth(0).locator('.reh-opt-tally'));
   await P.settle(pat);
@@ -279,15 +280,15 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.tap(pat, conf, 'Confirm rehearsal');
   await p.waitForSelector('#reh-sheet .reh-confirm-option');
   const opt = p.locator('#reh-sheet .reh-confirm-option').nth(1);
-  assert.match(flat(await opt.innerText()), new RegExp(SAT.pretty + ' · 7:00 PM–9:00 PM 5 yes'));
+  assert.match(flat(await opt.innerText()), new RegExp(TUE.pretty + ' · 7:00 PM–9:00 PM 5 yes'));
   R.say(pat, 'sat');
   await P.quick(pat, opt);
   const go = p.locator('#app-confirm-ok');
   await go.waitFor({ state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm-modal, .app-confirm, body')), new RegExp('Confirm rehearsal\\? ' + SAT.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band'));
+  assert.match(flat(await p.innerText('#app-confirm-modal, .app-confirm, body')), new RegExp('Confirm rehearsal\\? ' + TUE.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band'));
   assert.equal(await p.getAttribute('#app-confirm-icon svg path', 'd'), 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z', 'a check, not a bin');
   // Rich, Dec 13: what the confirm does is ringed and said before the tap.
-  assert.match(flat(await p.innerText('#app-confirm-message')), new RegExp('^' + SAT.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band\\. .*No conflicts — everyone said Yes'));
+  assert.match(flat(await p.innerText('#app-confirm-message')), new RegExp('^' + TUE.pretty + ' · 7:00 PM–9:00 PM goes on the Calendar for the whole band\\. .*No conflicts — everyone said Yes'));
   // Calsongs review (Dec 14): the button is rung from the start of its line, which says what it does.
   R.say(pat, 'ok');
   await toastTap(R, P, pat, go, 'Confirm rehearsal', 'confirmed', /^Rehearsal confirmed — added to the band's Calendar$/);
@@ -310,7 +311,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.hold(sam, 1200);
   R.say(sam, 'home');
   // REH-TIME: Home reads the same 12-hour time as the proposal (it showed "19:00").
-  assert.equal(flat(await pill.innerText()), 'NEXT REHEARSAL ' + TITLE + ' ' + SAT.pretty + ' · 7:00 PM');
+  assert.equal(flat(await pill.innerText()), 'NEXT REHEARSAL ' + TITLE + ' ' + TUE.pretty + ' · 7:00 PM');
   assert.equal(await sp.locator('#home-proposal-micro-cue').isVisible(), false, 'no response is needed any more');
   await P.show(sam, pill);
   await P.settle(sam);
@@ -319,9 +320,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.allQuotedChecked();
   console.log('[TUT-R taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: one rehearsal on the Calendar, on Saturday, and the proposal confirmed for it.
+  // What it left behind: one rehearsal on the Calendar, on Tuesday, and the proposal confirmed for it.
   const evs = Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e.type === 'rehearsal');
-  assert.deepEqual(evs.map((e) => [e.title, e.date]), [[TITLE, SAT.ymd]]);
+  assert.deepEqual(evs.map((e) => [e.title, e.date]), [[TITLE, TUE.ymd]]);
   const props = Object.values(await listDocs(testEnv, `bands/${B}/proposals`));
   assert.deepEqual(props.map((x) => x.status), ['confirmed']);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

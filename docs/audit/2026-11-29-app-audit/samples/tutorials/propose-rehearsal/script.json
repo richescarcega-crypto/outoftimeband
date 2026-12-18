@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Thursday Dec 17 → Add another date → Saturday Dec 19 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Thursday Can't, Saturday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Sam: closes it; Home's rehearsal pill keeps the vote (request 225). Pat: Home's rehearsal pill (All in · pick the date) → the proposal → Confirm rehearsal → Saturday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g).",
+  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Sam: closes it; Home's rehearsal pill keeps the vote (request 225). Pat: Home's rehearsal pill (All in · pick the date) → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -71,7 +71,7 @@
     {
       "id": "vote",
       "who": "sam",
-      "text": "Everyone gets a banner. Here it is on your bandmate Sam's phone. Sam taps it."
+      "text": "Everyone sees a note on Home. Your bandmate Sam taps it on their phone."
     },
     {
       "id": "vote2",
@@ -86,12 +86,12 @@
     {
       "id": "cant2",
       "who": "sam",
-      "text": "Sam isn't free Thursday, so Sam taps Can't."
+      "text": "Sam isn't free Monday, so Sam taps Can't."
     },
     {
       "id": "yes",
       "who": "sam",
-      "text": "Saturday works, so Sam taps Yes."
+      "text": "Tuesday works, so Sam taps Yes."
     },
     {
       "id": "save",
@@ -146,17 +146,17 @@
     {
       "id": "thu",
       "who": "pat",
-      "text": "Thursday: Sam and Dana can't make it, and Jo is a maybe."
+      "text": "Monday: Sam and Dana can't make it, and Jo is a maybe."
     },
     {
       "id": "thu2",
       "who": "pat",
-      "text": "So Thursday won't work."
+      "text": "So Monday won't work."
     },
     {
       "id": "sat2",
       "who": "pat",
-      "text": "Saturday: all five said Yes."
+      "text": "Tuesday: all five said Yes."
     },
     {
       "id": "confirm",
@@ -166,12 +166,12 @@
     {
       "id": "sat",
       "who": "pat",
-      "text": "Select Saturday, the date that works for everyone."
+      "text": "Select Tuesday, the date that works for everyone."
     },
     {
       "id": "ok",
       "who": "pat",
-      "text": "Tap Confirm rehearsal to put Saturday on the band's Calendar."
+      "text": "Tap Confirm rehearsal to put Tuesday on the band's Calendar."
     },
     {
       "id": "confirmed",
