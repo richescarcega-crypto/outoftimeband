@@ -4000,6 +4000,10 @@ Who got stuck: Add a song said "Next: Fill in missing details" right after showi
 - [ ] **TUT-NEXT** *(before the Phase 1 publish)* The new Help order (request 307) leaves 15 videos ending on a "Next:" line and Up next card that name the old next lesson. tools/tutorials/resay-next.mjs re-says only that line (narrated alone, the last still screen held with the new card, captions rebuilt) without re-filming. *Proof:* TS1 back to a real test (today a todo).
 
 
+### Dec 18: SOC1 fails in this container, passes in CI
+
+- [ ] **SOC1-LOCAL**: `socialopen` SOC1 timed out twice in the local full run on 526c57f. The band's Instagram button was in the page but hidden, and the same code passed in all 8 CI browser shards. The likely cause is "New here?" on a brand-new leader's Home: on a Galaxy S9+-sized screen with no free spot, the banner hides the social buttons until it is closed (HOME-CROWDED, by design). Local font metrics probably leave no free spot. **Who gets stuck:** a new bandleader on a small phone who adds social links sees no buttons until they close "New here?". **Proof of a fix:** SOC1 passes locally and in CI, plus a small-phone screenshot that shows the links and the banner together, or the banner closed first in the test as a named step.
+
 ### Dec 18: app issues seen in the two-round tutorial review (requests 315–320)
 Found by independent reviewers watching every lesson. These are app changes, so each waits for the bandleader's yes; the videos show the app as it is.
 - [ ] **TR-CANT-RED** The "Can't" vote button and pill are red, but red means delete, danger or needs-you. *Who:* every musician voting. *Proof:* a neutral Can't in dark and light shots.
