@@ -460,6 +460,39 @@ test('LOOK5 a check cut short keeps what it found, and the next one picks up whe
   await rich.ctx.close();
 });
 
+// LOOK6 (request 329: the band's check sat on "Checking 54 of 87 · My Sharona…" all night). One song's lookups never
+// get an answer (a weak signal, or the phone asleep mid-request). The check gives that song up, says it couldn't check
+// it, and carries on, so the songs after it are still checked and saved.
+// Shortcuts: the songs are seeded; the providers are answered as above, and for "Stuck Song" never answered at all.
+test('LOOK6 a song whose lookup never answers is skipped, and the check carries on to the end', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK6-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  const held = [];
+  await rich.ctx.route(/^https:\/\/(musicbrainz\.org|www\.googleapis\.com\/youtube|api\.getsong\.co)\//, (route) => {
+    if (decodeURIComponent(route.request().url()).toLowerCase().replace(/\+/g, ' ').includes('stuck song')) { held.push(route); return; }   // no answer, ever
+    return route.fallback();
+  });
+  await J.startBand(rich, 'Rich Rivera', 'rich.look6@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, [
+    ['bands/' + B + '/library/a1', { id: 'a1', title: 'Walk Like an Egyptian', artist: 'The Bangles' }],
+    ['bands/' + B + '/library/a2', { id: 'a2', title: 'Stuck Song', artist: 'The Nobodies' }],
+    ['bands/' + B + '/library/a3', { id: 'a3', title: 'Walk Like an Egyptian', artist: 'The Bangles' }],
+  ]);
+  const p = rich.page;
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  await p.click('#songs-find-missing');
+  await p.waitForFunction(() => /Stuck Song/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
+  await p.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 100000 });
+  assert.ok(held.length >= 1, 'the stuck song asked and got no answer');
+  assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), /^Checked 3 of 3 songs\./, 'every song was gone through');
+  const d = await listDocs(testEnv, 'bands/' + B + '/songdetails');
+  assert.ok(d.a1 && d.a1.dur && d.a3 && d.a3.dur, 'the songs either side of the stuck one were checked and saved');
+  await rich.ctx.close();
+});
+
 // LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't
 // hand its address back, so Lyrics stayed blank. Now, for a song with a blank Lyrics link, it looks for a page linked to
 // this song (MusicBrainz; Genius through Wikidata): one page fills Lyrics (Save keeps it), several are offered with Use

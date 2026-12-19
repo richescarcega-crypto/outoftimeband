@@ -67,7 +67,16 @@
   function ytId(text) { var m = str(text).trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; }
   function watchUrl(id) { return id ? 'https://www.youtube.com/watch?v=' + id : ''; }
   function decode(s) { return str(s).replace(/&amp;/g, '&').replace(/&#39;|&#039;/g, '\'').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+  // A request that gets no answer (a weak signal, or the phone asleep mid-request) gives up after 20 seconds instead of
+  // waiting for ever (request 329: the band's overnight check sat on one song all night).
+  var WAIT_MS = 20000;
   function getJson(fetchFn, url, init) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer;
+    if (ctl) { init = Object.assign({}, init || {}, { signal: ctl.signal }); timer = setTimeout(function () { ctl.abort(); }, WAIT_MS); }
+    var done = function (v) { clearTimeout(timer); return v; }, failed = function (e) { clearTimeout(timer); throw e; };
+    return getJson1(fetchFn, url, init).then(done, failed);
+  }
+  function getJson1(fetchFn, url, init) {
     return fetchFn(url, init).then(function (r) {
       if (r.status === 403 || r.status === 429) throw Object.assign(new Error('limit'), { why: 'limit' });
       if (r.status === 503) throw Object.assign(new Error('busy'), { why: 'busy' });

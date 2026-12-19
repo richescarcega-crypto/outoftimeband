@@ -48793,6 +48793,7 @@ function _ootOpenBulkMissing(startNow, onlyNew, ids){
   ov.style.display = 'flex';
   if(startNow && list.length) _ootBulkRun(); else _ootBulkRender();
 }
+var _OOT_BULK_SONG_MS = 60000;
 function _ootBulkRun(){
   var B = _ootBulk; if(!B || B.running) return;
   B.running = true; B.stop = false; B.items = []; B.i = 0; B.savedN = 0; B.savedSongs = 0;
@@ -48802,7 +48803,13 @@ function _ootBulkRun(){
     if(B.stop || B.i >= todo.length){ B.running = false; B.done = true; _ootBulkRender(); return; }
     var s = todo[B.i], c = _ootBulkCur(s);
     _ootBulkRender();
-    _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim() }).then(function(res){
+    // One song never holds up the rest: past a minute it counts as "couldn't check" and the next one starts (request 329).
+    var limit, look = Promise.race([
+      _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim() }),
+      new Promise(function(res, rej){ limit = setTimeout(function(){ rej(new Error('slow')); }, _OOT_BULK_SONG_MS); })
+    ]);
+    look.then(function(){ clearTimeout(limit); }, function(){ clearTimeout(limit); });
+    look.then(function(res){
       var rows = window.OOT_SONG_LOOKUP.propose(c, res.fields).filter(function(r){ return _OOT_BULK_FIELDS.indexOf(r.field) >= 0; });
       var ticks = {}; rows.forEach(function(r){ if(r.action === 'fill') ticks[r.field] = true; });
       var item = { s: s, cur: c, res: res, rows: rows, ticks: ticks, chosen: {}, saved: {}, noLink: !_ootYtIdOf(c.yt) };
