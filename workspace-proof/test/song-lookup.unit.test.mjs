@@ -292,7 +292,7 @@ test('LOOK-U13 titles typed without apostrophes: compared with apostrophes ignor
 // answers here are in the worker's format (staging/lyrics-worker/worker.mjs; its own tests answer Deezer in Deezer's).
 test('LOOK-U14 BPM from Deezer through the helper: signed in, rounded, credited; 0 or several tempos leave it blank with a reason; an older helper says not set up', async () => {
   const calls = [];
-  const helperAnswer = { current: { ok: true, source: 'deezer', found: true, bpm: 140, title: "Ain't Talkin' 'Bout Love", artist: 'Van Halen', url: 'https://www.deezer.com/track/3135557' } };
+  const helperAnswer = { current: { ok: true, source: 'deezer', ver: 2, found: true, bpm: 140, title: "Ain't Talkin' 'Bout Love", artist: 'Van Halen', url: 'https://www.deezer.com/track/3135557' } };
   const helper = { url: 'https://lyrics.example.workers.dev', token: async () => 'id-token-test' };
   const s = standIn();
   const fetch = async (url, init) => {
@@ -303,22 +303,30 @@ test('LOOK-U14 BPM from Deezer through the helper: signed in, rounded, credited;
   assert.equal(calls[0].url, 'https://lyrics.example.workers.dev/bpm?title=Ain\'t%20Talkin\'%20\'Bout%20Love&artist=Van%20Halen');
   assert.equal(calls[0].auth, 'Bearer id-token-test');
   // In suggest(): Deezer wins over a GetSongBPM key; the note says the band's own tempo wins; never asked for GetSongBPM.
-  helperAnswer.current = { ok: true, source: 'deezer', found: true, bpm: 103, title: 'Walk Like an Egyptian', artist: 'The Bangles', url: 'https://www.deezer.com/track/7001' };
+  helperAnswer.current = { ok: true, source: 'deezer', ver: 2, found: true, bpm: 103, title: 'Walk Like an Egyptian', artist: 'The Bangles', url: 'https://www.deezer.com/track/7001' };
   const r = await L.suggest({ fetch, keys: { bpm: 'old-key' }, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true });
   assert.deepEqual([r.fields.bpm.state, r.fields.bpm.value, r.fields.bpm.source.name, r.fields.bpm.source.url, r.fields.bpm.note], ['found', '103', 'Deezer', 'https://www.deezer.com/track/7001', 'Tempo of the recording (Deezer); your band\'s own tempo wins']);
   assert.equal(s.seen.filter((u) => u.includes('getsong')).length, 0);
   assert.equal(L.propose({ bpm: '112' }, r.fields).find((x) => x.field === 'bpm').action, 'replace?', 'a BPM the band entered is never replaced unless they tick it');
   // Unknown (0) or several tempos: blank, with a short reason.
-  helperAnswer.current = { ok: true, source: 'deezer', found: false, why: 'no-tempo' };
+  helperAnswer.current = { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-tempo' };
   let b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true })).fields.bpm;
   assert.deepEqual([b.state, b.value, b.note], ['unavailable', '', 'Deezer has no tempo for this recording']);
-  helperAnswer.current = { ok: true, source: 'deezer', found: false, why: 'several' };
+  helperAnswer.current = { ok: true, source: 'deezer', ver: 2, found: false, why: 'several' };
   b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true })).fields.bpm;
   assert.match(b.note, /different tempos/);
   // A helper deployed before /bpm answers like the lyrics route: "not set up", nothing filled.
   helperAnswer.current = { ok: true, found: true, url: 'https://genius.com/x-lyrics' };
   b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', skipLyrics: true })).fields.bpm;
   assert.deepEqual([b.state, b.note], ['unavailable', 'Tempo lookup not set up']);
+  // BPM-RECHECK (request 331): a helper from before BPM-SEARCH (no ver) searched strictly and missed songs Deezer has:
+  // its tempo is still used, but its "not found" isn't trusted (says not set up, so the song is asked again later).
+  helperAnswer.current = { ok: true, source: 'deezer', found: false, why: 'no-match' };
+  b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Love Shack', artist: "The B-52's", skipLyrics: true })).fields.bpm;
+  assert.deepEqual([b.state, b.note], ['unavailable', 'Tempo lookup not set up: the lyrics helper needs its update']);
+  helperAnswer.current = { ok: true, source: 'deezer', found: true, bpm: 133, title: 'Love Shack', artist: "The B-52's", url: 'https://www.deezer.com/track/3929350' };
+  b = (await L.suggest({ fetch, keys: {}, lyricsHelper: helper, title: 'Love Shack', artist: "The B-52's", skipLyrics: true })).fields.bpm;
+  assert.deepEqual([b.state, b.value], ['found', '133']);
   // Find lyrics (lyricsOnly): no tempo asked, no official-audio search.
   calls.length = 0;
   const lo = await L.suggest({ fetch, keys: { yt: 'k' }, lyricsHelper: helper, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsOnly: true });
@@ -357,7 +365,7 @@ test('LOOK-U16 a title with a video\'s extra words: searched clean everywhere; t
   const mk = (recordings) => {
     const s = standIn({ '/ws/2/recording': { recordings } });
     return { s, fetch: async (url, init) => {
-      if (String(url).startsWith(helper.url)) { asked.push(decodeURIComponent(String(url))); return { ok: true, status: 200, json: async () => (String(url).includes('/bpm?') ? { ok: true, source: 'deezer', found: true, bpm: 131, title: 'Since U Been Gone', artist: 'Kelly Clarkson', url: 'https://www.deezer.com/track/15392707' } : { ok: true, found: false }) }; }
+      if (String(url).startsWith(helper.url)) { asked.push(decodeURIComponent(String(url))); return { ok: true, status: 200, json: async () => (String(url).includes('/bpm?') ? { ok: true, source: 'deezer', ver: 2, found: true, bpm: 131, title: 'Since U Been Gone', artist: 'Kelly Clarkson', url: 'https://www.deezer.com/track/15392707' } : { ok: true, found: false }) }; }
       return s.fetch(url, init);
     } };
   };

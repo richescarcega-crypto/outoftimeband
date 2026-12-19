@@ -109,7 +109,7 @@ test('LW5 /bpm: the matching studio track\'s tempo, rounded, with its deezer.com
   // Typed without apostrophes, as Rich did.
   let r = await handle(bpmReq(await token(), '?title=Aint%20Talkin%20Bout%20Love&artist=Van%20Halen'), Object.assign({}, ENV, { GENIUS_TOKEN: '' }), w.deps);
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', found: true, bpm: 140, title: "Ain't Talkin' 'Bout Love", artist: 'Van Halen', url: 'https://www.deezer.com/track/3135557' });
+  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', ver: 2, found: true, bpm: 140, title: "Ain't Talkin' 'Bout Love", artist: 'Van Halen', url: 'https://www.deezer.com/track/3135557' });
   assert.equal(r.headers.get('Access-Control-Allow-Origin'), ORIGIN);
   assert.equal(w.calls[0], 'https://api.deezer.com/search?q=' + encodeURIComponent('artist:"Van Halen" track:"Aint Talkin Bout Love"') + '&limit=5', 'Deezer search, no key');
   assert.equal(w.calls[1], 'https://api.deezer.com/track/3135557', 'the plain studio track before the remaster');
@@ -117,7 +117,7 @@ test('LW5 /bpm: the matching studio track\'s tempo, rounded, with its deezer.com
   // "Any Way You Want It (2024 Remaster)" answers 0: the next match.
   w = deezer({ data: [dz(11, 'Any Way You Want It (2024 Remaster)', 'Any Way You Want It', 'Journey'), dz(12, 'Any Way You Want It', 'Any Way You Want It', 'Journey'), dz(13, 'Any Way You Want It (Live)', 'Any Way You Want It', 'Journey')] }, { 11: 0, 12: 0, 13: 138.2 });
   r = await handle(bpmReq(await token(), '?title=Any%20Way%20You%20Want%20It&artist=Journey'), ENV, w.deps);
-  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', found: true, bpm: 138, title: 'Any Way You Want It (Live)', artist: 'Journey', url: 'https://www.deezer.com/track/13' });
+  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', ver: 2, found: true, bpm: 138, title: 'Any Way You Want It (Live)', artist: 'Journey', url: 'https://www.deezer.com/track/13' });
   assert.deepEqual(w.calls.slice(1), ['https://api.deezer.com/track/12', 'https://api.deezer.com/track/11', 'https://api.deezer.com/track/13']);
 });
 
@@ -126,10 +126,10 @@ test('LW6 /bpm: no match, every tempo 0, or two equal matches far apart: found f
   const tok = await token();
   const ask = async (w, q = '?title=Back%20on%20the%20Chain%20Gang&artist=Pretenders') => handle(bpmReq(tok, q), ENV, w.deps);
   const gang = (id) => dz(id, 'Back on the Chain Gang', 'Back on the Chain Gang', 'Pretenders');
-  assert.deepEqual(await (await ask(deezer({ data: [dz(1, 'Chain Gang', 'Chain Gang', 'Sam Cooke')] }, {}))).json(), { ok: true, source: 'deezer', found: false, why: 'no-match' });
-  assert.deepEqual(await (await ask(deezer({ data: [] }, {}))).json(), { ok: true, source: 'deezer', found: false, why: 'no-match' });
-  assert.deepEqual(await (await ask(deezer({ data: [gang(2)] }, { 2: 0 }))).json(), { ok: true, source: 'deezer', found: false, why: 'no-tempo' });
-  assert.deepEqual(await (await ask(deezer({ data: [gang(2), gang(3)] }, { 2: 153.1, 3: 76.5 }))).json(), { ok: true, source: 'deezer', found: false, why: 'several' });
+  assert.deepEqual(await (await ask(deezer({ data: [dz(1, 'Chain Gang', 'Chain Gang', 'Sam Cooke')] }, {}))).json(), { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-match' });
+  assert.deepEqual(await (await ask(deezer({ data: [] }, {}))).json(), { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-match' });
+  assert.deepEqual(await (await ask(deezer({ data: [gang(2)] }, { 2: 0 }))).json(), { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-tempo' });
+  assert.deepEqual(await (await ask(deezer({ data: [gang(2), gang(3)] }, { 2: 153.1, 3: 76.5 }))).json(), { ok: true, source: 'deezer', ver: 2, found: false, why: 'several' });
   const same = await (await ask(deezer({ data: [gang(2), gang(3)] }, { 2: 153.1, 3: 153.4 }))).json();
   assert.deepEqual([same.found, same.bpm, same.url], [true, 153, 'https://www.deezer.com/track/2'], 'two copies of one recording agree');
   // "The" and "&" are ignored, as for lyrics; the artist may be blank.
@@ -175,7 +175,7 @@ test('LW8 /bpm: the strict search finds nothing ("Now" by The Plimsouls): the pl
   _test.resetKeys();
   const w = deezerBy({ 'The Plimsouls Now': [dz(2199511277, 'Now', 'Now', 'The Plimsouls'), dz(64844357, 'Now', 'Now', 'The Plimsouls'), dz(64844358, 'A Million Miles Away', 'A Million Miles Away', 'The Plimsouls')] },
     { 2199511277: 0, 64844357: 140.6 });
-  assert.deepEqual(await plim(w), { ok: true, source: 'deezer', found: true, bpm: 141, title: 'Now', artist: 'The Plimsouls', url: 'https://www.deezer.com/track/64844357' });
+  assert.deepEqual(await plim(w), { ok: true, source: 'deezer', ver: 2, found: true, bpm: 141, title: 'Now', artist: 'The Plimsouls', url: 'https://www.deezer.com/track/64844357' });
   assert.deepEqual(w.calls.map((u) => (/\/search\?/.test(u) ? 'search ' + qOf(u) : u.replace('https://api.deezer.com/', ''))),
     ['search artist:"The Plimsouls" track:"Now"', 'search The Plimsouls Now', 'track/2199511277', 'track/64844357']);
   // Up to five matches are tried: four with tempo 0, then the fifth has it; a sixth is never asked.
@@ -184,7 +184,7 @@ test('LW8 /bpm: the strict search finds nothing ("Now" by The Plimsouls): the pl
   assert.equal((await plim(w2)).bpm, 100);
   assert.equal(w2.calls.filter((u) => /\/track\//.test(u)).length, 5);
   // Two real tempos that disagree still mean "several".
-  assert.deepEqual(await plim(deezerBy({ 'The Plimsouls Now': zeros.slice(0, 3) }, { 1: 0, 2: 140.6, 3: 70.3 })), { ok: true, source: 'deezer', found: false, why: 'several' });
+  assert.deepEqual(await plim(deezerBy({ 'The Plimsouls Now': zeros.slice(0, 3) }, { 1: 0, 2: 140.6, 3: 70.3 })), { ok: true, source: 'deezer', ver: 2, found: false, why: 'several' });
   // Nothing in either search: no-match; a match with no tempo: no-tempo.
   assert.equal((await plim(deezerBy({}, {}))).why, 'no-match');
   assert.equal((await plim(deezerBy({ 'The Plimsouls Now': zeros.slice(0, 1) }, { 1: 0 }))).why, 'no-tempo');
@@ -194,7 +194,7 @@ test('LW9 /bpm: a title saved from a YouTube video ("Since U Been Gone ( 4K | 60
   _test.resetKeys();
   const w = deezerBy({ 'artist:"Kelly Clarkson" track:"Since U Been Gone"': [dz(15392707, 'Since U Been Gone', 'Since U Been Gone', 'Kelly Clarkson')] }, { 15392707: 130.8 });
   const r = await handle(bpmReq(await token(), '?title=' + encodeURIComponent('Since U Been Gone ( 4K | 60 Fps )') + '&artist=Kelly%20Clarkson'), ENV, w.deps);
-  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', found: true, bpm: 131, title: 'Since U Been Gone', artist: 'Kelly Clarkson', url: 'https://www.deezer.com/track/15392707' });
+  assert.deepEqual(await r.json(), { ok: true, source: 'deezer', ver: 2, found: true, bpm: 131, title: 'Since U Been Gone', artist: 'Kelly Clarkson', url: 'https://www.deezer.com/track/15392707' });
   assert.equal(qOf(w.calls[0]), 'artist:"Kelly Clarkson" track:"Since U Been Gone"', 'the video\'s words are not sent to Deezer');
   assert.equal(w.calls.length, 2, 'found by the strict search: no plain search');
   // "(Live at …)" is kept at first; when nothing has it, the bracket is dropped as a last try.

@@ -94,6 +94,10 @@
     mbNext = at + mbGap;
     return new Promise(function (res) { setTimeout(res, at - now); }).then(function () {
       return getJson(fetchFn, MB + path + (path.indexOf('?') < 0 ? '?' : '&') + 'fmt=json', { headers: { Accept: 'application/json' } });
+    }).then(function (j) { mbGap = Math.max(1100, mbGap - 100); return j; }, function (e) {
+      // Busy: ask more slowly from now on (up to one request every 3 seconds), easing back as answers come (request 331).
+      if (e && e.why === 'busy') mbGap = Math.min(3000, mbGap + 500);
+      throw e;
     }).catch(function (e) {
       if (!e || e.why !== 'busy' || tries >= 2) throw e;
       mbNext = Math.max(mbNext, Date.now() + mbGap * 3 * (tries + 1));
@@ -289,6 +293,9 @@
     }).then(function (j) {
       if (!j || j.source !== 'deezer') throw { why: 'nokey' };   // a helper from before /bpm answers with lyrics
       if (j.found && Math.round(+j.bpm) > 0 && /^https:\/\/www\.deezer\.com\/track\/\d+$/.test(str(j.url))) return { state: 'found', bpm: Math.round(+j.bpm), url: j.url, title: str(j.title) };
+      // A helper older than BPM-SEARCH (no ver) searched strictly and missed songs Deezer has ("Love Shack", request 331):
+      // its "not found" isn't trusted, so the song is asked again once the helper is updated.
+      if (!(+j.ver >= 2)) return { state: 'unavailable', note: 'Tempo lookup not set up: the lyrics helper needs its update' };
       return { state: 'unavailable', note: j.why === 'no-tempo' ? 'Deezer has no tempo for this recording' : j.why === 'several' ? 'Deezer lists different tempos for this song; left blank' : 'Not found on Deezer' };
     });
   }

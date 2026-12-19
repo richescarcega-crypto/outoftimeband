@@ -48794,14 +48794,34 @@ function _ootOpenBulkMissing(startNow, onlyNew, ids){
   if(startNow && list.length) _ootBulkRun(); else _ootBulkRender();
 }
 var _OOT_BULK_SONG_MS = 60000;
+// A song whose lookup couldn't ask (MusicBrainz busy, no connection) is tried again at the end of the check, after a
+// pause, up to twice more (request 331: 18 of the band's 88 songs came back "busy" and stayed "Not looked up yet").
+var _OOT_BULK_BUSY = /busy|try again|no connection|didn.t answer|offline/i, _OOT_BULK_PAUSES = [30, 60];
+function _ootBulkBusy(it){ return (!!it.err && !it.slow) || (it.rows || []).some(function(r){ return r.action === 'none' && _OOT_BULK_BUSY.test(String(r.note || '')); }); }
 function _ootBulkRun(){
   var B = _ootBulk; if(!B || B.running) return;
-  B.running = true; B.stop = false; B.items = []; B.i = 0; B.savedN = 0; B.savedSongs = 0;
-  var todo = B.list;
+  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
+  var live = function(){ return _ootBulk === B && B.band === _ootBandIdNow(); };
+  var finish = function(){ B.running = false; B.done = true; B.waitLeft = 0; _ootBulkRender(); };
   var next = function(){
-    if(_ootBulk !== B || B.band !== _ootBandIdNow()) return;
-    if(B.stop || B.i >= todo.length){ B.running = false; B.done = true; _ootBulkRender(); return; }
-    var s = todo[B.i], c = _ootBulkCur(s);
+    if(!live()) return;
+    if(B.stop) return finish();
+    if(B.i >= B.queue.length){
+      var again = B.items.filter(_ootBulkBusy);
+      if(!again.length || B.retry >= _OOT_BULK_PAUSES.length) return finish();
+      // Give the service a rest, then ask again for just those songs.
+      B.waitLeft = _OOT_BULK_PAUSES[B.retry++]; B.waitN = again.length; _ootBulkRender();
+      var tick = setInterval(function(){
+        if(!live() || B.stop){ clearInterval(tick); if(live()) finish(); return; }
+        if(--B.waitLeft > 0){ _ootBulkRender(); return; }
+        clearInterval(tick);
+        B.items = B.items.filter(function(it){ return again.indexOf(it) < 0; });
+        B.queue = again.map(function(it){ return it.s; }); B.i = 0;
+        next();
+      }, 1000);
+      return;
+    }
+    var s = B.queue[B.i], c = _ootBulkCur(s);
     _ootBulkRender();
     // One song never holds up the rest: past a minute it counts as "couldn't check" and the next one starts (request 329).
     var limit, look = Promise.race([
@@ -48815,7 +48835,7 @@ function _ootBulkRun(){
       var item = { s: s, cur: c, res: res, rows: rows, ticks: ticks, chosen: {}, saved: {}, noLink: !_ootYtIdOf(c.yt) };
       B.items.push(item);
       return _ootBulkSaveNow(B, item);
-    }, function(){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true }); }).then(function(){ B.i++; next(); });
+    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); }).then(function(){ B.i++; next(); });   // a song that never answered isn't retried in this check
   };
   next();
 }
@@ -48892,15 +48912,19 @@ function _ootBulkRender(){
         '<div class="onb-muted">Checks the whole library, even when Songs is filtered. Keep the app open while it checks.</div></div>' +
         '<button type="button" class="onb-primary bk-go">Check ' + todo + ' song' + (todo === 1 ? '' : 's') + '</button>';
   } else if(B.running){
-    html += '<div class="bk-prog" role="status">Checking ' + Math.min(B.i + 1, todo) + ' of ' + todo + ' · ' + _ootE((B.list[B.i] || {}).title || '') + '…' +
-      (B.savedN ? '<span class="bk-saved"> ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' saved so far</span>' : '') + '</div>' +
+    var qn = (B.queue || B.list).length, saved = B.savedN ? '<span class="bk-saved"> ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' saved so far</span>' : '';
+    html += B.waitLeft ? '<div class="bk-prog bk-wait" role="status">The song database is busy. Trying ' + B.waitN + ' song' + (B.waitN === 1 ? '' : 's') + ' again in ' + B.waitLeft + ' s.' + saved + '</div>' + '<button type="button" class="onb-secondary bk-stop">Stop</button>' :
+    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min(B.i + 1, qn) + ' of ' + qn + ' · ' + _ootE(((B.queue || B.list)[B.i] || {}).title || '') + '…' +
+      saved + '</div>' +
       '<button type="button" class="onb-secondary bk-stop">Stop</button>';
   } else {
     var t = _ootBulkTicked();
     var asks = _ootBulkOpenQuestions(B);
-    html += '<div class="bk-prog" role="status">Checked ' + B.items.length + ' of ' + todo + ' song' + (todo === 1 ? '' : 's') + '. ' +
+    html += '<div class="bk-prog" role="status">' + (B.stopped ? '<b class="bk-stopped">Stopped.</b> ' : '') + 'Checked ' + B.items.length + ' of ' + todo + ' song' + (todo === 1 ? '' : 's') + '. ' +
       (B.savedN ? 'Saved ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' in ' + B.savedSongs + ' song' + (B.savedSongs === 1 ? '' : 's') + '. ' : '') +
       (t.n ? t.n + ' more detail' + (t.n === 1 ? '' : 's') + ' selected in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : asks ? 'Nothing more selected.' : '') + '</div>';
+    var busyN = B.items.filter(_ootBulkBusy).length;
+    if(busyN) html += '<div class="onb-muted bk-busy" role="status">' + busyN + ' song' + (busyN === 1 ? '' : 's') + ' couldn\'t be checked: the song database was too busy. Tap Find missing details again later and it checks just ' + (busyN === 1 ? 'that one' : 'those') + '.</div>';
     html += '<div class="bk-list">' + B.items.map(function(it, k){
       var rows = it.rows.filter(function(r){ return r.action !== 'same'; });
       var none = rows.filter(function(r){ return r.action === 'none' && !(r.field === 'bpm' && !bpmOn); });
@@ -48931,7 +48955,13 @@ function _ootBulkRender(){
   var nl = ov.querySelector('.bk-list'); if(nl) nl.scrollTop = sc;
   ov.querySelector('.bk-close').onclick = function(){ B.stop = true; ov.remove(); _ootBulk = null; };
   var go = ov.querySelector('.bk-go'); if(go) go.onclick = function(){ _ootBulkRun(); };
-  var stp = ov.querySelector('.bk-stop'); if(stp) stp.onclick = function(){ B.stop = true; stp.disabled = true; };
+  // STOP-NOW (request 332): Stop ends the check at once and says so; a song already being checked still saves what it
+  // finds (the check's list updates when it lands). Before, Stop waited for that song (up to a minute) with no sign.
+  var stp = ov.querySelector('.bk-stop'); if(stp) stp.onclick = function(){
+    if(B.stop) return;
+    B.stop = true; B.stopped = true; B.running = false; B.done = true; B.waitLeft = 0; _ootBulkRender();
+    try { toast('Stopped' + (B.savedN ? '. ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' saved.' : '.')); } catch(e){}
+  };
   ov.querySelectorAll('.bk-tick').forEach(function(c){ c.onchange = function(){ var it = B.items[+c.getAttribute('data-k')]; if(it){ it.ticks[c.getAttribute('data-f')] = c.checked; _ootBulkRender(); } }; });
   ov.querySelectorAll('.lk-opt[data-k]').forEach(function(b){ b.onclick = function(){ var it = B.items[+b.getAttribute('data-k')], f = b.getAttribute('data-f'), i = +b.getAttribute('data-i'); if(!it) return; it.chosen[f] = it.chosen[f] === i ? null : i; _ootBulkRender(); }; });
   var fill = ov.querySelector('.bk-fill'); if(fill) fill.onclick = function(){ fill.disabled = true; _ootBulkApply(); };

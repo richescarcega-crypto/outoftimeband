@@ -1,5 +1,10 @@
 # Turn on song tempos (BPM) from Deezer — Rich's steps
 
+> **Dec 19 — paste it once more (request 331).** The live check left BPM blank for songs Deezer has (Love Shack,
+> Johnny B. Goode, Don't Change), which is what the helper's older strict-only search does. The newest worker.mjs also
+> tells the app which version it is (`ver: 2`). Until it is pasted, the app treats a "not found" tempo as not looked up,
+> so it asks again after the update instead of giving up. Do sections A and B again with the newest worker.mjs.
+>
 > **Dec 9 — paste it once more.** The worker code changed again (BPM-SEARCH: it now finds tempos for titles copied
 > from YouTube videos, like "Since U Been Gone ( 4K | 60 Fps )", and for songs Deezer's strict search misses, like
 > "Now" by The Plimsouls). If you already did these steps on Dec 8, do sections A and B again with the newest

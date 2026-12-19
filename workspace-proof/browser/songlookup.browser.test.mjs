@@ -485,11 +485,75 @@ test('LOOK6 a song whose lookup never answers is skipped, and the check carries 
   await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
   await p.click('#songs-find-missing');
   await p.waitForFunction(() => /Stuck Song/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
-  await p.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 100000 });
+  await p.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 100000 });   // no retry for a song that never answered
   assert.ok(held.length >= 1, 'the stuck song asked and got no answer');
   assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), /^Checked 3 of 3 songs\./, 'every song was gone through');
   const d = await listDocs(testEnv, 'bands/' + B + '/songdetails');
   assert.ok(d.a1 && d.a1.dur && d.a3 && d.a3.dur, 'the songs either side of the stuck one were checked and saved');
+  await rich.ctx.close();
+});
+
+// LOOK7 (request 332: "I press the stop button but that doesn't appear to have any effect"). Stop waited for the song
+// being checked (up to a minute) and showed nothing. Now it stops at once, says "Stopped." with what was saved, and the
+// Songs tab's button checks the rest later.
+// Shortcuts: the songs are seeded; the providers are answered as above, and for "Stuck Song" never answered at all.
+test('LOOK7 Stop stops at once and says so', { timeout: 200000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK7-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  await rich.ctx.route(/^https:\/\/(musicbrainz\.org|www\.googleapis\.com\/youtube|api\.getsong\.co)\//, (route) => {
+    if (decodeURIComponent(route.request().url()).toLowerCase().replace(/\+/g, ' ').includes('stuck song')) return;   // no answer
+    return route.fallback();
+  });
+  await J.startBand(rich, 'Rich Rivera', 'rich.look7@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, [
+    ['bands/' + B + '/library/a1', { id: 'a1', title: 'Walk Like an Egyptian', artist: 'The Bangles' }],
+    ['bands/' + B + '/library/a2', { id: 'a2', title: 'Walk Like an Egyptian', artist: 'The Bangles' }],
+    ['bands/' + B + '/library/a3', { id: 'a3', title: 'Zz Stuck Song', artist: 'The Nobodies' }],
+  ]);
+  const p = rich.page;
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  await p.click('#songs-find-missing');
+  await p.waitForFunction(() => /Stuck Song/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
+  const t0 = Date.now();
+  await p.click('#oot-bulk .bk-stop');
+  await p.waitForSelector('#oot-bulk .bk-stopped', { timeout: 3000 });
+  assert.ok(Date.now() - t0 < 3000, 'stopped at once');
+  assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), /^Stopped\. Checked 2 of 3 songs\. Saved \d+ details? in 2 songs\./);
+  assert.match(flat(await p.innerText('body')), /Stopped\. \d+ details? saved\./, 'a toast says so');
+  assert.equal(await p.locator('#oot-bulk .bk-stop').count(), 0, 'no Stop button once stopped');
+  await p.click('#oot-bulk .bk-close');
+  await rich.ctx.close();
+});
+
+// LOOK8 (request 331: 18 of the band's 88 songs came back "MusicBrainz busy" and stayed "Not looked up yet"). A song
+// the song database is too busy for is tried again at the end of the check, after a pause, and its details are saved.
+// Shortcuts: the songs are seeded; the providers are answered as above, and MusicBrainz answers "busy" (503) for
+// "Walk Like an Egyptian" its first four times.
+test('LOOK8 a song the song database was too busy for is tried again after a pause and saved', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK8-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  let busy = 4;
+  await rich.ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
+    if (busy > 0 && /egyptian/i.test(decodeURIComponent(route.request().url()))) { busy--; return route.fulfill({ status: 503, body: 'busy' }); }
+    return route.fallback();
+  });
+  await J.startBand(rich, 'Rich Rivera', 'rich.look8@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, [['bands/' + B + '/library/a1', { id: 'a1', title: 'Walk Like an Egyptian', artist: 'The Bangles' }]]);
+  const p = rich.page;
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  await p.click('#songs-find-missing');
+  await p.waitForSelector('#oot-bulk .bk-wait', { timeout: 60000 });
+  assert.match(flat(await p.innerText('#oot-bulk .bk-wait')), /^The song database is busy\. Trying 1 song again in \d+ s\./);
+  await p.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 120000 });
+  assert.equal(await p.locator('#oot-bulk .bk-busy').count(), 0, 'nothing left unchecked');
+  const d = await listDocs(testEnv, 'bands/' + B + '/songdetails');
+  assert.ok(d.a1 && d.a1.dur, 'its length was found on the second try and saved');
   await rich.ctx.close();
 });
 
@@ -635,7 +699,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
       const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
       if (!/^Bearer \S+/.test(route.request().headers().authorization || '')) return route.fulfill({ status: 401, headers: cors, json: { ok: false, error: 'sign-in' } });
-      if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: Object.assign({ ok: true, source: 'deezer' }, TEMPO[t + '|' + a] || { found: false, why: 'no-match' }) });
+      if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: Object.assign({ ok: true, source: 'deezer', ver: 2 }, TEMPO[t + '|' + a] || { found: false, why: 'no-match' }) });
       const g = GENIUS_PAGES[t];
       route.fulfill({ headers: cors, json: g ? { ok: true, found: true, url: g, title: t, artist: a } : { ok: true, found: false } });
     });

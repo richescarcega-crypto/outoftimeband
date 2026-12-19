@@ -106,7 +106,7 @@ async function standIns(ctx) {
     const u = new URL(route.request().url()), t = (u.searchParams.get('title') || '').toLowerCase();
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (u.pathname === '/bpm') { asked.bpm.push(u.searchParams.get('title')); return route.fulfill({ headers: cors, json: Object.assign({ ok: true, source: 'deezer' }, TEMPO[t] || { found: false, why: 'no-match' }) }); }
+    if (u.pathname === '/bpm') { asked.bpm.push(u.searchParams.get('title')); return route.fulfill({ headers: cors, json: Object.assign({ ok: true, source: 'deezer', ver: 2 }, TEMPO[t] || { found: false, why: 'no-match' }) }); }
     route.fulfill({ headers: cors, json: GENIUS[t] ? { ok: true, found: true, url: GENIUS[t], title: t, artist: '' } : { ok: true, found: false } });
   });
 }

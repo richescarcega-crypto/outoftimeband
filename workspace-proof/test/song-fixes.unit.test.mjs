@@ -89,6 +89,19 @@ test('LOOKUP-BUSY a busy or offline lookup is not "not found"; memories from bef
   assert.deepEqual(F.unchecked(cur, old), ['dur', 'bpm', 'lyrics'], 'a memory saved before Dec 17 may hold busy answers');
 });
 
+test('BPM-RECHECK a BPM "not found" from before the helper update is asked again; other fields stay looked up', () => {
+  const cur = { title: 'Love Shack', artist: "The B-52's", yt: '', dur: '', bpm: '', lyrics: '' };
+  const lk = F.remember(cur, ['dur', 'bpm', 'lyrics'], 1);
+  assert.equal(lk.bv, 2);
+  assert.deepEqual(F.unchecked(cur, lk), []);
+  const { bv, ...old } = lk;
+  assert.deepEqual(F.unchecked(cur, old), ['bpm'], 'only the tempo is asked again');
+  const s = F.summary([{ s: { title: 'Love Shack' }, cur, lookup: old }]);
+  assert.deepEqual(s.miss[0].notFound, ['dur', 'lyrics']);
+  const noArtist = { ...cur, artist: '' };
+  assert.equal(F.resig(F.remember(noArtist, ['bpm'], 1), noArtist, { artist: "The B-52's" }).bv, 2, 'a filled artist keeps it');
+});
+
 test('STILL-U2 tap tempo', () => {
   assert.equal(F.tapBpm([0]), 0);
   assert.equal(F.tapBpm([0, 500, 1000, 1500]), 120);

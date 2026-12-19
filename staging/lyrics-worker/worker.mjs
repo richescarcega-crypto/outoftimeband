@@ -12,8 +12,8 @@
 // It returns only the page link and names, never lyrics text (the band opens the page on Genius).
 //
 // GET /bpm?title=<song>&artist=<artist>   same sign-in and origin rules; GENIUS_TOKEN not needed
-//   -> { ok: true, source: 'deezer', found: true, bpm, title, artist, url }   bpm rounded; url a deezer.com/track page
-//   -> { ok: true, source: 'deezer', found: false, why: 'no-match' | 'no-tempo' | 'several' }
+//   -> { ok: true, source: 'deezer', ver: 2, found: true, bpm, title, artist, url }   bpm rounded; url a deezer.com/track page
+//   -> { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-match' | 'no-tempo' | 'several' }
 //   -> { ok: false, error }
 //
 // Configuration (Cloudflare dashboard → the worker → Settings → Variables and Secrets), never in the repository:
@@ -202,7 +202,7 @@ export async function handle(request, env, deps) {
   if (bpmRoute) {
     const b = await findBpm(title, artist, deps);
     if (b.error) return reply(b.status, { ok: false, source: 'deezer', error: b.error });
-    return reply(200, Object.assign({ ok: true, source: 'deezer' }, b.body));
+    return reply(200, Object.assign({ ok: true, source: 'deezer', ver: 2 }, b.body));   // ver 2: strict, then plain search (BPM-SEARCH); the app trusts a "not found" only from 2 on
   }
   let r;
   try { r = await deps.fetch(GENIUS + encodeURIComponent((title + ' ' + artist).trim()), { headers: { Authorization: 'Bearer ' + env.GENIUS_TOKEN } }); }

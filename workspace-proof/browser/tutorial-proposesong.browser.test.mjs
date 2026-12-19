@@ -83,7 +83,7 @@ async function tempoHelper(ctx) {
     const u = new URL(route.request().url());
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: /neon tide/i.test(u.searchParams.get('title') || '') ? { ok: true, source: 'deezer', found: true, bpm: 118, url: 'https://www.deezer.com/track/918273645', title: 'Neon Tide' } : { ok: true, source: 'deezer', found: false, why: 'no-match' } });
+    if (u.pathname === '/bpm') return route.fulfill({ headers: cors, json: /neon tide/i.test(u.searchParams.get('title') || '') ? { ok: true, source: 'deezer', ver: 2, found: true, bpm: 118, url: 'https://www.deezer.com/track/918273645', title: 'Neon Tide' } : { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-match' } });
     route.fulfill({ headers: cors, json: { ok: true, found: false } });
   });
 }

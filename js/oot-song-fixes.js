@@ -53,11 +53,14 @@
   // LOOKUP-BUSY: memories from before Dec 17 (v missing) may hold "busy" answers saved as not found, so they don't count.
   var LK_V = 2;
   function valid(lookup, cur) { return !!(lookup && lookup.v >= LK_V && lookup.sig === sig(cur) && Array.isArray(lookup.checked)); }
+  // BPM-RECHECK (request 331): a BPM "not found" from before the helper's ver 2 (strict search only) is not trusted.
+  var BPM_V = 2;
+  function trusted(lookup, f) { return f !== 'bpm' || (lookup && lookup.bv >= BPM_V); }
   /** Blanks no lookup has checked for this title, artist and recording. */
   function unchecked(cur, lookup) {
     var b = blanks(cur);
     if (!valid(lookup, cur)) return b;
-    return b.filter(function (f) { return lookup.checked.indexOf(f) < 0; });
+    return b.filter(function (f) { return lookup.checked.indexOf(f) < 0 || !trusted(lookup, f); });
   }
   /** Fields a lookup asked about and got a real "nothing found" for (not a busy service, no connection or a limit). */
   function notFoundOf(rows) {
@@ -66,13 +69,13 @@
   /** The memory a finished lookup leaves: the blanks it checked, and which of them it found nothing for. */
   function remember(cur, notFound, at) {
     var b = blanks(cur);
-    return { v: LK_V, at: at || Date.now(), sig: sig(cur), checked: b, notFound: (notFound || []).filter(function (f) { return b.indexOf(f) >= 0; }) };
+    return { v: LK_V, bv: BPM_V, at: at || Date.now(), sig: sig(cur), checked: b, notFound: (notFound || []).filter(function (f) { return b.indexOf(f) >= 0; }) };
   }
   /** The memory after a lookup's own fill changed the artist (still valid: the lookup did it). */
   function resig(lookup, cur, patch) {
     if (!valid(lookup, cur)) return null;
     var next = { title: patch && patch.title != null ? patch.title : cur.title, artist: patch && patch.artist != null ? patch.artist : cur.artist, yt: cur.yt };
-    return { v: LK_V, at: lookup.at || Date.now(), sig: sig(next), checked: lookup.checked.slice(), notFound: (lookup.notFound || []).slice() };
+    var o = { v: LK_V, at: lookup.at || Date.now(), sig: sig(next), checked: lookup.checked.slice(), notFound: (lookup.notFound || []).slice() }; if (lookup.bv) o.bv = lookup.bv; return o;
   }
   /** The song editor's Save: the memory is kept while title, artist and recording are unchanged. */
   function keepLookup(det, next) {
@@ -88,7 +91,7 @@
     (rows || []).forEach(function (r) {
       var b = blanks(r.cur); if (!b.length) return;
       var u = unchecked(r.cur, r.lookup);
-      var item = { s: r.s, cur: r.cur, blanks: b, unchecked: u, notFound: valid(r.lookup, r.cur) ? (r.lookup.notFound || []).filter(function (f) { return b.indexOf(f) >= 0; }) : [] };
+      var item = { s: r.s, cur: r.cur, blanks: b, unchecked: u, notFound: valid(r.lookup, r.cur) ? (r.lookup.notFound || []).filter(function (f) { return b.indexOf(f) >= 0 && trusted(r.lookup, f); }) : [] };
       miss.push(item); if (u.length) fresh.push(item);
     });
     miss.sort(function (a, b) { return str(a.s && a.s.title).localeCompare(str(b.s && b.s.title)); });
