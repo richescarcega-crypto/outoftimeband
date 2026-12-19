@@ -1,5 +1,5 @@
 // "Show me": Find missing details (Help lesson 'fill-details'). It follows the lesson (REQUEST 214): Songs → the Find
-// missing details button (it shows while a song hasn't been looked up) → the look-up → Fill details → What's left to
+// missing details button (it shows while a song hasn't been looked up) → the look-up (saving as it goes) → See what's left to
 // add → a detail → Save → Done → the songs (FIND-COUNT, Dec 17); once the lookup is done, it starts at See what's left.
 // With no blank anywhere, it says so and ends (REQUEST 230: it used to wait on an empty sheet).
 (function () {
@@ -18,9 +18,10 @@
           text: 'Every song has its details, so there’s nothing to fill in. When one needs a detail, Songs shows how to add it.',
           test: function () { var b = document.getElementById('songs-find-missing'), n = document.getElementById('songs-missing-note'), sc = document.getElementById('sc-songs'); return !!(sc && sc.classList.contains('on') && b && b.hidden && (!n || n.hidden)); } } },
       { target: '#oot-bulk .bk-prog', text: 'Each song with a blank is looked up online. Keep the app open.', optional: true },
-      { target: '#oot-bulk .bk-list', text: 'A blue check mark means that detail was found. Clear any you don’t want, then tap Next step.', next: true, optional: true },
-      { target: ['#oot-bulk .bk-fill:not([disabled])', '#oot-bulk .bk-still'], text: 'Tap Fill details.',
-        alt: { target: '#oot-bulk .bk-still', text: 'Nothing new was found online. Tap See what’s left.' },
+      // BULK-SAVE-AS-YOU-GO (request 327): what's found for a blank is saved as each song is checked.
+      { target: '#oot-bulk .bk-list', text: 'A green check means that detail is already saved in the song. Then tap Next step.', next: true, optional: true },
+      { target: ['#oot-bulk .bk-still', '#oot-bulk .bk-fill:not([disabled])'], text: 'Tap See what’s left.',
+        alt: { target: '#oot-bulk .bk-fill:not([disabled])', text: 'Tap Fill to save the versions you picked.' },
         done: function () { return vis('#oot-still') || !vis('#oot-bulk'); } },
       { target: ['#oot-still .sm-chip', '#oot-still .sm-ok'], text: 'What the lookup couldn’t find is listed here, song by song. Tap a detail to add it yourself.', optional: true,
         alt: { target: '#oot-still .sm-ok', text: 'Every song has its details now. Tap Done.' },
