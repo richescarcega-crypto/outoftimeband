@@ -60,8 +60,8 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   // found (REQUEST 214), so one blank is left, as the Import lesson ends.
   assert.equal(await p.isChecked('#import-songs-lookup'), true);
   await p.click('#import-songs-commit-btn');
-  await p.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
-  await p.click('#oot-bulk .bk-fill');
+  await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });   // saved as it checked (BULK-SAVE-AS-YOU-GO)
+  await p.click('#oot-bulk .bk-still');
   await p.waitForSelector('#oot-still .sm-close');
   await p.click('#oot-still .sm-close');
   // FIND-COUNT (Dec 17): the import looked every song up, so the button is gone and the quiet line says so.

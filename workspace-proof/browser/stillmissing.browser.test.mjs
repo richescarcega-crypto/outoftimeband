@@ -4,7 +4,7 @@
 // Rich leads Quayside Lanterns (a fictional band) on a 390 px phone; Sam plays in it and joins by the invitation link.
 //   1. Rich Quick Pastes three songs, one with a title from before the Dec 8 capitals fix ("Don'T Stop Believin'", as a
 //      list copied from the old app has it): it comes in as "Don't Stop Believin'" (CAPS-PASTE, Dec 17).
-//   2. Songs: "Find missing details (3)" → it checks → Fill 1 detail → What's left to add: "Filled 1 detail in 1 song ·
+//   2. Songs: "Find missing details (3)" → it checks, saving as it goes → See what's left: "Filled 1 detail in 1 song ·
 //      3 songs have details left to add.", one row per song with a button for each of its blanks.
 //      Before that, FIND-STAYS (Rich, Dec 12): he closes the first check without Fill; the button counts the one song
 //      whose found detail wasn't filled, and the next tap checks only that song.
@@ -121,7 +121,7 @@ for (const mode of ['dark', 'light']) {
     await waitForToast(rp, (t) => /3 songs/.test(t.text), 20000);
     assert.ok(await libRow(B, NEW) && !(await libRow(B, OLD)), 'the pasted old capitals came in fixed');
 
-    // ── 2. The Songs tab: Find missing details (3) → Fill → What's left to add. ──
+    // ── 2. The Songs tab: Find missing details (3) → saved as it checks → What's left to add. ──
     await J.openTab(rp, 'songs', '#song-search');
     await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (3)', null, { timeout: 10000 });
     assert.equal(await rp.isVisible('#songs-missing-note'), false);
@@ -131,20 +131,13 @@ for (const mode of ['dark', 'light']) {
     const midOf = () => rp.evaluate(() => { const c = document.querySelector('#oot-bulk > *'); const r = c.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - innerHeight / 2); });
     assert.ok(await midOf() < 40, 'the checking panel is centred');
     await shot(rp, mode + '-1b-checking-centred');
-    await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
-    assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 3 of 3 songs\./);
+    // BULK-SAVE-AS-YOU-GO (request 327): the found detail is saved as its song is checked; no Fill needed.
+    await rp.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
+    assert.equal(flat(await rp.innerText('#oot-bulk .bk-prog')), 'Checked 3 of 3 songs. Saved 1 detail in 1 song.');
     assert.equal(seen.yt, 0, 'no YouTube search');
-    // FIND-STAYS: closing without Fill keeps the button; the found detail is offered again.
-    await rp.click('#oot-bulk .bk-close');
-    await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (1)', null, { timeout: 10000 });
-    assert.equal(await rp.isVisible('#songs-find-missing'), true, 'closed without Fill: the button stays for the song with a found detail');
-    assert.equal(flat(await rp.innerText('#songs-missing-note')), "3 of 12 details filled · See what's left", 'not "Lookup done" while a song waits');
-    await rp.click('#songs-find-missing');
-    await rp.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
-    assert.match(await rp.innerText('#oot-bulk .bk-prog'), /^Checked 1 of 1 song\b/, 'only the song whose found detail was not filled');
-    assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Fill 1 detail');
-    await shot(rp, mode + '-1c-bulk-fill-button');   // REQUEST 124: the bulk-fill button's words
-    await rp.click('#oot-bulk .bk-fill');
+    assert.equal(await rp.locator('#oot-bulk .bk-fill').count(), 0, 'nothing waits on a choice, so no Fill button');
+    await shot(rp, mode + '-1c-bulk-fill-button');
+    await rp.click('#oot-bulk .bk-still');
     await rp.waitForSelector('#oot-still .sm-row');
     await rp.waitForFunction(() => /^Filled 1 detail in 1 song · 3 songs have details left to add\.$/.test(document.querySelector('#oot-still .sm-head')?.textContent || ''), null, { timeout: 10000 });
     const rows = async () => (await rp.locator('#oot-still .sm-row').allInnerTexts()).map(flat);

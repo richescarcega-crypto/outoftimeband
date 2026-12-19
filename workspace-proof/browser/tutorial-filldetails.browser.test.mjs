@@ -73,15 +73,15 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   // Off camera: the four songs, through Import or paste songs, as that lesson ends (REQUEST 214): every detail found
-  // except Harbor Lights' tempo; Fill 11 details, then What's left to add closed with its X.
+  // except Harbor Lights' tempo, saved as it checks; See what's left, then What's left to add closed with its X.
   await J.openTab(p, 'songs', '#songs-menu-btn');
   await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map((s) => s.title + ' - ' + s.artist).join('\n'));
   await p.click('#import-songs-preview-btn');
   assert.equal(await p.isChecked('#import-songs-lookup'), true, 'find details is on by default');
   await p.click('#import-songs-commit-btn');
-  await p.waitForSelector('#oot-bulk .bk-fill:not([disabled])', { timeout: 60000 });
-  await p.click('#oot-bulk .bk-fill');
+  await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });   // saved as it checked (BULK-SAVE-AS-YOU-GO)
+  await p.click('#oot-bulk .bk-still');
   await p.waitForSelector('#oot-still .sm-close');
   await p.click('#oot-still .sm-close');
   await J.closeOverlays(p);

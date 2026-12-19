@@ -16,6 +16,8 @@
 //     the list is filled in by the test) and the gig (Calendar);
 //   - the invitation links are handed between phones by the test, off camera; Sam, Ed, Jo and Dana join on phones that
 //     are closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - the details the import's check saved (lengths, BPM, lyrics pages) are cleared with the rules off, off camera, so the
+//     lesson's Find missing lengths has blanks (request 327 made that check save as it goes);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -80,13 +82,24 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
   await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);
-  // IMPORT-DETAILS: after an import, Find missing details opens on the new songs. Off camera, Pat lets it finish checking
-  // and taps outside it without tapping Fill, so the lengths stay blank for this lesson's Find missing lengths.
+  // IMPORT-DETAILS: after an import, Find missing details opens on the new songs and (since request 327) saves each
+  // song's details as it checks it. Off camera, Pat lets it finish and closes it; then the details it saved are cleared
+  // (SHORTCUT: written with the rules off, standing in for a band whose songs have recordings but no lengths yet), so
+  // this lesson's Find missing lengths has blanks to fill.
   if (await p.waitForSelector('#oot-bulk', { timeout: 8000 }).catch(() => null)) {
-    await p.waitForSelector('#oot-bulk .bk-fill:not([disabled]), #oot-bulk .bk-still', { timeout: 60000 });
-    await p.mouse.click(8, 8);
+    await p.waitForSelector('#oot-bulk .bk-fill, #oot-bulk .bk-still', { timeout: 60000 });
+    await p.click('#oot-bulk .bk-close');
     await p.waitForSelector('#oot-bulk', { state: 'detached', timeout: 10000 });
   }
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const fs = ctx.firestore(), drop = (o, ks) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k)));
+    for (const col of ['library', 'songdetails']) {
+      const qs = await fs.collection('bands/' + B + '/' + col).get();
+      for (const d of qs.docs) await d.ref.set(drop(d.data(), ['dur', 'bpm', 'lyrics', 'ytLen', 'sources']));
+    }
+  });
+  await p.reload(); await J.openTab(p, 'songs', '#song-search');
+  await p.waitForFunction(() => (window.library || []).length === 4 && window.library.every((x) => !x.dur), null, { timeout: 15000 });
   await J.addGig(p, { months: 0, ...PIER });   // the demo gig with every detail filled (tutorial-kit.mjs)
   await J.closeOverlays(p);
   await J.openTab(p, 'sets', '#sll');

@@ -146,21 +146,22 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   // NO DEAD AIR (take 1, Dec 14: 6.4 s here while the four songs are checked): a second line while they run.
   await R.until(1, 0); await P.hold(pat, 400);
   R.say(pat, 'nochange');
-  await p.waitForSelector('#oot-bulk .bk-fill', { timeout: 60000 });
+  await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
   await R.until(1, 0);   // DEAD-AIR (take 2, Dec 15: 3.6 s here): no extra hold; the results line follows at once
-  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. 11 details selected in 4 songs.');
-  // REQUEST 215 (Rich, Dec 14): the blue check marks, and each detail's source, beats per minute included. Rung on
+  // BULK-SAVE-AS-YOU-GO (request 327): each detail found is saved as its song is checked.
+  assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. Saved 11 details in 4 songs.');
+  // REQUEST 215 (Rich, Dec 14): the saved checks, and each detail's source, beats per minute included. Rung on
   // Lighthouse Road, which has all three (Harbor Lights has no tempo found).
   const lr = p.locator('#oot-bulk .bk-song', { hasText: 'Lighthouse Road' }).first();
-  assert.match(flat(await lr.innerText()), /^Lighthouse Road · June Calloway ▶ video runs 3:44 Length 3:44 from MusicBrainz BPM 118 .*Lyrics page genius\.com/);
+  assert.match(flat(await lr.innerText()), /^Lighthouse Road · June Calloway ▶ video runs 3:44 Length 3:44 ✓ Saved · from MusicBrainz BPM 118 ✓ Saved .*Lyrics page genius\.com ↗ ✓ Saved/);
   R.say(pat, 'results');
-  await R.showEach(pat, [0, 1, 2].map((i) => lr.locator('.bk-tick').nth(i)));
+  await R.showEach(pat, [0, 1, 2].map((i) => lr.locator('.bk-saved-row').nth(i)));
   await R.until(1, 0);
   R.say(pat, 'source');
   // Each detail's source, rung as it's named (review r1: the sources, not the details, are what's said).
   await RR.along(pat, 'source', [['dur', 'each detail'], ['bpm', 'website'], ['lyrics', 'came from']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"] .lk-why`), w]), 200);
   R.say(pat, 'review');
-  await P.tap(pat, '#oot-bulk .bk-fill', 'Fill 11 details');
+  await P.tap(pat, '#oot-bulk .bk-still', "See what's left");
   // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
   await p.waitForSelector('#oot-still .sm-head');
   assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Filled 11 details in 4 songs · 1 song has details left to add\.$/);
