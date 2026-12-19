@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 17 rewrite (request 291): set the stage first (two phones, Pat the bandleader and Sam a member; the whose-phone label; the band's name; the role pill, Owner or Musician; the bell; then, request 292, \"Multiple music projects\": Pat is in two bands, so the button reads Switch; it opens on both bands, held without a word, then a cut to Home), then Home (next rehearsal, next gig, then announcements in one line), then the tabs in their order: Calendar (the key, Dec 19's ticket, shared events; Sam's phone) → the gig's details and the flyer maker → Songs → Setlists → Chat (the tab and its red mark) → Mates → Pay → Help & tutorials → Send feedback. Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone.",
+ "note": "Dec 17 rewrite (request 291): set the stage first (two phones, Pat the bandleader and Sam a member; the whose-phone label; the band's name; the role pill, Owner or Musician; the bell; then, request 292, \"Multiple music projects\": Pat is in two bands, so the button reads Switch; it opens on both bands, held without a word, then a cut to Home), then Home (next rehearsal, next gig, then announcements in one line), then the tabs in their order: Calendar (the key, Dec 19's ticket, shared events; Sam's phone) → the gig's details and the flyer maker → Songs → Setlists → Chat (the tab and its red mark) → Mates → Pay → Help & tutorials → Send feedback. Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone. Dec 19 (request 322): no \"Tap the X\" lines; screens close silently. The setlist ⋮ and New pay entry are shown with what they hold (menuTour), an overview-only exception the bandleader asked for.",
  "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). Unlike the other lessons, the overview names no next lesson: it ends on Help & tutorials, where every lesson is.",
  "lines": [
   {
@@ -103,11 +103,6 @@
    "text": "Let's look for a gig."
   },
   {
-   "id": "keyx",
-   "who": "pat",
-   "text": "Tap the X to close the key."
-  },
-  {
    "id": "cal2",
    "who": "pat",
    "text": "Notice December 19 shows a yellow ticket."
@@ -150,17 +145,27 @@
   {
    "id": "day",
    "who": "pat",
-   "text": "To view gig details, tap the gig date."
+   "text": "To see a gig, tap its date."
   },
   {
    "id": "detail",
    "who": "pat",
-   "text": "The gig details pop up."
+   "text": "A summary of the gig pops up."
   },
   {
    "id": "times",
    "who": "pat",
    "text": "Load-in and show times are shown here."
+  },
+  {
+   "id": "detailtap",
+   "text": "Tap the summary to open the gig's full details.",
+   "who": "pat"
+  },
+  {
+   "id": "detailfull",
+   "text": "This is the full gig page, where you edit the gig, share it and more.",
+   "who": "pat"
   },
   {
    "id": "flyer",
@@ -178,7 +183,36 @@
   {
    "id": "flyer2",
    "who": "pat",
-   "text": "Use a photo puts your own picture behind the gig's details."
+   "text": "The flyer fills itself in, using your band's photo and the gig's details."
+  },
+  {
+   "id": "flyerphoto",
+   "who": "pat",
+   "text": "To change the photo, tap Use a photo.",
+   "taps": [
+    "Use a photo"
+   ]
+  },
+  {
+   "id": "flyerpick",
+   "who": "pat",
+   "text": "Tap Choose a photo, and pick one from your phone.",
+   "taps": [
+    "Choose a photo"
+   ]
+  },
+  {
+   "id": "flyeruse",
+   "who": "pat",
+   "text": "Tap Use this image.",
+   "taps": [
+    "Use this image"
+   ]
+  },
+  {
+   "id": "flyerlook",
+   "text": "Your new photo is in, with the gig's details on top.",
+   "who": "pat"
   },
   {
    "id": "flyer3",
@@ -188,17 +222,7 @@
   {
    "id": "flyer4",
    "who": "pat",
-   "text": "Or print paper flyers to hand out or hang around town."
-  },
-  {
-   "id": "xfly",
-   "who": "pat",
-   "text": "Tap the X to close this screen."
-  },
-  {
-   "id": "xgig",
-   "who": "pat",
-   "text": "Tap the X to close the gig details."
+   "text": "Or print paper flyers for distribution."
   },
   {
    "id": "songs",
@@ -219,19 +243,34 @@
    "text": "Band admins add songs from the three dots menu, up here."
   },
   {
+   "id": "songs4",
+   "text": "Add songs in bulk from a CSV file, or one at a time.",
+   "who": "pat"
+  },
+  {
    "id": "songs5",
    "who": "pat",
-   "text": "At rehearsal, someone forgets how a song starts."
+   "text": "Here's a scenario you might be familiar with."
+  },
+  {
+   "id": "songs5b",
+   "text": "You're at rehearsal, and someone forgets how a particular song starts.",
+   "who": "pat"
+  },
+  {
+   "id": "songs5c",
+   "text": "With GigLine, any song in your list or setlists is one tap away.",
+   "who": "pat"
   },
   {
    "id": "songs6",
    "who": "pat",
-   "text": "Tap its album art to hear the song on YouTube."
+   "text": "Tap a song's album art, and GigLine plays it on YouTube."
   },
   {
    "id": "songs7",
    "who": "pat",
-   "text": "Tap Mustang Sally to see its details and edit them.",
+   "text": "Now let's view a song's details. Tap Mustang Sally.",
    "taps": [
     "Mustang Sally"
    ]
@@ -239,12 +278,7 @@
   {
    "id": "songs8",
    "who": "pat",
-   "text": "The Songs tab does much more. See the song lessons for details."
-  },
-  {
-   "id": "songsclose",
-   "who": "pat",
-   "text": "Tap the X to close the song."
+   "text": "Explore song details in the dedicated song lessons."
   },
   {
    "id": "sets",
@@ -265,17 +299,40 @@
    ]
   },
   {
+   "id": "sets3b",
+   "text": "A setlist is ready for the December 19 gig at Pier Street Hall.",
+   "who": "pat"
+  },
+  {
+   "id": "sets3c",
+   "text": "It has 5 songs, with a playing time of just under 18 minutes.",
+   "who": "pat"
+  },
+  {
    "id": "sets4",
    "who": "pat",
-   "text": "Tap Pier Street Set to open it.",
-   "taps": [
-    "Pier Street Set"
-   ]
+   "text": "Tap the setlist to open it."
   },
   {
    "id": "sets5",
    "who": "pat",
-   "text": "For a deeper dive, see the setlist lessons."
+   "text": "Each song shows its album art, one tap away from YouTube."
+  },
+  {
+   "id": "sets6",
+   "text": "Here's the setlist's three dots menu.",
+   "who": "pat",
+   "menuTour": true
+  },
+  {
+   "id": "sets7",
+   "text": "Band admins can add or remove songs, and rename, reorder and share setlists.",
+   "who": "pat"
+  },
+  {
+   "id": "sets8",
+   "text": "For a deeper dive, see the setlist lessons.",
+   "who": "pat"
   },
   {
    "id": "chat",
@@ -309,9 +366,19 @@
    ]
   },
   {
+   "id": "chatmore",
+   "text": "See the chat lessons for more.",
+   "who": "pat"
+  },
+  {
    "id": "mates",
    "who": "pat",
-   "text": "Manage your band's roster on the Mates tab. Tap Mates.",
+   "text": "Manage your band's roster on the Mates tab."
+  },
+  {
+   "id": "matestap",
+   "text": "Tap Mates.",
+   "who": "pat",
    "taps": [
     "Mates"
    ]
@@ -363,6 +430,11 @@
    "text": "There's Marco Ruiz, your sound engineer."
   },
   {
+   "id": "contacts6",
+   "text": "Tap the phone icon to call Marco, or the text icon to text.",
+   "who": "pat"
+  },
+  {
    "id": "payhook",
    "who": "pat",
    "text": "Working bands know how tricky it can be to manage gig pay."
@@ -379,7 +451,7 @@
   {
    "id": "paytop",
    "who": "pat",
-   "text": "The band's total pay from all gigs is kept here."
+   "text": "The band's cumulative pay is reported here."
   },
   {
    "id": "paycut",
@@ -397,14 +469,20 @@
    "text": "See the Getting paid lessons to record a payment and clear what's owed."
   },
   {
-   "id": "payowed2",
-   "who": "pat",
-   "text": "Tap the X to close this screen."
-  },
-  {
    "id": "paynew",
    "who": "pat",
-   "text": "Record each gig's pay with New pay entry."
+   "text": "Record each gig's pay with New pay entry. Tap it.",
+   "menuTour": true
+  },
+  {
+   "id": "paynew2",
+   "text": "Split gig pay records who played and what each one gets.",
+   "who": "pat"
+  },
+  {
+   "id": "paynew3",
+   "text": "Request reimbursement asks the band to pay you back.",
+   "who": "pat"
   },
   {
    "id": "paylog",
@@ -418,11 +496,6 @@
    "id": "paylog2",
    "who": "pat",
    "text": "Each gig is listed with its pay and your share."
-  },
-  {
-   "id": "paylogx",
-   "who": "pat",
-   "text": "Tap the X to close the Pay log."
   },
   {
    "id": "payhome",
@@ -469,11 +542,6 @@
    "id": "end6",
    "who": "pat",
    "text": "Tap Start here again to close it."
-  },
-  {
-   "id": "end7",
-   "who": "pat",
-   "text": "Tap the X to close this screen."
   },
   {
    "id": "logo3",

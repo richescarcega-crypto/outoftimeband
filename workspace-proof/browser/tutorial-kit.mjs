@@ -211,6 +211,10 @@ export function recorder(L) {
   };
   /** A tap the line doesn't name (a ⋮, a row): a short outline so the eye can follow. */
   const quick = async (s, loc) => { count(); await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
+  /** Request 322 (the bandleader, Dec 19): closing a screen needs no line of its own ("no need to tell the viewer to tap
+   *  the X"). The tap is still shown (outline and ripple), but it doesn't count as the current line's tap. Use it only
+   *  for closing (an X, a Back, the same pill again), never for a step the lesson teaches. */
+  const closeTap = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
   /** Point at something the line talks about without tapping it. */
   /** Recording only: if a toast lies over what the line points at, wait for it to fade (Rich: never hide a toast). */
   const uncover = async (s, loc) => {
@@ -290,7 +294,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { commit(); narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, commit, closing, until, sameLabel, spot, unspot, tap, quick, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
+  return { at, say, commit, closing, until, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing

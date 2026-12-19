@@ -8,6 +8,9 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 1. **Menus (request 317, Dec 17).** Never list or ring a menu's options. Open the menu; the next line, said over
    the open menu so the viewer sees every option, is exactly: *"You can explore the other options any time, or find lessons in Help & tutorials."* Then the next line taps the one item the lesson needs. Every menu, every time, except a menu with only one item (nothing else to explore): mark its opener "menuOneItem": true.
    *Checked:* tutorial-kit.mjs `menuRuleProblems` (in checkScript) and unit test TK-MENU.
+   **Overview exception (request 322, Dec 19, the bandleader's own ask):** in the overview only, the setlist ⋮ and
+   + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked
+   "menuTour": true). Every other lesson keeps this rule.
 2. **Endings.** Each lesson ends "Next: <the next lesson's title in Help order>." *Checked:* unit test TS1.
    The **overview** is the exception (request 316): it ends on the GigLine logo with the welcome close — "Welcome to
    GigLine, built for bandleaders like you…", that every task has its own video below it in Help & tutorials, and
@@ -23,6 +26,9 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 9. **Review before sending:** every lesson's frames checked line by line by an independent reviewer, fixed, and
    checked again (request 315).
 10. **Sending:** one video at a time, under 20 MB, shown inline.
+11. **Closing screens in the overview (request 322, Dec 19).** The overview has no "Tap the X…" lines: an X, Back or a
+    second tap on the same pill closes the screen with no line of its own (`R.closeTap`, which shows the tap but isn't
+    counted as a line's tap). When closing would raise a "Close without saving?" question, the tour cuts instead.
 
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
