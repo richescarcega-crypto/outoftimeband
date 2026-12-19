@@ -132,7 +132,13 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   const hb = await p.locator('#home-action-sheet .hm-help').boundingBox(), vp = p.viewportSize();
   assert.ok(hb && hb.y > 0 && hb.y + hb.height <= vp.height, 'Help row on screen: ' + JSON.stringify(hb));
   await shots(p, 'hm1-leader-menu');
-  await closeMenu(p);
+  // HM-GL-TAP (request 326, MENU-LOGO-TAP): tapping the GigLine logo closes the menu and opens Send feedback.
+  await p.click('#home-action-sheet .hm-glrow-btn');
+  await p.waitForSelector('#oot-fb', { state: 'visible' });
+  assert.equal(await p.locator('#home-menu-popup').count(), 0, 'the menu closed');
+  assert.equal(await p.locator('#oot-fb .fb-tab[data-v="send"]').getAttribute('aria-pressed'), 'true', 'on Send feedback');
+  await p.click('#oot-fb .fb-x');
+  await p.waitForSelector('#oot-fb', { state: 'detached' });
 
   // Change logo → the logo picker; saving puts it on Home, with nothing drawn over it.
   await homeMenuImage(p, 'logo');

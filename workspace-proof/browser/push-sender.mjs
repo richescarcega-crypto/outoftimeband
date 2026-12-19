@@ -65,7 +65,8 @@ export function startPushSender(opts = {}) {
   srv.unref();   // a failed test that never closes it must not keep node --test (and the film lock) alive
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => {
     env = { FIREBASE_PROJECT_ID: PROJECT_ID, ONESIGNAL_APP_ID, ONESIGNAL_REST_KEY: 'demo-not-a-key', ALLOWED_ORIGIN: opts.origin };
-    r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, alerts, users, unsubscribed,
+    // env: the worker's own settings, which a test may add to (FEEDBACK_ALERT_UIDS, once the team's account exists).
+    r({ url: 'http://127.0.0.1:' + srv.address().port + '/push', got, alerts, users, unsubscribed, env,
       close: () => new Promise((c) => { srv.closeAllConnections(); srv.close(c); }) });
   }));
 }

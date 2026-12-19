@@ -31,6 +31,8 @@
 //   APP_URL (optional)    the app's full address when not at the root, e.g. …github.io/outoftimeband/  plain variable
 //   ONESIGNAL_REST_KEY    the OneSignal app's REST API key                                     SECRET (encrypt)
 //   RATE (optional)       a Workers KV namespace binding for the per-sender limit (free tier)
+//   FEEDBACK_ALERT_UIDS (optional) the GigLine team's account uids, comma separated: who gets a phone alert for each
+//                         new Send feedback report (request 325). Absent: feedback is only in the Beta Dashboard.  plain variable
 // No Google service account: the sender's own token reads Firestore.
 
 import GC from '../../js/oot-gig-change.js';
@@ -50,7 +52,7 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // (as in the app); a musician can still choose "Just keep a record" for it.
 export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'event-added': 'schedule', 'setlist-published': 'setlist',
   'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
-  'chat-posted': 'chatter' };
+  'chat-posted': 'chatter', 'feedback-posted': 'team' };
 // NOTIF-RULES (ALERTS-PLAN.md): only a change or cancellation of a gig or rehearsal gets through quiet hours and On stage.
 // A new gig or a confirmed rehearsal is schedule news, but it waits like everything else.
 export const URGENT = { 'gig-change': true };
@@ -348,6 +350,22 @@ async function eventsFor(ctx, body, me, role) {
       message: String(a.text || '').slice(0, 300),
       url: appUrl(ctx.appBase, 'open=home&band=' + ctx.bandId), data: { ootCategory: 'announcement', announcementId: id } }];
   }
+  if (kind === 'feedback-posted') {
+    // Send feedback (request 325): the report the sender just wrote, to the GigLine team's phones. The team is the
+    // worker's own setting (FEEDBACK_ALERT_UIDS), never the request; the words come from the report.
+    if (!/^fb[a-z0-9]{10,30}$/.test(id)) return { status: 400, error: 'request' };
+    const f = await readDoc(ctx, 'betaFeedback/' + id);
+    if (!f) return { status: 404, error: 'no-such-report' };
+    if (String(f.uid) !== ctx.sub || String(f.b) !== ctx.bandId || !recent(f.at)) return { status: 403, error: 'not-yours-or-old' };
+    const team = teamUids(ctx.env).filter((u) => u !== ctx.sub);
+    if (!team.length) return [];
+    const CAT = { bug: 'Something broke', idea: 'An idea', other: 'Other feedback' };
+    const who = String(f.name || 'A musician').split(' ')[0].slice(0, 40);
+    return [{ key: 'feedback:' + id, uids: team,
+      title: 'GigLine feedback · ' + (CAT[f.cat] || 'Feedback'),
+      message: who + ' (' + String(f.bn || ctx.bandName).slice(0, 60) + '): ' + String(f.text || '').slice(0, 240),
+      url: appUrl(ctx.appBase, 'open=feedback&fb=' + id), data: { ootCategory: 'feedback', feedbackId: id } }];
+  }
   if (kind === 'chat-posted' || kind === 'dm-posted') {
     // A message the sender just wrote: band chat (to everyone) or a direct message (to the one person; only the two of
     // them can read it, so the sender's own read proves they're in that conversation).
@@ -373,6 +391,10 @@ async function eventsFor(ctx, body, me, role) {
       topic: dm ? 'dm-' + ctx.bandId + '-' + me : 'chat-' + ctx.bandId }];
   }
   return { status: 400, error: 'request' };
+}
+/** The GigLine team's account uids (FEEDBACK_ALERT_UIDS), at most 10. */
+export function teamUids(env) {
+  return Array.from(new Set(String((env && env.FEEDBACK_ALERT_UIDS) || '').split(/[\s,]+/).filter((u) => SAFE_ID.test(u)))).slice(0, 10);
 }
 const PAY_METHOD = { cash: 'Cash', venmo: 'Venmo', zelle: 'Zelle', cashapp: 'Cash App', paypal: 'PayPal', check: 'Check', other: 'Other' };
 
@@ -400,7 +422,7 @@ export async function handle(request, env, deps) {
   const bandId = String(body.bandId || '');
   if (!SAFE_ID.test(bandId) || !CATEGORY[body.kind]) return reply(400, { ok: false, error: 'request' });
 
-  const ctx = { fetch: deps.fetch, token, now: deps.now(), bandId, origin, appBase: appBase(env),
+  const ctx = { fetch: deps.fetch, token, now: deps.now(), bandId, origin, appBase: appBase(env), sub: claims.sub, env,
     base: 'https://firestore.googleapis.com/v1/projects/' + P + '/databases/(default)/documents/' };
   const ms = await readDoc(ctx, 'bands/' + bandId + '/memberships/' + claims.sub);
   if (!ms || ms.status !== 'active') return reply(403, { ok: false, error: 'not-in-band' });
@@ -419,6 +441,8 @@ export async function handle(request, env, deps) {
   const plans = [];
   for (const ev of events) {
     const send = [];
+    // Team alerts (feedback) go to account uids from the worker's own setting, not to band members.
+    if (ev.uids) { ev.uids.forEach((uid) => send.push({ mid: uid, uid, team: true })); plans.push({ ev, send }); continue; }
     for (const mid of Array.from(new Set(ev.recipients)).slice(0, MAX_RECIPIENTS)) {
       const m = byId[mid];
       // Never the sender; never a removed member or a sample mate; addressed by their account uid (gap e).
@@ -445,7 +469,8 @@ export async function handle(request, env, deps) {
       const subs = (uj.subscriptions || []).filter((s) => /Push$/.test(String(s.type || '')) && s.enabled !== false);
       if (u.ok && !subs.length) { result.unavailable.push(r.mid); continue; }
       const tag = tagFor((uj.properties || {}).tags, bandId);
-      if (!allowedNow(tag, category, ctx.now, !!URGENT[body.kind])) { result.muted.push(r.mid); continue; }
+      // The team's own alerts aren't a band's: a band's alert settings don't apply to them.
+      if (!r.team && !allowedNow(tag, category, ctx.now, !!URGENT[body.kind])) { result.muted.push(r.mid); continue; }
       go.push(r);
     }
     if (!go.length) continue;

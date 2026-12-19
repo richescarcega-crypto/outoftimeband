@@ -138,6 +138,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ONESIGNAL_APP_ID: ${{ vars.STAGING_ONESIGNAL_APP_ID }}
+          # Request 325: who gets a phone alert for each new Send feedback report (the team's staging account uids).
+          FEEDBACK_ALERT_UIDS: ${{ vars.STAGING_FEEDBACK_ALERT_UIDS }}
           PUSH_URL: ${{ vars.STAGING_PUSH_URL || 'https://oot-staging-push.rich-escarcega.workers.dev' }}
         run: |
           app="$(printf %s "$ONESIGNAL_APP_ID" | tr -d '[:space:]')"
@@ -157,11 +159,15 @@ jobs:
           [ -n "$tok" ] || { echo 'CLOUDFLARE_API_TOKEN does not look like a Cloudflare API token'; exit 1; }
           echo "::add-mask::$tok"
           export CLOUDFLARE_API_TOKEN="$tok"
+          # Account uids only (letters, digits, - and _), comma separated; anything else is dropped.
+          team="$(printf %s "$FEEDBACK_ALERT_UIDS" | tr -s ' ,\n' ',' | tr -cd 'A-Za-z0-9_,-' | sed 's/^,*//; s/,*$//')"
+          [ -n "$team" ] && echo "Feedback alerts go to $(printf %s "$team" | tr ',' '\n' | grep -c .) team account(s)." || echo "No STAGING_FEEDBACK_ALERT_UIDS: feedback stays in the Beta Dashboard only."
           cd staging/push-worker
           # Keep the worker's Cloudflare logs on across deploys (a deploy without this switches them off).
           printf '[observability]\nenabled = true\n[observability.logs]\nenabled = true\ninvocation_logs = true\n' > "$RUNNER_TEMP/wrangler.toml"
           npx --yes wrangler@4.169.1 deploy worker.mjs --config "$RUNNER_TEMP/wrangler.toml" --name oot-staging-push --compatibility-date 2024-11-01 \
-            --var FIREBASE_PROJECT_ID:oot-staging --var ALLOWED_ORIGIN:https://oot-staging.web.app --var "ONESIGNAL_APP_ID:$app"
+            --var FIREBASE_PROJECT_ID:oot-staging --var ALLOWED_ORIGIN:https://oot-staging.web.app --var "ONESIGNAL_APP_ID:$app" \
+            ${team:+--var "FEEDBACK_ALERT_UIDS:$team"}
           printf '{ "oneSignalAppId": "%s", "bandPushUrl": "%s" }\n' "$app" "${PUSH_URL%/}" > ../push.json
           echo "Staging alerts point at ${PUSH_URL%/} (OneSignal app $app)."
       - name: Create the staging-only configuration

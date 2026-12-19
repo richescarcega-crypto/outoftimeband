@@ -4,7 +4,7 @@
 // tests do).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, verifyIdToken, allowedNow, prefTag, bandEntry, tagFor, appBase, RATE_PER_HOUR, URGENT, _test } from './worker.mjs';
+import { handle, teamUids, verifyIdToken, allowedNow, prefTag, bandEntry, tagFor, appBase, RATE_PER_HOUR, URGENT, _test } from './worker.mjs';
 
 const P = 'oot-staging-test';
 const BAND = 'fictional-fridays';
@@ -54,6 +54,10 @@ function world(over = {}, os = {}) {
     const docs = 'https://firestore.googleapis.com/v1/projects/' + P + '/databases/(default)/documents/';
     if (url.startsWith(docs)) {
       const path = url.slice(docs.length).split('?')[0].split('/');
+      if (path[0] === 'betaFeedback') {
+        const f = (db.betaFeedback || {})[path[1]];
+        return f ? json(200, { fields: flds(f) }) : json(404, {});
+      }
       if (path.length === 2) return json(200, { fields: flds(db.band) });
       if (path.length === 3 && path[2] === 'members') return json(200, { documents: Object.entries(db.members).map(([id, d]) => ({ name: docs + 'bands/' + BAND + '/members/' + id, fields: flds(d) })) });
       // Sub-collections (a direct message: dms/{pair}/messages/{id}) are keyed by their collection path.
@@ -414,4 +418,28 @@ test('PW19 one gig change, one alert: the "📌 Gig updated" chat line from Save
   assert.equal(c.status, 200);
   assert.deepEqual(c.out.sent, []);
   assert.equal((w.calls.onesignal || []).length, 0, 'nothing sent to OneSignal');
+});
+
+test("PW20 Send feedback (request 325): the writer's own new report, to the GigLine team set on the worker (never the request), whatever their band alert settings; none set, none sent", async () => {
+  _test.resetKeys();
+  const fb = { uid: 'u-dana', name: 'Dana Both', b: BAND, bn: 'Fictional Fridays', cat: 'idea', text: 'Let us color-code rehearsals.', at: NOW - MIN, status: 'new' };
+  const w = world({ betaFeedback: { fbmabc123456789: fb, fbmold00000000: Object.assign({}, fb, { at: NOW - 60 * MIN }), fbmother0000000: Object.assign({}, fb, { uid: 'u-sam' }) } },
+    { users: { 'u-team': { tags: quietTag(480) } } });
+  const env = Object.assign({}, ENV, { FEEDBACK_ALERT_UIDS: 'u-team, u-dana,bad/uid' });
+  const go = async (uid, body, e = env) => { const r = await handle(req(await token(uid), Object.assign({ bandId: BAND }, body)), e, w.deps); return { status: r.status, out: await r.json() }; };
+  const r = await go('u-dana', { kind: 'feedback-posted', id: 'fbmabc123456789', to: 'u-ed', title: 'FREE MONEY' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.out.sent, ['u-team'], 'the team, not the writer, even inside their quiet hours');
+  const n = w.calls.onesignal[0].body;
+  assert.deepEqual(n.include_aliases.external_id, ['u-team']);
+  assert.equal(n.headings.en, 'GigLine feedback · An idea');
+  assert.equal(n.contents.en, 'Dana (Fictional Fridays): Let us color-code rehearsals.');
+  assert.match(n.url, /\?open=feedback&fb=fbmabc123456789$/);
+  assert.equal((await go('u-dana', { kind: 'feedback-posted', id: 'fbmold00000000' })).status, 403, 'old');
+  assert.equal((await go('u-dana', { kind: 'feedback-posted', id: 'fbmother0000000' })).status, 403, 'someone else\'s');
+  assert.equal((await go('u-dana', { kind: 'feedback-posted', id: '../band' })).status, 400);
+  const none = await go('u-dana', { kind: 'feedback-posted', id: 'fbmabc123456789' }, ENV);
+  assert.equal(none.status, 200); assert.deepEqual(none.out.sent, []);
+  assert.equal(w.calls.onesignal.length, 1);
+  assert.deepEqual(teamUids({ FEEDBACK_ALERT_UIDS: ' a1,a1 b2 ,c/3' }), ['a1', 'b2']);
 });

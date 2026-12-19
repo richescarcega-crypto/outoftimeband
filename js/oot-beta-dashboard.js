@@ -297,8 +297,11 @@
     if (st.view === 'feedback' && st.fbFocus && !st.person) { var el = body.querySelector('.bd-fb[data-id="' + st.fbFocus.replace(/"/g, '') + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }
   }
 
-  function open(db) {
+  /** opts.feedback: open on the Feedback inbox at that report (a new-feedback alert, request 325). */
+  function open(db, opts) {
+    opts = opts || {};
     css(); st.db = db; st.addMsg = ''; st.confirm = ''; st.ctlMsg = ''; st.view = 'bands'; st.band = ''; st.person = null; st.filter = 'all'; st.fbSel = {}; st.fbDraft = {}; st.fbMsg = ''; st.fbFocus = ''; st.fbShot = null; st.codeDraft = '';
+    if (opts.feedback) { st.view = 'feedback'; st.fbFocus = String(opts.feedback); st.fbF = { cat: 'all', area: 'all', band: 'all', status: 'all' }; }
     var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'oot-beta-dash'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Beta dashboard');
     ov.innerHTML = '<div class="bd-head"><button type="button" class="bd-back">‹ Back</button><div class="bd-title">Beta dashboard</div><button type="button" class="bd-x" aria-label="Close">✕</button></div><div class="bd-body"></div>';

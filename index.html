@@ -17814,6 +17814,9 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 #home-menu-popup .hm-admin button { padding-left:24px !important; }
 /* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign out red. */
 #home-action-sheet .hm-glrow { display:flex; align-items:center; gap:12px; padding:2px 64px 12px 4px; }
+#home-action-sheet .hm-glrow-btn { width:100%; background:none; border:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; border-radius:14px; -webkit-tap-highlight-color:transparent; }
+#home-action-sheet .hm-glrow-btn:active { opacity:.7; }
+#home-action-sheet .hm-glrow-btn:focus-visible { outline:2px solid #f5c518; outline-offset:2px; }
 #home-action-sheet .hm-glrow img { width:56px; height:56px; border-radius:12px; display:block; }
 #home-action-sheet .hm-glword { display:block; height:34px; aspect-ratio:298/105; background:#f5c518; -webkit-mask:url(brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(brand/GigLine-wordmark.png) center/contain no-repeat; }
 body.light #home-action-sheet .hm-glword { background:#0d2050; }
@@ -32621,16 +32624,17 @@ function _ootOpenNotice(bandId, noticeId){
 // A "marked you paid" alert (request 167) opens ?open=pay&band=B → that band's Pay tab.
 // A chat or direct message alert opens ?open=chat&band=B&thread=band|<sender>&msg=M → that conversation.
 // An announcement alert opens ?open=home&band=B → Home, where announcements show.
+// A new-feedback alert (request 325) opens ?open=feedback&fb=ID → that report in the Beta dashboard (team only).
 // Waits (up to ~20 s) for sign-in, the band list and the notices; then clears the address so a reload doesn't repeat it.
 var _ootDeepLinkDone = false, _ootDeepLinkOpening = false;
 function _ootDeepLink(){
   var q; try { q = new URLSearchParams(window.__ootLaunchSearch != null ? window.__ootLaunchSearch : location.search); } catch(e){ return null; }
   var open = q.get('open'), band = q.get('band');
-  if(!open || !band) return null;
-  return { open: open, band: band, change: q.get('change') || '', proposal: q.get('proposal') || '', suggestion: q.get('suggestion') || '', event: q.get('event') || '', thread: q.get('thread') || '', msg: q.get('msg') || '' };
+  if(!open || (!band && open !== 'feedback')) return null;   // a feedback alert carries no band (the team isn't in it)
+  return { open: open, band: band, change: q.get('change') || '', proposal: q.get('proposal') || '', suggestion: q.get('suggestion') || '', event: q.get('event') || '', thread: q.get('thread') || '', fb: q.get('fb') || '', msg: q.get('msg') || '' };
 }
 function _ootClearDeepLink(){
-  try { var u = new URL(location.href); ['open', 'band', 'change', 'proposal', 'suggestion', 'event', 'thread', 'msg'].forEach(function(k){ u.searchParams.delete(k); }); history.replaceState(history.state, '', u.pathname + (u.search ? u.search : '') + u.hash); } catch(e){}
+  try { var u = new URL(location.href); ['open', 'band', 'change', 'proposal', 'suggestion', 'event', 'thread', 'msg', 'fb'].forEach(function(k){ u.searchParams.delete(k); }); history.replaceState(history.state, '', u.pathname + (u.search ? u.search : '') + u.hash); } catch(e){}
 }
 // Read at page load: start-up code rewrites the address (it drops band=) before the band is ready.
 var _ootDeepLinkAtLoad = _ootDeepLink();
@@ -32640,6 +32644,15 @@ function _ootFollowDeepLink(tries){
   tries = tries || 0;
   var ready = typeof OOT_ONB !== 'undefined' && OOT_ONB.user && OOT_ONB.bands && OOT_ONB.bands.length;
   if(!ready){ if(tries < 80) setTimeout(function(){ _ootFollowDeepLink(tries + 1); }, 250); return; }
+  if(d.open === 'feedback'){
+    // A new-feedback alert (request 325) opens that report in the Beta dashboard's Feedback inbox, for the team only.
+    // No band in the link: the sender's band is one the team usually isn't in, so whichever band is showing stays.
+    if(!_ootBetaRun.admin && tries < 40){ setTimeout(function(){ _ootFollowDeepLink(tries + 1); }, 250); return; }
+    _ootDeepLinkDone = true; _ootClearDeepLink();
+    window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
+    if(_ootBetaRun.admin && window.OOT_BETA_DASH) window.OOT_BETA_DASH.open(db, { feedback: /^fb[a-z0-9]{10,30}$/.test(d.fb) ? d.fb : '' });
+    return;
+  }
   var b = (OOT_ONB.bands || []).find(function(x){ return x.bandId === d.band; });
   if(!b){ _ootDeepLinkDone = true; _ootClearDeepLink(); toast('You\'re no longer in that band, so this can\'t be opened.', {tone:'error', duration:5000}); return; }
   // In several bands the app may be waiting on "choose a band", or showing another one: open the alert's band.
@@ -49738,7 +49751,11 @@ function _ootFbPush(item){
   var batch = db.batch(); batch.set(ref, doc); if(doc.shot) batch.set(ref.collection('shot').doc('img'), { data: item.shotData });
   F.state[item.id] = 'sending'; _ootFbRender();
   var waiting = setTimeout(function(){ if(F.state[item.id] === 'sending'){ F.state[item.id] = 'waiting'; _ootFbRender(); } }, 6000);
-  batch.commit().then(function(){ return true; }, function(err){
+  batch.commit().then(function(){
+    // Request 325: tell the product team's phones (the alert sender reads the report itself; nothing else is sent).
+    if(_ootBandPushConfigured() && doc.b) _ootBandPushSend({ kind: 'feedback-posted', bandId: String(doc.b), id: item.id }, []).catch(function(){});
+    return true;
+  }, function(err){
     // Refused: usually because an earlier try already arrived. Ask the server whether this report exists.
     if(err && err.code === 'permission-denied') return ref.get({ source: 'server' }).then(function(s){ if(s.exists) return true; throw err; });
     throw err;
@@ -50887,10 +50904,13 @@ function toggleHomeMenu(ev){
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Home options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close menu">×</button>' +
-    (band ? '<div class="hm-glrow"><img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + _ootE(OOT_BRAND.name) + '"></span></div>' : '') +
+    // Request 326 (MENU-LOGO-TAP): the product logo opens Send feedback, where a musician tells the team what they think.
+    (band ? (_ootFbOnNow() ? '<button type="button" class="hm-glrow hm-glrow-btn" aria-label="' + _ootE(OOT_BRAND.name) + ': send feedback">' : '<div class="hm-glrow">') +
+      '<img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + _ootE(OOT_BRAND.name) + '"></span>' + (_ootFbOnNow() ? '</button>' : '</div>') : '') +
     '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
+  var glBtn = sheet.querySelector('.hm-glrow-btn'); if(glBtn) glBtn.onclick = function(e){ e.stopPropagation(); pop.remove(); _ootFbOpen(); };
   function mk(label, ico, onClick, opts){
     opts = opts || {};
     var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn' + (opts.cls ? ' ' + opts.cls : '');

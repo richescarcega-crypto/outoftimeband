@@ -131,3 +131,13 @@ Screenshots: `samples/feedback/fb-0` … `fb-5`.
 - the dead connection is the browser's offline switch;
 - the "chosen" screenshot is a file handed to the picker;
 - the "only one report" and "no song text sent" checks read the stored reports with rules off (an auditor's read).
+
+## Phone alerts for new feedback (request 325)
+Each report buzzes the team's phones: "GigLine feedback · <kind>", then "<first name> (<band>): <their words>". Tapping it opens the report in Beta dashboard → Feedback. The musician's own phone gets nothing.
+
+To turn it on for staging (once):
+1. Firebase console → the staging project → Authentication → Users → copy the **User UID** of your staging account (the same one that has the `betaAdmins` document).
+2. GitHub → repository Settings → Secrets and variables → Actions → **Variables** → New variable `STAGING_FEEDBACK_ALERT_UIDS` = that UID (several: comma separated). The next staging deploy passes it to the alert sender.
+3. On your phone, in that account: Home ⋮ → My notifications → Turn on phone alerts.
+
+For the live app: the live alert relay (ALERTS-PLAN.md step 4) gets `FEEDBACK_ALERT_UIDS` = your live account's UID. Not a secret, but kept out of the repository.
