@@ -539,3 +539,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - What went wrong: 3 songs Deezer didn't match fell back to MusicBrainz, which said busy, so the check paused and retried ("Trying 3 songs again in 26 s"). Rock Around the Clock: the band's artist is spelled "Bill Hailey and the Comets" (Deezer: "Bill Haley & His Comets"), and Deezer's title is "(We're Gonna) Rock Around The Clock".
 - Rich: "Why is the number of missing items different … one details I want": the button said 7 (never looked up), What's left said 28 (any blank), the header said 7 need a length.
 - Fixes (approved): ONE-COUNT (header, button and What's left all count songs with any blank; the button checks all of them each time); FIND-FUZZY (artist a letter off still matches; the title alone is searched last); FIND-NO-LOOP (a song Deezer doesn't list is "not listed" at once, no MusicBrainz, nothing to retry). The helper changed again: Rich pastes it once more.
+
+## 342 — Dec 20: Rich deployed the helper again (6143087c, 387 lines) and said "Publish"
+- Published 37a53a2 (ONE-COUNT, FIND-FUZZY, FIND-NO-LOOP). Rules unchanged; all 9 CI test jobs green.
