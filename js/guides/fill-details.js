@@ -1,6 +1,6 @@
 // "Show me": Find missing details (Help lesson 'fill-details'). It follows the lesson (REQUEST 214): Songs → the Find
-// missing details button (it shows while a song hasn't been looked up) → the look-up (saving as it goes) → See what's left to
-// add → a detail → Save → Done → the songs (FIND-COUNT, Dec 17); once the lookup is done, it starts at See what's left.
+// missing details button (it shows while a song has a blank) → the look-up (saving as it goes) → See what's left to
+// add → a detail → Save → Done → the songs (ONE-COUNT, request 341).
 // With no blank anywhere, it says so and ends (REQUEST 230: it used to wait on an empty sheet).
 (function () {
   var G = window.OOT_GUIDE; if (!G) return;
@@ -9,10 +9,8 @@
   G.add('fill-details', {
     title: 'Fill in missing song details',
     steps: [
-      // FIND-COUNT: once every song has been looked up the button goes and "✓ Lookup done · … · See what's left" shows;
-      // then See what's left is ringed instead, and the look-up steps (2 to 4) are skipped.
+      // ONE-COUNT (request 341): the button shows whenever a song has a blank, and checks every one of them (seconds a song).
       { tab: 'songs', target: '#songs-find-missing', text: 'Tap Find missing details.',
-        alt: { target: '#songs-find-missing[hidden] + #songs-missing-note .smn-review', text: 'The online lookup is done. Tap See what’s left.', clip: 'tutorials/guide/fill-details/1-done.mp3' },
         done: function () { return vis('#oot-bulk') || vis('#oot-still'); },
         endIf: { target: '#lib-count', clip: 'tutorials/guide/fill-details/none.mp3',
           text: 'Every song has its details, so there’s nothing to fill in. When one needs a detail, Songs shows how to add it.',

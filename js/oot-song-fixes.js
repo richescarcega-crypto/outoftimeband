@@ -260,18 +260,19 @@
       // song has a blank the online lookup hasn't checked, and counts those songs. Once the lookup has run, a quiet line
       // says it worked and how much is filled: "✓ Lookup done · 264 of 352 details filled · See what's left", and
       // See what's left opens What's left to add (one row per song, only its own blanks). (Replaces FIND-STAYS, Dec 12.)
-      var fresh = st.fresh.length, looked = st.miss.length - fresh;
-      btn.hidden = !fresh;
-      if (fresh) {
-        btn.textContent = 'Find missing details (' + fresh + ')';
-        btn.setAttribute('aria-label', 'Find missing details for ' + plural(fresh, 'song') + ' not looked up yet');
-        btn.onclick = function () { if (fn('_ootOpenBulkMissing')) W._ootOpenBulkMissing(true, true); };
+      // ONE-COUNT (request 341, Rich: "why is the number of missing items different … one number"): the header, this
+      // button and What's left to add all count the same thing, songs with a detail still blank. The button checks every
+      // one of them each time (the one-call lookup takes seconds a song), and See what's left lists them.
+      var n = st.miss.length;
+      btn.hidden = !n;
+      if (n) {
+        btn.textContent = 'Find missing details (' + n + ')';
+        btn.setAttribute('aria-label', 'Find missing details for ' + plural(n, 'song'));
+        btn.onclick = function () { if (fn('_ootOpenBulkMissing')) W._ootOpenBulkMissing(true, false); };
       }
-      note.hidden = !looked;
-      if (looked) {
-        var total = lib().length * FIELDS.length, left = st.miss.reduce(function (n, it) { return n + it.blanks.length; }, 0);
-        note.innerHTML = (fresh ? '' : '<span class="smn-done"><span aria-hidden="true">✓ </span>Lookup done</span><span aria-hidden="true">·</span>') +
-          '<span>' + (total - left) + ' of ' + total + ' details filled</span><span aria-hidden="true">·</span><button type="button" class="smn-review">See what\'s left</button>';
+      note.hidden = !n;
+      if (n) {
+        note.innerHTML = '<button type="button" class="smn-review">See what\'s left</button>';
         note.querySelector('.smn-review').onclick = function () { api.openStillMissing(); };
       }
       renderOpen();
@@ -285,9 +286,7 @@
       var st = state(), n = st.miss.length;
       var head = (SM.headline ? SM.headline + ' · ' : '') + (n ? plural(n, 'song has', 'songs have') + ' details left to add.' : 'every song has its details.');
       var fewN = st.miss.filter(function (it) { return it.blanks.length <= 2; }).length;
-      var sub = st.fresh.length
-        ? plural(st.fresh.length, 'song hasn\'t', 'songs haven\'t') + ' been looked up online yet: Find missing details below checks ' + (st.fresh.length === 1 ? 'it' : 'them') + '. Tap a detail to add it yourself.'
-        : 'The online lookup checked every song. ' + (n === 1 ? '' : fewN * 2 >= n ? 'Most need just one or two details, like the BPM or a lyrics page. ' : 'Each song shows only what it still needs. ') + 'Tap a detail to add it.';
+      var sub = (n === 1 ? '' : fewN * 2 >= n ? 'Most need just one or two details, like the BPM or a lyrics page. ' : 'Each song shows only what it still needs. ') + 'Tap a detail to add it yourself, or Find missing details below checks ' + (n === 1 ? 'it' : 'all ' + n) + ' online.';
       head = head.charAt(0).toUpperCase() + head.slice(1);
       var keep = ov.querySelector('.sm-list'), sc = keep ? keep.scrollTop : 0, cardSc = ov.querySelector('.oot-sheet-card') ? ov.querySelector('.oot-sheet-card').scrollTop : 0;
       ov.innerHTML = '<div class="onb-card oot-sheet-card sm-card" role="dialog" aria-modal="true" aria-labelledby="oot-still-title"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" id="oot-still-title" style="flex:1;margin:0">What\'s left to add</div>' + (fn('_ootCloseBtn') ? W._ootCloseBtn('sm-close', 'Close What\'s left to add') : '<button type="button" class="oot-x sm-close" aria-label="Close What\'s left to add">×</button>') + '</div>' +
@@ -300,7 +299,7 @@
             (looked ? '' : '<span class="sm-why">Not looked up yet</span>') + '</span>' +
             '<button type="button" class="sm-fill" data-id="' + esc(it.s.id) + '" aria-label="Search online again for ' + esc(it.s.title) + '">Find online</button>' +
             '<span class="sm-f">' + it.blanks.map(function (f) { return '<button type="button" class="sm-chip" data-id="' + esc(it.s.id) + '" data-f="' + f + '" aria-label="Add ' + esc(LABELS[f]) + ' for ' + esc(it.s.title) + '"><span class="sm-cl">' + esc(LABELS[f]) + '</span>' + (f === 'bpm' ? ' <small>· Tap tempo</small>' : '') + '</button>'; }).join('') + '</span></div>';
-        }).join('') + '</div>' + (st.fresh.length ? '<button type="button" class="onb-secondary sm-find">Find missing details (' + st.fresh.length + ')</button>' : '<button type="button" class="onb-secondary sm-again">Search online again</button>')
+        }).join('') + '</div>' + ('<button type="button" class="onb-secondary sm-again">Find missing details (' + n + ')</button>')
           : '<div class="sm-done">Every song has its artist, length, BPM and lyrics page.</div><button type="button" class="onb-primary sm-ok">Done</button>') + '</div>';
       var nl = ov.querySelector('.sm-list'); if (nl) nl.scrollTop = sc;
       var card = ov.querySelector('.oot-sheet-card'); if (card) card.scrollTop = cardSc;
