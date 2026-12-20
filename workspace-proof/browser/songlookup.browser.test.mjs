@@ -584,6 +584,68 @@ test('LOOK9 a song missing only its tempo is checked without MusicBrainz, and it
   await rich.ctx.close();
 });
 
+// LOOK10 (FIND-REDESIGN step 1, request 336-337: "This ran overnight … it's not done"). A fictional band with 88 songs,
+// each missing its length, BPM and lyrics page, taps Find missing details once. The band's helper answers each song in
+// one call (four songs at a time); MusicBrainz is asked only for the two originals the helper doesn't know. It finishes
+// in well under two minutes with an honest finish line, and a bandmate's phone shows the saved lengths.
+// Shortcuts: the 88 songs are seeded; the helper's address is set in the page (OOT_LYRICS_URL) and the helper and
+// providers are local stand-ins that answer after 300 ms; what was saved is also read from the emulator.
+test('LOOK10 88 songs in one tap: four at a time, one helper call each, finished in under two minutes with an honest finish line', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const HELPER = 'https://lyrics-helper.example.test';
+  const names = Array.from({ length: 88 }, (_, i) => 'Harbor Song ' + String(i + 1).padStart(2, '0'));
+  const kind = (n) => (n <= 80 ? 'clear' : n <= 83 ? 'two-lengths' : n <= 86 ? 'no-tempo' : 'original');
+  const asked = { song: 0, mbBefore: 0 }; let inFlight = 0, most = 0;
+  const helper = async (ctx) => {
+    await ctx.addInitScript((u) => { window.OOT_LYRICS_URL = u; }, HELPER);   // shortcut (named above)
+    await ctx.route(HELPER + '/**', async (route) => {
+      const u = new URL(route.request().url()), t = u.searchParams.get('title') || '';
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (!/^Bearer \S+/.test(route.request().headers().authorization || '')) return route.fulfill({ status: 401, headers: cors, json: { ok: false, error: 'sign-in' } });
+      if (u.pathname !== '/song') return route.fulfill({ headers: cors, json: u.pathname === '/bpm' ? { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-match' } : { ok: true, found: false } });
+      asked.song++; inFlight++; most = Math.max(most, inFlight);
+      await new Promise((r) => setTimeout(r, 300));
+      inFlight--;
+      const n = +t.slice(-2), k = kind(n), slug = 'Harbor-nobody-harbor-song-' + String(n).padStart(2, '0') + '-lyrics';
+      const base = { ok: true, source: 'deezer', ver: 3, found: true, match: { title: t, artist: 'Harbor Nobody', url: 'https://www.deezer.com/track/' + (900000 + n) }, artist: { state: 'same', value: 'Harbor Nobody' },
+        dur: { state: 'found', value: 180 + n }, bpm: { state: 'found', value: 90 + n }, lyrics: { state: 'found', url: 'https://genius.com/' + slug } };
+      const body = k === 'original' ? { ok: true, source: 'deezer', ver: 3, found: false, why: 'no-match', lyrics: { state: 'none', why: 'no-match' } }
+        : k === 'two-lengths' ? Object.assign(base, { dur: { state: 'review', value: 200, others: [262] } })
+        : k === 'no-tempo' ? Object.assign(base, { bpm: { state: 'none', why: 'no-tempo' } }) : base;
+      route.fulfill({ headers: cors, json: body });
+    });
+  };
+  const rich = await J.phone('LOOK10-rich', [], null, PHONE), sam = await J.phone('LOOK10-sam', [], null, PHONE);
+  for (const p of [rich, sam]) { await standIns(p.ctx); await helper(p.ctx); }
+  await J.startBand(rich, 'Rich Rivera', 'rich.look10@example.test', BAND);
+  const rp = rich.page; rp.on('dialog', (d) => d.dismiss().catch(() => {}));
+  await J.join(sam, await J.inviteLink(rp), 'Sam Okafor', 'sam.look10@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, names.map((t, i) => ['bands/' + B + '/library/h' + (i + 1), { id: 'h' + (i + 1), title: t, artist: 'Harbor Nobody' }]));   // shortcut (named above)
+  await J.openTab(rp, 'songs', '#song-search');
+  await rp.waitForFunction(() => /\(88\)/.test((document.getElementById('songs-find-missing') || {}).textContent || ''), null, { timeout: 20000 });
+  const mbBefore = seen.mb, t0 = Date.now();
+  await rp.click('#songs-find-missing');
+  await rp.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 120000 });
+  const took = (Date.now() - t0) / 1000;
+  assert.ok(took < 120, 'finished in ' + took.toFixed(1) + ' s');
+  assert.equal(asked.song, 88, 'one helper call per song');
+  assert.equal(most, 4, 'four songs at a time');
+  assert.ok(seen.mb - mbBefore > 0 && seen.mb - mbBefore <= 8, 'MusicBrainz only for the two originals (' + (seen.mb - mbBefore) + ' requests)');
+  assert.match(flat(await rp.innerText('#oot-bulk .bk-prog')), /^Checked 88 of 88 songs\. Saved 252 details in 86 songs\./);
+  assert.equal(flat(await rp.innerText('#oot-bulk .bk-sum')), '80 complete 3 need a look 5 not listed anywhere');
+  console.log('# LOOK10 88 songs checked in ' + took.toFixed(1) + ' s');
+  const d = await listDocs(testEnv, 'bands/' + B + '/songdetails');
+  assert.equal(d.h1.dur, '3:01'); assert.equal(+d.h1.bpm, 91); assert.equal(d.h1.lyrics, 'https://genius.com/Harbor-nobody-harbor-song-01-lyrics');
+  assert.ok(!(d.h82 && d.h82.dur), 'two lengths: a choice, not filled');
+  // Sam, a bandmate, sees the saved lengths on his own phone.
+  await J.openTab(sam.page, 'songs', '#song-search');
+  await sam.page.fill('#song-search', 'Harbor Song 01');
+  await sam.page.waitForFunction(() => /3:01/.test(document.body.innerText), null, { timeout: 15000 });
+  await rich.ctx.close(); await sam.ctx.close();
+});
+
 // LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't
 // hand its address back, so Lyrics stayed blank. Now, for a song with a blank Lyrics link, it looks for a page linked to
 // this song (MusicBrainz; Genius through Wikidata): one page fills Lyrics (Save keeps it), several are offered with Use

@@ -17331,6 +17331,9 @@ a.lk-v{color:#8fd3ff;font-weight:600;}
 .bk-go,.bk-fill{width:100%;margin-top:8px;}
 .bk-prog{font-size:12.5px;color:#c9d6ea;margin:8px 0;}
 .bk-saved,.bk-saved-row{color:#4fe0b5;font-weight:600;} body.light .bk-saved,body.light .bk-saved-row{color:#0a7a58;}
+.bk-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}.bk-sum span{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;}
+.bk-s-done{background:rgba(79,224,181,.16);color:#4fe0b5;}.bk-s-look{background:rgba(245,197,66,.16);color:#f5c542;}.bk-s-none{background:rgba(170,180,212,.16);color:#c9d0e6;}
+body.light .bk-s-done{background:#e3f6ef;color:#0a7a58;}body.light .bk-s-look{background:#fff3cf;color:#7a5600;}body.light .bk-s-none{background:#eceff6;color:#3d4660;}
 .bk-stop{font:inherit;font-size:12px;margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid rgba(143,180,255,.6);background:transparent;color:#cfe0ff;}
 .bk-list{overflow-y:auto;flex:1;min-height:0;}
 .bk-song{border:1px solid rgba(138,168,214,.3);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12.5px;background:rgba(10,22,40,.35);}
@@ -48932,6 +48935,16 @@ function _ootBulkRender(){
       (B.savedN ? 'Saved ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' in ' + B.savedSongs + ' song' + (B.savedSongs === 1 ? '' : 's') + '. ' : '') +
       (t.n ? t.n + ' more detail' + (t.n === 1 ? '' : 's') + ' selected in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : asks ? 'Nothing more selected.' : '') + '</div>';
     var busyN = B.items.filter(_ootBulkBusy).length;
+    // FIND-REDESIGN (request 336): an honest finish line. Complete: nothing blank is left. Need a look: a choice or a
+    // suggestion waits. Not listed anywhere: no source has it (Tap tempo or type it). Busy songs are said below.
+    var fin = { done: 0, look: 0, none: 0 };
+    B.items.forEach(function(it){
+      if(it.err || _ootBulkBusy(it)) return;
+      var left = _OOT_BULK_FIELDS.filter(function(f){ var v = String(it.cur[f] || '').trim(); return (!v || (f === 'bpm' && v === '0')) && !it.saved[f]; });
+      var wait = it.rows.some(function(r){ return r.action !== 'none' && r.action !== 'same' && !(r.action === 'fill' && it.saved[r.field]); });
+      if(!left.length) fin.done++; else if(wait) fin.look++; else fin.none++;
+    });
+    if(B.items.length) html += '<div class="bk-sum" role="status">' + [[fin.done, 'complete', 'bk-s-done'], [fin.look, fin.look === 1 ? 'needs a look' : 'need a look', 'bk-s-look'], [fin.none, 'not listed anywhere', 'bk-s-none']].filter(function(x){ return x[0]; }).map(function(x){ return '<span class="' + x[2] + '">' + x[0] + ' ' + x[1] + '</span>'; }).join('') + '</div>';
     if(busyN) html += '<div class="onb-muted bk-busy" role="status">' + busyN + ' song' + (busyN === 1 ? '' : 's') + ' couldn\'t be checked: the song database was too busy. Tap Find missing details again later and it checks just ' + (busyN === 1 ? 'that one' : 'those') + '.</div>';
     html += '<div class="bk-list">' + B.items.map(function(it, k){
       var rows = it.rows.filter(function(r){ return r.action !== 'same'; });

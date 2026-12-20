@@ -1,5 +1,7 @@
 # Turn on song tempos (BPM) from Deezer — Rich's steps
 
+> **Dec 20 (later) — paste it once more (request 337, FIND-REDESIGN step 1).** The worker gains `/song`: one call answers a song's artist, length, tempo and lyrics page (Deezer and Genius together). Until it's pasted, the app sees the old helper and uses the careful (slow) lookup, so nothing breaks. After pasting, check the first line reads "Out of Time — lyrics-page and tempo finder" and that the editor shows `GET /song` in the comments near the top.
+
 > **Dec 20 — paste it once more (request 334).** The worker now matches Deezer's other spellings (Jumpin' Jack Flash,
 > I Love Rock 'N Roll, Ex's & Oh's). Same steps.
 >
