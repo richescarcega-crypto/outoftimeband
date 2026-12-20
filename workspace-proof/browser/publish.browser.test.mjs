@@ -85,6 +85,10 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   // Zach's phone used r968: "Welcome back, Zach", and nothing of the band opens until he signs in.
   const zach = await phone('zach', ['Zach', '6']);
   await zach.page.goto(origin + '/');
+  // FB-2: the published page names its own build (the commit), with nothing bumped by hand. Read with page.evaluate (a read only).
+  const builtSha = (fs.readFileSync(path.join(DIST, 'index.html'), 'utf8').match(/<meta name="oot-build" content="([0-9a-f]{7,40})">/) || [])[1];
+  assert.ok(builtSha, 'the published page carries its commit');
+  assert.equal(await zach.page.evaluate(() => window.OOT_APP_BUILD), 'band-' + builtSha);
   await onb(zach.page, 'welcome-back').catch(async (e) => { throw new Error(e.message + ' state=' + JSON.stringify(await zach.page.evaluate(() => ({ onb: (document.getElementById('oot-onboard') || {}).getAttribute ? document.getElementById('oot-onboard').getAttribute('data-onb') : null, disp: document.getElementById('oot-onboard') && document.getElementById('oot-onboard').style.display, ls: Object.keys(localStorage), acc: window.OOT_ACCOUNTS, body: document.body.innerText.slice(0, 200) }))) + ' errors=' + zach.errors.join('; ')); });
   assert.match(await zach.page.innerText('#oot-onboard'), /Welcome back, Zach/);
   assert.doesNotMatch(await zach.page.innerText('body'), /See you Friday/, 'r968\'s chat is not shown');

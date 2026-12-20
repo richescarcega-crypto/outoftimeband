@@ -49783,9 +49783,10 @@ function _ootBetaNotice(){
 /* ── Send feedback (outside-band beta; js/oot-beta-feedback.js). One sheet over whatever is open, so the song or
  *    flyer underneath keeps its draft. A report waits on the phone until the server has it; a retry reuses its id,
  *    so only one report is ever made. Sent whether or not the tester takes part in the beta study. ── */
-/** The band app's build, sent with every feedback report and offered as "Fixed in build". Bump it at each staging
- *  or production deploy. (The update banner's marker, WHATS_NEW_VERSION, is stamped with the commit by each build: UPD-1.) */
-var OOT_APP_BUILD = window.OOT_APP_BUILD = 'band-2026-12-04.1';
+/** The band app's build, sent with every feedback report and offered as "Fixed in build". Each published build
+ *  (production/build-live.mjs, staging/build-staging.mjs) adds <meta name="oot-build" content="<commit>">, so this names
+ *  the commit with nothing to bump by hand (FB-2, BUILD-STAMP-STALE). A page run straight from the repo says band-dev. */
+var OOT_APP_BUILD = window.OOT_APP_BUILD = (function(){ try { var m = document.querySelector('meta[name="oot-build"]'); var v = m && String(m.getAttribute('content') || '').replace(/[^0-9A-Za-z.-]/g, ''); return v ? 'band-' + v : 'band-dev'; } catch(e){ return 'band-dev'; } })();
 var _ootFb = { key: '', uid: '', band: '', mine: [], unsub: null, view: 'send', form: null, state: {}, toldAt: 0, shot: '' };
 // Dec 15 (request 277): every band's musicians can send feedback, not only beta bands.
 function _ootFbOn(){ try { return !!(_ootIsBandMode() && OOT_ONB.user && _ootBetaRun.key && window.OOT_BETA_FEEDBACK); } catch(e){ return false; } }
