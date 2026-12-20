@@ -309,10 +309,13 @@
     var f = o.fetch, out = { fields: {}, runtime: null };
     var artist = str(o.artist).trim(), typed = str(o.title).trim(), title = cleanTitle(typed, artist);   // searched without a video's extra words
     if (o.videoId) out.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
-    var rt = o.runtime ? Promise.resolve(o.runtime) : (o.videoId && o.keys && o.keys.yt ? runtimes(f, o.keys.yt, [o.videoId]).then(function (m) { return m[o.videoId] || ''; }, function () { return ''; }) : Promise.resolve(''));
+    // BPM-FAST (request 334): a song missing only its tempo goes straight to the tempo lookup, without MusicBrainz (about
+    // one request a second, several per song) or YouTube. Its title and artist are the band's own.
+    var bpmOnly = !!o.bpmOnly;
+    var rt = bpmOnly ? Promise.resolve('') : o.runtime ? Promise.resolve(o.runtime) : (o.videoId && o.keys && o.keys.yt ? runtimes(f, o.keys.yt, [o.videoId]).then(function (m) { return m[o.videoId] || ''; }, function () { return ''; }) : Promise.resolve(''));
     return rt.then(function (runtime) {
       if (runtime) out.runtime = { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } };
-      var rec = title ? findRecording(f, title, artist, runtime).catch(function (e) { return { state: 'unavailable', note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; }) : Promise.resolve({ state: 'unavailable', note: 'Type the title first' });
+      var rec = bpmOnly ? Promise.resolve({ state: 'skipped' }) : title ? findRecording(f, title, artist, runtime).catch(function (e) { return { state: 'unavailable', note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; }) : Promise.resolve({ state: 'unavailable', note: 'Type the title first' });
       return rec.then(function (r) {
         var mbSrc = function (rc) { return { name: 'MusicBrainz', url: 'https://musicbrainz.org/recording/' + rc.id }; };
         if (r.state === 'found') {
@@ -321,13 +324,13 @@
           out.fields.dur = { state: 'found', value: mmss(r.rec.len), source: mbSrc(r.rec), note: r.note };
         } else if (r.state === 'ambiguous') {
           out.fields.dur = { state: 'ambiguous', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'More than one studio version', options: r.options.map(function (x) { return { value: x.len, label: x.len + ' · ' + x.release, source: mbSrc(x.rec) }; }) };
-        } else {
+        } else if (r.state !== 'skipped') {
           out.fields.dur = runtime
             ? { state: 'review', value: runtime, source: out.runtime.source, note: 'From the video; it may include an intro or credits you don\'t play. ' + r.note + '.' }
             : { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: r.note };
         }
         // MusicBrainz without one answer: the official audio on YouTube settles it (a matching studio version, or its own length).
-        var oa = (r.state === 'found' || !title || o.lyricsOnly || !(o.keys && o.keys.yt)) ? Promise.resolve() : officialAudio(f, o.keys.yt, title, artist).then(function (v) {
+        var oa = (bpmOnly || r.state === 'found' || !title || o.lyricsOnly || !(o.keys && o.keys.yt)) ? Promise.resolve() : officialAudio(f, o.keys.yt, title, artist).then(function (v) {
           if (!v) return;
           var src = { name: 'YouTube', url: watchUrl(v.videoId) }, by = v.topic ? v.channel.replace(/\s-\sTopic$/, '') : v.channel;
           var opt = r.state === 'ambiguous' && r.options.find(function (x) { return Math.abs(secs(x.len) - secs(v.len)) <= 3; });
@@ -337,7 +340,7 @@
         }, function (e) { if (out.fields.dur && out.fields.dur.state === 'unavailable' && e && e.why === 'limit') out.fields.dur.note += '; YouTube ' + WHY.limit; });
         return oa.then(function () {
         var named = out.fields.title ? out.fields.title.value : title, by = out.fields.artist ? out.fields.artist.value : artist;
-        var lyr = o.skipLyrics ? Promise.resolve(null) : r.state === 'found'
+        var lyr = (o.skipLyrics || bpmOnly) ? Promise.resolve(null) : r.state === 'found'
           ? findLyricsPages(f, r.rec.id).then(function (pages) { return lyricsField(pages, r.rec.id); }, function (e) { return { state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'MusicBrainz ' + (WHY[e && e.why] || WHY.fail) }; })
           : Promise.resolve({ state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page without a matching recording' });
         // BPM: Deezer through the helper when the build has one; GetSongBPM only with its key; neither: no BPM row at all.
