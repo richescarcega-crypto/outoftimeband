@@ -550,3 +550,9 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 344 — Dec 20: "make the changes if it will help going forward … not specific for these songs. i filled the blanks"
 - Built FIND-POLISH as general rules, not per-song fixes: a length within 5 s or a tempo within 2 BPM of the band's counts as the same (nothing offered to replace it); when Genius misses with the band's spelling, the helper asks again with Deezer's title and artist; a one-word nickname that starts a word of the full artist name ("Doobies" → The Doobie Brothers) matches, and the full name is offered as a change to review. The helper changed: Rich pastes it again.
 - Delivered the prioritized beta plan as a private page (decisions, must-fix before the first outside band, phone checks, first weeks, before paying).
+
+## 345 — Dec 20: "there's a duplication in the overview video … find the dup … delete the duplicative language and fix the video"
+- Sent the overview to Rich's phone first (a 17.5 MB copy of the Dec 19 cut).
+- Found: the Songs part is said once; the duplicate is the Home ⋮ menu line, "You can explore the other options any time, or find lessons in Help & tutorials.", said word for word at 7:00 (before Help & tutorials) and again at 7:34 (before Send feedback).
+- Fixed: the second one (fbmore) is deleted; the menu stays on screen a moment and "Then tap Send feedback." follows. New standing rule in TUTORIAL-STYLE HARD RULE 1: the menu line is said once per video ("menuAgain"), checked by menuRuleProblems and unit test TK-MENU-ONCE. Overview re-narrated (af_bella) and re-filmed.
+- Same repeat found in five other lessons (change-role, republish-setlist, second-band, stage-setlist, sub-gig): not changed yet; offered to Rich.

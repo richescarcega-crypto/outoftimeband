@@ -471,7 +471,17 @@ export function closeXWrong(text) {
 export const MENU_INTRO = 'You can explore the other options any time, or find lessons in Help & tutorials.';
 export function menuRuleProblems(lines) {
   const bad = [];
+  let said = false;
   lines.forEach((l, i) => {
+    // Request 345 (Dec 20): the menu line is said once per video. When a menu opens again after it was said, the opener
+    // is marked "menuAgain": true and the next line taps the item straight away; the line is never said twice.
+    if (l.menuAgain === true) {
+      if (!said) bad.push(`${l.id}: "menuAgain" is only for a menu opened after the menu line was already said in this video`);
+      else if (lines[i + 1] && lines[i + 1].text === MENU_INTRO) bad.push(`${lines[i + 1].id}: the menu line was already said in this video; go straight to the tap`);
+      else if (!lines[i + 1] || !/\btaps?\b/i.test(lines[i + 1].text)) bad.push(`${l.id}: after a menu opened again, the next line taps the one item the lesson needs`);
+      return;
+    }
+    if (l.text === MENU_INTRO) said = true;
     // A menu with a single item has no other options to explore: its opener is marked "menuOneItem": true (Dec 18).
     const opens = l.menuOneItem !== true && (l.menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(l.text));
     if (!opens) { if (l.text.includes(MENU_INTRO.slice(0, 30)) && !(i > 0 && (lines[i - 1].menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(lines[i - 1].text)))) bad.push(`${l.id}: the menu line comes right after the line that opens the menu`); return; }

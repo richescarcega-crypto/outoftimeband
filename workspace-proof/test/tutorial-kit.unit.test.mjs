@@ -55,6 +55,16 @@ test('TK-MENU opening a menu: the next line is the menu line, then one tap; list
   const s = script('Tap Mates options.', MENU_INTRO, 'Tap Invite.'); s.lines[0].menu = true;
   assert.doesNotThrow(() => checkScript(s));
 });
+test('TK-MENU-ONCE the menu line is said once per video; a menu opened again goes straight to the tap (request 345)', () => {
+  const twice = script('Tap the three dots.', MENU_INTRO, 'Tap Help.', 'Tap the three dots.', MENU_INTRO, 'Tap Send feedback.');
+  twice.lines[3].menuAgain = true;
+  assert.throws(() => checkScript(twice), /already said in this video/);
+  const once = script('Tap the three dots.', MENU_INTRO, 'Tap Help.', 'Tap the three dots.', 'Then tap Send feedback.');
+  once.lines[3].menuAgain = true;
+  assert.doesNotThrow(() => checkScript(once));
+  const first = script('Tap the three dots.', 'Then tap Send feedback.'); first.lines[0].menuAgain = true;
+  assert.throws(() => checkScript(first), /only for a menu opened after/);
+});
 test('TK-MENU every lesson in Help & tutorials follows the menu rule', () => {
   const dir = path.join(import.meta.dirname, '../../docs/audit/2026-11-29-app-audit/samples/tutorials');
   const bad = [];

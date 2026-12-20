@@ -4074,3 +4074,6 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - **Built:** lengths within 5 s and tempos within 2 BPM count as the same; second Genius search with Deezer's title and artist; nickname match with the full artist name offered for review.
 - **Proof:** helper LW12, LW17; unit FIND-ONE (3:05 vs 3:03 same, 3:12 still offered, artist offered); browser LOOK1 (band 3:59 vs 3:50 still offered), LOOK3 (118 vs 119 now "matches"). Shortcuts named in those tests: seeded songs, stand-in providers.
 - **Still to prove:** Rich pastes the helper, publish, his next live run shows fewer "need a look".
+
+### MENU-LINE-TWICE (request 345, Dec 20)
+- [ ] **Who'd notice:** a viewer hearing "You can explore the other options any time…" twice in one lesson. Fixed in the overview. Still said twice in change-role, republish-setlist, second-band, stage-setlist and sub-gig. *Fix:* mark the second opener "menuAgain": true, drop the repeat, re-film. *Proof:* checkScript reports no repeat; the captions hold the line once.

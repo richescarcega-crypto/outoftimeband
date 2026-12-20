@@ -773,8 +773,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.quick(pat, p.locator('#home-menu-btn'));
   const fbItem = p.locator('#home-menu-popup .oot-fb-entry');
   await fbItem.waitFor({ state: 'visible' });
-  R.say(pat, 'fbmore');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
+  // Request 345 (the bandleader, Dec 20): the menu line was said at end2 already, so it isn't said again here; the menu
+  // stays open a moment so the viewer sees it, then fb2 taps Send feedback.
   await R.settle();
+  if (RECORD) await p.waitForTimeout(1200);
   R.say(pat, 'fb2');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-card'); await p.waitForTimeout(500); });
   await P.tap(pat, fbItem, 'Send feedback', fbItem.getByText('Send feedback', { exact: true }).first());

@@ -7,6 +7,9 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 
 1. **Menus (request 317, Dec 17).** Never list or ring a menu's options. Open the menu; the next line, said over
    the open menu so the viewer sees every option, is exactly: *"You can explore the other options any time, or find lessons in Help & tutorials."* Then the next line taps the one item the lesson needs. Every menu, every time, except a menu with only one item (nothing else to explore): mark its opener "menuOneItem": true.
+   **Once per video (request 345, Dec 20, the bandleader: "delete the duplicative language").** The menu line is said
+   the first time a menu opens in a video, never again in that video. A later opener is marked "menuAgain": true, the
+   menu stays on screen a moment, and the next line taps the item.
    *Checked:* tutorial-kit.mjs `menuRuleProblems` (in checkScript) and unit test TK-MENU.
    **Overview exception (request 322, Dec 19, the bandleader's own ask):** in the overview only, the setlist ⋮ and
    + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked

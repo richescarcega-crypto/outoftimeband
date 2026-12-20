@@ -551,12 +551,8 @@
   {
    "id": "fb1",
    "who": "pat",
-   "text": "From Home, tap the three dots."
-  },
-  {
-   "id": "fbmore",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+   "text": "From Home, tap the three dots.",
+   "menuAgain": true
   },
   {
    "id": "fb2",
