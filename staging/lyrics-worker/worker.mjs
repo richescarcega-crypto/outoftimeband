@@ -192,6 +192,112 @@ export async function findBpm(title, artist, deps) {
   return { body: { found: false, why: matched ? 'no-tempo' : 'no-match' } };
 }
 
+// ── FIND-REDESIGN step 1 (request 337): the whole song in one call ──
+// The app used to ask MusicBrainz (about one request a second, often "busy" to phones), YouTube and Wikidata in turn
+// for every song, one song at a time: an 88-song library ran all night. Deezer's search already carries each copy's
+// artist and length, so one search answers artist and length, its track pages answer the tempo, and Genius answers
+// the lyrics page at the same time. MusicBrainz stays in the app as the backup for songs Deezer doesn't know.
+// A different recording of the song (never a remaster or a mono mix of the same one): left out of length and tempo.
+const ODD = /\b(live|concert|remix|mix|demo|acoustic|edit|instrumental|karaoke|session|re-?recorded|rerecorded|christmas|santa|backing|unplugged|rehearsal|take \d+|reprise|cover|tribute|in the style of|made popular|originally performed|extended|sped up|slowed)\b/i;
+/** The words of a title in order of the alphabet: "Jenny/867-5309" and "867-5309 / Jenny" are the same song. */
+const wordSet = (s) => norm(s).split(' ').filter(Boolean).sort().join(' ');
+/** A few sure words of the title (Rich's idea): the longest three, so "Any Way You Want It" searches "want any way". */
+function keyWords(title) {
+  const w = norm(title).split(' ').filter((x) => x.length > 2 && !/^(the|and|you|your|for|with|from|that|this|its)$/.test(x));
+  return w.sort((a, b) => b.length - a.length).slice(0, 3).join(' ');
+}
+/** Deezer hits that are this song, best first, each with its length. A blank artist accepts any artist. */
+export function songHits(json, title, artist) {
+  const clean = cleanTitle(title), t = norm(clean), a = norm(artist), lt = looseKey(clean), ws = wordSet(clean), words = t.split(' ').length;
+  const fit = (d) => {
+    const ds = [norm(cleanTitle(d.title_short)), norm(cleanTitle(d.title))];
+    if (ds.indexOf(t) >= 0) return 0;
+    if (lt && ds.some((x) => looseKey(x) === lt)) return 1;
+    if (ws.indexOf(' ') > 0 && ds.some((x) => wordSet(x) === ws)) return 1;
+    if (words >= 3 && ds.some((x) => x.indexOf(t + ' ') === 0)) return 2;
+    return 9;
+  };
+  return (((json || {}).data) || []).filter((d) => {
+    if (!d || !d.id) return false;
+    const ra = norm((d.artist || {}).name);
+    return fit(d) < 9 && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0)));
+  }).map((d, i) => ({ id: d.id, i, fit: fit(d), odd: ODD.test(String(d.title || '')) || /\blive\b|karaoke|tribute/i.test(String((d.album || {}).title || '')),
+    title: String(d.title || ''), artist: String((d.artist || {}).name || ''), dur: Math.round(+d.duration || 0), pop: +d.rank || 0 }))
+    .sort((x, y) => (x.fit - y.fit) || (x.odd - y.odd) || (x.i - y.i));
+}
+/** Groups of values: lengths within 3 seconds, tempos within 3 BPM or at half or double time (75 and 150 are one feel).
+ *  -> [{ value, n }] biggest first; the value is the most common one in the group at its own speed. */
+export function groups(values, kind) {
+  const near = kind === 'bpm'
+    ? (x, y) => [1, 2, 0.5].some((k) => Math.abs(x * k - y) <= 3)
+    : (x, y) => Math.abs(x - y) <= 3;
+  const out = [];
+  values.forEach((v, idx) => { const g = out.find((gr) => near(gr.seed, v)); if (g) g.all.push(v); else out.push({ seed: v, all: [v], first: idx }); });
+  return out.map((g) => {
+    const count = {}; g.all.forEach((v) => { count[v] = (count[v] || 0) + 1; });
+    const value = +Object.keys(count).sort((x, y) => count[y] - count[x] || Math.abs(x - g.seed) - Math.abs(y - g.seed))[0];
+    return { value, n: g.all.length, first: g.first };
+  }).sort((x, y) => y.n - x.n || x.first - y.first);
+}
+/** -> { found, match: { title, artist, url }, artist: { state, value }, dur: { state, value (seconds), others? }, bpm: { state, value, why } } */
+export async function findSong(title, artist, deps) {
+  const clean = cleanTitle(title, artist), by = artist ? artist + ' ' : '';
+  const strict = (artist ? 'artist:"' + artist.replace(/"/g, ' ') + '" ' : '') + 'track:"' + clean.replace(/"/g, ' ') + '"';
+  const bare = clean.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const kw = keyWords(bare);
+  const queries = [strict, (by + clean).trim()];
+  if (bare && bare !== clean) queries.push((by + bare).trim());
+  // "Jenny/867-5309": Deezer lists it as "867-5309 / Jenny", so each half is searched too.
+  const halves = bare.split(/\s*\/\s*/).filter((x) => norm(x));
+  if (halves.length === 2) halves.forEach((h) => queries.push((by + h).trim()));
+  if (kw && kw !== norm(bare)) queries.push((by + kw).trim());
+  // The strict and the plain search together (the strict one misses other spellings); the looser ones only when
+  // neither found a plain copy of the song.
+  let hits = [];
+  for (let qi = 0; qi < queries.length; qi++) {
+    const q = queries[qi];
+    const s = await deezerJson(deps, DEEZER + 'search?q=' + encodeURIComponent(q) + '&limit=25');
+    if (s.error) { if (qi === 0) return s; break; }
+    const seen = {}; hits.forEach((h) => { seen[h.id] = 1; });
+    hits = hits.concat(songHits(s.j, clean, artist).filter((h) => !seen[h.id]));
+    if (qi >= 1 && hits.some((h) => !h.odd && h.fit <= 1)) break;
+  }
+  if (!hits.length) return { body: { found: false, why: 'no-match' } };
+  const plain = hits.filter((h) => !h.odd);
+  if (!plain.length) return { body: { found: true, match: { title: hits[0].title, artist: hits[0].artist, url: 'https://www.deezer.com/track/' + hits[0].id }, artist: { state: artist ? 'same' : 'review', value: artist || hits[0].artist }, dur: { state: 'none', why: 'versions' }, bpm: { state: 'none', why: 'versions' } } };
+  const bestFit = Math.min.apply(null, plain.map((h) => h.fit));
+  // The artist: the band's own; or (blank) the artist whose copies of this exact title are played most on Deezer.
+  // It fills on its own only when that artist has most of the plays; otherwise it's offered for a look.
+  let art = { state: 'same', value: artist };
+  if (!artist) {
+    const by = {};
+    plain.filter((h) => h.fit === bestFit).forEach((h) => { const k = norm(h.artist); by[k] = by[k] || { name: h.artist, pop: 0, n: 0 }; by[k].pop += h.pop; by[k].n++; });
+    const ranked = Object.values(by).sort((x, y) => y.pop - x.pop);
+    const total = ranked.reduce((t, x) => t + x.pop, 0) || 1;
+    art = { state: ranked[0].pop / total >= 0.6 ? 'found' : 'review', value: ranked[0].name };
+  }
+  const who = norm(art.value);
+  const mine = plain.filter((h) => !who || norm(h.artist) === who || norm(h.artist).indexOf(who) >= 0 || who.indexOf(norm(h.artist)) >= 0)
+    .sort((x, y) => (x.fit - y.fit) || (y.pop - x.pop));
+  const top = mine[0] || plain[0];
+  // The length: the most common among the studio copies; a lone copy that disagrees with the rest is offered, not filled.
+  const lens = mine.map((h) => h.dur).filter((d) => d >= 30 && d <= 1200);
+  const lg = groups(lens, 'dur');
+  const dur = !lg.length ? { state: 'none' }
+    : (lg[0].n >= 2 || lg.length === 1) && !(lg[1] && lg[1].n === lg[0].n) ? { state: 'found', value: lg[0].value }
+      : { state: 'review', value: lg[0].value, others: lg.slice(1, 3).map((g) => g.value) };
+  // The tempo: Deezer's track pages (up to 8 studio copies, asked together); the biggest group wins; a tie is "several".
+  const ask = mine.slice(0, 8);
+  const pages = await Promise.all(ask.map((h) => deezerJson(deps, DEEZER + 'track/' + encodeURIComponent(h.id))));
+  const tempos = pages.map((p) => Math.round(+(((p || {}).j || {}).bpm) || 0)).filter((b) => b > 0);
+  const tg = groups(tempos, 'bpm');
+  const busy = pages.length && pages.every((p) => p.error);
+  const bpm = busy ? { state: 'none', why: 'busy' } : !tg.length ? { state: 'none', why: 'no-tempo' }
+    : (tg[1] && tg[1].n === tg[0].n) ? { state: 'none', why: 'several', values: tg.slice(0, 2).map((g) => g.value) }
+      : { state: 'found', value: tg[0].value, votes: tg[0].n, of: tempos.length };
+  return { body: { found: true, match: { title: top.title, artist: top.artist, url: 'https://www.deezer.com/track/' + top.id }, artist: art, dur, bpm } };
+}
+
 const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
 
 /** The whole request. deps: { fetch, now } (injected in tests). */
