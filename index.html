@@ -45652,7 +45652,7 @@ function _genCSVSetlist(s){
 // Generate CSV for full song library
 function _genCSVLibrary(){
   var rows = [['Title','Artist','Key','Lead Vocal','BPM',_ootLenWord(),'Has Keys']];
-  library.slice().sort(function(a,b){return a.title.localeCompare(b.title);}).forEach(function(s){
+  library.slice().sort(function(a,b){return String(a.title || "").localeCompare(String(b.title || ""));}).forEach(function(s){
     var det = songDetails[String(s.id)] || {};
     rows.push([
       s.title || '',
@@ -45885,7 +45885,7 @@ function hidePicker(){document.getElementById('song-picker').style.display='none
 function rPicker(){
   var q=document.getElementById('picker-search').value.toLowerCase();
   var songs=library.filter(function(s){return !q||s.title.toLowerCase().includes(q)||(s.artist||'').toLowerCase().includes(q);});
-  songs.sort(function(a,b){return a.title.localeCompare(b.title);});
+  songs.sort(function(a,b){return String(a.title || "").localeCompare(String(b.title || ""));});
   var sl=sets.find(function(x){return x.id==aSL;});
   var inSet=sl?sl.songs.map(function(s){return s.libId;}).filter(Boolean):[];
   document.getElementById('picker-list').innerHTML = songs.map(function(s){
@@ -48262,7 +48262,7 @@ function rLib() {
   var cancelSearch=document.getElementById('song-search-cancel');
   if(cancelSearch) cancelSearch.hidden=!q;
   var songs=library.filter(function(s){return !q||s.title.toLowerCase().includes(q)||(s.artist||'').toLowerCase().includes(q);});
-  songs.sort(function(a,b){return a.title.localeCompare(b.title);});
+  songs.sort(function(a,b){return String(a.title || "").localeCompare(String(b.title || ""));});
   var el=document.getElementById('library-list');if(!el)return;
   el.innerHTML='';
   var countEl = document.getElementById('lib-count');

@@ -263,7 +263,7 @@
         if (String(e.date || '') >= x.last) { x.last = String(e.date || ''); x.flat = p.flat != null ? p.flat : null; }
       });
     });
-    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.last === b.last ? a.name.localeCompare(b.name) : (a.last < b.last ? 1 : -1); });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.last === b.last ? String(a.name || "").localeCompare(String(b.name || "")) : (a.last < b.last ? 1 : -1); });
   }
   function cents(id) { var el = document.getElementById(id); return el ? M().toCents(el.value) : 0; }
   function gigDate() {
