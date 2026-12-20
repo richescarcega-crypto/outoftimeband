@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: '2026-12-19', notes: [
+    { date: '2026-12-20', notes: [
       'Help & tutorials is sorted into 11 topics: Start here, Set up your band, Members & contacts, Calendar, Rehearsals, Gigs, Songs, Setlists, Chat & announcements, Getting paid, and Your bands & account.',
       'New lesson: Change or cancel a gig.',
       'Song titles with an old capital after an apostrophe, like Don\'T, are fixed by themselves now, in Songs and in setlists. Pasted song lists are fixed too.',
