@@ -4007,7 +4007,7 @@ Who got stuck: Add a song said "Next: Fill in missing details" right after showi
 ### Dec 18: app issues seen in the two-round tutorial review (requests 315–320)
 Found by independent reviewers watching every lesson. These are app changes, so each waits for the bandleader's yes; the videos show the app as it is.
 - [ ] **TR-CANT-RED** The "Can't" vote button and pill are red, but red means delete, danger or needs-you. *Who:* every musician voting. *Proof:* a neutral Can't in dark and light shots.
-- [ ] **TR-PAY-COUNT** Pay reads "/ 6 members" in a 5-member band (former member or leader counted twice). *Who:* a bandleader checking who's paid. *Proof:* pay test with 5 members reads "/ 5".
+- [x] **TR-PAY-COUNT** Pay reads "/ 6 members" in a 5-member band (former member or leader counted twice). *Who:* a bandleader checking who's paid. *Proof:* pay test with 5 members reads "/ 5". **Fixed Dec 20 (beta plan):** the sixth was Rosa, a guest (sub). The label now counts members only; guests still appear in each gig's split. *Proof:* TUT-PAY reads "/ 5 members" with Rosa a guest; pay-contacts unchanged.
 - [ ] **TR-TOAST-COVER** Toasts ("Got it", "Marco added", "Band photo saved") sit over the content they confirm. *Proof:* toast placed low, clear of the list, in a screenshot.
 - [ ] **TR-CONTACT-SELECT** Contacts uses a plain native select for its filter; a segmented control would match the app. *Proof:* screenshot.
 - [ ] **TR-SHOWUNTIL-CUT** Announcement "Show until" select cuts its text ("…Sat, Dec"). *Proof:* full date visible at 360 wide.

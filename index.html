@@ -50643,7 +50643,9 @@ function rPay(){
   var myIdx = _ootPayMyIndex(roster);
   document.getElementById('bt').textContent = M.format(po.netTotal);
   document.getElementById('mc2').textContent = (myIdx >= 0) ? M.format(po.memberTotals[myIdx]) : '—';
-  document.getElementById('cs').textContent = roster.length ? ('/ '+roster.length+' member'+(roster.length===1?'':'s')) : 'roster loading…';
+  // TR-PAY-COUNT (beta plan, Dec 20): "/ N members" counts the band's members, not subs (guests), who are paid per gig.
+  var nMem = roster.filter(function(m){ return m && m.role !== 'guest'; }).length;
+  document.getElementById('cs').textContent = roster.length ? ('/ '+nMem+' member'+(nMem===1?'':'s')) : 'roster loading…';
   document.getElementById('pl').innerHTML = pay.length ? po.entries.map(function(row){
     var g = row.entry;
     var myShare = row.basis === 'unestablished' ? 'split not on record' : ((myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—');

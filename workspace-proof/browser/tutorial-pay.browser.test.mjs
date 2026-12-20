@@ -92,6 +92,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(pat, p.locator('#tb-pay'));
   await p.locator('#pay-balances .pb-log-open', { hasText: 'Pay log · nothing logged yet' }).waitFor();
+  // TR-PAY-COUNT (Dec 20): five members; Rosa, a guest, isn't counted as one.
+  assert.equal((await p.innerText('#cs')).trim(), '/ 5 members');
   R.say(pat, 'new');
   await P.tap(pat, '#sc-pay button.ab', 'New pay entry');
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
