@@ -516,7 +516,8 @@ test('LOOK7 Stop stops at once and says so', { timeout: 200000 }, async () => {
   await J.openTab(p, 'songs', '#song-search');
   await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
   await p.click('#songs-find-missing');
-  await p.waitForFunction(() => /Stuck Song/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
+  // Four songs are checked at once (FIND-REDESIGN): the two others finish and the line names the one still waited on.
+  await p.waitForFunction(() => /Checking 3 of 3 · Zz Stuck Song/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
   const t0 = Date.now();
   await p.click('#oot-bulk .bk-stop');
   await p.waitForSelector('#oot-bulk .bk-stopped', { timeout: 3000 });

@@ -48805,7 +48805,7 @@ function _ootBulkBpmOnly(c){ try { var b = OOT_SONG_FIXES.blanks(c); return b.le
 function _ootBulkBusy(it){ return (!!it.err && !it.slow) || (it.rows || []).some(function(r){ return r.action === 'none' && _OOT_BULK_BUSY.test(String(r.note || '')); }); }
 function _ootBulkRun(){
   var B = _ootBulk; if(!B || B.running) return;
-  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.doneN = 0; B.now = ''; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
+  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.doneN = 0; B.act = []; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
   var live = function(){ return _ootBulk === B && B.band === _ootBandIdNow(); };
   var finish = function(){ B.running = false; B.done = true; B.waitLeft = 0; _ootBulkRender(); };
   // FIND-REDESIGN step 1 (request 337): four songs are checked at the same time (each is one call to the band's helper);
@@ -48831,7 +48831,7 @@ function _ootBulkRun(){
   };
   var one = function(s){
     var c = _ootBulkCur(s);
-    active++; B.now = s.title || ''; _ootBulkRender();
+    active++; B.act.push(s); _ootBulkRender();
     // One song never holds up the rest: past a minute it counts as "couldn't check" (request 329).
     var quick = _ootBulkBpmOnly(c);
     var limit, look = Promise.race([
@@ -48846,7 +48846,7 @@ function _ootBulkRun(){
       B.items.push(item);
       return _ootBulkSaveNow(B, item);
     }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); })   // a song that never answered isn't retried in this check
-      .then(function(){ active--; B.doneN++; if(B.stop){ if(live()) _ootBulkRender(); return; } pump(); _ootBulkRender(); });
+      .then(function(){ active--; B.doneN++; var at = B.act.indexOf(s); if(at >= 0) B.act.splice(at, 1); if(B.stop){ if(live()) _ootBulkRender(); return; } pump(); _ootBulkRender(); });
   };
   pump();
 }
@@ -48925,7 +48925,7 @@ function _ootBulkRender(){
   } else if(B.running){
     var qn = (B.queue || B.list).length, saved = B.savedN ? '<span class="bk-saved"> ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' saved so far</span>' : '';
     html += B.waitLeft ? '<div class="bk-prog bk-wait" role="status">The song database is busy. Trying ' + B.waitN + ' song' + (B.waitN === 1 ? '' : 's') + ' again in ' + B.waitLeft + ' s.' + saved + '</div>' + '<button type="button" class="onb-secondary bk-stop">Stop</button>' :
-    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min((B.doneN || 0) + 1, qn) + ' of ' + qn + ' · ' + _ootE(B.now || '') + '…' +
+    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min((B.doneN || 0) + 1, qn) + ' of ' + qn + ' · ' + _ootE(((B.act || [])[0] || {}).title || '') + '…' +   // the song waited on longest
       saved + '</div>' +
       '<button type="button" class="onb-secondary bk-stop">Stop</button>';
   } else {
