@@ -181,6 +181,18 @@ export function journeys(getServer) {
       await page.mouse.move(b.x + b.width * to, y, { steps: 4 });
       await page.mouse.up();
       try { await page.waitForFunction((c) => CY * 12 + CM !== c, cur, { timeout: 1500 }); } catch (e) {}
+      // A swipe that didn't turn the month (seen on a six-week month, January 2027, swiping back): swipe across the middle
+      // of the grid, as a person would try next; for the current month, tap the Today button.
+      if ((await page.evaluate(() => CY * 12 + CM)) === cur && guard >= 1) {
+        const thisMonth = await page.evaluate(() => { const n = new Date(); return n.getFullYear() * 12 + n.getMonth(); });
+        if (want === thisMonth) await page.click('#calendar-hero-today');
+        else {
+          const ym = b.y + b.height * 0.5;
+          await page.mouse.move(b.x + b.width * from, ym); await page.mouse.down();
+          await page.mouse.move(b.x + b.width * to, ym, { steps: 4 }); await page.mouse.up();
+        }
+        try { await page.waitForFunction((c) => CY * 12 + CM !== c, cur, { timeout: 1500 }); } catch (e) {}
+      }
       await page.waitForTimeout(700);
       // A drag that ended on a day opens "What kind of event?": close it with its × like a person would.
       const evmX = page.locator('#evm.on [onclick="clM(\'evm\')"]');
