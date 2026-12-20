@@ -305,7 +305,60 @@
   /** o: { fetch, keys: { yt, bpm }, lyricsHelper: { url, token }, title, artist, videoId, videoTitle, channel, runtime,
    *       skipLyrics, lyricsOnly (Song details → Find lyrics: no official-audio search, no BPM) }
    *  -> { fields: { title, artist, dur, bpm, lyrics, yt }: { state, value, source: { name, url }, note, options? }, runtime: { value, source } } */
+  // ── FIND-REDESIGN step 1 (request 337): the helper's /song answers artist, length, tempo and lyrics page in one call ──
+  /** -> the helper's answer ({ ver: 3, found, … }) | null (a helper from before /song). Rejects { why } when it can't ask. */
+  function findSongAll(fetchFn, helper, title, artist) {
+    return Promise.resolve(helper.token ? helper.token() : '').then(function (tok) {
+      if (!tok) throw { why: 'fail' };
+      return getJson(fetchFn, str(helper.url).replace(/\/+$/, '') + '/song?title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist || ''), { headers: { Authorization: 'Bearer ' + tok } });
+    }).then(function (j) { return j && +j.ver >= 3 && j.source === 'deezer' ? j : null; });
+  }
+  var DZ_WHY = { 'no-tempo': 'No tempo listed for this song; tap it in', several: 'Copies of this song list different tempos; tap it in', versions: 'Only live or other versions are listed; tap it in', busy: 'Tempo lookup busy; try again in a minute' };
+  /** The fields from the helper's /song answer (Deezer + Genius). runtime: the chosen video's length, if any. */
+  function songFields(j, o, title, runtime) {
+    var fields = {}, track = { name: 'Deezer', url: str(j.match && j.match.url) || DEEZER.url };
+    if (!str(o.artist).trim() && j.artist && j.artist.state !== 'same' && j.artist.value) fields.artist = { state: j.artist.state === 'found' ? 'found' : 'review', value: str(j.artist.value), source: track, note: j.artist.state === 'found' ? 'The artist most played for this title on Deezer' : 'Several artists recorded this title; check it\'s the one you play' };
+    var dz = j.match && j.match.title ? cleanTitle(j.match.title) : '';
+    if (dz && norm(dz) === norm(title) && str(o.title).trim() !== title) fields.title = { state: 'found', value: dz, source: track, note: 'The title as Deezer lists it' };
+    var d = j.dur || {};
+    if (d.state === 'found' && runtime && Math.abs(secs(runtime) - d.value) > 8) {
+      fields.dur = { state: 'ambiguous', value: '', source: track, note: 'The studio recording and your video differ', options: [{ value: mmss(d.value), label: mmss(d.value) + ' · studio recording (Deezer)', source: track }, { value: runtime, label: runtime + ' · your video', source: { name: 'YouTube', url: watchUrl(o.videoId) } }] };
+    } else if (d.state === 'found') fields.dur = { state: 'found', value: mmss(d.value), source: track, note: 'Length of the studio recording' };
+    else if (d.state === 'review') fields.dur = { state: 'ambiguous', value: '', source: track, note: 'Deezer lists more than one length', options: [d.value].concat(d.others || []).map(function (v) { return { value: mmss(v), label: mmss(v) + ' · Deezer', source: track }; }) };
+    var b = j.bpm || {};
+    fields.bpm = b.state === 'found' ? { state: 'found', value: String(Math.round(+b.value)), source: track, note: BPM_NOTE }
+      : { state: 'unavailable', value: '', source: DEEZER, note: DZ_WHY[b.why] || 'No tempo listed for this song; tap it in' };
+    var l = j.lyrics || {};
+    if (!o.skipLyrics) fields.lyrics = l.state === 'found' && /^https:\/\/genius\.com\/[A-Za-z0-9-]+-lyrics$/.test(str(l.url)) ? { state: 'found', value: l.url, source: { name: 'Genius', url: l.url }, note: 'Matched by title and artist on Genius' }
+      : { state: 'unavailable', value: '', source: { name: 'Genius', url: '' }, note: l.why === 'busy' ? 'Genius busy; try again in a minute' : 'No lyrics page found for this title and artist' };
+    return fields;
+  }
   function suggest(o) {
+    var helperOn = !!(o.lyricsHelper && o.lyricsHelper.url);
+    if (!helperOn || o.lyricsOnly || o.noFast) return slowSuggest(o);
+    var artist = str(o.artist).trim(), title = cleanTitle(str(o.title).trim(), artist), f = o.fetch;
+    if (!title) return slowSuggest(o);
+    var rt = o.runtime ? Promise.resolve(o.runtime) : (o.videoId && o.keys && o.keys.yt && !o.bpmOnly ? runtimes(f, o.keys.yt, [o.videoId]).then(function (m) { return m[o.videoId] || ''; }, function () { return ''; }) : Promise.resolve(''));
+    return Promise.all([findSongAll(f, o.lyricsHelper, title, artist).then(function (j) { return j; }, function (e) { return { failed: e && e.why || 'fail' }; }), rt]).then(function (x) {
+      var j = x[0], runtime = x[1];
+      // A helper from before /song, or a song Deezer doesn't know (an original): the careful lookup (MusicBrainz first).
+      if (!j || (!j.failed && !j.found)) return slowSuggest(Object.assign({}, o, { runtime: runtime || o.runtime, deezerMiss: !!j }));
+      var out = { fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
+      if (o.videoId) out.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
+      if (j.failed) {
+        var why = 'Song lookup ' + (WHY[j.failed] || WHY.fail);
+        ['dur', 'bpm'].concat(o.skipLyrics ? [] : ['lyrics']).forEach(function (k) { out.fields[k] = { state: 'unavailable', value: '', source: DEEZER, note: why }; });
+        if (!artist) out.fields.artist = { state: 'unavailable', value: '', source: DEEZER, note: why };
+        return out;
+      }
+      Object.assign(out.fields, songFields(j, o, title, runtime));
+      if (!artist && !out.fields.artist) out.fields.artist = { state: 'unavailable', value: '', source: DEEZER, note: 'No artist listed for this title' };
+      if (!out.fields.dur && runtime) out.fields.dur = { state: 'review', value: runtime, source: out.runtime.source, note: 'From the video; it may include an intro or credits you don\'t play.' };
+      if (!out.fields.dur) out.fields.dur = { state: 'unavailable', value: '', source: DEEZER, note: 'No studio length listed; add the song\'s recording or type it' };
+      return out;
+    });
+  }
+  function slowSuggest(o) {
     var f = o.fetch, out = { fields: {}, runtime: null };
     var artist = str(o.artist).trim(), typed = str(o.title).trim(), title = cleanTitle(typed, artist);   // searched without a video's extra words
     if (o.videoId) out.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
@@ -345,7 +398,7 @@
           : Promise.resolve({ state: 'unavailable', value: '', source: { name: 'MusicBrainz', url: '' }, note: 'No verified lyrics page without a matching recording' });
         // BPM: Deezer through the helper when the build has one; GetSongBPM only with its key; neither: no BPM row at all.
         var helperOn = !!(o.lyricsHelper && o.lyricsHelper.url), bpmKey = o.keys && o.keys.bpm, bsrc = helperOn ? DEEZER : BPM_CREDIT;
-        var bpm = (o.lyricsOnly || (!helperOn && !bpmKey)) ? Promise.resolve(null) : (r.state === 'ambiguous')
+        var bpm = (o.lyricsOnly || (!helperOn && !bpmKey)) ? Promise.resolve(null) : o.deezerMiss ? Promise.resolve({ state: 'unavailable', value: '', source: bsrc, note: 'Not found on Deezer; tap it in' }) : (r.state === 'ambiguous')
           ? Promise.resolve({ state: 'unavailable', value: '', source: bsrc, note: 'Left blank until the version is chosen' })
           : (helperOn ? findDeezerBpm(f, o.lyricsHelper, named, by) : findBpm(f, bpmKey, named, by)).then(function (b) {
               // A title saved from a video, which MusicBrainz didn't place: Deezer's spelling of it is offered (never applied).
@@ -424,6 +477,6 @@
 
   return { FIELDS: FIELDS, LABEL: LABEL, BPM_CREDIT: BPM_CREDIT, DEEZER: DEEZER, BPM_NOTE: BPM_NOTE, norm: norm, cleanTitle: cleanTitle, restoreApostrophes: restoreApostrophes, findDeezerBpm: findDeezerBpm, secs: secs, mmss: mmss, isoDur: isoDur, watchUrl: watchUrl,
     searchVersions: searchVersions, runtimes: runtimes, officialAudio: officialAudio, pickRecording: pickRecording, findRecording: findRecording, findLyrics: findLyrics, findLyricsPages: findLyricsPages, lyricsField: lyricsField,
-    pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
+    pickBpm: pickBpm, findBpm: findBpm, findGenius: findGenius, suggest: suggest, findSongAll: findSongAll, songFields: songFields, propose: propose, clearRows: clearRows, apply: apply, status: status, ytId: ytId,
     /** Tests: the MusicBrainz pace in ms (the app keeps 1100). */ _pace: function (ms) { mbNext = 0; mbGap = ms; } };
 });

@@ -285,7 +285,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <head>
   <!-- r335: Calendar weekday band compressed and date grid proportionally expanded. Upload index.html only. -->
   <!-- r334: Calendar Month/Year text changed to warm gold and increased by 5px. Upload index.html only; return_current_month_icon.png remains unchanged from r333. -->
-  <script src="js/oot-brand.js?v=2b04cf2"></script><!-- the product name, one place (PRODUCT-NAME) -->
+  <script src="js/oot-brand.js?v=f1e8908"></script><!-- the product name, one place (PRODUCT-NAME) -->
   <script>window.__ootLaunchSearch = location.search;   /* the address as opened (a phone alert's link), before start-up rewrites it */</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
@@ -17332,6 +17332,9 @@ a.lk-v{color:#8fd3ff;font-weight:600;}
 .bk-go,.bk-fill{width:100%;margin-top:8px;}
 .bk-prog{font-size:12.5px;color:#c9d6ea;margin:8px 0;}
 .bk-saved,.bk-saved-row{color:#4fe0b5;font-weight:600;} body.light .bk-saved,body.light .bk-saved-row{color:#0a7a58;}
+.bk-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}.bk-sum span{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;}
+.bk-s-done{background:rgba(79,224,181,.16);color:#4fe0b5;}.bk-s-look{background:rgba(245,197,66,.16);color:#f5c542;}.bk-s-none{background:rgba(170,180,212,.16);color:#c9d0e6;}
+body.light .bk-s-done{background:#e3f6ef;color:#0a7a58;}body.light .bk-s-look{background:#fff3cf;color:#7a5600;}body.light .bk-s-none{background:#eceff6;color:#3d4660;}
 .bk-stop{font:inherit;font-size:12px;margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid rgba(143,180,255,.6);background:transparent;color:#cfe0ff;}
 .bk-list{overflow-y:auto;flex:1;min-height:0;}
 .bk-song{border:1px solid rgba(138,168,214,.3);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12.5px;background:rgba(10,22,40,.35);}
@@ -17887,10 +17890,10 @@ body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
-<link rel="stylesheet" href="css/oot-sheets.css?v=2b04cf2">
-<link rel="stylesheet" href="css/oot-colour-e.css?v=2b04cf2"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=2b04cf2"><link rel="stylesheet" href="css/oot-splash.css?v=2b04cf2">
-<link rel="stylesheet" href="css/oot-contacts-card.css?v=2b04cf2"><link rel="stylesheet" href="css/oot-tab-icons.css?v=2b04cf2"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=2b04cf2">
-<meta name="oot-build" content="2b04cf2">
+<link rel="stylesheet" href="css/oot-sheets.css?v=f1e8908">
+<link rel="stylesheet" href="css/oot-colour-e.css?v=f1e8908"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=f1e8908"><link rel="stylesheet" href="css/oot-splash.css?v=f1e8908">
+<link rel="stylesheet" href="css/oot-contacts-card.css?v=f1e8908"><link rel="stylesheet" href="css/oot-tab-icons.css?v=f1e8908"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=f1e8908">
+<meta name="oot-build" content="f1e8908">
 </head>
 <body>
 <!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
@@ -18662,55 +18665,55 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
 
-<script src="js/flyer-template-manifest.js?v=2b04cf2"></script>
-<script src="js/flyer-template-adapter.js?v=2b04cf2"></script>
-<script src="js/flyer-layer-helpers.js?v=2b04cf2"></script>
-<script src="js/calendar-date-helpers.js?v=2b04cf2"></script><script src="js/oot-event-types.js?v=2b04cf2"></script><script src="js/oot-cal-month.js?v=2b04cf2"></script>
-<script src="js/oot-toast-time.js?v=2b04cf2"></script><script src="js/oot-money.js?v=2b04cf2"></script><script src="js/oot-pay-ledger.js?v=2b04cf2"></script><script src="js/oot-pay.js?v=2b04cf2"></script><script src="js/oot-pay-edit.js?v=2b04cf2"></script>
-<script src="js/oot-band-setup.js?v=2b04cf2"></script>
-<script src="js/oot-media.js?v=2b04cf2"></script>
-<script src="js/oot-band-flyer.js?v=2b04cf2"></script>
-<script src="js/oot-practice-art.js?v=2b04cf2"></script>
-<script src="js/oot-drafts.js?v=2b04cf2"></script>
-<script src="js/oot-gig-change.js?v=2b04cf2"></script>
-<script src="js/oot-ics.js?v=2b04cf2"></script>
-<script src="js/oot-setlist-publish.js?v=2b04cf2"></script>
-<script src="js/oot-availability.js?v=2b04cf2"></script>
-<script src="js/oot-asks.js?v=2b04cf2"></script>
-<script src="js/oot-rehearsal.js?v=2b04cf2"></script>
-<script src="js/oot-band-access.js?v=2b04cf2"></script><script src="js/oot-setlist-perms.js?v=2b04cf2"></script>
-<script src="js/oot-setlist-store.js?v=2b04cf2"></script>
-<script src="js/oot-gig-store.js?v=2b04cf2"></script><script src="js/oot-setlist-plan.js?v=2b04cf2"></script><script src="js/oot-find-times.js?v=2b04cf2"></script>
-<script src="js/oot-song-store.js?v=2b04cf2"></script>
-<script src="js/oot-suggestions.js?v=2b04cf2"></script><script src="js/oot-alert-tag.js?v=2b04cf2"></script>
-<script src="js/oot-text-case.js?v=2b04cf2"></script><script src="js/oot-song-lookup.js?v=2b04cf2"></script><script src="js/oot-song-panel.js?v=2b04cf2"></script><script src="js/oot-song-fixes.js?v=2b04cf2"></script>
-<script src="js/oot-chat-search.js?v=2b04cf2"></script><script src="js/oot-profile-photo.js?v=2b04cf2"></script><script src="js/oot-bandview.js?v=2b04cf2"></script>
-<script src="js/oot-chat-store.js?v=2b04cf2"></script>
-<script src="js/oot-beta-study.js?v=2b04cf2"></script>
-<script src="js/oot-beta-feedback.js?v=2b04cf2"></script>
-<script src="js/oot-beta-dashboard.js?v=2b04cf2"></script>
-<script src="js/oot-release-notes.js?v=2b04cf2"></script><script src="js/oot-home-fit.js?v=2b04cf2"></script>
-<script src="js/oot-contact-format.js?v=2b04cf2"></script>
-<script src="js/oot-photo-choices.js?v=2b04cf2"></script>
-<script src="js/oot-contacts.js?v=2b04cf2"></script><script src="js/oot-guide.js?v=2b04cf2"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
-<script src="js/guides/profile-photo.js?v=2b04cf2"></script>
-<script src="js/guides/second-band.js?v=2b04cf2"></script>
-<script src="js/guides/feedback.js?v=2b04cf2"></script>
-<script src="js/guides/alerts.js?v=2b04cf2"></script>
-<script src="js/guides/quick-start.js?v=2b04cf2"></script>
-<script src="js/guides/unavailable.js?v=2b04cf2"></script>
-<script src="js/guides/phone-calendar.js?v=2b04cf2"></script>
-<script src="js/guides/book-gig.js?v=2b04cf2"></script>
-<script src="js/guides/propose-rehearsal.js?v=2b04cf2"></script>
-<script src="js/guides/chat.js?v=2b04cf2"></script>
-<script src="js/guides/pay-me.js?v=2b04cf2"></script>
-<script src="js/guides/build-setlist.js?v=2b04cf2"></script>
-<script src="js/guides/gig-day.js?v=2b04cf2"></script>
-<script src="js/guides/fill-details.js?v=2b04cf2"></script>
-<script src="js/oot-help.js?v=2b04cf2"></script><script src="js/oot-newhere.js?v=2b04cf2"></script><script src="js/oot-ios-install.js?v=2b04cf2"></script><script src="js/oot-home-needs.js?v=2b04cf2"></script><script src="js/oot-welcome-tutorials.js?v=2b04cf2"></script>
-<script src="js/oot-close.js?v=2b04cf2"></script><script src="js/oot-fixed-heads.js?v=2b04cf2"></script><script src="js/oot-switch-account.js?v=2b04cf2"></script>
-<script src="js/oot-event-cancel.js?v=2b04cf2"></script>
-<script src="js/oot-pickers.js?v=2b04cf2"></script><script src="js/oot-menu-consistency.js?v=2b04cf2"></script>
+<script src="js/flyer-template-manifest.js?v=f1e8908"></script>
+<script src="js/flyer-template-adapter.js?v=f1e8908"></script>
+<script src="js/flyer-layer-helpers.js?v=f1e8908"></script>
+<script src="js/calendar-date-helpers.js?v=f1e8908"></script><script src="js/oot-event-types.js?v=f1e8908"></script><script src="js/oot-cal-month.js?v=f1e8908"></script>
+<script src="js/oot-toast-time.js?v=f1e8908"></script><script src="js/oot-money.js?v=f1e8908"></script><script src="js/oot-pay-ledger.js?v=f1e8908"></script><script src="js/oot-pay.js?v=f1e8908"></script><script src="js/oot-pay-edit.js?v=f1e8908"></script>
+<script src="js/oot-band-setup.js?v=f1e8908"></script>
+<script src="js/oot-media.js?v=f1e8908"></script>
+<script src="js/oot-band-flyer.js?v=f1e8908"></script>
+<script src="js/oot-practice-art.js?v=f1e8908"></script>
+<script src="js/oot-drafts.js?v=f1e8908"></script>
+<script src="js/oot-gig-change.js?v=f1e8908"></script>
+<script src="js/oot-ics.js?v=f1e8908"></script>
+<script src="js/oot-setlist-publish.js?v=f1e8908"></script>
+<script src="js/oot-availability.js?v=f1e8908"></script>
+<script src="js/oot-asks.js?v=f1e8908"></script>
+<script src="js/oot-rehearsal.js?v=f1e8908"></script>
+<script src="js/oot-band-access.js?v=f1e8908"></script><script src="js/oot-setlist-perms.js?v=f1e8908"></script>
+<script src="js/oot-setlist-store.js?v=f1e8908"></script>
+<script src="js/oot-gig-store.js?v=f1e8908"></script><script src="js/oot-setlist-plan.js?v=f1e8908"></script><script src="js/oot-find-times.js?v=f1e8908"></script>
+<script src="js/oot-song-store.js?v=f1e8908"></script>
+<script src="js/oot-suggestions.js?v=f1e8908"></script><script src="js/oot-alert-tag.js?v=f1e8908"></script>
+<script src="js/oot-text-case.js?v=f1e8908"></script><script src="js/oot-song-lookup.js?v=f1e8908"></script><script src="js/oot-song-panel.js?v=f1e8908"></script><script src="js/oot-song-fixes.js?v=f1e8908"></script>
+<script src="js/oot-chat-search.js?v=f1e8908"></script><script src="js/oot-profile-photo.js?v=f1e8908"></script><script src="js/oot-bandview.js?v=f1e8908"></script>
+<script src="js/oot-chat-store.js?v=f1e8908"></script>
+<script src="js/oot-beta-study.js?v=f1e8908"></script>
+<script src="js/oot-beta-feedback.js?v=f1e8908"></script>
+<script src="js/oot-beta-dashboard.js?v=f1e8908"></script>
+<script src="js/oot-release-notes.js?v=f1e8908"></script><script src="js/oot-home-fit.js?v=f1e8908"></script>
+<script src="js/oot-contact-format.js?v=f1e8908"></script>
+<script src="js/oot-photo-choices.js?v=f1e8908"></script>
+<script src="js/oot-contacts.js?v=f1e8908"></script><script src="js/oot-guide.js?v=f1e8908"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
+<script src="js/guides/profile-photo.js?v=f1e8908"></script>
+<script src="js/guides/second-band.js?v=f1e8908"></script>
+<script src="js/guides/feedback.js?v=f1e8908"></script>
+<script src="js/guides/alerts.js?v=f1e8908"></script>
+<script src="js/guides/quick-start.js?v=f1e8908"></script>
+<script src="js/guides/unavailable.js?v=f1e8908"></script>
+<script src="js/guides/phone-calendar.js?v=f1e8908"></script>
+<script src="js/guides/book-gig.js?v=f1e8908"></script>
+<script src="js/guides/propose-rehearsal.js?v=f1e8908"></script>
+<script src="js/guides/chat.js?v=f1e8908"></script>
+<script src="js/guides/pay-me.js?v=f1e8908"></script>
+<script src="js/guides/build-setlist.js?v=f1e8908"></script>
+<script src="js/guides/gig-day.js?v=f1e8908"></script>
+<script src="js/guides/fill-details.js?v=f1e8908"></script>
+<script src="js/oot-help.js?v=f1e8908"></script><script src="js/oot-newhere.js?v=f1e8908"></script><script src="js/oot-ios-install.js?v=f1e8908"></script><script src="js/oot-home-needs.js?v=f1e8908"></script><script src="js/oot-welcome-tutorials.js?v=f1e8908"></script>
+<script src="js/oot-close.js?v=f1e8908"></script><script src="js/oot-fixed-heads.js?v=f1e8908"></script><script src="js/oot-switch-account.js?v=f1e8908"></script>
+<script src="js/oot-event-cancel.js?v=f1e8908"></script>
+<script src="js/oot-pickers.js?v=f1e8908"></script><script src="js/oot-menu-consistency.js?v=f1e8908"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -18762,7 +18765,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
-// PUBLISHED BUILD 2b04cf2 — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD f1e8908 — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
@@ -48799,7 +48802,7 @@ function _ootOpenBulkMissing(startNow, onlyNew, ids){
   ov.style.display = 'flex';
   if(startNow && list.length) _ootBulkRun(); else _ootBulkRender();
 }
-var _OOT_BULK_SONG_MS = 60000;
+var _OOT_BULK_SONG_MS = 60000, _OOT_BULK_AT_ONCE = 4;
 // A song whose lookup couldn't ask (MusicBrainz busy, no connection) is tried again at the end of the check, after a
 // pause, up to twice more (request 331: 18 of the band's 88 songs came back "busy" and stayed "Not looked up yet").
 var _OOT_BULK_BUSY = /busy|try again|no connection|didn.t answer|offline/i, _OOT_BULK_PAUSES = [30, 60];
@@ -48808,30 +48811,34 @@ function _ootBulkBpmOnly(c){ try { var b = OOT_SONG_FIXES.blanks(c); return b.le
 function _ootBulkBusy(it){ return (!!it.err && !it.slow) || (it.rows || []).some(function(r){ return r.action === 'none' && _OOT_BULK_BUSY.test(String(r.note || '')); }); }
 function _ootBulkRun(){
   var B = _ootBulk; if(!B || B.running) return;
-  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
+  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.doneN = 0; B.act = []; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
   var live = function(){ return _ootBulk === B && B.band === _ootBandIdNow(); };
   var finish = function(){ B.running = false; B.done = true; B.waitLeft = 0; _ootBulkRender(); };
-  var next = function(){
+  // FIND-REDESIGN step 1 (request 337): four songs are checked at the same time (each is one call to the band's helper);
+  // before, one at a time, an 88-song library ran all night.
+  var active = 0, waiting = false;
+  var pump = function(){
     if(!live()) return;
-    if(B.stop) return finish();
-    if(B.i >= B.queue.length){
-      var again = B.items.filter(_ootBulkBusy);
-      if(!again.length || B.retry >= _OOT_BULK_PAUSES.length) return finish();
-      // Give the service a rest, then ask again for just those songs.
-      B.waitLeft = _OOT_BULK_PAUSES[B.retry++]; B.waitN = again.length; _ootBulkRender();
-      var tick = setInterval(function(){
-        if(!live() || B.stop){ clearInterval(tick); if(live()) finish(); return; }
-        if(--B.waitLeft > 0){ _ootBulkRender(); return; }
-        clearInterval(tick);
-        B.items = B.items.filter(function(it){ return again.indexOf(it) < 0; });
-        B.queue = again.map(function(it){ return it.s; }); B.i = 0;
-        next();
-      }, 1000);
-      return;
-    }
-    var s = B.queue[B.i], c = _ootBulkCur(s);
-    _ootBulkRender();
-    // One song never holds up the rest: past a minute it counts as "couldn't check" and the next one starts (request 329).
+    if(B.stop){ if(!active && B.running) finish(); return; }
+    while(active < _OOT_BULK_AT_ONCE && B.i < B.queue.length) one(B.queue[B.i++]);
+    if(active || waiting || B.i < B.queue.length) return;
+    var again = B.items.filter(_ootBulkBusy);
+    if(!again.length || B.retry >= _OOT_BULK_PAUSES.length) return finish();
+    // Give the service a rest, then ask again for just those songs.
+    waiting = true; B.waitLeft = _OOT_BULK_PAUSES[B.retry++]; B.waitN = again.length; _ootBulkRender();
+    var tick = setInterval(function(){
+      if(!live() || B.stop){ clearInterval(tick); waiting = false; if(live() && B.running) finish(); return; }
+      if(--B.waitLeft > 0){ _ootBulkRender(); return; }
+      clearInterval(tick); waiting = false;
+      B.items = B.items.filter(function(it){ return again.indexOf(it) < 0; });
+      B.queue = again.map(function(it){ return it.s; }); B.i = 0; B.doneN = 0;
+      pump();
+    }, 1000);
+  };
+  var one = function(s){
+    var c = _ootBulkCur(s);
+    active++; B.act.push(s); _ootBulkRender();
+    // One song never holds up the rest: past a minute it counts as "couldn't check" (request 329).
     var quick = _ootBulkBpmOnly(c);
     var limit, look = Promise.race([
       _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim(), bpmOnly: quick }),
@@ -48844,9 +48851,10 @@ function _ootBulkRun(){
       var item = { s: s, cur: c, res: res, rows: rows, ticks: ticks, chosen: {}, saved: {}, noLink: !_ootYtIdOf(c.yt) };
       B.items.push(item);
       return _ootBulkSaveNow(B, item);
-    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); }).then(function(){ B.i++; setTimeout(next, quick ? 400 : 0); });   // tempo-only songs: a short gap, kind to Deezer's limit   // a song that never answered isn't retried in this check
+    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); })   // a song that never answered isn't retried in this check
+      .then(function(){ active--; B.doneN++; var at = B.act.indexOf(s); if(at >= 0) B.act.splice(at, 1); if(B.stop){ if(live()) _ootBulkRender(); return; } pump(); _ootBulkRender(); });
   };
-  next();
+  pump();
 }
 /** One song, right after it's checked: remember it as looked up, then save its clear matches for blanks. */
 function _ootBulkSaveNow(B, it){
@@ -48923,7 +48931,7 @@ function _ootBulkRender(){
   } else if(B.running){
     var qn = (B.queue || B.list).length, saved = B.savedN ? '<span class="bk-saved"> ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' saved so far</span>' : '';
     html += B.waitLeft ? '<div class="bk-prog bk-wait" role="status">The song database is busy. Trying ' + B.waitN + ' song' + (B.waitN === 1 ? '' : 's') + ' again in ' + B.waitLeft + ' s.' + saved + '</div>' + '<button type="button" class="onb-secondary bk-stop">Stop</button>' :
-    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min(B.i + 1, qn) + ' of ' + qn + ' · ' + _ootE(((B.queue || B.list)[B.i] || {}).title || '') + '…' +
+    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min((B.doneN || 0) + 1, qn) + ' of ' + qn + ' · ' + _ootE(((B.act || [])[0] || {}).title || '') + '…' +   // the song waited on longest
       saved + '</div>' +
       '<button type="button" class="onb-secondary bk-stop">Stop</button>';
   } else {
@@ -48933,6 +48941,16 @@ function _ootBulkRender(){
       (B.savedN ? 'Saved ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' in ' + B.savedSongs + ' song' + (B.savedSongs === 1 ? '' : 's') + '. ' : '') +
       (t.n ? t.n + ' more detail' + (t.n === 1 ? '' : 's') + ' selected in ' + t.songs + ' song' + (t.songs === 1 ? '' : 's') + '.' : asks ? 'Nothing more selected.' : '') + '</div>';
     var busyN = B.items.filter(_ootBulkBusy).length;
+    // FIND-REDESIGN (request 336): an honest finish line. Complete: nothing blank is left. Need a look: a choice or a
+    // suggestion waits. Not listed anywhere: no source has it (Tap tempo or type it). Busy songs are said below.
+    var fin = { done: 0, look: 0, none: 0 };
+    B.items.forEach(function(it){
+      if(it.err || _ootBulkBusy(it)) return;
+      var left = _OOT_BULK_FIELDS.filter(function(f){ var v = String(it.cur[f] || '').trim(); return (!v || (f === 'bpm' && v === '0')) && !it.saved[f]; });
+      var wait = it.rows.some(function(r){ return r.action !== 'none' && r.action !== 'same' && !(r.action === 'fill' && it.saved[r.field]); });
+      if(!left.length) fin.done++; else if(wait) fin.look++; else fin.none++;
+    });
+    if(B.items.length) html += '<div class="bk-sum" role="status">' + [[fin.done, 'complete', 'bk-s-done'], [fin.look, fin.look === 1 ? 'needs a look' : 'need a look', 'bk-s-look'], [fin.none, 'not listed anywhere', 'bk-s-none']].filter(function(x){ return x[0]; }).map(function(x){ return '<span class="' + x[2] + '">' + x[0] + ' ' + x[1] + '</span>'; }).join('') + '</div>';
     if(busyN) html += '<div class="onb-muted bk-busy" role="status">' + busyN + ' song' + (busyN === 1 ? '' : 's') + ' couldn\'t be checked: the song database was too busy. Tap Find missing details again later and it checks just ' + (busyN === 1 ? 'that one' : 'those') + '.</div>';
     html += '<div class="bk-list">' + B.items.map(function(it, k){
       var rows = it.rows.filter(function(r){ return r.action !== 'same'; });
@@ -51088,7 +51106,7 @@ function toggleHomeMenu(ev){
 //   date       — display date (e.g., 'Apr 28, 2026')
 //   importance — 'major' (banner fires) | 'minor' | 'fix'
 //   emoji, title, body — display content
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-b2b04cf2';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-bf1e8908';
 
 // ──────────────────────────────────────────────────────────────────────
 // r47: Auto-update version check
@@ -52779,13 +52797,13 @@ function maybeShowWhatsNew(){
 })();
 
 </script>
-  <script src="oot_home_band_image.js?v=2b04cf2"></script>
-  <script src="oot_home_alert_rail.js?v=2b04cf2"></script>
-  <script src="oot_home_cue_renderer.js?v=2b04cf2"></script>
-  <script src="oot_home_gig_slot.js?v=2b04cf2"></script>
-  <script src="oot_home_layout_engine.js?v=2b04cf2"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=2b04cf2">
-  <script src="oot_home_diag.js?v=2b04cf2"></script>
+  <script src="oot_home_band_image.js?v=f1e8908"></script>
+  <script src="oot_home_alert_rail.js?v=f1e8908"></script>
+  <script src="oot_home_cue_renderer.js?v=f1e8908"></script>
+  <script src="oot_home_gig_slot.js?v=f1e8908"></script>
+  <script src="oot_home_layout_engine.js?v=f1e8908"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=f1e8908">
+  <script src="oot_home_diag.js?v=f1e8908"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -52801,8 +52819,8 @@ function maybeShowWhatsNew(){
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=2b04cf2"></script>
-  <script src="oot_compat_home.js?v=2b04cf2"></script>
+  <script src="oot_home_controller.js?v=f1e8908"></script>
+  <script src="oot_compat_home.js?v=f1e8908"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -53403,7 +53421,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })();
 </script>
 
-  <script src="oot_version_r941.js?v=2b04cf2"></script>
+  <script src="oot_version_r941.js?v=f1e8908"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -53511,7 +53529,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=2b04cf2"></script>
+  <script src="oot_compat_r941.js?v=f1e8908"></script>
 
 </body>
 </html>
