@@ -30520,8 +30520,12 @@ function _ootOnboardBoot(){
   try { var np = document.getElementById('name-picker-overlay'); if(np) np.style.display = 'none'; } catch(e){}
   document.body.classList.add('oot-accounts');
   var q = new URLSearchParams(window.location.search);
-  OOT_ONB.join = window.OOT_BAND_SETUP.parseJoin(q.get('join') || '');
-  OOT_ONB.joinParamBad = !!q.get('join') && !OOT_ONB.join;
+  // INVITE-LOST-ON-SIGNUP (beta plan, Dec 20): the invitation is remembered on this phone for a day, so signing out
+  // ("Not you?") or creating an account doesn't lose it; it's forgotten once the person is in the band.
+  var rawJoin = q.get('join') || _ootPendingJoin('get');
+  if(q.get('join')) _ootPendingJoin('set', q.get('join'));
+  OOT_ONB.join = window.OOT_BAND_SETUP.parseJoin(rawJoin || '');
+  OOT_ONB.joinParamBad = !!rawJoin && !OOT_ONB.join;
   OOT_ONB.wantBand = q.get('band') || '';
   _ootOnbScreen('loading', 'Loading…', '<div class="onb-muted">One moment.</div>');
   var first = true;
@@ -30532,6 +30536,18 @@ function _ootOnboardBoot(){
   });
 }
 
+/** The invitation this phone opened (INVITE-LOST-ON-SIGNUP): 'set' keeps it for 24 hours, 'get' returns it, 'clear' forgets it. */
+function _ootPendingJoin(op, value){
+  var K = 'oot_pending_join';
+  try {
+    if(op === 'set'){ localStorage.setItem(K, JSON.stringify({ v: String(value), t: Date.now() })); return ''; }
+    if(op === 'clear'){ localStorage.removeItem(K); return ''; }
+    var o = JSON.parse(localStorage.getItem(K) || 'null');
+    if(o && o.v && Date.now() - o.t < 24 * 3600 * 1000) return String(o.v);
+    if(o) localStorage.removeItem(K);
+  } catch(e){}
+  return '';
+}
 /** Decides the next screen from: invitation in the link, signed-in account, its bands. */
 function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
@@ -30791,7 +30807,7 @@ function _ootOnbInviteProblem(state, inv){
       : (inv && inv.bandName ? 'It was for <b>' + _ootOnbEsc(inv.bandName) + '</b>. ' : '') + 'Ask ' + _ootOnbEsc(who) + ' to send you a new invitation link.') + '</p>' +
     _ootOnbHelp('Why did this happen?', 'Each invitation link works once, for one person, within ' + window.OOT_BAND_SETUP.INVITE_DAYS + ' days, and a bandleader can cancel one at any time (for example if it was sent to the wrong person). Links copied incompletely from a message also won\'t work — copy the whole link.') +
     '<button class="onb-primary onb-mine" type="button">' + (OOT_ONB.user ? 'Go to my bands' : 'Continue') + '</button>');
-  card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.join = null; OOT_ONB.joinParamBad = false; OOT_ONB.invite = null; _ootOnbStripParams(); _ootOnbRoute(); };
+  card.querySelector('.onb-mine').onclick = function(){ OOT_ONB.join = null; OOT_ONB.joinParamBad = false; OOT_ONB.invite = null; _ootPendingJoin('clear'); _ootOnbStripParams(); _ootOnbRoute(); };
 }
 function _ootOnbStripParams(){
   try { var u = new URL(window.location.href); u.searchParams.delete('join'); u.searchParams.delete('band'); history.replaceState(null, '', u.toString()); } catch(e){}
@@ -30804,6 +30820,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   if(!membership || membership.status !== 'active') return _ootOnbNotMember(bandId);
   try { localStorage.setItem('oot_last_band', bandId); } catch(e){}
   OOT_ONB.join = null; OOT_ONB.invite = null; OOT_ONB.wantBand = '';
+  _ootPendingJoin('clear');
   _ootOnbStripParams();
   ME = String(membership.memberId);
   myName = String(membership.displayName || (OOT_ONB.user && OOT_ONB.user.displayName) || 'Me');

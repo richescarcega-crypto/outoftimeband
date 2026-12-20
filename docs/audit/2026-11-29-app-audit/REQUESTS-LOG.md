@@ -559,3 +559,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 346 — Dec 20: "Fix the other 5"
 - change-role, republish-setlist, second-band, stage-setlist and sub-gig: the second menu line removed (opener marked "menuAgain"), re-narrated (af_bella) and re-filmed. Each says the line once now; every take passed its checks.
+
+## 347 — Dec 20: "Start doing what you can do on that priority list … just keep working … send me a list of what I need to do"
+- Working down the beta plan's must-fix list on my own; Rich's to-do list is now at the top of the beta plan page and kept current.
+- Done first: INVITE-LOST-ON-SIGNUP (the invitation survives "Not you? Sign out" and Create account).

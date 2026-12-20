@@ -14,6 +14,8 @@
 //   - the invitation link is handed from Pat's phone to the others by the test (a person would text it);
 //   - the stored invitation and memberships are read back with the rules switched off (testEnv), to check what was
 //     written, and each joiner's account id is read from their phone with page.evaluate.
+//   - INVITE-KEEP signs Dana out at the end with page.evaluate (_ootAccountSignOut, what the menu runs), and reads
+//     localStorage to show nothing is left on the phone.
 // Screenshots (dark) go to OOT_INVITE_ONCE_SHOTS when set.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -218,4 +220,58 @@ test('REJOIN-REMOVED a removed musician comes back, and a sub becomes a musician
 
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await pat.ctx.close(); await jo.ctx.close(); await rosa.ctx.close();
+});
+
+// INVITE-LOST-ON-SIGNUP (beta plan, Dec 20; seen on a real Galaxy Dec 16). Dana's phone is still signed in as Jo, who
+// has a band of her own. Dana opens Pat's link, sees "You're signed in as jo@…", taps "Not you? Sign out", and without
+// opening the link again makes her own account: she lands on "Join <band>?" and is in after one tap. No stray band.
+// Then the phone forgets the invitation: Dana reloading goes to her band, and Jo signing back in isn't asked to join.
+test('INVITE-KEEP an invitation survives "Not you? Sign out" and Create account: one tap joins, no second link', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('INVKEEP-pat', [], null, GALAXY);
+  const p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await openInvite(p);
+  await p.waitForSelector('#oot-invite .inv-create');
+  await p.fill('#oot-invite .inv-for', 'Dana Reyes, bass');
+  await p.click('#oot-invite .inv-create');
+  await p.waitForSelector('#oot-invite .inv-link');
+  const link = await p.inputValue('#oot-invite .inv-link');
+  await p.click('#oot-invite .inv-close');
+
+  // The shared phone: Jo is signed in, with her own band.
+  const shared = await J.phone('INVKEEP-shared', [], null, GALAXY);
+  const s = shared.page;
+  await J.startBand(shared, 'Jo Marsh', 'jo@example.test', 'Fictional Jo Trio');
+  await s.goto(link);
+  await J.waitOnb(s, 'join');
+  assert.match(flat(await s.innerText('#oot-onboard')), /You're signed in as jo@example\.test/);
+  await s.click('#oot-onboard .onb-signout');
+  // After sign-out the page reloads and the address no longer holds the link, yet the invitation is still offered.
+  await J.waitOnb(s, 'invite', 20000);
+  assert.equal(new URL(s.url()).searchParams.get('join'), null, 'the address was cleared; the phone remembered it');
+  assert.match(flat(await s.innerText('#oot-onboard')), new RegExp(BAND));
+  await shot(s, 'keep-1-invite-after-signout');
+  await s.click('#oot-onboard .onb-go-create');
+  await J.waitOnb(s, 'create-account');
+  assert.match(flat(await s.innerText('#oot-onboard')), new RegExp('To join ' + BAND));
+  await J.createAccount(s, 'Dana Reyes', 'dana@example.test');
+  await J.waitOnb(s, 'join');
+  await s.click('#oot-onboard .onb-join');
+  await J.waitOnb(s, 'none');
+  await waitForToast(s, (t) => t.text === `You joined ${BAND}.`, 15000);
+  await J.homeShows(s, BAND);
+  await shot(s, 'keep-2-joined');
+
+  // Forgotten once used: a reload opens Dana's band, not the invitation.
+  await s.reload();
+  await J.waitOnb(s, 'none', 20000);
+  await J.homeShows(s, BAND);
+  // Jo signs back in on the same phone: her own band, no invitation offered.
+  await s.evaluate(() => _ootAccountSignOut());   // page.evaluate: the same sign-out the ⋮ menu runs (shortcut, named)
+  await J.waitOnb(s, 'welcome', 20000);
+  assert.equal(await s.evaluate(() => localStorage.getItem('oot_pending_join')), null, 'nothing left on the phone');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await pat.ctx.close(); await shared.ctx.close();
 });
