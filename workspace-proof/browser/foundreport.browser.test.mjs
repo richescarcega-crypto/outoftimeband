@@ -4,7 +4,7 @@
 // "way too hard to read … my eyes should be drawn to Length (or play time), BPM, Lyrics". The report is now a card per
 // field, Length, BPM and Lyrics first, then Title and Artist, every searched field shown found or not; each card has the
 // field and its value big and bold, a status chip with an icon and a word (not colour alone) and the source small below.
-//   a. "Now" by The Plimsouls (his own 3:00, a recording link and a lyrics link saved): Length ≠ Different (yours 3:00,
+//   a. "Now" by The Plimsouls (his own 3:10, a recording link and a lyrics link saved): Length ≠ Different (yours 3:10,
 //      found 2:57, the video's 3:15 inside the card), BPM + Found 141, Lyrics = Already set. He ticks Replace, and the
 //      button says "Save 2 details to the song"; untick both: a quiet "Nothing to add". Saved; Sam sees 2:57 and 141.
 //   b. "Back on the Chain Gang": Deezer has no tempo: BPM – Not found, with the reason, still a card.
@@ -175,7 +175,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const low = [];
 
-  await addSong(rp, { title: 'Now', artist: 'The Plimsouls', dur: '3:00' });
+  await addSong(rp, { title: 'Now', artist: 'The Plimsouls', dur: '3:10' });
   await addSong(rp, { title: 'Back on the Chain Gang', artist: 'Pretenders' });
   await addSong(rp, { title: 'Since U Been Gone ( 4K | 60 Fps )', artist: 'Kelly Clarkson' });
   // "Now": his practice recording and lyrics page, pasted into the song.
@@ -193,7 +193,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
   if (!OLD) {
     assert.deepEqual(await order(rp, '#si-lkone'), ['dur:diff', 'bpm:new', 'lyrics:set', 'title:set', 'artist:set'], 'Length, BPM and Lyrics first; every searched field has a card');
     assert.equal(flat(await rp.innerText('#si-lkone .lk-head')), 'Found it 🙂 Check what to add, then save');
-    assert.equal(await cardText(rp, '#si-lkone', 'dur'), 'Length ≠ Different Yours 3:00 Found 2:57 from MusicBrainz, for the recording · yours is kept Replace with 2:57 ▶ Video runs 3:15 on YouTube · not used as the length (videos can add intros)');
+    assert.equal(await cardText(rp, '#si-lkone', 'dur'), 'Length ≠ Different Yours 3:10 Found 2:57 from MusicBrainz, for the recording · yours is kept Replace with 2:57 ▶ Video runs 3:15 on YouTube · not used as the length (videos can add intros)');
     assert.equal(await cardText(rp, '#si-lkone', 'bpm'), 'BPM + Found 141 from Deezer · the record\'s tempo; your band\'s own wins Add it');
     assert.equal(await rp.getAttribute('#si-lkone .lk-row[data-f="bpm"] .lk-src', 'href'), 'https://www.deezer.com/track/64844357', 'the source opens the track on Deezer');
     assert.equal(await cardText(rp, '#si-lkone', 'lyrics'), 'Lyrics = Already set lyrics.example.test ↗ already linked, so not looked up again');
