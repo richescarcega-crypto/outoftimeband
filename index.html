@@ -33318,7 +33318,8 @@ function _ootRenderShow(){
     if(pub){ slSongs = pub.songs; slLabel = 'Published revision ' + pub.rev + (_ootIsBandAdmin() && !SP().sameSongs(pub.songs, _ootPlaySongs(sl.songs)) ? ' · the working draft has unpublished changes' : ''); }
     else slLabel = 'Working draft — not published yet';
   }
-  var addr = [det.street, det.city].filter(Boolean).join(', ');
+  // Same address Calendar shows: street + city, or the older combined address field.
+  var addr = (typeof _r366GigDet === 'function') ? (_r366GigDet(ev).address || '') : [det.street, det.city].filter(Boolean).join(', ');
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
@@ -33326,6 +33327,8 @@ function _ootRenderShow(){
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
     '<div class="sv-sec"><span>Where</span>' + ((det.venue || ev.note) ? '<b>' + _ootE(det.venue || ev.note) + '</b>' : '<b class="oot-empty">Not set</b>') + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + ((det.venue || addr) ? '<button type="button" class="gc-btn sv-maps">Directions</button>' : '') + '<div class="sv-vnotes"></div></div>' +
     (det.dayContact ? '<div class="sv-sec"><span>Day-of contact</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +
+    // Booking contact is private: leaders see it here as in Calendar; musicians and subs never do.
+    ((det.contact && _ootIsBandAdmin()) ? '<div class="sv-sec sv-booking"><span>Booking contact (leaders only)</span><b>' + _ootE(det.contact) + '</b></div>' : '') +
     (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">Latest change · from ' + _ootE(_ootRehName(mine.by)) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +

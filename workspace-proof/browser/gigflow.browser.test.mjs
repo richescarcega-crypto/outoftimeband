@@ -70,7 +70,7 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   const sun = new Date(sat); sun.setDate(sat.getDate() + 1);
 
   // 1. Book it, with the venue and times; attach a setlist; make a flyer.
-  await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', street: '200 Pier Road', city: 'Port Fiction', loadin: '5:30', sc: '6:45', settime: '7:30' });
+  await J.addGig(page, { months: monthsFrom(sat), day: sat.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', street: '200 Pier Road', city: 'Port Fiction', loadin: '5:30', sc: '6:45', settime: '7:30', contact: 'Mo (bar manager) 555-0142' });
   await openDay(page, sat);
   await page.click('#cal-drawer .r633-setlist-pill');
   await page.waitForSelector('#app-prompt-ok', { state: 'visible' });
@@ -206,12 +206,15 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   assert.match(sv, /Harbor Lights Supper Club 200 Pier Road, Port Fiction/);
   assert.ok(sv.toLowerCase().includes(('Setlist Harbor Night · ' + sunP).toLowerCase()), 'one date everywhere: the setlist follows the gig to Sunday: ' + sv);
   assert.ok(!sv.includes('Setlist Harbor Night · ' + satP), 'no Saturday left in the show view');
+  assert.ok(!sv.includes('555-0142') && !/Booking contact/.test(sv), 'the booking contact is private: Dana never sees it (SHOW-CONTACT)');
   await shot(dana.page, 'gf1-dana-open-show');
   // Rich on show night: ✎ Edit gig in the show view opens above it; × returns to the show.
   await J.homeShows(page, 'Fictional Fridays').catch(() => {});
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
   await page.click('#oot-twin .oot-pill-gig');
+  await page.waitForSelector('#oot-show .sv-title');
+  assert.match((await page.innerText('#oot-show .sv-booking')).replace(/\s+/g, ' '), /Booking contact \(leaders only\) Mo \(bar manager\) 555-0142/i, 'the leader sees the booking contact on show night, as in Calendar (SHOW-CONTACT)');
   await page.click('#oot-show .sv-kebab');
   await page.click('.cal-ev-menu .sv-m-edit');
   await page.waitForSelector('#gig-detail-modal.on #gd-name');
