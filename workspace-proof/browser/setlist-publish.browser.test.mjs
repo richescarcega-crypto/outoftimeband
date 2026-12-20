@@ -565,3 +565,62 @@ test('SP2 Publish to some bandmates: Pat unticks Sam and publishes revision 2; S
   assert.ok(!samToasts.some((t) => /revision 2/.test(t)), 'no notice toast for Sam: ' + JSON.stringify(samToasts));
   for (const s of [pat, sam, lee]) await s.ctx.close();
 });
+
+// NOTICE-REPLACE-WRONG (beta plan, Dec 20). Load-in moves, then the setlist is published, then the set time moves. The
+// time change must replace the stale load-in notice, not the setlist notice: Dana's Home shows the new setlist and the
+// latest gig change, and the old load-in is gone.
+test('SP3 a gig change after a setlist publish replaces the earlier gig change, never the setlist notice', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const F = friday();
+  const avery = await J.phone('SP3-avery');
+  await J.startBand(avery, 'Avery Alpha', 'avery@alpha.example.test', 'ALPHA Crew');
+  const dana = await J.phone('SP3-dana');
+  await J.join(dana, await J.inviteLink(avery.page), 'Dana Both', 'dana@example.test', 'ALPHA Crew');
+  const A = await bandId('ALPHA Crew');
+  await J.openTab(avery.page, 'songs', '#library-list');
+  for (const [t, k] of [['Valerie', 'G'], ['Last Call', 'D']]) await addSong(avery.page, t, k);
+  await J.addGig(avery.page, { months: F.months, day: F.day, name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30', settime: '8' });
+  const change = async (field, value, sent) => {
+    await J.openGig(avery.page, F);
+    await gigMenu(avery.page, 'Send a gig change');
+    await avery.page.fill(`#oot-gc .gc-f[data-k="${field}"]`, value);
+    await avery.page.locator(`#oot-gc .gc-f[data-k="${field}"]`).blur();
+    const t0 = await avery.page.evaluate(() => Date.now());
+    await avery.page.click('#oot-gc .gc-save');
+    await waitForToast(avery.page, (t) => t.at >= t0 && t.text.startsWith(sent), 20000);
+  };
+  // 1) Load-in 5:30 → 5:00.
+  await change('loadin', '5:00', 'Change saved — notice sent to 1');
+  // 2) The setlist is published for the gig.
+  await J.openTab(avery.page, 'sets', '#setlists-menu-btn');
+  await avery.page.click('#setlists-menu-btn');
+  await avery.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await avery.page.fill('#r636-setlist-name', 'Harbor Night Set');
+  const opt = await avery.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Harbor Night/.test(x[1])));
+  await avery.page.selectOption('#r636-setlist-gig', opt[0]);
+  await avery.page.click('#r636-create-save');
+  await waitForToast(avery.page, (t) => t.text === 'Linked setlist created');
+  await avery.page.click('#r639-empty-add-songs');
+  await pick(avery.page, ['Valerie', 'Last Call']);
+  await avery.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 2, null, { timeout: 15000 });
+  await avery.page.click('.setlist-edit-x-r886');
+  await setlistMenu(avery.page, 'Harbor Night Set', 'Publish for the gig');
+  await avery.page.waitForSelector('#oot-pub .pub-summary');
+  await avery.page.click('#oot-pub .pub-save');
+  await waitForToast(avery.page, (t) => t.text === 'Published revision 1 — sent to 1');
+  // 3) Set time 8 → 9.
+  await change('settime', '9', 'Change saved — notice sent to 1');
+
+  const notices = Object.values(await listDocs(testEnv, `bands/${A}/gigNotices`)).sort((a, b) => a.at - b.at);
+  assert.deepEqual(notices.map((n) => [n.kind, !!n.supersededBy]), [['change', true], ['setlist', false], ['change', false]],
+    'the load-in notice is replaced; the setlist notice stays; the set-time notice is current');
+  await J.openTab(dana.page, 'home', '#oot-home-notices');
+  assert.match(await dana.page.innerText('#oot-home-notices'), /NEEDS MY ATTENTION 2/);
+  await dana.page.click('#oot-home-notices');
+  await dana.page.waitForSelector('#oot-notice-sheet');
+  const sheet = await dana.page.innerText('#oot-notice-sheet');
+  assert.match(sheet, /New setlist: Harbor Night Set/);
+  assert.match(sheet, /Show time changed/);
+  assert.doesNotMatch(sheet, /Load-in/i, 'the stale load-in notice is gone');
+  await avery.ctx.close(); await dana.ctx.close();
+});

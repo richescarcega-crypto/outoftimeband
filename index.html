@@ -33100,7 +33100,10 @@ function _ootOpenGigChange(ev, opts){
       if('venue' in gigUpdate) eventUpdate = { note: gigUpdate.venue };
     }
     var supersede = [];
-    var pre = det.lastChange ? _ootBandScopedCollection('gigNotices').where('changeId', '==', det.lastChange.id).get().then(function(qs){ qs.forEach(function(d){ if(!d.data().supersededBy) supersede.push(d.id); }); }) : Promise.resolve();
+    // NOTICE-REPLACE-WRONG (beta plan, Dec 20): a change replaces every open gig-change notice for this gig, not just the
+    // latest record's. A setlist publish is also recorded as the latest change, so following lastChange alone replaced the
+    // setlist notice and left the earlier (stale) load-in notice standing. Setlist notices are replaced only by a new setlist.
+    var pre = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).get().then(function(qs){ qs.forEach(function(d){ var n = d.data(); if(!n.supersededBy && n.kind !== 'setlist') supersede.push(d.id); }); });
     pre.then(function(){
       return GC().apply({ db: db, bandId: _ootBandIdNow(), gigId: String(ev.id), expectLastChangeId: st.expect, built: built, gigUpdate: gigUpdate, eventUpdate: eventUpdate, supersedeNotices: supersede,
         guard: function(c){ return c.canceled ? { alreadyCanceled: true } : null; } });
