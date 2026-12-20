@@ -27884,6 +27884,8 @@ function ootSwitchBand(bandId){
   _knownContactIds = {};
   _ootBandNameCache = null;
   _ootBandName._loading = null;
+  try { if(_ootBandName._unsub) _ootBandName._unsub(); } catch(e){}
+  _ootBandName._unsub = null;
   _knownMsgIds = {};
   _msgsHasInit = false;
   unreadCounts = {};
@@ -37867,11 +37869,20 @@ function _ootBandName(){
     var st = _ootSetlistStore();
     if(st.mode === 'band' && st.bandId && !_ootBandName._loading){
       _ootBandName._loading = st.bandId;
-      st.ready.then(function(){ return db.doc('bands/' + st.bandId).get(); }).then(function(snap){
-        if(_ootBandName._loading !== st.bandId) return;
-        var d = snap && snap.exists ? snap.data() : null;
-        _ootBandNameCache = (d && d.name) ? String(d.name) : st.bandId;
-        try { if(document.body.classList.contains('oot-band-mode')) _ootApplyBandChrome(); } catch(e){}
+      // Kept live (OV-4): when the owner renames the band, every bandmate's open app follows without a reload.
+      var forBand = st.bandId;
+      st.ready.then(function(){
+        if(_ootBandName._loading !== forBand) return;
+        try { if(_ootBandName._unsub) _ootBandName._unsub(); } catch(e){}
+        _ootBandName._unsub = db.doc('bands/' + forBand).onSnapshot(function(snap){
+          if(_ootBandName._loading !== forBand) return;
+          var d = snap && snap.exists ? snap.data() : null;
+          var name = (d && d.name) ? String(d.name) : forBand;
+          if(name === _ootBandNameCache) return;
+          _ootBandNameCache = name;
+          try { (OOT_ONB.bands || []).forEach(function(b){ if(b && String(b.bandId) === String(forBand)) b.name = name; }); } catch(e){}
+          try { if(document.body.classList.contains('oot-band-mode')) _ootApplyBandChrome(); } catch(e){}
+        }, function(){});
       }).catch(function(){});
     }
     // Still loading: the name the account already knows (its band list, or the invitation it just used) — never the band's id.
@@ -37880,6 +37891,24 @@ function _ootBandName(){
     try { if(!known && OOT_ONB.lastJoinedName && OOT_ONB.lastJoinedBandId === st.bandId) known = OOT_ONB.lastJoinedName; } catch(e){}
     return known || 'your band';
   } catch(e){ return 'Band'; }
+}
+/** OV-4: the owner renames the band. bands/{band}.name is the one place the name lives; every bandmate's app follows it
+ *  live (_ootBandName's listener). Files and flyers made from now on use the new name. */
+function _ootRenameBand(){
+  var b = _ootBandIdNow(); if(!b || !_ootCan('band.update')) return;
+  var before = _ootBandName();
+  appPrompt({ title: 'Band name', message: 'Everyone in the band sees the new name right away. Files and flyers you make from now on use it too; ones already sent keep the old name.', defaultValue: before, placeholder: 'Your band\'s name', required: true, okLabel: 'Save name' }).then(function(v){
+    if(v == null) return;
+    v = String(v).replace(/\s+/g, ' ').trim();
+    if(!v || v === before) return;
+    if(v.length > 60){ toast('A band name can be up to 60 characters.', { tone: 'error', duration: 4500 }); return; }
+    db.doc('bands/' + b).update({ name: v }).then(function(){
+      _ootBandNameCache = v;
+      try { (OOT_ONB.bands || []).forEach(function(x){ if(x && String(x.bandId) === String(b)) x.name = v; }); } catch(e){}
+      try { _ootApplyBandChrome(); } catch(e){}
+      toast('The band is now ' + v, { tone: 'success' });
+    }, function(){ toast('Couldn\'t save the band name. Check your connection and try again.', { tone: 'error', duration: 5000 }); });
+  });
 }
 function _ootSlug(name){ return String(name || 'Band').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Band'; }
 /** File-name prefix: 'OOT' for Out of Time (r968), else the band name as a slug. */
@@ -46997,6 +47026,7 @@ function toggleBandRosterMenu(ev){
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
       if(window.OOT_SETLIST_PERMS){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }   // SETLIST-MEMBER-EDIT
+      if(_ootCan('band.update')){ var nb = btn('Band name', _ootE(_ootBandName()) + ' · change it for everyone in the band', '✎', function(){ _ootRenameBand(); }); nb.setAttribute('data-action', 'band-name'); sheet.appendChild(nb); }   // OV-4, owner only (the rules' band update)
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
       sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));
     }

@@ -2876,7 +2876,7 @@ Before/after pairs: `samples/design-review-2026-12-04/` (1–2 are frames from t
     - the flyer poster stays on screen before Share;
     - "Pat · bandleader" and "Sam · bass" labels replace three full-screen cards.
   - **Kept:** the 8:30 change on Sam's phone through to the right setlist, the closing card, and Voice A at its natural pace (59 s of speech).
-- [ ] **OV-4 A band can't be renamed.** No screen changes a band's name after Create my band.
+- [x] **OV-4 A band can't be renamed.** No screen changes a band's name after Create my band. **Fixed Dec 20 (beta plan):** Mates ⋮ → **Band name** (owner only, as the rules already allowed). It trims extra spaces and allows up to 60 characters. Every bandmate's open app follows the name live (the band record is now listened to, not read once). *Proof:* BV-NAME: Pat fixes "Harbour Stret Band", Sam's band bar and page title change without a reload, Sam (a musician) has no Band name item, and a reload keeps the name. *Still open:* Fill practice band still needs "Practice" in the name. The rules don't check the name's length on update (the client does); tightening that is a database-permission change for Rich to approve.
   - **Gets stuck:** a leader who mistyped the name or whose band changes its name. Also, Fill practice band only works on a band whose name includes "Practice", so a practice band can't later become a showcase band.
   - **Fix:** a Rename band item for the owner (Home ⋮ or the band bar), saved to the band and shown to every member.
   - **Proof:** a story where the owner renames and a member's band bar, chat header and next flyer show the new name.

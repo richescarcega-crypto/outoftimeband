@@ -230,3 +230,44 @@ test('BV1 after saving a profile photo the bandleader sees how bandmates see him
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   await jo.ctx.close(); await lee.ctx.close();
 });
+
+// BV-NAME (OV-4, beta plan Dec 20): the owner fixes a typo in the band's name from Mates ⋮ → Band name. A bandmate's open
+// app follows without a reload; the bandmate (a musician) has no Band name item. Everything through the screens;
+// two read-only page.evaluate probes (document.title, and the band record's name read back through the app's own
+// connection as the bandmate, which the rules allow).
+test('BV-NAME the owner renames the band from Mates ⋮; a bandmate\'s open app shows the new name without a reload; musicians can\'t rename', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('BVN-pat', [], null, PHONE);
+  const sam = await J.phone('BVN-sam', [], null, PHONE);
+  await J.startBand(pat, 'Pat Example', 'pat.bvn@example.test', 'Harbour Stret Band');
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Example', 'sam.bvn@example.test', 'Harbour Stret Band');
+  const pp = pat.page, sp = sam.page;
+  await sp.waitForFunction(() => /Harbour Stret Band/.test((document.querySelector('#oot-band-bar .bb-name') || {}).textContent || ''), null, { timeout: 15000 });
+
+  await mates(pp);
+  await pp.click('#band-roster-menu-btn');
+  const item = pp.locator('#band-roster-action-sheet [data-action="band-name"]');
+  assert.match((await item.innerText()).replace(/\s+/g, ' '), /Band name Harbour Stret Band · change it for everyone in the band/);
+  await item.click();
+  await pp.waitForSelector('#app-prompt-input', { state: 'visible' });
+  assert.equal(await pp.inputValue('#app-prompt-input'), 'Harbour Stret Band', 'the current name, ready to fix');
+  await pp.fill('#app-prompt-input', '  Harbor   Street Band ');
+  const t0 = await pp.evaluate(() => Date.now());
+  await pp.click('#app-prompt-ok');
+  await waitForToast(pp, (t) => t.at >= t0 && t.text === 'The band is now Harbor Street Band');
+  assert.equal((await pp.innerText('#oot-band-bar .bb-name')).trim(), 'Harbor Street Band');
+
+  // Sam's phone, still open: the band bar and the page title follow.
+  await sp.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'Harbor Street Band', null, { timeout: 15000 });
+  assert.equal(await sp.evaluate(() => document.title), 'Harbor Street Band');
+  // Sam is a musician: Mates ⋮ has no Band name.
+  await mates(sp);
+  await sp.click('#band-roster-menu-btn');
+  await sp.waitForSelector('#band-roster-action-sheet');
+  assert.equal(await sp.locator('#band-roster-action-sheet [data-action="band-name"]').count(), 0, 'only the owner renames the band');
+  // A reload keeps it (it was saved, not just shown).
+  await sp.reload();
+  await sp.waitForFunction(() => (document.querySelector('#oot-band-bar .bb-name') || {}).textContent === 'Harbor Street Band', null, { timeout: 20000 });
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await pat.ctx.close(); await sam.ctx.close();
+});
