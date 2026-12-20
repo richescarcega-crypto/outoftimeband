@@ -218,3 +218,18 @@ test('LW10 cleanTitle: video and reissue words go; song words, live and other br
   assert.equal(cleanTitle('Kelly Clarkson - Since U Been Gone (Official Video)', 'Kelly Clarkson'), 'Since U Been Gone');
   assert.equal(cleanTitle('Mr. Blue Sky - Electric Light Orchestra', 'Kelly Clarkson'), 'Mr. Blue Sky - Electric Light Orchestra', 'a dash tail that isn\'t video talk stays');
 });
+
+// BPM-SPELLING (request 334): the band's spelling and Deezer's differ; the looser key matches after an exact match, and a
+// shortened title of three words or more matches the start of Deezer's, last. The artist must still match.
+test('LW11 Deezer spellings: Jumpin\' / Jumping, Rock \'N Roll / Rock and Roll, Ex\'s & Oh\'s / Exes and Ohs, a shortened title', async () => {
+  const { rankDeezer, looseKey } = await import('./worker.mjs');
+  assert.equal(looseKey("Jumpin' Jack Flash"), looseKey('Jumping Jack Flash'));
+  assert.equal(looseKey("I Love Rock 'N Roll"), looseKey('I Love Rock and Roll'));
+  assert.equal(looseKey("Ex's & Oh's"), looseKey('Exes and Ohs'));
+  assert.notEqual(looseKey('Love Shack'), looseKey('Love Shock Treatment'));
+  const dz = (id, title, artist) => ({ id, title, title_short: title, artist: { name: artist } });
+  const j = { data: [dz(1, 'Crazy Little Thing Called Love', 'Queen'), dz(2, "Jumpin' Jack Flash", 'The Rolling Stones'), dz(3, 'Jumping Jack Flash', 'The Rolling Stones'), dz(4, "Jumpin' Jack Flash", 'Someone Else')] };
+  assert.deepEqual(rankDeezer(j, 'Jumping Jack Flash', 'The Rolling Stones').map((h) => h.id), [3, 2], 'exact first, then the looser spelling; another artist never');
+  assert.deepEqual(rankDeezer(j, 'Crazy Little Thing', 'Queen').map((h) => h.id), [1]);
+  assert.deepEqual(rankDeezer(j, 'Crazy Little', 'Queen').map((h) => h.id), [], 'two words are too short to match a longer title');
+});

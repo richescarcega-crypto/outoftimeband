@@ -557,6 +557,33 @@ test('LOOK8 a song the song database was too busy for is tried again after a pau
   await rich.ctx.close();
 });
 
+// LOOK9 (BPM-FAST, request 334: "stop, save and rewrite the code that makes it go faster"). A song with its artist,
+// length and lyrics page, missing only its tempo, asks only for the tempo: MusicBrainz isn't asked at all.
+// Shortcuts: the song is seeded; the providers are answered as above.
+test('LOOK9 a song missing only its tempo is checked without MusicBrainz, and its BPM is saved', { timeout: 120000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const rich = await J.phone('LOOK9-rich', [], null, PHONE);
+  await standIns(rich.ctx);
+  await J.startBand(rich, 'Rich Rivera', 'rich.look9@example.test', BAND);
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  await seed(testEnv, [
+    ['bands/' + B + '/library/q1', { id: 'q1', title: 'Walk Like an Egyptian', artist: 'The Bangles', dur: '3:23' }],
+    ['bands/' + B + '/songdetails/q1', { dur: '3:23', lyrics: 'https://lyrics.example.test/walk-like-an-egyptian' }],
+  ]);
+  const p = rich.page;
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  const mbBefore = seen.mb, bpmBefore = seen.bpm;
+  await p.click('#songs-find-missing');
+  await p.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 30000 });
+  assert.equal(seen.mb, mbBefore, 'MusicBrainz not asked');
+  assert.ok(seen.bpm > bpmBefore, 'the tempo was asked');
+  assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), /^Checked 1 of 1 song\. Saved 1 detail in 1 song\./);
+  const d = await listDocs(testEnv, 'bands/' + B + '/songdetails');
+  assert.ok(d.q1 && +d.q1.bpm > 0, 'BPM saved');
+  await rich.ctx.close();
+});
+
 // LYR1 (LYR-FIND, Rich Dec 6): "Find lyrics" in Song details opened a web search, and a page opened in the browser can't
 // hand its address back, so Lyrics stayed blank. Now, for a song with a blank Lyrics link, it looks for a page linked to
 // this song (MusicBrainz; Genius through Wikidata): one page fills Lyrics (Save keeps it), several are offered with Use

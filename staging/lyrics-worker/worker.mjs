@@ -116,15 +116,30 @@ export function cleanTitle(title, artist) {
 /** Deezer search hits for this song, best first: same title (title_short or title, both cleaned as above), the artist's
  *  name contained either way; the plain studio track before live, remix, demo, acoustic, edit and remaster versions.
  *  -> [{ id, title, artist, rank }] */
+// BPM-SPELLING (request 334): the band's spelling and Deezer's often differ: "Jumping Jack Flash" / "Jumpin' Jack Flash",
+// "I Love Rock and Roll" / "I Love Rock 'N Roll", "Exes and Ohs" / "Ex's & Oh's". A looser key (and = n, -ing = -in, no
+// vowels, no spaces) matches them, after an exact match. A short title the band shortened ("Crazy Little Thing", three
+// words or more) matches the start of Deezer's ("Crazy Little Thing Called Love"), last. The artist must still match.
+export function looseKey(s) {
+  return norm(s).split(' ').map((w) => (w === 'and' || w === 'n' ? 'n' : w.replace(/ing$/, 'in'))).join('').replace(/[aeiouy]/g, '');
+}
 export function rankDeezer(json, title, artist) {
-  const clean = cleanTitle(title), t = norm(clean), a = norm(artist);
+  const clean = cleanTitle(title), t = norm(clean), a = norm(artist), lt = looseKey(clean), words = t.split(' ').length;
   const odd = /\b(live|remix|mix|demo|acoustic|edit|version|instrumental|karaoke|remaster(ed)?|mono|session)\b/i;
   const raw = clean.toLowerCase();
+  // 0 the same title, 1 the same in the looser spelling, 2 the band's shortened title starts Deezer's; 9 no match.
+  const fit = (d) => {
+    const ds = [norm(cleanTitle(d.title_short)), norm(cleanTitle(d.title))];
+    if (ds.indexOf(t) >= 0) return 0;
+    if (lt && ds.some((x) => looseKey(x) === lt)) return 1;
+    if (words >= 3 && ds.some((x) => x.indexOf(t + ' ') === 0)) return 2;
+    return 9;
+  };
   return (((json || {}).data) || []).filter((d) => {
     if (!d || !d.id) return false;
     const ra = norm((d.artist || {}).name);
-    return (norm(cleanTitle(d.title_short)) === t || norm(cleanTitle(d.title)) === t) && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0)));
-  }).map((d, i) => ({ d, i, rank: (odd.test(String(d.title || '')) ? 2 : 0) + (String(d.title_short || d.title || '').trim().toLowerCase() === raw ? 0 : 1) }))
+    return fit(d) < 9 && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0)));
+  }).map((d, i) => ({ d, i, rank: fit(d) * 4 + (odd.test(String(d.title || '')) ? 2 : 0) + (String(d.title_short || d.title || '').trim().toLowerCase() === raw ? 0 : 1) }))
     .sort((x, y) => x.rank - y.rank || x.i - y.i)
     .map(({ d, rank }) => ({ id: d.id, rank, title: String(d.title || ''), artist: String((d.artist || {}).name || '') }));
 }

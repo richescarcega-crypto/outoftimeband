@@ -48797,6 +48797,8 @@ var _OOT_BULK_SONG_MS = 60000;
 // A song whose lookup couldn't ask (MusicBrainz busy, no connection) is tried again at the end of the check, after a
 // pause, up to twice more (request 331: 18 of the band's 88 songs came back "busy" and stayed "Not looked up yet").
 var _OOT_BULK_BUSY = /busy|try again|no connection|didn.t answer|offline/i, _OOT_BULK_PAUSES = [30, 60];
+// BPM-FAST (request 334): only the tempo is blank (artist, length and lyrics page are there): ask just for the tempo.
+function _ootBulkBpmOnly(c){ try { var b = OOT_SONG_FIXES.blanks(c); return b.length === 1 && b[0] === 'bpm'; } catch(e){ return false; } }
 function _ootBulkBusy(it){ return (!!it.err && !it.slow) || (it.rows || []).some(function(r){ return r.action === 'none' && _OOT_BULK_BUSY.test(String(r.note || '')); }); }
 function _ootBulkRun(){
   var B = _ootBulk; if(!B || B.running) return;
@@ -48824,8 +48826,9 @@ function _ootBulkRun(){
     var s = B.queue[B.i], c = _ootBulkCur(s);
     _ootBulkRender();
     // One song never holds up the rest: past a minute it counts as "couldn't check" and the next one starts (request 329).
+    var quick = _ootBulkBpmOnly(c);
     var limit, look = Promise.race([
-      _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim() }),
+      _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim(), bpmOnly: quick }),
       new Promise(function(res, rej){ limit = setTimeout(function(){ rej(new Error('slow')); }, _OOT_BULK_SONG_MS); })
     ]);
     look.then(function(){ clearTimeout(limit); }, function(){ clearTimeout(limit); });
@@ -48835,7 +48838,7 @@ function _ootBulkRun(){
       var item = { s: s, cur: c, res: res, rows: rows, ticks: ticks, chosen: {}, saved: {}, noLink: !_ootYtIdOf(c.yt) };
       B.items.push(item);
       return _ootBulkSaveNow(B, item);
-    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); }).then(function(){ B.i++; next(); });   // a song that never answered isn't retried in this check
+    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); }).then(function(){ B.i++; setTimeout(next, quick ? 400 : 0); });   // tempo-only songs: a short gap, kind to Deezer's limit   // a song that never answered isn't retried in this check
   };
   next();
 }

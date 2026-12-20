@@ -1,5 +1,8 @@
 # Turn on song tempos (BPM) from Deezer — Rich's steps
 
+> **Dec 20 — paste it once more (request 334).** The worker now matches Deezer's other spellings (Jumpin' Jack Flash,
+> I Love Rock 'N Roll, Ex's & Oh's). Same steps.
+>
 > **Dec 19 — paste it once more (request 331).** The live check left BPM blank for songs Deezer has (Love Shack,
 > Johnny B. Goode, Don't Change), which is what the helper's older strict-only search does. The newest worker.mjs also
 > tells the app which version it is (`ver: 2`). Until it is pasted, the app treats a "not found" tempo as not looked up,

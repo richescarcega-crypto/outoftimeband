@@ -4058,3 +4058,5 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - [x] STOP-NOW (Dec 19, request 332): Stop seemed to do nothing. Fixed: stops at once with "Stopped." and a toast. Proof: LOOK7.
 - [ ] BPM-RECHECK (Dec 19, request 331): app side built (helper ver 2, old "not found" tempos asked again; unit tests). Waiting on Rich pasting the newest worker.mjs into Cloudflare. Proof: a live Find missing details fills BPM for Love Shack.
 - [ ] FIND-COUNTS-CLEAR (Dec 19, request 331): the Songs tab shows three different counts (songs to check, details filled, songs needing a length) that read as disagreeing. Who: a bandleader wondering whether the check worked. Proposal first (pictures), then a test.
+- [x] BPM-FAST (Dec 20, request 334): tempo-only songs skip MusicBrainz. Proof: LOOK9, BPM-FAST unit.
+- [ ] BPM-SPELLING (Dec 20, request 334): helper matches Deezer's other spellings (LW11). Waiting on Rich pasting worker.mjs again. Proof: a live check fills Jumping Jack Flash and Exes and Ohs.

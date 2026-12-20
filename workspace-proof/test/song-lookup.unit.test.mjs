@@ -390,3 +390,21 @@ test('LOOK-U16 a title with a video\'s extra words: searched clean everywhere; t
   r = await L.suggest({ fetch: mk([]).fetch, keys: {}, lyricsHelper: helper, title: 'Since U Been Gone', artist: 'Kelly Clarkson', skipLyrics: true });
   assert.equal(r.fields.title, undefined);
 });
+
+// BPM-FAST (request 334: "lets stop, save and the rewrite code that makes it go faster"). A song missing only its tempo
+// asks the tempo helper straight away: no MusicBrainz, no YouTube, no lyrics search; one request in all.
+test('BPM-FAST a song missing only its tempo asks only for the tempo', async () => {
+  const urls = [];
+  const helper = { url: 'https://lyrics.example.workers.dev', token: async () => 'id-token-test' };
+  const fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).startsWith(helper.url + '/bpm?')) return { ok: true, status: 200, json: async () => ({ ok: true, source: 'deezer', ver: 2, found: true, bpm: 133, title: 'Love Shack', artist: "The B-52's", url: 'https://www.deezer.com/track/3929350' }) };
+    throw new Error('should not be asked: ' + url);
+  };
+  const r = await L.suggest({ fetch, keys: { yt: 'k' }, lyricsHelper: helper, title: 'Love Shack', artist: "The B-52's", videoId: 'demoShack01', skipLyrics: true, bpmOnly: true });
+  assert.deepEqual(urls.map((u) => u.split('?')[0]), [helper.url + '/bpm']);
+  assert.match(urls[0], /title=Love%20Shack&artist=The%20B-52's/);
+  assert.deepEqual([r.fields.bpm.state, r.fields.bpm.value], ['found', '133']);
+  assert.equal(r.fields.dur, undefined, 'length isn\'t looked at');
+  assert.equal(r.fields.lyrics, undefined);
+});
