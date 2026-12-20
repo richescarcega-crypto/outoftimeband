@@ -233,3 +233,88 @@ test('LW11 Deezer spellings: Jumpin\' / Jumping, Rock \'N Roll / Rock and Roll, 
   assert.deepEqual(rankDeezer(j, 'Crazy Little Thing', 'Queen').map((h) => h.id), [1]);
   assert.deepEqual(rankDeezer(j, 'Crazy Little', 'Queen').map((h) => h.id), [], 'two words are too short to match a longer title');
 });
+
+// FIND-REDESIGN step 1 (request 337): /song answers artist, length, tempo and lyrics page in one call. Deezer and Genius are
+// stand-ins shaped like their real answers for public song titles seen Dec 20 2026 (no band data).
+const songReq = (tok, q, origin = ORIGIN) => new Request('https://lyrics.example.workers.dev/song' + q, { headers: Object.assign({ Origin: origin }, tok ? { Authorization: 'Bearer ' + tok } : {}) });
+function songWorld(searches, tracks, geniusBody = { response: { hits: [] } }, geniusStatus = 200) {
+  const calls = [];
+  const fetch = async (url) => {
+    url = String(url);
+    if (url.startsWith('https://www.googleapis.com/')) return { ok: true, status: 200, json: async () => ({ keys: [jwk] }) };
+    calls.push(url);
+    if (url.startsWith('https://api.genius.com/')) return { ok: geniusStatus < 300, status: geniusStatus, json: async () => geniusBody };
+    const m = url.match(/^https:\/\/api\.deezer\.com\/track\/(\d+)$/);
+    if (m) return { ok: true, status: 200, json: async () => ({ id: +m[1], bpm: tracks[m[1]] || 0 }) };
+    return { ok: true, status: 200, json: async () => ({ data: searches[new URL(url).searchParams.get('q')] || [] }) };
+  };
+  return { deps: { fetch, now: () => NOW }, calls };
+}
+const t = (id, title, artist, duration, extra = {}) => Object.assign({ id, title, title_short: title.replace(/\s*\([^)]*\)$/, ''), duration, rank: 500000, artist: { name: artist }, album: { title: 'Album' } }, extra);
+const askSong = async (w, title, artist) => (await handle(songReq(await token(), '?title=' + encodeURIComponent(title) + '&artist=' + encodeURIComponent(artist)), ENV, w.deps)).json();
+
+test('LW12 /song: one call gives length, tempo and the lyrics page; live, karaoke and Christmas copies never count ("Jenny/867-5309")', async () => {
+  _test.resetKeys();
+  const w = songWorld({
+    'Tommy Tutone Jenny/867-5309': [t(1, 'Jenny / 867-5309 (In Concert)', 'Tommy Tutone', 476), t(2, '867-5309/Jenny (Made Popular By Tommy Tutone) [Vocal Version]', 'Party Tyme Karaoke', 223), t(3, '867-5309 / Jenny (Christmas Version)', 'Tommy Tutone', 238)],
+    'Tommy Tutone 867-5309': [t(4, '867-5309 / Jenny', 'Tommy Tutone', 225), t(5, '867-5309 / Jenny', 'Tommy Tutone', 226), t(6, '867-5309 / Jenny (Live)', 'Tommy Tutone', 476)]
+  }, { 1: 140, 3: 120, 4: 138.2, 5: 138 }, { response: { hits: [song('867-5309/Jenny', 'Tommy Tutone', 'https://genius.com/Tommy-tutone-867-5309-jenny-lyrics')] } });
+  const r = await askSong(w, 'Jenny/867-5309', 'Tommy Tutone');
+  assert.equal(r.ok, true); assert.equal(r.ver, 3); assert.equal(r.found, true);
+  assert.deepEqual(r.dur, { state: 'found', value: 225 }, 'the studio length, not the 7:56 concert one');
+  assert.equal(r.bpm.state, 'found'); assert.equal(r.bpm.value, 138);
+  assert.equal(r.match.url, 'https://www.deezer.com/track/4');
+  assert.deepEqual(r.artist, { state: 'same', value: 'Tommy Tutone' });
+  assert.equal(r.lyrics.state, 'none', 'Genius lists "867-5309/Jenny": not the same title, so no guess');
+  assert.ok(w.calls.some((u) => qOf(u) === 'Tommy Tutone 867-5309'), 'each half of a slash title is searched');
+  assert.ok(!w.calls.some((u) => /track\/(1|2|3|6)$/.test(u)), 'no tempo is asked for a live, karaoke or Christmas copy');
+});
+
+test('LW13 /song: the most common tempo wins (138 over one 150); half time counts as the same feel; an even split is "several"', async () => {
+  _test.resetKeys();
+  const { groups } = await import('./worker.mjs');
+  assert.equal(groups([150, 138, 138, 138], 'bpm')[0].value, 138);
+  assert.equal(groups([75, 150, 151], 'bpm')[0].n, 3, '75 and 150 are one feel');
+  assert.equal(groups([150, 151, 75], 'bpm')[0].value, 150, 'the value at its usual speed');
+  const j = [t(11, 'Any Way You Want It', 'Journey', 201), t(12, 'Any Way You Want It', 'Journey', 202), t(13, 'Any Way You Want It', 'Journey', 201), t(14, 'Any Way You Want It (Live at The Summit)', 'Journey', 240)];
+  const w = songWorld({ 'artist:"Journey" track:"Any Way You Want It"': j, 'Journey Any Way You Want It': j }, { 11: 149.8, 12: 138.3, 13: 138.3, 14: 155 }, { response: { hits: [song('Any Way You Want It', 'Journey', 'https://genius.com/Journey-any-way-you-want-it-lyrics')] } });
+  const r = await askSong(w, 'Any Way You Want It', 'Journey');
+  assert.deepEqual([r.bpm.state, r.bpm.value, r.bpm.votes, r.bpm.of], ['found', 138, 2, 3]);
+  assert.deepEqual(r.lyrics, { state: 'found', url: 'https://genius.com/Journey-any-way-you-want-it-lyrics', title: 'Any Way You Want It', artist: 'Journey' });
+  const w2 = songWorld({ 'Brown Eyed Girl': [t(21, 'Brown Eyed Girl', 'Van Morrison', 183), t(22, 'Brown Eyed Girl', 'Van Morrison', 183)] }, { 21: 150, 22: 158 });
+  const r2 = await askSong(w2, 'Brown Eyed Girl', '');
+  assert.deepEqual([r2.bpm.state, r2.bpm.why], ['none', 'several'], 'two copies far apart: left for the band');
+});
+
+test('LW14 /song: lengths that disagree are offered, not filled; a blank artist is the most played one, offered when it isn\'t clear', async () => {
+  _test.resetKeys();
+  const w = songWorld({ 'Modern English I Melt With You': [t(31, 'I Melt With You', 'Modern English', 251), t(32, 'I Melt With You', 'Modern English', 277)] }, { 31: 153 });
+  const r = await askSong(w, 'I Melt With You', 'Modern English');
+  assert.deepEqual(r.dur, { state: 'review', value: 251, others: [277] });
+  const many = (id, a, rank) => t(id, 'Valerie', a, 219, { rank });
+  const w2 = songWorld({ 'Valerie': [many(41, 'Mark Ronson', 900000), many(42, 'Mark Ronson', 800000), many(43, 'The Zutons', 300000), many(44, 'A Tribute Band', 1000)] }, { 41: 106 });
+  const r2 = await askSong(w2, 'Valerie', '');
+  assert.deepEqual(r2.artist, { state: 'found', value: 'Mark Ronson' }, '1.7M of 2M plays');
+  const w3 = songWorld({ 'Valerie': [many(51, 'Mark Ronson', 500000), many(52, 'The Zutons', 450000)] }, {});
+  assert.equal((await askSong(w3, 'Valerie', '')).artist.state, 'review', 'close: offered for a look');
+});
+
+test('LW15 /song: nothing on Deezer is "no-match"; Deezer busy refuses; Genius busy still answers the rest; sign-in comes first', async () => {
+  _test.resetKeys();
+  const w = songWorld({}, {});
+  const r = await askSong(w, 'Our Own Original Song', 'Fictional Practice Band');
+  assert.equal(r.found, false); assert.equal(r.why, 'no-match'); assert.equal(r.ver, 3);
+  const busy = { deps: { now: () => NOW, fetch: async (url) => (String(url).startsWith('https://www.googleapis.com/') ? { ok: true, status: 200, json: async () => ({ keys: [jwk] }) } : { ok: false, status: 429, json: async () => ({}) }) } };
+  const rb = await handle(songReq(await token(), '?title=Love%20Shack&artist=The%20B-52%27s'), ENV, busy.deps);
+  assert.equal(rb.status, 503); assert.deepEqual(await rb.json(), { ok: false, source: 'deezer', ver: 3, error: 'busy' });
+  const j = [t(61, 'Love Shack', "The B-52's", 320), t(62, 'Love Shack', "The B-52's", 321)];
+  const wg = songWorld({ 'artist:"The B-52\'s" track:"Love Shack"': j, "The B-52's Love Shack": j }, { 61: 133, 62: 133 }, {}, 429);
+  const rg = await askSong(wg, 'Love Shack', "The B-52's");
+  assert.equal(rg.bpm.value, 133); assert.deepEqual(rg.lyrics, { state: 'none', why: 'busy' });
+  const w4 = songWorld({}, {});
+  const rn = await handle(songReq(null, '?title=Love%20Shack&artist=x'), ENV, w4.deps);
+  assert.equal(rn.status, 401); assert.equal(w4.calls.length, 0, 'nothing asked without a sign-in');
+  const noGenius = Object.assign({}, ENV, { GENIUS_TOKEN: '' });
+  const r5 = await (await handle(songReq(await token(), '?title=Love%20Shack&artist=The%20B-52%27s'), noGenius, wg.deps)).json();
+  assert.deepEqual(r5.lyrics, { state: 'none', why: 'not-set-up' }, 'works without a Genius token');
+});

@@ -16,6 +16,14 @@
 //   -> { ok: true, source: 'deezer', ver: 2, found: false, why: 'no-match' | 'no-tempo' | 'several' }
 //   -> { ok: false, error }
 //
+// GET /song?title=<song>&artist=<artist>   same sign-in and origin rules (FIND-REDESIGN, request 337): the whole song at once
+//   -> { ok: true, source: 'deezer', ver: 3, found: true, match: { title, artist, url },
+//        artist: { state: 'same'|'found'|'review', value }, dur: { state: 'found'|'review'|'none', value (seconds), others? },
+//        bpm: { state: 'found'|'none', value?, why?: 'no-tempo'|'several'|'versions'|'busy' },
+//        lyrics: { state: 'found'|'none', url?, why? } }
+//   -> { ok: true, source: 'deezer', ver: 3, found: false, why: 'no-match', lyrics }
+//   -> { ok: false, error }
+//
 // Configuration (Cloudflare dashboard → the worker → Settings → Variables and Secrets), never in the repository:
 //   FIREBASE_PROJECT_IDS  comma-separated Firebase project ids whose sign-ins are accepted   plain variable
 //   ALLOWED_ORIGINS       comma-separated app addresses, e.g. https://oot-staging.web.app    plain variable
@@ -300,6 +308,18 @@ export async function findSong(title, artist, deps) {
 
 const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
 
+/** The Genius page for this song. -> { hit } (hit null when nothing matches) | { error, status } */
+async function genius(title, artist, env, deps) {
+  let r;
+  try { r = await deps.fetch(GENIUS + encodeURIComponent((title + ' ' + artist).trim()), { headers: { Authorization: 'Bearer ' + env.GENIUS_TOKEN } }); }
+  catch (e) { return { error: 'genius', status: 502 }; }
+  if (r.status === 429) return { error: 'busy', status: 503 };
+  if (!r.ok) return { error: 'genius', status: 502, code: r.status };
+  let j = {};
+  try { j = await r.json(); } catch (e) { return { error: 'genius', status: 502 }; }
+  return { hit: pickHit(j, title, artist) };
+}
+
 /** The whole request. deps: { fetch, now } (injected in tests). */
 export async function handle(request, env, deps) {
   deps = deps || { fetch: (...a) => fetch(...a), now: () => Date.now() };
@@ -311,8 +331,8 @@ export async function handle(request, env, deps) {
   if (request.method !== 'GET') return reply(405, { ok: false, error: 'method' });
   const projects = list(env.FIREBASE_PROJECT_IDS);
   const u = new URL(request.url);
-  const bpmRoute = /^\/bpm\/?$/.test(u.pathname);
-  if (!projects.length || !origins.length || (!bpmRoute && !env.GENIUS_TOKEN)) return reply(500, { ok: false, error: 'not-configured' });
+  const bpmRoute = /^\/bpm\/?$/.test(u.pathname), songRoute = /^\/song\/?$/.test(u.pathname);
+  if (!projects.length || !origins.length || (!bpmRoute && !songRoute && !env.GENIUS_TOKEN)) return reply(500, { ok: false, error: 'not-configured' });
   if (reqOrigin && origins.indexOf(reqOrigin) < 0) return reply(403, { ok: false, error: 'origin' });
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   try { await verifyIdToken(token, projects, deps); } catch (e) { return reply(401, { ok: false, error: 'sign-in' }); }
@@ -325,15 +345,17 @@ export async function handle(request, env, deps) {
     if (b.error) return reply(b.status, { ok: false, source: 'deezer', error: b.error });
     return reply(200, Object.assign({ ok: true, source: 'deezer', ver: 2 }, b.body));   // ver 2: strict, then plain search (BPM-SEARCH); the app trusts a "not found" only from 2 on
   }
-  let r;
-  try { r = await deps.fetch(GENIUS + encodeURIComponent((title + ' ' + artist).trim()), { headers: { Authorization: 'Bearer ' + env.GENIUS_TOKEN } }); }
-  catch (e) { return reply(502, { ok: false, error: 'genius' }); }
-  if (r.status === 429) return reply(503, { ok: false, error: 'busy' });
-  if (!r.ok) return reply(502, { ok: false, error: 'genius', status: r.status });
-  let j = {};
-  try { j = await r.json(); } catch (e) { return reply(502, { ok: false, error: 'genius' }); }
-  const hit = pickHit(j, title, artist);
-  return reply(200, hit ? Object.assign({ ok: true, found: true }, hit) : { ok: true, found: false });
+  if (songRoute) {
+    // FIND-REDESIGN: Deezer (artist, length, tempo) and Genius (lyrics page) at the same time, one answer.
+    const [d, g] = await Promise.all([findSong(title, artist, deps), env.GENIUS_TOKEN ? genius(cleanTitle(title, artist), artist, env, deps) : Promise.resolve({ error: 'not-set-up' })]);
+    if (d.error) return reply(d.status, { ok: false, source: 'deezer', ver: 3, error: d.error });
+    const lyrics = g.error ? { state: 'none', why: g.error === 'busy' ? 'busy' : g.error === 'not-set-up' ? 'not-set-up' : 'fail' }
+      : g.hit ? { state: 'found', url: g.hit.url, title: g.hit.title, artist: g.hit.artist } : { state: 'none', why: 'no-match' };
+    return reply(200, Object.assign({ ok: true, source: 'deezer', ver: 3 }, d.body, { lyrics }));
+  }
+  const g = await genius(title, artist, env, deps);
+  if (g.error) return reply(g.status, Object.assign({ ok: false, error: g.error }, g.code ? { status: g.code } : {}));
+  return reply(200, g.hit ? Object.assign({ ok: true, found: true }, g.hit) : { ok: true, found: false });
 }
 
 export default { fetch: (request, env) => handle(request, env) };
