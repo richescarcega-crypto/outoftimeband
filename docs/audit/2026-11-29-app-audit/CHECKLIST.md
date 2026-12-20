@@ -4068,3 +4068,9 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - **Built:** one number everywhere (songs with any blank); fuzzy artist match plus a title-only search; no MusicBrainz fallback once the new helper has answered. Lessons fill-details and import-songs: script lines changed (notice, searchagain, gone, missing1) and the in-app Show me guide no longer has the "lookup is done" step.
 - **Proof:** helper LW16; unit FIND-ONE (not-listed case: one call, never "busy"); browser LOOK2, LOOK10 (0 MusicBrainz requests), STILL1 dark/light, GD-FILL, both lesson recorders. Shortcuts named in those tests: seeded songs, stand-in providers.
 - **Still to prove:** Rich pastes the helper (now 387 lines), publish, his live run shows one number and no busy loop. Then re-film both lessons with the new lines (TUT-FILL-REDESIGN).
+
+### FIND-POLISH (requests 343–344, Dec 20)
+- **Who got stuck:** a leader after Find missing details: "13 need a look" for lengths 2–4 s apart, lyrics pages missed when the band's spelling differs from Genius, nicknames like "Doobies" not matched.
+- **Built:** lengths within 5 s and tempos within 2 BPM count as the same; second Genius search with Deezer's title and artist; nickname match with the full artist name offered for review.
+- **Proof:** helper LW12, LW17; unit FIND-ONE (3:05 vs 3:03 same, 3:12 still offered, artist offered); browser LOOK1 (band 3:59 vs 3:50 still offered), LOOK3 (118 vs 119 now "matches"). Shortcuts named in those tests: seeded songs, stand-in providers.
+- **Still to prove:** Rich pastes the helper, publish, his next live run shows fewer "need a look".

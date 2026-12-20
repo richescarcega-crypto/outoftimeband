@@ -66,7 +66,7 @@ const MB_SEARCH = {
   'Walk Like an Egyptian': fx('mb-search'),
   'Manic Monday': { recordings: [rec('demo-rec-monday', 'Manic Monday', 184000, [rel('Different Light', 'Album', '1986-03-03')])] },
   'Hazy Shade of Winter': { recordings: [rec('demo-rec-hazy', 'Hazy Shade of Winter', 149000, [rel('Less Than Zero', 'Album', '1987-11-06')])] },
-  'Eternal Flame': { recordings: [rec('demo-rec-flame', 'Eternal Flame', 238000, [rel('Everything', 'Album', '1988-10-18')])] },
+  'Eternal Flame': { recordings: [rec('demo-rec-flame', 'Eternal Flame', 230000, [rel('Everything', 'Album', '1988-10-18')])] },
   'Hero Takes a Fall': { recordings: [rec('demo-rec-hero-a', 'Hero Takes a Fall', 170000, [rel('All Over the Place', 'Album', '1984-05-01')]), rec('demo-rec-hero-s', 'Hero Takes a Fall', 224000, [rel('Hero Takes a Fall', 'Single', '1984-04-01')])] }
 };
 const MB_REC = { 'demo-rec-album': fx('mb-recording'), 'demo-rec-monday': { relations: [{ work: { id: 'demo-work-monday' } }] }, 'demo-rec-hazy': { relations: [{ work: { id: 'demo-work-hazy' } }] }, 'demo-rec-flame': { relations: [{ work: { id: 'demo-work-flame' } }] }, 'demo-rec-hero-a': { relations: [] }, 'demo-rec-hero-s': { relations: [] } };
@@ -315,7 +315,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   assert.deepEqual(await card('Eternal Flame').locator('.lk-row').evaluateAll((els) => els.map((e) => e.dataset.f + ':' + e.dataset.act + ':' + !!(e.querySelector('input:checked')))),
     ['dur:replace?:false', 'bpm:saved:false', 'lyrics:saved:false'], 'blanks saved as it checked; the band\'s 3:59 kept unless ticked');
   assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="bpm"]').innerText()), /✓ Saved/);
-  assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:58 for the recording Replace with 3:58/);
+  assert.match(flat(await card('Eternal Flame').locator('.lk-row[data-f="dur"]').innerText()), /Yours: 3:59 \(kept\) MusicBrainz has 3:50 for the recording Replace with 3:50/);
   assert.match(flat(await card('Hero Takes a Fall').innerText()), /More than one studio version — which one does the band play\? 2:50 · All Over the Place \(album, 1984\) 3:44 · Hero Takes a Fall \(single, 1984\).*Not found: BPM \(Left blank until the version is chosen\), Lyrics page/);
   assert.match(flat(await card('Paper Moon Waltz').innerText()), /Not found: .*Length/);
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-fill')), 'Nothing selected', 'Fill is only for what needs a choice');
@@ -860,8 +860,9 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   await openSong(rp, "Don't Stop Believin'");
   await rp.click('#song-info-modal .sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
-  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ≠ Different Yours 118 Found 119 from Deezer, for the recording · yours is kept Replace with 119$/, 'the band\'s tempo wins');
-  assert.equal(await rp.locator('#si-lkone .lk-row[data-f="bpm"] input').isChecked(), false);
+  // FIND-POLISH: the band's 118 and Deezer's 119 are the same feel (within 2 BPM), so nothing is offered to replace it.
+  assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM = Already set 118 matches Deezer$/, 'the band\'s tempo wins');
+  assert.equal(await rp.locator('#si-lkone .lk-row[data-f="bpm"] input').count(), 0);
   await rp.click('#song-info-modal .sd-lyrics');   // ♪ Find lyrics
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
   assert.equal(await rp.locator('#si-lkone').count(), 0, 'one panel at a time: the details panel closed');

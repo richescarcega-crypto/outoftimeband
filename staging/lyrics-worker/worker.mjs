@@ -82,7 +82,8 @@ export function pickHit(json, title, artist) {
   const ok = hits.filter((r) => {
     const rt = norm(r.title), ra = norm((r.primary_artist || {}).name);
     const url = String(r.url || '');
-    return rt === t && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0))) && /^https:\/\/genius\.com\/[A-Za-z0-9-]+-lyrics$/.test(url) && r.lyrics_state !== 'unreleased';
+    // FIND-POLISH (request 343): the same looser spelling and artist match as Deezer ("Lovin" / "Loving", "Doobies").
+    return (rt === t || (t && looseKey(rt) === looseKey(t))) && (!a || sameArtist(artist, (r.primary_artist || {}).name)) && /^https:\/\/genius\.com\/[A-Za-z0-9-]+-lyrics$/.test(url) && r.lyrics_state !== 'unreleased';
   });
   if (!ok.length) return null;
   // Prefer the exact title, then anything that isn't a live, demo, remix or acoustic version.
@@ -236,6 +237,9 @@ export function sameArtist(mine, theirs) {
   if (r.indexOf(a) >= 0 || a.indexOf(r) >= 0) return true;
   const ka = artistKey(mine), kr = artistKey(theirs);
   if (ka && ka === kr && ka.replace(/ /g, "").length >= 6) return true;   // short names (Heart, Hart) must match closely
+  // FIND-POLISH (request 343): a one-word nickname the band uses ("Doobies") starts a word of the full name ("Doobie Brothers").
+  const one = a.split(' ');
+  if (one.length === 1 && a.length >= 5) { const stem = a.replace(/s$/, ''); if (r.split(' ').some((w) => w.length >= stem.length && w.indexOf(stem) === 0)) return true; }
   return Math.min(a.length, r.length) >= 6 && lev(a, r) <= Math.floor(Math.min(a.length, r.length) / 8);
 }
 /** Deezer hits that are this song, best first, each with its length. A blank artist accepts any artist. */
@@ -372,8 +376,15 @@ export async function handle(request, env, deps) {
   }
   if (songRoute) {
     // FIND-REDESIGN: Deezer (artist, length, tempo) and Genius (lyrics page) at the same time, one answer.
-    const [d, g] = await Promise.all([findSong(title, artist, deps), env.GENIUS_TOKEN ? genius(cleanTitle(title, artist), artist, env, deps) : Promise.resolve({ error: 'not-set-up' })]);
+    let [d, g] = await Promise.all([findSong(title, artist, deps), env.GENIUS_TOKEN ? genius(cleanTitle(title, artist), artist, env, deps) : Promise.resolve({ error: 'not-set-up' })]);
     if (d.error) return reply(d.status, { ok: false, source: 'deezer', ver: 3, error: d.error });
+    // FIND-POLISH (request 343): Genius missed with the band's spelling ("Bad Case of Lovin You", "Doobies"): asked once
+    // more with the record's title and artist as Deezer lists them.
+    const m = d.body && d.body.found && d.body.match;
+    if (m && !g.error && !g.hit && env.GENIUS_TOKEN) {
+      const mt = cleanTitle(m.title, m.artist);
+      if (norm(mt) !== norm(cleanTitle(title, artist)) || norm(m.artist) !== norm(artist)) { const g2 = await genius(mt, m.artist, env, deps); if (g2.hit) g = g2; }
+    }
     const lyrics = g.error ? { state: 'none', why: g.error === 'busy' ? 'busy' : g.error === 'not-set-up' ? 'not-set-up' : 'fail' }
       : g.hit ? { state: 'found', url: g.hit.url, title: g.hit.title, artist: g.hit.artist } : { state: 'none', why: 'no-match' };
     return reply(200, Object.assign({ ok: true, source: 'deezer', ver: 3 }, d.body, { lyrics }));

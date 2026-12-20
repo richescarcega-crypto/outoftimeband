@@ -265,7 +265,9 @@ test('LW12 /song: one call gives length, tempo and the lyrics page; live, karaok
   assert.equal(r.bpm.state, 'found'); assert.equal(r.bpm.value, 138);
   assert.equal(r.match.url, 'https://www.deezer.com/track/4');
   assert.deepEqual(r.artist, { state: 'same', value: 'Tommy Tutone' });
-  assert.equal(r.lyrics.state, 'none', 'Genius lists "867-5309/Jenny": not the same title, so no guess');
+  // FIND-POLISH (request 343): Genius lists "867-5309/Jenny", which the band's "Jenny/867-5309" misses; asked again with
+  // Deezer's title, the page is found.
+  assert.deepEqual([r.lyrics.state, r.lyrics.url], ['found', 'https://genius.com/Tommy-tutone-867-5309-jenny-lyrics']);
   assert.ok(w.calls.some((u) => qOf(u) === 'Tommy Tutone 867-5309'), 'each half of a slash title is searched');
   assert.ok(!w.calls.some((u) => /track\/(1|2|3|6)$/.test(u)), 'no tempo is asked for a live, karaoke or Christmas copy');
 });
@@ -337,4 +339,20 @@ test('LW16 /song: an artist a letter off still matches ("Bill Hailey and the Com
   assert.equal(r.match.artist, 'Bill Haley & His Comets');
   assert.ok(w.calls.some((u) => qOf(u) === 'Rock Around the Clock'), 'the title alone is searched last when the artist spelling hides it');
   assert.ok(!w.calls.some((u) => /track\/63$/.test(u)), 'another artist\'s copy never counts');
+});
+
+test('LW17 /song: a nickname matches ("Doobies"); Genius is asked again with Deezer\'s spelling ("Lovin" finds "Loving You (Doctor, Doctor)")', async () => {
+  _test.resetKeys();
+  const { sameArtist } = await import('./worker.mjs');
+  assert.equal(sameArtist('Doobies', 'The Doobie Brothers'), true);
+  assert.equal(sameArtist('Eagles', 'Beatles'), false);
+  const cg = [t(71, 'China Grove', 'The Doobie Brothers', 196), t(72, 'China Grove', 'The Doobie Brothers', 196)];
+  const w = songWorld({ 'China Grove': cg }, { 71: 147, 72: 147 }, { response: { hits: [song('China Grove', 'The Doobie Brothers', 'https://genius.com/The-doobie-brothers-china-grove-lyrics')] } });
+  const r = await askSong(w, 'China Grove', 'Doobies');
+  assert.deepEqual([r.found, r.dur.value, r.bpm.value, r.match.artist], [true, 196, 147, 'The Doobie Brothers']);
+  assert.equal(r.lyrics.state, 'found');
+  const bc = [t(81, 'Bad Case of Loving You (Doctor, Doctor)', 'Robert Palmer', 192), t(82, 'Bad Case of Loving You (Doctor, Doctor)', 'Robert Palmer', 191)];
+  const w2 = songWorld({ 'Robert Palmer Bad Case of Lovin You': bc }, { 81: 148, 82: 148 }, { response: { hits: [song('Bad Case of Loving You (Doctor, Doctor)', 'Robert Palmer', 'https://genius.com/Robert-palmer-bad-case-of-loving-you-doctor-doctor-lyrics')] } });
+  const r2 = await askSong(w2, 'Bad Case of Lovin You', 'Robert Palmer');
+  assert.deepEqual([r2.lyrics.state, r2.lyrics.url], ['found', 'https://genius.com/Robert-palmer-bad-case-of-loving-you-doctor-doctor-lyrics']);
 });

@@ -542,3 +542,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 342 — Dec 20: Rich deployed the helper again (6143087c, 387 lines) and said "Publish"
 - Published 37a53a2 (ONE-COUNT, FIND-FUZZY, FIND-NO-LOOP). Rules unchanged; all 9 CI test jobs green.
+
+## 343 — Dec 20: live run after publish 37a53a2, then "open items list prioritized … html … before beta testers … you make the priority plan"
+- Live run: 28 of 28 songs checked in one pass, no busy loop, 6 details saved. Still noisy: "13 need a look" (lengths 2–4 s apart offered as replacements), lyrics pages missed (Genius asked with the band's spelling), nicknames ("Doobies") don't match. Three fixes proposed (FIND-POLISH); no answer yet.
+- Rich asked for a thorough, prioritized open-items list as an HTML page, aimed at getting GigLine to beta testers as soon as is reasonable, with Claude setting the priority plan.
+
+## 344 — Dec 20: "make the changes if it will help going forward … not specific for these songs. i filled the blanks"
+- Built FIND-POLISH as general rules, not per-song fixes: a length within 5 s or a tempo within 2 BPM of the band's counts as the same (nothing offered to replace it); when Genius misses with the band's spelling, the helper asks again with Deezer's title and artist; a one-word nickname that starts a word of the full artist name ("Doobies" → The Doobie Brothers) matches, and the full name is offered as a change to review. The helper changed: Rich pastes it again.
+- Delivered the prioritized beta plan as a private page (decisions, must-fix before the first outside band, phone checks, first weeks, before paying).

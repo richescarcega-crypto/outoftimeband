@@ -458,4 +458,11 @@ test('FIND-ONE the helper\'s /song answer fills artist, length, tempo and lyrics
   assert.match(e.r.fields.dur.note, /Not listed on Deezer/); assert.match(e.r.fields.bpm.note, /Not found on Deezer/);
   assert.ok(!/busy|try again/i.test(e.r.fields.dur.note + e.r.fields.bpm.note), 'never "busy"');
   assert.equal(e.r.fields.lyrics.state, 'found');
+  // FIND-POLISH (request 343): a length 5 s or less from the record's is the same; a nickname gets the full name offered.
+  const f = await ask(answer({ match: { title: 'China Grove', artist: 'The Doobie Brothers', url: 'https://www.deezer.com/track/71' }, dur: { state: 'found', value: 183 } }), { title: 'China Grove', artist: 'Doobies' });
+  const rf = L.propose({ title: 'China Grove', artist: 'Doobies', dur: '3:05', bpm: '', lyrics: '' }, f.r.fields);
+  assert.equal(rf.find((x) => x.field === 'dur').action, 'same', '3:05 and 3:03: nothing to replace');
+  assert.deepEqual([rf.find((x) => x.field === 'artist').action, rf.find((x) => x.field === 'artist').proposed], ['replace?', 'The Doobie Brothers'], 'offered, not ticked');
+  const far = L.propose({ title: 'China Grove', artist: 'Doobies', dur: '3:12' }, f.r.fields);
+  assert.equal(far.find((x) => x.field === 'dur').action, 'replace?', '9 s apart: still offered');
 });
