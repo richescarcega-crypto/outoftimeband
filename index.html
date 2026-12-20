@@ -48793,7 +48793,7 @@ function _ootOpenBulkMissing(startNow, onlyNew, ids){
   ov.style.display = 'flex';
   if(startNow && list.length) _ootBulkRun(); else _ootBulkRender();
 }
-var _OOT_BULK_SONG_MS = 60000;
+var _OOT_BULK_SONG_MS = 60000, _OOT_BULK_AT_ONCE = 4;
 // A song whose lookup couldn't ask (MusicBrainz busy, no connection) is tried again at the end of the check, after a
 // pause, up to twice more (request 331: 18 of the band's 88 songs came back "busy" and stayed "Not looked up yet").
 var _OOT_BULK_BUSY = /busy|try again|no connection|didn.t answer|offline/i, _OOT_BULK_PAUSES = [30, 60];
@@ -48802,30 +48802,34 @@ function _ootBulkBpmOnly(c){ try { var b = OOT_SONG_FIXES.blanks(c); return b.le
 function _ootBulkBusy(it){ return (!!it.err && !it.slow) || (it.rows || []).some(function(r){ return r.action === 'none' && _OOT_BULK_BUSY.test(String(r.note || '')); }); }
 function _ootBulkRun(){
   var B = _ootBulk; if(!B || B.running) return;
-  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
+  B.running = true; B.stop = false; B.stopped = false; B.items = []; B.i = 0; B.doneN = 0; B.now = ''; B.savedN = 0; B.savedSongs = 0; B.queue = B.list.slice(); B.retry = 0; B.waitLeft = 0;
   var live = function(){ return _ootBulk === B && B.band === _ootBandIdNow(); };
   var finish = function(){ B.running = false; B.done = true; B.waitLeft = 0; _ootBulkRender(); };
-  var next = function(){
+  // FIND-REDESIGN step 1 (request 337): four songs are checked at the same time (each is one call to the band's helper);
+  // before, one at a time, an 88-song library ran all night.
+  var active = 0, waiting = false;
+  var pump = function(){
     if(!live()) return;
-    if(B.stop) return finish();
-    if(B.i >= B.queue.length){
-      var again = B.items.filter(_ootBulkBusy);
-      if(!again.length || B.retry >= _OOT_BULK_PAUSES.length) return finish();
-      // Give the service a rest, then ask again for just those songs.
-      B.waitLeft = _OOT_BULK_PAUSES[B.retry++]; B.waitN = again.length; _ootBulkRender();
-      var tick = setInterval(function(){
-        if(!live() || B.stop){ clearInterval(tick); if(live()) finish(); return; }
-        if(--B.waitLeft > 0){ _ootBulkRender(); return; }
-        clearInterval(tick);
-        B.items = B.items.filter(function(it){ return again.indexOf(it) < 0; });
-        B.queue = again.map(function(it){ return it.s; }); B.i = 0;
-        next();
-      }, 1000);
-      return;
-    }
-    var s = B.queue[B.i], c = _ootBulkCur(s);
-    _ootBulkRender();
-    // One song never holds up the rest: past a minute it counts as "couldn't check" and the next one starts (request 329).
+    if(B.stop){ if(!active && B.running) finish(); return; }
+    while(active < _OOT_BULK_AT_ONCE && B.i < B.queue.length) one(B.queue[B.i++]);
+    if(active || waiting || B.i < B.queue.length) return;
+    var again = B.items.filter(_ootBulkBusy);
+    if(!again.length || B.retry >= _OOT_BULK_PAUSES.length) return finish();
+    // Give the service a rest, then ask again for just those songs.
+    waiting = true; B.waitLeft = _OOT_BULK_PAUSES[B.retry++]; B.waitN = again.length; _ootBulkRender();
+    var tick = setInterval(function(){
+      if(!live() || B.stop){ clearInterval(tick); waiting = false; if(live() && B.running) finish(); return; }
+      if(--B.waitLeft > 0){ _ootBulkRender(); return; }
+      clearInterval(tick); waiting = false;
+      B.items = B.items.filter(function(it){ return again.indexOf(it) < 0; });
+      B.queue = again.map(function(it){ return it.s; }); B.i = 0; B.doneN = 0;
+      pump();
+    }, 1000);
+  };
+  var one = function(s){
+    var c = _ootBulkCur(s);
+    active++; B.now = s.title || ''; _ootBulkRender();
+    // One song never holds up the rest: past a minute it counts as "couldn't check" (request 329).
     var quick = _ootBulkBpmOnly(c);
     var limit, look = Promise.race([
       _ootLkSuggest({ title: c.title, artist: c.artist, videoId: _ootYtIdOf(c.yt), skipLyrics: !!String(c.lyrics).trim(), bpmOnly: quick }),
@@ -48838,9 +48842,10 @@ function _ootBulkRun(){
       var item = { s: s, cur: c, res: res, rows: rows, ticks: ticks, chosen: {}, saved: {}, noLink: !_ootYtIdOf(c.yt) };
       B.items.push(item);
       return _ootBulkSaveNow(B, item);
-    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); }).then(function(){ B.i++; setTimeout(next, quick ? 400 : 0); });   // tempo-only songs: a short gap, kind to Deezer's limit   // a song that never answered isn't retried in this check
+    }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); })   // a song that never answered isn't retried in this check
+      .then(function(){ active--; B.doneN++; if(B.stop){ if(live()) _ootBulkRender(); return; } pump(); _ootBulkRender(); });
   };
-  next();
+  pump();
 }
 /** One song, right after it's checked: remember it as looked up, then save its clear matches for blanks. */
 function _ootBulkSaveNow(B, it){
@@ -48917,7 +48922,7 @@ function _ootBulkRender(){
   } else if(B.running){
     var qn = (B.queue || B.list).length, saved = B.savedN ? '<span class="bk-saved"> ' + B.savedN + ' detail' + (B.savedN === 1 ? '' : 's') + ' saved so far</span>' : '';
     html += B.waitLeft ? '<div class="bk-prog bk-wait" role="status">The song database is busy. Trying ' + B.waitN + ' song' + (B.waitN === 1 ? '' : 's') + ' again in ' + B.waitLeft + ' s.' + saved + '</div>' + '<button type="button" class="onb-secondary bk-stop">Stop</button>' :
-    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min(B.i + 1, qn) + ' of ' + qn + ' · ' + _ootE(((B.queue || B.list)[B.i] || {}).title || '') + '…' +
+    '<div class="bk-prog" role="status">' + (B.retry ? 'Trying again ' : 'Checking ') + Math.min((B.doneN || 0) + 1, qn) + ' of ' + qn + ' · ' + _ootE(B.now || '') + '…' +
       saved + '</div>' +
       '<button type="button" class="onb-secondary bk-stop">Stop</button>';
   } else {

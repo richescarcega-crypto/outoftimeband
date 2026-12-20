@@ -181,11 +181,11 @@ test('LOOK-U10 Genius through the lyrics helper: asked only when MusicBrainz lin
   const both2 = async (url, init) => (String(url).startsWith(helper.url) ? helperFetch(url, init) : s2.fetch(url, init));
   const out = await L.suggest({ fetch: both2, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsHelper: helper });
   assert.equal(out.fields.lyrics.source.name, 'Genius');
-  assert.equal(calls.filter((c) => !c.url.includes('/bpm?')).length, 1, 'Genius asked once (the helper is also asked for the tempo: BPM-DEEZER)');
+  assert.equal(calls.filter((c) => !c.url.includes('/bpm?') && !c.url.includes('/song?')).length, 1, 'Genius asked once (the helper is also asked for the tempo: BPM-DEEZER, and first for the whole song: a helper from before /song answers like this one, so the careful lookup runs)');
   calls.length = 0;
   const withLink = await L.suggest({ fetch: both, keys: {}, title: 'Walk Like an Egyptian', artist: 'The Bangles', lyricsHelper: helper });
   assert.notEqual(withLink.fields.lyrics.source.name, 'Genius');
-  assert.equal(calls.filter((c) => !c.url.includes('/bpm?')).length, 0, 'a page linked in MusicBrainz wins; Genius isn\'t asked');
+  assert.equal(calls.filter((c) => !c.url.includes('/bpm?') && !c.url.includes('/song?')).length, 0, 'a page linked in MusicBrainz wins; Genius isn\'t asked');
 });
 
 test('LOOK-U11 well-known songs: studio search and the plain one together; "feat." credits kept; remixes named in the title left out; "busy" asked again', async () => {
@@ -392,19 +392,63 @@ test('LOOK-U16 a title with a video\'s extra words: searched clean everywhere; t
 });
 
 // BPM-FAST (request 334: "lets stop, save and the rewrite code that makes it go faster"). A song missing only its tempo
-// asks the tempo helper straight away: no MusicBrainz, no YouTube, no lyrics search; one request in all.
-test('BPM-FAST a song missing only its tempo asks only for the tempo', async () => {
-  const urls = [];
+// asks the helper straight away: no MusicBrainz, no YouTube, no lyrics search. FIND-REDESIGN (request 337): an updated
+// helper answers in one /song call; a helper from before /song (it answers that address like a lyrics lookup) gets the
+// /bpm call as before.
+test('BPM-FAST a song missing only its tempo asks only the helper: one /song call, or /bpm on a helper from before /song', async () => {
   const helper = { url: 'https://lyrics.example.workers.dev', token: async () => 'id-token-test' };
-  const fetch = async (url) => {
-    urls.push(String(url));
-    if (String(url).startsWith(helper.url + '/bpm?')) return { ok: true, status: 200, json: async () => ({ ok: true, source: 'deezer', ver: 2, found: true, bpm: 133, title: 'Love Shack', artist: "The B-52's", url: 'https://www.deezer.com/track/3929350' }) };
-    throw new Error('should not be asked: ' + url);
+  const run = async (newHelper) => {
+    const urls = [];
+    const fetch = async (url) => {
+      urls.push(String(url));
+      if (String(url).startsWith(helper.url + '/song?')) return { ok: true, status: 200, json: async () => (newHelper
+        ? { ok: true, source: 'deezer', ver: 3, found: true, match: { title: 'Love Shack', artist: "The B-52's", url: 'https://www.deezer.com/track/3929350' }, artist: { state: 'same', value: "The B-52's" }, dur: { state: 'found', value: 320 }, bpm: { state: 'found', value: 133 }, lyrics: { state: 'none', why: 'no-match' } }
+        : { ok: true, found: false }) };
+      if (String(url).startsWith(helper.url + '/bpm?')) return { ok: true, status: 200, json: async () => ({ ok: true, source: 'deezer', ver: 2, found: true, bpm: 133, title: 'Love Shack', artist: "The B-52's", url: 'https://www.deezer.com/track/3929350' }) };
+      throw new Error('should not be asked: ' + url);
+    };
+    const r = await L.suggest({ fetch, keys: { yt: 'k' }, lyricsHelper: helper, title: 'Love Shack', artist: "The B-52's", videoId: 'demoShack01', skipLyrics: true, bpmOnly: true });
+    return { urls, r };
   };
-  const r = await L.suggest({ fetch, keys: { yt: 'k' }, lyricsHelper: helper, title: 'Love Shack', artist: "The B-52's", videoId: 'demoShack01', skipLyrics: true, bpmOnly: true });
-  assert.deepEqual(urls.map((u) => u.split('?')[0]), [helper.url + '/bpm']);
-  assert.match(urls[0], /title=Love%20Shack&artist=The%20B-52's/);
-  assert.deepEqual([r.fields.bpm.state, r.fields.bpm.value], ['found', '133']);
-  assert.equal(r.fields.dur, undefined, 'length isn\'t looked at');
-  assert.equal(r.fields.lyrics, undefined);
+  const a = await run(true);
+  assert.deepEqual(a.urls.map((u) => u.split('?')[0]), [helper.url + '/song'], 'one call, no YouTube');
+  assert.match(a.urls[0], /title=Love%20Shack&artist=The%20B-52's/);
+  assert.deepEqual([a.r.fields.bpm.state, a.r.fields.bpm.value], ['found', '133']);
+  assert.equal(a.r.fields.lyrics, undefined, 'the lyrics page is already there');
+  const b = await run(false);
+  assert.deepEqual(b.urls.map((u) => u.split('?')[0]), [helper.url + '/song', helper.url + '/bpm']);
+  assert.deepEqual([b.r.fields.bpm.state, b.r.fields.bpm.value], ['found', '133']);
+  assert.equal(b.r.fields.dur, undefined, 'length isn\'t looked at');
+});
+
+// FIND-REDESIGN step 1 (request 337): with an updated helper, one /song call gives every field; a length Deezer can't
+// settle is a choice; a song Deezer doesn't know gets the careful lookup; a busy helper says so (so the song is retried).
+test('FIND-ONE the helper\'s /song answer fills artist, length, tempo and lyrics page in one call; odd cases are honest', async () => {
+  const helper = { url: 'https://lyrics.example.workers.dev', token: async () => 'id-token-test' };
+  const answer = (over) => Object.assign({ ok: true, source: 'deezer', ver: 3, found: true, match: { title: 'Valerie', artist: 'Mark Ronson', url: 'https://www.deezer.com/track/41' }, artist: { state: 'found', value: 'Mark Ronson' }, dur: { state: 'found', value: 219 }, bpm: { state: 'found', value: 106 }, lyrics: { state: 'found', url: 'https://genius.com/Mark-ronson-valerie-lyrics' } }, over);
+  const ask = async (body, o = {}) => {
+    const urls = [];
+    const fetch = async (url) => { urls.push(String(url)); if (String(url).startsWith(helper.url + '/song?')) return body === 'down' ? { ok: false, status: 503, json: async () => ({ ok: false, error: 'busy' }) } : { ok: true, status: 200, json: async () => body }; throw new Error('not asked here: ' + url); };
+    const r = await L.suggest(Object.assign({ fetch, keys: {}, lyricsHelper: helper, title: 'Valerie', artist: '' }, o));
+    return { r, urls };
+  };
+  const a = await ask(answer({}));
+  assert.equal(a.urls.length, 1);
+  assert.deepEqual(['artist', 'dur', 'bpm', 'lyrics'].map((k) => [a.r.fields[k].state, a.r.fields[k].value]), [['found', 'Mark Ronson'], ['found', '3:39'], ['found', '106'], ['found', 'https://genius.com/Mark-ronson-valerie-lyrics']]);
+  const rows = L.propose({ title: 'Valerie', artist: '', dur: '', bpm: '', lyrics: '' }, a.r.fields);
+  assert.deepEqual(rows.filter((x) => x.action === 'fill').map((x) => x.field).sort(), ['artist', 'bpm', 'dur', 'lyrics']);
+  // Lengths that disagree: a choice, never filled. The artist when unclear: offered.
+  const b = await ask(answer({ artist: { state: 'review', value: 'Mark Ronson' }, dur: { state: 'review', value: 251, others: [277] }, bpm: { state: 'none', why: 'several' }, lyrics: { state: 'none', why: 'no-match' } }));
+  assert.equal(b.r.fields.dur.state, 'ambiguous'); assert.deepEqual(b.r.fields.dur.options.map((x) => x.value), ['4:11', '4:37']);
+  assert.equal(b.r.fields.artist.state, 'review');
+  assert.match(b.r.fields.bpm.note, /different tempos; tap it in/);
+  const rb = L.propose({ title: 'Valerie', artist: '', dur: '', bpm: '', lyrics: '' }, b.r.fields);
+  assert.deepEqual(rb.filter((x) => x.action === 'fill'), [], 'nothing unsure is filled');
+  // The chosen video's length far from the studio one: a choice between the two.
+  const c = await ask(answer({}), { artist: 'Mark Ronson', runtime: '4:05', videoId: 'vidValerie1' });
+  assert.deepEqual(c.r.fields.dur.options.map((x) => x.value), ['3:39', '4:05']);
+  assert.equal(c.r.fields.artist, undefined, 'the band\'s artist is kept');
+  // The helper busy: each blank says so (the check tries those songs again).
+  const d = await ask('down');
+  assert.match(d.r.fields.dur.note, /didn't answer|busy/); assert.match(d.r.fields.bpm.note, /didn't answer|busy/);
 });
