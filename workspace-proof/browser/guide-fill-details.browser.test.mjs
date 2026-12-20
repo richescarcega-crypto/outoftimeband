@@ -64,19 +64,22 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await p.click('#oot-bulk .bk-still');
   await p.waitForSelector('#oot-still .sm-close');
   await p.click('#oot-still .sm-close');
-  // FIND-COUNT (Dec 17): the import looked every song up, so the button is gone and the quiet line says so.
-  await p.waitForSelector('#songs-missing-note .smn-done', { timeout: 15000 });
-  assert.equal(await p.locator('#songs-find-missing').isVisible(), false, 'every song was looked up: no Find missing details');
+  // ONE-COUNT (request 341): the button still counts the one song with a blank (Harbor Lights' tempo).
+  await p.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (1)', null, { timeout: 15000 });
 
   const G = guideSteps('fill-details'), S = G.steps.map((x) => x.text);
   assert.ok(await openShowMe(J, p, 'songs', 'fill-details'), 'Help has the walkthrough row for Fill in missing details');
   assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'FILL IN MISSING SONG DETAILS · STEP 1 OF 8');
-  // Step 1 rings See what's left (alt) instead of the button, and says why.
-  await onStep(p, 'fill-details', 1, G.steps[0].alt.text);
+  // Step 1 rings Find missing details; the check runs again (it finds the tempo still missing) and See what's left is next.
+  await onStep(p, 'fill-details', 1, S[0]);
   assert.ok(await p.locator('#sc-songs.on').count(), 'it went to Songs, as a person would');
-  const reds = await goControls(p, 'GD-FILL', ['#songs-missing-note .smn-review']);
-  await p.click('#songs-missing-note .smn-review');
-  // The look-up steps (2 to 4) are skipped: straight to the list.
+  const reds = await goControls(p, 'GD-FILL', ['#songs-find-missing']);
+  await p.click('#songs-find-missing');
+  await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
+  await onStep(p, 'fill-details', 3, S[2]);   // the green checks: Next step
+  await p.click('#oot-guide .gd-go');
+  await onStep(p, 'fill-details', 4, S[3]);
+  await p.click('#oot-bulk .bk-still');
   await onStep(p, 'fill-details', 5, S[4]);
   assert.match(flat(await p.innerText('#oot-still .sm-row')), /^Harbor Lights Find online BPM · Tap tempo$/);
   await p.click('#oot-still .sm-chip[data-f="bpm"]');
@@ -117,7 +120,7 @@ test('GD-FILL Show me: Pat fills the songs\' missing lengths, BPM and lyrics pag
   await p.click('#oot-guide .gd-x');
   await guideEnded(p, { fromHelp: true });
   const heard = [...new Set(voice)];
-  for (const n of [1, '1-done', 5, 6, 7, 8, 'none']) assert.ok(heard.includes('fill-details/' + n), 'voice ' + n + ': ' + heard.join(' '));
+  for (const n of [1, 3, 4, 5, 6, 7, 8, 'none']) assert.ok(heard.includes('fill-details/' + n), 'voice ' + n + ': ' + heard.join(' '));
 
   // Sam's own phone: the songs with their lengths.
   await J.openTab(sp, 'songs', '#song-search');

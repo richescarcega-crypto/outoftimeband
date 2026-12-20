@@ -451,4 +451,11 @@ test('FIND-ONE the helper\'s /song answer fills artist, length, tempo and lyrics
   // The helper busy: each blank says so (the check tries those songs again).
   const d = await ask('down');
   assert.match(d.r.fields.dur.note, /didn't answer|busy/); assert.match(d.r.fields.bpm.note, /didn't answer|busy/);
+  // FIND-NO-LOOP (request 341): a song Deezer doesn't list is "not listed" at once: no MusicBrainz, nothing "busy" to
+  // retry; Genius's lyrics page from the same call still counts.
+  const e = await ask({ ok: true, source: 'deezer', ver: 3, found: false, why: 'no-match', lyrics: { state: 'found', url: 'https://genius.com/Harbor-nobody-harbor-song-lyrics' } }, { title: 'Harbor Song', artist: 'Harbor Nobody' });
+  assert.equal(e.urls.length, 1, 'one call, nothing else asked');
+  assert.match(e.r.fields.dur.note, /Not listed on Deezer/); assert.match(e.r.fields.bpm.note, /Not found on Deezer/);
+  assert.ok(!/busy|try again/i.test(e.r.fields.dur.note + e.r.fields.bpm.note), 'never "busy"');
+  assert.equal(e.r.fields.lyrics.state, 'found');
 });

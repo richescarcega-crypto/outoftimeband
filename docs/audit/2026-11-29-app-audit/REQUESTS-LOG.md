@@ -533,3 +533,9 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 340 — Dec 20: Rich deployed the new helper (/song, 362 lines) and said "publish"
 - Published f1e8908 (FIND-REDESIGN step 1: one helper call per song, four at a time, finish line). Rules unchanged; all 9 CI test jobs green.
 - Rich asked if the shared song list means testing with a second band against Out of Time. Answer: the shared list helps from day one with one band (Deezer fills it as songs are confirmed); a second, fictional test band proves the sharing, never real members' records.
+
+## 341 — Dec 20: first live run of the new Find missing details; "one number"; Rich: "Yes make the changes"
+- Live run (Rich's phone, 10:45): 11 songs checked in about 2 minutes, 4 lengths saved (Hurts So Good 3:39, Nip it in the Bud 3:32, Sharp Dressed Man 4:13, Sweet Caroline 3:19); songs needing a length went from 11 to 7.
+- What went wrong: 3 songs Deezer didn't match fell back to MusicBrainz, which said busy, so the check paused and retried ("Trying 3 songs again in 26 s"). Rock Around the Clock: the band's artist is spelled "Bill Hailey and the Comets" (Deezer: "Bill Haley & His Comets"), and Deezer's title is "(We're Gonna) Rock Around The Clock".
+- Rich: "Why is the number of missing items different … one details I want": the button said 7 (never looked up), What's left said 28 (any blank), the header said 7 need a length.
+- Fixes (approved): ONE-COUNT (header, button and What's left all count songs with any blank; the button checks all of them each time); FIND-FUZZY (artist a letter off still matches; the title alone is searched last); FIND-NO-LOOP (a song Deezer doesn't list is "not listed" at once, no MusicBrainz, nothing to retry). The helper changed again: Rich pastes it once more.

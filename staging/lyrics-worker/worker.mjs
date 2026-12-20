@@ -214,6 +214,30 @@ function keyWords(title) {
   const w = norm(title).split(' ').filter((x) => x.length > 2 && !/^(the|and|you|your|for|with|from|that|this|its)$/.test(x));
   return w.sort((a, b) => b.length - a.length).slice(0, 3).join(' ');
 }
+// FIND-FUZZY (request 341): the band's artist spelling can be a letter off ("Bill Hailey and the Comets" for Deezer's
+// "Bill Haley & His Comets"). Small words (and, the, his, her) don't count and vowels don't count; else at most one
+// letter in eight may differ.
+const SMALL = /^(and|n|the|his|her|their|band|group)$/;
+const artistKey = (s) => norm(s).split(' ').filter((w) => w && !SMALL.test(w)).map((w) => w.replace(/[aeiouy]/g, '') || w).join(' ');
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+export function sameArtist(mine, theirs) {
+  const a = norm(mine), r = norm(theirs);
+  if (!a) return true;
+  if (!r) return false;
+  if (r.indexOf(a) >= 0 || a.indexOf(r) >= 0) return true;
+  const ka = artistKey(mine), kr = artistKey(theirs);
+  if (ka && ka === kr && ka.replace(/ /g, "").length >= 6) return true;   // short names (Heart, Hart) must match closely
+  return Math.min(a.length, r.length) >= 6 && lev(a, r) <= Math.floor(Math.min(a.length, r.length) / 8);
+}
 /** Deezer hits that are this song, best first, each with its length. A blank artist accepts any artist. */
 export function songHits(json, title, artist) {
   const clean = cleanTitle(title), t = norm(clean), a = norm(artist), lt = looseKey(clean), ws = wordSet(clean), words = t.split(' ').length;
@@ -227,8 +251,7 @@ export function songHits(json, title, artist) {
   };
   return (((json || {}).data) || []).filter((d) => {
     if (!d || !d.id) return false;
-    const ra = norm((d.artist || {}).name);
-    return fit(d) < 9 && (!a || (ra && (ra.indexOf(a) >= 0 || a.indexOf(ra) >= 0)));
+    return fit(d) < 9 && sameArtist(artist, (d.artist || {}).name);
   }).map((d, i) => ({ id: d.id, i, fit: fit(d), odd: ODD.test(String(d.title || '')) || /\blive\b|karaoke|tribute/i.test(String((d.album || {}).title || '')),
     title: String(d.title || ''), artist: String((d.artist || {}).name || ''), dur: Math.round(+d.duration || 0), pop: +d.rank || 0 }))
     .sort((x, y) => (x.fit - y.fit) || (x.odd - y.odd) || (x.i - y.i));
@@ -259,6 +282,8 @@ export async function findSong(title, artist, deps) {
   const halves = bare.split(/\s*\/\s*/).filter((x) => norm(x));
   if (halves.length === 2) halves.forEach((h) => queries.push((by + h).trim()));
   if (kw && kw !== norm(bare)) queries.push((by + kw).trim());
+  // A misspelled artist can hide the song from every search above: the title alone, last (the artist still checked).
+  if (artist) queries.push(bare || clean);
   // The strict and the plain search together (the strict one misses other spellings); the looser ones only when
   // neither found a plain copy of the song.
   let hits = [];
@@ -285,7 +310,7 @@ export async function findSong(title, artist, deps) {
     art = { state: ranked[0].pop / total >= 0.6 ? 'found' : 'review', value: ranked[0].name };
   }
   const who = norm(art.value);
-  const mine = plain.filter((h) => !who || norm(h.artist) === who || norm(h.artist).indexOf(who) >= 0 || who.indexOf(norm(h.artist)) >= 0)
+  const mine = plain.filter((h) => !who || sameArtist(art.value, h.artist))
     .sort((x, y) => (x.fit - y.fit) || (y.pop - x.pop));
   const top = mine[0] || plain[0];
   // The length: the most common among the studio copies; a lone copy that disagrees with the rest is offered, not filled.

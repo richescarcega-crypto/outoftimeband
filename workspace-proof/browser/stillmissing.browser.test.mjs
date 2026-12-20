@@ -99,7 +99,7 @@ async function openSong(page, title) {
 const libRow = async (B, title) => Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((s) => s.title === title);
 
 for (const mode of ['dark', 'light']) {
-  test('STILL1 ' + mode + ': Find missing details → What\'s left to add → fill one in by hand (tap tempo) → Lookup done → Fix capitals; Sam sees it', { timeout: 300000 }, async () => {
+  test('STILL1 ' + mode + ': Find missing details → What\'s left to add → fill one in by hand (tap tempo) → one count → Fix capitals; Sam sees it', { timeout: 300000 }, async () => {
     await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
     const seen = { yt: 0, mb: 0, bpm: 0 };
     const light = mode === 'light' ? () => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} } : null;   // shortcut (named above)
@@ -124,7 +124,7 @@ for (const mode of ['dark', 'light']) {
     // ── 2. The Songs tab: Find missing details (3) → saved as it checks → What's left to add. ──
     await J.openTab(rp, 'songs', '#song-search');
     await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (3)', null, { timeout: 10000 });
-    assert.equal(await rp.isVisible('#songs-missing-note'), false);
+    assert.equal(flat(await rp.innerText('#songs-missing-note')), "See what's left", 'ONE-COUNT: the list is one tap away');
     await shot(rp, mode + '-1-songs-find-3');
     await rp.click('#songs-find-missing');
     // LOOKUP-CENTER (Rich, Dec 12): while it checks, the panel is in the middle of the screen, not down low like a menu.
@@ -145,19 +145,21 @@ for (const mode of ['dark', 'light']) {
       NEW + ' Find online Length BPM · Tap tempo Lyrics page',
       'Harbor Lights Find online BPM · Tap tempo Lyrics page',
       'Paper Moon Waltz Find online Length BPM · Tap tempo Lyrics page']);
-    assert.match(flat(await rp.innerText('#oot-still .sm-sub')), /^The online lookup checked every song\. /);
+    assert.equal(flat(await rp.innerText('#oot-still .sm-sub')), 'Each song shows only what it still needs. Tap a detail to add it yourself, or Find missing details below checks all 3 online.');
+    assert.equal(flat(await rp.innerText('#oot-still .sm-again')), 'Find missing details (3)', 'ONE-COUNT: the same number as the list');
     await shot(rp, mode + '-2-still-missing');
     // What wasn't found is remembered on the song's details record.
     const paper = await libRow(B, 'Paper Moon Waltz');
     let det = (await listDocs(testEnv, `bands/${B}/songdetails`))[String(paper.id)] || {};
     assert.deepEqual([det.lookup?.checked, det.lookup?.notFound], [['dur', 'bpm', 'lyrics'], ['dur', 'bpm', 'lyrics']]);
 
-    // ── 3. FIND-COUNT: every song looked up: the button goes; the quiet line says so (See what's left opens the list). ──
+    // ── 3. ONE-COUNT (request 341): header, button and list all say 3; See what's left opens the list. ──
     await rp.click('#oot-still .sm-close');
     await J.openTab(rp, 'songs', '#song-search');
     await rp.waitForSelector('#songs-missing-note:not([hidden])');
-    assert.equal(await rp.isVisible('#songs-find-missing'), false, 'FIND-COUNT: no button once every song is looked up');
-    assert.equal(flat(await rp.innerText('#songs-missing-note')), "✓ Lookup done · 4 of 12 details filled · See what's left");
+    assert.equal(flat(await rp.innerText('#songs-find-missing')), 'Find missing details (3)', 'ONE-COUNT: the button stays, counting songs still missing a detail');
+    assert.match(flat(await rp.innerText('#lib-count')), /· 3 need details$/, 'the header says the same 3');
+    assert.equal(flat(await rp.innerText('#songs-missing-note')), "See what's left");
     await shot(rp, mode + '-3-songs-quiet-line');
     await rp.click('#songs-missing-note .smn-review');
     await rp.waitForSelector('#oot-still .sm-row');
@@ -189,7 +191,8 @@ for (const mode of ['dark', 'light']) {
     await rp.click('#oot-still .sm-close');
     // The quiet line counts two now; a filled-in song has no Find missing details and no read-only summary.
     await J.openTab(rp, 'songs', '#song-search');
-    await rp.waitForFunction(() => /7 of 12 details filled/.test(document.getElementById('songs-missing-note')?.textContent || ''));
+    await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (2)');
+    assert.match(flat(await rp.innerText('#lib-count')), /· 2 need details$/);
     await openSong(rp, 'Paper Moon Waltz');
     assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), false, 'nothing blank: no Find missing details');
     assert.equal(await rp.locator('#song-info-modal .sd-fact').count(), 0, 'SONG-EDITOR-ONE: values shown once, in the fields');
@@ -246,8 +249,7 @@ for (const mode of ['dark', 'light']) {
     await rp.click('#songs-action-sheet .songs-sheet-x');
     // The lookup memory survived the capitals fix (capitals don't count as a new title).
     await J.openTab(rp, 'songs', '#song-search');
-    assert.equal(await rp.isVisible('#songs-find-missing'), false, 'no song to look up again');
-    assert.match(flat(await rp.innerText('#songs-missing-note')), /^✓ Lookup done · 7 of 12 details filled/);
+    assert.equal(flat(await rp.innerText('#songs-find-missing')), 'Find missing details (2)', 'one number: the same 2 as the menu');
 
     // ── 7. Sam's phone. ──
     await J.openTab(sp, 'songs', '#song-search');

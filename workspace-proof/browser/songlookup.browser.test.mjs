@@ -382,7 +382,7 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   ]);
   const p = rich.page;
   await J.openTab(p, 'songs', '#song-search');
-  await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 61:02 playing time · 26 need a length');
+  await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 61:02 playing time · 26 need details');
   await p.fill('#song-search', 'Festival Medley');
   assert.equal(flat(await p.innerText('#lib-count')), '1 song · 61:02 playing time');
   await p.click('#songs-find-missing');
@@ -400,7 +400,7 @@ test('LOOK2 one tap scans beyond 25 songs despite an active search, with exact t
   assert.equal(updated.det.dur, '4:51');
   assert.ok(updated.lib.bpm > 0 && updated.det.lyrics, 'the other matched blanks still save');
   await p.click('#song-search-cancel');
-  await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 65:53 playing time · 25 need a length');
+  await p.waitForFunction(() => document.getElementById('lib-count').textContent.replace(/\s+/g, ' ') === '27 songs · 65:53 playing time · 25 need details');
   await rich.ctx.close();
 });
 
@@ -633,7 +633,7 @@ test('LOOK10 88 songs in one tap: four at a time, one helper call each, finished
   assert.ok(took < 120, 'finished in ' + took.toFixed(1) + ' s');
   assert.equal(asked.song, 88, 'one helper call per song');
   assert.equal(most, 4, 'four songs at a time');
-  assert.ok(seen.mb - mbBefore > 0 && seen.mb - mbBefore <= 8, 'MusicBrainz only for the two originals (' + (seen.mb - mbBefore) + ' requests)');
+  assert.equal(seen.mb - mbBefore, 0, 'FIND-NO-LOOP: no MusicBrainz at all, even for the two originals');
   assert.match(flat(await rp.innerText('#oot-bulk .bk-prog')), /^Checked 88 of 88 songs\. Saved 252 details in 86 songs\./);
   assert.equal(flat(await rp.innerText('#oot-bulk .bk-sum')), '80 complete 3 need a look 5 not listed anywhere');
   console.log('# LOOK10 88 songs checked in ' + took.toFixed(1) + ' s');

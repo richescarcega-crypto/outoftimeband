@@ -85,7 +85,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await p.waitForSelector('#oot-still .sm-close');
   await p.click('#oot-still .sm-close');
   await J.closeOverlays(p);
-  await p.waitForSelector('#songs-missing-note .smn-done', { timeout: 15000 });
+  await p.waitForSelector('#songs-missing-note .smn-review', { timeout: 15000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   await J.openTab(sp, 'songs', '#song-search');
@@ -100,11 +100,13 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.quick(pat, p.locator('#tb-songs'));
   // FIND-COUNT (Rich, Dec 17): the import looked every song up, so the button is gone and the quiet line says so.
   const note = p.locator('#songs-missing-note');
-  await note.locator('.smn-done').waitFor({ state: 'visible' });
-  assert.equal(flat(await note.innerText()), "✓ Lookup done · 15 of 16 details filled · See what's left");
-  assert.equal(await p.locator('#songs-find-missing').isVisible(), false, 'no Find missing details: every song was looked up');
+  await note.locator('.smn-review').waitFor({ state: 'visible' });
+  // ONE-COUNT (request 341): the header and the button say the same number: one song still needs a detail.
+  assert.equal(flat(await note.innerText()), "See what's left");
+  assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (1)');
+  assert.match(flat(await p.innerText('#lib-count')), /· 1 needs details$/);
   R.say(pat, 'notice');
-  await RR.along(pat, 'notice', [[note.locator('.smn-done'), 'lookup is done']]);
+  await RR.along(pat, 'notice', [[p.locator('#lib-count'), 'at the top'], [p.locator('#songs-find-missing'), 'on the button']]);
   R.say(pat, 'still');
   await P.tap(pat, '#songs-missing-note .smn-review', "See what's left");
   await p.waitForSelector('#oot-still .sm-head');
@@ -118,12 +120,12 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // Review r1 (Dec 17): the title says autofill, so the two online buttons are named and ringed too.
   const findOne = smRow.locator('.sm-fill'), again = p.locator('#oot-still .sm-again');
   assert.equal(flat(await findOne.innerText()), 'Find online');
-  assert.equal(flat(await again.innerText()), 'Search online again');
+  assert.equal(flat(await again.innerText()), 'Find missing details (1)', 'ONE-COUNT: the same number as the button on Songs');
   // Review r2 (Dec 18): one sentence a line, so each caption is a whole sentence.
   R.say(pat, 'findonline');
   await RR.along(pat, 'findonline', [[findOne, 'Find online']]);
   R.say(pat, 'searchagain');
-  await RR.along(pat, 'searchagain', [[again, 'Search online again']]);
+  await RR.along(pat, 'searchagain', [[again, 'Find missing details']]);
   // Each blank is its own button: BPM opens the song at its empty BPM box (no Setlists → Songs → song detour).
   R.say(pat, 'fillin');
   await P.tap(pat, smRow.locator('.sm-chip[data-f="bpm"]'), 'BPM', smRow.locator('.sm-chip[data-f="bpm"] .sm-cl'));   // the chip's own word; "· Tap tempo" beside it is a hint
@@ -178,7 +180,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await note.waitFor({ state: 'hidden', timeout: 15000 });
   assert.equal(await p.locator('#songs-find-missing').isVisible(), false);
   R.say(pat, 'gone');
-  await RR.along(pat, 'gone', [[p.locator('#library-list'), 'Every detail']]);
+  await RR.along(pat, 'gone', [[p.locator('#lib-count'), 'Every detail']]);
   await P.settle(pat);
   R.seg.end(g, pat);
 

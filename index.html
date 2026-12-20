@@ -48243,7 +48243,7 @@ function rLib() {
   var el=document.getElementById('library-list');if(!el)return;
   el.innerHTML='';
   var countEl = document.getElementById('lib-count');
-  if(countEl) countEl.textContent = _ootIsBandMode() ? _ootTimedSongsSummary(songs, function(s){ return _ootParseLen(getSongDuration(s)); }).text : songs.length + ' songs';
+  if(countEl) countEl.textContent = _ootIsBandMode() ? _ootSongsHeadLine(songs) : songs.length + ' songs';
   var findMissing = document.getElementById('songs-find-missing');
   if(findMissing) findMissing.hidden = !_ootIsBandMode() || !library.length || ['owner', 'admin', 'member'].indexOf(_ootMyBandRole()) < 0;
   try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.refresh) OOT_SONG_FIXES.refresh(); } catch(e){}   // STILL-MISSING: (N), or the quiet line
@@ -50352,6 +50352,17 @@ function _ootTimedSongsSummary(list, secondsFor){
   var played = formatDuration(secs) + '\u00a0playing\u00a0time';
   var time = !n ? '' : !untimed ? played : (secs ? played + ' · ' + need : (n === 1 ? 'length\u00a0needed' : 'lengths\u00a0needed'));
   return { n: n, secs: secs, untimed: untimed, text: count + (time ? ' · ' + time : ''), time: time };
+}
+/** ONE-COUNT (request 341): the Songs header counts songs with any detail still blank, the same number as
+ *  Find missing details (N) and What's left to add, instead of only the songs missing a length. */
+function _ootSongsHeadLine(songs){
+  var sm = _ootTimedSongsSummary(songs, function(s){ return _ootParseLen(getSongDuration(s)); });
+  var need = sm.untimed;
+  try { if(window.OOT_SONG_FIXES && OOT_SONG_FIXES.blanks) need = songs.filter(function(s){ return OOT_SONG_FIXES.blanks(_ootBulkCur(s)).length > 0; }).length; } catch(e){}
+  var n = sm.n, parts = [n + ' song' + (n === 1 ? '' : 's')];
+  if(sm.secs) parts.push(formatDuration(sm.secs) + '\u00a0playing\u00a0time');
+  if(n && need) parts.push(need + (need === 1 ? '\u00a0needs' : '\u00a0need') + '\u00a0details');
+  return parts.join(' · ');
 }
 /** Each setlist entry counts (repeats too), but break and encore labels do not. */
 function _ootSetlistTime(songs){

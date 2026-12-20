@@ -318,3 +318,23 @@ test('LW15 /song: nothing on Deezer is "no-match"; Deezer busy refuses; Genius b
   const r5 = await (await handle(songReq(await token(), '?title=Love%20Shack&artist=The%20B-52%27s'), noGenius, wg.deps)).json();
   assert.deepEqual(r5.lyrics, { state: 'none', why: 'not-set-up' }, 'works without a Genius token');
 });
+
+test('LW16 /song: an artist a letter off still matches ("Bill Hailey and the Comets"); a bracketed lead-in title still matches; Heart is not Hart', async () => {
+  _test.resetKeys();
+  const { sameArtist } = await import('./worker.mjs');
+  assert.equal(sameArtist('Bill Hailey and the Comets', 'Bill Haley & His Comets'), true);
+  assert.equal(sameArtist('Neil Diamon', 'Neil Diamond'), true);
+  assert.equal(sameArtist('Heart', 'Hart'), false, 'short names must match closely');
+  assert.equal(sameArtist('Eagles', 'Beatles'), false);
+  assert.equal(sameArtist('ZZ Top', 'ZZ Ward'), false);
+  // Deezer's real listing (Dec 20 2026): "(We're Gonna) Rock Around The Clock" by Bill Haley & His Comets, 2:10.
+  const rc = [t(61, "(We're Gonna) Rock Around The Clock", 'Bill Haley & His Comets', 130), t(62, "(We're Gonna) Rock Around The Clock", 'Bill Haley & His Comets', 131), t(63, 'Rock Around The Clock', 'Rock Tribute Band', 150)];
+  const w = songWorld({ 'Rock Around the Clock': rc }, { 61: 181, 62: 181 });
+  const r = await askSong(w, 'Rock Around the Clock', 'Bill Hailey and the Comets');
+  assert.equal(r.found, true);
+  assert.deepEqual(r.dur, { state: 'found', value: 130 });
+  assert.equal(r.bpm.value, 181);
+  assert.equal(r.match.artist, 'Bill Haley & His Comets');
+  assert.ok(w.calls.some((u) => qOf(u) === 'Rock Around the Clock'), 'the title alone is searched last when the artist spelling hides it');
+  assert.ok(!w.calls.some((u) => /track\/63$/.test(u)), 'another artist\'s copy never counts');
+});

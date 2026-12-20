@@ -173,13 +173,14 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   R.say(pat, 'close');
   await P.tap(pat, '#oot-still .sm-close', 'close');   // the X: its accessible name is Close What's left to add
   await p.waitForSelector('#oot-still', { state: 'detached' });
-  // FIND-COUNT (Rich, Dec 17): every song has been looked up, so the button is gone and the quiet line says so.
+  // ONE-COUNT (request 341): the header and the button say the same number; See what's left opens the list.
   const fm = p.locator('#songs-missing-note');
-  await fm.locator('.smn-done').waitFor({ state: 'visible' });
-  assert.equal(flat(await fm.innerText()), "✓ Lookup done · 15 of 16 details filled · See what's left");
-  assert.equal(await p.locator('#songs-find-missing').isVisible(), false);
+  await fm.locator('.smn-review').waitFor({ state: 'visible' });
+  assert.equal(flat(await fm.innerText()), "See what's left");
+  assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (1)');
+  assert.match(flat(await p.innerText('#lib-count')), /· 1 needs details$/);
   R.say(pat, 'missing1');
-  await RR.along(pat, 'missing1', [[fm, 'This line']]);
+  await RR.along(pat, 'missing1', [[p.locator('#lib-count'), "Songs counts what's left"], [p.locator('#songs-find-missing'), 'on the button']]);
   R.say(pat, 'missing2');
   await RR.along(pat, 'missing2', [[fm.locator('.smn-review'), 'the last one']]);   // review r1: See what's left is rung
   await P.settle(pat);

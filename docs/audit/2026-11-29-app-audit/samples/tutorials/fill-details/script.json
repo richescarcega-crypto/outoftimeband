@@ -21,7 +21,7 @@
   {
    "id": "notice",
    "who": "pat",
-   "text": "The online lookup is done, and one detail wasn't found."
+   "text": "One song still needs a detail. It's counted at the top and on the button."
   },
   {
    "id": "still",
@@ -41,7 +41,7 @@
   {
    "id": "searchagain",
    "who": "pat",
-   "text": "Search online again retries every song with a blank."
+   "text": "Find missing details checks every song with a blank again."
   },
   {
    "id": "fillin",
@@ -81,7 +81,7 @@
   {
    "id": "gone",
    "who": "pat",
-   "text": "Every detail is filled, so the lookup line is gone."
+   "text": "Every detail is filled, so the button is gone."
   },
   {
    "id": "sam",

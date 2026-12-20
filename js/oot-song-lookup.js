@@ -341,8 +341,22 @@
     var rt = o.runtime ? Promise.resolve(o.runtime) : (o.videoId && o.keys && o.keys.yt && !o.bpmOnly ? runtimes(f, o.keys.yt, [o.videoId]).then(function (m) { return m[o.videoId] || ''; }, function () { return ''; }) : Promise.resolve(''));
     return Promise.all([findSongAll(f, o.lyricsHelper, title, artist).then(function (j) { return j; }, function (e) { return { failed: e && e.why || 'fail' }; }), rt]).then(function (x) {
       var j = x[0], runtime = x[1];
-      // A helper from before /song, or a song Deezer doesn't know (an original): the careful lookup (MusicBrainz first).
-      if (!j || (!j.failed && !j.found)) return slowSuggest(Object.assign({}, o, { runtime: runtime || o.runtime, deezerMiss: !!j }));
+      // A helper from before /song: the careful lookup (MusicBrainz first).
+      if (!j) return slowSuggest(Object.assign({}, o, { runtime: runtime || o.runtime }));
+      // FIND-NO-LOOP (request 341): a song Deezer doesn't list (an original, a rare B-side) is answered "not listed"
+      // straight away. It used to fall back to MusicBrainz, which phones often find busy, so a whole check waited and
+      // retried for songs no service lists. The lyrics page still comes from Genius (asked in the same call).
+      if (!j.failed && !j.found) {
+        var miss = { fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
+        if (o.videoId) miss.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
+        var lf = songFields(Object.assign({}, j, { dur: {}, bpm: {} }), Object.assign({}, o, { artist: artist || 'x' }), title, '');
+        if (lf.lyrics) miss.fields.lyrics = lf.lyrics;
+        if (!artist) miss.fields.artist = { state: 'unavailable', value: '', source: DEEZER, note: 'Not listed on Deezer; type the artist' };
+        miss.fields.dur = runtime ? { state: 'review', value: runtime, source: miss.runtime.source, note: 'From the video; it may include an intro or credits you don\'t play.' }
+          : { state: 'unavailable', value: '', source: DEEZER, note: 'Not listed on Deezer; type the length' };
+        miss.fields.bpm = { state: 'unavailable', value: '', source: DEEZER, note: 'Not found on Deezer; tap it in' };
+        return miss;
+      }
       var out = { fields: {}, runtime: runtime ? { value: runtime, source: { name: 'YouTube', url: watchUrl(o.videoId) } } : null };
       if (o.videoId) out.fields.yt = { state: 'found', value: watchUrl(o.videoId), source: { name: 'YouTube', url: watchUrl(o.videoId) }, note: o.videoTitle ? '“' + o.videoTitle + '”' + (o.channel ? ' · ' + o.channel : '') : '' };
       if (j.failed) {
