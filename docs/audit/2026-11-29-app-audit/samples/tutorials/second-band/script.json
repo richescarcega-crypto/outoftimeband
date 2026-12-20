@@ -122,12 +122,8 @@
   {
    "id": "changefit",
    "who": "sam",
-   "text": "Don't like how it fits? Tap the three dots on Home."
-  },
-  {
-   "id": "more2",
-   "who": "sam",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+   "text": "Don't like how it fits? Tap the three dots on Home.",
+   "menuAgain": true
   },
   {
    "id": "changephoto",

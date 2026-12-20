@@ -150,7 +150,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.quick(pat, kebab);
   const pub = p.locator('button.songs-sheet-btn', { hasText: 'Publish for the gig' }).first();
   await pub.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'menu3');   // HARD RULE (request 317): every time a menu opens
+  // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
+  // open a moment so the viewer sees it, then the next line taps the item.
+  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
   await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));

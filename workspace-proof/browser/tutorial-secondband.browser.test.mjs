@@ -183,7 +183,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await P.quick(sam, sp.locator('#home-menu-btn'));
   const chPhoto = sp.locator('#home-menu-popup .hm-change-photo');
   await chPhoto.waitFor({ state: 'visible' });
-  R.say(sam, 'more2');
+  // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
+  // open a moment so the viewer sees it, then the next line taps the item.
+  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
   await R.settle();
   R.say(sam, 'changephoto');
   await P.tap(sam, chPhoto, 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');

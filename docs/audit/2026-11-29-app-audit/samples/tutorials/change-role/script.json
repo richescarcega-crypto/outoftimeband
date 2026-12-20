@@ -80,12 +80,8 @@
   {
    "id": "eddots",
    "who": "ed",
-   "text": "Then Ed taps the three dots."
-  },
-  {
-   "id": "edmore",
-   "who": "ed",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+   "text": "Then Ed taps the three dots.",
+   "menuAgain": true
   },
   {
    "id": "edinvite",

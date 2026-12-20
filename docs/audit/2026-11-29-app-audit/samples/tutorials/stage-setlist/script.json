@@ -82,12 +82,8 @@
   {
    "id": "dots2",
    "who": "pat",
-   "text": "To share it another way, tap the three dots again."
-  },
-  {
-   "id": "more2",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+   "text": "To share it another way, tap the three dots again.",
+   "menuAgain": true
   },
   {
    "id": "share",

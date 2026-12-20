@@ -230,7 +230,9 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   const labels = await Promise.all(shown.map(async (b) => flat(await b.locator('.songs-sheet-btn-label').innerText())));
   assert.deepEqual(labels, ['Share gig', 'Open show view', 'Download calendar file'], 'a guest\'s gig ⋮: the three named, in this order');
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
-  R.say(rosa, 'more2');
+  // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
+  // open a moment so the viewer sees it, then the next line taps the item.
+  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
   await R.settle();
   // Review r2-C (Dec 18): the one item a sub uses on the night, tapped (the menu is never just closed).
   R.say(rosa, 'showview');

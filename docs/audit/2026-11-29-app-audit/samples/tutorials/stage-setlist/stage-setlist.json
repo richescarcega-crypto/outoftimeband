@@ -1,17 +1,17 @@
 {
- "seconds": 94.1,
+ "seconds": 90.3,
  "voices": [
   "af_bella"
  ],
- "len": "1:34",
- "rev": "c9ce971d",
- "cues": 21,
+ "len": "1:30",
+ "rev": "9cbec562",
+ "cues": 20,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 94.1,
+   "len": 90.3,
    "zooms": 0
   }
  ]

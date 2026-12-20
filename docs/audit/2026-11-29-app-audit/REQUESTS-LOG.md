@@ -556,3 +556,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Found: the Songs part is said once; the duplicate is the Home ⋮ menu line, "You can explore the other options any time, or find lessons in Help & tutorials.", said word for word at 7:00 (before Help & tutorials) and again at 7:34 (before Send feedback).
 - Fixed: the second one (fbmore) is deleted; the menu stays on screen a moment and "Then tap Send feedback." follows. New standing rule in TUTORIAL-STYLE HARD RULE 1: the menu line is said once per video ("menuAgain"), checked by menuRuleProblems and unit test TK-MENU-ONCE. Overview re-narrated (af_bella) and re-filmed.
 - Same repeat found in five other lessons (change-role, republish-setlist, second-band, stage-setlist, sub-gig): not changed yet; offered to Rich.
+
+## 346 — Dec 20: "Fix the other 5"
+- change-role, republish-setlist, second-band, stage-setlist and sub-gig: the second menu line removed (opener marked "menuAgain"), re-narrated (af_bella) and re-filmed. Each says the line once now; every take passed its checks.

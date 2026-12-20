@@ -149,7 +149,9 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   await P.quick(pat, kebab);
   const share = sp.locator('button.songs-sheet-btn', { hasText: 'Share setlist' }).first();
   await share.waitFor({ state: 'visible', timeout: 10000 });
-  R.say(pat, 'more2');   // MENU RULE (bandleader, Dec 17)
+  // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
+  // open a moment so the viewer sees it, then the next line taps the item.
+  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
   await R.settle();
   R.say(pat, 'share');
   await P.tap(pat, share, 'Share setlist', share.locator('.songs-sheet-btn-label'));

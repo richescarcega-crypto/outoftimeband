@@ -4076,4 +4076,4 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - **Still to prove:** Rich pastes the helper, publish, his next live run shows fewer "need a look".
 
 ### MENU-LINE-TWICE (request 345, Dec 20)
-- [ ] **Who'd notice:** a viewer hearing "You can explore the other options any time…" twice in one lesson. Fixed in the overview. Still said twice in change-role, republish-setlist, second-band, stage-setlist and sub-gig. *Fix:* mark the second opener "menuAgain": true, drop the repeat, re-film. *Proof:* checkScript reports no repeat; the captions hold the line once.
+- [x] **Who'd notice:** a viewer hearing "You can explore the other options any time…" twice in one lesson. Fixed in the overview, then (Rich: "Fix the other 5") in change-role, republish-setlist, second-band, stage-setlist and sub-gig, all re-narrated and re-filmed; every take passed (no overlaps, slots fit, no old app name; two OCR hits checked by eye and false). *Fix:* mark the second opener "menuAgain": true, drop the repeat, re-film. *Proof:* checkScript reports no repeat; the captions hold the line once.
