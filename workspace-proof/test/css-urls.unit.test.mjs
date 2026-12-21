@@ -32,3 +32,19 @@ test('CU2 index.html keeps no style block of its own: the app\'s styles live in 
   const a = head.indexOf('href="css/oot-app.css"'), b = head.indexOf('href="css/oot-accounts.css"'), c = head.indexOf('href="css/oot-sheets.css"');
   assert.ok(a > 0 && a < b && b < c, 'same order as before: main styles, then accounts, then the later style files');
 });
+
+// PERF-IMG (Dec 21): five small icons were stored as 1254 px pictures (save icon 1.6 MB, logo 1.4 MB twice), so a cold
+// open on slow 3G took about 40 s. Every image the page or its styles name stays under 250 KB.
+test('CU3 no image the page or its styles load is over 250 KB (a phone on weak signal downloads each one)', () => {
+  const sources = [['index.html', ''], ...fs.readdirSync(path.join(ROOT, 'css')).filter((f) => f.endsWith('.css')).map((f) => [path.join('css', f), 'css'])];
+  const refs = new Set();
+  for (const [f, base] of sources) {
+    const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const m of t.matchAll(/(?:src|href)="([^"?#:]+\.(?:png|jpe?g|webp|gif))/g)) refs.add(path.join(base, m[1]));
+    for (const m of t.matchAll(/url\(\s*["']?([^"')?#:]+\.(?:png|jpe?g|webp|gif))/g)) refs.add(path.join(base, m[1]));
+  }
+  const files = [...refs].map((r) => path.normalize(r)).filter((r) => fs.existsSync(path.join(ROOT, r)));
+  assert.ok(files.length >= 8, 'found the page\'s images (' + files.length + ')');
+  const big = files.map((r) => [r, fs.statSync(path.join(ROOT, r)).size]).filter(([, n]) => n > 250 * 1024);
+  assert.deepEqual(big, [], 'images over 250 KB: resize to about 4× their largest on-screen size');
+});

@@ -5211,7 +5211,7 @@ function _ootPopMenu(btn, key, items, head){
   m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
   m.onclick = function(x){ x.stopPropagation(); };
   m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">' + _ootE(title) + '</div>' + (head.sub ? '<div class="songs-sheet-sub">' + _ootE(head.sub) + '</div>' : '') + '</div></div>';
   m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); };
   items.filter(Boolean).forEach(function(it){
@@ -5324,7 +5324,7 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', kind === 'gig' ? 'Gig options' : 'Rehearsal options');
     m.onclick = function(x){ x.stopPropagation(); };
     m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
-      '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+      '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
       '<div class="songs-sheet-title">' + (kind === 'gig' ? 'Gig options' : 'Rehearsal options') + '</div><div class="songs-sheet-sub">' + _ootE((e.title || (kind === 'gig' ? 'Gig' : 'Rehearsal')) + (e.date ? ' · ' + _ootEventWhen(e) : '')) + '</div></div></div>';
     m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); };
     function item(ico, label, cls, fn, sub, danger){
@@ -21066,7 +21066,7 @@ function _ootOpenCalMore(btn){
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Calendar options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar options">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">' + (_ootCan('proposal.read') ? 'Rehearsal proposals and sharing the schedule' : 'Sharing the schedule') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
@@ -22040,7 +22040,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   head.className = 'songs-sheet-head';
   var logo = document.createElement('img');
   logo.className = 'songs-sheet-logo';
-  logo.src = 'Logo.png?v=r142';
+  logo.src = 'Logo-display.png?v=r142';
   logo.alt = 'Out of Time';
   head.appendChild(logo);
   var titleWrap = document.createElement('div');
@@ -23507,7 +23507,7 @@ function toggleCalendarEventsMenu(ev){
     sheet.innerHTML =
       '<button type="button" class="songs-sheet-x" aria-label="Close All events options" onclick="closeCalendarEventsMenu()">×</button>' +
       '<div class="songs-sheet-head">' +
-        '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+        '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
         '<div style="flex:1;min-width:0;">' +
           '<div class="songs-sheet-title">All events options</div>' +
           '<div class="songs-sheet-sub">' + _calendarEventsMenuFilterSummary() + '</div>' +
@@ -23557,7 +23557,7 @@ function togglePayMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close pay options" onclick="closePayMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
         '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
@@ -23611,7 +23611,7 @@ function toggleSetlistsMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close setlist options" onclick="closeSetlistsMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist options</div>' +
         '<div class="songs-sheet-sub">' + (_ootCan('setlist.create') ? 'Create, manage, or share setlists' : 'Share the band\'s setlists') + '</div>' +
@@ -23763,7 +23763,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close setlist actions" onclick="closeExpandedSetlistMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist actions</div>' +
         '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
@@ -23924,7 +23924,7 @@ function toggleSetlistEditMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close setlist edit actions" onclick="closeSetlistEditMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist edit actions</div>' +
         '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
@@ -24057,7 +24057,7 @@ function toggleSongsMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close song options" onclick="closeSongsMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Song options</div>' +
         '<div class="songs-sheet-sub">' + (pendingSuggestionVotes > 0 ? pendingVoteText : 'Add, import, suggest, vote, delete, or share songs') + '</div>' +
@@ -25243,7 +25243,7 @@ function rSets() {
     div.className = 'slc' + (isExpanded ? ' expanded-setlist-header' : '');
     div.style.cssText = 'position:relative;background:'+cardGrad+';border:1px solid '+cardBorder+';border-left:4px solid '+stripe+';border-radius:'+(isExpanded?'12px 12px 0 0':'12px')+';padding:12px 14px 12px 10px;margin-bottom:'+(isExpanded?'0':'10px')+';display:flex;align-items:center;gap:10px;touch-action:manipulation;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;box-shadow:0 8px 20px rgba(0,0,0,.22),0 0 18px '+stripe+'22,inset 0 1px 0 rgba(255,255,255,.04);';
     div.innerHTML =
-      '<img src="Logo.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
+      '<img src="Logo-display.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
         (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+(_ootCan('setlist.update')?'No gig linked · open to link':'No gig linked')+'</div>')+
@@ -25641,7 +25641,7 @@ function _r636CreateSetlistModal(prefillGigId){
   });
   card.innerHTML =
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">'+
-      '<img src="Logo.png?v=r142" alt="Out of Time" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 10px rgba(245,197,24,.22));">'+
+      '<img src="Logo-display.png?v=r142" alt="Out of Time" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 10px rgba(245,197,24,.22));">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="font-family:Russo One,sans-serif;color:#f5c518;font-size:13px;letter-spacing:1.4px;">New setlist</div>'+
         '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;">Optional: connect it to a Calendar gig now</div>'+
@@ -28308,7 +28308,7 @@ function toggleBandRosterMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close band options" onclick="closeBandRosterMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Band options</div>' +
         '<div class="songs-sheet-sub">' + (!_ootIsBandMode() || _ootCanInvite() ? 'Add members, send invites, or manage roster tools' : 'Your profile photo, how to get paid' + (_ootCan('contacts.read') ? ', and band contacts' : '')) + '</div>' +
@@ -31146,7 +31146,7 @@ function toggleChatMenu(ev, inThread){
   sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','Chat options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close chat options" onclick="closeChatMenu()">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Chat options</div><div class="songs-sheet-sub">Search messages and find what was shared</div></div></div>';
   [['🔍', 'Search chats', 'Every message in ' + _ootE(_ootBandName()) + ' chat and your direct messages', 'ct-search', function(){ _ootOpenChatSearch(); }],
    ['📎', 'Shared items', 'Setlists, flyers and links shared in chat', 'ct-shared', function(){ _ootOpenSharedItems(); }]]
@@ -32385,7 +32385,7 @@ function toggleHomeMenu(ev){
     // Request 326 (MENU-LOGO-TAP): the product logo opens Send feedback, where a musician tells the team what they think.
     (band ? (_ootFbOnNow() ? '<button type="button" class="hm-glrow hm-glrow-btn" aria-label="' + _ootE(OOT_BRAND.name) + ': send feedback">' : '<div class="hm-glrow">') +
       '<img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + _ootE(OOT_BRAND.name) + '"></span>' + (_ootFbOnNow() ? '</button>' : '</div>') : '') +
-    '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
   var glBtn = sheet.querySelector('.hm-glrow-btn'); if(glBtn) glBtn.onclick = function(e){ e.stopPropagation(); pop.remove(); _ootFbOpen(); };

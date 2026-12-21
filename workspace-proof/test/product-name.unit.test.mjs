@@ -29,7 +29,7 @@ function sources() {
 // entry fails too, so the list never grows quietly).
 const ALLOW = [
   { why: 'Out of Time\'s own logo image (Logo.png) in the original app; hidden in every private band',
-    re: /(src="Logo\.png[^"]*"[^>]*alt="Out of Time")|(logo\.alt = 'Out of Time';)|(querySelector\('img\[alt="Out of Time"\]'\))/ },
+    re: /(src="Logo(-display)?\.png[^"]*"[^>]*alt="Out of Time")|(logo\.alt = 'Out of Time';)|(querySelector\('img\[alt="Out of Time"\]'\))/ },
   { why: 'the original app\'s name picker and first-run welcome (r968 only; never shown with accounts on)',
     re: /(#name-picker-overlay > div\[style\*="OUT OF TIME"\])|(>OUT OF TIME<\/div>)|(' just joined Out of Time')|(Welcome to Out of Time\.)|(add Out of Time to your home screen)|(Out of Time will appear on your home screen)/ },
   { why: 'the band\'s name in the original app (private bands use their own name)',

@@ -629,3 +629,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 363 — Dec 21: "publish...do other work that you can...we'll do the email later...i told you not to stop working and waiting on an approval from me."
 - c41a999 sent live (all 10 CI jobs green; full suite passed locally, one rules flake passed on rerun). Includes the index split (styles in css/, app code in js/oot-app.js), Discography removed, practice link Drive/Dropbox hint. Rules unchanged since b52082e, so no rules approval needed.
 - Rule restated: never stop to wait on an approval; keep building the next item.
+- Next item while publishing (index split, step 3): measured a cold open on slow 3G at 40.5 s; five oversized icons were 5.5 MB of the 7 MB. Resized to display size ×4 (no visible change), 17.1 s now. Check CU3 added.
