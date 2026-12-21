@@ -625,3 +625,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 362 — Dec 21: "in the song detail we're not utilizing the discography nor the practice reference link fields. what are they for? do we need them?" → "Remove Discography"
 - Practice link kept (it is the Drive/Dropbox practice recording, shown as ▶ Practice recording). Discography removed from the song form and from Song resources; the subtitle now reads "Lyrics and practice links". A link saved earlier stays in the song's record (editing keeps it). SR3 checks the field is gone.
+
+## 363 — Dec 21: "publish...do other work that you can...we'll do the email later...i told you not to stop working and waiting on an approval from me."
+- c41a999 sent live (all 10 CI jobs green; full suite passed locally, one rules flake passed on rerun). Includes the index split (styles in css/, app code in js/oot-app.js), Discography removed, practice link Drive/Dropbox hint. Rules unchanged since b52082e, so no rules approval needed.
+- Rule restated: never stop to wait on an approval; keep building the next item.
