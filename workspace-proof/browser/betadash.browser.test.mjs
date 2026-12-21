@@ -338,7 +338,7 @@ test('BD2 the administrator adds his own open band: the add completes, then his 
   await dashCard(lead.page, '.bd-card', 'Own Band Trio');
   await shot(lead.page, 'bd-7-own-band-added');
   await lead.page.click('#oot-beta-dash .bd-x');
-  await J.waitOnb(lead.page, 'beta-terms', 20000);
+  await J.waitOnb(lead.page, 'beta-terms', 40000);   // CI-FLAKES: closing the dashboard restarts the page; CI runners are slower
   await J.betaGate(lead.page, 'join', 'Own Band Trio');
   await J.homeShows(lead.page, 'Own Band Trio');
   await lead.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });   // the page restarted: the admin check loads again

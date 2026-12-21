@@ -672,3 +672,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 376 — Dec 21: backup every band (BACKUP-ALL)
 - backup-all command + production/BACKUP-ALL.md for Rich; SW5 proves it on the emulator. Logged CI-FLAKES (FK1, GC1, BD2) and BACKUP-USERS.
+
+## 377 — Dec 21: CI-FLAKES fixes
+- GC1, FK1, BD2 wait on the real element state. Rich away for 1-2 h: keep building; give him a to-do list when back.

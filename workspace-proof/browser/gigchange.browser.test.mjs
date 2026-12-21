@@ -131,6 +131,8 @@ test('GC1 Dana, in BRAVO with an ALPHA draft open, gets ALPHA\'s load-in change,
   await dana.page.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-mine', { timeout: 20000 });
   assert.equal(await dana.page.innerText('#oot-band-bar .bb-name'), 'ALPHA Crew');
   assert.match(await dana.page.innerText('#gd-body .r366-gig-title'), /Winter Supper Show/);
+  // CI-FLAKES: the box is drawn first and filled when ALPHA's notices arrive; wait for the full text, then check it.
+  await dana.page.waitForFunction(() => /GIG CHANGED · FROM AVERY ALPHA/.test((document.querySelector('#oot-gc-box .gc-mine') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {});
   assert.match(await dana.page.innerText('#oot-gc-box .gc-mine'), /GIG CHANGED · FROM AVERY ALPHA\s+Load-in: 5:30 PM → 5:00 PM\s+“Use the side entrance\.”/);
   assert.match(await dana.page.innerText('#gd-body'), /Load-In\s+5:00 PM/i);
   await avery.page.click('#tb-home'); // leader's view is checked below
