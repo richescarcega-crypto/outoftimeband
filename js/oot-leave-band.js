@@ -30,7 +30,7 @@
       box.innerHTML = '<div class="ol-h">This band</div>' +
         '<div class="ol-row"><div class="ol-txt"><b>Leave ' + name + '</b>' +
         '<span>You run ' + name + '. To leave, first hand it to one of its admins; you stay in as an admin, then you can leave.</span></div>' +
-        (ctx.handover ? '<button type="button" class="ol-btn ol-handover">Hand over</button>' : '') + '</div>';
+        (ctx.handover ? '<button type="button" class="ol-btn ol-quiet ol-handover">Hand over</button>' : '') + '</div>';
       var hb = box.querySelector('.ol-handover'); if (hb) hb.onclick = function () { ctx.handover(); };
     } else {
       box.innerHTML = '<div class="ol-h">This band</div>' +

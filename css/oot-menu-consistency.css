@@ -162,6 +162,11 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #privacy-modal .oot-leave .ol-btn{
   background: #c8202f !important; border: 0 !important; color: #fff !important; -webkit-text-fill-color: #fff !important;
 }
+/* Change email/password and Hand over sit in the same rows but are not destructive: a quiet outline, never red
+   (red means delete or danger). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12):not(#_13) #privacy-modal .oot-leave .ol-btn.ol-quiet{
+  background: transparent !important; border: 1px solid var(--sh-line-strong) !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important;
+}
 /* Small links: underlined, quiet. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#oot-invite .onb-help summary, #oot-onboard .onb-link, #oot-onboard .onb-help summary, #oot-onboard a){
   background: none !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;

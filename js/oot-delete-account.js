@@ -2,8 +2,8 @@
  * OOT_DELETE_ACCOUNT — ACCOUNT-DELETE (Dec 21, beta plan T1): a musician deletes their own account from
  * Home ⋮ → Privacy & data.
  *
- * Someone who started a band can't delete their account while that band is running (nobody else could run it):
- * they are told which band and pointed to Send feedback, so the band can be handed over or closed by hand.
+ * Someone who runs a band can't delete their account until they hand it to one of its admins (OWNER-HANDOVER):
+ * they are told which band and where the handover is (Mates ⋮ → Roles → Hand over the band).
  *
  * For everyone else, in this order:
  *   1. In each band: their own details are removed (OOT_BAND_ACCESS forgetMe: phone, email, address, birthday,

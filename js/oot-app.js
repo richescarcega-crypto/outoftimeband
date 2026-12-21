@@ -732,6 +732,11 @@ function renderPrivacySettings(){
       confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
       handover: function(){ _ootOpenHandover(); } });   // OWNER-HANDOVER: the owner's way out
   }
+  // CHANGE-LOGIN: Sign-in → change email (by a link to the new one) or password (js/oot-account-login.js).
+  if(window.OOT_ACCOUNT_LOGIN && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
+    window.OOT_ACCOUNT_LOGIN.render(host, { auth: firebase.auth(), toast: toast, closeBtn: _ootCloseBtn, btn: _ootBtn,
+      continueUrl: window.location.origin + window.location.pathname });
+  }
   // ACCOUNT-DELETE: Your account → Delete my account (js/oot-delete-account.js).
   if(window.OOT_DELETE_ACCOUNT && window.OOT_BAND_SETUP && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
     window.OOT_DELETE_ACCOUNT.render(host, { uid: OOT_ONB.user.uid, db: db, auth: firebase.auth(), myBands: window.OOT_BAND_SETUP.myBands,

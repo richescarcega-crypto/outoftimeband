@@ -151,33 +151,33 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
     await J.openTab(page, 'home', '#home-menu-btn');
     await page.click('#home-menu-btn');
     await (await homeMenuItem(page, 'Privacy & data')).click();
-    await page.locator('#privacy-modal .oot-leave:not(.oot-delacct)').waitFor({ state: 'visible' });
+    await page.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login)').waitFor({ state: 'visible' });
   };
   // Pat runs the band: no Leave button; the reason, and Hand over instead (OWNER-HANDOVER, HO1).
   await privacy(p);
-  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn:not(.ol-handover)').count(), 0);
-  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct) .ol-handover').count(), 1);
-  assert.equal((await p.innerText('#privacy-modal .oot-leave:not(.oot-delacct) .ol-txt span')).trim(), 'You run The Night Owls. To leave, first hand it to one of its admins; you stay in as an admin, then you can leave.');
+  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn:not(.ol-handover)').count(), 0);
+  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-handover').count(), 1);
+  assert.equal((await p.innerText('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-txt span')).trim(), 'You run The Night Owls. To leave, first hand it to one of its admins; you stay in as an admin, then you can leave.');
   await p.click('#privacy-modal .moh button');
 
   // Jo leaves. Stay first (nothing happens), then Leave band.
   await privacy(jp);
   // Pictures only (OOT_DMR_SHOTS): the Leave row, dark then light (the theme is set by a page script, a shortcut).
   if (SHOTS) {
-    const snap = async (name) => { await jp.locator('#privacy-modal .oot-leave:not(.oot-delacct)').scrollIntoViewIfNeeded(); await jp.waitForTimeout(2500); await jp.screenshot({ path: path.join(SHOTS, name) }); };
+    const snap = async (name) => { await jp.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login)').scrollIntoViewIfNeeded(); await jp.waitForTimeout(2500); await jp.screenshot({ path: path.join(SHOTS, name) }); };
     await snap('leave-dark.png');
     for (const [v, name] of [['0', 'leave-light.png'], ['1', null]]) {
       await jp.evaluate((x) => { try { localStorage.setItem('darkMode', x); } catch (e) {} }, v); await jp.reload(); await J.homeShows(jp, BAND);
       await privacy(jp); if (name) await snap(name);
     }
   }
-  assert.equal((await jp.innerText('#privacy-modal .oot-leave:not(.oot-delacct) .ol-txt b')).trim(), 'Leave The Night Owls');
-  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn');
+  assert.equal((await jp.innerText('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-txt b')).trim(), 'Leave The Night Owls');
+  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn');
   await jp.waitForSelector('#app-confirm-ok', { state: 'visible' });
   assert.equal((await jp.innerText('#app-confirm-title')).trim(), 'Leave The Night Owls?');
   assert.equal((await jp.innerText('#app-confirm-ok')).trim(), 'Leave band');
   await jp.click('#app-confirm-cancel');
-  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn');
+  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn');
   const t0 = await jp.evaluate(() => Date.now());
   await jp.click('#app-confirm-ok');
   // Jo's phone reloads without the band: Jo's only band, so Create my band, and the note.
@@ -212,7 +212,7 @@ test('HO1 Pat hands the band to Jo (made an admin first); Jo runs it on Jo\'s ph
     await J.openTab(page, 'home', '#home-menu-btn');
     await page.click('#home-menu-btn');
     await (await homeMenuItem(page, 'Privacy & data')).click();
-    await page.locator('#privacy-modal .oot-leave:not(.oot-delacct)').waitFor({ state: 'visible' });
+    await page.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login)').waitFor({ state: 'visible' });
   };
   const roles = async (page) => {
     await J.openTab(page, 'band', '#band-roster-menu-btn');
@@ -262,7 +262,7 @@ test('HO1 Pat hands the band to Jo (made an admin first); Jo runs it on Jo\'s ph
 
   // Pat, now an admin, leaves from Privacy & data.
   await privacy(p);
-  await p.click('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn:not(.ol-handover)');
+  await p.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn:not(.ol-handover)');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
   await p.click('#app-confirm-ok');
   await p.waitForSelector('[data-onb="create-band"]', { timeout: 20000 });

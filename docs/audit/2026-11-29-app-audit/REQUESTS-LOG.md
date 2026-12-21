@@ -638,3 +638,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 365 — Dec 21: "use heycatch to market app?"
 - Answered: not now. About $20 to try, then about $80 every 4 weeks (review-site listings; its own site couldn't be opened from here). Paid tool, and marketing belongs after beta with the website. Revisit after beta.
 
+
+## 366 — Dec 21: beta queue item 2, CHANGE-LOGIN
+- Built change email and change password in Privacy & data → Sign-in (LOGIN1). Change and Hand over buttons moved off red (red means delete or danger).
