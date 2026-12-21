@@ -170,7 +170,7 @@
           next.push(memberFromRoster(doc.id, d));
         });
         former = gone;
-        next.sort(function (a, b) { return (a.order - b.order) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1); });
+        next.sort(function (a, b) { return (a.order - b.order) || String(a.name || "").localeCompare(String(b.name || "")) || (a.id < b.id ? -1 : 1); });
         roster = next;
         if (!rosterLoaded) dmWaitTimer = setTimeout(function () { dmWaitOver = true; if (!disposed) maybeReady(); }, dmWaitMs);
         if (dmWaitTimer && dmWaitTimer.unref) dmWaitTimer.unref();

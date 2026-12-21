@@ -235,7 +235,7 @@
       return Promise.all(rows.map(function (r) {
         return db.doc(bandPath(r.bandId)).get().then(function (s) { r.name = s.exists ? str(s.data().name) : r.bandId; return r; }, function () { r.name = r.bandId; return r; });
       }));
-    }).then(function (rows) { return rows.sort(function (a, b) { return a.name.localeCompare(b.name); }); });
+    }).then(function (rows) { return rows.sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); }); });
   }
 
   // ── Musicians from the original app (r968): "that's me" (the musician) → confirmed (the owner) ──

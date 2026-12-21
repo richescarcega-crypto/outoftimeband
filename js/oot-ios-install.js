@@ -114,26 +114,51 @@
   }
   var css = document.createElement('style');
   css.textContent =
+    '#oot-android-installed{position:fixed;left:0;right:0;bottom:0;z-index:9000;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none;}' +
     '#oot-ios-install{position:fixed;left:0;right:0;bottom:0;z-index:9000;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:none;}' +
-    '#oot-ios-install .ii-card{pointer-events:auto;max-width:520px;margin:0 auto;background:#0d1f3c;color:#e8f0ff;border:2px solid #f5c518;border-radius:18px;padding:14px 14px 12px;box-shadow:0 -6px 30px rgba(0,0,0,.55);font:15px/1.4 "Exo 2",sans-serif;animation:iiUp .25s ease-out;}' +
+    '#oot-ios-install .ii-card,#oot-android-installed .ii-card{pointer-events:auto;max-width:520px;margin:0 auto;background:#0d1f3c;color:#e8f0ff;border:2px solid #f5c518;border-radius:18px;padding:14px 14px 12px;box-shadow:0 -6px 30px rgba(0,0,0,.55);font:15px/1.4 "Exo 2",sans-serif;animation:iiUp .25s ease-out;}' +
     '@keyframes iiUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}' +
-    '#oot-ios-install .ii-head{display:flex;gap:12px;align-items:flex-start;}' +
-    '#oot-ios-install .ii-icon{flex:0 0 44px;height:44px;border-radius:11px;background:#f5c518;color:#0a1628;display:flex;align-items:center;justify-content:center;}' +
-    '#oot-ios-install .ii-title{font:800 17px/1.25 "Exo 2",sans-serif;color:#fff;}' +
-    '#oot-ios-install .ii-why{font-size:14px;color:#c9d6ea;margin-top:3px;}' +
-    '#oot-ios-install .ii-steps{margin:10px 0 4px;padding-left:22px;font-size:15px;}' +
+    '#oot-ios-install .ii-head,#oot-android-installed .ii-head{display:flex;gap:12px;align-items:flex-start;}' +
+    '#oot-ios-install .ii-icon,#oot-android-installed .ii-icon{flex:0 0 44px;height:44px;border-radius:11px;background:#f5c518;color:#0a1628;display:flex;align-items:center;justify-content:center;}' +
+    '#oot-ios-install .ii-title,#oot-android-installed .ii-title{font:800 17px/1.25 "Exo 2",sans-serif;color:#fff;}' +
+    '#oot-ios-install .ii-why,#oot-android-installed .ii-why{font-size:14px;color:#c9d6ea;margin-top:3px;}' +
+    '#oot-ios-install .ii-steps,#oot-android-installed .ii-steps{margin:10px 0 4px;padding-left:22px;font-size:15px;}' +
     '#oot-ios-install .ii-steps li{margin:5px 0;}' +
-    '#oot-ios-install .ii-share{vertical-align:-3px;color:#4a9eff;}' +
-    '#oot-ios-install .ii-btns{display:flex;gap:8px;margin-top:10px;}' +
-    '#oot-ios-install .ii-btns button{flex:1;min-height:46px;border-radius:12px;font:700 15px "Exo 2",sans-serif;cursor:pointer;}' +
-    '#oot-ios-install .ii-later{background:transparent;color:#e8f0ff;border:1px solid rgba(138,168,214,.6);}' +
-    '#oot-ios-install .ii-done{background:#f5c518;color:#0a1628;border:0;}' +
-    'body.light #oot-ios-install .ii-card{background:#fff;color:#1a2a4a;border-color:#c99a00;box-shadow:0 -6px 30px rgba(0,0,0,.2);}' +
-    'body.light #oot-ios-install .ii-title{color:#0b2a5c;}' +
-    'body.light #oot-ios-install .ii-why{color:#4a5a75;}' +
-    'body.light #oot-ios-install .ii-later{color:#1a2a4a;border-color:#9fb2d4;}' +
-    'body.light #oot-ios-install .ii-share{color:#1a56b0;}';
+    '#oot-ios-install .ii-share,#oot-android-installed .ii-share{vertical-align:-3px;color:#4a9eff;}' +
+    '#oot-ios-install .ii-btns,#oot-android-installed .ii-btns{display:flex;gap:8px;margin-top:10px;}' +
+    '#oot-ios-install .ii-btns button,#oot-android-installed .ii-btns button{flex:1;min-height:46px;border-radius:12px;font:700 15px "Exo 2",sans-serif;cursor:pointer;}' +
+    '#oot-ios-install .ii-later,#oot-android-installed .ii-later{background:transparent;color:#e8f0ff;border:1px solid rgba(138,168,214,.6);}' +
+    '#oot-ios-install .ii-done,#oot-android-installed .ii-done{background:#f5c518;color:#0a1628;border:0;}' +
+    'body.light #oot-ios-install .ii-card,body.light #oot-android-installed .ii-card{background:#fff;color:#1a2a4a;border-color:#c99a00;box-shadow:0 -6px 30px rgba(0,0,0,.2);}' +
+    'body.light #oot-ios-install .ii-title,body.light #oot-android-installed .ii-title{color:#0b2a5c;}' +
+    'body.light #oot-ios-install .ii-why,body.light #oot-android-installed .ii-why{color:#4a5a75;}' +
+    'body.light #oot-ios-install .ii-later,body.light #oot-android-installed .ii-later{color:#1a2a4a;border-color:#9fb2d4;}' +
+    'body.light #oot-ios-install .ii-share,body.light #oot-android-installed .ii-share{color:#1a56b0;}';
   document.head.appendChild(css);
   setInterval(function () { try { tick(); } catch (e) {} }, 1000);
-  window._ootIosInstall = { due: due, isApple: isApple, browser: browser, show: show };
+  /** ANDROID-INSTALL-HOME (Galaxy, Dec 17): Chrome's Install can put the app only in the Apps screen when the phone's
+   *  "Add new apps to Home screen" is off (often on Samsung), and a web page can't change that. Right after Android
+   *  installs the app, one note says where it is and how to move it. Android only; nothing nags before an install
+   *  (the bandleader: the install notice is for iPhones). */
+  function androidInstalledNote() {
+    if (isApple() || !/Android/i.test(navigator.userAgent || '')) return;
+    if (document.getElementById('oot-android-installed')) return;
+    var el = document.createElement('div');
+    el.id = 'oot-android-installed';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'ai-title');
+    el.innerHTML = '<div class="ii-card">' +
+      '<div class="ii-title" id="ai-title">' + APP + ' is installed</div>' +
+      '<div class="ii-why">Look for its icon on your Home screen. If it isn\'t there, it\'s in your apps list:</div>' +
+      '<ol class="ii-steps"><li>Swipe up from the bottom of the Home screen to see all your apps.</li>' +
+      '<li>Touch and hold <b>' + APP + '</b>, then drag it onto your Home screen.</li></ol>' +
+      '<div class="ii-why">On Samsung phones, you can also pinch the Home screen, tap <b>Settings</b> and turn on <b>Add new apps to Home screen</b>.</div>' +
+      '<div class="ii-btns"><button type="button" class="ii-done">Got it</button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('.ii-done').onclick = function () { close(el); };
+  }
+  // Waits (up to 10 s) for a message or sheet on screen to go, so the note never sits on top of one.
+  window.addEventListener('appinstalled', function () {
+    var n = 0, t = setInterval(function () { n++; if (busy() && n < 20) return; clearInterval(t); try { androidInstalledNote(); } catch (e) {} }, 500);
+  });
+  window._ootIosInstall = { due: due, isApple: isApple, browser: browser, show: show, androidInstalledNote: androidInstalledNote };
 })();

@@ -318,6 +318,10 @@
   function songFields(j, o, title, runtime) {
     var fields = {}, track = { name: 'Deezer', url: str(j.match && j.match.url) || DEEZER.url };
     if (!str(o.artist).trim() && j.artist && j.artist.state !== 'same' && j.artist.value) fields.artist = { state: j.artist.state === 'found' ? 'found' : 'review', value: str(j.artist.value), source: track, note: j.artist.state === 'found' ? 'The artist most played for this title on Deezer' : 'Several artists recorded this title; check it\'s the one you play' };
+    // FIND-POLISH: the band's artist is a nickname or a misspelling of Deezer's ("Doobies" / The Doobie Brothers): the
+    // full name is offered (never applied on its own).
+    var mA = str(j.match && j.match.artist).trim(), bA = str(o.artist).trim();
+    if (bA && mA && norm(mA).indexOf(norm(bA)) < 0 && norm(bA).indexOf(norm(mA)) < 0) fields.artist = { state: 'review', value: mA, source: track, note: 'The artist as Deezer lists it' };
     var dz = j.match && j.match.title ? cleanTitle(j.match.title) : '';
     if (dz && norm(dz) === norm(title) && str(o.title).trim() !== title) fields.title = { state: 'found', value: dz, source: track, note: 'The title as Deezer lists it' };
     var d = j.dur || {};
@@ -450,7 +454,9 @@
   }
 
   // ── 5. What changes: fill blanks; keep what's there unless Replace is chosen ──
-  function same(field, a, b) { return field === 'dur' ? secs(a) === secs(b) : field === 'bpm' ? Math.round(+a) === Math.round(+b) : field === 'yt' ? (ytId(a) || str(a).trim()) === (ytId(b) || str(b).trim()) : norm(a) === norm(b); }
+  // FIND-POLISH (request 343): a length 5 seconds or less from the record's (3:05 / 3:03) is the same recording, and a tempo
+  // within 2 BPM the same feel: nothing is offered to replace them.
+  function same(field, a, b) { return field === 'dur' ? Math.abs(secs(a) - secs(b)) <= 5 : field === 'bpm' ? Math.abs(Math.round(+a) - Math.round(+b)) <= 2 : field === 'yt' ? (ytId(a) || str(a).trim()) === (ytId(b) || str(b).trim()) : norm(a) === norm(b); }
   /** current: { title, artist, dur, bpm, lyrics, yt } (what the band has). -> [{ field, label, current, proposed, source, state, note, options, action }]
    *  action: 'fill' (blank → found; ticked by default) | 'replace?' (different; not ticked) | 'same' | 'choose' (ambiguous) | 'review' (a weaker suggestion; not ticked) | 'none' (nothing found) */
   function propose(current, fields) {
