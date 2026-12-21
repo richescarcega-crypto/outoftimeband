@@ -8485,6 +8485,7 @@ function _ootListenBandChat(){
       }
     } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
+    try { _ootLeaverNotice(); } catch(e){}   // LEAVER-NOTICE: tell a leader when a bandmate leaves
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
     if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} try { _ootAvRefreshEditor(); } catch(e){} try { _ootRenderBandHomeImages(); } catch(e){} try { _ootRenderAgenda(); } catch(e){} }
@@ -13100,6 +13101,47 @@ function _ootSuggLeaderDue(){
   var S = window.OOT_SUGGESTIONS, voters = []; try { voters = _ootRehVoterIds(); } catch(e){}
   return (_ootSugg.list || []).filter(function(x){ return S.isOpen(x) && !!S.leaderDue(x, Date.now(), voters); });
 }
+/* LEAVER-NOTICE (Dec 21): when a bandmate leaves (or another leader removes them), the band's leaders see it on Home
+ * until they tap it. Each phone remembers who was in the band last time it looked (per band), so a leave that happened
+ * while the app was closed still shows on the next open. A removal made on this phone shows nothing (the leader just did it).
+ * Wording stays neutral ("is no longer in"): from the roster alone, leaving and being removed look the same. */
+var _ootLeaverDone = {};
+function _ootLeaverNotice(){
+  var el = document.getElementById('home-leaver-notice');
+  if(!el) return;
+  var band = _ootIsBandMode() ? _ootBandIdNow() : '';
+  var role = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
+  if(!band || !role){ el.hidden = true; return; }   // before my role arrives: don't remember a half-loaded roster
+  var kKnown = 'oot_known_mates_' + band, kLeft = 'oot_left_mates_' + band;
+  var known = null, left = [];
+  try { known = JSON.parse(localStorage.getItem(kKnown) || 'null'); } catch(e){}
+  try { left = JSON.parse(localStorage.getItem(kLeft) || '[]') || []; } catch(e){ left = []; }
+  var active = (members || []).map(function(m){ return String(m.id); });
+  if(!active.length) return;
+  var lead = role === 'owner' || role === 'admin';
+  if(lead && Array.isArray(known)){
+    (_ootFormerMembers || []).forEach(function(f){
+      var id = String(f.id);
+      if(known.indexOf(id) < 0 || _ootLeaverDone[id] || id === String(ME)) return;
+      if(left.some(function(x){ return x.id === id; })) return;
+      left.push({ id: id, name: f.name || 'A bandmate' });
+    });
+  }
+  if(!lead) left = [];
+  left = left.filter(function(x){ return active.indexOf(x.id) < 0; });   // came back: nothing to say
+  try { localStorage.setItem(kKnown, JSON.stringify(active)); localStorage.setItem(kLeft, JSON.stringify(left)); } catch(e){}
+  var names = left.map(function(x){ return x.name; });
+  var who = names.length <= 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  var label = names.length ? who + (names.length === 1 ? ' is' : ' are') + ' no longer in ' + _ootBandName() : '';
+  var t = document.getElementById('home-leaver-notice-text');
+  if(t && t.textContent !== label) t.textContent = label;
+  el.hidden = !names.length;
+  el.onclick = function(){
+    try { localStorage.setItem(kLeft, '[]'); } catch(e){}
+    el.hidden = true;
+    go('band', document.getElementById('tb-band'));
+  };
+}
 function _ootRenderSuggestionNotice(){
   var notice = document.getElementById('home-suggestion-notice');
   if(!notice) return;
@@ -13789,6 +13831,7 @@ function _ootRemoveMember(m){
     var p = m.sample
       ? _ootBandWrite(function(){ return db.collection('bands/' + _ootBandIdNow() + '/members').doc(String(m.id)).delete(); }, 'member')
       : window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.setMemberRole(m.uid || m.id, m.role || 'member', 'removed'); });
+    _ootLeaverDone[String(m.uid || m.id)] = true; _ootLeaverDone[String(m.id)] = true;   // LEAVER-NOTICE: this phone did it; no "no longer in" notice
     _ootAfterWrite(p, function(){ toast(m.name + ' removed from ' + _ootBandName(), {tone:'success'}); });
     p.then(null, function(err){ _ootBandWriteFailed(err, 'member'); });
   });

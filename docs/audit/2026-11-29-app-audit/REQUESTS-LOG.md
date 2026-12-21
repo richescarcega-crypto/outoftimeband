@@ -653,3 +653,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 370 — Dec 21: Rich enabled Google sign-in in the Firebase console
 - Switched "Continue with Google" on in the app (index.html). Goes live with the next publish.
+
+## 371 — Dec 21: leaders are told when someone leaves (LEAVER-NOTICE)
+- Rich: "keep building". Beta queue item (OWNER-HANDOVER follow-up). Home notice for owners and admins; one tap opens Mates and clears it. Proof: LEAVE2.

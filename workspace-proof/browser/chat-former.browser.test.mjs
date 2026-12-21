@@ -197,6 +197,71 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
   await pat.ctx.close(); await jo.ctx.close();
 });
 
+// LEAVE2 (LEAVER-NOTICE, Dec 21): Pat runs the band and has the app closed when Jo leaves. When Pat opens it again,
+// Home says "Jo Marsh is no longer in The Night Owls"; tapping it opens Mates and the notice is gone for good (also after
+// a reload). Sam, a member, gets no notice. When Pat removes Sam from Pat's own phone, Pat isn't told what Pat just did.
+// Same shortcuts as LEAVE1 (emulator accounts; invitation links handed between phones by the test); "closed" is Pat's
+// page sent to a blank page and back to the band's address; light mode for the picture is set in localStorage.
+test('LEAVE2 a leader who had the app closed sees who left on Home; one tap opens Mates and clears it; members and own removals show nothing', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('LN-pat', [], null, PHONE), jo = await J.phone('LN-jo', [], null, PHONE), sam = await J.phone('LN-sam', [], null, PHONE);
+  const p = pat.page, jp = jo.page, sp = sam.page;
+  await J.startBand(pat, 'Pat Lane', 'pat.ln@example.test', BAND);
+  await J.join(jo, await J.inviteLink(p), 'Jo Marsh', 'jo.ln@example.test', BAND);
+  await J.join(sam, await J.inviteLink(p), 'Sam Ruiz', 'sam.ln@example.test', BAND);
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.waitForFunction(() => /Jo Marsh/.test(document.getElementById('ml').innerText) && /Sam Ruiz/.test(document.getElementById('ml').innerText), null, { timeout: 20000 });
+  await J.openTab(p, 'home', '#home-menu-btn');
+  assert.equal(await p.locator('#home-leaver-notice').isVisible(), false, 'nothing to say yet');
+  const bandUrl = p.url();
+  await p.goto('about:blank');   // Pat closes the app
+
+  // Jo leaves from Privacy & data on Jo's own phone.
+  await J.openTab(jp, 'home', '#home-menu-btn');
+  await jp.click('#home-menu-btn');
+  await (await homeMenuItem(jp, 'Privacy & data')).click();
+  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn');
+  await jp.click('#app-confirm-ok');
+  await jp.waitForSelector('[data-onb="create-band"]', { timeout: 20000 });
+
+  // Sam, a member, is not told.
+  await sp.waitForFunction(() => !(window.members || []).some((m) => m.name === 'Jo Marsh'), null, { timeout: 20000 });
+  await sp.waitForTimeout(800);
+  assert.equal(await sp.locator('#home-leaver-notice').isVisible(), false, 'members get no notice');
+
+  // Pat opens the app again: the notice is on Home.
+  await p.goto(bandUrl); await J.homeShows(p, BAND);
+  const note = p.locator('#home-leaver-notice');
+  await note.waitFor({ state: 'visible', timeout: 20000 });
+  assert.equal((await p.innerText('#home-leaver-notice-text')).trim(), 'Jo Marsh is no longer in The Night Owls');
+  if (SHOTS) {   // pictures only: Home with the notice, dark then light
+    await p.waitForTimeout(2500); await p.screenshot({ path: path.join(SHOTS, 'leaver-dark.png') });
+    await p.evaluate(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} }); await p.reload(); await J.homeShows(p, BAND);
+    await note.waitFor({ state: 'visible', timeout: 20000 }); await p.waitForTimeout(2500); await p.screenshot({ path: path.join(SHOTS, 'leaver-light.png') });
+    await p.evaluate(() => { try { localStorage.setItem('darkMode', '1'); } catch (e) {} }); await p.reload(); await J.homeShows(p, BAND);
+    await note.waitFor({ state: 'visible', timeout: 20000 });
+  }
+  // One tap: Mates opens, and the notice doesn't come back.
+  await note.click();
+  await p.locator('#sc-band').waitFor({ state: 'visible' });
+  assert.ok(!/Jo Marsh/.test(await p.innerText('#ml')));
+  await p.reload(); await J.homeShows(p, BAND);
+  await p.waitForFunction(() => (window.members || []).some((m) => m.name === 'Sam Ruiz'), null, { timeout: 20000 });
+  await p.waitForTimeout(800);
+  assert.equal(await note.isVisible(), false, 'gone after the tap');
+
+  // Pat removes Sam on Pat's own phone: no notice about it.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.locator('#ml [data-mid]', { hasText: 'Sam Ruiz' }).first().locator('.oot-pop-kebab').click();
+  await p.locator('.cal-ev-menu .mbr-remove').click();
+  await p.locator('#app-confirm-ok').click();
+  await p.waitForFunction(() => !/Sam Ruiz/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForTimeout(800);
+  assert.equal(await note.isVisible(), false, 'no notice for your own removal');
+  for (const s of [pat, jo, sam]) await s.ctx.close();
+});
+
 // HO1 (OWNER-HANDOVER, Dec 21; its rules need Rich's yes before they go live): Pat, who started the band, wants to step
 // away. From Privacy & data → Hand over, Pat is told only an admin can take over, opens Roles, makes Jo an admin, and
 // hands the band to Jo. On Jo's own phone Jo now runs it (Roles offers Jo the handover); Pat, now an admin, leaves.
