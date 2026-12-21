@@ -159,8 +159,16 @@ for (const mode of ['dark', 'light']) {
       const why = cr >= 4.5 ? '' : ' | ' + JSON.stringify(await el.evaluate((e) => {   // shortcut (named above): diagnosis only
         const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         const c = e.closest('.reh-card');
-        return { rect: [r.left, r.top, r.width, r.height].map(Math.round), vh: innerHeight, scrollY, top: top ? (top.id || top.className || top.tagName) : null,
-          card: c ? getComputedStyle(c).backgroundImage.slice(0, 50) : null, cardRect: c ? [c.getBoundingClientRect().top, c.getBoundingClientRect().height].map(Math.round) : null };
+        // Every layer at the label's centre, top first, including ones that let taps through (pointer-events:none).
+        const x = r.left + r.width / 2, y = r.top + r.height / 2, layers = [];
+        for (const n of document.querySelectorAll('body *')) {
+          const b = n.getBoundingClientRect(), cs = getComputedStyle(n);
+          if (b.width && b.height && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom && cs.display !== 'none' && cs.visibility !== 'hidden'
+            && (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || cs.position === 'fixed'))
+            layers.push([(n.id ? '#' + n.id : n.tagName.toLowerCase()) + '.' + String(n.className || '').split(' ').slice(0, 2).join('.'), cs.position, cs.zIndex, cs.opacity, cs.backgroundColor, cs.backgroundImage.slice(0, 40), cs.pointerEvents, cs.mixBlendMode, cs.filter].join(' '));
+        }
+        return { rect: [r.left, r.top, r.width, r.height].map(Math.round), vh: innerHeight, top: top ? (top.id || top.className || top.tagName) : null,
+          cardRect: c ? [c.getBoundingClientRect().top, c.getBoundingClientRect().height].map(Math.round) : null, theme: document.body.className.slice(0, 80), layers };
       }));
       assert.ok(cr >= 4.5, what + ' (' + color + ') reads at ' + cr.toFixed(2) + ':1 on ' + bg + why);
     }
