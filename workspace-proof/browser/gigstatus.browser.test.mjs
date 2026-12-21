@@ -65,6 +65,16 @@ async function agendaRow(page, title) {
   await row.waitFor({ timeout: 15000 });
   return row;
 }
+/** Month view → day 14's card in the drawer (GIG-STATUS-MONTH). */
+async function monthCard(page) {
+  await J.openTab(page, 'cal', '#sc-cal #cal-viewseg');
+  if (await page.locator('#cal-viewseg button[data-v="month"][aria-pressed="false"]').count()) await page.click('#cal-viewseg button[data-v="month"]');
+  await J.toMonth(page, 1);
+  await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: /^14$/ }) }).first().click();
+  const card = page.locator('#cal-drawer .cal-event-detail-card').first();
+  await card.waitFor({ state: 'visible' });
+  return card;
+}
 async function detailsPill(page) {
   await J.openGig(page, { months: 1, day: 14 });
   const pill = page.locator('#gig-detail-modal.on .r366-gig-hero .oot-booking-pill');
@@ -113,6 +123,11 @@ test('GIGSTAT1 Pat marks a gig On hold, then Paid; Jo sees each on their own pho
   let row = await agendaRow(jp, 'Harbor Lights Festival');
   await row.locator('.ag-hold', { hasText: 'On hold' }).waitFor({ timeout: 15000 });
   if (SHOTS) await shoot(jp, 'agenda-hold');
+  // Month view: the day card marks it On hold too (GIG-STATUS-MONTH).
+  let card = await monthCard(jp);
+  assert.equal((await card.locator('.cal-hold').innerText()).trim(), 'On hold');
+  if (SHOTS) { await jp.waitForTimeout(6000); await jp.locator('.oot-inapp-close, #oot-inapp-banner .close').first().click({ timeout: 1000 }).catch(() => {}); await card.scrollIntoViewIfNeeded(); await shoot(jp, 'month-hold'); }   // pictures only: wait for the toasts to clear
+  await J.closeOverlays(jp);
   assert.equal(await detailsPill(jp), 'On hold');
   if (SHOTS) await shoot(jp, 'details-hold');
   await closeGig(jp);
@@ -127,6 +142,9 @@ test('GIGSTAT1 Pat marks a gig On hold, then Paid; Jo sees each on their own pho
   await jp.waitForFunction(() => { const r = [...document.querySelectorAll('#cal-agenda .ag-row')].find((x) => /Harbor Lights/.test(x.textContent)); return r && !r.querySelector('.ag-hold'); }, null, { timeout: 15000 });
   assert.equal(await pillSoon(jp, 'Confirmed'), 'Confirmed');
   await closeGig(jp);
+  card = await monthCard(jp);
+  assert.equal(await card.locator('.cal-hold').count(), 0, 'no mark once confirmed');
+  await J.closeOverlays(jp);
   // GIG-STATUS-TELL: band chat tells Jo it's on (On hold → Confirmed).
   await J.openBandChat(jp);
   await jp.waitForFunction(() => /✅ Gig confirmed — Harbor Lights Festival/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });

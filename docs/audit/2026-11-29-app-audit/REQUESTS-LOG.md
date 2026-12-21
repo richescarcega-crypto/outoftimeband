@@ -666,3 +666,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 374 — Dec 21: GIG-STATUS-TELL
 - Band chat line when a held gig is confirmed (or goes back on hold). Proof: GIGSTAT1. Publish of cd03345 (Google sign-in + leaver notice) finished: live.
+
+## 375 — Dec 21: GIG-STATUS-MONTH picture
+- On hold mark on the Month day card, built on the branch; picture sent to Rich for a yes before it goes live.

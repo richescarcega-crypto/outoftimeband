@@ -21730,6 +21730,7 @@ function openDayDrawer(day, de, opts){
     if(_ootIsBandMode() && OOT_EVT.get(e.type)) titleHtml = e.type === 'personal' ? _ootPersonalIcon(15) : OOT_EVT.icon(e.type, 15);
     titleHtml += e.type === 'personal' ? _ootE(e.title) + ' <span class="cal-only-me oot-evt-chip" data-evt="personal" title="Only you can see this">' + OOT_EVT.name('personal') + '</span>' : e.title;
     if(e.canceled) titleHtml = '<span class="gc-cal-canceled">CANCELED</span> ' + titleHtml;
+    else if(e.type === 'gig' && _ootIsBandMode() && _ootBookingOf(e.id) === 'hold') titleHtml += ' <span class="cal-hold">On hold</span>';   // GIG-STATUS-MONTH
     info.innerHTML = '<div class="cal-event-title" style="font-size:13px;font-weight:600;color:#fff;">' + titleHtml + '</div>' +
       (detailLine?'<div class="cal-event-meta" style="font-size:11px;color:'+(e.type==='custom'?leftBorder:'#f5c518')+';margin-top:2px;font-family:Russo One,sans-serif;letter-spacing:.3px;">'+detailLine+'</div>':'') +
       (e.note ? '<div class="cal-event-note" style="font-size:11px;color:#aaa;margin-top:2px;white-space:normal;line-height:1.35;">'+e.note+'</div>' : '');
