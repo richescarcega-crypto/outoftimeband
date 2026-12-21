@@ -286,6 +286,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
   <!-- r335: Calendar weekday band compressed and date grid proportionally expanded. Upload index.html only. -->
   <!-- r334: Calendar Month/Year text changed to warm gold and increased by 5px. Upload index.html only; return_current_month_icon.png remains unchanged from r333. -->
   <script src="js/oot-brand.js"></script><!-- the product name, one place (PRODUCT-NAME) -->
+  <script src="js/oot-error-log.js"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
   <script>window.__ootLaunchSearch = location.search;   /* the address as opened (a phone alert's link), before start-up rewrites it */</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
@@ -17636,6 +17637,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 #oot-fb .fb-cat[aria-checked="true"]{border-color:#f5c518;box-shadow:inset 0 0 0 1px #f5c518;background:#1a2f5c;font-weight:700;}
 #oot-fb .fb-cat[aria-checked="true"]::before{content:'● ';color:#f5c518;}
 #oot-fb .fb-prompt{display:block;font-weight:700;margin:2px 0 6px;color:#fff;}
+#oot-fb .fb-errs{margin:10px 0 0;padding:10px;border:1px solid #2b4f94;border-radius:10px;font-size:14px;}#oot-fb .fb-errs-lab{display:flex;gap:8px;align-items:center;min-height:32px;}#oot-fb .fb-errs-in{width:20px;height:20px;accent-color:#f5c518;}#oot-fb .fb-errs-det summary{cursor:pointer;color:#8ec5ff;margin-top:4px;}#oot-fb .fb-errs-det ul{margin:6px 0;padding-left:18px;font-size:13px;word-break:break-word;}body.light #oot-fb .fb-errs{border-color:#9fb2d4;}body.light #oot-fb .fb-errs-det summary{color:#1a56b0;}
 #oot-fb .fb-text{width:100%;box-sizing:border-box;background:#07122b;border:1px solid #2b4f94;color:#fff;border-radius:10px;padding:10px;font:inherit;font-size:16px;resize:vertical;min-height:96px;}
 #oot-fb .fb-shot{margin:10px 0;}
 #oot-fb .fb-shot-add{display:inline-block;color:#ffd84a;font-weight:600;padding:8px 0;cursor:pointer;min-height:44px;}
@@ -50005,6 +50007,7 @@ function _ootFbRender(){
     '<textarea id="oot-fb-text" class="fb-text" rows="4" maxlength="' + FB.MAX_TEXT + '"' + (locked ? ' readonly' : '') + '></textarea>' +
     '<div class="fb-shot">' + (F.shot ? '<img class="fb-shot-img" alt="Screenshot you chose" src="' + F.shot + '">' + (locked ? '' : '<button type="button" class="fb-shot-rm">Remove screenshot</button>') :
       (locked ? '' : '<label class="fb-shot-add">＋ Add a screenshot (optional)<input type="file" accept="image/*" class="fb-shot-in" hidden></label><div class="fb-hint">Only a picture you choose. Take one first with your phone, then pick it here.</div>')) + '</div>' +
+    _ootFbErrBox(locked) +
     '<div class="fb-ctx"><b>Sent with your report</b><dl>' + FB.contextLines(ctx, !!F.shot).map(function(l){ return '<dt>' + _ootE(l[0]) + '</dt><dd class="fb-ctx-' + l[0].toLowerCase() + '">' + _ootE(l[1]) + '</dd>'; }).join('') + '</dl>' +
     '<div class="fb-hint">Nothing else from the screen is sent — not what you’ve typed in a song or flyer, and no chat messages. Feedback is sent whether or not you take part in the beta study.</div></div>' +
     '<div class="fb-state" role="status">' + (st === 'sending' ? 'Sending…' : st === 'waiting' ? '<b>Not sent yet.</b> Your report is saved on this phone and will send when you’re back online. You can close this.' : '') + '</div>' +
@@ -50022,7 +50025,8 @@ function _ootFbRender(){
   var rm = body.querySelector('.fb-shot-rm'); if(rm) rm.onclick = function(){ F.shot = ''; _ootFbRender(); };
   var retry = body.querySelector('.fb-retry'); if(retry) retry.onclick = function(){ var it = FB.outbox(_ootBetaLocal(), F.uid).filter(function(x){ return x.id === f.id; })[0]; if(it) _ootFbPush(it); };
   var send = body.querySelector('.fb-send'); if(send) send.onclick = function(){
-    var r = FB.report({ cat: f.cat || 'other', text: ta.value, shot: !!F.shot }, ctx);
+    var errs = _ootFbErrs(), withErrs = !!(errs.length && body.querySelector('.fb-errs-in') && body.querySelector('.fb-errs-in').checked);
+    var r = FB.report({ cat: f.cat || 'other', text: (withErrs && ta.value.trim()) ? window.OOT_ERROR_LOG.appendTo(ta.value, errs, FB.MAX_TEXT) : ta.value, shot: !!F.shot }, ctx);
     var msg = body.querySelector('.fb-state');
     // FB-EMPTY (the bandleader, Dec 14): Send with nothing written says why and offers both ways on: write it, or cancel.
     if(r.error && !ta.value.trim()){
@@ -50035,9 +50039,19 @@ function _ootFbRender(){
     if(r.error){ msg.textContent = r.error; ta.focus(); return; }
     var item = { id: f.id, doc: r.doc, shotData: F.shot || '' };
     FB.queue(_ootBetaLocal(), F.uid, item);   // on the phone until the server has it (the words at least, if a big screenshot doesn't fit)
+    if(withErrs) try { window.OOT_ERROR_LOG.clear(); } catch(e){}   // sent once; the next report starts with new ones only
     _ootFbDraftClear();
     _ootFbPush(item);
   };
+}
+/** CRASH-CAPTURE: the app problems this phone noticed (js/oot-error-log.js), offered ticked, every line shown. */
+function _ootFbErrs(){ try { return (window.OOT_ERROR_LOG && window.OOT_ERROR_LOG.list) ? window.OOT_ERROR_LOG.list() : []; } catch(e){ return []; } }
+function _ootFbErrBox(locked){
+  var errs = _ootFbErrs(); if(!errs.length || locked) return '';
+  var n = errs.length;
+  return '<div class="fb-errs"><label class="fb-errs-lab"><input type="checkbox" class="fb-errs-in" checked> Include ' + (n === 1 ? 'the app problem' : 'the ' + n + ' app problems') + ' this phone noticed</label>' +
+    '<details class="fb-errs-det"><summary>What’s included</summary><ul>' + window.OOT_ERROR_LOG.lines(errs).map(function(l){ return '<li>' + _ootE(l) + '</li>'; }).join('') + '</ul>' +
+    '<div class="fb-hint">The error, the app file and the screen. Nothing you typed, and no names.</div></details></div>';
 }
 /** A screenshot the tester picked, made small enough to send (longest side 1280 px, JPEG). */
 function _ootFbShrink(file){

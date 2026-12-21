@@ -356,3 +356,48 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await page.click('#home-menu-btn');
   assert.equal(flat(await page.locator('#home-menu-popup .oot-fb-entry .songs-sheet-btn-label').innerText()), 'Send feedback');
 });
+
+// FB-ERR (CRASH-CAPTURE, beta plan Dec 21): the app's own errors are kept on the phone and offered in Send feedback,
+// ticked, with every line shown. Sent once, the list starts over. Unticked, the words go alone.
+// Shortcuts: the errors are raised in the page with page.evaluate (a real crash can't be made on purpose through the
+// screens): one from an app file, one from another site's script (ignored), one with an e-mail address (scrubbed).
+// The stored report is an auditor's read with rules off.
+test('FB-ERR app problems this phone noticed: offered ticked in Send feedback, lines shown, scrubbed, sent once', { timeout: 240000 }, async () => {
+  const sam = await J.phone('fb-sam');
+  await J.startBand(sam, 'Sam Okafor', 'sam.fberr@example.test', 'Night Shift');
+  const page = sam.page;
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.evaluate((o) => {
+    const fire = (message, filename, lineno) => window.dispatchEvent(new ErrorEvent('error', { message, filename, lineno }));
+    fire('TypeError: Cannot read properties of undefined (reading \'songs\')', o + '/index.html?v=x', 42001);
+    fire('Uncaught ReferenceError: ad is not defined', 'https://ads.example.net/tag.js', 3);
+    fire('Sync failed for sam.fberr@example.test', o + '/js/oot-chat-store.js', 88);
+  }, new URL(page.url()).origin);
+  await page.click('#songs-menu-btn');
+  await page.locator('#songs-action-sheet .oot-fb-entry').click();
+  await page.waitForSelector('#oot-fb .fb-card');
+  assert.equal(flat(await page.innerText('#oot-fb .fb-errs-lab')), 'Include the 2 app problems this phone noticed');
+  assert.equal(await page.isChecked('#oot-fb .fb-errs-in'), true, 'ticked to start');
+  await page.click('#oot-fb .fb-errs-det summary');
+  const lines = (await page.locator('#oot-fb .fb-errs-det li').allInnerTexts()).map(flat);
+  assert.equal(lines.length, 2);
+  if (process.env.OOT_FB_SHOTS) for (const light of [false, true]) { await page.evaluate((l) => document.body.classList.toggle('light', l), light); await page.locator('#oot-fb .fb-errs').scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.OOT_FB_SHOTS + '/fb-errs-' + (light ? 'light' : 'dark') + '.png' }); }
+  await page.evaluate(() => document.body.classList.remove('light'));
+  assert.match(lines[0], / · Songs · Sync failed for \[email\] \(oot-chat-store\.js:88\)/);
+  assert.match(lines[1], /Cannot read properties of undefined \(reading 'songs'\) \(index\.html:42001\)/);
+  assert.ok(!lines.join(' ').includes('ads.example.net') && !lines.join(' ').includes('sam.fberr@'), 'no other sites, no e-mail');
+  await page.click('#oot-fb .fb-cat[data-cat="bug"]');
+  await page.fill('#oot-fb .fb-text', 'The song list went blank.');
+  await page.click('#oot-fb .fb-send');
+  await page.waitForSelector('#oot-fb .fb-done', { timeout: 20000 });
+  const mine = (await stored()).filter((r) => r.name === 'Sam Okafor');
+  assert.equal(mine.length, 1);
+  assert.match(mine[0].text, /^The song list went blank\.\n\n— App problems this phone noticed —\n.*oot-chat-store\.js:88.*\n.*index\.html:42001/);
+  await page.click('#oot-fb .fb-ok');
+  // Sent once: the next report starts with none.
+  await page.click('#songs-menu-btn');
+  await page.locator('#songs-action-sheet .oot-fb-entry').click();
+  await page.waitForSelector('#oot-fb .fb-card');
+  assert.equal(await page.locator('#oot-fb .fb-errs').count(), 0, 'nothing left to include');
+  await sam.ctx.close();
+});
