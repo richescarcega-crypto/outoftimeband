@@ -599,3 +599,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 354 — Dec 21: GigChum Go screenshots (13)
 - Added to the comparison page. Closest rival: installable web app, per-band pricing (Free 5 members/10 gigs; Pro £7.99/mo; Manager £14.99/mo up to 5 bands). Pattern across all four rivals: per-band price, ~5-band leader plan, printable gig sheet, stage mode, money splits with paid ticks.
 - New build items: GIG-SHEET (print/PDF/share, merges DAY-SHEET-SHARE), STAGE-MODE; venue defaults folded into GIG-TEMPLATE. Rehearsal audio needs file storage (paid plan: Rich's yes).
+
+## 355 — Dec 21: "let's see a comparison, followed by what you think … add? don't add? we have? future? maybe? … borrow the best ideas … i'll approve … do you have enough to make good assessments?"
+- Comparison page rebuilt as one side-by-side matrix (StageKit, WheresTheGig, BandWith, GigChum Go, us) with a verdict per row, an "only we have" list, an honest "enough to judge?" note (screenshots only; untried; BandWith features page missing; willingness to pay unknown until beta), and a 6-stage proposed plan.
+- Waiting on Rich's approval before the plan goes into ROADMAP. Per the standing rule, work continues meanwhile on items already approved.
