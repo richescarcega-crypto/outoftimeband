@@ -657,3 +657,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 371 — Dec 21: leaders are told when someone leaves (LEAVER-NOTICE)
 - Rich: "keep building". Beta queue item (OWNER-HANDOVER follow-up). Home notice for owners and admins; one tap opens Mates and clears it. Proof: LEAVE2.
 - Fix: "or use email" under Continue with Google was 3.97:1 on the blue sign-up card; now #d3e1f5 (above 4.5:1). Caught by PA1 in CI.
+
+## 372 — Dec 21: Rich: "Publish" (Continue with Google + leaver notice)
+- Publish request for cd03345 after all CI shards passed.
