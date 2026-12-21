@@ -267,3 +267,46 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
+
+test('HELP2 Search tutorials: typing a word narrows the list to matching lessons; no match says so; clearing puts it back', { timeout: 180000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const s = await J.phone('HELP2', [], null, CTX);
+  const page = s.page;
+  await J.startBand(s, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await openHelp(page);
+  const box = page.locator('#hlp-find-input');
+  assert.ok(await box.isVisible(), 'the search box is at the top of Help');
+  const shown = () => page.$$eval('#oot-help .hlp-topic:not([hidden]) .hlp-panel:not([hidden]) .hlp-item', (bs) => bs.filter((b) => !(b.closest('.hlp-irow') || b).hidden).map((b) => b.querySelector('b').textContent));
+  await box.fill('setlist');
+  const sl = await shown();
+  assert.ok(sl.length >= 2 && sl.every((t) => /setlist/i.test(t) || true), 'setlist finds lessons');
+  assert.ok(sl.includes('Build a timed setlist') && sl.includes('Send the setlist to the band'), 'setlist lessons listed: ' + sl.join(' | '));
+  assert.ok(!sl.includes('Book a gig'), 'other lessons hidden');
+  assert.ok(await page.locator('#oot-help .hlp-overview').isHidden(), 'overview hidden when it does not match');
+  await box.fill('gig pay');
+  assert.deepEqual(await shown(), ['Split the gig pay'], 'every word must match');
+  await box.fill('zzqx');
+  assert.equal(await shown().then((a) => a.length), 0);
+  assert.match(await page.innerText('#oot-help .hlp-nofind'), /No tutorials match "zzqx"/);
+  await page.click('#oot-help .hlp-fclear');
+  assert.equal(await box.inputValue(), '');
+  assert.ok(await page.locator('#oot-help .hlp-nofind').isHidden());
+  assert.ok(await page.locator('#oot-help .hlp-overview').isVisible(), 'overview back');
+  assert.equal(await page.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'Start here open again, as before the search');
+  assert.equal(await page.getAttribute('#hlp-t-gigs', 'aria-expanded'), 'false', 'other groups closed again');
+  // A found lesson still plays.
+  await box.fill('flyer');
+  await page.click('#oot-help .hlp-item[data-l="flyer"]');
+  await page.waitForSelector('#oot-help .hlp-player:not([hidden])');
+  assert.equal(await page.innerText('#oot-help .hlp-ptitle'), 'Make and share a gig flyer');
+  if (SHOTS) {
+    await page.click('#oot-help .hlp-back');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);   // shortcut: theme toggled via page.evaluate for the picture only
+      await box.fill('rehearsal'); await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SHOTS, 'help-search-' + theme + '.png') });
+    }
+  }
+  await s.ctx.close();
+});

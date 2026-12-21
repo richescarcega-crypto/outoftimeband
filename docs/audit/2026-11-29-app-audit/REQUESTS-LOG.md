@@ -684,3 +684,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 380 — Dec 21: leaver notice folds into NEEDS YOU
 - Uses the Dec 12 approved fold; no new look.
+
+## 381 — Dec 21: Search tutorials box in Help
+- HELP2 passes; dark/light picture in shots/help-search-both.png.
