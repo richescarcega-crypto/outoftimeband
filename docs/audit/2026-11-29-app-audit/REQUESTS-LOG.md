@@ -595,3 +595,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 353 — Dec 21: BandWith pricing screenshot
 - Added a BandWith pricing section to the comparison page: Free $0 forever; Pro $149/yr per band (one payer, whole band uses it, 14-day trial); Bandleader $249/yr for up to 5 bands; paid plans from January. Their paid hook is client quotes, contracts, invoices and receipts. Pricing stays Rich's decision; suggestion recorded: copy the shape (generous free plan, one payer per band, multi-band deal), not the numbers, until beta bands say what they'd pay.
+
+## 354 — Dec 21: GigChum Go screenshots (13)
+- Added to the comparison page. Closest rival: installable web app, per-band pricing (Free 5 members/10 gigs; Pro £7.99/mo; Manager £14.99/mo up to 5 bands). Pattern across all four rivals: per-band price, ~5-band leader plan, printable gig sheet, stage mode, money splits with paid ticks.
+- New build items: GIG-SHEET (print/PDF/share, merges DAY-SHEET-SHARE), STAGE-MODE; venue defaults folded into GIG-TEMPLATE. Rehearsal audio needs file storage (paid plan: Rich's yes).
