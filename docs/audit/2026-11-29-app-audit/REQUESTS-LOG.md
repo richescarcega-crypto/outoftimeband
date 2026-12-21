@@ -576,4 +576,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Published a85401b live (all 9 CI jobs green; rules unchanged, so no approval). On CI's newer Chromium a tapped rehearsal proposal card, left in :hover, drew blank white in light mode (white labels on white); the 3% hover brighten is now mouse-only. Light-mode proposal cards also stay dark wherever the list opens.
 - Full suite on the database work found the switch-over copy still wrote the booking contact onto band-wide gig details (then a leader's app moved it, and a rerun of the copy saw a conflict): the copy now writes it to the leaders-only record; the recovery report lists booking contacts changed in the new app.
 - Rich: "Publish". b52082e sent live (all 9 CI jobs green): GCH-2, Leave band, Delete my account. The rules changed, so the rules step waits for Rich's approval on GitHub.
+- Rich approved the rules on GitHub: b52082e is live (rules + app), run 50744211898 green.
 
+## 349 — Dec 21: "keep building towards our goal. don't wait for me. if something needs my approval, keep working on other items. make this a rule"
+- Added to CLAUDE.md as a standing rule ("Keep building; never wait"). Approval gates unchanged.

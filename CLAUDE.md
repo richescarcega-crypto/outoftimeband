@@ -22,6 +22,14 @@ In tests and reports, name every shortcut a customer can't take:
 
 Keep production, billing and live band data untouched. Develop on the assigned branch, use local emulators and fictional bands, and run the full suite on the committed version before reporting it.
 
+## Keep building; never wait (the bandleader's rule, Dec 21)
+
+"Keep building towards our goal. Don't wait for me. If something needs my approval, keep working on other items."
+- When an item needs the bandleader's approval (publishing, database permissions, spending, legal, visual changes outside the
+  asked area), ask once, clearly, and move straight on to the next item on the priority list.
+- Never stop work just because a reply hasn't come. Pick up the approved item when the answer arrives.
+- The approval gates themselves don't change: still nothing goes live, no rules change and no money is spent without a yes.
+
 ## Say when you're not the right tool
 
 If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.
