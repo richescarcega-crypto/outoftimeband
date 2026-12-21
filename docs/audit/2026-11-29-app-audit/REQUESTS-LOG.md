@@ -592,3 +592,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 352 — Dec 21: "heres another" (3 WheresTheGig screenshots)
 - Added a WheresTheGig section to the comparison page. We already match availability (Busy/Free/Maybe + clashes), rehearsals and setlists. New gaps: gig templates, add many gigs at once, public gig calendar for a band website, posting gigs to Bandsintown and similar. Their long sign-up form is a pattern to avoid.
+
+## 353 — Dec 21: BandWith pricing screenshot
+- Added a BandWith pricing section to the comparison page: Free $0 forever; Pro $149/yr per band (one payer, whole band uses it, 14-day trial); Bandleader $249/yr for up to 5 bands; paid plans from January. Their paid hook is client quotes, contracts, invoices and receipts. Pricing stays Rich's decision; suggestion recorded: copy the shape (generous free plan, one payer per band, multi-band deal), not the numbers, until beta bands say what they'd pay.
