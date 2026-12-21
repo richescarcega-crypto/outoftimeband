@@ -39,7 +39,7 @@ GigLine runs on Google Firebase (Google's sign-in, database and file storage). G
 
 ### 6. Your choices
 - Leave the beta and delete your usage history: Home ⋮ → About the beta.
-- Turn alerts off: Home ⋮ → Alerts.
+- Turn alerts off: Home ⋮ → My notifications.
 - See, correct or delete your information: ask at the contact address above. (Leave band and Delete my account inside the app are coming before the beta opens to outside bands.)
 
 ### 7. Children
