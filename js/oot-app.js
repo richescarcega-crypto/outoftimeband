@@ -22391,6 +22391,21 @@ function _r366OpenGigEdit(ev){
   _ootEditorOpened(ev, 'gig');
   opM('gig-detail-modal');
 }
+/* GIG-STATUS-TELL (Dec 21): a pencilled gig that's now on (On hold → Confirmed or Paid), or one that goes back on
+ * hold, is posted to band chat once the save lands, so a musician holding the date hears it (chat also sends the
+ * usual phone alert). Other moves (Confirmed → Paid) are bookkeeping and stay quiet. */
+function _ootBookingTell(was, now, name, dateStr, pending){
+  if(!_ootIsBandMode() || !was || !now || was === now) return;
+  var txt = '';
+  if(was === 'hold' && (now === 'confirmed' || now === 'paid')) txt = '✅ Gig confirmed — ' + (name || 'Gig') + ' (' + _ootNoticeDate(dateStr) + ')';
+  else if(now === 'hold') txt = '⏸ Gig back on hold — ' + (name || 'Gig') + ' (' + _ootNoticeDate(dateStr) + ')';
+  if(!txt) return;
+  var band = _ootBandIdNow();
+  Promise.resolve(pending).then(function(){
+    var now2 = new Date();
+    saveMsg({ who: ME, to: 'band', txt: txt, _dest: band, time: now2.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now2.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
+  }, function(){});
+}
 function _r366SaveGigEdit(ev){
   if(!ev) return;
   var evId = ev.id;
@@ -22428,6 +22443,7 @@ function _r366SaveGigEdit(ev){
     var pendingGig = saveEvent(_ootMergeEvent(evId, {id:evId, date:dateStr, type:'gig', title:name, note:det.venue}));
     gigDetails[String(evId)] = det;
     var pendingDet = _ootBandScopedCollection('gigdetails').doc(String(evId)).set(det);
+    try { _ootBookingTell(existing.booking, det.booking, name, dateStr, pendingDet); } catch(e){}   // GIG-STATUS-TELL
     var updated = ev;
     updated.date = dateStr;
     updated.title = name;

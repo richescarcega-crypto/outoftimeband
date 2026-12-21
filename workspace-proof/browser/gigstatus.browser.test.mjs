@@ -127,9 +127,16 @@ test('GIGSTAT1 Pat marks a gig On hold, then Paid; Jo sees each on their own pho
   await jp.waitForFunction(() => { const r = [...document.querySelectorAll('#cal-agenda .ag-row')].find((x) => /Harbor Lights/.test(x.textContent)); return r && !r.querySelector('.ag-hold'); }, null, { timeout: 15000 });
   assert.equal(await pillSoon(jp, 'Confirmed'), 'Confirmed');
   await closeGig(jp);
+  // GIG-STATUS-TELL: band chat tells Jo it's on (On hold → Confirmed).
+  await J.openBandChat(jp);
+  await jp.waitForFunction(() => /✅ Gig confirmed — Harbor Lights Festival/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
 
   // After the show: Paid.
   await setBooking(p, 'Paid');
   assert.equal(await pillSoon(jp, '✓ Paid'), '✓ Paid');
+  // Confirmed → Paid is bookkeeping: no second chat line.
+  await J.openBandChat(jp);
+  await jp.waitForTimeout(1500);
+  assert.equal((await jp.innerText('#cmsgs')).split('Gig confirmed').length - 1, 1, 'one confirmed line, nothing for Paid');
   if (SHOTS) await shoot(jp, 'details-paid');
 });

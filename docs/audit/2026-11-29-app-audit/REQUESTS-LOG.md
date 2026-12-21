@@ -663,3 +663,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 373 — Dec 21: Rich: "no down time" is a hard rule
 - Added to CLAUDE.md under "Keep building; never wait": while waiting on CI, a publish or an approval, keep building and testing the next item.
+
+## 374 — Dec 21: GIG-STATUS-TELL
+- Band chat line when a held gig is confirmed (or goes back on hold). Proof: GIGSTAT1. Publish of cd03345 (Google sign-in + leaver notice) finished: live.
