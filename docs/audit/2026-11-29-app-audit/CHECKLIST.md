@@ -4112,7 +4112,10 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **WELCOME-EMAIL** — one email after sign-up with the app link and install help. Needs a sending path on the free plan; design first.
 - [ ] **APPLE-SIGNIN** — needs Rich's yes ($99/yr Apple Developer account).
 - [ ] **OWN-EMAIL-SENDER** — auth emails from our own address; needs Rich's yes for domain settings.
-- [ ] **GIG-STATUS** — reserved / confirmed / paid on each gig. Proof: leader sets it, member sees it on their phone.
+- [x] **GIG-STATUS** — reserved / confirmed / paid on each gig. Proof: leader sets it, member sees it on their phone.
+  - Built Dec 21: the gig form has Booking (On hold · Confirmed · Paid; a new gig starts Confirmed). Gig details shows it as a pill (amber On hold, green Confirmed, filled green ✓ Paid), and Agenda marks an On hold gig so musicians know it may not happen. Older gigs show nothing until a leader picks one. Proof: GIGSTAT1 (browser/gigstatus.browser.test.mjs): Pat adds a gig On hold, Jo's Agenda and Gig details show On hold; Pat sets Confirmed, then Paid, and Jo's phone follows. Shortcut: emulator accounts. Pictures checked in dark and light.
+- [ ] **GIG-STATUS-TELL** — when a leader moves a gig from On hold to Confirmed, the band hears about it (today it changes quietly; musicians see it next time they look). Who gets stuck: a musician holding the date for a pencilled gig who isn't told it's on. Proof: leader confirms, musician's phone shows a notice.
+- [ ] **GIG-STATUS-MONTH** — the Month view's day card doesn't mark On hold yet (Agenda and Gig details do). Proof: picture of a held gig's day card in dark and light, then Rich's yes.
 - [ ] **DAY-SHEET-SHARE** — schedule, load-in, hotel and rides as a link a venue opens without signing in; no private fields leak. Proof: signed-out browser opens the link; rules test shows nothing else is readable.
 - [ ] **GIG-TEMPLATE** — save a usual venue, times and type; a new gig starts pre-filled (from WheresTheGig). Proof: leader saves a template, makes a gig from it, member sees the full details.
 - [ ] **MULTI-DATE-GIGS** — tick several dates, fill one form, get one gig per date. Proof: 3 dates make 3 gigs; each member sees all 3.

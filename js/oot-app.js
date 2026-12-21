@@ -20738,7 +20738,7 @@ function _ootAgendaRows(){
     rows.push({ id: String(e.id != null ? e.id : e._customSourceId), date: e.date, kind: type, title: e.title || (type === 'blackout' ? 'Blackout' : 'Event'),
       sub: it ? it.venue : (type === 'blackout' ? (typeof _ootRehName === 'function' && e.memberId ? _ootRehName(e.memberId) : (e.note || '')) : (e.note || '')),
       time: it ? it.arrive : (ag.startTime ? _ootClock(ag.startTime) + (ag.endTime ? '–' + _ootClock(ag.endTime) : '') : 'All day'), min: it ? it.startMin : _ootTimeMin(ag.startTime || ''),
-      canceled: !!(it && it.canceled),
+      canceled: !!(it && it.canceled), hold: type === 'gig' && _ootIsBandMode() && _ootBookingOf(e.id) === 'hold',
       open: type === 'custom' ? function(){ openImportantDateModal(e._customSourceId); } : function(){ editEv(e.id); } });
   };
   (events || []).forEach(add);
@@ -20864,7 +20864,7 @@ function _ootRenderAgenda(opts){
       return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + OOT_EVT.icon(lead, 17, 'oot-evt-inherit') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
-          return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>') + '</button>';
+          return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.hold && !r.canceled ? '<span class="ag-hold">On hold</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>') + '</button>';
         }).join('') + '</div></div>';
     }).join('') + '<div class="ag-end">' + (_ootAgendaPast ? 'That’s everything before today.' : 'That’s everything coming up.') + '</div>' : '<div class="onb-muted ag-empty">' + (_ootAgendaPast ? 'No past events match these filters.' : 'Nothing coming up matches these filters. Tap + Event to add one.') + '</div>') +
     '</div>';
@@ -21995,6 +21995,23 @@ function _r366Esc(v){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
+// ── GIG-STATUS (beta plan, Dec 21): each gig in a private band is On hold, Confirmed or Paid ──
+// Stored as gigdetails.booking ('hold' | 'confirmed' | 'paid'); older gigs have none and show nothing. Leaders set it
+// in the gig form; every member sees it on Gig details, and an On hold gig is marked in Agenda (it may not happen).
+var OOT_BOOKING = [{ v: 'hold', label: 'On hold', hint: 'Pencilled in: not certain yet' }, { v: 'confirmed', label: 'Confirmed', hint: 'Booked' }, { v: 'paid', label: 'Paid', hint: 'The band has been paid' }];
+function _ootBookingOf(evId){ var d = gigDetails[String(evId)] || {}; return OOT_BOOKING.some(function(b){ return b.v === d.booking; }) ? d.booking : ''; }
+function _ootBookingLabel(v){ var b = OOT_BOOKING.filter(function(x){ return x.v === v; })[0]; return b ? b.label : ''; }
+function _ootBookingPickerHtml(cur){
+  return '<div class="oot-booking"><div class="ob-label r366-gig-label oot-form-label" id="ob-label">Booking</div><div class="ob-seg fly-seg" role="group" aria-labelledby="ob-label">' +
+    OOT_BOOKING.map(function(b){ return '<button type="button" data-v="' + b.v + '" aria-pressed="' + (cur === b.v) + '" title="' + _ootE(b.hint) + '">' + _ootE(b.label) + '</button>'; }).join('') +
+    '</div></div>';
+}
+function _ootBookingWire(root){
+  var btns = root ? root.querySelectorAll('.oot-booking .ob-seg button') : [];
+  Array.prototype.forEach.call(btns, function(btn){ btn.onclick = function(){ Array.prototype.forEach.call(btns, function(o){ o.setAttribute('aria-pressed', String(o === btn)); }); }; });
+}
+function _ootBookingRead(){ var b = document.querySelector('#gd-body .oot-booking button[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : null; }
+function _ootBookingPillHtml(v){ return v ? '<span class="oot-booking-pill" data-v="' + v + '">' + (v === 'paid' ? '✓ ' : '') + _ootE(_ootBookingLabel(v)) + '</span>' : ''; }
 function _r366GigDet(ev){
   var id = ev && ev.id != null ? String(ev.id) : '';
   var det = id ? (gigDetails[id] || {}) : {};
@@ -22250,6 +22267,7 @@ function _r366OpenGigReadOnly(ev){
   if(String(d.title || '').trim().toLowerCase() !== 'gig') html += '<div class="r366-gig-kicker">Gig</div>';
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">' + _r366Esc([datePretty, d.venue].filter(Boolean).join(' · ')) + '</div>';
+  if(_ootIsBandMode() && _ootBookingOf(ev.id)) html += '<div class="r366-gig-booking">' + _ootBookingPillHtml(_ootBookingOf(ev.id)) + '</div>';   // GIG-STATUS
   html += '</div>';
   if(_ootIsBandMode()) html += _ootGigQuickHtml(ev, d);
   html += '<div class="r366-gig-grid">';
@@ -22305,6 +22323,7 @@ function _r366OpenGigEdit(ev){
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">Make changes, then Save changes.</div>';
   html += '</div>';
+  if(_ootIsBandMode()) html += _ootBookingPickerHtml(_ootBookingOf(ev.id));   // GIG-STATUS
   html += '<div class="r366-gig-edit-grid">';
   html += _r366InputHtml('Date','gd-date',d.date,'','date');
   html += _r366InputHtml('Gig name','gd-name',d.title,'e.g. Trip, Venice Beach Festival','text');
@@ -22324,6 +22343,7 @@ function _r366OpenGigEdit(ev){
   html += '</div>';
   b.innerHTML = html;
   ['gd-loadin','gd-sc','gd-settime'].forEach(function(id){ var el=document.getElementById(id); if(el) attachTimeMask(el); });
+  _ootBookingWire(b);
   document.getElementById('r366-gig-save').onclick = function(){ _r366SaveGigEdit(ev); };
   _ootEditorOpened(ev, 'gig');
   opM('gig-detail-modal');
@@ -22350,6 +22370,7 @@ function _r366SaveGigEdit(ev){
   var existing = gigDetails[String(evId)] || {};
   // Private bands: everything else the gig carries (cancel state, venue link, change history…) is kept.
   if(_ootIsBandMode()) det = Object.assign({}, existing, det);
+  var _bk = _ootIsBandMode() ? _ootBookingRead() : null; if(_bk) det.booking = _bk;   // GIG-STATUS
   if(existing.flyerData)        det.flyerData = existing.flyerData;
   if(existing.venueId)          det.venueId = existing.venueId;
   if(existing.flyerTemplateKey) det.flyerTemplateKey = existing.flyerTemplateKey;
@@ -22444,6 +22465,7 @@ function openGigSheet(ev){
   }
 
   b.appendChild(makeField('GIG NAME','gd-name', ev ? ev.title : '','e.g. Trip, Venice Beach Festival','text'));
+  if(_ootIsBandMode()){ var _bkw = document.createElement('div'); _bkw.innerHTML = _ootBookingPickerHtml(isNew ? 'confirmed' : _ootBookingOf(evId)); b.appendChild(_bkw.firstChild); _ootBookingWire(b); }   // GIG-STATUS
   b.appendChild(makeField('VENUE','gd-venue',det.venue,'e.g. The Roxy Theater','text'));
   // r37: split into Street + City. If migration hasn't run yet (or this is a
   // legacy record with `address` but no split fields), parse on the fly.
@@ -22814,6 +22836,7 @@ function saveGigSheet(evId, isNew){
     contact: document.getElementById('gd-contact').value,
     notes: document.getElementById('gd-notes').value
   };
+  var _bk2 = _ootIsBandMode() ? _ootBookingRead() : null; if(_bk2) det.booking = _bk2;   // GIG-STATUS
   // Preserve existing flyer data if any (don't lose it on edit)
   var existing = gigDetails[String(evId || '')] || {};
   if(existing.flyerData)        det.flyerData = existing.flyerData;
@@ -32301,6 +32324,7 @@ function _ootEditorOpened(ev, kind){
 function _ootEditorSnapshot(){
   var b = document.getElementById('gd-body'); if(!b) return '';
   var vals = Array.prototype.map.call(b.querySelectorAll('input, textarea, select'), function(i){ return (i.id || i.name || '') + '=' + (i.type === 'checkbox' ? i.checked : i.value); });
+  var bk = b.querySelector('.oot-booking button[aria-pressed="true"]'); if(bk) vals.push('booking=' + bk.getAttribute('data-v'));   // GIG-STATUS
   try { if(_activeRehearsalForm && _activeRehearsalForm.getValues){ var v = _activeRehearsalForm.getValues(); vals.push('songs=' + JSON.stringify(v.songs || [])); } } catch(e){}
   return vals.join('\u0001');
 }

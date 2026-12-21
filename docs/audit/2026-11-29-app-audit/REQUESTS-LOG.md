@@ -644,3 +644,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 367 — Dec 21: beta queue item 3, GOOGLE-SIGNIN
 - Built "Continue with Google" on Sign in and Create your account (GOOGLE1), switched off until Google is turned on in the Firebase console. Privacy draft notes what Google shares.
+
+## 368 — Dec 21: beta queue item 4, GIG-STATUS
+- Built Booking (On hold / Confirmed / Paid) on gigs: set in the gig form, shown on Gig details and in Agenda (GIGSTAT1). Follow-ups logged: tell the band when a held gig is confirmed; mark held gigs in Month.
