@@ -87,6 +87,10 @@ test('GF1 Saturday → Sunday: book, setlist, flyer; the venue moves the show an
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.click('#oot-flyer .fly-close');
   const gigId = Object.entries(await listDocs(testEnv, `bands/${bandId}/events`)).find(([, e]) => e.title === 'Harbor Night')[0];
+  // GCH-2 (checked straight in the database, not through a phone): the booking contact Rich typed is stored where only
+  // owners and admins can read it, and the band-wide gig record every musician and sub reads holds none.
+  assert.equal((await listDocs(testEnv, `bands/${bandId}/gigdetails`))[gigId].contact || '', '', 'no booking contact on the band-wide record (GCH-2)');
+  assert.match(String(((await listDocs(testEnv, `bands/${bandId}/gigPrivate`))[gigId] || {}).contact), /555-0142/, 'it is in gigPrivate, leaders only (GCH-2)');
 
   // 2. The venue moves it to Sunday and load-in to 5:00. Rich: Home's gold pill → the gig → ⋮ has ✎ Edit gig;
   //    he makes the change from the Calendar card (so the Calendar follows it to Sunday).

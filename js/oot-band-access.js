@@ -149,6 +149,13 @@
     gigDetail: function (bandId, eventId) {
       return paths.gigDetails(bandId) + '/' + requireDocId(eventId, 'event id');
     },
+    // GCH-2: the booking contact, owners and admins only (musicians and subs can't read it).
+    gigPrivates: function (bandId) {
+      return paths.band(bandId) + '/gigPrivate';
+    },
+    gigPrivate: function (bandId, eventId) {
+      return paths.gigPrivates(bandId) + '/' + requireDocId(eventId, 'event id');
+    },
     /** Band copy of one of the r968 calendar collections (see BAND_SCOPED_COLLECTIONS). */
     /** Band roster profile (name, instrument, colour, status) readable by the whole band. */
     rosterMember: function (bandId, memberId) {
@@ -247,6 +254,7 @@
   function createSession(db, bandId, uid, membership, opts) {
     var now = (opts && typeof opts.now === 'function') ? opts.now : function () { return Date.now(); };
     var memberId = String(membership.memberId);
+    function isLeader() { return session.role === 'owner' || session.role === 'admin'; }
 
     var session = {
       bandId: bandId,
@@ -268,6 +276,26 @@
         if (value !== SETLIST_EDIT.ADMINS && value !== SETLIST_EDIT.EVERYONE) return Promise.reject(accessError('invalid-setting', 'Unknown setting: ' + value));
         if (!session.can('band.setlistEdit')) return Promise.reject(accessError('permission-denied', 'Only owners and admins change this'));
         return docRef(db, paths.band(bandId)).update({ setlistEdit: value }).then(function () { return session.setBand({ setlistEdit: value }); });
+      },
+
+      /**
+       * LEAVE-BAND-SELF: this account leaves the band. Membership and roster entry go to 'removed' in one batch;
+       * the owner can't leave. Resolves { already: true } when the membership is no longer active.
+       */
+      leaveBand: function () {
+        var mRef = docRef(db, paths.membership(bandId, uid));
+        return mRef.get().then(function (snap) {
+          var m = snap.exists ? (snap.data() || {}) : null;
+          if (!m || m.status !== 'active') return { already: true };
+          if (m.role === 'owner') throw accessError('owner-cannot-leave', 'The person who started the band can\u2019t leave it');
+          var rRef = docRef(db, paths.rosterMember(bandId, m.memberId));
+          return rRef.get().then(function (r) {
+            var batch = db.batch();
+            batch.update(mRef, { status: 'removed' });
+            if (r.exists) batch.set(rRef, { uid: String(uid), role: m.role, status: 'removed' }, { merge: true });
+            return batch.commit().then(function () { return { already: false }; });
+          });
+        });
       },
 
       /**
@@ -392,14 +420,74 @@
             rows = next;
             emit();
           }, fail);
+          // GCH-2: leaders also read gigPrivate and see its booking contact merged into each gig's details.
+          // Everyone else never asks for it (the rules refuse them); an older contact still on gigdetails shows
+          // until a leader's app moves it (moveBookingContacts).
+          var raw = null, priv = isLeader() ? null : {};
+          function mergeDetails() {
+            if (raw === null || priv === null) return;
+            var map = {};
+            Object.keys(raw).forEach(function (id) {
+              var d = {}; for (var k in raw[id]) { if (Object.prototype.hasOwnProperty.call(raw[id], k)) d[k] = raw[id][k]; }
+              if (priv[id] && typeof priv[id].contact === 'string') d.contact = priv[id].contact;
+              map[id] = d;
+            });
+            details = map;
+            emit();
+          }
           var unsubDetails = db.collection(paths.gigDetails(bandId)).onSnapshot(function (qs) {
             var map = {};
             qs.forEach(function (doc) { map[doc.id] = doc.data() || {}; });
-            details = map;
-            emit();
+            raw = map;
+            mergeDetails();
           }, fail);
-          return function () { stopped = true; unsubEvents(); unsubDetails(); };
+          var unsubPriv = function () {};
+          if (priv === null) {
+            unsubPriv = db.collection(paths.gigPrivates(bandId)).onSnapshot(function (qs) {
+              var map = {};
+              qs.forEach(function (doc) { map[doc.id] = doc.data() || {}; });
+              priv = map;
+              mergeDetails();
+            }, function () { priv = {}; mergeDetails(); });
+          }
+          return function () { stopped = true; unsubEvents(); unsubDetails(); unsubPriv(); };
         }
+      },
+
+      /**
+       * GCH-2: save a gig's booking contact where only owners and admins can read it, and take it off the
+       * band-wide gig record. Resolves when both writes are confirmed.
+       */
+      saveBookingContact: function (eventId, contact) {
+        if (!isLeader()) return Promise.reject(accessError('forbidden', 'Only owners and admins can set the booking contact.'));
+        var batch = db.batch();
+        batch.set(db.doc(paths.gigPrivate(bandId, eventId)), { contact: String(contact == null ? '' : contact) }, { merge: true });
+        batch.set(db.doc(paths.gigDetail(bandId, eventId)), { contact: '' }, { merge: true });
+        return batch.commit();
+      },
+
+      /** GCH-2: a leader's app moves any booking contact still on gigdetails (saved before Dec 21) to gigPrivate. */
+      moveBookingContacts: function () {
+        if (!isLeader()) return Promise.resolve(0);
+        return db.collection(paths.gigDetails(bandId)).get().then(function (qs) {
+          var moves = [];
+          qs.forEach(function (doc) {
+            var d = doc.data() || {};
+            if (d.contact != null && d.contact !== '') moves.push({ id: doc.id, contact: d.contact });
+          });
+          if (!moves.length) return 0;
+          var privRefs = moves.map(function (m) { return db.doc(paths.gigPrivate(bandId, m.id)); });
+          return Promise.all(privRefs.map(function (r) { return r.get(); })).then(function (snaps) {
+            var batch = db.batch();
+            moves.forEach(function (m, i) {
+              var have = snaps[i].exists ? (snaps[i].data() || {}).contact : undefined;
+              // A contact a leader already saved privately wins over the older copy.
+              if (typeof have !== 'string' && typeof m.contact === 'string' && m.contact) batch.set(privRefs[i], { contact: m.contact }, { merge: true });
+              batch.set(db.doc(paths.gigDetail(bandId, m.id)), { contact: '' }, { merge: true });
+            });
+            return batch.commit().then(function () { return moves.length; });
+          });
+        });
       },
 
       /**

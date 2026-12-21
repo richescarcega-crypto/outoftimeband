@@ -16,8 +16,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { configureHarness, waitForToast } from './app-page.mjs';
+import { journeys, homeMenuItem } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -132,4 +132,66 @@ test('DMR after Jo is removed: Pat and Sam keep their direct messages with Jo, r
     }
   }
   for (const s of [pat, sam, ed, jo]) await s.ctx.close();
+});
+
+// LEAVE1 (LEAVE-BAND-SELF, Dec 21; its rules need Rich's yes before they go live): Jo leaves on Jo's own phone, from
+// Home ⋮ → Privacy & data → Leave band. Jo's phone comes back without the band (Jo's only band, so Create my band) and
+// says "You left The Night Owls."; Pat's Mates no longer lists Jo, and Pat's chat with Jo stays, marked "(left the band)".
+// Pat, who started the band, is told why there's no Leave button. Same shortcuts as DMR, plus one read-only
+// page.evaluate for the time (to match the toast).
+test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back without it; Pat sees Jo as a former member; the owner can\'t leave', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('LV-pat', [], null, PHONE), jo = await J.phone('LV-jo', [], null, PHONE);
+  const p = pat.page, jp = jo.page;
+  await J.startBand(pat, 'Pat Lane', 'pat.lv@example.test', BAND);
+  await J.join(jo, await J.inviteLink(p), 'Jo Marsh', 'jo.lv@example.test', BAND);
+  await J.openDm(jp, 'Pat Lane'); await send(jp, 'See you Friday.');
+
+  const privacy = async (page) => {
+    await J.openTab(page, 'home', '#home-menu-btn');
+    await page.click('#home-menu-btn');
+    await (await homeMenuItem(page, 'Privacy & data')).click();
+    await page.locator('#privacy-modal .oot-leave').waitFor({ state: 'visible' });
+  };
+  // Pat started the band: no Leave button, and the reason.
+  await privacy(p);
+  assert.equal(await p.locator('#privacy-modal .oot-leave .ol-btn').count(), 0);
+  assert.equal((await p.innerText('#privacy-modal .oot-leave .ol-txt span')).trim(), 'You started The Night Owls, so you can\u2019t leave it: nobody else could run the band.');
+  await p.click('#privacy-modal .moh button');
+
+  // Jo leaves. Stay first (nothing happens), then Leave band.
+  await privacy(jp);
+  // Pictures only (OOT_DMR_SHOTS): the Leave row, dark then light (the theme is set by a page script, a shortcut).
+  if (SHOTS) {
+    const snap = async (name) => { await jp.locator('#privacy-modal .oot-leave').scrollIntoViewIfNeeded(); await jp.waitForTimeout(2500); await jp.screenshot({ path: path.join(SHOTS, name) }); };
+    await snap('leave-dark.png');
+    for (const [v, name] of [['0', 'leave-light.png'], ['1', null]]) {
+      await jp.evaluate((x) => { try { localStorage.setItem('darkMode', x); } catch (e) {} }, v); await jp.reload(); await J.homeShows(jp, BAND);
+      await privacy(jp); if (name) await snap(name);
+    }
+  }
+  assert.equal((await jp.innerText('#privacy-modal .oot-leave .ol-txt b')).trim(), 'Leave The Night Owls');
+  await jp.click('#privacy-modal .oot-leave .ol-btn');
+  await jp.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.equal((await jp.innerText('#app-confirm-title')).trim(), 'Leave The Night Owls?');
+  assert.equal((await jp.innerText('#app-confirm-ok')).trim(), 'Leave band');
+  await jp.click('#app-confirm-cancel');
+  await jp.click('#privacy-modal .oot-leave .ol-btn');
+  const t0 = await jp.evaluate(() => Date.now());
+  await jp.click('#app-confirm-ok');
+  // Jo's phone reloads without the band: Jo's only band, so Create my band, and the note.
+  await jp.waitForSelector('[data-onb="create-band"]', { timeout: 20000 });
+  await waitForToast(jp, (t) => t.at >= t0 && t.text === 'You left The Night Owls.', 15000);
+  assert.ok(!/[?&]band=/.test(jp.url()), 'no band in the address');
+
+  // Pat: Jo is gone from Mates, and the chat with Jo is kept, marked.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  await chatList(p);
+  await row(p, 'Jo Marsh (left the band)').waitFor({ state: 'visible', timeout: 20000 });
+
+  // Jo can't open the band by its address either.
+  await jp.goto(p.url());
+  await jp.waitForSelector('[data-onb="not-member"], [data-onb="create-band"]', { timeout: 20000 });
+  await pat.ctx.close(); await jo.ctx.close();
 });

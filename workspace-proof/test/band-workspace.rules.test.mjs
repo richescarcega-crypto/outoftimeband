@@ -1416,6 +1416,97 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(b.commit());
   });
 
+  // LEAVE-BAND-SELF (Dec 21; needs Rich's yes before it goes live): a musician or sub leaves on their own (Privacy & data
+  // → Leave band). Only status, active → removed, on the membership and the roster entry together. The owner can't.
+  test('R14.7 LEAVE-BAND-SELF: a musician and a sub leave on their own; nothing else changes; the owner can\'t; a link brings them back', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const M = (uid) => `bands/${bandId}/memberships/${uid}`, R = (uid) => `bands/${bandId}/members/${uid}`;
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Jo' });
+    const subInv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, role: 'guest' });
+    await SETUP.joinBand(as(MARY), { bandId, token: subInv.token, uid: MARY, displayName: 'Rosa' });
+    const leaveBatch = (who, mChange, rChange) => { const db = as(who), b = db.batch(); b.update(db.doc(M(who)), mChange); if (rChange) b.set(db.doc(R(who)), rChange, { merge: true }); return b.commit(); };
+
+    // What the app never sends is refused: one of the two alone, anything but status, a role change, someone else.
+    await assertFails(as(DRUM).doc(M(DRUM)).update({ status: 'removed' }), 'membership alone, with a roster entry left active');
+    await assertFails(as(DRUM).doc(R(DRUM)).update({ status: 'removed' }), 'roster alone');
+    await assertFails(leaveBatch(DRUM, { status: 'removed', role: 'admin' }, { status: 'removed', uid: DRUM, role: 'admin' }), 'no role change on the way out');
+    await assertFails(leaveBatch(DRUM, { status: 'removed', displayName: 'Z' }, { status: 'removed', uid: DRUM }), 'nothing else');
+    await assertFails(leaveBatch(DRUM, { status: 'paused' }, { status: 'paused', uid: DRUM }), 'only removed');
+    { const db = as(DRUM), b = db.batch(); b.update(db.doc(M(MARY)), { status: 'removed' }); b.set(db.doc(R(MARY)), { status: 'removed', uid: MARY }, { merge: true }); await assertFails(b.commit(), 'not someone else'); }
+    await assertFails(leaveBatch(RICH, { status: 'removed' }, { status: 'removed', uid: RICH, role: 'owner' }), 'the owner can\'t leave');
+    await assert.rejects(ACCESS.openBand(as(RICH), { bandId, uid: RICH }).then((acc) => acc.leaveBand()), (e) => e.code === 'owner-cannot-leave');
+
+    // Through the app: the musician and the sub leave; both records say removed; the band is closed to them.
+    assert.deepEqual(await (await ACCESS.openBand(as(DRUM), { bandId, uid: DRUM })).leaveBand(), { already: false });
+    assert.deepEqual(await (await ACCESS.openBand(as(MARY), { bandId, uid: MARY })).leaveBand(), { already: false });
+    for (const [uid, role] of [[DRUM, 'member'], [MARY, 'guest']]) {
+      const m = await read(M(uid)), r = await read(R(uid));
+      assert.deepEqual([m.status, m.role, r.status, r.role], ['removed', role, 'removed', role]);
+      await assertFails(as(uid).doc(`bands/${bandId}`).get(), 'the band is closed to them');
+    }
+    // Gone is gone: no flipping back without a link, and leaving twice is harmless.
+    await assertFails(leaveBatch(DRUM, { status: 'active' }, { status: 'active', uid: DRUM }));
+    await assertFails(leaveBatch(DRUM, { status: 'removed' }, { status: 'removed', uid: DRUM }), 'already removed');
+    // A fresh invitation brings the musician back (REJOIN-REMOVED).
+    const back = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    assert.equal((await SETUP.joinBand(as(DRUM), { bandId, token: back.token, uid: DRUM, displayName: 'Jo' })).rejoined, true);
+    assert.equal((await read(M(DRUM))).status, 'active');
+    assert.equal((await read(R(DRUM))).status, 'active');
+  });
+
+  // GCH-2 (Dec 21; needs Rich's yes before it goes live): the booking contact is for owners and admins only.
+  test('R14.8 GCH-2: musicians and subs can\'t read the booking contact; leaders save, move and see it', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Jo' });
+    const subInv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, role: 'guest' });
+    await SETUP.joinBand(as(MARY), { bandId, token: subInv.token, uid: MARY, displayName: 'Rosa' });
+    const GD = (id) => `bands/${bandId}/gigdetails/${id}`, GP = (id) => `bands/${bandId}/gigPrivate/${id}`;
+    // A gig saved before Dec 21 still has its contact on the band-wide record (seeded: only older records have it).
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(GD('g1')).set({ venue: 'Harbor Hall', contact: 'Old Booker 555-0101' });
+      await ctx.firestore().doc(`bands/${bandId}/events/g1`).set({ type: 'gig', date: '2027-01-09', title: 'Harbor Hall' });
+    });
+
+    // A leader may keep or blank the old contact, never write a new one on the band-wide record.
+    await assertSucceeds(as(RICH).doc(GD('g1')).set({ venueId: 'v1' }, { merge: true }));
+    await assertFails(as(RICH).doc(GD('g1')).set({ contact: 'New Booker' }, { merge: true }), 'not a new contact');
+    await assertFails(as(RICH).doc(GD('g2')).set({ venue: 'Pier', contact: 'New Booker' }), 'not on a new gig either');
+
+    // The leader's app moves it; afterwards the band-wide record holds no contact.
+    const owner = await ACCESS.openBand(as(RICH), { bandId, uid: RICH });
+    assert.equal(await owner.moveBookingContacts(), 1);
+    assert.equal((await read(GD('g1'))).contact, '');
+    assert.equal((await read(GP('g1'))).contact, 'Old Booker 555-0101');
+    assert.equal(await owner.moveBookingContacts(), 0, 'nothing left to move');
+    await owner.saveBookingContact('g1', 'Dee at the Harbor 555-0199');
+    assert.equal((await read(GP('g1'))).contact, 'Dee at the Harbor 555-0199');
+
+    // Musicians and subs: gig details yes, booking contact no, and no writing it.
+    for (const who of [DRUM, MARY]) {
+      await assertSucceeds(as(who).doc(GD('g1')).get());
+      await assertFails(as(who).doc(GP('g1')).get(), 'no booking contact');
+      await assertFails(as(who).collection(`bands/${bandId}/gigPrivate`).get(), 'not as a list either');
+      await assertFails(as(who).doc(GP('g1')).set({ contact: 'x' }));
+      const acc = await ACCESS.openBand(as(who), { bandId, uid: who });
+      assert.equal(await acc.moveBookingContacts(), 0);
+      await assert.rejects(acc.saveBookingContact('g1', 'x'), (e) => e.code === 'forbidden');
+    }
+    await assertFails(as(OUT).doc(GP('g1')).get(), 'nor an outsider');
+    await assertFails(as(RICH).doc(GP('g1')).set({ contact: 'x', note: 'y' }), 'contact only');
+
+    // What each phone's Calendar gets: the owner sees the contact, the musician and the sub don't.
+    const seen = async (who) => {
+      const acc = await ACCESS.openBand(as(who), { bandId, uid: who });
+      return new Promise((resolve, reject) => { const stop = acc.calendar.listen((d) => { stop(); resolve(d.details.g1 || {}); }, reject); });
+    };
+    assert.equal((await seen(RICH)).contact, 'Dee at the Harbor 555-0199');
+    assert.equal((await seen(DRUM)).contact, '');
+    assert.equal((await seen(MARY)).contact, '');
+    assert.equal((await seen(MARY)).venue, 'Harbor Hall');
+  });
+
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
     const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });

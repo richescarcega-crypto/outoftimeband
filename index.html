@@ -287,6 +287,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
   <!-- r334: Calendar Month/Year text changed to warm gold and increased by 5px. Upload index.html only; return_current_month_icon.png remains unchanged from r333. -->
   <script src="js/oot-brand.js"></script><!-- the product name, one place (PRODUCT-NAME) -->
   <script src="js/oot-error-log.js"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
+  <script src="js/oot-leave-band.js"></script><!-- Privacy & data → Leave this band (LEAVE-BAND-SELF) -->
   <script>window.__ootLaunchSearch = location.search;   /* the address as opened (a phone alert's link), before start-up rewrites it */</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
@@ -4450,6 +4451,19 @@ body.light #reorder-modal [style*="color:#8aa8d6"]{
   color:#4e617d !important;
   text-shadow:none !important;
 }
+/* LEAVE-BAND-SELF: Privacy & data → This band. Red marks the one action that takes you out of the band. */
+#privacy-modal .oot-leave{margin:14px 0 0;padding:12px 0 0;border-top:1px solid rgba(74,158,255,.18);}
+#privacy-modal .oot-leave .ol-h{font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.6px;color:#f5c518;margin-bottom:8px;}
+#privacy-modal .oot-leave .ol-row{display:flex;align-items:center;gap:12px;}
+#privacy-modal .oot-leave .ol-txt{flex:1;min-width:0;}
+#privacy-modal .oot-leave .ol-txt b{display:block;font-size:15px;color:#fff;}
+#privacy-modal .oot-leave .ol-txt span{display:block;font-size:13px;line-height:1.4;color:#a9bfe0;margin-top:3px;}
+#privacy-modal .oot-leave .ol-btn{flex-shrink:0;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ff4757;background:#d92638;color:#fff;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.4px;cursor:pointer;touch-action:manipulation;}
+body.light #privacy-modal .oot-leave{border-top-color:#c9d6ea;}
+body.light #privacy-modal .oot-leave .ol-h{color:#8a6a00;}
+body.light #privacy-modal .oot-leave .ol-txt b{color:#17233a;}
+body.light #privacy-modal .oot-leave .ol-txt span{color:#4e617d;}
+body.light #privacy-modal .oot-leave .ol-btn{color:#fff !important;border-color:#b3192b !important;background:#d92638;}
 body.light #notif-settings-body,
 body.light #privacy-settings-body,
 body.light #notiflog-modal-body,
@@ -19495,6 +19509,11 @@ function renderPrivacySettings(){
   row.appendChild(lbl);
   row.appendChild(btn);
   host.appendChild(row);
+  // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). Not for the person who started it.
+  if(_ootIsBandMode() && window.OOT_LEAVE_BAND && typeof OOT_ONB !== 'undefined' && OOT_ONB.user){
+    window.OOT_LEAVE_BAND.render(host, { bandId: _ootBandIdNow(), bandName: _ootBandName(), isOwner: _ootCan('band.update'), uid: OOT_ONB.user.uid, db: db,
+      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); } });
+  }
 }
 
 function renderNotifSettings(){
@@ -27072,6 +27091,10 @@ function _ootListenBandCalendar(){
   }
   _ootBandListenerUnsubs.push(gs.listen(apply));
   if(gs.status() === 'ready') apply();
+  // GCH-2: a leader's app moves any booking contact saved on the band-wide gig record before Dec 21.
+  try { _ootSetlistStore().ready.then(function(session){
+    if(gen === _ootBandListenerGen && session && typeof session.moveBookingContacts === 'function') return session.moveBookingContacts();
+  }).catch(function(e){ try { console.warn('[GCH-2] booking contact move', e); } catch(_){} }); } catch(e){}
 }
 var _msgsHasInit = false;
 var _knownMsgIds = {};
@@ -30600,6 +30623,7 @@ function _ootOnbLoadBandsAndGo(){
   _ootOnbScreen('loading', 'Loading your bands…', '<div class="onb-muted">One moment.</div>');
   return window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){
     OOT_ONB.bands = bands;
+    try { if(window.OOT_LEAVE_BAND) setTimeout(function(){ window.OOT_LEAVE_BAND.noteAfterReload(toast); }, 900); } catch(e){}   // LEAVE-BAND-SELF: "You left …"
     if(OOT_ONB.wantBand){
       var want = bands.find(function(b){ return b.bandId === OOT_ONB.wantBand; });
       if(!want) return _ootOnbNotMember(OOT_ONB.wantBand);
@@ -37953,7 +37977,39 @@ function _ootBandScopedCollection(name){
   if(!_ootIsBandMode()) return db.collection(name);
   var store = _ootSetlistStore();
   if(store.mode !== 'band' || !store.bandId || !window.OOT_BAND_ACCESS) throw new Error('Band workspace is not available');
-  return db.collection(window.OOT_BAND_ACCESS.paths.bandCollection(store.bandId, name));
+  var col = db.collection(window.OOT_BAND_ACCESS.paths.bandCollection(store.bandId, name));
+  return name === 'gigdetails' ? _ootGigDetailsGuard(col, store.bandId) : col;
+}
+// GCH-2 (Dec 21): the booking contact lives in bands/{b}/gigPrivate/{gigId}, which only owners and admins can read.
+// Every gig-details save in band mode goes through here: `contact` is taken off the band-wide record and a leader's
+// copy goes to gigPrivate; removing a gig removes both.
+function _ootGigDetailsGuard(col, bandId){
+  var P = window.OOT_BAND_ACCESS.paths;
+  return {
+    doc: function(id){
+      var ref = col.doc(id);
+      var privRef = function(){ return db.doc(P.gigPrivate(bandId, String(id))); };
+      return {
+        id: ref.id, path: ref.path,
+        get: function(){ return ref.get(); },
+        set: function(data, opts){
+          var d = Object.assign({}, data || {}), writes = [];
+          if(Object.prototype.hasOwnProperty.call(d, 'contact')){
+            var c = d.contact == null ? '' : String(d.contact);
+            d.contact = '';
+            if(_ootIsBandAdmin()) writes.push(privRef().set({ contact: c }, { merge: true }));
+          }
+          writes.unshift(opts ? ref.set(d, opts) : ref.set(d));
+          return Promise.all(writes).then(function(){});
+        },
+        delete: function(){
+          var writes = [ref.delete()];
+          if(_ootIsBandAdmin()) writes.push(privRef().delete());
+          return Promise.all(writes).then(function(){});
+        }
+      };
+    }
+  };
 }
 /** attach(collectionRef) -> unsubscribe. Band mode waits until the band is open. */
 function _ootListenScoped(name, attach){

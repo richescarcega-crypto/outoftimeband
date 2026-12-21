@@ -598,8 +598,17 @@ service cloud.firestore {
           && inviteValid(bandId, request.resource.data.get('inviteToken', ''))
           && request.resource.data.role == inviteRole(bandId, request.resource.data.get('inviteToken', ''))
           && inviteUsedBy(bandId, request.resource.data.get('inviteToken', ''), uid);
+        // LEAVE-BAND-SELF (Dec 21; needs Rich's yes before it goes live): a musician, admin or sub leaves on their own
+        // (Home ⋮ → Privacy & data → Leave). Only status changes, active → removed, with the roster entry in the same
+        // batch. The owner can't leave (nobody else could run the band). Coming back needs a fresh invitation (above).
+        allow update: if signedIn() && uid == request.auth.uid
+          && resource.data.status == 'active' && resource.data.role != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'removed'
+          && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
+              || getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == 'removed');
         // Owners/admins may change someone else's role or status, but nobody
-        // can grant or take 'owner', and nobody can edit their own membership (except the rejoin above).
+        // can grant or take 'owner', and nobody can edit their own membership (except the rejoin and leave above).
         allow update: if hasRole(bandId, ['owner', 'admin'])
           && uid != request.auth.uid
           && resource.data.role != 'owner'
@@ -650,10 +659,21 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin'])
           || (hasRole(bandId, ['member']) && resource.data.type == 'blackout' && blackoutTouchOk(bandId, resource.data));
       }
+      // GCH-2 (Dec 21; needs Rich's yes before it goes live): every member and sub reads gigdetails, so the
+      // booking contact may not be saved there any more. It lives in gigPrivate (owners and admins only). A contact
+      // saved before Dec 21 may stay as it is until a leader's app moves it; it can only be kept or blanked.
       match /gigdetails/{eventId} {
         allow read: if activeMember(bandId);
-        allow create, update: if hasRole(bandId, ['owner', 'admin']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin'])
+          && (!('contact' in request.resource.data) || request.resource.data.contact == ''
+              || (resource != null && 'contact' in resource.data && request.resource.data.contact == resource.data.contact));
         allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /gigPrivate/{eventId} {
+        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.keys().hasOnly(['contact'])
+          && request.resource.data.contact is string && request.resource.data.contact.size() <= 500;
       }
 
       // Rehearsal agendas and gig debriefs, keyed by the band's event id.
@@ -1054,6 +1074,13 @@ service cloud.firestore {
                   || myMemberId(bandId) == memberId || resource.data.get('sample', false) == true))
           || (activeMember(bandId) && myMemberId(bandId) == memberId
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'inst', 'av', 'color', 'portraitAssetId']))
+          // LEAVE-BAND-SELF: your own roster entry to removed, in the batch that sets your membership to removed.
+          || (signedIn() && request.resource.data.get('uid', '') == request.auth.uid
+              && resource.data.get('status', 'active') == 'active'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'uid', 'role'])
+              && request.resource.data.status == 'removed'
+              && get(/databases/$(database)/documents/bands/$(bandId)/memberships/$(request.auth.uid)).data.status == 'active'
+              && rosterMatchesMembership(bandId, memberId))
           // REJOIN-REMOVED: your own roster entry, in the batch that brings you back or raises you with an invitation.
           || (signedIn() && memberId == request.auth.uid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'status', 'role', 'uid'])

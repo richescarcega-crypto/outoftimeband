@@ -563,3 +563,14 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 347 — Dec 20: "Start doing what you can do on that priority list … just keep working … send me a list of what I need to do"
 - Working down the beta plan's must-fix list on my own; Rich's to-do list is now at the top of the beta plan page and kept current.
 - Done first: INVITE-LOST-ON-SIGNUP (the invitation survives "Not you? Sign out" and Create account).
+- Dec 20–21, done: alerts never over-claim, the right notice replaced, Pay counts members, show view (address, leaders-only booking contact), real build stamp, null-safe exports, Rename band, safe links (http/https only), photo location stripped (test), Samsung install note, error capture in Send feedback, privacy policy draft (5 blanks for Rich), shared-data leftovers closed for private bands, band multi-delete test.
+- Dec 21, built and waiting on Rich's yes (a database permission change): Leave band (Privacy & data). Not live until he says yes and publish.
+- Rich's to-do (beta plan page): Cloudflare helper + publish; 7 decisions; 5 privacy blanks; 1–2 friendly bands; yes to 3 database changes (booking contact for subs, leave band, delete account).
+
+## 348 — Dec 21: "Yes to all 3" (the 3 database permission changes); Cloudflare helper pasted; "publish"
+- Rich pasted the helper (398 lines, version bde02c58 active). "publish": the full suite on 9c3e25a found the Help list still gave the 6 re-cut lessons their old lengths and cache tags (phones could keep the old cut); fixed in 8f6a300 and that commit is the one published once all 9 CI test jobs are green. One CI job on 9c3e25a (ROW-DOT light) failed once and passed locally on the same commit. Rules unchanged, so no rules approval.
+- Yes to all 3, built on emulators (not live; a rules change waits for Rich's approval on GitHub at the next publish):
+  - GCH-2: the booking contact moved to bands/{b}/gigPrivate (owners and admins only); the band-wide gig record keeps none; a leader's app moves older contacts on open. Rules test R14.8; GF1 checks the database (a direct database read, not a phone).
+  - LEAVE-BAND-SELF: Privacy & data → Leave band (red, both themes). Rules test R14.7, browser LEAVE1.
+  - ACCOUNT-DELETE: next.
+
