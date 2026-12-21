@@ -641,3 +641,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 366 — Dec 21: beta queue item 2, CHANGE-LOGIN
 - Built change email and change password in Privacy & data → Sign-in (LOGIN1). Change and Hand over buttons moved off red (red means delete or danger).
+
+## 367 — Dec 21: beta queue item 3, GOOGLE-SIGNIN
+- Built "Continue with Google" on Sign in and Create your account (GOOGLE1), switched off until Google is turned on in the Firebase console. Privacy draft notes what Google shares.

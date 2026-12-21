@@ -1776,3 +1776,14 @@ body.light #oot-help .hlp-topics { border-color:#c9d6ec; background:#f7faff; }
 body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
+
+/* GOOGLE-SIGNIN: Google's own button look (white with the colour G in light; near-black in dark), full width like the
+   app's primary button, then an "or use email" rule above the email form. */
+#oot-onboard .onb-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin:4px 0 0;padding:10px 14px;border-radius:12px;border:1px solid #8e918f;background:#131314;color:#e3e3e3;font-family:'Exo 2',system-ui,sans-serif;font-weight:600;font-size:16px;cursor:pointer;touch-action:manipulation;}
+#oot-onboard .onb-google svg{flex-shrink:0;}
+#oot-onboard .onb-google:disabled{opacity:.55;cursor:default;}
+body.light #oot-onboard .onb-google{background:#fff;color:#1f1f1f;border-color:#747775;}
+#oot-onboard .onb-or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:#a9bfe0;font-size:13px;}
+#oot-onboard .onb-or::before,#oot-onboard .onb-or::after{content:'';flex:1;height:1px;background:rgba(169,191,224,.35);}
+body.light #oot-onboard .onb-or{color:#4e617d;}
+body.light #oot-onboard .onb-or::before,body.light #oot-onboard .onb-or::after{background:#c9d6ea;}

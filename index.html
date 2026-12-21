@@ -1303,6 +1303,9 @@ const firebaseConfig = {
   appId: "1:310888502812:web:2f4334d535d3ef1ae3f1d9"
 };
 firebase.initializeApp(firebaseConfig);
+// GOOGLE-SIGNIN: "Continue with Google" shows only once Google is switched on for this project (Firebase console →
+// Authentication → Sign-in method → Google). Until then the sign-in screens offer email only.
+window.OOT_GOOGLE_SIGNIN = false;
 var db = firebase.firestore();
 
 // Bump WHATS_NEW_VERSION when shipping a change (see js/oot-app.js, "What's New"). It stays here: phones read it from index.html to spot an update.

@@ -11900,6 +11900,7 @@ function _ootOnbAuth(mode, then){
   var inv = OOT_ONB.invite;
   var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
     (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
+    (window.OOT_GOOGLE_SIGNIN ? _ootOnbGoogleBtn() : '') +
     (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
     '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
     '<label class="onb-label">Password<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
@@ -11908,6 +11909,8 @@ function _ootOnbAuth(mode, then){
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
     (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>'));
   card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
+  var gBtn = card.querySelector('.onb-google');
+  if(gBtn) gBtn.onclick = function(){ _ootOnbGoogle(card, gBtn, then); };
   var forgot = card.querySelector('.onb-forgot');
   if(forgot) forgot.onclick = function(){
     var email = card.querySelector('.onb-email').value.trim();
@@ -11928,6 +11931,34 @@ function _ootOnbAuth(mode, then){
       : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
     p.then(function(u){ OOT_ONB.user = u; (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
   };
+}
+/** GOOGLE-SIGNIN: one button above the email form, on both Sign in and Create your account. Google's own colours and
+    "G" mark, as its sign-in branding asks; the same account is used whichever screen it's tapped on. */
+function _ootOnbGoogleBtn(){
+  return '<button class="onb-google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    '</svg><span>Continue with Google</span></button><div class="onb-or"><span>or use email</span></div>';
+}
+function _ootOnbGoogle(card, gBtn, then){
+  gBtn.disabled = true; _ootOnbErr(card, '');
+  var prov = new firebase.auth.GoogleAuthProvider();
+  prov.setCustomParameters({ prompt: 'select_account' });   // a shared or family phone: always ask which Google account
+  firebase.auth().signInWithPopup(prov).then(function(c){ OOT_ONB.user = c.user; (then || _ootOnbRoute)(); }, function(err){
+    gBtn.disabled = false;
+    var code = err && err.code || '';
+    if(code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;   // they changed their mind
+    _ootOnbErr(card, _ootOnbGoogleErrText(err));
+  });
+}
+function _ootOnbGoogleErrText(err){
+  var c = err && err.code || '';
+  if(c === 'auth/popup-blocked') return 'Your browser blocked the Google window. Allow pop-ups for this site, or use your email below.';
+  if(c === 'auth/account-exists-with-different-credential') return 'This email already has an account here. Sign in with your email and password below.';
+  if(c === 'auth/operation-not-allowed' || c === 'auth/unauthorized-domain' || c === 'auth/operation-not-supported-in-this-environment') return 'Google sign-in isn\'t available here yet. Use your email below.';
+  return _ootOnbAuthErrText(err);
 }
 /** A returning r968 musician signed in with no band yet: open the link, don't start a second Out of Time. */
 function _ootOnbAwaitInvite(){

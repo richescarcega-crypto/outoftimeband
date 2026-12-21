@@ -72,6 +72,18 @@ export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml })
     "  if(mode === 'band') window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: q.get('band') || '' } };",
     "  else if(mode && mode !== 'legacy') window.OOT_DATA_CONFIG = { setlists: { mode: mode } };",
     "  if(q.get('accounts') === '1') window.OOT_ACCOUNTS = true; // stands in for the deploy setting that turns accounts on",
+    "  if(q.get('google') === '1') { window.OOT_GOOGLE_SIGNIN = true; // stands in for switching Google on in the Firebase console",
+    // Google's sign-in script (apis.google.com) can't load here, so its window is a stand-in page on this server
+    // (/__fake-google) that hands the chosen fictional account to the Auth emulator as a Google sign-in. (?accounts=1 so
+    // the harness's first-run script, which also runs in that window, doesn't plant an original-app name.)
+    "    var A = firebase.auth(); A.signInWithPopup = function(){ return new Promise(function(res, rej){",
+    "      var w = window.open('/__fake-google?accounts=1', 'fakegoogle', 'width=420,height=640'); if(!w) return rej({ code: 'auth/popup-blocked' });",
+    "      var done = false; function onMsg(e){ if(e.source !== w || !e.data || e.data.fakeGoogle !== 1) return; done = true; window.removeEventListener('message', onMsg); clearInterval(t); try { w.close(); } catch(x){}",
+    "        var tok = JSON.stringify({ sub: 'g-' + e.data.email, email: e.data.email, email_verified: true, name: e.data.name });",
+    "        A.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok)).then(res, rej); }",
+    "      window.addEventListener('message', onMsg);",
+    "      var t = setInterval(function(){ if(w.closed && !done){ clearInterval(t); window.removeEventListener('message', onMsg); rej({ code: 'auth/popup-closed-by-user' }); } }, 250);",
+    "    }); }; }",
     "  var as = q.get('as');",
     `  if(as) firebase.auth().signInWithEmailAndPassword(as, '${TEST_PASSWORD}').catch(function(e){ console.warn('[test-build] sign-in failed', e && e.code); });`,
     '})();'
@@ -116,6 +128,11 @@ export async function startTestAppServer(opts) {
     }
     // cacheControl: e.g. 'max-age=600', as GitHub Pages serves the original app (default: never cached).
     if (p === '/' || p === '/index.html') return send(res, 200, html, TYPES['.html'], cacheControl);
+    // GOOGLE-SIGNIN tests: a stand-in for Google's account window (see the ?google=1 lines above).
+    if (p === '/__fake-google') return send(res, 200, '<!doctype html><meta name="viewport" content="width=device-width"><title>Google (test stand-in)</title>' +
+      '<form id="f"><label>Email <input id="email-input" type="email"></label><label>Name <input id="display-name-input"></label>' +
+      '<button id="sign-in" type="submit">Sign in with Google</button></form><script>document.getElementById("f").onsubmit=function(e){e.preventDefault();' +
+      'window.opener.postMessage({fakeGoogle:1,email:document.getElementById("email-input").value,name:document.getElementById("display-name-input").value},"*");};</script>', TYPES['.html']);
     if (Object.prototype.hasOwnProperty.call(overrides, p)) return send(res, 200, overrides[p], TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream', cacheControl);
     if (p.startsWith(vendorPrefix)) {
       const name = p.slice(vendorPrefix.length);

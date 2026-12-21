@@ -28,6 +28,10 @@
     return 'Nothing changed \u2014 something went wrong. Try again.';
   }
 
+  function viaGoogle(user) {
+    return (user.providerData || []).some(function (p) { return p && p.providerId === 'google.com'; });
+  }
+
   function render(host, ctx) {
     var user = ctx && ctx.auth && ctx.auth.currentUser;
     if (!host || !user) return null;
@@ -35,7 +39,9 @@
     box.className = 'oot-leave oot-login';
     if (!hasPassword(user)) {
       box.innerHTML = '<div class="ol-h">Sign-in</div><div class="ol-row"><div class="ol-txt"><b>' + esc(user.email || 'Your sign-in') + '</b>' +
-        '<span>You sign in with another service (not a password here), so your email and password are changed there.</span></div></div>';
+        '<span>' + (viaGoogle(user)
+          ? 'You sign in with Google, so there\u2019s no password here. To use a different email, change it in your Google account.'
+          : 'You sign in with another service (not a password here), so your email and password are changed there.') + '</span></div></div>';
       host.appendChild(box);
       return box;
     }

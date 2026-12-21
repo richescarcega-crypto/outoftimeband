@@ -17,7 +17,7 @@ GigLine is run by Rich Escarcega ("we"). Questions about your information: **[RI
 
 | What | Why | Who can see it |
 |---|---|---|
-| Your sign-in email and the name you give | To sign you in and show bandmates who you are | Your bands. Your email is shown only where you choose to share contact details |
+| Your sign-in email and the name you give (with "Continue with Google": the email and name on your Google account; we don't receive your Google password, contacts or photos) | To sign you in and show bandmates who you are | Your bands. Your email is shown only where you choose to share contact details |
 | Your band's content: songs, setlists, gigs, rehearsals, flyers, photos, logos, messages, pay records | It is the app | Members of that band, by role. Pay details and booking contacts are for bandleaders |
 | Your availability and personal events | So the band can plan around you | Bandmates see "busy" only, never what a personal event is |
 | Feedback you send | To fix and improve GigLine | Rich's beta administrator account only |
