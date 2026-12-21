@@ -4091,3 +4091,18 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 ### Beta plan, Dec 21 (request 347)
 - [x] **CRASH-CAPTURE** *(beta must-fix "Crash and error capture")* When a tester's screen broke, we heard nothing unless they wrote in. *Fixed:* `js/oot-error-log.js` keeps the app's own errors on the phone (last 8: message cut to 160 characters, app file and line, tab, time, build). It ignores other sites' scripts, extensions and browser notices, and scrubs e-mail addresses and long numbers. Send feedback offers them ticked ("Include the 2 app problems this phone noticed"), with every line under What's included. Once sent, the list starts over. No new database records and no outside service, so no permission change. *Proof:* unit EL-U1..U4; browser FB-ERR (errors raised with page.evaluate, a named shortcut; the stored report holds the lines, the ad script and the e-mail don't appear, and the next report starts empty). *Still open:* a tester who never opens Send feedback still sends nothing. An automatic report would need a new record type (a rules change) and the testers' consent, so it waits for the bandleader's call.
 - [ ] **OWNER-HANDOVER** *(found Dec 21 building ACCOUNT-DELETE)* The person who started a band can't hand it to another bandleader or close it, so they can't leave it or delete their account. *Who gets stuck:* a bandleader who quits; today Rich would have to do it by hand from Send feedback. *Fix would be proven by:* a browser story where the owner picks an admin as the new owner, the admin's phone shows them as owner, and the old owner can then leave; rules tests that only the owner can hand over and only to an active admin.
+
+## Sign-up and competitor gaps (StageKit screenshots, Dec 21)
+
+Who gets stuck: a new musician signing up on their own phone, and a bandleader comparing us with StageKit before paying.
+
+- [ ] **EMAIL-VERIFY** — a new account gets a "confirm your email" link; until tapped, the app says so and offers Resend. Proof: browser test signs up, sees the notice, follows the emulator's link, notice gone.
+- [ ] **GOOGLE-SIGNIN** — "Continue with Google" on the welcome screen; an invite link still lands in the right band. Proof: emulator Google provider test plus INVITE-LOST-ON-SIGNUP rerun with Google.
+- [ ] **CHANGE-LOGIN** — change email (verify before update) and password in Settings, with a fresh sign-in first. Proof: browser test changes both and signs in with the new ones.
+- [ ] **TERMS-AT-SIGNUP** — checkbox with Terms and Privacy links; blocked by the privacy page (5 blanks). Proof: sign-up can't finish unticked; acceptance time stored on the user.
+- [ ] **WELCOME-EMAIL** — one email after sign-up with the app link and install help. Needs a sending path on the free plan; design first.
+- [ ] **APPLE-SIGNIN** — needs Rich's yes ($99/yr Apple Developer account).
+- [ ] **OWN-EMAIL-SENDER** — auth emails from our own address; needs Rich's yes for domain settings.
+- [ ] **GIG-STATUS** — reserved / confirmed / paid on each gig. Proof: leader sets it, member sees it on their phone.
+- [ ] **DAY-SHEET-SHARE** — schedule, load-in, hotel and rides as a link a venue opens without signing in; no private fields leak. Proof: signed-out browser opens the link; rules test shows nothing else is readable.
+- [ ] Later (paid launch): stage plot + input list PDF, chord charts with transpose, timed setlist moments, band money payouts, offline mode, clients and venues list, date polls, email reminders, public guides site.

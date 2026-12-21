@@ -584,3 +584,8 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 350 — Dec 21: "we need a YT page. if i load a video link, can you view it?"
 - Answered: this session can't open YouTube (the host isn't allowed here) and can't watch a stream; it can check a video file Rich uploads, frame by frame. A channel page needs Rich's Google account: Claude prepares the name, description, banner, and each lesson's title, description and chapters.
+
+## 351 — Dec 21: "research a competing app called StageKit … what do they have that we don't … signing people up, email confirmations, whatever else is in a typical setup"
+- Their site, Instagram and Facebook can't be opened from here; the comparison rests on Rich's 9 screenshots. StageKit says it launches in December; its screens are a promise, not tested proof.
+- Comparison page with build / later / skip / needs-your-yes verdicts made for Rich (private page). Gaps recorded in CHECKLIST under "Sign-up and competitor gaps".
+- Recommended next, free and no approval: email confirmation, Google sign-in, change email/password, accept terms at sign-up, welcome email. Apple sign-in ($99/yr) and our own email address need Rich's yes.
