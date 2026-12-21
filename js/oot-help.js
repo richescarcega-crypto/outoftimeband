@@ -30,7 +30,7 @@
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'An app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '8:20', rev: '87e6f775', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '8:17', rev: '85cb35e3', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
         // 'start-band' (Create your band) retired Dec 13: only someone already in a band opens Help; starting another band is in second-band.
@@ -63,8 +63,8 @@
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:15', rev: 'e312878d', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:20', rev: '56f55420', burned: false },
-        { id: 'republish-setlist', title: 'Change a sent setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:22', rev: '14f27e2d', burned: false },
-        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: ALL, file: 'tutorials/stage-setlist', len: '1:34', rev: 'c9ce971d', burned: false }
+        { id: 'republish-setlist', title: 'Change a sent setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:20', rev: '01fac366', burned: false },
+        { id: 'stage-setlist', title: 'Stage setlist and other ways to share', aud: ALL, file: 'tutorials/stage-setlist', len: '1:30', rev: '9cbec562', burned: false }
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:23', rev: '52495735', burned: false },
@@ -77,16 +77,16 @@
         // videos showed old screens, and Add your profile photo, Make it your band, Invite your musicians and the three
         // roles lessons teach all of it today. Their ids still open the lesson that replaced them (ALIASES).
         // Dec 13 (request 141): roles became three short lessons. The old id 'roles' opens Change someone's role (ALIASES).
-        { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '1:38', rev: '442ba4d2', burned: false },
+        { id: 'change-role', title: 'Change someone\'s role', aud: LEADER, file: 'tutorials/change-role', len: '1:33', rev: '06b6ce35', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:09', rev: '13efdb94', burned: false },
         { id: 'cancel-invite', title: 'Cancel a pending invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:13', rev: 'a4d9bedf', burned: false },
-        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:13', rev: 'a5c3b90a', burned: false },
+        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:09', rev: '8d0e6650', burned: false },
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
         { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:03', rev: '6a33f90f', burned: false },
         { id: 'pay-me', title: 'How to pay me', aud: ALL, file: 'tutorials/pay-me', len: '1:14', rev: 'df89ecbc', burned: false },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '2:51', rev: '88aedcfd', burned: false },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '1:56', rev: '1c7778ec', burned: false },
-        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:22', rev: '1ddd6434', burned: false },
+        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:17', rev: 'e835bbf9', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
     ]
