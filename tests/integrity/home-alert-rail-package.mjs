@@ -103,7 +103,7 @@ function main() {
     return;
   }
 
-  const html = read('index.html');
+  const html = read('index.html') + '\n' + (exists('js/oot-app.js') ? read('js/oot-app.js') : '');   // the app code moved to js/oot-app.js (index split, Dec 21)
 
   for (const required of REQUIRED_SCRIPT_REFS) {
     if (!html.includes(required)) {

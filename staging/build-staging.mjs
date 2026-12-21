@@ -134,7 +134,11 @@ const PUSH_CFG = (() => {
 html = html.slice(0, osStart) + (PUSH_CFG
   ? '<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>\n<script>window.OOT_BAND_PUSH = ' + JSON.stringify({ url: PUSH_CFG.bandPushUrl, appId: PUSH_CFG.oneSignalAppId }) + ';\nwindow.OneSignalDeferred = window.OneSignalDeferred || [];\nOneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({ appId: ' + JSON.stringify(PUSH_CFG.oneSignalAppId) + ' }); window.OneSignal = OneSignal; try { firebase.auth().onAuthStateChanged(function(u){ if(u && Notification.permission === "granted") OneSignal.login(u.uid); }); } catch(e){} });</script>'
   : '<!-- staging: push (OneSignal) removed -->') + html.slice(osEnd);
-html = replaceOnce(html, "var PUSH_WORKER_URL = 'https://oot-push.rich-escarcega.workers.dev';", "var PUSH_WORKER_URL = ''; // staging: no push worker", 'push worker URL');
+// The app code itself lives in js/oot-app.js since the index split (Dec 21): its push address and links to the
+// live address get the same staging edits, and the edited copy is written over the plain one below.
+let appJs = fs.readFileSync(path.join(ROOT, 'js', 'oot-app.js'), 'utf8');
+appJs = replaceOnce(appJs, "var PUSH_WORKER_URL = 'https://oot-push.rich-escarcega.workers.dev';", "var PUSH_WORKER_URL = ''; // staging: no push worker", 'push worker URL');
+appJs = appJs.split('https://richescarcega-crypto.github.io/outoftimeband/').join('/');
 html = html.split('https://richescarcega-crypto.github.io/outoftimeband/').join('/');
 
 // 5. Distinct name, icon and a visible ribbon.
@@ -173,6 +177,7 @@ for (const name of fs.readdirSync(ROOT)) {
   fs.cpSync(path.join(ROOT, name), path.join(OUT, name), { recursive: true });
 }
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
+fs.writeFileSync(path.join(OUT, 'js', 'oot-app.js'), appJs);
 const WHATS_NEW = releaseNotesForBuild(ROOT, OUT, new Date().toISOString().slice(0, 10));
 fs.copyFileSync(path.join(__dirname, 'icon-staging.png'), path.join(OUT, 'icon-staging.png'));
 fs.copyFileSync(path.join(__dirname, 'icon-staging-192.png'), path.join(OUT, 'icon-staging-192.png'));

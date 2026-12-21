@@ -16,7 +16,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** r968's Home framing for photo n: { widthPct, xPx, yPct, yPx } after its renderer's own adjustments. */
 export function r968HomePreset(n) {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  // The app code moved from index.html to js/oot-app.js (index split, Dec 21): read whichever holds it.
+  const app = path.join(ROOT, 'js', 'oot-app.js');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + (fs.existsSync(app) ? fs.readFileSync(app, 'utf8') : '');
   const defs = html.match(/var HOME_IMAGE_PRESENTATION_DEFAULTS = (\{[\s\S]*?\n\};)/);
   const ctx = { window: {} };
   vm.createContext(ctx);
