@@ -607,3 +607,15 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 356 — Dec 21: "approved. Google paid plan...not now. sign in with apple..we'll discuss. … iphone … $99? different than android? free vs paid? emails from our own address?"
 - Competitor-informed plan added to ROADMAP (approved). Paid Google plan: not now. Apple sign-in / App Store: to discuss. Questions answered in chat.
 - Next: building stage 1 (sign-up items, gig status), starting with confirm your email.
+
+## 357 — Dec 21: "use free middle step" (practice audio)
+- The song form's practice field now reads "Practice recording link", suggests YouTube, Google Drive or Dropbox, and explains sharing as "Anyone with the link". Links already opened safely; SR3 now proves a Drive link opens. Tests: unit 294/0; songreturn + bandtask 4/0. Full suite not yet run on this commit.
+
+## 358 — Dec 21: "agree with your thoughts on Apple $99. Maybe...right now, stay with current setup."
+- Recorded in ROADMAP: web app for now; Apple is a maybe.
+
+## 359 — Dec 21: "do we need the email now, or after beta? website for marketing … first thing people do is google it … tutorials"
+- Website moved to "during beta" in ROADMAP, with the video lessons as guides. Own-address email can wait until after beta, but the same domain serves both; domain purchase needs Rich's yes.
+
+## 360 — Dec 21: "find me an affiliate program / app that can help the app grow"
+- Researched: Rewardful, FirstPromoter, Tolt start around $49–69/month with trials only; they need a payment system (Stripe) first. Recommended a free built-in refer-a-band reward now, paid affiliate tool after revenue. Added to ROADMAP.

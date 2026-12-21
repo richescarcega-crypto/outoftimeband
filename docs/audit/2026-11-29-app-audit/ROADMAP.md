@@ -1455,6 +1455,8 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Gig status: hold, confirmed, paid (GIG-STATUS).
 
 **2. During beta**
+- Public website with features, FAQ and the video lessons as guides (moved earlier, Dec 21: people Google the app after hearing about it). Needs a domain (bandleader's yes).
+- Refer-a-band: our own invite-a-band reward, free to build; paid affiliate tools (about $49/month and up) wait until there's revenue.
 - Gig sheet: print, PDF and a no-sign-in venue link (GIG-SHEET).
 - Stage mode (STAGE-MODE).
 - Gig templates, with the venue remembering its usual times (GIG-TEMPLATE).
@@ -1462,7 +1464,6 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Agent line on the pay split.
 
 **3. Before paid launch**
-- Public website with features, pricing, FAQ and guides.
 - Plans:
   - a useful free plan;
   - one price per band, paid by one person;
@@ -1474,6 +1475,9 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Public gig calendar for band websites (PUBLIC-GIG-CALENDAR).
 - Robot check at sign-up.
 - Year-end totals per musician.
+
+**Maybe** (ask the beta bands first)
+- Practice audio uploads (needs the paid plan). Free middle step done Dec 21: a song's practice recording link takes Google Drive or Dropbox links, with a hint in the form.
 
 **4. After launch, in the order bands ask**
 - Chord charts with transpose.
@@ -1487,7 +1491,7 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
   - file storage (practice audio, bigger photos);
   - server jobs (emails, scheduled reminders);
   - automatic database backups.
-- **Sign in with Apple and an App Store app:** to discuss.
+- **Sign in with Apple and an App Store app:** maybe; stay a web app for now (Dec 21).
 - **Emails from our own address:** needs a domain.
 - **Prices.**
 

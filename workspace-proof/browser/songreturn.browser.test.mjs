@@ -289,5 +289,16 @@ test('SR3 a saved practice link opens only as a web page: a non-web link is refu
   await ext.waitForLoadState('domcontentloaded').catch(() => {});
   assert.equal(ext.url(), 'https://youtube.com/watch?v=sr3demo');
   await ext.close();
+
+  // PRACTICE-LINK-ANY (Dec 21): the band's own recording, kept in Google Drive, opens the same way.
+  const hint = await page.locator('#si-practice-hint').innerText();
+  assert.match(hint, /Google Drive or Dropbox/, 'the form says where an own recording can live');
+  assert.match(await page.getAttribute('#si-practice', 'placeholder'), /Google Drive or Dropbox/);
+  await pat.ctx.route('https://drive.google.com/**', (route) => route.fulfill({ body: 'ok' }));
+  await save('https://drive.google.com/file/d/sr3owntake/view?usp=sharing');
+  const [drv] = await Promise.all([pat.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-practice')]);
+  await drv.waitForLoadState('domcontentloaded').catch(() => {});
+  assert.equal(drv.url(), 'https://drive.google.com/file/d/sr3owntake/view?usp=sharing');
+  await drv.close();
   await pat.ctx.close();
 });
