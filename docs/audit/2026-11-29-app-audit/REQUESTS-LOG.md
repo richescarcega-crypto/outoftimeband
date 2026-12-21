@@ -669,3 +669,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 375 — Dec 21: GIG-STATUS-MONTH picture
 - On hold mark on the Month day card, built on the branch; picture sent to Rich for a yes before it goes live.
+
+## 376 — Dec 21: backup every band (BACKUP-ALL)
+- backup-all command + production/BACKUP-ALL.md for Rich; SW5 proves it on the emulator. Logged CI-FLAKES (FK1, GC1, BD2) and BACKUP-USERS.

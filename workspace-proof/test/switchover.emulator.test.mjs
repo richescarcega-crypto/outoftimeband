@@ -315,3 +315,30 @@ test('SW4 restore one record from a private band backup: a deleted payout, an ov
   r = run('band-backup.mjs', args('pay/nope'));
   assert.equal(r.code, 2, r.out); assert.match(r.out, /no record pay\/nope/);
 });
+
+test('SW5 back up every band at once (BACKUP-ALL): one owner-only file per band in a dated folder, each restorable; refuses a folder in the repo', async () => {
+  // SEEDED: two fictional bands, as a beta with several bands would have.
+  for (const [id, name, n] of [['sw5-alpha', 'Fictional Alpha', 2], ['sw5-bravo', 'Fictional Bravo', 1]]) {
+    await db.doc(`bands/${id}`).set({ bandId: id, name, ownerUid: id + '-owner', createdAt: 1 });
+    for (let i = 0; i < n; i++) await db.doc(`bands/${id}/setlists/s${i}`).set({ name: `${name} set ${i}`, songs: [{ t: 'Song' }] });
+  }
+  let r = run('band-backup.mjs', ['backup-all', '--project', PROJECT, '--dir', path.join(__dirname, '..', 'backups')]);
+  assert.equal(r.code, 2, r.out); assert.match(r.out, /inside the Git checkout/);
+  const dir = path.join(PRIV, 'all-sw5');
+  r = run('band-backup.mjs', ['backup-all', '--project', PROJECT, '--dir', dir]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /Fictional Alpha \(sw5-alpha\): \d+ records/); assert.match(r.out, /Fictional Bravo \(sw5-bravo\): \d+ records/);
+  const day = fs.readdirSync(dir)[0];
+  assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
+  for (const id of ['sw5-alpha', 'sw5-bravo']) {
+    const f = path.join(dir, day, id + '.json');
+    assert.ok(fs.existsSync(f), id + ' has its own file');
+    if (process.platform !== 'win32') assert.equal(fs.statSync(f).mode & 0o077, 0, 'owner-only');
+  }
+  // Each file works with list and restore like a single-band backup.
+  r = run('band-backup.mjs', ['list', '--from', path.join(dir, day, 'sw5-alpha.json'), '--collection', 'setlists']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /setlists\/s1 +Fictional Alpha set 1/);
+  await db.doc('bands/sw5-alpha/setlists/s1').delete();
+  r = run('band-backup.mjs', ['restore', '--project', PROJECT, '--band', 'sw5-alpha', '--from', path.join(dir, day, 'sw5-alpha.json'), '--doc', 'setlists/s1']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /bring back \(missing/);
+});

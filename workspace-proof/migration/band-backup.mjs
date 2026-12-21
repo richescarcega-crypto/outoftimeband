@@ -4,6 +4,9 @@
 //
 //   backup   --project <id> --band <band id> --out <file.json outside the repo>
 //            Reads the whole band (read-only key) into a private file. Take one right after the copy, then whenever you like.
+//   backup-all --project <id> --dir <folder outside the repo>
+//            BACKUP-ALL (beta, Dec 21): every band in the project, one private file per band in <dir>/<date>/, plus a
+//            summary line per band. Read-only. Restore from any of those files exactly as from a single backup.
 //   list     --from <backup.json> --collection <pay|setlists|events|…>
 //            Offline: the records of one kind in the backup, with a short label so you can find the one you need.
 //   restore  --project <id> --band <band id> --from <backup.json> --doc <collection/id>
@@ -37,6 +40,20 @@ export async function backupBand(db, { project, band, out, target }) {
   fs.mkdirSync(path.dirname(expand(out)), { recursive: true, mode: 0o700 });
   fs.writeFileSync(expand(out), JSON.stringify(backup), { mode: 0o600 });
   return { backup, counts: countsOf(docs, B) };
+}
+
+/** BACKUP-ALL: every band, one owner-only file each in <dir>/<YYYY-MM-DD>/<band>.json. Reads only. */
+export async function backupAllBands(db, { project, dir, target, day }) {
+  const when = day || new Date().toISOString().slice(0, 10);
+  const folder = path.join(expand(dir), when);
+  const qs = await db.collection('bands').get();
+  const bands = [];
+  for (const doc of qs.docs) {
+    const out = path.join(folder, doc.id + '.json');
+    const { backup, counts } = await backupBand(db, { project, band: doc.id, out, target });
+    bands.push({ band: doc.id, name: backup.bandName, out, records: Object.values(counts).reduce((a, b) => a + b, 0) });
+  }
+  return { folder, bands };
 }
 
 export function countsOf(docs, B) {
@@ -84,8 +101,9 @@ export async function applyRestore(db, opts) {
 
 export function argRefusals(cmd, a) {
   const out = [];
-  if (!['backup', 'list', 'restore'].includes(cmd)) out.push('Say what to do: backup, list or restore.');
-  if (cmd !== 'list' && (!a.band || a.band === true)) out.push('Give --band <the band id>.');
+  if (!['backup', 'backup-all', 'list', 'restore'].includes(cmd)) out.push('Say what to do: backup, backup-all, list or restore.');
+  if (cmd === 'backup-all') { if (!a.dir || a.dir === true) out.push('Give --dir <a folder outside this repository>, e.g. ~/oot-private/backups'); else if (insideRepo(a.dir)) out.push('--dir is inside the Git checkout: keep backups in ~/oot-private'); }
+  if (cmd !== 'list' && cmd !== 'backup-all' && (!a.band || a.band === true)) out.push('Give --band <the band id>.');
   if (cmd === 'backup') { if (!a.out || a.out === true) out.push('Give --out <a .json file outside this repository>, e.g. ~/oot-private/band-backup-2026-12-06.json'); else if (insideRepo(a.out)) out.push('--out is inside the Git checkout: keep the backup in ~/oot-private'); }
   if (cmd === 'list' || cmd === 'restore') { if (!a.from || a.from === true || !fs.existsSync(expand(a.from))) out.push('Give --from <the band backup .json>.'); }
   if (cmd === 'list' && (!a.collection || a.collection === true)) out.push('Give --collection <pay, setlists, events, gigdetails, library, contacts, …>.');
@@ -112,6 +130,12 @@ async function main(argv) {
       process.exit(0);
     }
     const { db, target } = openLiveDb(a.project);
+    if (cmd === 'backup-all') {
+      const { folder, bands } = await backupAllBands(db, { project: a.project, dir: a.dir, target });
+      console.log(`Backed up ${bands.length} band${bands.length === 1 ? '' : 's'} from ${target}\nInto ${folder} (owner-only files)`);
+      for (const b of bands) console.log(`  ${b.name || '(no name)'} (${b.band}): ${b.records} records`);
+      process.exit(0);
+    }
     if (cmd === 'backup') {
       const { backup, counts } = await backupBand(db, { project: a.project, band: a.band, out: a.out, target });
       console.log(`Backed up ${backup.bandName} (${a.band}) from ${target}\nWrote ${expand(a.out)} (owner-only)`);
