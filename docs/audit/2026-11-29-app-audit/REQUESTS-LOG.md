@@ -660,3 +660,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 372 — Dec 21: Rich: "Publish" (Continue with Google + leaver notice)
 - Publish request for cd03345 after all CI shards passed.
+
+## 373 — Dec 21: Rich: "no down time" is a hard rule
+- Added to CLAUDE.md under "Keep building; never wait": while waiting on CI, a publish or an approval, keep building and testing the next item.

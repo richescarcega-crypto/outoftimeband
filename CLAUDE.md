@@ -29,6 +29,9 @@ Keep production, billing and live band data untouched. Develop on the assigned b
   asked area), ask once, clearly, and move straight on to the next item on the priority list.
 - Never stop work just because a reply hasn't come. Pick up the approved item when the answer arrives.
 - The approval gates themselves don't change: still nothing goes live, no rules change and no money is spent without a yes.
+- **No down time (hard rule, Dec 21):** "keep building and testing... if you need my approval... while waiting, keep building and
+  testing what can continue to be built or tested. no down time." While CI runs, a publish deploys or an answer is pending,
+  start the next buildable or testable item in the same turn; never sit idle waiting on a run.
 
 ## Say when you're not the right tool
 
