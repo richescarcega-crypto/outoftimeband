@@ -157,6 +157,11 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#cal-drawer .cal-drawer-add-btn, #privacy-modal .mo button:not(.oot-close), #oot-beta-notice .bn-copy){ min-height: 40px !important; padding: 0 14px !important; font-size: 14px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-ann .ann-composer > summary{ display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 14px !important; list-style: none !important; cursor: pointer !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-ann .ann-composer > summary::-webkit-details-marker{ display: none !important; }
+/* Leave band (Privacy & data): a destructive step, so the confirm sheets' delete red in both themes, the same size as
+   Restore all beside it. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #privacy-modal .oot-leave .ol-btn{
+  background: #c8202f !important; border: 0 !important; color: #fff !important; -webkit-text-fill-color: #fff !important;
+}
 /* Small links: underlined, quiet. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#oot-invite .onb-help summary, #oot-onboard .onb-link, #oot-onboard .onb-help summary, #oot-onboard a){
   background: none !important; border: 0 !important; box-shadow: none !important; color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;

@@ -285,8 +285,10 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <head>
   <!-- r335: Calendar weekday band compressed and date grid proportionally expanded. Upload index.html only. -->
   <!-- r334: Calendar Month/Year text changed to warm gold and increased by 5px. Upload index.html only; return_current_month_icon.png remains unchanged from r333. -->
-  <script src="js/oot-brand.js?v=a85401b"></script><!-- the product name, one place (PRODUCT-NAME) -->
-  <script src="js/oot-error-log.js?v=a85401b"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
+  <script src="js/oot-brand.js?v=b52082e"></script><!-- the product name, one place (PRODUCT-NAME) -->
+  <script src="js/oot-error-log.js?v=b52082e"></script><!-- app problems this phone noticed, offered in Send feedback (CRASH-CAPTURE) -->
+  <script src="js/oot-leave-band.js?v=b52082e"></script><!-- Privacy & data → Leave this band (LEAVE-BAND-SELF) -->
+  <script src="js/oot-delete-account.js?v=b52082e"></script><!-- Privacy & data → Delete my account (ACCOUNT-DELETE) -->
   <script>window.__ootLaunchSearch = location.search;   /* the address as opened (a phone alert's link), before start-up rewrites it */</script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
@@ -4451,6 +4453,19 @@ body.light #reorder-modal [style*="color:#8aa8d6"]{
   color:#4e617d !important;
   text-shadow:none !important;
 }
+/* LEAVE-BAND-SELF: Privacy & data → This band. Red marks the one action that takes you out of the band. */
+#privacy-modal .oot-leave{margin:14px 0 0;padding:12px 0 0;border-top:1px solid rgba(74,158,255,.18);}
+#privacy-modal .oot-leave .ol-h{font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.6px;color:#f5c518;margin-bottom:8px;}
+#privacy-modal .oot-leave .ol-row{display:flex;align-items:center;gap:12px;}
+#privacy-modal .oot-leave .ol-txt{flex:1;min-width:0;}
+#privacy-modal .oot-leave .ol-txt b{display:block;font-size:15px;color:#fff;}
+#privacy-modal .oot-leave .ol-txt span{display:block;font-size:13px;line-height:1.4;color:#a9bfe0;margin-top:3px;}
+#privacy-modal .oot-leave .ol-btn{flex-shrink:0;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ff4757;background:#d92638;color:#fff;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.4px;cursor:pointer;touch-action:manipulation;}
+body.light #privacy-modal .oot-leave{border-top-color:#c9d6ea;}
+body.light #privacy-modal .oot-leave .ol-h{color:#8a6a00;}
+body.light #privacy-modal .oot-leave .ol-txt b{color:#17233a;}
+body.light #privacy-modal .oot-leave .ol-txt span{color:#4e617d;}
+body.light #privacy-modal .oot-leave .ol-btn{color:#fff !important;border-color:#b3192b !important;background:#d92638;}
 body.light #notif-settings-body,
 body.light #privacy-settings-body,
 body.light #notiflog-modal-body,
@@ -17899,10 +17914,10 @@ body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
 </style>
-<link rel="stylesheet" href="css/oot-sheets.css?v=a85401b">
-<link rel="stylesheet" href="css/oot-colour-e.css?v=a85401b"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=a85401b"><link rel="stylesheet" href="css/oot-splash.css?v=a85401b">
-<link rel="stylesheet" href="css/oot-contacts-card.css?v=a85401b"><link rel="stylesheet" href="css/oot-tab-icons.css?v=a85401b"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=a85401b">
-<meta name="oot-build" content="a85401b">
+<link rel="stylesheet" href="css/oot-sheets.css?v=b52082e">
+<link rel="stylesheet" href="css/oot-colour-e.css?v=b52082e"><link rel="stylesheet" href="css/oot-menu-consistency.css?v=b52082e"><link rel="stylesheet" href="css/oot-splash.css?v=b52082e">
+<link rel="stylesheet" href="css/oot-contacts-card.css?v=b52082e"><link rel="stylesheet" href="css/oot-tab-icons.css?v=b52082e"><link rel="stylesheet" href="css/oot-setlist-perms.css?v=b52082e">
+<meta name="oot-build" content="b52082e">
 </head>
 <body>
 <!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
@@ -18674,55 +18689,55 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
   <div id="name-picker-list" style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;"></div>
 </div>
 
-<script src="js/flyer-template-manifest.js?v=a85401b"></script>
-<script src="js/flyer-template-adapter.js?v=a85401b"></script>
-<script src="js/flyer-layer-helpers.js?v=a85401b"></script>
-<script src="js/calendar-date-helpers.js?v=a85401b"></script><script src="js/oot-event-types.js?v=a85401b"></script><script src="js/oot-cal-month.js?v=a85401b"></script>
-<script src="js/oot-toast-time.js?v=a85401b"></script><script src="js/oot-money.js?v=a85401b"></script><script src="js/oot-pay-ledger.js?v=a85401b"></script><script src="js/oot-pay.js?v=a85401b"></script><script src="js/oot-pay-edit.js?v=a85401b"></script>
-<script src="js/oot-band-setup.js?v=a85401b"></script>
-<script src="js/oot-media.js?v=a85401b"></script>
-<script src="js/oot-band-flyer.js?v=a85401b"></script>
-<script src="js/oot-practice-art.js?v=a85401b"></script>
-<script src="js/oot-drafts.js?v=a85401b"></script>
-<script src="js/oot-gig-change.js?v=a85401b"></script>
-<script src="js/oot-ics.js?v=a85401b"></script>
-<script src="js/oot-setlist-publish.js?v=a85401b"></script>
-<script src="js/oot-availability.js?v=a85401b"></script>
-<script src="js/oot-asks.js?v=a85401b"></script>
-<script src="js/oot-rehearsal.js?v=a85401b"></script>
-<script src="js/oot-band-access.js?v=a85401b"></script><script src="js/oot-setlist-perms.js?v=a85401b"></script>
-<script src="js/oot-setlist-store.js?v=a85401b"></script>
-<script src="js/oot-gig-store.js?v=a85401b"></script><script src="js/oot-setlist-plan.js?v=a85401b"></script><script src="js/oot-find-times.js?v=a85401b"></script>
-<script src="js/oot-song-store.js?v=a85401b"></script>
-<script src="js/oot-suggestions.js?v=a85401b"></script><script src="js/oot-alert-tag.js?v=a85401b"></script>
-<script src="js/oot-text-case.js?v=a85401b"></script><script src="js/oot-song-lookup.js?v=a85401b"></script><script src="js/oot-song-panel.js?v=a85401b"></script><script src="js/oot-song-fixes.js?v=a85401b"></script>
-<script src="js/oot-chat-search.js?v=a85401b"></script><script src="js/oot-profile-photo.js?v=a85401b"></script><script src="js/oot-bandview.js?v=a85401b"></script>
-<script src="js/oot-chat-store.js?v=a85401b"></script>
-<script src="js/oot-beta-study.js?v=a85401b"></script>
-<script src="js/oot-beta-feedback.js?v=a85401b"></script>
-<script src="js/oot-beta-dashboard.js?v=a85401b"></script>
-<script src="js/oot-release-notes.js?v=a85401b"></script><script src="js/oot-home-fit.js?v=a85401b"></script>
-<script src="js/oot-contact-format.js?v=a85401b"></script>
-<script src="js/oot-photo-choices.js?v=a85401b"></script>
-<script src="js/oot-contacts.js?v=a85401b"></script><script src="js/oot-guide.js?v=a85401b"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
-<script src="js/guides/profile-photo.js?v=a85401b"></script>
-<script src="js/guides/second-band.js?v=a85401b"></script>
-<script src="js/guides/feedback.js?v=a85401b"></script>
-<script src="js/guides/alerts.js?v=a85401b"></script>
-<script src="js/guides/quick-start.js?v=a85401b"></script>
-<script src="js/guides/unavailable.js?v=a85401b"></script>
-<script src="js/guides/phone-calendar.js?v=a85401b"></script>
-<script src="js/guides/book-gig.js?v=a85401b"></script>
-<script src="js/guides/propose-rehearsal.js?v=a85401b"></script>
-<script src="js/guides/chat.js?v=a85401b"></script>
-<script src="js/guides/pay-me.js?v=a85401b"></script>
-<script src="js/guides/build-setlist.js?v=a85401b"></script>
-<script src="js/guides/gig-day.js?v=a85401b"></script>
-<script src="js/guides/fill-details.js?v=a85401b"></script>
-<script src="js/oot-help.js?v=a85401b"></script><script src="js/oot-newhere.js?v=a85401b"></script><script src="js/oot-ios-install.js?v=a85401b"></script><script src="js/oot-home-needs.js?v=a85401b"></script><script src="js/oot-welcome-tutorials.js?v=a85401b"></script>
-<script src="js/oot-close.js?v=a85401b"></script><script src="js/oot-fixed-heads.js?v=a85401b"></script><script src="js/oot-switch-account.js?v=a85401b"></script>
-<script src="js/oot-event-cancel.js?v=a85401b"></script>
-<script src="js/oot-pickers.js?v=a85401b"></script><script src="js/oot-menu-consistency.js?v=a85401b"></script>
+<script src="js/flyer-template-manifest.js?v=b52082e"></script>
+<script src="js/flyer-template-adapter.js?v=b52082e"></script>
+<script src="js/flyer-layer-helpers.js?v=b52082e"></script>
+<script src="js/calendar-date-helpers.js?v=b52082e"></script><script src="js/oot-event-types.js?v=b52082e"></script><script src="js/oot-cal-month.js?v=b52082e"></script>
+<script src="js/oot-toast-time.js?v=b52082e"></script><script src="js/oot-money.js?v=b52082e"></script><script src="js/oot-pay-ledger.js?v=b52082e"></script><script src="js/oot-pay.js?v=b52082e"></script><script src="js/oot-pay-edit.js?v=b52082e"></script>
+<script src="js/oot-band-setup.js?v=b52082e"></script>
+<script src="js/oot-media.js?v=b52082e"></script>
+<script src="js/oot-band-flyer.js?v=b52082e"></script>
+<script src="js/oot-practice-art.js?v=b52082e"></script>
+<script src="js/oot-drafts.js?v=b52082e"></script>
+<script src="js/oot-gig-change.js?v=b52082e"></script>
+<script src="js/oot-ics.js?v=b52082e"></script>
+<script src="js/oot-setlist-publish.js?v=b52082e"></script>
+<script src="js/oot-availability.js?v=b52082e"></script>
+<script src="js/oot-asks.js?v=b52082e"></script>
+<script src="js/oot-rehearsal.js?v=b52082e"></script>
+<script src="js/oot-band-access.js?v=b52082e"></script><script src="js/oot-setlist-perms.js?v=b52082e"></script>
+<script src="js/oot-setlist-store.js?v=b52082e"></script>
+<script src="js/oot-gig-store.js?v=b52082e"></script><script src="js/oot-setlist-plan.js?v=b52082e"></script><script src="js/oot-find-times.js?v=b52082e"></script>
+<script src="js/oot-song-store.js?v=b52082e"></script>
+<script src="js/oot-suggestions.js?v=b52082e"></script><script src="js/oot-alert-tag.js?v=b52082e"></script>
+<script src="js/oot-text-case.js?v=b52082e"></script><script src="js/oot-song-lookup.js?v=b52082e"></script><script src="js/oot-song-panel.js?v=b52082e"></script><script src="js/oot-song-fixes.js?v=b52082e"></script>
+<script src="js/oot-chat-search.js?v=b52082e"></script><script src="js/oot-profile-photo.js?v=b52082e"></script><script src="js/oot-bandview.js?v=b52082e"></script>
+<script src="js/oot-chat-store.js?v=b52082e"></script>
+<script src="js/oot-beta-study.js?v=b52082e"></script>
+<script src="js/oot-beta-feedback.js?v=b52082e"></script>
+<script src="js/oot-beta-dashboard.js?v=b52082e"></script>
+<script src="js/oot-release-notes.js?v=b52082e"></script><script src="js/oot-home-fit.js?v=b52082e"></script>
+<script src="js/oot-contact-format.js?v=b52082e"></script>
+<script src="js/oot-photo-choices.js?v=b52082e"></script>
+<script src="js/oot-contacts.js?v=b52082e"></script><script src="js/oot-guide.js?v=b52082e"></script><!-- Show me walkthroughs (js/guides/*.js): one script tag each, below -->
+<script src="js/guides/profile-photo.js?v=b52082e"></script>
+<script src="js/guides/second-band.js?v=b52082e"></script>
+<script src="js/guides/feedback.js?v=b52082e"></script>
+<script src="js/guides/alerts.js?v=b52082e"></script>
+<script src="js/guides/quick-start.js?v=b52082e"></script>
+<script src="js/guides/unavailable.js?v=b52082e"></script>
+<script src="js/guides/phone-calendar.js?v=b52082e"></script>
+<script src="js/guides/book-gig.js?v=b52082e"></script>
+<script src="js/guides/propose-rehearsal.js?v=b52082e"></script>
+<script src="js/guides/chat.js?v=b52082e"></script>
+<script src="js/guides/pay-me.js?v=b52082e"></script>
+<script src="js/guides/build-setlist.js?v=b52082e"></script>
+<script src="js/guides/gig-day.js?v=b52082e"></script>
+<script src="js/guides/fill-details.js?v=b52082e"></script>
+<script src="js/oot-help.js?v=b52082e"></script><script src="js/oot-newhere.js?v=b52082e"></script><script src="js/oot-ios-install.js?v=b52082e"></script><script src="js/oot-home-needs.js?v=b52082e"></script><script src="js/oot-welcome-tutorials.js?v=b52082e"></script>
+<script src="js/oot-close.js?v=b52082e"></script><script src="js/oot-fixed-heads.js?v=b52082e"></script><script src="js/oot-switch-account.js?v=b52082e"></script>
+<script src="js/oot-event-cancel.js?v=b52082e"></script>
+<script src="js/oot-pickers.js?v=b52082e"></script><script src="js/oot-menu-consistency.js?v=b52082e"></script>
 <script>
 "use strict";
 // ── KNOWN DEAD CODE (future cleanup) ──────────────────────────────────
@@ -18774,7 +18789,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
-// PUBLISHED BUILD a85401b — accounts on (production/build-live.mjs).
+// PUBLISHED BUILD b52082e — accounts on (production/build-live.mjs).
 window.OOT_ACCOUNTS = true;
 window.OOT_YT_SEARCH_KEY = "AIzaSyAIFDBZ12kTIUwuspecli2cw8IZDR8ddC0"; // Song suggestions search (production/youtube.json)
 window.OOT_LYRICS_URL = "https://oot-lyrics.rich-escarcega.workers.dev"; // Lyrics helper, Genius (production/lyrics.json)
@@ -19501,6 +19516,16 @@ function renderPrivacySettings(){
   row.appendChild(lbl);
   row.appendChild(btn);
   host.appendChild(row);
+  // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). Not for the person who started it.
+  if(_ootIsBandMode() && window.OOT_LEAVE_BAND && typeof OOT_ONB !== 'undefined' && OOT_ONB.user){
+    window.OOT_LEAVE_BAND.render(host, { bandId: _ootBandIdNow(), bandName: _ootBandName(), isOwner: _ootCan('band.update'), uid: OOT_ONB.user.uid, db: db,
+      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); } });
+  }
+  // ACCOUNT-DELETE: Your account → Delete my account (js/oot-delete-account.js).
+  if(window.OOT_DELETE_ACCOUNT && window.OOT_BAND_SETUP && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
+    window.OOT_DELETE_ACCOUNT.render(host, { uid: OOT_ONB.user.uid, db: db, auth: firebase.auth(), myBands: window.OOT_BAND_SETUP.myBands,
+      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); } });
+  }
 }
 
 function renderNotifSettings(){
@@ -27078,6 +27103,10 @@ function _ootListenBandCalendar(){
   }
   _ootBandListenerUnsubs.push(gs.listen(apply));
   if(gs.status() === 'ready') apply();
+  // GCH-2: a leader's app moves any booking contact saved on the band-wide gig record before Dec 21.
+  try { _ootSetlistStore().ready.then(function(session){
+    if(gen === _ootBandListenerGen && session && typeof session.moveBookingContacts === 'function') return session.moveBookingContacts();
+  }).catch(function(e){ try { console.warn('[GCH-2] booking contact move', e); } catch(_){} }); } catch(e){}
 }
 var _msgsHasInit = false;
 var _knownMsgIds = {};
@@ -30599,13 +30628,14 @@ function _ootOnbRoute(){
       });
     }, function(err){ return _ootOnbInviteProblem('not-found', null); });
   }
-  if(!OOT_ONB.user) return _ootOnbWelcome();
+  if(!OOT_ONB.user){ try { if(window.OOT_DELETE_ACCOUNT) setTimeout(function(){ window.OOT_DELETE_ACCOUNT.noteAfterReload(toast); }, 900); } catch(e){} return _ootOnbWelcome(); }   // ACCOUNT-DELETE: "Your account is deleted."
   return _ootOnbLoadBandsAndGo();
 }
 function _ootOnbLoadBandsAndGo(){
   _ootOnbScreen('loading', 'Loading your bands…', '<div class="onb-muted">One moment.</div>');
   return window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){
     OOT_ONB.bands = bands;
+    try { if(window.OOT_LEAVE_BAND) setTimeout(function(){ window.OOT_LEAVE_BAND.noteAfterReload(toast); }, 900); } catch(e){}   // LEAVE-BAND-SELF: "You left …"
     if(OOT_ONB.wantBand){
       var want = bands.find(function(b){ return b.bandId === OOT_ONB.wantBand; });
       if(!want) return _ootOnbNotMember(OOT_ONB.wantBand);
@@ -37959,7 +37989,39 @@ function _ootBandScopedCollection(name){
   if(!_ootIsBandMode()) return db.collection(name);
   var store = _ootSetlistStore();
   if(store.mode !== 'band' || !store.bandId || !window.OOT_BAND_ACCESS) throw new Error('Band workspace is not available');
-  return db.collection(window.OOT_BAND_ACCESS.paths.bandCollection(store.bandId, name));
+  var col = db.collection(window.OOT_BAND_ACCESS.paths.bandCollection(store.bandId, name));
+  return name === 'gigdetails' ? _ootGigDetailsGuard(col, store.bandId) : col;
+}
+// GCH-2 (Dec 21): the booking contact lives in bands/{b}/gigPrivate/{gigId}, which only owners and admins can read.
+// Every gig-details save in band mode goes through here: `contact` is taken off the band-wide record and a leader's
+// copy goes to gigPrivate; removing a gig removes both.
+function _ootGigDetailsGuard(col, bandId){
+  var P = window.OOT_BAND_ACCESS.paths;
+  return {
+    doc: function(id){
+      var ref = col.doc(id);
+      var privRef = function(){ return db.doc(P.gigPrivate(bandId, String(id))); };
+      return {
+        id: ref.id, path: ref.path,
+        get: function(){ return ref.get(); },
+        set: function(data, opts){
+          var d = Object.assign({}, data || {}), writes = [];
+          if(Object.prototype.hasOwnProperty.call(d, 'contact')){
+            var c = d.contact == null ? '' : String(d.contact);
+            d.contact = '';
+            if(_ootIsBandAdmin()) writes.push(privRef().set({ contact: c }, { merge: true }));
+          }
+          writes.unshift(opts ? ref.set(d, opts) : ref.set(d));
+          return Promise.all(writes).then(function(){});
+        },
+        delete: function(){
+          var writes = [ref.delete()];
+          if(_ootIsBandAdmin()) writes.push(privRef().delete());
+          return Promise.all(writes).then(function(){});
+        }
+      };
+    }
+  };
 }
 /** attach(collectionRef) -> unsubscribe. Band mode waits until the band is open. */
 function _ootListenScoped(name, attach){
@@ -51209,7 +51271,7 @@ function toggleHomeMenu(ev){
 //   date       — display date (e.g., 'Apr 28, 2026')
 //   importance — 'major' (banner fires) | 'minor' | 'fix'
 //   emoji, title, body — display content
-var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-ba85401b';
+var WHATS_NEW_VERSION = '2026-07-17-r968-flyer-template-pack-seam-bb52082e';
 
 // ──────────────────────────────────────────────────────────────────────
 // r47: Auto-update version check
@@ -52900,13 +52962,13 @@ function maybeShowWhatsNew(){
 })();
 
 </script>
-  <script src="oot_home_band_image.js?v=a85401b"></script>
-  <script src="oot_home_alert_rail.js?v=a85401b"></script>
-  <script src="oot_home_cue_renderer.js?v=a85401b"></script>
-  <script src="oot_home_gig_slot.js?v=a85401b"></script>
-  <script src="oot_home_layout_engine.js?v=a85401b"></script>
-  <link rel="stylesheet" href="oot_home_layout_engine.css?v=a85401b">
-  <script src="oot_home_diag.js?v=a85401b"></script>
+  <script src="oot_home_band_image.js?v=b52082e"></script>
+  <script src="oot_home_alert_rail.js?v=b52082e"></script>
+  <script src="oot_home_cue_renderer.js?v=b52082e"></script>
+  <script src="oot_home_gig_slot.js?v=b52082e"></script>
+  <script src="oot_home_layout_engine.js?v=b52082e"></script>
+  <link rel="stylesheet" href="oot_home_layout_engine.css?v=b52082e">
+  <script src="oot_home_diag.js?v=b52082e"></script>
   <script>
   // Phase 1: Thin guard for Home diagnostics module (oot_home_diag.js).
   // External module owns implementation; no inline fallback.
@@ -52922,8 +52984,8 @@ function maybeShowWhatsNew(){
     } catch(e){}
   })(window);
   </script>
-  <script src="oot_home_controller.js?v=a85401b"></script>
-  <script src="oot_compat_home.js?v=a85401b"></script>
+  <script src="oot_home_controller.js?v=b52082e"></script>
+  <script src="oot_compat_home.js?v=b52082e"></script>
 <script>
 
 var savedName=localStorage.getItem('oot_me');
@@ -53524,7 +53586,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
 })();
 </script>
 
-  <script src="oot_version_r941.js?v=a85401b"></script>
+  <script src="oot_version_r941.js?v=b52082e"></script>
 <script>
 // r938: Safety bridge for Build Version module.
 // If the external module fails to load or attach its globals, define the legacy
@@ -53632,7 +53694,7 @@ function _ootKeepPlaceOnReturn(){ try { return _ootIsBandMode(); } catch(e){ ret
   window._copyVersionFallback = window._copyVersionFallback || _copyVersionFallback;
 })(window, document);
 </script>
-  <script src="oot_compat_r941.js?v=a85401b"></script>
+  <script src="oot_compat_r941.js?v=b52082e"></script>
 
 </body>
 </html>
