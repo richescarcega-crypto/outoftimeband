@@ -152,7 +152,14 @@ for (const mode of ['dark', 'light']) {
       const color = await el.evaluate((e) => getComputedStyle(e).color);   // shortcut (named above)
       const bg = modePixel(await el.screenshot());
       const cr = contrast(color, bg);
-      assert.ok(cr >= 4.5, what + ' (' + color + ') reads at ' + cr.toFixed(2) + ':1 on ' + bg);
+      // On failure, say what the browser has under the text (CI's newer Chromium only, Dec 21).
+      const why = cr >= 4.5 ? '' : ' | ' + JSON.stringify(await el.evaluate((e) => {   // shortcut (named above): diagnosis only
+        const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const c = e.closest('.reh-card');
+        return { rect: [r.left, r.top, r.width, r.height].map(Math.round), vh: innerHeight, scrollY, top: top ? (top.id || top.className || top.tagName) : null,
+          card: c ? getComputedStyle(c).backgroundImage.slice(0, 50) : null, cardRect: c ? [c.getBoundingClientRect().top, c.getBoundingClientRect().height].map(Math.round) : null };
+      }));
+      assert.ok(cr >= 4.5, what + ' (' + color + ') reads at ' + cr.toFixed(2) + ':1 on ' + bg + why);
     }
   });
 }
