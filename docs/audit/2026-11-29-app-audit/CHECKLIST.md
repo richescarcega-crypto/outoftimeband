@@ -318,7 +318,7 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 ## Privacy and network
 
 - [ ] **NET-1** *(B)* Song titles and artists for every band are sent to `itunes.apple.com` for artwork. Misses are looked up again on every render.
-- [ ] **NET-2** *(C)* Saved YouTube and practice links open without a URL-scheme check.
+- [x] **NET-2** *(C)* Saved YouTube and practice links open without a URL-scheme check. **Fixed Dec 20 (beta plan):** every link the app opens goes through `_openExternalUrl`, which now opens only http(s). A typed `youtube.com/…` gets https://. Anything else (javascript:, data:, file:, app schemes) is refused with "That link isn't a web address, so it wasn't opened. Edit the song to fix it." Home social links get the same check. *Proof:* SR3 saves a `javascript:` practice link through Song details (refused, nothing opens), then `youtube.com/watch?v=…` (opens as https). *Gap:* a Spotify app link (`spotify:track:…`) is refused too; Spotify's share links are https, so it should be rare.
 
 ## Not tested yet
 

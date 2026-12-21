@@ -244,3 +244,50 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
   }
   await rich.ctx.close();
 });
+
+// SR3 (NET-2, beta plan Dec 20): a saved practice link opens only if it's a web address. A bandmate pastes something
+// that isn't (here a "javascript:" line): tapping Practice recording says so and opens nothing. A link typed without
+// https:// ("youtube.com/watch?v=…") opens as https. Everything through Song details; YouTube isn't reached (the
+// test reads the address the phone asked for and closes the tab).
+test('SR3 a saved practice link opens only as a web page: a non-web link is refused with a message; a bare youtube.com link opens as https', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('SR3-pat', [], null, CTX);
+  const page = pat.page;
+  await page.route('https://itunes.apple.com/**', (route) => route.fulfill({ json: { results: [] } }));
+  await pat.ctx.route('https://youtube.com/**', (route) => route.fulfill({ body: 'ok' }));
+  await pat.ctx.route('https://www.youtube.com/**', (route) => route.fulfill({ body: 'ok' }));
+  await J.startBand(pat, 'Pat Example', 'pat.sr3@example.test', BAND);
+  await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await page.click('#home-menu-btn');
+  await (await homeMenuItem(page, 'Fill practice band')).click();
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.text.startsWith('Practice band filled'), 90000);
+  const v = await toValerie(page);
+  await v.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => v.click());
+  await page.waitForSelector('#song-info-modal.on #si-practice', { state: 'attached' });
+  const save = async (link) => {
+    await page.locator('#si-practice').scrollIntoViewIfNeeded();
+    await page.fill('#si-practice', link);
+    await page.click('#si-save-btn');
+    await page.waitForSelector('#song-info-modal.on', { state: 'detached', timeout: 15000 }).catch(() => page.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 15000 }));
+    const row = await toValerie(page);   // Save closes the song; open it again
+    await row.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => row.click());
+    await page.waitForSelector('#song-info-modal.on .sd-practice', { timeout: 10000 });
+  };
+  await save('javascript:document.title="changed"');
+  const pagesBefore = pat.ctx.pages().length;
+  const t1 = await page.evaluate(() => Date.now());
+  await page.click('#song-info-modal .sd-practice');
+  await waitForToast(page, (t) => t.at >= t1 && t.text === 'That link isn\'t a web address, so it wasn\'t opened. Edit the song to fix it.');
+  await page.waitForTimeout(800);
+  assert.equal(pat.ctx.pages().length, pagesBefore, 'nothing opened');
+  assert.notEqual(await page.title(), 'changed', 'the line never ran');
+
+  await save('youtube.com/watch?v=sr3demo');
+  const [ext] = await Promise.all([pat.ctx.waitForEvent('page', { timeout: 5000 }), page.click('#song-info-modal .sd-practice')]);
+  await ext.waitForLoadState('domcontentloaded').catch(() => {});
+  assert.equal(ext.url(), 'https://youtube.com/watch?v=sr3demo');
+  await ext.close();
+  await pat.ctx.close();
+});
