@@ -580,3 +580,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 349 — Dec 21: "keep building towards our goal. don't wait for me. if something needs my approval, keep working on other items. make this a rule"
 - Added to CLAUDE.md as a standing rule ("Keep building; never wait"). Approval gates unchanged.
+- Next item built: BETA-JOIN-ORDER (see CHECKLIST). Beta plan page updated (Rich's to-do list down to 3).
+
+## 350 — Dec 21: "we need a YT page. if i load a video link, can you view it?"
+- Answered: this session can't open YouTube (the host isn't allowed here) and can't watch a stream; it can check a video file Rich uploads, frame by frame. A channel page needs Rich's Google account: Claude prepares the name, description, banner, and each lesson's title, description and chapters.

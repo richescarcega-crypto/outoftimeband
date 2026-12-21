@@ -63,6 +63,9 @@ async function bandCode(page) {
   await item.click();
   await page.waitForSelector('#oot-beta-notice .bn-code');
   const code = await page.innerText('#oot-beta-notice .bn-code');
+  // BETA-JOIN-ORDER: a band not yet in the beta is told to send the code before anyone is invited.
+  const say = await page.innerText('#oot-beta-notice');
+  if (/isn.t in the beta/.test(say)) assert.match(say, /before you invite anyone/);
   await page.click('#oot-beta-notice .bn-close, #oot-beta-notice .bn-keep');
   return code.trim();
 }

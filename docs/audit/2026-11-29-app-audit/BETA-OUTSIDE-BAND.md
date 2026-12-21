@@ -1,51 +1,64 @@
-# Outside-band beta: what to send and what they can try (2026-12-02)
+# Outside-band beta: the steps, in order (rewritten Dec 21)
 
-## The one link
+The order matters. **The band joins the beta before its first invite.** Then every musician reads the beta terms as
+they join, one screen in the join flow. If a band is added after people have joined, each of them is stopped the
+next time they open the app (Join beta / Decline), and the band stays closed to anyone who hasn't joined yet
+(BETA-JOIN-ORDER). The app now says this in two places:
+- the bandleader's **Home ⋮ → About the beta**: "send this band code to Rich … before you invite anyone";
+- Rich's **Beta dashboard → Add a band**: "N musicians already use it and see Join beta or Decline …".
 
-**https://oot-staging.web.app/**
+## The link
 
-It opens on **Create an account** and then **Create my band**. Deploy the tested commit there first (see the handoff); staging was serving `21d48e8` when Rich last checked.
+**[APP LINK]**: waits on decision 1 in the beta plan ("Where testers use the app"). My pick is the live address,
+behind the beta gate, with 3 bands at first. Staging (oot-staging.web.app) stays for tests: it may be reset and
+sends no phone alerts.
+
+## The steps
+
+1. **Rich sends the welcome message** (below) to the bandleader only.
+2. **The bandleader** opens the link → **Create an account** → **Create my band**.
+3. **The bandleader** opens **Home ⋮ → About the beta** → **Copy**, and texts the band code to Rich.
+   *No invitations yet.*
+4. **Rich** opens **Home ⋮ → Admin → Beta dashboard → Add a band to the beta**, pastes the code, taps **Add**.
+   It says "<band> is in the beta." (and, if anyone had already joined, how many will be asked).
+5. **The bandleader** sees the beta terms once, taps **Join beta**, then **Mates → Invite a musician** and texts
+   each bandmate their link.
+6. **Each musician** opens their link → creates an account → **Join** → reads the beta terms → **Join beta**.
+   Decline is their right: they go back to their band list, and can join later from the band.
 
 ## Welcome message (send it to yourself, then forward it)
 
-> Hi! I'm trying out a new app for bands — the schedule, setlists, chat and gig flyers in one place — and I'd love your band's first impressions.
+> Hi! I'm trying out a new app for bands — the schedule, setlists, chat and gig flyers in one place — and I'd love
+> your band's first impressions.
 >
-> 1. On your phone, open **https://oot-staging.web.app/** → **Create an account** → **Create my band**.
-> 2. **Mates → Invite a musician** → text the link to one bandmate.
-> 3. **Calendar** → tap a date → **Gig**, then **Make flyer** → **Share flyer → Band chat**.
+> 1. On your phone, open **[APP LINK]** → **Create an account** → **Create my band**.
+> 2. Before you invite anyone: **Home ⋮ → About the beta → Copy**, and text me the band code. I'll add your band
+>    to the beta and tell you when it's done (usually within the hour).
+> 3. Then **Mates → Invite a musician** → text the link to each bandmate.
+> 4. Try **Calendar** → tap a date → **Gig**, then **Make flyer** → **Share flyer → Band chat**.
 >
-> It's a test version (orange STAGING tab). It sends no phone alerts yet, so please don't put anything private in it. Whatever confuses you is exactly what I want to hear — reply with a screenshot. Thanks! — Rich
+> It's a test version, so it may change or break. Whatever confuses you is exactly what I want to hear: use
+> **Home ⋮ → Send feedback**, or reply with a screenshot. Thanks! — Rich
 
-The one-minute video, **Start your band and invite your first musician**, can go with it: `samples/beta/start-your-band-tutorial.mp4`.
+The one-minute video, **Start your band and invite your first musician**, can go with it:
+`samples/beta/start-your-band-tutorial.mp4`.
 
-## What an outside band can try now
+## What a band can try
 
-Proven end to end in **BETA1**, on two emulated phones, with no seeded data and through the app's own screens:
-
-1. **Create the band.** A new leader opens the link, creates an account and names the band. Home shows the tabs straight away, with empty states that say what to do.
-2. **Invite a musician.** Mates → **Invite a musician** → the link.
-   - The musician opens it on their phone, creates an account, joins, and sees "You joined …".
-   - The leader sees them on Mates.
-   - The band's name shows while it loads, never its internal id.
-   - Tapping Invite right after creating the band waits for the leader's role instead of refusing.
-3. **Book a gig.** Calendar → a date → **Gig** → name, venue, address, show time.
-4. **The first flyer.** The gig's card → **MAKE FLYER** → **Save flyer** → **Share flyer → Band chat**. The card then reads **VIEW FLYER**.
-5. **The musician sees both.**
-   - The flyer arrives in band chat.
-   - On the Calendar the gig shows **VIEW FLYER**, which opens the saved poster with **Share**. Musicians don't get Make, Update or Edit.
-
-**Also there:** setlists with breaks, song links, rehearsal proposals and votes, availability, pay with "who got what", contacts, roles, the band's logo, photo and portraits, and important dates.
+Proven end to end in **BETA1**, **BETAGATE** and **BD1** on emulated phones, through the app's own screens:
+create the band, invite musicians, book a gig, make and share the first flyer, setlists with breaks, song links,
+rehearsal proposals and votes, availability, pay with "who got what", contacts, roles, the band's logo and photos,
+Send feedback, Leave band and Delete my account.
 
 ## Known limits to tell them
 
-- **No phone alerts** on staging; they see changes when they open the app.
 - **Chat attachments** (photos and PDFs) aren't there yet. Flyers are the exception.
-- **The data is test data.** Staging may be reset; a band that likes it would be moved to the real app later.
 - **iPhone:** after "Add to Home Screen", the app may ask you to sign in once more.
+- **Phone alerts** depend on each phone allowing them (Home ⋮ → Notifications).
 
 ## What to ask them afterwards
 
 - Where did you hesitate?
 - What did you expect to find and didn't?
-- Did your bandmate get in from the link without help?
+- Did your bandmates get in from the link without help?
 - Did the flyer look like something you'd post?

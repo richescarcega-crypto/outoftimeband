@@ -111,6 +111,9 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   await J.startBand(morgan, 'Morgan Vale', 'morgan.gate@velvet.test', 'Velvet Static Trio');
   const quinnLink = await J.inviteLink(morgan.page);
   const velvet = await bandCode(morgan.page);
+  // BETA-JOIN-ORDER: Quinn joins Velvet BEFORE it is in the beta (the order the guide now warns against).
+  const quinn = await J.phone('gate-quinn');
+  await J.join(quinn, quinnLink, 'Quinn Ash', 'quinn.gate@velvet.test', 'Velvet Static Trio');
 
   // ── Rich adds both bands. ──
   await rich.page.reload(); await J.homeShows(rich.page, 'Beta Office Band');
@@ -120,6 +123,10 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
     await rich.page.fill('#oot-beta-dash .bd-code', code);
     await rich.page.click('#oot-beta-dash .bd-add');
     await rich.page.locator('#oot-beta-dash .bd-add-msg', { hasText: name + ' is in the beta.' }).waitFor({ timeout: 15000 });
+    // Rich is told who is asked now: Velvet already has Quinn; Harbor only has unused invitations.
+    const said = await rich.page.innerText('#oot-beta-dash .bd-add-msg');
+    if (name === 'Velvet Static Trio') assert.match(said, /1 musician already uses it and sees Join beta or Decline the next time they open it; until they join, the band stays closed to them\./);
+    else assert.doesNotMatch(said, /already uses/);
   }
   await rich.page.click('#oot-beta-dash .bd-x');
 
@@ -170,9 +177,8 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
   const lee = await J.phone('gate-lee');
   await J.join(lee, leeLink, 'Lee Park', 'lee.gate@harbor.test', 'Harbor Street Band', 'join');
   await J.openTab(lee.page, 'sets', '#sll');
-  const quinn = await J.phone('gate-quinn');
-  await J.join(quinn, quinnLink, 'Quinn Ash', 'quinn.gate@velvet.test', null, 'join');
-  await J.homeShows(quinn.page, 'Velvet Static Trio');
+  // Quinn already had Velvet open: it closed by itself when Rich added it, and the beta terms wait.
+  await J.betaGate(quinn.page, 'join', 'Velvet Static Trio');
 
   // ── 4. The bands are apart: Quinn can't open Harbor's link, and Harbor's data is refused to Quinn's phone. ──
   assert.equal(await direct(quinn.page, 'read', 'bands/' + harbor + '/setlists'), 'permission-denied');

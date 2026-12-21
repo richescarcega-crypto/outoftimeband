@@ -49860,7 +49860,7 @@ function _ootBetaNotice(){
   var code = '<div class="bn-code-row">Band code: <b class="bn-code">' + _ootE(R.band) + '</b> <button type="button" class="bn-copy">Copy</button></div>';
   var body;
   if(!R.inBeta){
-    body = '<h2 id="oot-beta-t">' + OOT_BRAND.name + ' beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to Rich, who runs the ' + OOT_BRAND.name + ' beta. Each musician then reads the beta terms and decides for themselves.</p>' + code +
+    body = '<h2 id="oot-beta-t">' + OOT_BRAND.name + ' beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to Rich, who runs the ' + OOT_BRAND.name + ' beta, <b>before you invite anyone</b>: then each musician reads the beta terms as they join and decides for themselves. (Anyone already in the band is asked the next time they open it, and can’t open the band until they join.)</p>' + code +
       '<div class="bn-btns"><button type="button" class="bn-close bn-primary">Close</button></div>';
   } else {
     body = '<h2 id="oot-beta-t">You’re in the ' + OOT_BRAND.name + ' beta</h2>' +
