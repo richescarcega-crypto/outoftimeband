@@ -1783,7 +1783,7 @@ body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; b
 #oot-onboard .onb-google svg{flex-shrink:0;}
 #oot-onboard .onb-google:disabled{opacity:.55;cursor:default;}
 body.light #oot-onboard .onb-google{background:#fff;color:#1f1f1f;border-color:#747775;}
-#oot-onboard .onb-or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:#a9bfe0;font-size:13px;}
+#oot-onboard .onb-or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:#d3e1f5;font-size:13px;}
 #oot-onboard .onb-or::before,#oot-onboard .onb-or::after{content:'';flex:1;height:1px;background:rgba(169,191,224,.35);}
 body.light #oot-onboard .onb-or{color:#4e617d;}
 body.light #oot-onboard .onb-or::before,body.light #oot-onboard .onb-or::after{background:#c9d6ea;}
