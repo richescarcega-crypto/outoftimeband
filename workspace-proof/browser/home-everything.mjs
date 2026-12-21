@@ -8,7 +8,8 @@
 // plus a second gig today that is then canceled ("1 canceled" line + NEEDS MY ATTENTION), a rehearsal today, a
 // rehearsal proposal waiting for Sam's answer (the "response needed" cue), a song suggestion each way, Sam's birthday
 // today (HAPPY BIRTHDAY), Sam's calendar file for the canceled gig (CHANGED SINCE YOUR CALENDAR FILE), Sam's other
-// band's gig today (Also today), and "New here?" (both accounts are new). Then a chat message arriving while Home is
+// band's gig today (Also today), "New here?" (both accounts are new), and for Pat "Jo Lane is no longer in…" (Jo joined and
+// left; LEAVER-NOTICE, Dec 21). Then a chat message arriving while Home is
 // open (the top banner) for one extra picture.
 // Not reachable in a private band (r968 only): the countdown card, no-gig card, rehearsal cue, song-vote cue.
 //
@@ -21,7 +22,7 @@ import fs from 'node:fs';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu } from './journeys.mjs';
+import { journeys, openProposalsMenu, homeMenuItem } from './journeys.mjs';
 import { bandArt } from './tutorial-paced.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -74,6 +75,23 @@ step('Sam has another band with a gig today, then joins Harbor Street');
 await J.startBand(sam, 'Sam Okafor', 'sam@example.test', 'Second Set');
 await J.addGig(s, { months: 0, day: today.getDate(), name: 'Late Show', venue: 'Night Owl Club', loadin: '10:45p', settime: '11:30p' });
 await J.join(sam, await J.inviteLink(p), 'Sam Okafor', 'sam@example.test', BAND);
+
+step('Jo joins Harbor Street and then leaves it (LEAVER-NOTICE: Pat sees "Jo Lane is no longer in Harbor Street Band")');
+{
+  const jo = await J.phone('EVERY-jo', [], null, CTX);
+  await J.join(jo, await J.inviteLink(p), 'Jo Lane', 'jo@example.test', BAND);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForFunction(() => (window.members || []).some((m) => m.name === 'Jo Lane'), null, { timeout: 20000 });
+  await p.waitForTimeout(1000);
+  await J.openTab(jo.page, 'home', '#home-menu-btn');
+  await jo.page.click('#home-menu-btn');
+  await (await homeMenuItem(jo.page, 'Privacy & data')).click();
+  await jo.page.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn');
+  await jo.page.click('#app-confirm-ok');
+  await jo.page.waitForSelector('[data-onb="create-band"]', { timeout: 20000 });
+  await p.waitForSelector('#home-leaver-notice', { state: 'visible', timeout: 20000 });
+  await jo.ctx.close();
+}
 
 step('Pat books two gigs and a rehearsal today');
 await J.addGig(p, { months: 0, day: today.getDate(), name: 'Harbor Lights Holiday Party', venue: 'Harbor Lights Supper Club', street: '200 Pier Road', city: 'Port Fiction', loadin: '10:00p', sc: '10:30p', settime: '11:00p' });
@@ -148,7 +166,7 @@ await p.click('#oot-ann .ann-close');
 
 // ── Measure and photograph ────────────────────────────────────────────────────────────────────────────────────────
 const ITEMS = { bandBar: '#oot-band-bar', announce: '#announce-card', menu: '#home-menu-btn', whoAmI: '#who-am-i', logo: '#oot-home-logo', tagline: '#oot-home-tagline',
-  proposalCue: '#home-proposal-micro-cue', birthday: '#birthday-banner', suggestion: '#home-suggestion-notice', twin: '#oot-twin', rehPill: '#oot-twin .oot-pill-reh',
+  proposalCue: '#home-proposal-micro-cue', birthday: '#birthday-banner', suggestion: '#home-suggestion-notice', leaver: '#home-leaver-notice', twin: '#oot-twin', rehPill: '#oot-twin .oot-pill-reh',
   gigPill: '#oot-twin .oot-pill-gig', calStale: '#oot-cal-stale', notices: '#oot-home-notices', photo: '#oot-home-photo', links: '#oot-home-photo .oot-home-links',
   newHere: '#oot-newhere', alsoToday: '#oot-tonight-other', banner: '#app-banner', toast: '#app-toast', tabs: '#tb' };
 async function measure(page) {

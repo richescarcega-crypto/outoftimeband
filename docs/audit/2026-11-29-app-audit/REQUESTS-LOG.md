@@ -678,3 +678,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 378 — Dec 21: RICH-TODO.md
 - One list of what Rich needs to do (PC, phone, decisions), kept current.
+
+## 379 — Dec 21: Home stress test includes the leaver notice
+- home-everything.mjs: Jo joins and leaves; Pat sees the notice. Galaxy/iPhone fit; small iPhone already scrolled (HOME-SMALL-CROWD logged).
