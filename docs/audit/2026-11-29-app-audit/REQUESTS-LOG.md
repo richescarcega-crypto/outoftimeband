@@ -681,3 +681,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 379 — Dec 21: Home stress test includes the leaver notice
 - home-everything.mjs: Jo joins and leaves; Pat sees the notice. Galaxy/iPhone fit; small iPhone already scrolled (HOME-SMALL-CROWD logged).
+
+## 380 — Dec 21: leaver notice folds into NEEDS YOU
+- Uses the Dec 12 approved fold; no new look.

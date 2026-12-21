@@ -168,7 +168,7 @@ await p.click('#oot-ann .ann-close');
 const ITEMS = { bandBar: '#oot-band-bar', announce: '#announce-card', menu: '#home-menu-btn', whoAmI: '#who-am-i', logo: '#oot-home-logo', tagline: '#oot-home-tagline',
   proposalCue: '#home-proposal-micro-cue', birthday: '#birthday-banner', suggestion: '#home-suggestion-notice', leaver: '#home-leaver-notice', twin: '#oot-twin', rehPill: '#oot-twin .oot-pill-reh',
   gigPill: '#oot-twin .oot-pill-gig', calStale: '#oot-cal-stale', notices: '#oot-home-notices', photo: '#oot-home-photo', links: '#oot-home-photo .oot-home-links',
-  newHere: '#oot-newhere', alsoToday: '#oot-tonight-other', banner: '#app-banner', toast: '#app-toast', tabs: '#tb' };
+  needs: '#oot-home-needs', newHere: '#oot-newhere', alsoToday: '#oot-tonight-other', banner: '#app-banner', toast: '#app-toast', tabs: '#tb' };
 async function measure(page) {
   return page.evaluate((ITEMS) => {
     const vis = (e) => { if (!e) return false; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0 && r.width > 1 && r.height > 1; };
