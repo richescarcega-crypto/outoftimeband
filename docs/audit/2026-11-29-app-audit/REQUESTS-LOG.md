@@ -603,3 +603,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 355 — Dec 21: "let's see a comparison, followed by what you think … add? don't add? we have? future? maybe? … borrow the best ideas … i'll approve … do you have enough to make good assessments?"
 - Comparison page rebuilt as one side-by-side matrix (StageKit, WheresTheGig, BandWith, GigChum Go, us) with a verdict per row, an "only we have" list, an honest "enough to judge?" note (screenshots only; untried; BandWith features page missing; willingness to pay unknown until beta), and a 6-stage proposed plan.
 - Waiting on Rich's approval before the plan goes into ROADMAP. Per the standing rule, work continues meanwhile on items already approved.
+
+## 356 — Dec 21: "approved. Google paid plan...not now. sign in with apple..we'll discuss. … iphone … $99? different than android? free vs paid? emails from our own address?"
+- Competitor-informed plan added to ROADMAP (approved). Paid Google plan: not now. Apple sign-in / App Store: to discuss. Questions answered in chat.
+- Next: building stage 1 (sign-up items, gig status), starting with confirm your email.

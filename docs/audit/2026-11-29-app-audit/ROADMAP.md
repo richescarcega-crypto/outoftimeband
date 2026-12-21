@@ -1442,3 +1442,59 @@ Today Import your song list takes a .csv file only, so a bandleader with an Exce
 - **Built:** an open rehearsal vote shows on every member's Home (the rehearsal pill, or a strip under the pills when a rehearsal is already booked): "Your vote needed", who the band is waiting on, then "pick the date" for the leader. One tap opens the vote. Announcements can end on a date or after an event.
 - **Release order:** the live database rules for announcement end dates (approved by the bandleader, request 245) go live first, then the app. Live publishing still waits for the bandleader's say.
 - **Still planned:** drop the older "rehearsal response needed" line once the pill carries the need (VOTE-CUE-TWICE, proposal for the bandleader); direct Excel and Word import (above).
+
+## Competitor-informed plan (approved by the bandleader, 2026-12-21)
+
+Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, GigChum Go). None of them could be opened or tried from here, so the comparison covers what they offer, not how well it works. Checklist items are under "Sign-up and competitor gaps" in CHECKLIST.md.
+
+**1. Before beta testers** (small, free, no approval needed)
+- Confirm your email (EMAIL-VERIFY).
+- Sign in with Google (GOOGLE-SIGNIN).
+- Change email or password (CHANGE-LOGIN).
+- Agree to terms at sign-up (TERMS-AT-SIGNUP). Waits on the privacy-policy blanks.
+- Gig status: hold, confirmed, paid (GIG-STATUS).
+
+**2. During beta**
+- Gig sheet: print, PDF and a no-sign-in venue link (GIG-SHEET).
+- Stage mode (STAGE-MODE).
+- Gig templates, with the venue remembering its usual times (GIG-TEMPLATE).
+- Add many gigs at once (MULTI-DATE-GIGS).
+- Agent line on the pay split.
+
+**3. Before paid launch**
+- Public website with features, pricing, FAQ and guides.
+- Plans:
+  - a useful free plan;
+  - one price per band, paid by one person;
+  - a leader plan for about 5 bands;
+  - a 14-day trial with no card;
+  - a lifetime deal for the first bands.
+- The prices themselves are the bandleader's decision.
+- Email reminders and a welcome email.
+- Public gig calendar for band websites (PUBLIC-GIG-CALENDAR).
+- Robot check at sign-up.
+- Year-end totals per musician.
+
+**4. After launch, in the order bands ask**
+- Chord charts with transpose.
+- Works with no signal.
+- Clients and venues address book.
+- Tasks and checklists.
+- Client quotes, contracts and invoices.
+
+**5. Needs the bandleader's yes**
+- **Paid Google plan.** The answer is "not now" (Dec 21). It would provide:
+  - file storage (practice audio, bigger photos);
+  - server jobs (emails, scheduled reminders);
+  - automatic database backups.
+- **Sign in with Apple and an App Store app:** to discuss.
+- **Emails from our own address:** needs a domain.
+- **Prices.**
+
+**6. Not adding now**
+- MIDI and pedals.
+- Merch store.
+- Sheet-music PDFs.
+- Passing gigs to other bands.
+
+**Note:** email reminders, the welcome email and accept-by-email need a way to send email. On the free plan that means a design that sends email without server jobs, or waiting for the paid plan. This is to be designed before stage 3.
