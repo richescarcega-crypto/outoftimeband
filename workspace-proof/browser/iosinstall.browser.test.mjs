@@ -118,6 +118,15 @@ test('IOSI1 iPhone only: Add GigLine to your Home Screen pops up on a new iPhone
   await J.startBand(sam, 'Sam Okafor', 'sam-iosi@example.test', 'Night Shift');
   await sam.page.waitForTimeout(6000);
   assert.equal(await sam.page.locator(SHEET).count(), 0, 'Android never sees the iPhone notice');
+  // ANDROID-INSTALL-HOME: right after Chrome installs the app, one note says where it is (Samsung may put it only in
+  // the apps list). SHORTCUT: Chrome's own install can't run headless, so its "appinstalled" event is dispatched.
+  await sam.page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await sam.page.waitForSelector('#oot-android-installed .ii-card', { state: 'visible' });
+  assert.equal((await sam.page.innerText('#oot-android-installed')).replace(/\s+/g, ' ').trim(),
+    'GigLine is installed Look for its icon on your Home screen. If it isn\'t there, it\'s in your apps list: Swipe up from the bottom of the Home screen to see all your apps. Touch and hold GigLine, then drag it onto your Home screen. On Samsung phones, you can also pinch the Home screen, tap Settings and turn on Add new apps to Home screen. Got it');
+  await shots(sam.page, 'iosi-android-installed');
+  await sam.page.click('#oot-android-installed .ii-done');
+  assert.equal(await sam.page.locator('#oot-android-installed').count(), 0, 'Got it closes it');
   await sam.ctx.close();
 
   // 5. Opened from the iPhone Home Screen (SHORTCUT: navigator.standalone): never.
