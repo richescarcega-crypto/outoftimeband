@@ -687,3 +687,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 381 — Dec 21: Search tutorials box in Help
 - HELP2 passes; dark/light picture in shots/help-search-both.png.
+
+## 382 — Dec 21: Find missing details retries a failed save and says so

@@ -30374,7 +30374,11 @@ function _ootBulkSaveNow(B, it){
   var remembered; try { remembered = OOT_SONG_FIXES.rememberLookups([it]); } catch(e){}
   return Promise.resolve(remembered).then(function(){
     if(!take.length || _ootBulk !== B || B.band !== _ootBandIdNow()) return;
-    return _ootBulkSaveOne(it, take).then(function(r){
+    // BULK-SAVE-RETRY (Dec 21): a save that fails (a dropped signal, a busy database) is tried once more after a
+    // moment; if it fails again the song stays ticked and the finish line says so, so the leader can tap Fill.
+    var once = function(){ return _ootBulkSaveOne(it, take); };
+    return once().catch(function(){ return new Promise(function(res){ setTimeout(res, 1500); }).then(once); }).then(function(r){
+      it.saveErr = false;
       if(!r.saved) return;
       r.fields.forEach(function(f){ it.saved[f] = true; it.ticks[f] = false; });
       B.savedN += r.saved; B.savedSongs++;
@@ -30463,6 +30467,8 @@ function _ootBulkRender(){
       if(!left.length) fin.done++; else if(wait) fin.look++; else fin.none++;
     });
     if(B.items.length) html += '<div class="bk-sum" role="status">' + [[fin.done, 'complete', 'bk-s-done'], [fin.look, fin.look === 1 ? 'needs a look' : 'need a look', 'bk-s-look'], [fin.none, 'not listed anywhere', 'bk-s-none']].filter(function(x){ return x[0]; }).map(function(x){ return '<span class="' + x[2] + '">' + x[0] + ' ' + x[1] + '</span>'; }).join('') + '</div>';
+    var errN = B.items.filter(function(it){ return it.saveErr; }).length;
+    if(errN) html += '<div class="onb-muted bk-saveerr" role="status">' + errN + ' song' + (errN === 1 ? '' : 's') + ' couldn\'t be saved (the connection dropped). ' + (errN === 1 ? 'Its details are' : 'Their details are') + ' still selected: tap Fill to save them.</div>';
     if(busyN) html += '<div class="onb-muted bk-busy" role="status">' + busyN + ' song' + (busyN === 1 ? '' : 's') + ' couldn\'t be checked: the song database was too busy. Tap Find missing details again later and it checks just ' + (busyN === 1 ? 'that one' : 'those') + '.</div>';
     html += '<div class="bk-list">' + B.items.map(function(it, k){
       var rows = it.rows.filter(function(r){ return r.action !== 'same'; });
