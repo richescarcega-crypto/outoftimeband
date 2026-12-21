@@ -149,15 +149,9 @@ for (const mode of ['dark', 'light']) {
       assert.ok(await el.isVisible(), what + ' shows');
       // The background is read from the picture itself (the card's dark look comes from layers getComputedStyle can't
       // see), as the most common pixel colour in the text's own box; the ink is the text's computed colour.
-      // The list redraws when a snapshot lands, and a picture taken mid-redraw (seen on the slower CI runner, Dec 21)
-      // catches the panel behind the card; so the reading is retried for up to 5 s and the last one is reported.
-      let color = '', bg = '', cr = 0;
-      for (let i = 0; i < 10 && !(cr >= 4.5); i++) {
-        if (i) await p.waitForTimeout(500);
-        color = await el.evaluate((e) => getComputedStyle(e).color);   // shortcut (named above)
-        bg = modePixel(await el.screenshot());
-        cr = contrast(color, bg);
-      }
+      const color = await el.evaluate((e) => getComputedStyle(e).color);   // shortcut (named above)
+      const bg = modePixel(await el.screenshot());
+      const cr = contrast(color, bg);
       assert.ok(cr >= 4.5, what + ' (' + color + ') reads at ' + cr.toFixed(2) + ':1 on ' + bg);
     }
   });

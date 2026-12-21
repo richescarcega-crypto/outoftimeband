@@ -9201,6 +9201,14 @@ body.light .proposal-card-premium.reh-card .reh-status-lead .reh-count,
 body.light .proposal-card-premium.reh-card .reh-opt .reh-opt-label{
   color:#fff !important;
 }
+/* ...and the card itself keeps that dark look wherever the list is open (the light rule above turned it white when the
+   Calendar's own card rule didn't apply, leaving white labels on white; seen on the CI runner, Dec 21). Same paint as
+   the Calendar's card rule, which still wins where it applies. */
+body.light #proposals-list .proposal-card-premium.reh-card{
+  background:
+    radial-gradient(ellipse at 58% 0%,rgba(162,103,255,.12),transparent 34%),
+    linear-gradient(145deg,rgba(31,14,61,.78),rgba(8,15,36,.93) 58%,rgba(5,11,27,.97)) !important;
+}
 
 
 /* r717: Calendar All events filter drawer premium polish only.
