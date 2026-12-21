@@ -19,11 +19,12 @@ In the Google Cloud console for the live project (`outoftimeband-27c19`):
 ```powershell
 $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-backup-reader.json"; node workspace-proof\migration\band-backup.mjs backup-all --project outoftimeband-27c19 --dir "$HOME\oot-private\backups"
 ```
-**Success:** `Backed up N bands from …`, the folder, and one line per band with its record count.
+**Success:** `Backed up N bands from …`, the folder, one line per band with its record count, and a last line for the records outside the bands.
 **Anything else** starts with `Not doing it:` (and says what to fix) or `Failed:`.
 
 Keep the key in `oot-private` for the weekly run, or delete it after each run and make a new one next time (safer).
 The files hold the bands' pay, contacts and chat: keep them in `oot-private`, never in the repository or a shared folder.
 
-**Not in these files:** anything stored outside a band (each person's own account records). Backing those up too would
-need a whole-project export, which needs the paid plan we're not using; logged as BACKUP-USERS in the checklist.
+**Also saved:** `_outside-bands.json` in the same folder, with everything stored outside the bands (each person's
+Only-me calendar entries, band-start approvals, beta records). It's a record to read from; restoring one of those is a
+separate tool we'd build if it's ever needed.

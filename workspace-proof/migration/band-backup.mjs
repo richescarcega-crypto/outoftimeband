@@ -53,7 +53,16 @@ export async function backupAllBands(db, { project, dir, target, day }) {
     const { backup, counts } = await backupBand(db, { project, band: doc.id, out, target });
     bands.push({ band: doc.id, name: backup.bandName, out, records: Object.values(counts).reduce((a, b) => a + b, 0) });
   }
-  return { folder, bands };
+  // BACKUP-USERS: everything outside the bands (each person's Only-me entries, band-start approvals, the beta records),
+  // in one more owner-only file. Kept as a record to read from; restoring from it is a separate, later tool.
+  const outside = {};
+  for (const col of await db.listCollections()) {
+    if (col.id === 'bands') continue;
+    for (const ref of await col.listDocuments()) Object.assign(outside, await exportTree(db, ref.path));
+  }
+  const outsideFile = path.join(folder, '_outside-bands.json');
+  fs.writeFileSync(outsideFile, JSON.stringify({ kind: 'oot-outside-bands-backup-1', project, at: new Date().toISOString(), docs: outside }), { mode: 0o600 });
+  return { folder, bands, outsideFile, outsideRecords: Object.keys(outside).length };
 }
 
 export function countsOf(docs, B) {
@@ -131,9 +140,10 @@ async function main(argv) {
     }
     const { db, target } = openLiveDb(a.project);
     if (cmd === 'backup-all') {
-      const { folder, bands } = await backupAllBands(db, { project: a.project, dir: a.dir, target });
+      const { folder, bands, outsideRecords } = await backupAllBands(db, { project: a.project, dir: a.dir, target });
       console.log(`Backed up ${bands.length} band${bands.length === 1 ? '' : 's'} from ${target}\nInto ${folder} (owner-only files)`);
       for (const b of bands) console.log(`  ${b.name || '(no name)'} (${b.band}): ${b.records} records`);
+      console.log(`  Outside the bands (people's own records, beta records): ${outsideRecords} records in _outside-bands.json`);
       process.exit(0);
     }
     if (cmd === 'backup') {
