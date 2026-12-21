@@ -647,3 +647,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 368 — Dec 21: beta queue item 4, GIG-STATUS
 - Built Booking (On hold / Confirmed / Paid) on gigs: set in the gig form, shown on Gig details and in Agenda (GIGSTAT1). Follow-ups logged: tell the band when a held gig is confirmed; mark held gigs in Month.
+
+## 369 — Dec 21: "Publish keep building will do Google a little later"
+- Publish e88ef90 live (change login, gig status, handover, smaller icons; Google sign-in stays off). Google console step later.
