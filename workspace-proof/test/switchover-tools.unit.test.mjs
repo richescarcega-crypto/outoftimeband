@@ -82,7 +82,8 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   for (const l of local) assert.match(l, /\?v=abc1234$/, l);
   assert.ok(html.includes('js/oot-band-setup.js?v=abc1234') && html.includes('oot_home_layout_engine.css?v=abc1234'));
   // Push stays as r968 has it.
-  assert.ok(html.includes('OneSignalSDK.page.js') && html.includes('oot-push.rich-escarcega.workers.dev'));
+  const appCode = fs.readFileSync(path.join(REPO, 'js', 'oot-app.js'), 'utf8');   // the app code index.html loads (ARCH-INDEX-SPLIT)
+  assert.ok((html + appCode).includes('OneSignalSDK.page.js') && appCode.includes('oot-push.rich-escarcega.workers.dev'));
   // Only these changes: removing them gives back index.html.
   // UPD-1: the update marker carries the commit, so phones on an older build are told this one is ready.
   const marker = src.match(/var WHATS_NEW_VERSION = '([^']+)';/)[1];

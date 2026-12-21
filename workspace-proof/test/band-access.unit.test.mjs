@@ -135,7 +135,8 @@ test('U-GUEST the permissions table matches the rules, action by action', () => 
 });
 
 test('U7 index.html routes setlists through the store and defaults to r968 legacy mode', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  // The page and the app code it loads (js/oot-app.js, moved out of index.html by ARCH-INDEX-SPLIT).
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js', 'oot-app.js'), 'utf8');
   assert.ok(html.includes('<script src="js/oot-band-access.js"></script>'), 'band access module loaded');
   assert.ok(html.includes('<script src="js/oot-setlist-store.js"></script>'), 'setlist store loaded');
   assert.ok(html.includes('<script src="js/oot-gig-store.js"></script>'), 'gig store loaded');

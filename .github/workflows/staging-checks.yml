@@ -60,7 +60,7 @@ jobs:
         if: matrix.part == 'checks'
         # New features go in js/ modules (docs/audit/2026-11-29-app-audit/TESTING.md). Lower the limit as code moves out.
         run: |
-          limit=37500
+          limit=2200
           lines=$(wc -l < ../index.html)
           echo "index.html: $lines lines (limit $limit)"
           if [ "$lines" -gt "$limit" ]; then echo "::error file=index.html::index.html grew to $lines lines (limit $limit). Put new code in a js/ module."; exit 1; fi

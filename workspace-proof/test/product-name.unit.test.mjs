@@ -63,7 +63,7 @@ function blockCommentLines(lines) {
   });
 }
 
-/** Lines of index.html inside the original app's frozen release notes (WHATS_NEW_LOG): r968's history. */
+/** Lines of js/oot-app.js (the app code moved out of index.html) inside the original app's frozen release notes (WHATS_NEW_LOG): r968's history. */
 function legacyNotesRange(lines) {
   const start = lines.findIndex((l) => l.startsWith('var WHATS_NEW_LOG = ['));
   assert.ok(start > 0, 'WHATS_NEW_LOG found');
@@ -106,7 +106,7 @@ test('PN2 no customer-facing "Out of Time" outside the allow-list (the band, its
   const unexpected = [], used = new Set();
   for (const f of sources()) {
     const lines = read(f).split('\n');
-    const [ls, le] = f === 'index.html' ? legacyNotesRange(lines) : [-1, -1];
+    const [ls, le] = f === 'js/oot-app.js' ? legacyNotesRange(lines) : [-1, -1];
     const inBlock = blockCommentLines(lines);
     lines.forEach((line, i) => {
       const re = /out of time/gi; let m;

@@ -9,10 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(REPO, 'js', 'oot-app.js'), 'utf8');   // the app code (moved out of index.html, ARCH-INDEX-SPLIT)
 function fn(name) {
   const start = html.indexOf('function ' + name + '(');
-  assert.ok(start >= 0, name + ' is in index.html');
+  assert.ok(start >= 0, name + ' is in js/oot-app.js');
   const end = html.indexOf('\n}\n', start);
   return html.slice(start, end + 2);
 }

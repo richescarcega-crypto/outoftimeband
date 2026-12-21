@@ -31,8 +31,9 @@ let testEnv, server, r968Server, browser;
 
 // Built-in r968 starter songs (must never appear in a private band).
 const BUILTIN = (() => {
-  const html = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'js', 'oot-app.js'), 'utf8');   // the app code (moved out of index.html)
   const start = html.indexOf('var library=[');
+  assert.ok(start >= 0, 'the starter song list is in js/oot-app.js');
   const titles = [...html.slice(start, start + 4000).matchAll(/title:"([^"]+)"/g)].map((m) => m[1]);
   return titles.slice(0, 6);
 })();

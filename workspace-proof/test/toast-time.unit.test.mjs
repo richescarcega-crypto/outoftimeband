@@ -38,9 +38,9 @@ test('TT-U2 a caller\'s duration: kept when longer, raised when shorter, exact o
 });
 
 test('TT-U3 index.html: toast() goes through the rule, and only the "One moment" note is exact', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), app = fs.readFileSync(path.join(ROOT, 'js', 'oot-app.js'), 'utf8');
   assert.match(html, /<script src="js\/oot-toast-time\.js"><\/script>/);
-  const body = html.slice(html.indexOf('function toast(message, opts){'), html.indexOf('function appPrompt('));
+  const body = app.slice(app.indexOf('function toast(message, opts){'), app.indexOf('function appPrompt('));
   assert.match(body, /OOT_TOAST_TIME/);
   assert.doesNotMatch(body, /opts\.duration \|\| 2500/);
   const all = [html, ...fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'))].join('\n');
