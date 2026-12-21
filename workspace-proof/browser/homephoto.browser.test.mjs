@@ -233,3 +233,37 @@ test('HL1 Out of Time (r968): tapping its Home photo still opens its own gallery
   assert.ok(tiles.every(Boolean), 'every offered image has loaded');
   await p.ctx.close();
 });
+
+// HP-GPS (BRD-4, beta plan Dec 20): a phone photo carries where it was taken (GPS in its EXIF). Pat picks one for the
+// band photo; nothing the app stores, neither the kept original nor the Home version, has EXIF or GPS left.
+// Shortcuts: the photo is handed to the picker with setInputFiles; the stored images are read back from the emulator
+// (an auditor's read, rules off). The fixture gps-tagged-photo.jpg is alpha-band-photo.jpg with fictional GPS added.
+test('HP-GPS a band photo with GPS location: nothing stored keeps EXIF or the location', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const fixture = fs.readFileSync(path.join(FIX, 'gps-tagged-photo.jpg'));
+  assert.ok(fixture.includes(Buffer.from('Exif\0\0')), 'the fixture really carries EXIF');
+  const pat = await J.phone('HPG-pat', [], null, GALAXY);
+  await J.startBand(pat, 'Pat Example', 'pat.hpg@example.test', 'Harbor Street Band');
+  const B = await bandId('Harbor Street Band');
+  await J.openTab(pat.page, 'home', '#oot-home-photo');
+  await pat.page.click('#oot-home-photo .oot-home-photo-add');
+  await pat.page.waitForSelector('#oot-media[data-slot="home"]');
+  await pat.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'gps-tagged-photo.jpg'));   // SHORTCUT: setInputFiles
+  await pat.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await pat.page.click('#oot-media .med-save');
+  await waitForToast(pat.page, (t) => t.text.startsWith('Band photo saved'));
+  const entries = Object.entries(await listDocs(testEnv, `bands/${B}/mediaData`));
+  const groups = {};   // the original's parts joined in order; each display version on its own
+  for (const [id, d] of entries) { const k = /__orig__/.test(id) ? d.assetId + '/orig' : id; (groups[k] ||= []).push(d); }
+  let images = 0;
+  for (const [k, parts] of Object.entries(groups)) {
+    const url = parts.sort((a, b) => a.part - b.part).map((x) => x.data).join('');
+    const bytes = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+    images++;
+    assert.ok(bytes.length > 1000, k + ' is a real image');
+    assert.ok(!bytes.includes(Buffer.from('Exif\0\0')), 'no EXIF block in ' + k);
+    assert.ok(!bytes.includes(Buffer.from('FictionalCam')), 'no camera details in ' + k);
+  }
+  assert.ok(images >= 2, 'checked every stored image');
+  await pat.ctx.close();
+});

@@ -483,7 +483,7 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
 - [ ] **BRD-3** *(B)* Home photo and logo can't be picked from the band's existing images, re-cropped, or deleted. `OOT_MEDIA.recrop` exists but has no screen.
   - **Who gets stuck:** a bandleader who wants to reframe the Home photo must upload it again.
   - **Proof:** a browser test re-crops from the kept original and the Home rendition changes while the original doesn't.
-- [ ] **BRD-4** *(C)* Location data removal relies on re-encoding through a canvas. It is not proven with a GPS-tagged photo, because the fictional fixtures have no EXIF.
+- [x] **BRD-4** *(C)* Location data removal relies on re-encoding through a canvas. It is not proven with a GPS-tagged photo, because the fictional fixtures have no EXIF. **Proven Dec 20 (beta plan):** HP-GPS picks `fixtures/media/gps-tagged-photo.jpg` (a fictional photo with GPS and a camera name in its EXIF) as the band photo. Every stored image (the kept original and the Home version) is read back, and none has an EXIF block or the camera name. Portraits, logos and flyer pictures go through the same `prepareOriginal` and `renderSlot` (js/oot-media.js), but only the band photo is tested.
   - **Proof:** a fixture with GPS EXIF; assert the stored original has no APP1/Exif segment.
 - [ ] **BRD-5** *(B)* A saved flyer isn't flagged when the gig's date, time or venue changes afterwards.
   - **Who gets stuck:** a bandleader re-sends an outdated flyer.
