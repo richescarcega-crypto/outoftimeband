@@ -1,0 +1,1778 @@
+/* Accounts, onboarding, Help and later screens: the second style block of index.html, moved unchanged (ARCH-INDEX-SPLIT, Dec 21). */
+/* Accounts: welcome / sign in / create or join a band; invitations. */
+#oot-onboard{position:fixed;inset:0;z-index:20000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 30% 0%,#13306a 0%,#060e1c 60%);padding:28px 16px 40px;box-sizing:border-box;}
+.onb-card{width:min(440px,100%);background:linear-gradient(180deg,rgba(14,26,58,.97),rgba(6,14,28,.98));border:1px solid rgba(74,158,255,.35);border-radius:18px;padding:20px;color:#e8f0ff;font-family:'Exo 2',sans-serif;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.5);}
+.onb-logo{display:block;margin:2px auto 14px;height:auto;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(245,197,24,.35);}
+.onb-logo.is-big{width:148px;}.onb-logo.is-mid{width:112px;}.onb-logo.is-small{width:84px;border-radius:16px;}
+.onb-brand{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#8aa8d6;margin-bottom:8px;}
+.onb-title{font-family:'Russo One',sans-serif;font-size:22px;line-height:1.25;margin:0 0 10px;color:#fff;font-weight:400;}
+.onb-muted{font-size:13.5px;color:#b8c7e0;line-height:1.5;margin:6px 0;}
+.onb-label{display:block;font-size:10px;letter-spacing:1px;color:#8aa8d6;font-family:'Russo One',sans-serif;margin:12px 0 0;}
+.onb-input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:16px;font-family:'Exo 2',sans-serif;}
+.onb-primary{display:block;width:100%;margin-top:16px;padding:13px;border-radius:12px;border:none;background:#f5c518;color:#0d2050;font-family:'Russo One',sans-serif;font-size:14px;letter-spacing:.5px;cursor:pointer;}
+.onb-primary:disabled,.onb-secondary:disabled{opacity:.5;cursor:default;}
+.onb-secondary{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:transparent;color:#cfe0ff;font-family:'Russo One',sans-serif;font-size:13px;cursor:pointer;}
+.onb-link{display:block;background:none;border:none;color:#8fc2ff;font-size:13px;margin-top:12px;padding:6px 0;text-decoration:underline;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.onb-error{margin-top:12px;padding:9px 11px;border-radius:8px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.5);color:#ffc2c9;font-size:13px;line-height:1.4;}
+.onb-help{margin-top:14px;font-size:13px;color:#b8c7e0;line-height:1.5;}
+.onb-help summary{cursor:pointer;color:#8fc2ff;}
+.onb-help div{margin-top:6px;}
+.onb-band{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:15px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.onb-band span{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+#oot-invite{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-invite .inv-card{max-height:86vh;overflow-y:auto;}
+#oot-invite .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
+.inv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);}
+#oot-invite .inv-roleseg{margin-top:10px;}
+#oot-invite .inv-subnote{margin-top:6px;}
+#oot-invite .inv-subnote[hidden]{display:none;}
+/* Light mode: the invite sheet's Text it link and Cancel invitation kept the dark theme's pale text on the white card (hard to read). Same colours as the
+   light theme's other secondary buttons in band sheets. */
+body.light #oot-invite a.inv-text{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light #oot-invite .inv-revoke{color:#1d4fa0;}
+.inv-row .onb-link{margin:0;padding:0;}
+#oot-r968-links{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-r968-links .r968-card{max-height:86vh;overflow-y:auto;}
+#oot-r968-links .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
+.r968-row{padding:9px 0;border-top:1px solid rgba(255,255,255,.07);font-size:13px;}
+.r968-row .r968-detail{font-size:12px;color:#9fb3cc;margin-top:2px;}
+.r968-row[data-state="linked"] .r968-detail,.r968-row[data-state="confirmed"] .r968-detail{color:#7fd6a8;}
+.r968-row[data-state="claimed"] .r968-detail{color:#f5c518;}
+.r968-row .r968-attn{font-size:12px;color:#ffb36b;margin-top:3px;}
+.r968-row .onb-primary,.r968-row .onb-secondary{margin-top:7px;padding:8px 10px;font-size:13px;}
+.oot-r968-btn{margin-top:8px;}
+/* DUPE-H: one musician, one row. Pick which original-app musician an account is; the claim prompt on Mates. */
+#oot-r968-pick{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-r968-pick .r968-card{max-height:86vh;overflow-y:auto;}
+#oot-r968-pick .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
+#oot-r968-pick .r968-pick{text-align:left;font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;}
+.r968-for-acct{margin-top:6px;font-size:12.5px;}
+.mbr-claim{padding:9px 12px 11px;border-top:1px dashed rgba(245,197,24,.5);background:rgba(245,197,24,.07);}
+.mbr-claim-who{font-size:13px;line-height:1.35;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#e8f0ff;}
+.mbr-claim-who b{color:#ffd75e;}
+.mbr-claim-acts{display:flex;gap:8px;margin-top:8px;}
+.mbr-claim .onb-primary,.mbr-claim .onb-secondary{flex:1;margin-top:0;padding:9px 10px;font-size:13px;border-radius:10px;}
+.mbr-claim .onb-secondary{background:rgba(4,10,24,.35);color:#dbe9ff;}
+.mbr-claim.mbr-maybe{display:flex;align-items:center;gap:10px;border-top-color:rgba(74,158,255,.4);background:rgba(74,158,255,.06);}
+.mbr-claim.mbr-maybe .mbr-claim-who{flex:1;min-width:0;}
+.mbr-claim.mbr-maybe .mbr-claim-who b{color:inherit;}
+.mbr-claim.mbr-maybe .mbr-claim-acts{margin-top:0;flex:0 0 auto;}
+.mbr-claim.mbr-maybe .onb-secondary{flex:0 0 auto;width:auto;padding:7px 16px;}
+body.light .mbr-claim{background:rgba(245,197,24,.13);border-top-color:#c99a1c;}
+body.light .mbr-claim-who{color:#1d2b4a;}
+body.light .mbr-claim-who b{color:#6b4e00;}
+body.light .mbr-claim .onb-secondary{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light .mbr-claim.mbr-maybe{background:rgba(74,158,255,.08);border-top-color:#8fa8d0;}
+body.light .mbr-claim.mbr-maybe .mbr-claim-who b{color:#1d2b4a;}
+#oot-chat-search .cs-card,#oot-chat-shared .cs-card,#oot-chat-ctx .cs-card{max-height:88vh;overflow-y:auto;}
+.cs-status{font-size:12.5px;margin:6px 0;}
+.cs-hit{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:9px 6px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:inherit;cursor:pointer;min-height:48px;}
+.cs-meta{font-size:11.5px;color:#9fb3cc;}
+.cs-meta b{color:#e8f0ff;}
+body.light .cs-meta b{color:#1a2a4a;}
+.cs-snip{font-size:14px;line-height:1.35;}
+.cs-snip mark{background:rgba(245,197,24,.45);color:inherit;border-radius:3px;padding:0 1px;}
+.cs-item{display:flex;align-items:center;gap:6px;}
+.cs-item .cs-goto{flex:1;}
+.cs-act{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:18px;border:1px solid #06d6a0;background:transparent;color:#06d6a0;font-size:13px;cursor:pointer;}
+.cs-what{word-break:break-all;}
+.cs-ctx-msg{padding:8px;border-radius:10px;margin:6px 0;background:rgba(255,255,255,.05);font-size:14px;}
+.cs-ctx-hit{outline:2px solid #f5c518;}
+#oot-chat-tools{display:flex;gap:8px;margin:0 0 8px;}
+#oot-chat-tools .ct-tool{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.55);color:inherit;font-size:14px;cursor:pointer;}
+body.light #oot-chat-tools .ct-tool{background:#fff;border-color:#9fb2d4;color:#1d2b4a;}
+#chat-thread-screen #thread-more{flex:0 0 auto;}
+@keyframes chatHit{0%{box-shadow:0 0 0 3px rgba(245,197,24,.95);}100%{box-shadow:0 0 0 3px rgba(245,197,24,0);}}
+.chat-hit{animation:chatHit 2.4s ease-out 1;border-radius:14px;}
+.mbr-hit{animation:chatHit 2.4s ease-out 1;}
+#oot-share-pv .spv-card{max-height:88vh;overflow-y:auto;}
+.spv-scope{font-size:13.5px;margin:8px 0 2px;color:#e8f0ff;font-weight:600;}
+body.light .spv-scope{color:#1a2a4a;}
+.spv-text{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:34vh;overflow:auto;margin:4px 0 10px;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(138,168,214,.35);color:#e8f0ff;}
+body.light .spv-text{background:#f4f7fc;color:#1a2a4a;}
+.spv-acts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;}
+.spv-acts button{flex:1 1 44%;min-height:46px;padding:8px 10px;border-radius:12px;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.55);color:inherit;font-size:14px;cursor:pointer;text-align:left;}
+.spv-acts .spv-sms,.spv-acts .spv-email{border-color:#06d6a0;}
+.spv-acts .spv-file small{display:block;font-size:11px;opacity:.75;margin-top:2px;}
+#song-info-modal .si-title-row{display:flex;align-items:center;gap:2px;min-width:0;}
+#song-info-modal .si-title-row #si-title{min-width:0;}
+#song-info-modal .moh #si-yt-icon{position:static !important;top:auto !important;right:auto !important;flex:0 0 auto;width:48px !important;height:48px !important;margin:-8px 0 -8px 0 !important;padding:0 !important;border:0 !important;border-radius:50% !important;background:transparent !important;box-shadow:none !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto !important;}
+#song-info-modal .moh #si-yt-icon[hidden]{display:none !important;}
+#si-yt-icon:focus-visible{outline:2px solid #f5c518;outline-offset:2px;}
+body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
+.oot-invite-dismiss{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid rgba(138,168,214,.55);background:transparent;color:inherit;font-size:12.5px;cursor:pointer;}
+#oot-sugg .sg-card,#oot-ann .ann-sheet{max-height:86vh;overflow-y:auto;}
+.sg-row,.ann-row{padding:10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px;}
+.sg-row .sg-by{font-size:12px;color:#9fb3cc;margin-top:2px;}
+.sg-row.sg-has-art{display:flex;gap:12px;align-items:flex-start;}
+.sg-row .sg-body{flex:1;min-width:0;}
+.sg-pv-art{flex:0 0 54px;width:54px;height:54px;}
+.sg-pv-art .song-cover-box{position:relative;overflow:hidden;width:54px !important;height:54px !important;min-width:54px !important;border-radius:8px !important;}
+.sg-pv-art .song-badge-glyph{font-size:20px;}
+.sg-art{position:relative;flex:0 0 72px;width:72px;height:72px;padding:0;margin:2px 0 0;border:0;background:none;border-radius:12px;cursor:pointer;touch-action:manipulation;}
+.sg-art .song-cover-box{width:72px !important;height:72px !important;min-width:72px !important;border-radius:12px !important;}
+.sg-art .song-badge-glyph{font-size:26px;}
+.sg-art .sg-play{position:absolute;left:50%;top:50%;width:34px;height:24px;margin:-12px 0 0 -17px;border-radius:7px;background:#ff0033;box-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:none;}
+.sg-art .sg-play::after{content:"";position:absolute;left:13px;top:6px;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent #fff;}
+.sg-art:active{transform:scale(.96);}
+.sg-art:focus-visible{outline:2px solid #f5c518;outline-offset:3px;}
+.sg-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center;}
+.sg-acts button{min-height:36px;padding:6px 11px;border-radius:18px;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.6);color:#dbe9ff;font-size:13px;cursor:pointer;}
+.sg-acts button[aria-pressed="true"]{border-color:#f5c518;color:#f5c518;background:rgba(245,197,24,.12);}
+.sg-acts .sg-accept{border-color:#06d6a0;color:#06d6a0;}
+.sg-row .sg-state{color:#7fd6a8;font-size:12.5px;}
+.sg-row[data-status="declined"]{opacity:.65;}
+.sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;}
+.sg-find-label{margin-top:8px;}
+/* The search box keeps most of the row (Find has its own size, not the shared full-width button's); on a narrow
+   phone Find wraps below the box instead of squeezing it (Rich's Galaxy, 0b11bc6). */
+.sg-find-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:5px 0 4px;}
+.sg-find-row .sg-find{flex:1 1 220px;min-width:0;margin:0;}
+.sg-find-row .sg-find-go{flex:0 0 auto;width:auto;margin:0;min-height:44px;padding:0 18px;}
+@media (max-width:340px){ .sg-find-row .sg-find-go{flex:1 1 100%;} }
+.sg-card .sg-new{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(245,197,24,.7);background:rgba(245,197,24,.12);color:#ffe08a;font-size:13px;font-weight:600;cursor:pointer;}
+.sg-card .sg-tabs{display:flex;margin:10px 0 6px;}
+.sg-card .sg-tabs button{flex:1;}
+.sg-card .sg-auto{font-size:12px;color:#9fe3c4;margin-top:3px;}
+body.light .sg-card .sg-new{background:#fff3c4;color:#5c4300;border-color:#d9ae00;}
+body.light .sg-card .sg-auto{color:#11602f;}
+/* Request 149: who still has to vote, the reminders, and the leader's call (red: it needs you, ATTN-RED). */
+.sg-card .sg-owed{font-size:12px;color:#f5c518;margin-top:4px;}
+.sg-card .sg-owed.sg-all{color:#7fd6a8;}
+.sg-card .sg-rem{font-size:11px;color:#8aa8d6;margin-top:2px;line-height:1.35;}
+.sg-card .sg-decide{margin-top:7px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,71,87,.6);background:rgba(255,71,87,.10);font-size:12px;color:#ffd6db;line-height:1.35;}
+.sg-card .sg-decide b{display:flex;align-items:center;gap:6px;color:#ff6b7a;font-family:'Russo One',sans-serif;font-size:12.5px;margin-bottom:2px;}
+.sg-card .sg-decide b::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4757;flex:0 0 8px;}
+.sg-acts .sg-nudge,.sg-acts .sg-repropose{border-color:rgba(245,197,24,.7);color:#ffe08a;}
+body.light .sg-card .sg-owed{color:#7a5a00;}
+body.light .sg-card .sg-owed.sg-all{color:#11602f;}
+body.light .sg-card .sg-rem{color:#3d5a85;}
+body.light .sg-card .sg-decide{background:#fff0f1;border-color:#e0374a;color:#5a0d16;}
+body.light .sg-card .sg-decide b{color:#c4162a;}
+body.light .sg-acts .sg-nudge,body.light .sg-acts .sg-repropose{background:#fff3c4;color:#5c4300;border-color:#d9ae00;}
+/* Light mode: Accept into Songs as the app's primary action (gold, navy text), readable on the light card. */
+body.light .sg-acts .sg-accept{background:#f5c518;color:#0d2050;border-color:#d9ae00;font-weight:700;}
+#import-songs-preview-list .ip-row{display:flex;align-items:flex-start;gap:9px;padding:8px 6px;border-bottom:1px solid rgba(74,158,255,.12);}
+#import-songs-preview-list .import-song-check{width:20px;height:20px;accent-color:#39ff88;flex-shrink:0;margin-top:8px;}
+#import-songs-preview-list .ip-fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
+#import-songs-preview-list .ip-fields input{width:100%;box-sizing:border-box;min-height:34px;background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:4px 8px;color:#e8f0ff;font-size:13px;}
+#import-songs-preview-list .ip-title{font-weight:700;}
+#import-songs-preview-list .ip-st{font-size:11.5px;}
+#import-songs-preview-list .ip-dup{color:#ff9b9b;}
+#import-songs-preview-list .ip-warn{color:#f5c518;}
+#import-songs-preview-list .ip-ok{color:#7fd4ff;}
+#import-songs-preview-list .ip-lookup{display:flex;gap:8px;align-items:center;padding:10px 6px;font-size:12.5px;color:#dbe8ff;}
+body.light #import-songs-preview-list .ip-fields input{background:#fff;color:#14213d;border-color:#9fb3d9;}
+/* PASTE-LIGHT (Dec 13): in light mode the preview is a white surface like the sheet (it was the dark panel tinted grey),
+   and every status reads at 4.5:1 or better; Ready in the light success green. The summary line was 3.3:1 in dark
+   and 2.5:1 in light. */
+#import-songs-modal #import-songs-preview-summary{color:#a8d4ff !important;}
+body.light #import-songs-modal #import-songs-preview-summary{color:#1a56c4 !important;}
+body.light #import-songs-preview-list{background:#fff !important;border-color:#c8d4e8 !important;}
+body.light #import-songs-preview-list .ip-row{border-bottom-color:#e2e8f3;}
+body.light #import-songs-preview-list .ip-ok{color:#0b6b33;}
+body.light #import-songs-preview-list .ip-dup{color:#b3261e;}
+body.light #import-songs-preview-list .ip-warn{color:#805b00;}
+body.light #import-songs-preview-list .ip-lookup{color:#14213d;}
+body.light #import-songs-preview-list .ip-fields input::placeholder{color:#5a6a85 !important;-webkit-text-fill-color:#5a6a85 !important;opacity:1;}
+.sg-msg{font-size:12.5px;color:#ffb36b;margin:4px 0;}
+#si-find{padding:4px 0 10px;border-bottom:1px solid #0d1f3a;margin-bottom:8px;}
+#si-find .af-label small{font-family:'Exo 2',sans-serif;letter-spacing:0;text-transform:none;opacity:.75;margin-left:4px;}
+#si-find .af-note{font-size:12px;color:#8aa8d6;margin:4px 0;}
+#si-find .af-q{flex:1;min-width:0;}
+body.light #si-find .af-note{color:#41557a;}
+#si-find .af-dup button{background:none;border:0;color:#f5c518;text-decoration:underline;font:inherit;cursor:pointer;padding:0;}
+.sg-results{display:flex;flex-direction:column;gap:6px;margin:6px 0;}
+.sg-result,.sg-preview{display:flex;gap:10px;align-items:center;text-align:left;padding:6px;border-radius:10px;border:1px solid rgba(138,168,214,.4);background:rgba(10,22,40,.5);color:inherit;font-size:13px;}
+.sg-result{cursor:pointer;min-height:56px;}
+.sg-result img,.sg-preview img{width:96px;height:54px;object-fit:cover;border-radius:6px;flex:0 0 auto;background:#222;}
+.sg-result span,.sg-preview span{display:flex;flex-direction:column;min-width:0;}
+.sg-result span span,.sg-preview span span{font-size:12px;color:#9fb3cc;}
+.sg-preview{border-color:#06d6a0;margin:6px 0;}
+.sg-preview > span{flex:1;}
+.sg-unpick{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:18px;border:1px solid rgba(138,168,214,.55);background:transparent;color:inherit;cursor:pointer;}
+.sg-dup{font-size:13px;margin:6px 0;padding:8px;border-radius:8px;background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.5);}
+.sg-dup-view{background:none;border:0;color:#4a9eff;padding:4px 0;font-size:13px;cursor:pointer;text-decoration:underline;min-height:36px;}
+body.oot-band-mode #announce-card[data-band-ann]{display:block !important;margin:0 0 8px;padding:0;background:transparent;border:0;box-shadow:none;}
+.ann-b-card{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid rgba(245,197,24,.55);background:rgba(245,197,24,.08);}
+.ann-b-ico{font-size:18px;line-height:1.2;}
+.ann-b-main{flex:1;min-width:0;}
+.ann-b-meta{font-size:11.5px;color:#c9d6ea;}
+.ann-b-meta b{color:#f5c518;}
+.ann-b-text{font-size:14px;color:#fff;margin-top:2px;line-height:1.35;overflow-wrap:anywhere;}
+.ann-b-open{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer;}
+.ann-b-nav{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:4px;color:#c9d6ea;font-size:12px;}
+.ann-b-more,.ann-b-step,.ann-personal{border:0;background:none;color:#a8caff;cursor:pointer;font:inherit;font-weight:700;min-height:40px;padding:4px 8px;}
+.ann-b-step{font-size:20px;min-width:36px;border-radius:7px;}
+.ann-b-step:hover,.ann-b-step:focus-visible{background:#233b62;}
+.ann-b-more{margin-left:auto;text-decoration:underline;}
+.ann-section-title{font-size:12px;letter-spacing:.04em;margin:12px 0 4px;color:#c9d6ea;}
+.ann-tucked{position:relative;overflow:hidden;}
+.ann-tucked + .ann-b-card{margin-top:8px;}
+.ann-t-row{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:4px;color:#c9d6ea;font-size:12px;}
+.ann-t-keep{margin-left:auto;border:1px solid rgba(245,197,24,.7);background:rgba(245,197,24,.12);color:#ffe28a;border-radius:999px;min-height:40px;padding:4px 14px;font:700 12.5px 'Exo 2',sans-serif;cursor:pointer;}
+body.light .ann-t-keep{background:#fff3c4;color:#6b4b00;border-color:#c99700;}
+body.light .ann-t-row{color:#425678;}
+.ann-peek-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#f5c518,#ffe28a);transform-origin:left;animation:annDrain linear forwards;}
+@keyframes annDrain{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+.ann-tucked.is-drop{animation:annDrop .42s cubic-bezier(.2,.9,.3,1.15);transform-origin:90% 0;}
+@keyframes annDrop{from{transform:translateY(-14px) scale(.92);opacity:0;}to{transform:none;opacity:1;}}
+#announce-card .ann-b-card.ann-ghost,.ann-ghost{border:4px solid #ff5a78;background:#0f1d36;box-sizing:border-box;}
+body.light .ann-ghost{border-color:#d0204a;background:#fff;}
+#oot-band-bar .bb-ann{flex-shrink:0;position:relative;border:1.5px solid #f5c518;background:radial-gradient(circle at 50% 40%,rgba(245,197,24,.28),rgba(245,197,24,.06));color:#fff;border-radius:999px;min-width:40px;min-height:30px;padding:3px 9px;font-size:14px;cursor:pointer;display:inline-flex;gap:4px;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(245,197,24,.35);}
+#oot-band-bar .bb-ann b{background:#f5c518;color:#0d2050;border-radius:999px;padding:0 6px;font-size:11px;font-family:'Russo One',sans-serif;}
+#oot-band-bar .bb-ann[aria-expanded="true"]{background:#f5c518;}
+#oot-band-bar .bb-ann.is-pop{animation:annPop .5s cubic-bezier(.3,1.6,.5,1);}
+@keyframes annPop{0%{transform:scale(1);}40%{transform:scale(1.28);box-shadow:0 0 18px rgba(245,197,24,.8);}100%{transform:scale(1);}}
+@media (prefers-reduced-motion: reduce){.ann-tucked.is-drop,#oot-band-bar .bb-ann.is-pop{animation:none;}.ann-peek-bar{animation-name:none;transform:scaleX(.5);}}
+#oot-show .sv-ann{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.5);color:#fff;}
+#oot-show .sv-ann span{display:block;font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1px;color:#f5c518;margin-bottom:3px;}
+body.light #oot-show .sv-ann{background:#fff7dc;color:#1a2a4a;border-color:#d9a400;} body.light #oot-show .sv-ann span{color:#7a5600;}
+.ann-composer,.ann-history{margin:10px 0;border:1px solid #445985;border-radius:10px;padding:0 10px;}
+.ann-composer>summary,.ann-history>summary,.ann-manage>summary{cursor:pointer;padding:10px 0;font-weight:700;color:#a8caff;}
+.ann-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.ann-personal{font-size:12px;padding-left:0;}
+.ann-manage>summary{font-size:12px;}
+.ann-down{display:block;padding:8px;border:1.5px solid #ff4757;border-radius:7px;background:none;color:#ff4757;font-weight:700;cursor:pointer;}   /* Dec 12: bold red (B) */
+.ann-b-x{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(138,168,214,.5);background:rgba(10,22,40,.5);color:#dbe9ff;font-size:19px;cursor:pointer;}
+#oot-ann-pin{padding:8px 10px 0;}
+body.light .ann-b-text{color:#1a2a4a;}
+body.light .ann-b-meta{color:#5a6a85;}
+/* Request 252 (Dec 15): an announcement on Home has a red border so members don't miss it (red = needs you). */
+#announce-card .ann-b-card{border:4px solid #ff5a78;}
+body.light #announce-card .ann-b-card{border-color:#d0204a;}
+body.light .ann-b-meta b{color:#9a6b00;}
+body.light :is(.ann-b-nav,.ann-section-title){color:#425678;}
+body.light :is(.ann-b-more,.ann-b-step,.ann-personal,.ann-composer>summary,.ann-history>summary,.ann-manage>summary){color:#204f8a;}
+body.light .ann-b-step:hover,body.light .ann-b-step:focus-visible{background:#e3ebf8;}
+body.light .ann-down{color:#c8102e;border-color:#c8102e;}
+/* Band images and gig flyers (private bands). */
+#oot-media,#oot-flyer,#oot-venue,.oot-sheet-ov{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-venue{z-index:9992;}
+#oot-media{z-index:9994;}
+.oot-sheet-card{max-height:88vh;overflow-y:auto;width:100%;max-width:520px;box-sizing:border-box;}
+.oot-sheet-card .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;flex-shrink:0;}
+.med-stage canvas,.fly-canvas{display:block;width:100%;height:auto;margin-top:10px;border-radius:10px;background:#081428;}
+.fly-canvas{max-height:52vh;object-fit:contain;width:auto;max-width:100%;margin:10px auto 0;}
+.med-where{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,158,255,.10);color:#cfe0ff;font-size:12.5px;line-height:1.4;}
+.med-current img{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:10px;background:#081428;margin-top:8px;}
+.med-pick-row{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+#oot-media .med-pick-row label{margin:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px 14px;min-height:56px;cursor:pointer;}
+.med-pick-t{font-weight:700;font-size:15px;}
+.med-pick-s{font-size:12px;opacity:.8;font-weight:400;margin-top:2px;line-height:1.35;}
+.med-credit-wrap{margin-top:12px;font-size:13px;color:#d6e2f5;}
+.med-credit-wrap summary{cursor:pointer;padding:6px 0;}
+.med-rights-note{font-size:12px;margin-top:8px;}
+.med-sizes{display:block;margin-top:6px;border-radius:8px;max-width:100%;}
+.med-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#d6e2f5;margin-top:12px;line-height:1.4;}
+.med-check input{margin-top:3px;}
+.med-zoom,.fly-zoom{width:100%;}
+.med-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.med-asset{padding:10px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:12.5px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;}
+.fly-seg{display:flex;gap:6px;margin-top:6px;}
+.fly-seg button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid rgba(74,158,255,.4);background:transparent;color:#cfe0ff;font-size:12px;cursor:pointer;font-family:'Russo One',sans-serif;}
+.fly-seg button[aria-pressed="true"]{background:#f5c518;color:#0d2050;border-color:#f5c518;}
+.fly-row{display:flex;gap:8px;align-items:flex-end;margin-top:10px;}
+.fly-status{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(6,214,160,.10);border:1px solid rgba(6,214,160,.4);color:#c9f5e8;font-size:12.5px;}
+.fly-warning{margin-top:6px;color:#ffd77a;font-size:12.5px;}
+.fly-venue{font-size:13px;color:#e8f0ff;margin-top:6px;line-height:1.45;}
+.fly-private{margin-top:10px;font-size:12px;color:#ffb4bd;}
+.fly-review{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.10);border:1px solid rgba(245,197,24,.55);color:#ffe9a8;font-size:12.5px;}
+.fly-review b{display:block;color:#f5c518;}
+.fly-posted{margin-top:4px;color:#ffd0d6;}
+.np-row{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px;color:#fff;}
+.soc-log{margin-top:8px;font-size:12.5px;color:#7ff0cf;}
+.soc-fallback{margin-top:8px;}
+.ven-cand{margin-top:10px;padding:10px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:13px;}
+.ven-cand a{color:#8fc2ff;word-break:break-all;}
+#oot-flyer-view{position:fixed;inset:0;z-index:9996;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
+#oot-flyer-view .fly-view{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;}
+#oot-flyer-view .fly-view-label{color:#fff;font-weight:700;font-size:14px;}
+#oot-flyer-view .fly-export{max-width:92vw;max-height:80vh;object-fit:contain;border-radius:8px;}
+#oot-flyer-view .onb-primary{width:auto;padding:11px 28px;margin:0;}
+#oot-flyer .fly-save,#oot-flyer .fly-send,#oot-flyer .fly-social,#oot-flyer .fly-open,#oot-flyer .fly-download,#oot-flyer .fly-image{min-height:46px;}
+body.oot-band-mode #home-social-row:has(#oot-home-photo)::after{content:none !important;}
+#oot-home-photo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+/* Photo pinned edge to edge; the pill floats over the lower-right corner (never beside the photo). */
+#oot-home-photo .oot-home-photo-img{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;max-width:none !important;object-fit:cover;object-position:center center;display:block;margin:0 !important;transform:none !important;cursor:pointer;}
+#oot-home-photo[data-fit="whole"] .oot-home-photo-img{object-fit:contain;}
+#oot-home-photo .oot-home-photo-backdrop{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(16px) brightness(.55);}
+#oot-home-photo .oot-home-photo-add{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(74,158,255,.08);border:1.5px dashed rgba(143,194,255,.6);border-radius:12px;color:#dbe9ff;padding:14px 18px;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:12px;}
+#oot-home-photo .oot-home-photo-add b{font-family:'Russo One',sans-serif;font-size:14px;color:#f5c518;letter-spacing:.5px;}
+#oot-home-photo .oot-home-photo-empty{font-family:'Russo One',sans-serif;font-size:12px;color:#6f86ab;padding:0 16px;text-align:center;}
+#oot-home-logo{position:absolute;left:0;right:0;bottom:112px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;}
+#oot-home-logo > *{pointer-events:auto;}
+/* Private bands: the top Home panel keeps its band colours in either theme, so its white text stays readable. */
+body.oot-band-mode #sc-home .hero.home-hero-with-controls{background:linear-gradient(160deg,#2b8cf0 0%,#1258c9 55%,#0b3a8c 100%) !important;}
+body.light.oot-band-mode #sc-home .hero .hero-tagline{color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}
+body.light.oot-band-mode #no-gigs-card .no-gigs-slot-title{color:#0d2050 !important;-webkit-text-fill-color:#0d2050 !important;text-shadow:none !important;}
+#oot-band-logo{display:block;max-height:64px;max-width:60%;object-fit:contain;}
+#oot-home-logo .oot-logo-btn{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(8,14,28,.72);color:#fff;font-size:12px;font-weight:700;font-family:'Exo 2',sans-serif;cursor:pointer;}
+#oot-home-logo .oot-logo-add{border-style:dashed;}
+#oot-band-bar button.bb-mark{border:0;padding:0;cursor:pointer;position:relative;}
+#oot-band-bar .bb-plus{position:absolute;right:-4px;bottom:-4px;width:14px;height:14px;border-radius:50%;background:#fff;color:#0d2050;font-style:normal;font-size:12px;line-height:14px;font-weight:700;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5);}
+.oot-first{margin:0 0 10px;padding:12px;border-radius:12px;border:1px dashed rgba(245,197,24,.6);background:rgba(245,197,24,.06);color:#e8f0ff;font-size:13px;line-height:1.45;}
+.oot-first b{color:#f5c518;}
+.oot-first .onb-primary{margin-top:10px;}
+.oot-first.oot-pphoto-prompt{background:linear-gradient(180deg,rgba(12,24,46,.96),rgba(8,18,37,.96));}   /* PROFILE-PHOTO: solid backing over the bright Mates blue (readable in dark) */
+body.light .oot-first{background:#fff8e1;color:#1a2a4a;border-color:#c99a00;}
+body.light .oot-first.oot-pphoto-prompt{background:#fff8e1;}
+body.light .oot-first b{color:#7a5a00;}
+body.light .oot-first .onb-muted{color:#44556f !important;}
+/* Calendar shortcuts have a slim visible face and separate 44px-plus touch areas. */
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute !important;
+  inset: 12px 12px auto auto !important;
+  transform: none !important;
+  z-index: 3 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 84px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #a7ecde !important;
+  border-radius: 6px !important;
+  background: linear-gradient(115deg, #c3f5dc, #82ddcf) !important;
+  color: #103e42 !important;
+  box-shadow: 0 2px 6px #081c2840 !important;
+  cursor: pointer;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact::before {
+  content: '' !important;
+  position: absolute !important;
+  inset: auto auto 1px 7px !important;
+  display: block !important;
+  width: 12px !important;
+  flex: none;
+  height: 12px !important;
+  border: 0 !important;
+
+  border-radius: 8px 0 0 8px !important;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23103e42' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2.5' width='6' height='12' rx='3'/%3E%3Cpath d='M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1M12 18v3M9 21h6'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  box-shadow: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact::after {
+  /* Include the narrow strip above and below the ticket in its touch target. */
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  inset: -11px 0 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact[hidden],
+body.oot-band-mode #sc-cal.cal-agenda-on #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact,
+body.oot-band-mode #sc-cal #calendar-hero .cal-next-compact .cal-next-gig-date,
+body.oot-band-mode #sc-cal #calendar-hero .cal-next-compact .cal-next-gig-body::before {
+  display: none !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact .cal-next-gig-body {
+  all: unset;
+  display: grid !important;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0 !important;
+  min-width: 0 !important;
+  text-align: center !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact .cal-next-gig-venue,
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact .cal-next-gig-time {
+  all: unset;
+  display: block !important;
+  font: 600 10.5px/11px Arial, sans-serif !important;
+  letter-spacing: normal !important;
+  color: #103e42 !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+  text-align: center !important;
+  height: auto !important;
+  white-space: nowrap;
+  max-width: none !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact .cal-next-gig-time {
+  font: 700 12px/12px 'Inter',system-ui,sans-serif !important;
+  margin: 0 !important;
+  padding-left: 10px !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-rehearsal.cal-next-compact {
+  border-color: #c8daff !important;
+  background: #b5cfff !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-rehearsal.cal-next-compact::before {
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318325a' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M9 3h5l4 18H5zM10 17l8-11'/%3E%3Ccircle cx='16' cy='9' r='1.1'/%3E%3C/svg%3E") !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget:not([hidden]) + #cal-next-rehearsal.cal-next-compact {
+  top: 58px !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) .oot-hero-inner {
+  padding-right: 84px;
+  gap: clamp(8px, 2vw, 14px);
+}
+body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) .oot-hero-copy {
+  padding-right: 0 !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) .oot-hero-sub {
+  width: max-content;
+  max-width: 100%;
+  margin-top: 10px !important;
+  letter-spacing: 1.5px !important;
+  line-height: 1.4;
+  white-space: normal;
+}
+body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) .oot-hero-actions {
+  top: auto !important;
+  bottom: 3px !important;
+  right: 14px !important;
+}
+body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) #calendar-hero-today {
+  top: auto !important;
+  bottom: 3px !important;
+  right: 66px !important;
+  transform: none !important;
+}
+@media (max-width: 480px) {
+  body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) :is(.oot-hero-logo, .oot-hero-mark) {
+    width: clamp(44px, 14vw, 65px) !important;
+    height: clamp(44px, 14vw, 65px) !important;
+  }
+  body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) .oot-hero-title {
+    font-size: clamp(23px, 7vw, 33px) !important;
+  }
+}
+/* The private-band contact portrait has a directory glyph as a load-error fallback. */
+.contacts-symbol { display:none; }
+.contacts-portrait{display:none!important;}
+body.oot-band-mode #sc-band #contacts-pill .contact-icon-img.contact-photo {
+  color:#c7dcff;
+  background:#172f59 !important;
+  border:1px solid #5278a9 !important;
+  box-shadow:none !important;
+}
+body.light.oot-band-mode #sc-band #contacts-pill .contact-icon-img.contact-photo {
+  color:#244476;
+  background:#e5efff !important;
+  border-color:#aac0e1 !important;
+}
+body.oot-band-mode #contacts-pill .contact-icon-img::after { content:none !important; }
+body.oot-band-mode #contacts-pill .contacts-symbol {
+  display:block;
+  width:30px;
+  height:30px;
+}
+body.oot-band-mode #sc-band #contacts-pill .contact-icon-img img.contacts-portrait:not([hidden]){
+  display:block!important;width:100%;height:100%;object-fit:cover;border-radius:50%;
+}
+body.oot-band-mode #sc-band #contacts-pill .contact-icon-img:has(.contacts-portrait:not([hidden])){
+  border-radius:50%;overflow:hidden;
+}
+body.oot-band-mode #contacts-pill .contact-icon-img:has(.contacts-portrait:not([hidden])) .contacts-symbol{display:none;}
+/* Private bands: which band am I in? One bar above every main screen. */
+#oot-band-bar{display:none;}
+body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;gap:8px;padding:6px 10px;background:#081428;border-bottom:1px solid rgba(74,158,255,.28);min-height:40px;box-sizing:border-box;}
+#oot-band-bar .bb-mark{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#f5c518;color:#0d2050;font-family:'Russo One',sans-serif;font-size:12px;overflow:hidden;}
+#oot-band-bar .bb-mark.has-logo{width:auto;max-width:84px;background:transparent;border-radius:4px;}
+#oot-band-bar .bb-mark img{height:28px;width:auto;max-width:84px;object-fit:contain;display:block;}
+#oot-band-bar .bb-name{flex:1;min-width:0;font-family:'Russo One',sans-serif;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px;}
+#oot-band-bar .bb-role{flex-shrink:0;font-size:10.5px;color:#8fc2ff;border:1px solid rgba(143,194,255,.45);border-radius:999px;padding:2px 8px;font-family:'Exo 2',sans-serif;}
+#oot-band-bar .bb-switch{flex-shrink:0;border:1px solid rgba(245,197,24,.6);background:transparent;color:#f5c518;border-radius:999px;padding:5px 10px;font-size:11.5px;font-family:'Russo One',sans-serif;cursor:pointer;}
+/* Gig changes and acknowledgments (private bands). */
+#oot-band-bar .bb-bell{flex-shrink:0;border:1px solid rgba(143,194,255,.45);background:transparent;color:#dbe9ff;border-radius:999px;padding:4px 8px;font-size:12px;cursor:pointer;display:inline-flex;gap:4px;align-items:center;}
+#oot-band-bar .bb-bell b{background:#ff4d6d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-family:'Russo One',sans-serif;}
+#oot-home-notices{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;box-sizing:border-box;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,77,109,.6);background:linear-gradient(135deg,rgba(255,77,109,.18),#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:13px;}
+#oot-home-notices b{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#ffb3c0;}
+#oot-home-notices .hn-sub{font-size:11.5px;color:#b8c7e0;}
+/* Return trail: the drawer's own way out, and a Back-to chip on a screen reached from elsewhere. */
+#cal-drawer .cal-drawer-back{flex-shrink:0;min-width:44px;min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid rgba(245,197,24,.55);background:rgba(6,14,28,.85);color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;cursor:pointer;touch-action:manipulation;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-color:#c99a00;}
+#oot-trail-back{position:fixed;left:10px;bottom:calc(66px + env(safe-area-inset-bottom, 0px));z-index:900;max-width:70vw;min-height:36px;padding:7px 14px;border-radius:18px;border:1px solid rgba(245,197,24,.7);background:#0a1628;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;}
+/* SOCIAL-TAP (Rich, Galaxy, 2026-12-06): 38 px buttons on the photo were easy to miss, and a near miss opened the leader's
+   Band Photo editor. Now 50 px buttons, 18 px apart, on a dark pad whose 8 px rim catches a near miss (it never reaches the
+   photo), kept clear of the photo's edge. */
+#oot-home-photo .oot-home-links{position:absolute !important;right:8px;bottom:8px;display:flex;gap:18px;z-index:5;padding:8px;border-radius:999px;background:rgba(6,14,28,.55);box-shadow:0 2px 12px rgba(0,0,0,.35);}
+/* !important: the older #home-social-row a rules (r968's row, several screen sizes) force 34–42 px on every link in the row, and a rehearsal reminder scales them to 92%. */
+#sc-home #home-social-row #oot-home-photo .oot-home-links a{transform:none !important;display:flex !important;align-items:center;justify-content:center;width:50px !important;height:50px !important;min-width:50px !important;min-height:50px !important;margin:0 !important;padding:0 !important;border-radius:50% !important;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45);}
+#sc-home #home-social-row #oot-home-photo .oot-home-links a svg{width:26px !important;height:26px !important;}
+#oot-home-photo .oot-home-links .oot-link-fb{background:#1877f2;}
+#oot-home-photo .oot-home-links .oot-link-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);}
+body.light #oot-trail-back{background:#fff;color:#8a6200;border-color:#c99a00;}
+/* Light theme: the notice reads dark on light; the reminder pill keeps its dark face, so its words stay light. */
+body.light #oot-home-notices{background:linear-gradient(135deg,#ffe3e9,#fff7f9) !important;color:#3b0a16 !important;border-color:#e0486a !important;}
+body.light #oot-home-notices b{color:#b4123a !important;-webkit-text-fill-color:#b4123a !important;}
+body.light #oot-home-notices span:not(.hn-sub){color:#3b0a16 !important;-webkit-text-fill-color:#3b0a16 !important;}
+body.light #oot-home-notices .hn-sub{color:#4a5a78 !important;-webkit-text-fill-color:#4a5a78 !important;}
+body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-main{color:#fff !important;-webkit-text-fill-color:#fff !important;}
+body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-sub{color:#9fc2ff !important;-webkit-text-fill-color:#9fc2ff !important;}
+body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-note{color:#b8c7e0 !important;-webkit-text-fill-color:#b8c7e0 !important;}
+.ns-item{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:13.5px;line-height:1.4;}
+.ns-band,.gc-kicker{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1px;color:#f5c518;margin-bottom:3px;}
+.ns-line,.gc-line{font-size:14px;color:#e8f0ff;}
+.ns-note{font-style:italic;color:#c5cee0;margin-top:3px;}
+.ns-meta{font-size:11.5px;color:#8aa8d6;margin-top:4px;}
+#oot-gc-box{margin:8px 0;}
+.gc-mine,.gc-status,.gc-canceled,.gc-flyer{margin:8px 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;color:#fff;}
+.gc-mine{border:1px solid rgba(255,77,109,.6);background:rgba(255,77,109,.12);}
+.gc-mine[data-state="acknowledged"]{border-color:rgba(6,214,160,.55);background:rgba(6,214,160,.08);}
+.gc-canceled{border:1px solid #ff4757;background:rgba(255,71,87,.16);color:#ffd0d6;}
+.gc-status{border:1px solid rgba(74,158,255,.4);background:#0a1628;}
+.gc-flyer{border:1px solid rgba(245,197,24,.55);background:rgba(245,197,24,.08);}
+.gc-group{margin-top:6px;}
+.gc-group b{display:block;font-size:11.5px;color:#8fc2ff;font-weight:700;}
+.gc-group[data-group="acknowledged"] b{color:#06d6a0;}
+.gc-group[data-group="waiting"] b{color:#ffb3c0;}
+.gc-name{display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px;}
+.gc-acked{margin-top:6px;color:#06d6a0;font-size:12.5px;}
+.gc-actions{display:flex;gap:8px;margin:4px 0 0;}
+.gc-btn{flex:1 1 auto;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#cfe0ff;font-family:'Russo One',sans-serif;font-size:12px;cursor:pointer;line-height:1.25;}
+.gc-btn-danger{flex:0 0 auto;border-color:#ff4757;color:#ff4757;font-weight:700;}   /* Dec 12: bold red (the bandleader's B), not pale pink */
+.gc-gig{margin-top:8px;font-size:13.5px;color:#fff;line-height:1.4;}
+.gc-pv{padding:10px 12px;border-radius:12px;border:1px dashed rgba(143,194,255,.55);background:#081428;color:#fff;font-size:13px;}
+/* RED-BUTTONS: Open setlist / Open gig / Update gig under a message go ahead, so they take Share / Save's gold, not red. */
+.gc-chat-update{margin-top:8px;margin-right:6px;background:#0b1d40;border:1.5px solid #f5c518;border-radius:999px;padding:6px 10px;color:#ffd84a;font-size:12px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+.gc-cal-canceled{font-family:'Russo One',sans-serif;font-size:10px;color:#fff;background:#d92638;border-radius:4px;padding:1px 5px;letter-spacing:.5px;}
+.ngc-times{font-family:'Russo One',sans-serif;font-size:12px;color:#f5c518;letter-spacing:.5px;}
+/* The countdown tiles are lifted 10px (r802); the musicians' times ride up with them, just under the title. */
+body.oot-band-mode #next-gig-countdown #ngc-detail{transform:translateY(-10px);line-height:14px;margin-bottom:4px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Tonight's show and notes (private bands). */
+#oot-tonight{margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:linear-gradient(135deg,rgba(6,214,160,.16),#0a1628);}
+#oot-tonight .tn-kicker{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#7ff0cf;}
+#oot-tonight .tn-show{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 10px;border-radius:10px;border:1px solid rgba(6,214,160,.45);background:#0a1628;color:#fff;font-size:13px;cursor:pointer;font-family:'Exo 2',sans-serif;line-height:1.35;}
+#oot-tonight .tn-show span{display:block;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;margin-top:2px;}
+#oot-tonight .tn-show em{display:block;font-style:normal;color:#7ff0cf;font-size:12px;margin-top:3px;}
+#oot-tonight .tn-canceled{margin-top:6px;color:#ffb3bd;font-size:12.5px;}
+#oot-show{position:fixed;inset:0;z-index:9993;background:#060e1c;display:flex;justify-content:center;overflow-y:auto;}
+#oot-show .sv-card{width:100%;max-width:480px;box-sizing:border-box;padding:14px 16px 40px;color:#fff;font-family:'Exo 2',sans-serif;}
+#oot-show .sv-top{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;}
+#oot-show .sv-top .inv-close{width:34px;height:34px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;flex-shrink:0;}
+#oot-show .sv-band{font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:1px;color:#f5c518;}
+#oot-show .sv-title{font-family:'Russo One',sans-serif;font-size:22px;line-height:1.15;margin-top:2px;}
+#oot-show .sv-date{color:#c5cee0;font-size:13px;margin-top:2px;}
+/* TONIGHT-SYNC-JUMP: the note sits at the foot of the card and stays in view (sticky), so when it comes or goes nothing above it moves. Opaque, so it reads over the card when it floats. */
+#oot-show .sv-sync{position:sticky;bottom:12px;z-index:2;margin-top:14px;padding:8px 11px;border-radius:10px;font-size:12px;line-height:1.4;background:#11284d;color:#d3e4ff;border:1px solid rgba(74,158,255,.45);box-shadow:0 8px 22px rgba(0,0,0,.5);}
+#oot-show .sv-sync[data-online="false"]{background:#3a3112;color:#ffe9a8;border:1px solid rgba(245,197,24,.6);}
+#oot-show .sv-on{margin-top:8px;color:#06d6a0;font-size:13px;}
+#oot-show .sv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+#oot-show .sv-grid div,#oot-show .sv-sec{padding:10px 12px;border-radius:12px;background:#0a1628;border:1px solid rgba(74,158,255,.3);}
+#oot-show .sv-sec{margin-top:10px;font-size:13.5px;line-height:1.45;}
+#oot-show .sv-grid span,#oot-show .sv-sec>span{display:block;font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1px;color:#8aa8d6;margin-bottom:3px;}
+#oot-show .sv-grid b{font-family:'Russo One',sans-serif;font-size:22px;color:#f5c518;}
+#oot-show .sv-maps{margin-top:8px;}
+#oot-show .sv-vnote-k{margin-top:8px;font-size:11px;color:#8aa8d6;}
+#oot-show .sv-songs{margin:6px 0 0 0;padding:0;list-style:none;}
+#oot-show .sv-num{color:#8aa8d6;font-family:'Russo One',sans-serif;font-size:12px;}
+#oot-show .sv-songs li{margin:6px 0;}
+#oot-show .sv-songs li.sv-div{list-style:none;margin:10px 0 4px 0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:1px;color:#f5c518;}
+#oot-show .sv-rev{font-size:11.5px;color:#8fc2ff;margin-top:2px;}
+.stg-pages{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+.stg-canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.4);}
+/* STAGE-PRINT (Dec 13): Stage setlist → Print. The print copy exists only for the printer; while it prints, the app is hidden. */
+#oot-stage-print{display:none;}
+@media print{
+  @page{size:letter;margin:.5in;}
+  html:has(> body.oot-stage-printing),body.oot-stage-printing{background:#fff !important;color:#000 !important;transition:none !important;height:auto !important;min-height:0 !important;overflow:visible !important;position:static !important;padding:0 !important;margin:0 !important;}
+  body.oot-stage-printing::before,body.oot-stage-printing::after{display:none !important;content:none !important;}
+  body.oot-stage-printing > *:not(#oot-stage-print){display:none !important;}
+  body.oot-stage-printing #oot-stage-print{display:block !important;color:#000;background:#fff;font-family:'Russo One',Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #oot-stage-print .sp-page{break-after:page;page-break-after:always;}
+  #oot-stage-print .sp-page:last-child{break-after:auto;page-break-after:auto;}
+  #oot-stage-print .sp-head{border-bottom:3pt solid #000;padding-bottom:6pt;margin-bottom:10pt;}
+  #oot-stage-print .sp-title{font-size:18pt;line-height:1.2;}
+  #oot-stage-print .sp-rev{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-weight:700;font-size:12pt;margin-top:3pt;}
+  #oot-stage-print .sp-rows{list-style:none;margin:0;padding:0;}
+  #oot-stage-print .sp-rows li{break-inside:avoid;page-break-inside:avoid;}
+  #oot-stage-print .sp-song{display:flex;align-items:baseline;gap:12pt;font-size:21pt;line-height:27pt;}
+  #oot-stage-print .sp-n{flex:0 0 1.6em;text-align:right;}
+  #oot-stage-print .sp-t{flex:1;min-width:0;}
+  #oot-stage-print .sp-sub{font-size:16pt;white-space:nowrap;}
+  #oot-stage-print .sp-sec{font-size:15pt;line-height:22pt;letter-spacing:1.5pt;margin-top:8pt;padding-top:4pt;border-top:1.5pt solid #000;}
+  #oot-stage-print .sp-rows > .sp-sec:first-child{margin-top:0;border-top:0;padding-top:0;}
+  #oot-stage-print .sp-note,#oot-stage-print .sp-cue{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:12pt;line-height:16pt;padding-left:calc(1.6em + 12pt);}
+  #oot-stage-print .sp-cue{font-style:italic;}
+  #oot-stage-print .sp-foot{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10pt;margin-top:12pt;}
+}
+#oot-show .sv-key{font-family:'Russo One',sans-serif;font-size:11px;color:#0d2050;background:#f5c518;border-radius:4px;padding:0 5px;margin-left:4px;}
+#oot-show .sv-bandnote{color:#cfe0ff;font-size:12.5px;}
+#oot-show .sv-cue{color:#ffd6f0;font-size:12.5px;}
+#oot-show .sv-cue span{font-size:10px;font-family:'Russo One',sans-serif;background:#c084fc;color:#1d0b2e;border-radius:4px;padding:0 4px;}
+.vn-dest{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(74,158,255,.10);color:#cfe0ff;font-size:12.5px;line-height:1.45;}
+/* Private bands: the Home panel gives back the band bar's height (the photo keeps the original's room),
+   and the band's logo fills it like Out of Time's does. */
+body.oot-band-mode #sc-home .hero.home-hero-with-controls{height:calc(318px - var(--oot-bar-h, 41px)) !important;max-height:calc(318px - var(--oot-bar-h, 41px)) !important;}
+/* With a rehearsal reminder the original grows its panel by 6px and pulls the pill up over the panel's
+   foot; the band's panel does the same, still giving back the band bar, and the pill stops above the
+   gig card so NEXT GIG / NO GIG stays readable. */
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) .hero.home-hero-with-controls,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .hero.home-hero-with-controls{height:calc(324px - var(--oot-bar-h, 41px)) !important;max-height:calc(324px - var(--oot-bar-h, 41px)) !important;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #home-alerts-row,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #home-alerts-row{transform:translateY(-76px) !important;}
+/* The logo sits on the panel as r968's does: a round logo about 398 px across, a little above centre, over a
+   soft blurred copy of itself, the panel cropping what overflows. Size and position are the band's own
+   (branding.logo.place: s = share of the panel's width, x / y = centre), set with Home ⋮ → Change logo. */
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-home-logo{top:0;bottom:0;left:0;right:0;display:block;overflow:hidden;border-radius:inherit;}
+body.oot-band-mode #sc-home .hero.oot-has-logo .oot-logo-backdrop{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(14px) saturate(1.06) brightness(.78);opacity:.98;z-index:0;pointer-events:none;}
+body.oot-band-mode #sc-home .hero.oot-has-logo #oot-band-logo{position:absolute;z-index:1;max-height:none;max-width:none;height:auto;width:min(calc(var(--lg-s, .9) * 100%), calc(var(--lg-s, .9) * 412px));left:calc(var(--lg-x, .5) * 100%);top:calc(var(--lg-y, .5) * 100%);transform:translate(-50%,-50%);object-fit:contain;cursor:pointer;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) .hero.oot-has-logo #oot-band-logo,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) .hero.oot-has-logo #oot-band-logo{margin-top:-24px;}
+body.oot-band-mode #oot-home-logo[data-autocircle="1"] .oot-logo-backdrop{display:none;}
+#oot-media.med-reframing .med-current,#oot-media.med-reframing .med-pick-row,#oot-media.med-reframing .med-files-help,#oot-media.med-reframing .med-or{display:none !important;}
+#oot-media .med-other{display:none;margin:6px 0 0;width:100%;}
+#oot-media.med-reframing .med-other{display:block;}
+#oot-media .med-preview{display:block;max-width:100%;max-height:42vh;margin:0 auto;object-fit:contain;}
+#oot-media.med-reframing .med-save{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 18px rgba(6,14,28,.85);}
+body.oot-band-mode #oot-home-logo[data-backdrop="0"] .oot-logo-backdrop{display:none;}
+#oot-media .med-lib{margin-top:8px;}
+#oot-media .med-lib .med-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+#oot-media .med-asset,#oot-flyer-panel .med-asset{position:relative;display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#cfe0ff;cursor:pointer;text-align:left;}
+#oot-media .med-asset[aria-pressed="true"],#oot-media .med-asset-current,#oot-flyer-panel .med-asset[aria-pressed="true"],#oot-flyer-panel .med-asset-current{border-color:#f5c518;box-shadow:0 0 0 2px rgba(245,197,24,.35);}
+#oot-media .med-thumb,#oot-flyer-panel .med-thumb{display:block;width:100%;aspect-ratio:4/3;border-radius:7px;background:#13233f center/cover no-repeat;}
+#oot-media .med-badge,#oot-flyer-panel .med-badge{position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:999px;background:#f5c518;color:#0d2050;font:700 10px/1.4 'Russo One',sans-serif;letter-spacing:.5px;}
+#oot-media .med-badge-home,#oot-flyer-panel .med-badge-home{background:#4a9eff;color:#fff;}
+.chat-flyer-state{margin-top:8px;padding:6px 9px;border-radius:9px;font:700 12px/1.35 'Exo 2',sans-serif;}
+.chat-flyer-current{background:rgba(6,214,160,.16);color:#7ff3d3;border:1px solid rgba(6,214,160,.45);}
+.chat-flyer-replaced,.chat-flyer-gone{background:rgba(148,163,184,.16);color:#cbd5e1;border:1px solid rgba(148,163,184,.4);}
+.chat-flyer-moved,.chat-flyer-canceled{background:rgba(245,158,11,.16);color:#ffd27a;border:1px solid rgba(245,158,11,.5);}
+#oot-media .med-cap,#oot-flyer-panel .med-cap{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-media .med-lib-only,#oot-media .med-lib-empty{margin-top:6px;}
+#oot-media .med-pick-row.med-attn label{outline:2px solid #f5c518;outline-offset:2px;}
+#oot-home-photo .oot-links-add{position:absolute;right:10px;top:10px;z-index:4;padding:6px 11px;border-radius:999px;border:1px dashed rgba(255,255,255,.7);background:rgba(8,14,28,.72);color:#fff;font:700 12px 'Exo 2',sans-serif;cursor:pointer;}
+/* The band's tagline under its logo: r968's catchphrase style (Russo One, 10 px, gold italic, 1.5 px spacing). */
+body.oot-band-mode #sc-home .hero #oot-home-tagline{position:absolute;left:0;right:0;bottom:30px;z-index:8;padding:0 10px;text-align:center;font-family:'Russo One',sans-serif;font-size:10px;font-style:italic;letter-spacing:1.5px;color:#f5c518;-webkit-text-fill-color:#f5c518;text-shadow:0 1px 3px rgba(0,0,0,.78),0 0 5px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display: block"]) #oot-home-tagline,
+body.oot-band-mode #sc-home:has(#home-rehearsal-cue[style*="display:block"]) #oot-home-tagline{display:none;}   /* while a rehearsal reminder shows: only an 11 px gap (LF6); the reminder comes first */
+#oot-media .med-thumb-logo,#oot-flyer-panel .med-thumb-logo{aspect-ratio:1/1;background-size:contain;background-color:#0b1f52;}
+/* Calendar Option A (private bands): the event's type above its title, ✎ Edit beside it, its own ⋮. */
+#cal-drawer .cal-event-detail-card.cal-ev-gig,#cal-drawer .cal-event-detail-card.cal-ev-rehearsal{position:relative;overflow:visible;}
+#cal-drawer .cal-ev-kicker{margin-bottom:4px;line-height:1;}
+#cal-drawer .cal-ev-tag{display:inline-block;font-family:'Russo One',sans-serif;font-size:9px;letter-spacing:1.5px;padding:3px 6px;border-radius:5px;background:#f5c518;color:#0d2050;}
+#cal-drawer .cal-ev-rehearsal .cal-ev-tag{background:#4a9eff;color:#06122a;}
+#cal-drawer .cal-ev-edit{min-height:34px;border-radius:17px;padding:6px 11px;font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:.5px;border:1px solid #f5c518;background:#f5c518;color:#0d2050;white-space:nowrap;cursor:pointer;touch-action:manipulation;}
+#cal-drawer .cal-ev-rehearsal .cal-ev-edit{background:#4a9eff;border-color:#4a9eff;color:#06122a;}
+#cal-drawer .cal-ev-kebab{width:34px;height:34px;border-radius:50%;border:1px solid rgba(138,168,214,.5);background:transparent;color:#cfe0ff;font-size:18px;line-height:1;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;padding:0;}
+#cal-drawer .cal-ev-kebab[aria-expanded="true"]{background:rgba(245,197,24,.18);border-color:#f5c518;color:#f5c518;}
+#cal-drawer .cal-ev-below{margin-top:6px;}
+#cal-drawer .cal-ev-below .cal-event-meta{font-size:12px !important;}
+#cal-drawer .cal-drawer-head .cal-drawer-title{flex:1;min-width:0;}
+#cal-drawer .cal-drawer-add-btn.cal-drawer-add-head{width:auto;margin:0 8px 0 0;padding:7px 12px;min-height:34px;border-radius:17px;border:1px solid #06d6a0;background:rgba(6,214,160,.08);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.6px;white-space:nowrap;cursor:pointer;}
+/* Home on show day: the Next gig card in Tonight mode (same 144 px slot). */
+#next-gig-countdown.ngc-tonight-mode > :not(#ngc-tonight-panel){display:none !important;}
+#next-gig-countdown.ngc-tonight-mode{cursor:pointer;}
+#next-gig-countdown #ngc-tonight-panel{position:relative;height:100%;display:flex;flex-direction:column;}
+#ngc-tonight-panel .tn-head{display:flex;align-items:center;gap:8px;padding-right:96px;}
+#ngc-tonight-panel .tn-rule{height:1px;flex:1;background:linear-gradient(to right,transparent,rgba(245,197,24,.45));}
+#ngc-tonight-panel .tn-rule.r{background:linear-gradient(to left,transparent,rgba(245,197,24,.45));}
+#ngc-tonight-panel .tn-kick,#ngc-tonight-panel .tn-next{font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:3px;color:#f5c518;white-space:nowrap;}
+#ngc-tonight-panel .tn-next{background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.6);border-radius:12px;padding:3px 9px;cursor:pointer;letter-spacing:1.5px;font-size:11.5px;min-height:28px;}
+#ngc-tonight-panel .tn-open{position:absolute;right:0;top:-1px;font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:.6px;color:#06122a;background:#f5c518;border:0;border-radius:13px;padding:5px 10px;min-height:28px;cursor:pointer;}
+#ngc-tonight-panel .tn-title{text-align:center;font-family:'Russo One',sans-serif;font-size:20px;color:#fff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;}
+#ngc-tonight-panel .tn-cx{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:1.5px;color:#fff;background:#d92638;border-radius:5px;padding:2px 6px;vertical-align:middle;}
+#ngc-tonight-panel .tn-venue{text-align:center;font-size:12px;color:#9fc2ff;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#ngc-tonight-panel .tn-tiles{display:flex;gap:7px;margin-top:6px;}
+#ngc-tonight-panel .tn-tile{flex:1;min-width:0;border-radius:12px;background:linear-gradient(45deg,#0a1740 0%,#1f47b8 50%,#5a8fe8 85%,#a5c4f0 100%);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 0 #08163a;text-align:center;padding:5px 2px 4px;}
+#ngc-tonight-panel .tn-n{font-family:'Russo One',sans-serif;font-size:18px;color:#f5c518;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.55);}
+#ngc-tonight-panel .tn-n small{font-size:10px;margin-left:1px;}
+#ngc-tonight-panel .tn-b{font-family:'Russo One',sans-serif;font-size:8.5px;letter-spacing:1.5px;color:#fff;margin-top:2px;}
+#ngc-tonight-panel .tn-show-tile{background:linear-gradient(45deg,#3a2600 0%,#a87400 55%,#f5c518 100%);}
+#ngc-tonight-panel .tn-show-tile .tn-n{color:#fff;}
+#next-gig-countdown.ngc-tonight-canceled{border-color:#ff4757 !important;box-shadow:0 0 24px rgba(255,71,87,.35) !important;}
+#next-gig-countdown.ngc-tonight-canceled .tn-tile .tn-n{text-decoration:line-through;opacity:.6;}
+#next-gig-countdown.ngc-tonight-canceled .tn-open{background:#ff8a9a;}
+body.light #ngc-tonight-panel .tn-title{color:#1a2a4a;}
+/* A gig in another band today: one line along the photo's foot, naming the band. */
+#oot-tonight-other{position:absolute;left:8px;right:8px;bottom:8px;z-index:5;display:flex;flex-direction:column;gap:4px;}
+#oot-tonight-other .tn-other-row{display:flex;gap:6px;align-items:stretch;}
+#oot-tonight-other .tn-other-x{flex:0 0 36px;min-height:36px;border-radius:10px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:14px;cursor:pointer;}
+#oot-tonight-other .tn-other{flex:1 1 auto;min-width:0;display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;font-size:12px;color:#e8f0ff;background:rgba(6,14,28,.86);border:1px solid rgba(74,158,255,.55);border-radius:10px;padding:7px 10px;min-height:36px;cursor:pointer;font-family:'Exo 2',sans-serif;}
+#oot-tonight-other .tn-other b{color:#f5c518;}
+#oot-tonight-other .tn-other em{color:#ff8a9a;font-style:normal;font-weight:700;}
+#home-social-row:has(#oot-tonight-other) #oot-home-photo .oot-home-links{bottom:56px !important;}
+#cal-drawer .cal-ev-attn{display:block;width:100%;margin-top:8px;text-align:left;font-size:12.5px;font-family:'Exo 2',sans-serif;color:#ffe9a8;background:rgba(245,197,24,.10);border:1px solid rgba(245,197,24,.6);border-radius:9px;padding:8px 10px;cursor:pointer;}
+#cal-drawer .cal-ev-attn b{color:#f5c518;}
+.r366-edit-slot,.sv-edit-slot{display:flex;justify-content:center;margin:6px 0 2px;}
+/* ✎ Edit buttons keep dark lettering on their gold/blue face in both themes, even inside headers that force white text. */
+/* One clearly labelled Save changes in every event editor (Delete lives in the editor's ⋮). */
+#gig-detail-modal #gd-body button.oot-save-changes,#song-info-modal #si-action-row button.oot-save-changes,#gig-detail-modal .oot-save-changes,.oot-save-changes{display:block !important;width:100% !important;min-height:48px !important;margin:6px 0 0 !important;padding:12px 16px !important;border-radius:14px !important;border:0 !important;background:#06d6a0 !important;color:#04261c !important;-webkit-text-fill-color:#04261c !important;font-family:system-ui,-apple-system,Roboto,sans-serif !important;font-size:16px !important;font-weight:800 !important;letter-spacing:.2px !important;cursor:pointer;box-shadow:0 6px 16px rgba(6,214,160,.25) !important;grid-column:1 / -1;}
+/* Light theme: the event editor's fields read as fields (dark text on white), labels legible. */
+body.light #gig-detail-modal #gd-body input.mi,body.light #gig-detail-modal #gd-body textarea.mi,body.light #gig-detail-modal #gd-body .r366-gig-input{background:#ffffff !important;color:#14203a !important;-webkit-text-fill-color:#14203a !important;border:1px solid #9fb2d4 !important;}
+body.light #gig-detail-modal #gd-body label{color:#33476b !important;-webkit-text-fill-color:#33476b !important;}
+#gig-detail-modal .oot-editor-actions{display:block !important;margin:12px 0 4px !important;width:100% !important;}
+.oot-pop-kebab{width:40px;height:40px;border-radius:50%;border:1px solid rgba(138,168,214,.55);background:rgba(10,22,40,.6);color:#dbe9ff;font-size:19px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation;}
+body.light .oot-pop-kebab{background:#fff;color:#1d2b4a;border-color:#9fb2d4;}
+#si-action-row .oot-save-changes{flex:1 1 auto;width:auto !important;margin:0 !important;}
+#song-info-modal .moh #si-more.oot-pop-kebab{right:52px !important;top:10px !important;width:32px !important;height:32px !important;font-size:18px !important;}
+#song-info-modal .moh #si-more[hidden]{display:none !important;}
+#sl-save-order-icon.setlist-edit-save-r887{width:auto !important;min-width:0 !important;padding:0 14px !important;border-radius:999px !important;display:inline-flex !important;align-items:center;gap:6px;white-space:nowrap;}
+#sl-save-order-icon .sl-save-order-lbl{font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:14px;font-weight:800;color:#04261c;}
+/* ── Shared controls (private bands only; r968 and the tab bar are untouched) ──
+   One primary (commit: Add gig / Save changes / Save order / Got it), one secondary, one danger (named Delete…),
+   one close (×). Built by _ootBtn() / _ootCloseBtn(); older screens are mapped onto the same classes. The
+   :not(#…) chain only raises specificity so legacy ID rules (e.g. the gig form's 9 px .sb) can't restyle them. */
+body.oot-band-mode button.oot-btn-primary:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode button.oot-save-changes:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-primary:not(#oot-z1):not(#oot-z2):not(#oot-z3){display:flex !important;align-items:center;justify-content:center;gap:8px;width:100% !important;min-width:0 !important;min-height:48px !important;height:auto !important;margin:12px 0 0 !important;padding:12px 16px !important;border-radius:14px !important;border:0 !important;background:#06d6a0 !important;color:#04261c !important;-webkit-text-fill-color:#04261c !important;font:800 16px/1.25 system-ui,-apple-system,Roboto,sans-serif !important;letter-spacing:.2px !important;text-transform:none !important;white-space:normal !important;text-align:center !important;box-shadow:0 6px 16px rgba(6,214,160,.25) !important;cursor:pointer;opacity:1;}
+body.oot-band-mode button.oot-btn-primary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode button.oot-save-changes:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-primary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3){opacity:.45 !important;box-shadow:none !important;cursor:default;}
+body.oot-band-mode button.oot-btn-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(74,158,255,.55);background:rgba(10,22,40,.35);color:#d6e6ff;-webkit-text-fill-color:#d6e6ff;font:700 15px/1.25 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.1px;text-transform:none;white-space:normal;text-align:center;cursor:pointer;}
+body.oot-band-mode button.oot-btn-secondary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.onb-secondary:disabled:not(#oot-z1):not(#oot-z2):not(#oot-z3){opacity:.45;cursor:default;}
+body.oot-band-mode button.oot-btn-danger:not(#oot-z1):not(#oot-z2):not(#oot-z3){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,71,87,.65);background:rgba(255,71,87,.08);color:#ff6b7a;-webkit-text-fill-color:#ff6b7a;font:700 15px/1.25 system-ui,-apple-system,Roboto,sans-serif;text-transform:none;cursor:pointer;}
+body.oot-band-mode button.oot-x:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.oot-band-mode .oot-sheet-card button.inv-close:not(#oot-z1):not(#oot-z2):not(#oot-z3){flex:0 0 auto;width:40px !important;height:40px !important;min-width:40px;padding:0 !important;border-radius:50% !important;border:1px solid rgba(245,197,24,.65) !important;background:rgba(0,0,0,.25) !important;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:400 24px/1 system-ui,-apple-system,Roboto,sans-serif !important;display:inline-flex !important;align-items:center;justify-content:center;cursor:pointer;}
+body.light.oot-band-mode button.oot-btn-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.light.oot-band-mode .oot-sheet-card button.onb-secondary:not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
+body.light.oot-band-mode button.oot-btn-danger:not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff;color:#c81e33;-webkit-text-fill-color:#c81e33;border-color:#e0707e;}
+body.light.oot-band-mode button.oot-x:not(#oot-z1):not(#oot-z2):not(#oot-z3),
+body.light.oot-band-mode .oot-sheet-card button.inv-close:not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff !important;color:#8a6400 !important;-webkit-text-fill-color:#8a6400 !important;border-color:#d4a514 !important;}
+/* The editor's footer: the primary sits at the foot of the sheet and stays in reach while the fields scroll. */
+body.oot-band-mode .oot-editor-foot{position:sticky;bottom:-20px;margin:12px -20px -20px;padding:4px 20px 16px;background:linear-gradient(180deg,rgba(6,14,28,0),rgba(6,14,28,.96) 30%);z-index:2;}
+body.light.oot-band-mode .oot-editor-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.96) 30%);}
+/* Set breaks: a divider, never a song (no number, art or YouTube). */
+body.oot-band-mode #ssl .sr.sr-break{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px !important;background:transparent !important;border:0 !important;box-shadow:none !important;}
+body.oot-band-mode #ssl .sr.sr-break .sr-break-label{flex:1;display:flex;align-items:center;gap:10px;font:800 12px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
+body.oot-band-mode #ssl .sr.sr-break .sr-break-label::before,body.oot-band-mode #ssl .sr.sr-break .sr-break-label::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,rgba(245,197,24,0),rgba(245,197,24,.75),rgba(245,197,24,0));}
+body.oot-band-mode #ssl .sr.sr-break .sr-break-remove{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,71,87,.6);background:transparent;color:#ff6b7a;font-size:20px;line-height:1;cursor:pointer;}
+body.oot-band-mode .setlist-expanded-break{display:flex;align-items:center;gap:10px;margin:8px 4px;font:800 11px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
+body.oot-band-mode .setlist-expanded-break::before,body.oot-band-mode .setlist-expanded-break::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,rgba(245,197,24,0),rgba(245,197,24,.75),rgba(245,197,24,0));}
+body.light.oot-band-mode .setlist-expanded-break,body.light.oot-band-mode #ssl .sr.sr-break .sr-break-label{color:#8a6400;}
+#oot-breakpick .bp-list{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;}
+#oot-breakpick .bp-song{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.4);background:rgba(10,22,40,.4);color:#e8f0ff;font:600 14px/1.2 system-ui,-apple-system,Roboto,sans-serif;text-align:left;cursor:pointer;}
+#oot-breakpick .bp-song:disabled{opacity:.4;cursor:default;}
+#oot-breakpick .bp-n{width:22px;color:#f5c518;font-weight:800;text-align:right;}
+#oot-breakpick .bp-break{margin:2px 0;text-align:center;font:800 11px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:1.6px;color:#f5c518;}
+body.light #oot-breakpick .bp-song{background:#fff;color:#14203a;border-color:#9fb2d4;}
+/* One ⋮ style (glyph, colours, both themes; it was 28–48 px in five colours). Header ⋮ (a screen's menu) is 48 px,
+   Android's touch target; a card's ⋮ is a 40 px circle whose touch area still reaches 48 px. */
+body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#chat-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;padding:0 !important;border-radius:50% !important;border:1px solid rgba(138,168,214,.55) !important;background:rgba(10,22,40,.6) !important;color:#dbe9ff !important;-webkit-text-fill-color:#dbe9ff !important;font:400 20px/1 system-ui,-apple-system,Roboto,sans-serif !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;box-shadow:none !important;}
+body.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#chat-menu-btn,#cal-viewbar .cal-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4):not(#oot-z5){width:48px !important;height:48px !important;min-width:48px !important;min-height:48px !important;font-size:22px !important;}
+body.oot-band-mode :is(#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab)[aria-expanded="true"]:not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4):not(#oot-z5):not(#oot-z6){background:rgba(245,197,24,.18) !important;border-color:#f5c518 !important;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;}
+body.oot-band-mode :is(.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab):not(#oot-z1)::after{content:'';position:absolute;inset:-4px;border-radius:50%;}
+body.oot-band-mode :is(.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab):not(#oot-z1){position:relative;}
+body.light.oot-band-mode :is(#home-menu-btn,#songs-menu-btn,#setlists-menu-btn,#band-roster-menu-btn,#pay-menu-btn,#chat-menu-btn,#cal-viewbar .cal-more,.cal-ev-kebab,.oot-pop-kebab,.setlist-expanded-kebab,.oot-detail-kebab,#song-info-modal .moh #si-more):not([hidden]):not(#oot-z1):not(#oot-z2):not(#oot-z3){background:#fff !important;color:#1d2b4a !important;-webkit-text-fill-color:#1d2b4a !important;border-color:#9fb2d4 !important;}
+body.oot-band-mode #song-info-modal .moh #si-more[hidden]{display:none !important;}
+/* Portraits: initials until there is a photo; the editor previews the Chat circle and the Mates square. */
+.oot-initials{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:inherit;color:#06101f;font:800 13px/1 system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.5px;}
+/* Link this account to …? — the account and the roster entry side by side. */
+#app-confirm .lk-pair{display:flex;gap:8px;margin:4px 0 10px;text-align:left;}
+#app-confirm .lk-side{flex:1;min-width:0;padding:8px 10px;border:1px solid rgba(138,168,214,.4);border-radius:12px;display:flex;flex-direction:column;gap:2px;}
+#app-confirm .lk-k{font-size:11px;letter-spacing:.4px;color:#9fb6dc;}
+#app-confirm .lk-side b{font-size:15px;color:#fff;overflow-wrap:anywhere;}
+#app-confirm .lk-s{font-size:12px;color:#c5d4ee;}
+#app-confirm .lk-what{margin:0;}
+#oot-r968-links .r968-history{margin:6px 0;font-size:12.5px;}
+body.light #app-confirm .lk-side{border-color:#9fb2d4;}
+body.light #app-confirm .lk-k{color:#4a5f85;}
+body.light #app-confirm .lk-side b{color:#14284b;}
+body.light #app-confirm .lk-s{color:#33496e;}
+/* One tap on a portrait (Mates, Chat): the photo first, centred, about half the phone's width, all of it showing. */
+#oot-media .med-portrait-now,#oot-portrait-view .pv-stage{display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 12px;font-size:13px;color:#cfe0ff;text-align:center;}
+#oot-media .med-portrait-cur,#oot-portrait-view .pv-photo{width:min(50vw,260px);height:min(50vw,260px);border-radius:18px;object-fit:contain;background:rgba(0,0,0,.28);box-shadow:0 8px 22px rgba(0,0,0,.35);flex:0 0 auto;}
+#oot-media span.med-portrait-cur,#oot-portrait-view span.pv-photo{display:flex;font-size:56px;}
+#oot-portrait-view .pv-name{font:800 18px/1.25 system-ui,-apple-system,Roboto,sans-serif;color:#fff;}
+#oot-portrait-view .pv-inst{font-size:13px;color:#8fb8ff;letter-spacing:.4px;}
+#oot-portrait-view .pv-why{margin-top:6px;}
+#oot-portrait-view .pv-done{margin-top:12px;}
+/* PORTRAIT-FULL (Dec 11, the bandleader): a tap opens the photo big, nearly the whole screen. */
+#oot-portrait-view.oot-sheet-ov{align-items:stretch;justify-content:center;padding:0;}
+/* LOOKUP-CENTER (Rich, Dec 12): a panel that's working (looking songs up online, with progress) opens in the middle of the screen, not low like a menu. */
+#oot-bulk.oot-sheet-ov,#oot-findtimes.oot-sheet-ov{align-items:center;}
+#oot-portrait-view .pv-card{width:100%;max-width:640px;max-height:none;min-height:100%;margin:0;border-radius:0;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow-y:auto;}
+#oot-portrait-view .pv-stage{flex:1 1 auto;justify-content:center;margin:8px 0 14px;}
+#oot-portrait-view .pv-photo{width:min(92vw,62vh,600px);height:min(92vw,62vh,600px);border-radius:20px;}
+#oot-portrait-view span.pv-photo{font-size:min(28vw,150px);}
+#oot-portrait-view .pv-name{font-size:22px;}
+#oot-portrait-view .pv-reframe{margin-bottom:8px;}
+/* Reframing the photo you have: only the photo, Zoom and Save (no new-picture choices on top of it). */
+#oot-media[data-slot="portrait"].med-reframing .oot-sheet-card > :not(:first-child):not(.med-stage):not(.med-save):not(.med-error){display:none !important;}
+#oot-media[data-slot="portrait"].med-reframing .med-preview{max-height:56vh;}
+.chat-pv-tap{cursor:zoom-in;}
+#oot-media .med-portrait-sizes{display:flex;gap:18px;align-items:flex-end;margin:10px 0 4px;}
+#oot-media .mps-item{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:#8aa8d6;}
+#oot-media .med-mini-chat{width:32px;height:32px;}
+#oot-media .med-mini-mates{width:38px;height:38px;}
+/* Flyer: the poster first, the three tools, Save at the foot (layout A); the saved poster with Share flyer. */
+#oot-flyer .fly-card,#oot-flyer-panel .flp-card,#oot-flyer-share .fsh-card{padding-bottom:0;}
+.oot-view-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.oot-view-action{width:auto;max-width:100%;min-height:44px;padding:6px 12px;border:1px solid #597599;border-radius:12px;background:#14253f;color:#e8f0ff;font:600 14px/1.25 system-ui,sans-serif;cursor:pointer;}
+body.light .oot-view-action{background:#fff;color:#1d3a6e;border-color:#8fa8d0;}
+#oot-flyer[data-view="saved"] .fly-card{padding-bottom:16px;}
+#oot-flyer .fly-head .oot-pop-kebab{flex:0 0 44px;height:44px;}
+.fly-head{display:flex;align-items:center;gap:10px;}
+.fly-head-sub{font-size:13.5px;color:#8aa8d6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-flyer .fly-stage{display:flex;justify-content:center;margin-top:8px;}
+#oot-flyer .fly-canvas{max-height:46vh;width:auto;max-width:100%;margin:0 auto;box-shadow:0 10px 26px rgba(0,0,0,.45);}
+#oot-flyer[data-layout="b"] .fly-canvas{max-height:56vh;}
+#oot-flyer .fly-formats{margin-top:8px;}
+#oot-flyer .fly-tools{display:flex;gap:8px;margin-top:8px;}
+#oot-flyer .fly-tool{flex:1;min-height:46px;border-radius:14px;border:1px solid rgba(74,158,255,.55);background:rgba(10,22,40,.35);color:#d6e6ff;font:700 15px/1.2 system-ui,-apple-system,Roboto,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+#oot-flyer .fly-tools .oot-btn-secondary{margin-top:0 !important;}
+body.light #oot-flyer .fly-tool{background:#fff;color:#1d3a6e;border-color:#8fa8d0;}
+/* Flyer: the three starting points, the status by the header, one Format control with each shape, and the image import. */
+#oot-flyer .fly-edit-status{font-size:13.5px;color:#9fb6dc;margin:2px 0 6px;}
+#oot-flyer .fly-starts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px;}
+#oot-flyer .fly-start{min-height:52px;padding:6px 6px;border-radius:12px;border:1px solid rgba(74,158,255,.45);background:rgba(10,22,40,.35);color:#d6e6ff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font:600 12.5px/1.2 system-ui,-apple-system,Roboto,sans-serif;}
+#oot-flyer .fly-start span{font-size:12px;font-weight:500;color:#9fb6dc;}
+#oot-flyer .fly-start[aria-pressed="true"]{border-color:#f5c518;box-shadow:inset 0 0 0 1px #f5c518;background:rgba(245,197,24,.12);}
+body.light #oot-flyer .fly-start{background:#fff;color:#1d3a6e;border-color:#8fa8d0;}
+body.light #oot-flyer .fly-start span, body.light #oot-flyer .fly-edit-status{color:#4a6390;}
+.fly-fmtseg button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-family:system-ui,-apple-system,Roboto,sans-serif !important;font-weight:700;font-size:13px !important;line-height:1.15;}
+.fly-flabel .fly-fsub{display:block;font-size:12px;font-weight:600;opacity:.78;margin-top:1px;}
+.fly-fshape{flex:0 0 auto;display:inline-block;border:2px solid currentColor;border-radius:3px;opacity:.85;}
+.fly-fmt-note{font-size:13px;margin-top:4px;text-align:center;}
+#oot-flyer .fly-status{margin:2px 0 8px;}
+.fly-saved-note{margin-top:8px;font-size:13.5px;}
+/* Request 155: Send to band chat, offered on the saved view right after a save. */
+#oot-flyer .fly-send-offer{display:grid;gap:6px;margin:0 0 10px;}
+#oot-flyer .fly-send-offer .onb-primary{width:100%;margin:0;}
+#oot-flyer .fly-send-offer .onb-muted{font-size:13.5px;text-align:center;}
+#oot-flyer .fly-send-done{padding:8px 10px;border-radius:8px;background:rgba(6,214,160,.10);border:1px solid rgba(6,214,160,.4);color:#c9f5e8;font-size:13.5px;font-weight:700;}
+body.light #oot-flyer .fly-send-done{background:#e3f7f0;color:#0b5e48;border-color:#5cc7a6;}
+#oot-flyer .fly-orig-actions{margin-top:8px;}
+#oot-flyer-import .fim-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;}
+#oot-flyer-import .fim-types{margin-top:6px;font-size:13.5px;}
+#oot-flyer-import .fim-orient{margin-top:8px;font-size:13.5px;}
+#oot-flyer-import .fim-canvas{display:block;max-width:100%;max-height:46vh;margin:6px auto;border-radius:10px;touch-action:none;}
+#oot-flyer-import .fim-print{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(6,214,160,.10);border:1px solid rgba(6,214,160,.4);font-size:13.5px;color:#c9f5e8;}
+#oot-flyer-import .fim-print-soft{background:rgba(255,183,3,.12);border-color:rgba(255,183,3,.55);color:#ffe3a3;}
+body.light #oot-flyer-import .fim-print{color:#0b5e48;}
+body.light #oot-flyer-import .fim-print-soft{color:#7a4b00;}
+#oot-flyer-import .fim-foot{display:flex;gap:8px;}
+#oot-flyer-import .fim-foot button{flex:1;margin-top:0 !important;}
+#oot-flyer-share .fsh-msg{display:flex;gap:6px;}
+#oot-flyer-share .fsh-msg button{flex:1;margin-top:0 !important;min-height:44px;}
+#oot-flyer-share .fsh-msg-note{font-size:13.5px;margin-top:4px;}
+#oot-flyer-share .fsh-caption-text{width:100%;box-sizing:border-box;resize:vertical;font:500 14px/1.35 system-ui,-apple-system,Roboto,sans-serif;}
+#oot-flyer-share .fsh-log{margin-top:6px;font-size:13.5px;color:#9fe8cf;}
+body.light #oot-flyer-share .fsh-log{color:#0b5e48;}
+#oot-flyer .fly-saved-tap{display:block;margin:10px auto 0;padding:0;border:0;background:none;cursor:zoom-in;}
+#oot-flyer .fly-saved-img{display:block;max-height:52vh;max-width:100%;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.45);}
+#oot-flyer .fly-reuse{display:flex;gap:10px;align-items:center;width:100%;margin-top:8px;padding:8px;border-radius:12px;border:1px solid rgba(6,214,160,.55);background:rgba(6,214,160,.08);color:#e8f0ff;text-align:left;cursor:pointer;font:600 13px/1.3 system-ui,-apple-system,Roboto,sans-serif;}
+#oot-flyer .fly-reuse img{width:44px;height:78px;object-fit:cover;border-radius:6px;flex:0 0 44px;}
+#oot-flyer .fly-reuse b{display:block;color:#7ff3d3;font-size:14px;margin-bottom:2px;}
+#oot-flyer .fly-carry-box{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(245,197,24,.55);background:rgba(245,197,24,.08);font-size:13px;color:#ffe9a8;}
+#oot-flyer .fly-review-line{margin-top:3px;font-weight:700;color:#fff3c4;}
+#oot-flyer-panel .fly-head-done{flex:0 0 auto;min-height:40px;min-width:64px;padding:8px 16px;border-radius:20px;border:1px solid rgba(6,214,160,.6);background:rgba(6,214,160,.14);color:#06d6a0;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.3px;cursor:pointer;}
+#oot-flyer-panel .flp-styles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;}
+#oot-flyer-panel .fly-style{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:12px;border:2px solid rgba(74,158,255,.35);background:rgba(10,22,40,.35);color:#e8f0ff;font:700 12px/1.2 system-ui,-apple-system,Roboto,sans-serif;cursor:pointer;}
+#oot-flyer-panel .fly-style[aria-pressed="true"]{border-color:#06d6a0;box-shadow:0 0 0 2px rgba(6,214,160,.25);}
+#oot-flyer-panel .flp-thumb{width:100%;height:auto;aspect-ratio:9/16;border-radius:6px;background:#081428;}
+#oot-flyer-panel .flp-body{max-height:62vh;overflow-y:auto;}
+#oot-flyer-panel .med-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0;}
+#oot-flyer-panel .flp-body{overflow-x:hidden;}
+#oot-flyer-panel .med-asset{min-width:0;}
+/* Style and Photo sit low, so the poster stays in sight above them while it changes. */
+#oot-flyer-panel[data-tab="style"] .flp-card,#oot-flyer-panel[data-tab="photo"] .flp-card{max-height:60vh;}
+#oot-flyer-panel[data-tab="style"] .flp-body,#oot-flyer-panel[data-tab="photo"] .flp-body{max-height:44vh;}
+#oot-flyer-panel .flp-body{padding-bottom:14px;}
+#oot-flyer-panel[data-tab="style"],#oot-flyer-panel[data-tab="photo"]{background:rgba(0,0,0,.25);}
+#oot-flyer-share .fsh-stage{display:flex;justify-content:center;margin-top:8px;}
+#oot-flyer-share .fsh-preview{max-height:34vh;max-width:100%;border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.45);background:#081428;}
+#oot-flyer-share .fsh-actions .oot-btn-secondary{justify-content:flex-start !important;text-align:left !important;}
+#oot-flyer-share .fsh-caption-text{font-size:13.5px;color:#cfe0ff;line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(10,22,40,.5);border:1px solid rgba(74,158,255,.3);}
+body.light #oot-flyer-share .fsh-caption-text{background:#f4f7fc;color:#1d2b4a;}
+#oot-flyer-panel,#oot-flyer-share{z-index:9995;}
+#oot-media,#oot-venue{z-index:9998;}
+/* Song links: each choice's name above its explanation (they ran together: "LyricsOpen saved lyrics link"). */
+body.oot-band-mode .song-resource-name,body.oot-band-mode .song-resource-detail{display:block;}
+body.oot-band-mode .song-resource-name{letter-spacing:.5px;}
+/* New setlist: the same primary as every editor. */
+body.oot-band-mode button#r636-create-save:not(#oot-z1):not(#oot-z2){display:flex !important;align-items:center;justify-content:center;width:100% !important;min-height:48px !important;height:auto !important;margin:12px 0 0 !important;padding:12px 16px !important;border-radius:14px !important;border:0 !important;background:#06d6a0 !important;color:#04261c !important;-webkit-text-fill-color:#04261c !important;font:800 16px/1.25 system-ui,-apple-system,Roboto,sans-serif !important;letter-spacing:.2px !important;text-transform:none !important;box-shadow:0 6px 16px rgba(6,214,160,.25) !important;}
+/* Reorder setlist: Save order at the foot of the screen, above the tabs (not a 38 px circle in the corner). */
+body.oot-band-mode #sl-reorder-foot{flex:0 0 auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,14,28,0),rgba(6,14,28,.96) 35%);}
+body.light.oot-band-mode #sl-reorder-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.96) 35%);}
+body.oot-band-mode #sl-reorder-foot button{margin:0 !important;}
+body.oot-band-mode #ssl .sr .grip{touch-action:none;}
+/* Song editor: YouTube is a link, not a second Save: it sits above the one Save changes. */
+body.oot-band-mode #si-action-row{flex-direction:column !important;align-items:stretch !important;gap:0 !important;}
+body.oot-band-mode #si-action-row #si-yt-btn{min-height:44px !important;border-radius:14px !important;font:700 15px/1.2 system-ui,-apple-system,Roboto,sans-serif !important;letter-spacing:.1px !important;}
+.gc-name .gc-phone{display:block;font-size:10.5px;opacity:.85;font-weight:400;}
+.mbr-role{flex:0 0 auto;font-size:10.5px;font-family:system-ui,-apple-system,Roboto,sans-serif;font-weight:700;letter-spacing:.3px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#e8f0ff;background:rgba(0,0,0,.25);}
+.mbr-role[data-role="owner"]{border-color:#f5c518;color:#ffe48a;}
+.mbr-role[data-role="admin"]{border-color:#4a9eff;color:#bcdcff;}
+.mbr-role[data-role="guest"]{border-color:#c47dff;color:#efd2ff;}
+.mbr-role[data-role="sample"]{border-style:dashed;color:#c5cee0;}
+.mbr-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;}
+.mbr-col>div{width:100%;}
+.mbr-inst{font-size:13px;font-weight:600;font-family:system-ui,-apple-system,Roboto,sans-serif;color:rgba(240,245,255,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.mbr-inst-add{background:none;border:0;padding:0;color:#ffd75e;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+body.light .mbr-inst{color:#1d2b4a;}
+body.light .mbr-inst-add{color:#7a5a00;}
+.sd-summary{margin:2px 0 10px;}
+.sd-links,.sd-adds{display:flex;gap:8px;margin-top:8px;}
+.sd-links button,.sd-adds button{flex:1;min-height:44px;border-radius:12px;font-size:14px;border:1.5px solid #4a9eff;background:#0a1628;color:#e8f0ff;}
+.sd-links .sd-practice:not([disabled]){border-color:#f5c518;color:#f5c518;}
+.sd-links button[disabled]{opacity:.55;font-size:12px;}
+.sd-adds button{border-color:rgba(245,197,24,.7);color:#f5c518;}
+#oot-song-pick .sp-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto;}
+#oot-song-pick .sp-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#e8f0ff;}
+#oot-song-pick .sp-row span{font-size:12px;color:#8aa8d6;}
+#oot-song-pick .sp-row[disabled]{opacity:.55;}
+#oot-song-pick .sp-row.sel{border-color:#f5c518;box-shadow:0 0 0 1px #f5c518 inset;}
+#oot-song-pick .sp-row.sp-only{margin-top:6px;cursor:default;}
+#oot-song-pick .sp-dest-label{margin-top:10px;font-size:11px;letter-spacing:1px;color:#8aa8d6;font-weight:800;}
+#oot-song-pick .sp-note{margin:8px 0 0;font-size:12px;min-height:16px;}
+#oot-song-pick .sp-add{width:100%;margin-top:10px;min-height:48px;}
+#oot-song-pick .sp-add[disabled]{opacity:.5;}
+.lk-lyr-opts{display:flex;flex-direction:column;gap:6px;margin-top:6px;width:100%;}
+.lk-lyr-opt{display:flex;align-items:center;gap:8px;}
+.lk-lyr-site{flex:1;min-width:0;font-size:12px;overflow-wrap:anywhere;}
+.lk-lyr-opt .lk-opt{flex:none;min-height:40px;}
+.lk-from,.sg-dur-from{color:#f5c518;font-weight:800;font-size:11px;margin-left:4px;letter-spacing:.3px;}
+body.light #oot-song-pick .sp-row{background:#fff;color:#173a75;}
+.reh-song-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:3px 0;}
+.reh-song{background:none;border:none;padding:6px 0;min-height:36px;color:#4a9eff;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;}
+.reh-cue{font-size:12px;color:#f5c518;border:1px solid rgba(245,197,24,.5);border-radius:10px;padding:1px 8px;}
+.reh-cue::before{content:"Cue: ";color:#c9a227;}
+body.light.oot-band-mode #gig-detail-modal #gd-body .r385-song-display .reh-song {
+  background:transparent !important;
+  color:#075969 !important;
+  font-size:15px !important;
+  padding:5px 0 !important;
+  box-shadow:none !important;
+  text-shadow:none !important;
+  -webkit-text-fill-color:currentColor;
+}
+body.light.oot-band-mode #gig-detail-modal .r385-song-display .reh-cue {
+  background:#f1eafa;
+  color:#533677;
+  border-color:#b49dce;
+}
+body.light.oot-band-mode #gig-detail-modal .r385-song-display .reh-cue::before {
+  color:inherit;
+}
+#oot-pay-split .ps-basis{font-size:13px;color:#c5cee0;margin:4px 0 10px;line-height:1.4}#oot-pay-split .ps-basis[data-basis="unestablished"]{color:#ffb020}#oot-pay-split .ps-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}#oot-pay-split .ps-former{color:#9aa6bd;font-style:italic}.pay-log-row[data-pay-id]{cursor:pointer}
+body.light .mbr-role{background:#fff;color:#1d2b4a;}
+.cal-ev-menu .cal-ev-sub{display:block;font-size:11px;opacity:.75;margin-top:2px;}
+#cal-drawer .cal-ev-plain .cal-event-title{font-size:16px !important;}
+#cal-drawer .cal-ev-sharereh{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid #06d6a0;background:#0b3d33;color:#eafff8;-webkit-text-fill-color:#eafff8;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;}
+body.light #cal-drawer .cal-ev-sharereh{background:#fff;color:#05513b;-webkit-text-fill-color:#05513b;border-color:#06a57b;}
+#gig-detail-modal .oot-share-reh,.oot-share-reh{display:inline-flex !important;align-items:center;gap:6px;margin-top:10px;min-height:40px;padding:8px 14px !important;border-radius:999px;border:1.5px solid #06d6a0 !important;background:#0b3d33 !important;color:#eafff8 !important;-webkit-text-fill-color:#eafff8 !important;font-family:system-ui,-apple-system,Roboto,sans-serif !important;font-size:14px !important;font-weight:700 !important;letter-spacing:0 !important;cursor:pointer;opacity:1 !important;}
+body.light #gig-detail-modal .oot-share-reh,body.light .oot-share-reh{background:#ffffff !important;color:#05513b !important;-webkit-text-fill-color:#05513b !important;border-color:#06a57b !important;}
+/* Light theme keeps the blue hero: its text stays light so it reads (it was navy on blue). */
+.oot-edit-inline,.oot-edit-inline *,#cal-drawer .cal-ev-edit,body.light #cal-drawer .cal-ev-edit,body.light .oot-edit-inline{color:#0d2050 !important;-webkit-text-fill-color:#0d2050 !important;}
+#cal-drawer .cal-ev-rehearsal .cal-ev-edit,body.light #cal-drawer .cal-ev-rehearsal .cal-ev-edit{color:#06122a !important;-webkit-text-fill-color:#06122a !important;}
+body.light .oot-edit-inline{background:#f5c518 !important;border-color:#b8900f !important;}
+.oot-edit-inline{min-height:34px;border-radius:17px;padding:6px 14px;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:.5px;border:1px solid #f5c518;background:#f5c518;color:#0d2050;white-space:nowrap;cursor:pointer;touch-action:manipulation;}
+/* Editing from the show view: the editor (and its review) open above it. */
+body:has(#oot-show) #gig-detail-modal.ov.on{z-index:9995;}
+body:has(#oot-show) #oot-edit-review{z-index:9996;}
+#oot-edit-review{z-index:9994;}
+#oot-edit-review .er-lines{margin:8px 0;}
+#oot-edit-review .er-who{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 6px 22px;}
+#oot-edit-review .er-attn-list>div{margin-top:4px;color:#cfe0ff;}
+#oot-edit-review .er-attn-fly{color:#ffe9a8 !important;}
+/* Calendar Agenda (prototype) */
+#cal-viewseg{margin:8px 12px;}
+/* In Agenda the month grid is hidden, so the old stack lock can't place Rehearsal Proposals under it: anchor the bar above the tabs. */
+#sc-cal.cal-header-fit.cal-agenda-on .proposals-head{top:auto !important;bottom:calc(var(--oot-tabs-h, 72px) + 2px) !important;}
+#sc-cal.cal-agenda-on #calendar-hero-date-row,#sc-cal.cal-agenda-on #cal-stage-summary,#sc-cal.cal-agenda-on #cgrid-wrap,#sc-cal.cal-agenda-on #cal-drawer{display:none !important;}
+#cal-agenda{margin:0 12px 0;color:#e8eefb;}
+#cal-agenda .ag-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:12px;}
+#cal-viewbar{display:flex;align-items:stretch;gap:8px;margin:8px 12px;}
+#cal-viewbar #cal-viewseg{flex:1 1 auto;margin:0;min-width:0;}
+#sll .sl-addlen{flex:0 0 auto;min-height:32px;padding:0 10px;border-radius:16px;border:1px dashed rgba(245,197,24,.7);background:none;color:#ffe08a;font-size:12px;cursor:pointer;}
+body.light #sll .sl-addlen{color:#6b4e00;border-color:#c99d00;}
+#sll .sl-time[data-untimed]:not([data-untimed="0"]){color:#f5d36b;}
+body.light #sll .sl-time[data-untimed]:not([data-untimed="0"]){color:#7a5a00;}
+/* SETLIST-DRAFT-VISIBLE: a musician's quiet line under a setlist — the leader is editing, or it hasn't been sent yet. */
+#sll .sl-sent{margin-top:5px;font-size:12px;line-height:1.35;font-style:italic;color:#a9c1e6;white-space:normal;}
+#sll .sl-sent[data-sent="unsent"]{color:#f2cf6b;font-style:normal;font-weight:600;}
+body.light #sll .sl-sent{color:#45597d;}
+body.light #sll .sl-sent[data-sent="unsent"]{color:#7a5a00;}
+#sll .sl-loading{font-size:12px;color:#8aa8d6;font-style:italic;}
+body.light #sll .sl-loading{color:#45597d;}
+/* Setlists: the compact needs-setlist row (nearest gig first; the rest on request). */
+#sll .oot-needsl{margin:0 0 10px;padding:4px 10px;border-radius:12px;border:1px solid rgba(245,197,24,.4);background:rgba(245,197,24,.06);}
+#sll .oot-needsl .nsl-row{display:flex;align-items:center;gap:8px;min-height:44px;}
+#sll .oot-needsl .nsl-row + .nsl-row,#sll .oot-needsl .nsl-rest .nsl-row{border-top:1px solid rgba(138,168,214,.18);}
+#sll .oot-needsl .nsl-txt{flex:1;min-width:0;font-size:13px;color:#dbe8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#sll .oot-needsl .nsl-need{color:#f5c518;}
+#sll .oot-needsl .nsl-add{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(245,197,24,.7);background:rgba(245,197,24,.12);color:#ffe08a;font-size:12.5px;font-weight:600;cursor:pointer;}
+#sll .oot-needsl .nsl-more{display:block;width:100%;min-height:36px;border:0;border-top:1px solid rgba(138,168,214,.18);background:none;color:#8aa8d6;font-size:12px;text-align:left;padding:0;cursor:pointer;}
+body.light #sll .oot-needsl{background:#fffbea;border-color:#e0b400;}
+body.light #sll .oot-needsl .nsl-txt{color:#1d2a44;}
+body.light #sll .oot-needsl .nsl-need{color:#7a5a00;}
+body.light #sll .oot-needsl .nsl-add,body.light #sll .nsl-add{background:#fff3c4 !important;color:#5c4300 !important;-webkit-text-fill-color:#5c4300 !important;border-color:#d9ae00 !important;}
+body.light #sll .oot-needsl .nsl-more{color:#41557a;}
+/* Gig details: labeled Flyer and Setlist actions under the title (compact, equal width). */
+#gig-detail-modal .gd-quick{display:flex;gap:8px;margin:8px 0 4px;}
+#gig-detail-modal .gd-q{flex:1 1 0;min-width:0;min-height:48px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;border:1px solid rgba(245,197,24,.5);background:rgba(245,197,24,.08);color:#ffe08a;text-align:left;cursor:pointer;}
+#gig-detail-modal .gd-q-txt{display:flex;flex-direction:column;min-width:0;}
+#gig-detail-modal .gd-q-txt small{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;opacity:.8;}
+#gig-detail-modal .gd-q-txt b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#gig-detail-modal .gd-q-thumb{width:34px;height:34px;border-radius:6px;object-fit:cover;flex:0 0 auto;background:#000;}
+#gig-detail-modal .gd-q-ico{flex:0 0 auto;width:28px;text-align:center;font-size:18px;}
+#sc-cal.cal-agenda-on #calendar-hero #cal-next-gig-widget,#sc-cal #calendar-hero #cal-next-gig-widget[hidden]{display:none !important;}
+#cal-viewbar .cal-action{flex:0 1 auto;min-height:44px;max-width:46%;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-radius:20px;border:1px solid rgba(245,197,24,.6);background:rgba(245,197,24,.12);color:#ffe08a;font:600 13px/1.1 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
+#cal-viewbar .cal-action .cal-action-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#ff4757;}
+#cal-viewbar .cal-action[data-kind="confirm"]{border-color:rgba(95,214,140,.6);background:rgba(95,214,140,.12);color:#b8f5cf;}
+#cal-viewbar .cal-action[data-kind="confirm"] .cal-action-dot{background:#5fd68c;}
+#cal-viewbar .cal-more{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid rgba(138,168,214,.55);background:rgba(10,22,40,.85);color:#dbe9ff;font-size:20px;line-height:1;padding:0;cursor:pointer;}
+.cal-more-menu{position:fixed;z-index:9980;display:flex;flex-direction:column;min-width:220px;padding:6px;border-radius:14px;background:#10203a;border:1px solid rgba(138,168,214,.5);box-shadow:0 14px 30px rgba(0,0,0,.55);}
+.cal-more-menu button{display:block;text-align:left;background:none;border:0;color:#e8f0ff;font-size:15px;padding:12px 12px;border-radius:10px;cursor:pointer;min-height:44px;}
+.cal-more-menu button:active,.cal-more-menu button:focus-visible{background:rgba(74,158,255,.18);}
+.cal-more-menu .cmm-sub{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+.cal-more-menu button{display:flex !important;align-items:flex-start;gap:10px;}
+.cal-more-menu .cmm-ico{flex:0 0 22px;text-align:center;color:#8fc2ff;font-size:16px;line-height:1.25;}
+body.light #cal-viewbar .cal-action{background:#fff6d6;color:#6b4e00;border-color:#e0b400;}
+body.light #cal-viewbar .cal-action[data-kind="confirm"]{background:#e5f8ec;color:#11602f;border-color:#3cae69;}
+body.light #cal-viewbar .cal-more{background:#fff;color:#1d2b4a;border-color:#9fb2d4;}
+body.light .cal-more-menu{background:#fff;border-color:#9fb2d4;}
+body.light .cal-more-menu button{color:#14203a;}
+body.light .cal-more-menu .cmm-sub{color:#4b5d80;}
+.reh-needs-vote{display:inline-block;margin-top:4px;font-size:9px;font-family:Russo One,sans-serif;letter-spacing:.8px;color:#1a1300;background:#f5c518;border-radius:4px;padding:2px 6px;vertical-align:middle;}
+/* Private bands: Rehearsal Proposals opens from the button; its pinned bar is retired. The list opens as a sheet above the tabs. */
+body.oot-band-mode #sc-cal .proposals-head{display:none !important;}
+#proposals-list .reh-open-status::after{content:' ›';opacity:.7;}
+#proposals-list .reh-more-wrap,.oot-propstatus .reh-more-wrap{position:relative;flex-shrink:0;}
+.reh-more{width:34px;height:34px;border-radius:50%;border:1px solid rgba(196,125,255,.6);background:rgba(10,22,40,.85);color:#efb7ff;font-size:18px;line-height:1;cursor:pointer;}
+.reh-nudge-slot .reh-btn{padding:5px 10px !important;font-size:11px !important;}
+#proposals-list .reh-card[data-due]{outline:2px solid #e0b3ff;outline-offset:2px;border-radius:12px;}
+.setlist-expanded-panel .sl-findtimes-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:6px 8px;border-radius:10px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.35);font-size:12px;color:#f5d97a;}
+.setlist-expanded-panel .sl-findtimes{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid #f5c518;background:none;color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;}
+/* Rich, Dec 8: yellow on yellow was hard to read. The note is a calm blue box with white words and a clock; the
+   button is solid gold with dark words. No yellow outlines. */
+.setlist-expanded-panel .sl-findtimes-bar{padding:8px 8px 8px 12px;background:#123266;border:1px solid rgba(74,158,255,.55);color:#f3f7ff;font-size:13px;font-weight:600;}
+/* Rich, Dec 8 (Setlists 3): cards like Agenda B. A slim strip (drawn from data-strip/data-when, so the card's own text is unchanged): gold for the next gig, blue for later gigs, grey for drafts, dim for past; the gig line moves into the strip. */
+body.oot-band-mode #sll .slc[data-strip]{position:relative;padding:44px 14px 12px 14px !important;border:1px solid rgba(255,255,255,.12) !important;border-radius:14px !important;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97)) !important;overflow:hidden;margin-bottom:12px !important;}body.oot-band-mode #sll .slc[data-strip]::before{content:attr(data-strip);position:absolute;left:0;right:0;top:0;padding:5px 90px 5px 12px;font:900 14.5px/1.35 system-ui,-apple-system,Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#56657f;color:#fff;}body.oot-band-mode #sll .slc[data-strip]::after{content:attr(data-when);position:absolute;right:12px;top:5px;font:900 14px/1.35 system-ui,-apple-system,Roboto,sans-serif;color:inherit;}body.oot-band-mode #sll .slc.sl-k-next::before{background:#f5c518;color:#0b1a33;}body.oot-band-mode #sll .slc.sl-k-next::after{color:#0b1a33;}body.oot-band-mode #sll .slc.sl-k-later::before{background:#4a9eff;color:#06142b;}body.oot-band-mode #sll .slc.sl-k-later::after{color:#06142b;}body.oot-band-mode #sll .slc.sl-k-past::before{background:#33415c;color:#d6e2f5;}body.oot-band-mode #sll .slc.sl-k-past::after{color:#d6e2f5;}body.oot-band-mode #sll .slc.sl-k-past{opacity:.9;}body.oot-band-mode #sll .slc[data-strip]::after{z-index:1;}body.oot-band-mode #sll .slc[data-strip] .setlist-title-logo{display:none !important;}body.oot-band-mode #sll .slc[data-strip] .sl-gig-line,body.oot-band-mode #sll .slc[data-strip] .sl-nogig{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;margin:0 !important;}body.oot-band-mode #sll .slc[data-strip] > div > div:first-child{font-size:19px !important;margin-bottom:3px !important;}body.oot-band-mode #sll .slc[data-strip] .sl-time{font-size:14px;color:#cfe2ff;}
+body.oot-band-mode #sll .sl-past-toggle{display:block;margin:16px auto 14px;padding:11px 22px;min-height:46px;border-radius:999px;border:2px solid #f5c518;background:transparent;color:#f5c518;font-weight:800;font-size:16px;cursor:pointer;}body.light.oot-band-mode #sll .slc[data-strip]{background:#fff !important;border-color:#d0daf0 !important;}body.light.oot-band-mode #sll .slc[data-strip] .sl-time{color:#33476b;}body.light.oot-band-mode #sll .slc.sl-k-later::before{background:#2f7fe0;color:#fff;}body.light.oot-band-mode #sll .slc.sl-k-later::after{color:#fff;}body.light.oot-band-mode #sll .sl-past-toggle{color:#8a6200;border-color:#d4a017;}
+.setlist-expanded-panel .sl-findtimes-bar>span::before{content:'\23F1\FE0E';display:inline-block;margin-right:7px;color:#8cc4ff;font-weight:400;}
+.setlist-expanded-panel .sl-findtimes{border:0;background:#f5c518;color:#0d2050;font-weight:400;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+.song-row-duration{flex:0 0 auto;margin-inline:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#e8f0ff;}
+body.light .song-row-duration{color:#1a2a4a;}
+.setlist-expanded-song .sl-notime{flex:0 0 auto;font-size:10.5px;color:#f5d97a;border:1px dashed rgba(245,197,24,.5);border-radius:8px;padding:2px 6px;margin:0 4px;}
+/* Private-band setlist timing in light mode. */
+body.light.oot-band-mode #sc-sets #sll > .expanded-setlist-header {
+  border-top-color:#a1c5cb !important;
+  border-right-color:#a1c5cb !important;
+}
+body.light.oot-band-mode #sc-sets #sll > .expanded-setlist-header::after {
+  background:#b0cbd3;
+  height:1px;
+}
+body.light.oot-band-mode #sc-sets .sl-gig-line {
+  color:#315967 !important;
+}
+body.light.oot-band-mode #sc-sets .setlist-back-pill-r888 {
+  color:#165967 !important;
+  background:#e4f5f4 !important;
+  border-color:#84b9bb !important;
+}
+body.light.oot-band-mode #sc-sets .sl-findtimes-bar {
+  color:#13233f;
+  background:#e6f0ff;
+  border-color:#9cbcf0;
+  font-weight:650;
+}
+body.light.oot-band-mode #sc-sets .sl-findtimes {
+  color:#0d2050;
+  background:#f5c518;
+  border-color:#f5c518;
+}
+body.light.oot-band-mode #sc-sets .sl-findtimes-bar>span::before{color:#1a56b0;}
+body.light.oot-band-mode #sc-sets .sl-findtimes:focus-visible {
+  outline:2px solid #143c55;
+  outline-offset:2px;
+}
+body.light.oot-band-mode #sc-sets .sl-notime,
+body.light.oot-band-mode #sll .sl-time[data-untimed]:not([data-untimed="0"]) {
+  color:#533677;
+  background:#f1eafa;
+  border-radius:8px;
+}
+body.light.oot-band-mode #sc-sets .sl-notime {
+  border:1px solid #b49dce;
+  font-size:11px;
+  font-weight:650;
+}
+body.light.oot-band-mode #sll .sl-time[data-untimed]:not([data-untimed="0"]) {
+  padding:2px 6px;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-panel,
+body.light.oot-band-mode #sc-sets .setlist-expanded-song,
+body.light.oot-band-mode #sc-sets .setlist-expanded-panel .song-cover-box {
+  border-color:#b0cbd3 !important;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-song::before {
+  background:#b0cbd3;
+  box-shadow:none;
+  height:1px;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-artist,
+body.light.oot-band-mode #sc-sets .setlist-expanded-break {
+  color:#315967 !important;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-break::before,
+body.light.oot-band-mode #sc-sets .setlist-expanded-break::after {
+  background:#86aab6;
+}
+body.light.oot-band-mode #sc-sets .setlist-expanded-num {
+  color:#165967 !important;
+  background:#e4f5f4 !important;
+  border-color:#a1c5cb !important;
+  box-shadow:none !important;
+}
+#oot-findtimes .ft-sum{font-size:13px;color:#e8f0ff;margin:10px 0;}
+#oot-findtimes .ft-h{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.5px;color:#8aa8d6;margin:10px 0 4px;}
+#oot-findtimes .ft-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:#e8f0ff;}
+#oot-findtimes .ft-row small{display:block;font-size:11px;color:#a9b6cc;}
+#oot-findtimes .ft-found b{color:#06d6a0;}
+#oot-findtimes .ft-acts{display:flex;gap:6px;flex:0 0 auto;}
+#oot-findtimes .ft-acts button{min-height:38px;padding:4px 10px;border-radius:18px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#dbe9ff;font-size:12px;}
+#oot-findtimes .ft-note{font-size:11.5px;margin-top:10px;}
+/* Light mode: the sheet's words on the light card (they were the dark theme's pale greys). */
+body.light #oot-findtimes .ft-sum,body.light #oot-findtimes .ft-row{color:#1a2a4a;}
+body.light #oot-findtimes .ft-row{border-bottom-color:rgba(26,42,74,.12);}
+body.light #oot-findtimes .ft-h{color:#3d5a8a;}
+body.light #oot-findtimes .ft-row small{color:#4a5872;}
+body.light #oot-findtimes .ft-found b{color:#0b6b33;}
+/* Song editor: one compact Save in the header (stays in reach with the keyboard open). */
+#song-info-modal .si-head-save{flex:0 0 auto;align-self:flex-start;margin-right:6px;min-height:40px;min-width:64px;padding:8px 14px;border-radius:20px;border:0;background:#06d6a0;color:#04131f;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.3px;cursor:pointer;}
+#song-info-modal .si-head-save:disabled{opacity:.7;}
+/* In the header row, left of ⋮ and ✕ (those two are pinned to the corner; Save must not sit under them). */
+#song-info-modal .moh #si-save-btn.si-head-save{position:absolute !important;top:6px !important;right:56px !important;width:auto !important;height:40px !important;min-height:40px !important;min-width:68px !important;padding:0 16px !important;margin:0 !important;border-radius:20px !important;border:0 !important;background:#06d6a0 !important;color:#04131f !important;font-size:13px !important;box-shadow:none !important;flex:0 0 auto !important;}
+#song-info-modal .moh:has(#si-more:not([hidden])) #si-save-btn.si-head-save{right:100px !important;}
+#si-dur-note{font-size:12px;color:#9fd8c6;margin:-4px 0 8px;line-height:1.35;}
+#si-dur-note[data-state="fail"],#si-dur-note[data-state="nokey"]{color:#a9b6cc;}
+#si-dur-note b{color:#06d6a0;}
+#si-dur-note button{background:none;border:0;color:#7ec3ff;text-decoration:underline;font-size:12px;padding:6px 2px;min-height:32px;}
+body.light #si-dur-note,body.light #si-dur-note b{color:#0b6b33;}
+/* GIG-TIME-HINT: the time shorthand, one quiet line under the time boxes (4.5:1 or better, dark and light). */
+.oot-time-tip{font-size:12px;line-height:1.35;color:#dbe6ff;margin:0 2px 10px;}
+body.light .oot-time-tip{color:#4a5872;}
+body.light #si-dur-note[data-state="fail"],body.light #si-dur-note[data-state="nokey"]{color:#4a5872;}
+body.light #si-dur-note button{color:#1557b0;}
+/* Add Song → Find: search bar stays in view while scrolling results; the chosen recording sits at the top. */
+#si-find .af-searchbar{position:sticky;top:0;z-index:3;background:var(--n2);padding-top:2px;}
+#si-find .af-results{max-height:none;}
+#si-find .af-rrow{display:flex;align-items:stretch;gap:6px;}
+#si-find .af-rrow .af-result{flex:1 1 auto;min-width:0;}
+#si-find .af-rlisten{flex:0 0 44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,80,80,.45);background:rgba(255,0,0,.08);color:#ff6b6b;font-size:15px;}
+#si-find .af-rlen{color:#9fd8c6;margin-left:4px;}
+#oot-sugg .af-rrow{display:flex;align-items:stretch;gap:6px;}
+#oot-sugg .af-rrow .sg-result{flex:1 1 auto;min-width:0;}
+#oot-sugg .af-more{display:block;width:100%;min-height:44px;margin-top:6px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#dbe9ff;font-family:'Russo One',sans-serif;font-size:12.5px;}
+#oot-sugg .af-rlisten{flex:0 0 44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,80,80,.45);background:rgba(255,0,0,.08);color:#ff6b6b;font-size:15px;}
+#oot-sugg .af-rlen{color:#9fd8c6;margin-left:4px;}
+.sg-trio{display:flex;gap:8px;}
+.sg-trio label{flex:1;}
+.sg-rec{font-size:12px;color:#c9d6ea;margin:2px 0;}
+.sg-rec span{color:#9fb3cc;}
+.sg-details{font-size:12px;color:#c9d6ea;margin:2px 0;}
+.sg-details b{color:#e8f0ff;}
+.sg-details small{color:#9fb3cc;}
+.sg-details a{color:#8fd3ff;}
+body.light .sg-rec,body.light .sg-details{color:#41557a;}
+body.light .sg-details b{color:#0f1c30;}
+body.light .sg-details a{color:#1557b0;}
+body.light #oot-sugg .af-rlen{color:#0a7a5c;}
+#si-find .af-more{display:block;width:100%;min-height:44px;margin-top:6px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#dbe9ff;font-family:'Russo One',sans-serif;font-size:12.5px;}
+#si-find .af-tip{font-size:11.5px;color:#a9b6cc;margin:6px 2px 2px;}
+#si-find .af-chosen{border:1px solid rgba(6,214,160,.45);border-radius:12px;padding:8px;background:rgba(6,214,160,.06);}
+#si-find .af-chosen-l{font-family:'Russo One',sans-serif;font-size:9.5px;letter-spacing:1.5px;color:#06d6a0;margin:0 0 6px 2px;}
+#si-find .af-chosen .af-preview{margin:0;}
+#si-find .af-chosen-acts{display:flex;gap:8px;margin-top:6px;}
+/* LOOK-1 song lookup: details with their sources; the video's runtime apart from the length for setlists */
+.lk-panel{border:1px solid rgba(138,168,214,.35);border-radius:12px;padding:8px 10px;margin:8px 0;background:rgba(10,22,40,.45);font-size:12.5px;}
+.lk-head{font-family:'Russo One',sans-serif;font-size:9.5px;letter-spacing:1.5px;color:#8fb4ff;margin:0 0 6px;}
+.lk-head small{font-family:inherit;letter-spacing:.3px;font-size:10px;color:#9fb3cc;text-transform:none;margin-left:4px;}
+.lk-busy,.lk-note{color:#c9d6ea;padding:4px 0;}
+.lk-runtime{color:#c9d6ea;font-size:12px;padding:4px 0 6px;border-bottom:1px solid rgba(138,168,214,.2);margin-bottom:2px;}
+.lk-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:6px 0;border-bottom:1px solid rgba(138,168,214,.15);}
+.lk-row:last-child{border-bottom:0;}
+.lk-l{color:#9fb3cc;min-width:118px;}
+.lk-v{color:#e8f0ff;font-weight:700;word-break:break-word;}
+a.lk-v{color:#8fd3ff;font-weight:600;}
+.lk-why{flex-basis:100%;color:#9fb3cc;font-size:11.5px;}
+.lk-src{color:#8fd3ff;}
+.lk-mine{color:#e8f0ff;}
+.lk-none{color:#9fb3cc;font-style:italic;}
+.lk-row[data-act="filled"] .lk-why,.lk-row[data-act="same"] .lk-why{color:#06d6a0;}
+.lk-row[data-act="choose"],.lk-row[data-act="replace?"]{background:rgba(245,197,24,.06);}
+.lk-use,.lk-opt{font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid rgba(143,180,255,.6);background:transparent;color:#cfe0ff;cursor:pointer;min-height:32px;}
+.lk-opts{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;}
+.lk-opt[aria-pressed="true"]{background:#06d6a0;color:#04121f;border-color:#06d6a0;}
+.lk-tickrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;}
+.lk-tickrow input{width:20px;height:20px;margin:0;}
+.lk-replace{flex-basis:100%;color:#f5c518;font-size:12px;}
+.lk-fill{width:100%;margin-top:8px;}
+.lk-credit{font-size:10.5px;color:#8ca0bd;margin-top:6px;}
+.lk-credit a{color:inherit;}
+.bk-card{max-height:92vh;display:flex;flex-direction:column;}
+.bk-intro{font-size:13px;color:#c9d6ea;margin:8px 0;}
+.bk-intro ul{margin:6px 0 6px 18px;padding:0;}
+.bk-intro li{margin:3px 0;}
+.bk-go,.bk-fill{width:100%;margin-top:8px;}
+.bk-prog{font-size:12.5px;color:#c9d6ea;margin:8px 0;}
+.bk-saved,.bk-saved-row{color:#4fe0b5;font-weight:600;} body.light .bk-saved,body.light .bk-saved-row{color:#0a7a58;}
+.bk-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}.bk-sum span{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;}
+.bk-s-done{background:rgba(79,224,181,.16);color:#4fe0b5;}.bk-s-look{background:rgba(245,197,66,.16);color:#f5c542;}.bk-s-none{background:rgba(170,180,212,.16);color:#c9d0e6;}
+body.light .bk-s-done{background:#e3f6ef;color:#0a7a58;}body.light .bk-s-look{background:#fff3cf;color:#7a5600;}body.light .bk-s-none{background:#eceff6;color:#3d4660;}
+.bk-stop{font:inherit;font-size:12px;margin-left:6px;padding:4px 10px;border-radius:8px;border:1px solid rgba(143,180,255,.6);background:transparent;color:#cfe0ff;}
+.bk-list{overflow-y:auto;flex:1;min-height:0;}
+.bk-song{border:1px solid rgba(138,168,214,.3);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12.5px;background:rgba(10,22,40,.35);}
+.bk-song[data-flag="choose"]{border-color:rgba(245,197,24,.7);}
+.bk-song[data-flag="clear"]{border-color:rgba(6,214,160,.55);}
+.bk-t b{color:#e8f0ff;}
+.bk-t span{color:#9fb3cc;font-size:12px;}
+.bk-rt{white-space:nowrap;}
+.bk-none{color:#9fb3cc;font-size:11.5px;margin-top:4px;}
+body.light .bk-intro,body.light .bk-prog,body.light .bk-t span,body.light .bk-none{color:#41557a;}
+body.light .bk-t b{color:#0f1c30;}
+body.light .bk-song{background:#f4f7fc;border-color:#c4d0e2;}
+body.light .bk-stop{color:#1d3b6e;border-color:#7d9ccc;}
+.sd-findmissing{display:block;width:100%;margin:8px 0 0;padding:9px;border-radius:10px;border:1px dashed rgba(143,180,255,.55);background:transparent;color:#cfe0ff;font:inherit;font-size:13px;cursor:pointer;}
+body.light .lk-panel{background:#f4f7fc;border-color:#c4d0e2;}
+body.light .lk-head{color:#24508f;}
+body.light .lk-head small,body.light .lk-l,body.light .lk-why,body.light .lk-none,body.light .lk-credit,body.light .lk-busy,body.light .lk-note,body.light .lk-runtime{color:#41557a;}
+body.light .lk-v,body.light .lk-mine{color:#0f1c30;}
+body.light a.lk-v,body.light .lk-src{color:#1557b0;}
+body.light .lk-row[data-act="filled"] .lk-why,body.light .lk-row[data-act="same"] .lk-why{color:#0a7a5c;}
+body.light .lk-use,body.light .lk-opt,body.light .sd-findmissing{color:#1d3b6e;border-color:#7d9ccc;}
+body.light .lk-replace{color:#8a6100;}
+#si-find .af-chosen-acts button{min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid rgba(74,158,255,.55);background:#0a1628;color:#dbe9ff;font-size:12.5px;}
+#si-find .af-chosen-acts .af-listen{border-color:rgba(255,80,80,.45);color:#ff8a8a;}
+.reh-card .reh-ready{margin-top:10px;padding:8px 10px;border-radius:10px;border:1px solid rgba(6,214,160,.55);background:rgba(6,214,160,.10);font-size:12px;color:#c9f7e8;line-height:1.35;}
+.reh-card .reh-ready b{display:block;color:#06d6a0;font-family:'Russo One',sans-serif;font-size:12.5px;margin-bottom:2px;}
+#cal-viewbar .cal-more{position:relative;}
+#cal-viewbar .cal-more[data-due]::after{content:"";position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 0 2px #0a1628;}
+/* ATTN-RED (Rich, Dec 12): a number that means "waiting for you" is a red count, the same red as the Chat and bell badges, everywhere. */
+.oot-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#d92638;color:#fff;font:700 12px/1 "Russo One",system-ui,sans-serif;letter-spacing:0;vertical-align:2px;margin-left:6px;flex:0 0 auto;}
+body.light .oot-count{background:#d92638;color:#fff;}
+#cal-agenda .ag-scope-row{display:flex;gap:8px;align-items:stretch;margin:8px 0;}
+#cal-agenda .ag-scope-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
+#cal-agenda select.ag-scope{appearance:none;-webkit-appearance:none;margin:0;min-height:40px;padding:6px 30px 6px 12px;border-radius:20px;border:1.5px solid rgba(74,158,255,.55);background:#0a1628;color:#e8f0ff;font-family:'Russo One',sans-serif;font-size:12.5px;cursor:pointer;}
+#cal-agenda .ag-scope-caret{position:absolute;right:11px;top:50%;transform:translateY(-52%);pointer-events:none;color:#4a9eff;font-size:12px;}
+/* Rich, Dec 8: the arrow on Upcoming was too small to see. */
+#cal-agenda .ag-scope-caret{right:10px;line-height:0;color:#f5c518;transform:translateY(-50%);}
+#cal-agenda select.ag-scope{padding-right:36px;}
+body.light #cal-agenda .ag-scope-caret{color:#8a6400;}
+#cal-agenda .ag-tool-gap{flex:1 1 auto;}
+#cal-agenda .ag-scope-row .ag-filter{flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%;position:relative;}
+#cal-agenda .ag-filter .ag-funnel{flex:0 0 18px;width:18px;height:18px;}
+#cal-agenda .ag-filter-dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#f5c518;box-shadow:0 0 0 2px #0a1628;}
+#cal-agenda .ag-filter-note{margin:-2px 2px 8px;font-size:12px;color:#f5d97a;}
+#cal-agenda .ag-filter-clear{background:none;border:0;padding:6px 2px;color:#7ec3ff;text-decoration:underline;font-size:12px;min-height:32px;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+body.light #cal-agenda select.ag-scope{background:#fff;color:#1a2a4a;}
+#cal-agenda .ag-scope-row .ag-scope{flex:1 1 auto;margin:0;}
+#cal-agenda .ag-share{flex:0 0 auto;max-width:48%;border:1px solid #06d6a0;color:#e8fff7;background:rgba(6,214,160,.16);border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.2;}
+body.light #cal-agenda .ag-share{color:#06664a;}
+#oot-schedshare .ss-band{font-weight:800;font-size:16px;margin:6px 0 4px;}
+#oot-schedshare .ss-scope{margin:6px 0;}
+#oot-schedshare .ss-sum{font-size:13px;margin:6px 0;line-height:1.4;}
+#oot-schedshare .ss-list{max-height:34vh;overflow-y:auto;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:4px 8px;}
+#oot-schedshare .ss-row{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;}
+#oot-schedshare .ss-d{flex:0 0 7.2em;color:#ffe9a8;}
+#oot-schedshare .ss-n{flex:1;min-width:0;display:flex;flex-direction:column;}
+#oot-schedshare .ss-n span{font-size:12px;opacity:.85;}
+#oot-schedshare .ss-row[data-canceled] b{text-decoration:line-through;opacity:.75;}
+#oot-schedshare .dl-cx{display:inline-block;font-size:10px;color:#ff8a98;border:1px solid #ff8a98;border-radius:8px;padding:0 5px;}
+#oot-schedshare .ss-not{font-size:12px;margin:8px 0;}
+#oot-schedshare .ss-dest,#oot-schedshare .ss-members{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+#oot-schedshare .ss-dest button,#oot-schedshare .ss-members button{margin:0;min-height:44px;}
+#oot-schedshare .ss-one{margin:8px 0 12px;padding:12px;border-radius:12px;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.3);}
+#oot-schedshare .ss-one-title{display:block;font-size:17px;}
+#oot-schedshare .ss-one-when{margin-top:4px;font-size:15px;font-weight:600;}
+#oot-schedshare .ss-one-where{margin-top:2px;font-size:13px;opacity:.85;}
+#oot-schedshare .ss-dest small{display:block;font-size:11px;opacity:.8;margin-top:2px;}
+.chat-link{color:#8cc4ff;text-decoration:underline;word-break:break-all;}
+#cal-agenda .ag-end{font-size:12px;opacity:.6;text-align:center;padding:12px 0 4px;}
+#cal-agenda .ag-actions{display:flex;gap:6px;flex:0 0 auto;}
+#cal-agenda .ag-menu{border:1px solid rgba(245,197,24,.55);color:#f5c518;background:#0a1628;border-radius:50%;width:36px;height:36px;font-size:20px;line-height:1;}
+#cal-agenda .ag-k-personal .ag-t{color:#cdbdff;}
+#cal-agenda .oot-pers-ico,#cal-drawer .oot-pers-ico{vertical-align:-2px;}
+.cal-pip-personal .oot-pers-ico{filter:drop-shadow(0 0 3px rgba(185,163,255,.45));}
+.cal-pip-count{position:absolute;top:-5px;right:-6px;background:#fff;color:#000;font-size:6px;font-weight:700;border-radius:50%;width:10px;height:10px;display:flex;align-items:center;justify-content:center;}
+.cal-only-me{display:inline-block;font-size:10px;letter-spacing:.5px;border:1px solid #b9a3ff;color:#cdbdff;border-radius:8px;padding:1px 6px;margin-left:4px;font-weight:600;vertical-align:1px;}
+.cal-legend-personal{display:none !important;}
+body.oot-band-mode .cal-legend-personal{display:inline-flex !important;}
+/* Agenda is the event list in private bands: the old All events bar and list are retired (its ⋮ lives in Agenda). */
+body.oot-band-mode #sc-cal .evl-head,body.oot-band-mode #sc-cal #evl,body.oot-band-mode #sc-cal #evl-filter-row{display:none !important;}
+#cal-agenda .ag-bar{display:flex;align-items:center;gap:8px;}
+#cal-agenda .ag-filters{flex:1;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;mask-image:linear-gradient(90deg,#000 88%,transparent);}
+#cal-agenda .ag-filters::-webkit-scrollbar{display:none;}
+#cal-agenda .ag-f{flex:0 0 auto;white-space:nowrap;}
+#cal-agenda .ag-f{border:1.5px solid var(--c);color:#fff;background:#0a1628;border-radius:14px;padding:5px 10px;font-size:12px;min-height:32px;}
+#cal-agenda .ag-f[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 30%,#0a1628);}
+#cal-agenda .ag-f[aria-pressed="false"]{opacity:.65;text-decoration:line-through;border-style:dashed;}
+#cal-agenda .ag-add{flex:0 0 auto;border:1px solid #06d6a0;color:#06d6a0;background:rgba(6,214,160,.08);border-radius:17px;padding:7px 12px;font-family:'Russo One',sans-serif;font-size:12px;min-height:36px;}
+/* Agenda labels readable on the bright blue page and in light mode (Dec 10 audit: + Event 2.4:1, the end line 3.4:1). */
+#cal-agenda .ag-add{background:#0a1628;}
+body.light #cal-agenda .ag-add{background:#fff;color:#046b52;border-color:#058a6a;}
+#cal-agenda .ag-end{opacity:1;display:table;margin:10px auto 4px;padding:6px 12px;border-radius:999px;background:rgba(6,14,28,.6);color:#dbe9ff;}
+body.light #cal-agenda .ag-end{background:transparent;color:#4b5568;}
+body.light #cal-agenda .ag-t small{opacity:1;}
+#cal-agenda .ag-scope{margin:8px 0;}
+#cal-agenda .ag-scope-row{align-items:center;}
+#cal-agenda .ag-filter{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;gap:6px;border:1.5px solid rgba(74,158,255,.55);color:#e8f0ff;background:#0a1628;border-radius:17px;padding:6px 10px;font-family:'Russo One',sans-serif;font-size:12px;min-height:36px;}
+#cal-agenda .ag-filter .ag-funnel{flex:0 0 16px;color:#4a9eff;}
+#cal-agenda .ag-filter .ag-filter-l{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;}
+#cal-agenda .ag-filter[data-active="true"]{border-color:#f5c518;box-shadow:0 0 0 1px rgba(245,197,24,.35);background:color-mix(in srgb,#f5c518 12%,#0a1628);}
+#cal-agenda .ag-filter[data-active="true"] .ag-funnel{color:#f5c518;}
+/* Event-type icons and names: js/oot-event-types.js (one SVG per type, the same in the key, + Event, Agenda, the filter, Month and day cards). */
+body.light #cal-agenda .ag-filter{background:#fff;color:#1a2a4a;}
+#ag-filter-sheet{align-items:flex-end;}
+#ag-filter-sheet .ag-filter-card{width:min(480px,100%);border-radius:16px 16px 0 0;margin:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));}
+#ag-filter-sheet .agf-list{display:flex;flex-direction:column;gap:4px;margin:10px 0 6px;}
+#ag-filter-sheet .agf-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:10px;border:1px solid rgba(74,158,255,.25);background:#0a1628;color:#e8f0ff;font-size:15px;}
+#ag-filter-sheet .agf-row:has(.agf-cb:checked){border-color:var(--c);}
+#ag-filter-sheet .agf-cb{width:22px;height:22px;accent-color:#f5c518;flex:0 0 22px;}
+#ag-filter-sheet .agf-ico{width:24px;text-align:center;font-size:18px;display:inline-flex;justify-content:center;}
+#ag-filter-sheet .agf-hint{min-height:18px;font-size:13px;}
+#ag-filter-sheet .agf-actions{display:flex;gap:8px;margin-top:6px;}
+#ag-filter-sheet .agf-actions > button{flex:1;min-height:46px;}
+#ag-filter-sheet .agf-apply{background:#f5c518 !important;border-color:#f5c518 !important;color:#0a1628 !important;}
+#ag-filter-sheet .agf-apply:disabled{opacity:.45;}
+#ag-filter-sheet .agf-all{border-color:#4a9eff !important;color:#e8f0ff !important;background:#0a1628 !important;}
+/* Agenda: a header per date, then compact rows (time · name · type) on one grid, divided in both themes. */
+#cal-agenda{--ag-div:rgba(255,255,255,.12);--ag-head:rgba(138,168,214,.14);--ag-head-text:#dbe9ff;--ag-type:#9fb8de;}
+body.light #cal-agenda{--ag-div:#d6deee;--ag-head:#e8eef9;--ag-head-text:#1d2b4a;--ag-type:#4b5d80;}
+#cal-agenda .ag-day{display:block;padding:0;margin:0 0 10px;border:0;}
+#cal-agenda .ag-dhead{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:var(--ag-head);color:var(--ag-head-text);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-left:4px solid #8aa8d6;}
+#cal-agenda .ag-dhead b{font-size:13.5px;letter-spacing:.3px;}
+#cal-agenda .ag-dhead .ag-rel{font-size:12px;opacity:.85;}
+#cal-agenda .ag-dhead.ag-gig{border-left-color:#f5c518;}
+#cal-agenda .ag-dhead.ag-rehearsal{border-left-color:#4f9bff;}
+#cal-agenda .ag-dhead.ag-blackout{border-left-color:#ff4757;}
+#cal-agenda .ag-dhead.ag-personal{border-left-color:#b9a3ff;}
+#cal-agenda .ag-dhead[data-today] .ag-rel{color:#06d6a0;font-weight:700;opacity:1;}
+#cal-agenda .ag-dhead[data-sel]{box-shadow:inset 0 0 0 2px rgba(245,197,24,.7);}
+#cal-agenda .ag-rows{display:flex;flex-direction:column;}
+#cal-agenda .ag-row{display:grid;grid-template-columns:4.9em minmax(0,1fr) auto;column-gap:10px;align-items:center;width:100%;padding:7px 10px;min-height:48px;background:none;border:0;border-bottom:1px solid var(--ag-div);color:inherit;text-align:left;font:inherit;cursor:pointer;box-sizing:border-box;}
+#cal-agenda .ag-row:last-child{border-bottom:0;}
+#cal-agenda .ag-row:active{background:rgba(74,158,255,.12);}
+#cal-agenda .ag-t{display:flex;flex-direction:column;line-height:1.15;color:#ffe9a8;white-space:nowrap;}
+#cal-agenda .ag-t b{font-size:13.5px;font-variant-numeric:tabular-nums;}
+#cal-agenda .ag-t small{font-size:10.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;}
+#cal-agenda .ag-k-rehearsal .ag-t{color:#8cc4ff;}
+#cal-agenda .ag-k-blackout .ag-t{color:#ff9aa8;}
+#cal-agenda .ag-n{min-width:0;display:flex;align-items:center;gap:6px;}
+#cal-agenda .ag-n b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+#cal-agenda .ag-n .dl-cx,#cal-agenda .ag-n .ag-badge{flex:0 0 auto;}
+#cal-agenda .ag-type{font-size:11.5px;letter-spacing:.2px;color:var(--ag-type);white-space:nowrap;}
+#cal-agenda .ag-k-gig .ag-type{color:#f5c518;}
+#cal-agenda .ag-k-rehearsal .ag-type{color:#8cc4ff;}
+body.light #cal-agenda .ag-k-gig .ag-type{color:#6b4c00;}
+body.light #cal-agenda .ag-k-rehearsal .ag-type{color:#1a56b0;}
+#cal-agenda .ag-row[data-canceled] b{text-decoration:line-through;opacity:.75;}
+#cal-agenda .ag-badge{display:inline-block;font-size:10px;letter-spacing:.6px;border:1px solid #b9a3ff;color:#cdbdff;border-radius:8px;padding:1px 6px;margin-left:4px;}
+#cal-agenda .ag-empty{padding:14px 0;}
+#cal-agenda .dl-cx{display:inline-block;font-size:10px;letter-spacing:1px;color:#ff8a98;border:1px solid #ff8a98;border-radius:8px;padding:1px 5px;margin-left:4px;vertical-align:middle;}
+body.light #cal-agenda .ag-f{background:#fff;color:#1a2a4a;}
+body.light #cal-agenda{color:#1a2a4a;}
+body.light #cal-agenda .ag-t{color:#8a6200;}
+body.light #cal-agenda .ag-k-rehearsal .ag-t{color:#1a56b0;}
+body.light #cal-agenda .ag-day{border-color:#d0daf0;}
+/* Rich, Dec 8 (Agenda B): each date is a card with a slim colour strip (key icon + date), gold for gigs, blue for rehearsals; bigger, roomier rows underneath. */
+body.oot-band-mode #cal-agenda .ag-day{margin:0 0 12px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #cal-agenda .ag-dhead{position:static;align-items:center;min-height:0;padding:4px 12px;border:0;border-radius:0;background:#3a4f73;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;}body.oot-band-mode #cal-agenda .ag-dhead b{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:900;letter-spacing:.2px;}body.oot-band-mode #cal-agenda .ag-dhead .ag-rel{font-size:13px;font-weight:700;opacity:.9;}body.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#0b1a33;}body.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#4a9eff;color:#06142b;}body.oot-band-mode #cal-agenda .ag-dhead.ag-blackout{background:#ff6b7a;color:#2a0509;}
+body.oot-band-mode #cal-agenda .ag-dhead.ag-personal{background:#b9a3ff;color:#1a0f3a;}body.oot-band-mode #cal-agenda .ag-dhead[data-today] .ag-rel{color:inherit;text-decoration:underline;text-underline-offset:3px;}body.oot-band-mode #cal-agenda .ag-row{min-height:58px;padding:10px 12px;grid-template-columns:5.4em minmax(0,1fr) auto;}body.oot-band-mode #cal-agenda .ag-t b{font-size:16px;}body.oot-band-mode #cal-agenda .ag-t small{font-size:12.5px;}body.oot-band-mode #cal-agenda .ag-n b{font-size:17.5px;}body.oot-band-mode #cal-agenda .ag-type{font-size:13px;font-weight:700;}body.light.oot-band-mode #cal-agenda .ag-day{background:#fff;border-color:#d0daf0;box-shadow:0 4px 12px rgba(20,40,80,.10);}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#1d1400;}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#2f7fe0;color:#fff;}
+
+/* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
+body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #home-rehearsal-cue{display:none !important;}
+/* Rich, Dec 8 (HOME-PILLS-FILL): the pills line up with the panels' 2 px edge strip, 2 px above and below, 4 px apart, and are slimmer:
+   64 px whether booked or empty (the two-line no-gig line is 12 px in a tighter pill), so booking a gig moves nothing. */
+#oot-twin{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;}
+/* Rich, Dec 8: the band photo ends above the tab bar (not under it), so the Facebook / Instagram buttons show whole.
+   Rich, Dec 9 (HOME-PHOTO-BOTTOM): the gap above the tab bar matches the other Home gaps (the 2 px edge strip), not 8 px. */
+body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:2px !important;}
+#oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:7px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:64px;box-sizing:border-box;}
+#oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
+#oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
+#oot-twin .oot-pill-empty{opacity:.92;border-style:dashed;padding-top:4px;padding-bottom:4px;gap:0;}
+#oot-twin .oot-pill-loading{opacity:.45;cursor:default;}   /* HOME-GIG-FLASH: quiet until the first events snapshot */
+#oot-twin .op-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;line-height:1.1;}
+#oot-twin .oot-pill-reh .op-k{color:#8cc4ff;}
+#oot-twin .oot-pill-gig .op-k{color:#f5c518;}
+#oot-twin .op-m{font-size:15px;font-weight:800;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .op-s{font-size:12px;line-height:1.2;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .oot-pill-empty .op-m{white-space:normal;font-size:12px;line-height:1.1;min-height:2.2em;overflow:visible;text-overflow:clip;}
+#oot-twin .op-x{font-size:11px;color:#ff9aa8;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.light #oot-twin .op-x{color:#b4123a;}
+/* REHEARSAL-VOTE-HOME: the vote in the rehearsal pill (nothing booked) or a strip under the pills (one booked). */
+#oot-twin .op-need,#oot-vote-strip .op-need{color:#ff8fa0;font-weight:800;}
+#oot-twin .oot-pill-vote[data-kind="owe"]{border-color:#ff5a78;}
+#oot-vote-strip{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:1px;width:100%;box-sizing:border-box;margin:2px 0;padding:7px 12px;border-radius:14px;text-align:left;cursor:pointer;
+  background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;font:inherit;}
+#oot-vote-strip[data-kind="owe"]{border-color:#ff5a78;}
+#oot-vote-strip .vs-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;color:#8cc4ff;}
+#oot-vote-strip .vs-t{font-size:14px;font-weight:800;}
+#oot-vote-strip .vs-s{flex-basis:100%;font-size:13px;opacity:.95;}
+body.light #oot-twin .op-need,body.light #oot-vote-strip .op-need{color:#b4123a;}
+body.light #oot-twin .oot-pill-vote[data-kind="owe"],body.light #oot-vote-strip[data-kind="owe"]{border-color:#d0204a;}
+body.light #oot-vote-strip{background:#e6f0ff;color:#0b2a5c;border-color:#2f6fd0;}
+body.light #oot-vote-strip[data-kind="owe"]{border-color:#d0204a;}
+body.light #oot-vote-strip .vs-k{color:#1a56b0;}
+body.light #oot-twin .oot-pill-reh{background:#e6f0ff;color:#0b2a5c;border-color:#2f6fd0;}
+body.light #oot-twin .oot-pill-gig{background:#fff6d6;color:#3d2c00;border-color:#c99a00;}
+body.light #oot-twin .oot-pill-reh .op-k{color:#1a56b0;}
+body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00;}
+/* Request 248 (Dec 15): REHEARSAL VOTE reads red and bold on Home, in the pill and in the strip, so members don't miss it. */
+#oot-twin .oot-pill-vote .op-k,#oot-vote-strip .vs-k{color:#ff5a78;font-size:12px;letter-spacing:1.2px;-webkit-text-stroke:.5px currentColor;}
+body.light #oot-twin .oot-pill-vote .op-k,body.light #oot-vote-strip .vs-k{color:#c0103a;}
+/* The day's list: B's date circle beside the day's rows. */
+#oot-daylist .dl-day{display:flex;gap:12px;align-items:flex-start;margin-top:10px;}
+#oot-daylist .dl-circle{flex:0 0 auto;width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #f5c518;color:#fff;}
+#oot-daylist .dl-circle.dl-reh{border-color:#4f9bff;}
+#oot-daylist .dl-circle span{font-size:10px;letter-spacing:1px;opacity:.85;}
+#oot-daylist .dl-circle b{font-size:22px;line-height:1;}
+#oot-daylist .dl-rows{flex:1;min-width:0;display:flex;flex-direction:column;}
+#oot-daylist .dl-row{display:flex;gap:10px;align-items:center;width:100%;padding:10px 0;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:56px;}
+#oot-daylist .dl-t{flex:0 0 6.5em;font-size:12px;color:#ffe9a8;}
+#oot-daylist .dl-n{flex:1;min-width:0;display:flex;flex-direction:column;}
+#oot-daylist .dl-n b{font-size:15px;}
+#oot-daylist .dl-v{font-size:12px;opacity:.8;}
+#oot-daylist .dl-cx{display:inline-block;font-size:10px;letter-spacing:1px;color:#ff8a98;border:1px solid #ff8a98;border-radius:8px;padding:1px 5px;margin-left:4px;}
+#oot-daylist .dl-row[data-canceled] b{text-decoration:line-through;opacity:.75;}
+#oot-daylist .dl-go{font-size:22px;opacity:.7;}
+#oot-daylist .dl-cal{margin-top:10px;}
+body.light #oot-daylist .dl-circle{color:#1a2a4a;}
+body.light #oot-daylist .dl-t{color:#8a6200;}
+body:has(#oot-daylist) #gig-detail-modal.ov.on{z-index:9995;}
+#oot-show .sv-count{margin:6px 0 2px;font-size:14px;color:#ffe9a8;}
+
+.oot-cal{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(110,160,230,.35);background:rgba(10,24,46,.6);color:#dbe6f7;font-size:13px;line-height:1.4;text-align:left;}
+.oot-cal[data-state="stale"]{border-color:#f5c518;background:rgba(58,42,6,.75);}
+.oot-cal .oot-cal-ok{color:#7ee2b8;font-weight:700;}
+.oot-cal .oot-cal-warn{color:#ffe9a8;margin-bottom:8px;}
+.oot-cal .oot-cal-sub{font-size:12px;opacity:.85;margin-top:6px;}
+.oot-cal .gc-btn{min-height:40px;}
+.oot-cal-link{background:none;border:0;color:#8cc4ff;text-decoration:underline;font:inherit;padding:4px 2px;cursor:pointer;}
+body.light .oot-cal{background:#eef3fb;color:#1a2a4a;border-color:#9fb6d8;}
+body.light .oot-cal[data-state="stale"]{background:#fff6d6;border-color:#c99a00;}
+body.light .oot-cal .oot-cal-warn{color:#5a4100;}
+body.light .oot-cal .oot-cal-ok{color:#0a7a50;}
+body.light .oot-cal-link{color:#1a56b0;}
+#oot-cal-stale{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:calc(100% - 20px);margin:6px 10px;padding:10px 12px;border-radius:12px;border:1px solid #f5c518;background:linear-gradient(135deg,#3a2a06,#1c1503);color:#ffe9a8;font-size:13px;text-align:left;cursor:pointer;}
+#oot-cal-stale b{font-size:12px;letter-spacing:.06em;color:#f5c518;}
+body.light #oot-cal-stale{background:#fff6d6;color:#3d2c00;border-color:#c99a00;}
+body.light #oot-cal-stale b{color:#8a6200;}
+#oot-calfix .cf-item{padding:10px 0;border-top:1px solid rgba(255,255,255,.12);font-size:14px;line-height:1.45;}
+#oot-calfix .cf-item .onb-primary{margin-top:8px;}
+#oot-calfix .cf-sub{font-size:12px;margin-top:4px;}
+.med-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.45);color:#ffe9a6;font-size:12.5px;}
+body.light .med-note{color:#6b4d00;background:#fff6d6;}
+body.oot-band-mode #sc-home .hero.oot-has-logo .hero-tagline{display:none !important;}
+body.oot-band-mode #sc-home .hero.oot-logo-loading .hero-tagline{visibility:hidden;}
+body.oot-band-mode #sc-home #home-header-row{position:relative;z-index:8;}
+/* Private bands: neutral imagery — no Out of Time logo, photo, tagline or social links. */
+body.oot-band-mode #sc-home .hero-l{display:none !important;}
+body.oot-band-mode .oot-hero-logo,body.oot-band-mode .songs-hero-logo,body.oot-band-mode .songs-sheet-logo{visibility:hidden !important;}
+/* The active band's own logo on the tab headers (or its initials while it has none). */
+/* inherit (not visible): inactive tabs are hidden with visibility, and a forced "visible" child shows through them. */
+body.oot-band-mode .oot-hero-logo.oot-band-logo-on,body.oot-band-mode #songs-hero-logo.oot-band-logo-on{visibility:inherit !important;}
+/* Hints in empty fields (Rich, 2026-12-05: an iPhone bandmate had trouble seeing parts of the app). Without a colour,
+   each browser picks its own grey: Chrome's #757575 is under 4:1 on the dark fields, and Safari's is fainter still.
+   Dark fields get a light blue-grey, light fields a dark grey; the sign-up screens stay dark in both themes. */
+::placeholder{color:#8b9bb8;opacity:1;}
+body.light ::placeholder{color:#5f6b80;opacity:1;}
+body.light #oot-onboard ::placeholder{color:#8b9bb8;opacity:1;}
+/* The band logo looks the same on every tab header as on Songs, in both themes (Rich, 2026-12-05: a white edge showed
+   on the other tabs): navy behind it, 3px inside the round frame, the whole logo shown. */
+body.oot-band-mode .oot-hero-logo.oot-band-logo-on,body.oot-band-mode #songs-hero-logo.oot-band-logo-on{background:#06142e !important;padding:3px !important;box-sizing:border-box !important;object-fit:contain !important;object-position:center !important;}
+body.oot-band-mode img.oot-hero-logo:not(.oot-band-logo-on),body.oot-band-mode img#songs-hero-logo:not(.oot-band-logo-on){display:none !important;}
+.oot-hero-mark{display:none;}
+body.oot-band-mode .oot-hero-mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:72px;height:72px;border-radius:50%;border:1px solid rgba(245,197,24,.55);background:rgba(10,22,40,.75);color:#f5c518;font:700 22px/1 'Russo One',system-ui,sans-serif;letter-spacing:1px;}
+body.light.oot-band-mode .oot-hero-mark{background:#fff;color:#1a3a8a;border-color:#c99a00;}
+body.oot-band-mode .home-band-backdrop,body.oot-band-mode #home-band-backdrop{display:none !important;}
+body.oot-band-mode #contacts-pill .contact-icon-img img{display:none !important;}
+body.oot-band-mode img[src^="Logo.png"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
+body.oot-band-mode #ann-bell{display:none !important;}
+body.oot-band-mode #home-social-row{background-image:none !important;background:linear-gradient(135deg,#0f2246,#081428) !important;min-height:120px !important;justify-content:center !important;align-items:center !important;}
+body.oot-band-mode #home-social-row > a{display:none !important;}
+body.oot-band-mode #home-social-row::after{content:'Your band photo will go here';font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:1px;color:#6f86ab;}
+body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;font-size:20px;color:#fff;letter-spacing:.5px;}
+
+/* Design review follow-up (2026-12-04): active controls and the last near-misses read at AA. */
+/* Beta study notice (same dark card in both themes) */
+#oot-beta-notice{position:fixed;inset:0;z-index:9700;background:rgba(3,8,20,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#oot-beta-notice .bn-card{background:#0b1d40;border:1.5px solid #f5c518;border-radius:16px;max-width:480px;width:100%;max-height:88vh;overflow:auto;padding:16px 16px 12px;color:#e8f0ff;font-size:14.5px;line-height:1.45}
+#oot-beta-notice h2{font-family:Russo One,sans-serif;color:#ffd84a;font-size:17px;margin:0 0 8px;letter-spacing:.3px}
+#oot-beta-notice p{margin:0 0 8px} #oot-beta-notice ul{margin:0 0 8px;padding-left:20px} #oot-beta-notice li{margin:2px 0}
+#oot-beta-notice b{color:#fff}
+#oot-beta-notice .bn-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#oot-beta-notice button{font:600 15px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:1.5px solid #4b6fb3;background:#10254f;color:#e8f0ff;cursor:pointer}
+#oot-beta-notice button.bn-primary{background:#f5c518;border-color:#f5c518;color:#0b1d40}
+#oot-beta-notice .bn-code-row{margin:8px 0;color:#c9d8f5} #oot-beta-notice .bn-code{font-family:monospace;color:#ffd84a}
+#oot-beta-notice .bn-copy{min-height:36px;padding:0 12px;margin-left:6px;font-size:13px}
+#oot-onboard .bt-box{background:rgba(10,22,40,.45);border:1px solid rgba(245,197,24,.45);border-radius:12px;padding:10px 12px;margin:10px 0;} #oot-onboard .bt-list{margin:4px 0 8px;padding-left:20px;} #oot-onboard .bt-list li{margin:2px 0;}
+#oot-beta-notice .bn-msg{color:#b7f5d3;font-size:13px;min-height:1em;margin-top:6px}
+#oot-fb{position:fixed;inset:0;z-index:30000;background:rgba(2,8,20,.72);display:flex;align-items:flex-end;justify-content:center;}
+#oot-fb .fb-card{background:#0b1d40;color:#e8f0ff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;border:1px solid #2b4f94;padding:12px 16px 18px;font-size:15px;line-height:1.4;box-shadow:0 -10px 30px rgba(0,0,0,.5);}
+#oot-fb .fb-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+#oot-fb .fb-head b{font-family:Russo One,sans-serif;color:#f5c518;font-size:17px;letter-spacing:.4px;font-weight:400;}
+#oot-fb .fb-x{background:none;border:none;color:#c9d8f5;font-size:26px;min-width:44px;min-height:44px;cursor:pointer;}
+#oot-fb .fb-tabs{display:flex;gap:6px;margin-bottom:12px;}
+#oot-fb .fb-tab{flex:1;background:#10254f;border:1px solid #2b4f94;color:#dbe7ff;border-radius:999px;padding:8px 10px;min-height:40px;font:inherit;font-size:14px;cursor:pointer;}
+#oot-fb .fb-tab[aria-pressed="true"]{background:#f5c518;border-color:#f5c518;color:#0b1d40;font-weight:700;}
+#oot-fb .fb-cats{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+#oot-fb .fb-cat{text-align:left;background:#0e2149;border:1px solid #2b4f94;color:#fff;border-radius:10px;padding:11px 12px;min-height:46px;font:inherit;cursor:pointer;}
+#oot-fb .fb-cat[aria-checked="true"]{border-color:#f5c518;box-shadow:inset 0 0 0 1px #f5c518;background:#1a2f5c;font-weight:700;}
+#oot-fb .fb-cat[aria-checked="true"]::before{content:'● ';color:#f5c518;}
+#oot-fb .fb-prompt{display:block;font-weight:700;margin:2px 0 6px;color:#fff;}
+#oot-fb .fb-errs{margin:10px 0 0;padding:10px;border:1px solid #2b4f94;border-radius:10px;font-size:14px;}#oot-fb .fb-errs-lab{display:flex;gap:8px;align-items:center;min-height:32px;}#oot-fb .fb-errs-in{width:20px;height:20px;accent-color:#f5c518;}#oot-fb .fb-errs-det summary{cursor:pointer;color:#8ec5ff;margin-top:4px;}#oot-fb .fb-errs-det ul{margin:6px 0;padding-left:18px;font-size:13px;word-break:break-word;}body.light #oot-fb .fb-errs{border-color:#9fb2d4;}body.light #oot-fb .fb-errs-det summary{color:#1a56b0;}
+#oot-fb .fb-text{width:100%;box-sizing:border-box;background:#07122b;border:1px solid #2b4f94;color:#fff;border-radius:10px;padding:10px;font:inherit;font-size:16px;resize:vertical;min-height:96px;}
+#oot-fb .fb-shot{margin:10px 0;}
+#oot-fb .fb-shot-add{display:inline-block;color:#ffd84a;font-weight:600;padding:8px 0;cursor:pointer;min-height:44px;}
+#oot-fb .fb-shot-img{display:block;max-width:100%;max-height:220px;border-radius:8px;border:1px solid #2b4f94;margin-bottom:6px;}
+#oot-fb .fb-shot-rm{background:none;border:1px solid #2b4f94;color:#dbe7ff;border-radius:8px;padding:8px 12px;min-height:40px;font:inherit;cursor:pointer;}
+#oot-fb .fb-hint{color:#b9cbef;font-size:13px;margin-top:4px;}
+#oot-fb .fb-ctx{background:#0e2149;border:1px solid #23447f;border-radius:10px;padding:10px 12px;margin:6px 0 10px;}
+#oot-fb .fb-ctx dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 4px;font-size:14px;}
+#oot-fb .fb-ctx dt{color:#b9cbef;}
+#oot-fb .fb-ctx dd{margin:0;color:#fff;overflow-wrap:anywhere;}
+#oot-fb .fb-state{min-height:20px;color:#ffd84a;margin:4px 0;}
+#oot-fb .fb-btns{display:flex;gap:8px;margin-top:8px;}
+#oot-fb .fb-btns button{flex:1;min-height:46px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:none;border:1px solid #2b4f94;color:#dbe7ff;}
+#oot-fb .fb-btns .fb-primary{background:#06d6a0;border-color:#06d6a0;color:#04221a;}
+#oot-fb .fb-btns button:disabled{opacity:.6;}
+#oot-fb .fb-done{background:#0f3d2e;border:1px solid #06d6a0;border-radius:10px;padding:12px;color:#d5fbe9;}
+#oot-fb .fb-done b{color:#7ff0c7;display:block;margin-bottom:4px;}
+#oot-fb .fb-item{background:#0e2149;border:1px solid #23447f;border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+#oot-fb .fb-item-top{font-size:13px;color:#b9cbef;}
+#oot-fb .fb-item-text{color:#fff;margin:4px 0;white-space:pre-wrap;}
+#oot-fb .fb-item-line{color:#ffd84a;font-size:14px;}
+#oot-fb .fb-pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;background:#2a3550;color:#d5def0;}
+#oot-fb .fb-st-review,#oot-fb .fb-st-planned{background:#3d2a6b;color:#e2d6ff;}
+#oot-fb .fb-st-fixed{background:#0f5132;color:#b7f5d3;}
+#oot-fb .fb-pill-wait{background:#5a4200;color:#ffe08a;}
+#oot-fb .fb-item .fb-retry{margin-top:6px;background:#f5c518;border:none;color:#0b1d40;border-radius:8px;padding:8px 14px;min-height:40px;font:inherit;font-weight:700;cursor:pointer;}
+#oot-fb .fb-empty{color:#b9cbef;padding:12px 0;}
+.songs-sheet-btn.oot-fb-entry{min-height:44px;padding-top:6px;padding-bottom:6px;margin-top:6px;}
+body.light #oot-fb .fb-card{background:#fff;color:#14203a;border-color:#9fb2d4;}
+body.light #oot-fb .fb-head b{color:#8a5a00;}
+body.light #oot-fb .fb-x{color:#1d2b4a;}
+body.light #oot-fb .fb-tab{background:#eef3fb;border-color:#9fb2d4;color:#14203a;}
+body.light #oot-fb .fb-cat,body.light #oot-fb .fb-ctx,body.light #oot-fb .fb-item{background:#f4f7fc;border-color:#9fb2d4;color:#14203a;}
+body.light #oot-fb .fb-cat[aria-checked="true"]{background:#fff6d6;border-color:#b07d00;box-shadow:inset 0 0 0 1px #b07d00;}
+body.light #oot-fb .fb-prompt,body.light #oot-fb .fb-ctx dd,body.light #oot-fb .fb-item-text{color:#14203a;}
+body.light #oot-fb .fb-text{background:#fff;color:#14203a;border-color:#9fb2d4;}
+#oot-fb .fb-ask{margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(245,197,24,.7);background:rgba(245,197,24,.1);color:#fff;line-height:1.4;}
+#oot-fb .fb-ask .fb-btns{margin-top:10px;}
+body.light #oot-fb .fb-ask{background:#fff8dc;color:#14203a;border-color:#c99a00;}
+body.light #oot-fb .fb-hint,body.light #oot-fb .fb-ctx dt,body.light #oot-fb .fb-item-top{color:#4b5d80;}
+body.light #oot-fb .fb-state,body.light #oot-fb .fb-item-line,body.light #oot-fb .fb-shot-add{color:#7a5200;}
+body.light #oot-fb .fb-btns button{color:#14203a;border-color:#9fb2d4;}
+body.light #oot-fb .fb-done{background:#e6f9f1;color:#0b4a33;}
+body.light #oot-fb .fb-done b{color:#0b6b48;}
+body.light .si-clear-link{color:#b0101e !important;}
+body.light #sll .sl-nogig{color:#3d4d6b !important;}
+body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00 !important;}
+.cal-ev-menu .mbr-remove .cal-ev-sub{opacity:1;color:#f0a3ae;}
+body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#8f1f2e !important;}
+body.light #r366-gig-flyer small{color:#5e4a12 !important;}
+/* ── Design review 2026-12-04 ────────────────────────────────────────────────────────────────────────────────────
+   Labels Rich found hard to read in the Voice A tutorial, and what the contrast audit (DA1) measured below WCAG AA on
+   Home, Calendar, Songs, Setlists, Chat, Mates and Pay. Dark blue and gold stay; fixes change weight, size, backing or
+   ink rather than adding new colours. */
+/* Band bar: the role and Bands/Switch were 10.5–11.5px hairline pills. Larger, heavier, with a tinted fill so they read
+   as buttons; gold stays the band-switch colour. */
+#oot-band-bar .bb-role{font-size:12px !important;font-weight:600 !important;color:#d6e8ff !important;background:rgba(143,194,255,.14) !important;border-color:rgba(143,194,255,.7) !important;padding:3px 9px !important;}
+#oot-band-bar .bb-switch{font-size:13px !important;color:#ffd84a !important;background:rgba(245,197,24,.16) !important;border:1.5px solid #f5c518 !important;padding:5px 12px !important;}
+/* Mates role pills sit on five different card tints: a dark backing makes each one read the same on all of them. */
+.mbr-role{font-size:11.5px !important;background:rgba(4,10,24,.55) !important;padding:2px 9px !important;}
+body.light .mbr-role{background:#fff !important;}
+/* Month | Agenda (and the same segmented control in the flyer): the unselected half was pale text on bright blue
+   (2.9:1). A dark fill keeps the selected gold half the one that draws the eye. */
+.fly-seg button[aria-pressed="false"]{background:rgba(6,16,40,.62);color:#e6efff;border-color:rgba(143,194,255,.55);}
+body.light .fly-seg button[aria-pressed="false"]{background:#fff !important;color:#1a3a8a !important;border-color:#8fa7cf !important;}
+/* The Next gig shortcut's words were 7–8px. */
+@media (max-width:420px){
+  #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-venue{font-size:10.5px !important;max-width:96px !important;}
+  #sc-cal.cal-header-fit #calendar-hero .cal-next-gig-time{font-size:9px !important;max-width:96px !important;}
+}
+#sc-cal.cal-header-fit #calendar-hero .cal-next-gig-day{color:#1a1200 !important;text-shadow:none !important;}
+/* Chat: times under messages were 30% white (2.4:1). */
+body.light .msg-time{color:#5a6a85 !important;}
+/* Light mode: text that stayed white (or dark) when its surface changed. */
+body.light .song-card-title{color:#14213d !important;text-shadow:none !important;}
+body.light .song-card-artist{color:#7a5600 !important;}
+body.light #chat-hero .oot-hero-title,body.light #pay-hero .oot-hero-title{color:#14213d !important;text-shadow:none !important;}
+body.light #chat-hero .oot-hero-sub,body.light #pay-hero .oot-hero-sub{color:#7a5600 !important;}
+body.light #chat-hero .oot-hero-count,body.light #pay-hero .oot-hero-count{color:#1a4f9a !important;}
+body.light .setlist-expanded-num{color:#7a5600 !important;}
+body.light #tabs .tb.on{color:#7a5600 !important;}
+body.light #r366-gig-map{color:#1a4f9a !important;border-color:#1a4f9a !important;}
+/* Round 2: rules that lost to more specific older ones, and inline-coloured labels. */
+body.light .chat-thread-time{color:#56657f !important;}
+body.light .pay-empty{color:#3b4a66 !important;}
+body.light #sc-cal #calendar-hero #cal-next-gig-venue{color:#14213d !important;-webkit-text-fill-color:#14213d !important;}
+body.light #sc-cal #calendar-hero #cal-next-gig-time{color:#5a4100 !important;-webkit-text-fill-color:#5a4100 !important;}
+#sc-cal #calendar-hero #cal-next-gig-day{color:#1a1200 !important;-webkit-text-fill-color:#1a1200 !important;text-shadow:none !important;}
+body.light #thread-name{color:#7a5600 !important;-webkit-text-fill-color:#7a5600 !important;}
+body.light .sd-links .sd-practice[disabled]{opacity:1 !important;color:#3b4a66 !important;background:#e9eef7 !important;border-color:#b8c4d8 !important;}
+body.light .cal-ev-menu .mbr-remove{color:#b3122a !important;}
+body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#9c2a3a !important;}
+body.light .msg-time{color:#44536e !important;}
+#tabs .proposal-tab-badge{background:#d62839 !important;}
+.chat-link{color:#d6e9ff;}
+/* What's new (private bands) */
+#oot-whatsnew{position:fixed;inset:0;z-index:20001;display:flex;align-items:center;justify-content:center;background:rgba(2,6,16,.78);}
+#oot-whatsnew .wn-card{background:#0a1628;border:1px solid rgba(245,197,24,.45);border-radius:16px;padding:14px 16px;width:min(420px,94vw);max-height:88vh;overflow:auto;color:#e8f0ff;}
+#oot-whatsnew .wn-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+#oot-whatsnew h2{font-family:'Russo One',sans-serif;color:#ffd84a;font-size:17px;margin:0;}
+#oot-whatsnew .wn-close{background:transparent;border:1px solid rgba(143,194,255,.55);color:#e6efff;border-radius:999px;width:36px;height:36px;font-size:15px;cursor:pointer;}
+#oot-whatsnew .wn-lead{font-family:'Exo 2',sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em;text-transform:none;color:#ffd84a;margin:14px 2px 6px;}
+#oot-whatsnew .wn-none{text-transform:none;letter-spacing:0;font-family:inherit;font-size:14px;color:#b9cdea;}
+#oot-whatsnew .wn-rel{border:1px solid rgba(143,194,255,.3);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(6,16,40,.6);}
+#oot-whatsnew .wn-rel.wn-new{border-color:rgba(245,197,24,.7);}
+#oot-whatsnew .wn-date{font-size:15px;margin:0 0 6px;color:#e8f0ff;}
+#oot-whatsnew .wn-tag{display:inline-block;background:#f5c518;color:#0d2050;border-radius:999px;font-size:11px;padding:1px 8px;margin-left:6px;vertical-align:2px;}
+#oot-whatsnew ul{margin:0;padding-left:18px;}
+#oot-whatsnew li{font-size:14px;line-height:1.45;margin:4px 0;color:#dbe6f8;}
+#oot-whatsnew .wn-legacy{margin-top:12px;font-size:13px;color:#b9cdea;}
+#oot-whatsnew .wn-legacy summary{cursor:pointer;padding:8px 2px;color:#cfe0ff;}
+#oot-whatsnew .wn-legacy li{font-size:13px;color:#b9cdea;}
+.oot-wn-count{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:999px;background:#d62839;color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;}
+body.light #oot-whatsnew .wn-card{background:#ffffff;border-color:#c9a400;color:#13233f;}
+body.light #oot-whatsnew h2,body.light #oot-whatsnew .wn-lead{color:#6b4b00;}
+body.light #oot-whatsnew .wn-close{color:#13233f;border-color:#7a8aa6;}
+body.light #oot-whatsnew .wn-rel{background:#f3f6fb;border-color:#b8c4d8;}
+body.light #oot-whatsnew .wn-rel.wn-new{border-color:#c9a400;}
+body.light #oot-whatsnew .wn-date{color:#13233f;}
+body.light #oot-whatsnew li{color:#13233f;}
+body.light #oot-whatsnew .wn-none,body.light #oot-whatsnew .wn-legacy,body.light #oot-whatsnew .wn-legacy li{color:#45526a;}
+body.light #oot-whatsnew .wn-legacy summary{color:#13233f;}
+/* Help & tutorials */
+#oot-help{position:fixed;inset:0;z-index:20001;display:flex;align-items:center;justify-content:center;background:rgba(2,6,16,.78);}
+#oot-help.hlp-return{z-index:30001;}
+#oot-help .hlp-card{background:#0a1628;border:1px solid rgba(245,197,24,.45);border-radius:16px;padding:14px;width:min(420px,94vw);max-height:88vh;overflow:auto;}
+#oot-help .hlp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-family:'Russo One',sans-serif;color:#ffd84a;font-size:16px;}
+/* Request 279: a small product mark (brand/) beside the Help title (Help is about the app itself). */
+#oot-help .hlp-head .hlp-gl{width:30px;height:30px;border-radius:7px;flex:none;margin-right:10px;box-shadow:0 0 0 1px rgba(245,197,24,.5);}
+#oot-help .hlp-head .hlp-gl + b{flex:1;min-width:0;}
+#oot-help .hlp-close,#oot-help .hlp-back{background:transparent;border:1px solid rgba(143,194,255,.55);color:#e6efff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;}
+#oot-help .hlp-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(6,16,40,.6);border:1px solid rgba(143,194,255,.35);border-radius:12px;padding:11px 12px;margin-bottom:8px;color:#e8f0ff;cursor:pointer;}
+#oot-help .hlp-item b{display:block;font-size:14px;}
+#oot-help .hlp-item small{display:block;font-size:12px;color:#b9cdea;margin-top:2px;}
+#oot-help .hlp-play{flex:0 0 32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(245,197,24,.16);color:#ffd84a;font-size:13px;}
+#oot-help .hlp-overview{background:#f5c518;border-color:#f5c518;color:#0d2050;padding:14px 12px;}
+#oot-help .hlp-overview b{font-size:16px;}
+#oot-help .hlp-overview small{color:#2a3550;}
+#oot-help .hlp-overview .hlp-play{background:#0d2050;color:#ffd84a;}
+#oot-help .hlp-item[disabled]{cursor:default;background:transparent;border-style:dashed;}
+#oot-help .hlp-item[disabled] .hlp-play{background:transparent;color:#8aa2c8;}
+#oot-help .hlp-soon{color:#b9cdea !important;font-style:italic;}
+#oot-help .hlp-k{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#ffd84a;margin:14px 2px 8px;}
+#oot-help .hlp-ptitle{color:#e8f0ff;font-size:14px;margin:10px 2px;}
+#oot-help .hlp-video{width:100%;border-radius:10px;background:#000;max-height:70vh;}
+/* TUT-FIT: while a lesson plays, the card fills the screen and the video takes what is left, so nothing scrolls. */
+#oot-help .hlp-card.hlp-playing{display:flex;flex-direction:column;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);overflow:hidden;}
+#oot-help .hlp-card.hlp-playing .hlp-player{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+#oot-help .hlp-card.hlp-playing .hlp-video{flex:1 1 auto;min-height:0;height:0;max-height:none;object-fit:contain;}
+#oot-help .hlp-card.hlp-playing .hlp-next{flex:0 0 auto;}
+#oot-help .hlp-topic{border-top:1px solid rgba(143,194,255,.25);}
+#oot-help .hlp-topic:last-child{border-bottom:1px solid rgba(143,194,255,.25);}
+#oot-help .hlp-tbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;background:transparent;border:0;color:#e8f0ff;text-align:left;padding:12px 4px;cursor:pointer;font-size:15px;}
+#oot-help .hlp-ttl{flex:1;font-weight:700;}
+#oot-help .hlp-n{font-size:12px;color:#b9cdea;}
+#oot-help .hlp-chev{font-size:22px;line-height:1;color:#ffd84a;transition:transform .2s;}
+#oot-help .hlp-tbtn[aria-expanded="true"] .hlp-chev{transform:rotate(90deg);}
+#oot-help .hlp-panel{padding:0 0 6px;}
+#oot-help .hlp-next{margin-top:12px;}
+#oot-help .hlp-next>span{display:block;font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#ffd84a;margin:0 2px 8px;}
+body.light #oot-help .hlp-card{background:#ffffff;border-color:#c9a400;}
+body.light #oot-help .hlp-head{color:#6b4b00;}
+body.light #oot-help .hlp-close,body.light #oot-help .hlp-back{color:#13233f;border-color:#7a8aa6;}
+body.light #oot-help .hlp-item{background:#f3f6fb;border-color:#b8c4d8;color:#13233f;}
+body.light #oot-help .hlp-item small{color:#45526a;}
+body.light #oot-help .hlp-play{background:#13233f;color:#ffd84a;}
+body.light #oot-help .hlp-overview{background:#f5c518;border-color:#c9a400;color:#0d2050;}
+body.light #oot-help .hlp-overview small{color:#2a3550;}
+body.light #oot-help .hlp-soon{color:#45526a !important;}
+body.light #oot-help .hlp-topic{border-color:#c9d2e0;}
+body.light #oot-help .hlp-tbtn{color:#13233f;}
+body.light #oot-help .hlp-n{color:#45526a;}
+body.light #oot-help .hlp-chev{color:#6b4b00;}
+body.light #oot-help .hlp-ptitle{color:#13233f;}
+body.light #oot-help .hlp-next>span{color:#6b4b00;}
+
+#home-menu-popup .hm-admin { border-top:1px solid var(--sh-line, #344862); margin-top:5px; }
+#home-menu-popup .hm-admin summary { padding:12px 8px; color:var(--sh-label, #d7e4f2); font:600 14px 'Exo 2',sans-serif; cursor:pointer; }
+#home-menu-popup .hm-admin[open] { padding-bottom:4px; }
+#home-menu-popup .hm-admin button { padding-left:24px !important; }
+/* Home ⋮ as a sheet (Dec 10): group headings, Help highlighted with a dot until the overview is watched, Sign out red. */
+#home-action-sheet .hm-glrow { display:flex; align-items:center; gap:12px; padding:2px 64px 12px 4px; }
+#home-action-sheet .hm-glrow-btn { width:100%; background:none; border:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; border-radius:14px; -webkit-tap-highlight-color:transparent; }
+#home-action-sheet .hm-glrow-btn:active { opacity:.7; }
+#home-action-sheet .hm-glrow-btn:focus-visible { outline:2px solid #f5c518; outline-offset:2px; }
+#home-action-sheet .hm-glrow img { width:56px; height:56px; border-radius:12px; display:block; }
+#home-action-sheet .hm-glword { display:block; height:34px; aspect-ratio:298/105; background:#f5c518; -webkit-mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; }
+body.light #home-action-sheet .hm-glword { background:#0d2050; }
+#home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
+#home-action-sheet .hm-group:first-of-type { padding-top:6px; }
+/* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
+   dark and light, always (not only until the overview is watched), with navy text and a navy ▶, like the overview card in Help.
+   The dot still shows only until the overview is watched. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .songs-sheet-btn.hm-help { background:linear-gradient(120deg,#f5c518,#e0a800) !important; border:1.5px solid #f5c518 !important; border-radius:12px !important; margin:2px 0 6px !important; box-shadow:0 6px 18px rgba(245,197,24,.28) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-label, :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-sub { color:#0d2050 !important; -webkit-text-fill-color:#0d2050 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .songs-sheet-btn-icon { background:#0d2050 !important; color:#f5c518 !important; -webkit-text-fill-color:#f5c518 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #home-action-sheet .hm-help .hm-new-dot { background:#0d2050 !important; }
+/* The What’s new count keeps white figures on red in every theme (the sheet’s light label colour made it 3.6:1). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .oot-wn-count { background:#c8102e !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
+#home-action-sheet .hm-new-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#f5c518; margin-left:6px; vertical-align:middle; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-signout { margin-top:10px !important; border-top:1px solid var(--sh-line, #344862) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-signout .songs-sheet-btn-label, :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #home-action-sheet .hm-signout .songs-sheet-btn-icon { color:var(--sh-bad, #ff7180) !important; -webkit-text-fill-color:var(--sh-bad, #ff7180) !important; }
+
+#oot-help { --help-paper:#132238; --help-line:#415470; --help-text:#f1f5fa; --help-muted:#bfccdc; --help-accent:#8de3d5; --help-setup:#233653; --help-setup-icon:#394f71; --help-setup-play:#e1ebfa; }
+body.light #oot-help { --help-paper:#fff; --help-line:#c6d1da; --help-text:#182c40; --help-muted:#495e70; --help-accent:#145e62; --help-setup:#edf2fa; --help-setup-icon:#d5e2f5; --help-setup-play:#223e68; }
+#oot-help .hlp-card { box-sizing:border-box; width:min(460px,calc(100vw - 24px)); padding:0; background:var(--help-paper); border:1px solid var(--help-line); border-radius:20px; color:var(--help-text); font-family:system-ui,sans-serif; }
+#oot-help .hlp-head { position:sticky; top:0; z-index:1; margin:0; padding:12px 16px; background:var(--help-paper); color:var(--help-text); font:650 20px/1.2 system-ui,sans-serif; border-bottom:1px solid var(--help-line); }
+#oot-help .hlp-close { width:40px; height:40px; border:0; color:var(--help-muted); font-size:20px; }
+#oot-help .hlp-list, #oot-help .hlp-player { padding:14px 16px 18px; }
+#oot-help .hlp-overview, body.light #oot-help .hlp-overview { min-height:84px; margin:0 0 14px; padding:16px; border:0; border-radius:14px; background:linear-gradient(115deg,#164650,#1b354e); color:#fff; }
+#oot-help .hlp-overview b { font:650 19px/1.2 system-ui,sans-serif; }
+#oot-help .hlp-overview small, body.light #oot-help .hlp-overview small { color:#dceaf0; line-height:1.45; }
+#oot-help .hlp-overview .hlp-play { background:#bdede4; color:#164650; width:40px; height:40px; flex-basis:40px; }
+#oot-help .hlp-item.hlp-setup { box-sizing:border-box; min-height:65px; margin:0 0 8px; border:1px solid var(--help-line); color:var(--help-text); background:var(--help-setup); padding:11px 12px; }
+#oot-help .hlp-setup small { color:var(--help-muted); line-height:1.4; }
+#oot-help .hlp-setup .hlp-play { background:var(--help-setup-icon); color:var(--help-setup-play); }
+#oot-help .hlp-section-title { margin:18px 0 6px; color:var(--help-muted); font:650 13px/1.4 system-ui,sans-serif; }
+#oot-help .hlp-topics { border:1px solid var(--help-line); border-radius:12px; overflow:hidden; }
+#oot-help .hlp-topic, #oot-help .hlp-topic:last-child { border:0; }
+#oot-help .hlp-topic + .hlp-topic { border-top:1px solid var(--help-line); }
+#oot-help .hlp-tbtn { padding:12px; min-height:48px; color:var(--help-text); }
+#oot-help .hlp-n { color:var(--help-muted); white-space:nowrap; }
+#oot-help .hlp-chev { color:var(--help-accent); }
+#oot-help .hlp-panel { padding:0 10px 4px; }
+/* Rich, Dec 8: the tutorials box was all white text — now the app's blue and gold. Gold: the title, the overview card,
+   section labels and arrows. Blue: the setup cards and play buttons. Soft blue-white for the descriptions. */
+#oot-help { --help-paper:#0b1a36; --help-line:rgba(245,197,24,.35); --help-text:#f3f7ff; --help-muted:#a9c4ee; --help-accent:#f5c518; --help-setup:#12305e; --help-setup-icon:#4a9eff; --help-setup-play:#fff; }
+#oot-help .hlp-card { background:linear-gradient(180deg,#0e2246 0%,#0a1630 100%); border:1.5px solid rgba(245,197,24,.6); box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 24px rgba(245,197,24,.12); }
+#oot-help .hlp-head { background:#0e2246; color:#f5c518; font-family:'Russo One',system-ui,sans-serif; letter-spacing:.5px; border-bottom:1px solid rgba(245,197,24,.35); }
+#oot-help .hlp-close { color:#f5c518; }
+#oot-help .hlp-overview, body.light #oot-help .hlp-overview { background:linear-gradient(120deg,#f5c518,#e0a800); color:#0d2050; box-shadow:0 6px 18px rgba(245,197,24,.22); }
+#oot-help .hlp-overview small, body.light #oot-help .hlp-overview small { color:#22325a; }
+#oot-help .hlp-overview .hlp-play { background:#0d2050; color:#f5c518; }
+#oot-help .hlp-item.hlp-setup { border:1px solid rgba(74,158,255,.55); background:linear-gradient(120deg,#143a73,#0f2a55); }
+#oot-help .hlp-setup .hlp-play { background:#4a9eff; color:#fff; }
+#oot-help .hlp-section-title { color:#f5c518; font:400 12px/1.4 'Russo One',system-ui,sans-serif; letter-spacing:1.6px; text-transform:uppercase; }
+#oot-help .hlp-topics { border-color:rgba(74,158,255,.45); background:rgba(10,30,64,.55); }
+#oot-help .hlp-topic + .hlp-topic { border-top-color:rgba(74,158,255,.3); }
+#oot-help .hlp-n { color:#cfe0ff; background:rgba(74,158,255,.22); border-radius:999px; padding:2px 8px; }
+#oot-help .hlp-panel .hlp-item { background:rgba(6,16,40,.6); border-color:rgba(74,158,255,.35); }
+#oot-help .hlp-panel .hlp-play { background:rgba(245,197,24,.16); color:#f5c518; border:1px solid rgba(245,197,24,.55); }
+body.light #oot-help { --help-paper:#fff; --help-line:#d9c16a; --help-text:#13233f; --help-muted:#3f5577; --help-accent:#8a6400; --help-setup:#e6f0ff; --help-setup-icon:#1a56b0; --help-setup-play:#fff; }
+body.light #oot-help .hlp-card { background:#fff; border-color:#c99a00; box-shadow:0 18px 50px rgba(0,0,0,.25); }
+body.light #oot-help .hlp-head { background:#fff; color:#1a3a8a; border-bottom-color:#e6d48a; }
+body.light #oot-help .hlp-close { color:#8a6400; }
+body.light #oot-help .hlp-item.hlp-setup { background:#e6f0ff; border-color:#9cbcf0; color:#13233f; }
+body.light #oot-help .hlp-setup .hlp-play { background:#1a56b0; color:#fff; }
+body.light #oot-help .hlp-section-title { color:#8a6400; }
+body.light #oot-help .hlp-topics { border-color:#c9d6ec; background:#f7faff; }
+body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
+body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
+body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
