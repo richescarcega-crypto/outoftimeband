@@ -291,6 +291,7 @@ test('SR3 a saved practice link opens only as a web page: a non-web link is refu
   await ext.close();
 
   // PRACTICE-LINK-ANY (Dec 21): the band's own recording, kept in Google Drive, opens the same way.
+  assert.equal(await page.locator('#si-discog').count(), 0, 'no Discography field (removed Dec 21)');
   const hint = await page.locator('#si-practice-hint').innerText();
   assert.match(hint, /Google Drive or Dropbox/, 'the form says where an own recording can live');
   assert.match(await page.getAttribute('#si-practice', 'placeholder'), /Google Drive or Dropbox/);

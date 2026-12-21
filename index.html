@@ -899,10 +899,6 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
       <input id="si-lyrics" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste lyrics URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
     </div>
     <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Discography / Album Info Link</div>
-      <input id="si-discog" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste AllMusic, Discogs, MusicBrainz, etc." inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Practice recording link</div>
       <input id="si-practice" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="YouTube, Google Drive or Dropbox link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
       <div id="si-practice-hint" class="si-hint" style="font-size:13px;line-height:1.4;margin-top:6px;opacity:.8;">Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div>
@@ -934,7 +930,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
   <div class="song-resources-card" onclick="event.stopPropagation();">
     <div class="song-resources-head">
       <div class="song-resources-title" id="sr-title">Song resources</div>
-      <div class="song-resources-sub" id="sr-sub">Lyrics, album info, and practice links</div>
+      <div class="song-resources-sub" id="sr-sub">Lyrics and practice links</div>
       <button type="button" class="song-resources-x" aria-label="Close song resources" onclick="try{_cancelSongResourcesExternalRestore('closed-by-musician');}catch(e){}clM('song-resources-modal')">&#10005;</button>
     </div>
     <div class="song-resources-body" id="sr-body"></div>

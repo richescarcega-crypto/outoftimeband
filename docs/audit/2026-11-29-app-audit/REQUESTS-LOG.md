@@ -622,3 +622,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 361 — Dec 21: "keep building out the app toward our goal and breaking up the big html file"
 - ARCH-INDEX-SPLIT step 1: styles moved out of index.html into css/oot-app.css and css/oot-accounts.css (53,695 → 36,214 lines; CI cap 37,500). Identical computed styles and screenshots in dark and light. Next: scripts by tab, then stage 1 of the approved plan (confirm your email, Google sign-in, change login, gig status).
+
+## 362 — Dec 21: "in the song detail we're not utilizing the discography nor the practice reference link fields. what are they for? do we need them?" → "Remove Discography"
+- Practice link kept (it is the Drive/Dropbox practice recording, shown as ▶ Practice recording). Discography removed from the song form and from Song resources; the subtitle now reads "Lyrics and practice links". A link saved earlier stays in the song's record (editing keeps it). SR3 checks the field is gone.

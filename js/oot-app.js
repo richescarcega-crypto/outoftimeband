@@ -29725,14 +29725,12 @@ function openSongResources(id){
   var subEl = document.getElementById('sr-sub');
   var body = document.getElementById('sr-body');
   if(titleEl) titleEl.textContent = song.title || 'Song resources';
-  if(subEl) subEl.textContent = song.artist || 'Lyrics, album info, and practice links';
+  if(subEl) subEl.textContent = song.artist || 'Lyrics and practice links';
   if(!body) return;
   var lyricsSaved = det.lyrics || song.lyrics || '';
-  var discogSaved = det.discog || song.discog || '';
   var practiceSaved = det.practice || song.practice || '';
   body.innerHTML =
     _resourceBtnHtml('lyrics','♪','Lyrics', lyricsSaved ? 'Open saved lyrics link' : 'Search Genius for this song', !!lyricsSaved) +
-    _resourceBtnHtml('discog','◉','Discography / Album Info', discogSaved ? 'Open saved album or artist page' : 'Search AllMusic by artist', !!discogSaved) +
     _resourceBtnHtml('edit','✎','Edit Song Links','Open Song details at the top', true);
   Array.prototype.slice.call(body.querySelectorAll('.song-resource-btn')).forEach(function(btn){
     btn.onclick = function(e){
@@ -29756,7 +29754,6 @@ function openSongResources(id){
       }
       var saved = '';
       if(kind === 'lyrics') saved = lyricsSaved;
-      if(kind === 'discog') saved = discogSaved;
       if(kind === 'practice') saved = practiceSaved;
       _openExternalUrl(saved || _songResourceSearchUrl(kind, song, det));
     };
@@ -30013,7 +30010,7 @@ function _ootAddFindSave(away){
   var d = _ootAF; if(!d || editingSongId) return;
   var m = document.getElementById('song-info-modal'); if(!m || !m.classList.contains('on')) return;
   var rs = document.querySelector('#si-find .af-results'); if(rs && !d.pick) d.scroll = rs.scrollTop;
-  var f = {}; ['si-title-edit', 'si-artist-edit', 'si-key', 'si-bpm', 'si-dur', 'si-yt', 'si-lyrics', 'si-discog', 'si-practice', 'si-notes'].forEach(function(id){ var el = document.getElementById(id); if(el) f[id] = el.value; });
+  var f = {}; ['si-title-edit', 'si-artist-edit', 'si-key', 'si-bpm', 'si-dur', 'si-yt', 'si-lyrics', 'si-practice', 'si-notes'].forEach(function(id){ var el = document.getElementById(id); if(el) f[id] = el.value; });
   var prev = null; try { prev = JSON.parse(sessionStorage.getItem(_ootAddFindKey) || 'null'); } catch(e){}
   var rec = { at: Date.now(), band: _ootBandIdNow(), away: !!away || !!(prev && prev.away), af: { find: d.find, results: d.results, next: d.next, pick: d.pick, auto: d.auto, hint: d.hint, scroll: d.scroll || 0, lk: d.lk && !d.lk.busy ? { key: d.lk.key, res: d.lk.res, filled: d.lk.filled, err: d.lk.err } : null }, fields: f, len: { mine: _ootSiLen.mine, src: _ootSiLen.src || '' }, meta: _ootSiMeta };
   try { sessionStorage.setItem(_ootAddFindKey, JSON.stringify(rec)); } catch(e){}
@@ -30436,7 +30433,6 @@ function showAddSongForm(restore){
   document.getElementById('si-dur').value = '';
   document.getElementById('si-yt').value = '';
   document.getElementById('si-lyrics').value = '';
-  document.getElementById('si-discog').value = '';
   document.getElementById('si-practice').value = '';
   var notesEl = document.getElementById('si-notes');
   if(notesEl) notesEl.value = '';
@@ -31567,7 +31563,7 @@ function _ootSaveSongInfoNow(){
       keys: editingSongKeys,
       yt: document.getElementById('si-yt').value.trim(),
       lyrics: document.getElementById('si-lyrics').value.trim(),
-      discog: document.getElementById('si-discog').value.trim(),
+      discog: '',   // the Discography field was removed (Rich, Dec 21)
       practice: document.getElementById('si-practice').value.trim(),
       notes: bandNotesAdd
     };
@@ -31612,7 +31608,7 @@ function _ootSaveSongInfoNow(){
     dur: document.getElementById('si-dur').value.trim(),
     yt: document.getElementById('si-yt').value.trim(),
     lyrics: document.getElementById('si-lyrics').value.trim(),
-    discog: document.getElementById('si-discog').value.trim(),
+    discog: ((songDetails[String(editingSongId)] || {}).discog) || '',   // field removed (Dec 21); a link saved earlier is kept
     practice: document.getElementById('si-practice').value.trim(),
     notes: newBandNotes
   };
@@ -31952,7 +31948,6 @@ function showSongInfo(id) {
   document.getElementById('si-dur').value = dur||'';
   document.getElementById('si-yt').value = det.yt||s.yt||'';
   document.getElementById('si-lyrics').value = det.lyrics||s.lyrics||'';
-  document.getElementById('si-discog').value = det.discog||s.discog||'';
   document.getElementById('si-practice').value = det.practice||s.practice||'';
   // Hydrate notes drafts and reset toggle to Band view
   _siNotesDraft.band = det.notes || s.notes || '';
