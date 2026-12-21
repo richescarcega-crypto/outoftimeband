@@ -104,8 +104,10 @@ export function mapR968(snap, opts) {
   }
   const flyerFields = (k) => /^flyer[A-Z]/.test(k);
   for (const [id, g] of Object.entries(C.gigdetails || {})) {
-    const d = {}; for (const [k, v] of Object.entries(g)) if (!flyerFields(k)) d[k] = clone(v);
+    const d = {}; for (const [k, v] of Object.entries(g)) if (!flyerFields(k) && k !== 'contact') d[k] = clone(v);
     put(`${B}/gigdetails/${safeId(id)}`, d); count('moved', 'gigdetails');
+    // GCH-2 (Dec 21): the booking contact goes to the leaders-only record, never onto the band-wide gig details.
+    if (g.contact != null && g.contact !== '') { put(`${B}/gigPrivate/${safeId(id)}`, { contact: String(g.contact) }); count('moved', 'booking contacts (leaders only)'); }
     if (g.flyerData) {
       // The saved r968 flyer becomes the gig's saved flyer: the same image, shown and shared as-is.
       // Its text is what the poster says, so a later date/venue change shows Update flyer.

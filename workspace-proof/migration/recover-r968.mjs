@@ -28,7 +28,7 @@ import { isMain } from './is-main.mjs';
 const BACK = ['events', 'gigdetails', 'setlists', 'library', 'songdetails', 'pay', 'contacts', 'agendas', 'gigdebriefs', 'importantDates'];
 /** Band-only: nothing in r968 can show these; listed as what would be lost. */
 const BAND_ONLY = { flyers: 'saved flyer versions made in the new app', gigChanges: 'gig-change notices', gigNotices: 'notices and who acknowledged them', setlistPubs: 'published setlist versions',
-  venues: 'saved venues', busy: 'personal busy times', proposals: 'rehearsal proposals and votes', r968Links: 'account links', memberships: 'accounts and roles', memberContacts: 'contact details edited in the new app',
+  venues: 'saved venues', busy: 'personal busy times', proposals: 'rehearsal proposals and votes', r968Links: 'account links', memberships: 'accounts and roles', memberContacts: 'contact details edited in the new app', gigPrivate: 'booking contacts changed in the new app (leaders only; type them into r968 again)',
   media: 'uploaded images', mediaData: 'uploaded images', branding: 'band images and catchphrase', invites: 'invitations', activity: 'activity', activityLog: 'activity log', notices: 'notices', reminders: 'reminders',
   suggestions: 'song suggestions and votes', announcements: 'announcements and dismissals', members: 'musicians who joined in the new app' };
 const SET_BREAK = (r) => ({ id: r.id, t: '— SET BREAK —', d: '', k: '', n: '' });
