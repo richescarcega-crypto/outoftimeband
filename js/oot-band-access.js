@@ -317,6 +317,27 @@
         });
       },
 
+      /**
+       * OWNER-HANDOVER (Dec 21): the owner hands the band to an active admin. One batch: the band's ownerUid, the new
+       * owner's membership and roster role ('owner'), and the caller's own ('admin'). The rules accept nothing less.
+       */
+      handOver: function (newOwnerUid) {
+        if (session.role !== 'owner') return Promise.reject(accessError('not-owner', 'Only the person who runs the band can hand it over'));
+        if (!newOwnerUid || String(newOwnerUid) === String(uid)) return Promise.reject(accessError('bad-target', 'Pick another bandleader'));
+        var nRef = docRef(db, paths.membership(bandId, newOwnerUid)), meRef = docRef(db, paths.membership(bandId, uid));
+        return Promise.all([nRef.get(), meRef.get()]).then(function (r) {
+          var n = r[0].exists ? (r[0].data() || {}) : null, me = r[1].exists ? (r[1].data() || {}) : null;
+          if (!n || n.status !== 'active' || n.role !== 'admin') throw accessError('not-admin', 'Make them an Admin first');
+          var batch = db.batch();
+          batch.update(docRef(db, paths.band(bandId)), { ownerUid: String(newOwnerUid) });
+          batch.update(nRef, { role: 'owner' });
+          batch.update(meRef, { role: 'admin' });
+          batch.set(docRef(db, paths.rosterMember(bandId, n.memberId)), { uid: String(newOwnerUid), role: 'owner', status: 'active' }, { merge: true });
+          batch.set(docRef(db, paths.rosterMember(bandId, me.memberId)), { uid: String(uid), role: 'admin', status: 'active' }, { merge: true });
+          return batch.commit().then(function () { session.role = 'admin'; });
+        });
+      },
+
       setlists: {
         /** Live list ordered by `created`. Returns an unsubscribe function. */
         listen: function (onChange, onError) {

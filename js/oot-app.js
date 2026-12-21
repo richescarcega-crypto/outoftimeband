@@ -726,10 +726,16 @@ function renderPrivacySettings(){
   row.appendChild(lbl);
   row.appendChild(btn);
   host.appendChild(row);
-  // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). Not for the person who started it.
+  // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). The person who runs it hands it over first (OWNER-HANDOVER).
   if(_ootIsBandMode() && window.OOT_LEAVE_BAND && typeof OOT_ONB !== 'undefined' && OOT_ONB.user){
     window.OOT_LEAVE_BAND.render(host, { bandId: _ootBandIdNow(), bandName: _ootBandName(), isOwner: _ootCan('band.update'), uid: OOT_ONB.user.uid, db: db,
-      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); } });
+      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
+      handover: function(){ _ootOpenHandover(); } });   // OWNER-HANDOVER: the owner's way out
+  }
+  // CHANGE-LOGIN: Sign-in → change email (by a link to the new one) or password (js/oot-account-login.js).
+  if(window.OOT_ACCOUNT_LOGIN && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
+    window.OOT_ACCOUNT_LOGIN.render(host, { auth: firebase.auth(), toast: toast, closeBtn: _ootCloseBtn, btn: _ootBtn,
+      continueUrl: window.location.origin + window.location.pathname });
   }
   // ACCOUNT-DELETE: Your account → Delete my account (js/oot-delete-account.js).
   if(window.OOT_DELETE_ACCOUNT && window.OOT_BAND_SETUP && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
@@ -5211,7 +5217,7 @@ function _ootPopMenu(btn, key, items, head){
   m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
   m.onclick = function(x){ x.stopPropagation(); };
   m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">' + _ootE(title) + '</div>' + (head.sub ? '<div class="songs-sheet-sub">' + _ootE(head.sub) + '</div>' : '') + '</div></div>';
   m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseAllPopMenus(); };
   items.filter(Boolean).forEach(function(it){
@@ -5324,7 +5330,7 @@ function _ootDecorateEventCard(card, info, btnRow, e, day){
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', kind === 'gig' ? 'Gig options' : 'Rehearsal options');
     m.onclick = function(x){ x.stopPropagation(); };
     m.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close options">×</button>' +
-      '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+      '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
       '<div class="songs-sheet-title">' + (kind === 'gig' ? 'Gig options' : 'Rehearsal options') + '</div><div class="songs-sheet-sub">' + _ootE((e.title || (kind === 'gig' ? 'Gig' : 'Rehearsal')) + (e.date ? ' · ' + _ootEventWhen(e) : '')) + '</div></div></div>';
     m.querySelector('.songs-sheet-x').onclick = function(x){ x.stopPropagation(); _ootCloseEventMenus(); };
     function item(ico, label, cls, fn, sub, danger){
@@ -11894,6 +11900,7 @@ function _ootOnbAuth(mode, then){
   var inv = OOT_ONB.invite;
   var card = _ootOnbScreen(create ? 'create-account' : 'sign-in', create ? 'Create your account' : 'Sign in',
     (inv && OOT_ONB.join ? '<p class="onb-muted">To join <b>' + _ootOnbEsc(inv.bandName) + '</b>.</p>' : '') +
+    (window.OOT_GOOGLE_SIGNIN ? _ootOnbGoogleBtn() : '') +
     (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
     '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
     '<label class="onb-label">Password<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
@@ -11902,6 +11909,8 @@ function _ootOnbAuth(mode, then){
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
     (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>'));
   card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
+  var gBtn = card.querySelector('.onb-google');
+  if(gBtn) gBtn.onclick = function(){ _ootOnbGoogle(card, gBtn, then); };
   var forgot = card.querySelector('.onb-forgot');
   if(forgot) forgot.onclick = function(){
     var email = card.querySelector('.onb-email').value.trim();
@@ -11922,6 +11931,34 @@ function _ootOnbAuth(mode, then){
       : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
     p.then(function(u){ OOT_ONB.user = u; (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
   };
+}
+/** GOOGLE-SIGNIN: one button above the email form, on both Sign in and Create your account. Google's own colours and
+    "G" mark, as its sign-in branding asks; the same account is used whichever screen it's tapped on. */
+function _ootOnbGoogleBtn(){
+  return '<button class="onb-google" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    '</svg><span>Continue with Google</span></button><div class="onb-or"><span>or use email</span></div>';
+}
+function _ootOnbGoogle(card, gBtn, then){
+  gBtn.disabled = true; _ootOnbErr(card, '');
+  var prov = new firebase.auth.GoogleAuthProvider();
+  prov.setCustomParameters({ prompt: 'select_account' });   // a shared or family phone: always ask which Google account
+  firebase.auth().signInWithPopup(prov).then(function(c){ OOT_ONB.user = c.user; (then || _ootOnbRoute)(); }, function(err){
+    gBtn.disabled = false;
+    var code = err && err.code || '';
+    if(code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;   // they changed their mind
+    _ootOnbErr(card, _ootOnbGoogleErrText(err));
+  });
+}
+function _ootOnbGoogleErrText(err){
+  var c = err && err.code || '';
+  if(c === 'auth/popup-blocked') return 'Your browser blocked the Google window. Allow pop-ups for this site, or use your email below.';
+  if(c === 'auth/account-exists-with-different-credential') return 'This email already has an account here. Sign in with your email and password below.';
+  if(c === 'auth/operation-not-allowed' || c === 'auth/unauthorized-domain' || c === 'auth/operation-not-supported-in-this-environment') return 'Google sign-in isn\'t available here yet. Use your email below.';
+  return _ootOnbAuthErrText(err);
 }
 /** A returning r968 musician signed in with no band yet: open the link, don't start a second Out of Time. */
 function _ootOnbAwaitInvite(){
@@ -13769,11 +13806,57 @@ function _ootOpenRolesSheet(){
     }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
     _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
+  // OWNER-HANDOVER: only the person who runs the band sees this; it opens the handover sheet.
+  if(_ootMyBandRole() === 'owner'){
+    var ho = document.createElement('div');
+    ho.innerHTML = _ootBtn('secondary', 'Hand over the band…', 'roles-handover', ' style="margin-top:12px;width:100%"');
+    ov.querySelector('.oot-sheet-card').appendChild(ho.firstChild);
+    ov.querySelector('.roles-handover').onclick = function(){ ov.remove(); _ootOpenHandover(); };
+  }
   ov.querySelectorAll('.roles-set').forEach(function(b){ b.onclick = function(){
     var mid = b.closest('.roles-row').getAttribute('data-member'), role = b.getAttribute('data-role');
     window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.setMemberRole(mid, role); }).then(function(){
       toast('Role updated', {tone:'success'}); ov.remove();
     }, function(err){ _ootBandWriteFailed(err, 'role'); });
+  }; });
+}
+/**
+ * OWNER-HANDOVER (Dec 21): the person who runs the band hands it to one of its admins (Mates ⋮ → Roles → Hand over the
+ * band, or Privacy & data → Leave). They stay in the band as an admin, so they can then leave or delete their account.
+ */
+function _ootOpenHandover(){
+  if(!_ootIsBandMode() || _ootMyBandRole() !== 'owner') return;
+  var ov = document.getElementById('oot-handover'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-handover'; document.body.appendChild(ov); }
+  ov.className = 'oot-sheet-ov';
+  var bn = _ootBandName();
+  var admins = (members || []).filter(function(m){ return String(m.id) !== String(ME) && m.role === 'admin' && (m.status || 'active') === 'active' && !m.sample && (m.uid || m.id); });
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Hand over ' + _ootE(bn) + '</div>' + _ootCloseBtn('inv-close ho-close') + '</div>' +
+    '<div class="onb-muted" style="margin:4px 0 10px">The new owner runs the band and can hand it on. You stay in the band as an admin, so you can keep helping, leave it, or delete your account.</div>' +
+    (admins.length ? admins.map(function(m){
+      // One admin per block: their name (and instrument) on its own line, the button full width under it.
+      return '<div class="ho-row" style="padding:10px 0 4px" data-uid="' + _ootE(String(m.uid || m.id)) + '" data-name="' + _ootE(m.name) + '">' +
+        '<div class="ho-name" style="font-weight:700;font-size:16px;margin-bottom:8px">' + _ootE(m.name) + (m.inst ? ' <span class="onb-muted" style="font-weight:400">· ' + _ootE(m.inst) + '</span>' : '') + '</div>' +
+        _ootBtn('primary', 'Hand to ' + _ootE(String(m.name).split(/\s+/)[0]), 'ho-pick') + '</div>';
+    }).join('') : '<div class="onb-muted ho-none">Only an admin can take over. Make a bandmate an Admin first (Mates ⋮ → Roles), then come back here.</div>' +
+      _ootBtn('secondary', 'Open Roles', 'ho-roles', ' style="margin-top:10px;width:100%"')) + '</div>';
+  ov.style.display = 'flex';
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.ho-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  var rb = ov.querySelector('.ho-roles'); if(rb) rb.onclick = function(){ close(); _ootOpenRolesSheet(); };
+  ov.querySelectorAll('.ho-pick').forEach(function(b){ b.onclick = function(){
+    var row = b.closest('.ho-row'), uid = row.getAttribute('data-uid'), name = row.getAttribute('data-name');
+    appConfirm({ title: 'Hand ' + bn + ' to ' + name + '?',
+      message: name + ' becomes the owner of ' + bn + '. You become an admin.\nOnly ' + name + ' can hand it back.',
+      okLabel: 'Hand over', cancelLabel: 'Keep it' }).then(function(ok){
+      if(!ok) return;
+      b.disabled = true;
+      window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.handOver(uid); }).then(function(){
+        close();
+        try { (OOT_ONB.bands || []).forEach(function(x){ if(x.bandId === _ootBandIdNow()) x.role = 'admin'; }); } catch(e){}
+        toast(name + ' now runs ' + bn + '. You\'re an admin.', {tone:'success'});
+      }, function(err){ b.disabled = false; _ootBandWriteFailed(err, 'handover'); });
+    });
   }; });
 }
 // ── GIG CHANGES AND ACKNOWLEDGMENTS (js/oot-gig-change.js) ─────────────────────
@@ -20655,7 +20738,7 @@ function _ootAgendaRows(){
     rows.push({ id: String(e.id != null ? e.id : e._customSourceId), date: e.date, kind: type, title: e.title || (type === 'blackout' ? 'Blackout' : 'Event'),
       sub: it ? it.venue : (type === 'blackout' ? (typeof _ootRehName === 'function' && e.memberId ? _ootRehName(e.memberId) : (e.note || '')) : (e.note || '')),
       time: it ? it.arrive : (ag.startTime ? _ootClock(ag.startTime) + (ag.endTime ? '–' + _ootClock(ag.endTime) : '') : 'All day'), min: it ? it.startMin : _ootTimeMin(ag.startTime || ''),
-      canceled: !!(it && it.canceled),
+      canceled: !!(it && it.canceled), hold: type === 'gig' && _ootIsBandMode() && _ootBookingOf(e.id) === 'hold',
       open: type === 'custom' ? function(){ openImportantDateModal(e._customSourceId); } : function(){ editEv(e.id); } });
   };
   (events || []).forEach(add);
@@ -20781,7 +20864,7 @@ function _ootRenderAgenda(opts){
       return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + OOT_EVT.icon(lead, 17, 'oot-evt-inherit') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
-          return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>') + '</button>';
+          return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.hold && !r.canceled ? '<span class="ag-hold">On hold</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>') + '</button>';
         }).join('') + '</div></div>';
     }).join('') + '<div class="ag-end">' + (_ootAgendaPast ? 'That’s everything before today.' : 'That’s everything coming up.') + '</div>' : '<div class="onb-muted ag-empty">' + (_ootAgendaPast ? 'No past events match these filters.' : 'Nothing coming up matches these filters. Tap + Event to add one.') + '</div>') +
     '</div>';
@@ -21066,7 +21149,7 @@ function _ootOpenCalMore(btn){
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Calendar options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar options">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">' + (_ootCan('proposal.read') ? 'Rehearsal proposals and sharing the schedule' : 'Sharing the schedule') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
@@ -21912,6 +21995,23 @@ function _r366Esc(v){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
+// ── GIG-STATUS (beta plan, Dec 21): each gig in a private band is On hold, Confirmed or Paid ──
+// Stored as gigdetails.booking ('hold' | 'confirmed' | 'paid'); older gigs have none and show nothing. Leaders set it
+// in the gig form; every member sees it on Gig details, and an On hold gig is marked in Agenda (it may not happen).
+var OOT_BOOKING = [{ v: 'hold', label: 'On hold', hint: 'Pencilled in: not certain yet' }, { v: 'confirmed', label: 'Confirmed', hint: 'Booked' }, { v: 'paid', label: 'Paid', hint: 'The band has been paid' }];
+function _ootBookingOf(evId){ var d = gigDetails[String(evId)] || {}; return OOT_BOOKING.some(function(b){ return b.v === d.booking; }) ? d.booking : ''; }
+function _ootBookingLabel(v){ var b = OOT_BOOKING.filter(function(x){ return x.v === v; })[0]; return b ? b.label : ''; }
+function _ootBookingPickerHtml(cur){
+  return '<div class="oot-booking"><div class="ob-label r366-gig-label oot-form-label" id="ob-label">Booking</div><div class="ob-seg fly-seg" role="group" aria-labelledby="ob-label">' +
+    OOT_BOOKING.map(function(b){ return '<button type="button" data-v="' + b.v + '" aria-pressed="' + (cur === b.v) + '" title="' + _ootE(b.hint) + '">' + _ootE(b.label) + '</button>'; }).join('') +
+    '</div></div>';
+}
+function _ootBookingWire(root){
+  var btns = root ? root.querySelectorAll('.oot-booking .ob-seg button') : [];
+  Array.prototype.forEach.call(btns, function(btn){ btn.onclick = function(){ Array.prototype.forEach.call(btns, function(o){ o.setAttribute('aria-pressed', String(o === btn)); }); }; });
+}
+function _ootBookingRead(){ var b = document.querySelector('#gd-body .oot-booking button[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : null; }
+function _ootBookingPillHtml(v){ return v ? '<span class="oot-booking-pill" data-v="' + v + '">' + (v === 'paid' ? '✓ ' : '') + _ootE(_ootBookingLabel(v)) + '</span>' : ''; }
 function _r366GigDet(ev){
   var id = ev && ev.id != null ? String(ev.id) : '';
   var det = id ? (gigDetails[id] || {}) : {};
@@ -22040,7 +22140,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   head.className = 'songs-sheet-head';
   var logo = document.createElement('img');
   logo.className = 'songs-sheet-logo';
-  logo.src = 'Logo.png?v=r142';
+  logo.src = 'Logo-display.png?v=r142';
   logo.alt = 'Out of Time';
   head.appendChild(logo);
   var titleWrap = document.createElement('div');
@@ -22167,6 +22267,7 @@ function _r366OpenGigReadOnly(ev){
   if(String(d.title || '').trim().toLowerCase() !== 'gig') html += '<div class="r366-gig-kicker">Gig</div>';
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">' + _r366Esc([datePretty, d.venue].filter(Boolean).join(' · ')) + '</div>';
+  if(_ootIsBandMode() && _ootBookingOf(ev.id)) html += '<div class="r366-gig-booking">' + _ootBookingPillHtml(_ootBookingOf(ev.id)) + '</div>';   // GIG-STATUS
   html += '</div>';
   if(_ootIsBandMode()) html += _ootGigQuickHtml(ev, d);
   html += '<div class="r366-gig-grid">';
@@ -22222,6 +22323,7 @@ function _r366OpenGigEdit(ev){
   html += '<div class="r366-gig-title">' + _r366Esc(d.title || 'Untitled Gig') + '</div>';
   html += '<div class="r366-gig-sub">Make changes, then Save changes.</div>';
   html += '</div>';
+  if(_ootIsBandMode()) html += _ootBookingPickerHtml(_ootBookingOf(ev.id));   // GIG-STATUS
   html += '<div class="r366-gig-edit-grid">';
   html += _r366InputHtml('Date','gd-date',d.date,'','date');
   html += _r366InputHtml('Gig name','gd-name',d.title,'e.g. Trip, Venice Beach Festival','text');
@@ -22241,6 +22343,7 @@ function _r366OpenGigEdit(ev){
   html += '</div>';
   b.innerHTML = html;
   ['gd-loadin','gd-sc','gd-settime'].forEach(function(id){ var el=document.getElementById(id); if(el) attachTimeMask(el); });
+  _ootBookingWire(b);
   document.getElementById('r366-gig-save').onclick = function(){ _r366SaveGigEdit(ev); };
   _ootEditorOpened(ev, 'gig');
   opM('gig-detail-modal');
@@ -22267,6 +22370,7 @@ function _r366SaveGigEdit(ev){
   var existing = gigDetails[String(evId)] || {};
   // Private bands: everything else the gig carries (cancel state, venue link, change history…) is kept.
   if(_ootIsBandMode()) det = Object.assign({}, existing, det);
+  var _bk = _ootIsBandMode() ? _ootBookingRead() : null; if(_bk) det.booking = _bk;   // GIG-STATUS
   if(existing.flyerData)        det.flyerData = existing.flyerData;
   if(existing.venueId)          det.venueId = existing.venueId;
   if(existing.flyerTemplateKey) det.flyerTemplateKey = existing.flyerTemplateKey;
@@ -22361,6 +22465,7 @@ function openGigSheet(ev){
   }
 
   b.appendChild(makeField('GIG NAME','gd-name', ev ? ev.title : '','e.g. Trip, Venice Beach Festival','text'));
+  if(_ootIsBandMode()){ var _bkw = document.createElement('div'); _bkw.innerHTML = _ootBookingPickerHtml(isNew ? 'confirmed' : _ootBookingOf(evId)); b.appendChild(_bkw.firstChild); _ootBookingWire(b); }   // GIG-STATUS
   b.appendChild(makeField('VENUE','gd-venue',det.venue,'e.g. The Roxy Theater','text'));
   // r37: split into Street + City. If migration hasn't run yet (or this is a
   // legacy record with `address` but no split fields), parse on the fly.
@@ -22731,6 +22836,7 @@ function saveGigSheet(evId, isNew){
     contact: document.getElementById('gd-contact').value,
     notes: document.getElementById('gd-notes').value
   };
+  var _bk2 = _ootIsBandMode() ? _ootBookingRead() : null; if(_bk2) det.booking = _bk2;   // GIG-STATUS
   // Preserve existing flyer data if any (don't lose it on edit)
   var existing = gigDetails[String(evId || '')] || {};
   if(existing.flyerData)        det.flyerData = existing.flyerData;
@@ -23507,7 +23613,7 @@ function toggleCalendarEventsMenu(ev){
     sheet.innerHTML =
       '<button type="button" class="songs-sheet-x" aria-label="Close All events options" onclick="closeCalendarEventsMenu()">×</button>' +
       '<div class="songs-sheet-head">' +
-        '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+        '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
         '<div style="flex:1;min-width:0;">' +
           '<div class="songs-sheet-title">All events options</div>' +
           '<div class="songs-sheet-sub">' + _calendarEventsMenuFilterSummary() + '</div>' +
@@ -23557,7 +23663,7 @@ function togglePayMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close pay options" onclick="closePayMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
         '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
@@ -23611,7 +23717,7 @@ function toggleSetlistsMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close setlist options" onclick="closeSetlistsMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist options</div>' +
         '<div class="songs-sheet-sub">' + (_ootCan('setlist.create') ? 'Create, manage, or share setlists' : 'Share the band\'s setlists') + '</div>' +
@@ -23763,7 +23869,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close setlist actions" onclick="closeExpandedSetlistMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist actions</div>' +
         '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
@@ -23924,7 +24030,7 @@ function toggleSetlistEditMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close setlist edit actions" onclick="closeSetlistEditMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist edit actions</div>' +
         '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
@@ -24057,7 +24163,7 @@ function toggleSongsMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close song options" onclick="closeSongsMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Song options</div>' +
         '<div class="songs-sheet-sub">' + (pendingSuggestionVotes > 0 ? pendingVoteText : 'Add, import, suggest, vote, delete, or share songs') + '</div>' +
@@ -25243,7 +25349,7 @@ function rSets() {
     div.className = 'slc' + (isExpanded ? ' expanded-setlist-header' : '');
     div.style.cssText = 'position:relative;background:'+cardGrad+';border:1px solid '+cardBorder+';border-left:4px solid '+stripe+';border-radius:'+(isExpanded?'12px 12px 0 0':'12px')+';padding:12px 14px 12px 10px;margin-bottom:'+(isExpanded?'0':'10px')+';display:flex;align-items:center;gap:10px;touch-action:manipulation;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;box-shadow:0 8px 20px rgba(0,0,0,.22),0 0 18px '+stripe+'22,inset 0 1px 0 rgba(255,255,255,.04);';
     div.innerHTML =
-      '<img src="Logo.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
+      '<img src="Logo-display.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
         (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+(_ootCan('setlist.update')?'No gig linked · open to link':'No gig linked')+'</div>')+
@@ -25641,7 +25747,7 @@ function _r636CreateSetlistModal(prefillGigId){
   });
   card.innerHTML =
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">'+
-      '<img src="Logo.png?v=r142" alt="Out of Time" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 10px rgba(245,197,24,.22));">'+
+      '<img src="Logo-display.png?v=r142" alt="Out of Time" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 10px rgba(245,197,24,.22));">'+
       '<div style="flex:1;min-width:0;">'+
         '<div style="font-family:Russo One,sans-serif;color:#f5c518;font-size:13px;letter-spacing:1.4px;">New setlist</div>'+
         '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;">Optional: connect it to a Calendar gig now</div>'+
@@ -28308,7 +28414,7 @@ function toggleBandRosterMenu(ev){
   sheet.innerHTML =
     '<button type="button" class="songs-sheet-x" aria-label="Close band options" onclick="closeBandRosterMenu()">×</button>' +
     '<div class="songs-sheet-head">' +
-      '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
+      '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Band options</div>' +
         '<div class="songs-sheet-sub">' + (!_ootIsBandMode() || _ootCanInvite() ? 'Add members, send invites, or manage roster tools' : 'Your profile photo, how to get paid' + (_ootCan('contacts.read') ? ', and band contacts' : '')) + '</div>' +
@@ -31146,7 +31252,7 @@ function toggleChatMenu(ev, inThread){
   sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.setAttribute('aria-label','Chat options');
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close chat options" onclick="closeChatMenu()">×</button>' +
-    '<div class="songs-sheet-head"><img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Chat options</div><div class="songs-sheet-sub">Search messages and find what was shared</div></div></div>';
   [['🔍', 'Search chats', 'Every message in ' + _ootE(_ootBandName()) + ' chat and your direct messages', 'ct-search', function(){ _ootOpenChatSearch(); }],
    ['📎', 'Shared items', 'Setlists, flyers and links shared in chat', 'ct-shared', function(){ _ootOpenSharedItems(); }]]
@@ -32218,6 +32324,7 @@ function _ootEditorOpened(ev, kind){
 function _ootEditorSnapshot(){
   var b = document.getElementById('gd-body'); if(!b) return '';
   var vals = Array.prototype.map.call(b.querySelectorAll('input, textarea, select'), function(i){ return (i.id || i.name || '') + '=' + (i.type === 'checkbox' ? i.checked : i.value); });
+  var bk = b.querySelector('.oot-booking button[aria-pressed="true"]'); if(bk) vals.push('booking=' + bk.getAttribute('data-v'));   // GIG-STATUS
   try { if(_activeRehearsalForm && _activeRehearsalForm.getValues){ var v = _activeRehearsalForm.getValues(); vals.push('songs=' + JSON.stringify(v.songs || [])); } } catch(e){}
   return vals.join('\u0001');
 }
@@ -32385,7 +32492,7 @@ function toggleHomeMenu(ev){
     // Request 326 (MENU-LOGO-TAP): the product logo opens Send feedback, where a musician tells the team what they think.
     (band ? (_ootFbOnNow() ? '<button type="button" class="hm-glrow hm-glrow-btn" aria-label="' + _ootE(OOT_BRAND.name) + ': send feedback">' : '<div class="hm-glrow">') +
       '<img src="icon-192.png" alt="" width="56" height="56"><span class="hm-glword" role="img" aria-label="' + _ootE(OOT_BRAND.name) + '"></span>' + (_ootFbOnNow() ? '</button>' : '</div>') : '') +
-    '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
+    '<div class="songs-sheet-head">' + (band ? '' : '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">') + '<div style="flex:1;min-width:0;">' +
     '<div class="songs-sheet-title">Menu</div><div class="songs-sheet-sub">' + _ootE(band ? _ootBandName() : 'Out of Time') + '</div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); pop.remove(); };
   var glBtn = sheet.querySelector('.hm-glrow-btn'); if(glBtn) glBtn.onclick = function(e){ e.stopPropagation(); pop.remove(); _ootFbOpen(); };

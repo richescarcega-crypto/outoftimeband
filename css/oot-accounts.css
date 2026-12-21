@@ -1489,7 +1489,7 @@ body.oot-band-mode .oot-hero-mark{display:inline-flex;align-items:center;justify
 body.light.oot-band-mode .oot-hero-mark{background:#fff;color:#1a3a8a;border-color:#c99a00;}
 body.oot-band-mode .home-band-backdrop,body.oot-band-mode #home-band-backdrop{display:none !important;}
 body.oot-band-mode #contacts-pill .contact-icon-img img{display:none !important;}
-body.oot-band-mode img[src^="Logo.png"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
+body.oot-band-mode img[src^="Logo"],body.oot-band-mode img[src^="logo.jpg"],body.oot-band-mode img[src*="band_image_"],body.oot-band-mode img[src^="contact_icon"],body.oot-band-mode img[src^="band_group_chat"]{visibility:hidden !important;}
 body.oot-band-mode #ann-bell{display:none !important;}
 body.oot-band-mode #home-social-row{background-image:none !important;background:linear-gradient(135deg,#0f2246,#081428) !important;min-height:120px !important;justify-content:center !important;align-items:center !important;}
 body.oot-band-mode #home-social-row > a{display:none !important;}
@@ -1776,3 +1776,31 @@ body.light #oot-help .hlp-topics { border-color:#c9d6ec; background:#f7faff; }
 body.light #oot-help .hlp-n { color:#1a3a8a; background:#dce8fb; }
 body.light #oot-help .hlp-panel .hlp-item { background:#fff; border-color:#c9d6ec; }
 body.light #oot-help .hlp-panel .hlp-play { background:#fff6d6; color:#8a6400; border-color:#c99a00; }
+
+/* GOOGLE-SIGNIN: Google's own button look (white with the colour G in light; near-black in dark), full width like the
+   app's primary button, then an "or use email" rule above the email form. */
+#oot-onboard .onb-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin:4px 0 0;padding:10px 14px;border-radius:12px;border:1px solid #8e918f;background:#131314;color:#e3e3e3;font-family:'Exo 2',system-ui,sans-serif;font-weight:600;font-size:16px;cursor:pointer;touch-action:manipulation;}
+#oot-onboard .onb-google svg{flex-shrink:0;}
+#oot-onboard .onb-google:disabled{opacity:.55;cursor:default;}
+body.light #oot-onboard .onb-google{background:#fff;color:#1f1f1f;border-color:#747775;}
+#oot-onboard .onb-or{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:#a9bfe0;font-size:13px;}
+#oot-onboard .onb-or::before,#oot-onboard .onb-or::after{content:'';flex:1;height:1px;background:rgba(169,191,224,.35);}
+body.light #oot-onboard .onb-or{color:#4e617d;}
+body.light #oot-onboard .onb-or::before,body.light #oot-onboard .onb-or::after{background:#c9d6ea;}
+
+/* GIG-STATUS: Booking (On hold · Confirmed · Paid) in the gig form; a pill on Gig details; "On hold" in Agenda.
+   Amber = not certain yet, green = booked, filled green = paid. Never red (red means delete or needs-you). */
+#gd-body .oot-booking{margin:12px 0 10px;}
+#gd-body .oot-booking .ob-label{display:block;margin-bottom:4px;}
+#gd-body .oot-booking .ob-seg button{min-height:40px;font-size:13px;}
+.r366-gig-booking{position:relative;margin-top:9px;}
+.oot-booking-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.3px;border:1px solid #06d6a0;color:#5ff0c4;background:rgba(6,214,160,.1);}
+.oot-booking-pill[data-v="hold"]{border-color:#ffb020;color:#ffc45c;background:rgba(255,176,32,.12);}
+.oot-booking-pill[data-v="paid"]{border-color:#06d6a0;background:#06a77d;color:#fff;}
+body.light .oot-booking-pill{color:#066b52;background:#e3f8f1;border-color:#0a9a74;}
+body.light .oot-booking-pill[data-v="hold"]{color:#7a4a00;background:#fff3dc;border-color:#c98a00;}
+body.light .oot-booking-pill[data-v="paid"]{color:#fff;background:#0a8a68;border-color:#0a8a68;}
+#cal-agenda .ag-hold{flex:0 0 auto;display:inline-block;font-size:10px;letter-spacing:.6px;border:1px solid #ffb020;color:#ffc45c;border-radius:8px;padding:1px 6px;margin-left:4px;}
+body.light #cal-agenda .ag-hold{color:#7a4a00;border-color:#c98a00;background:#fff3dc;}
+/* The chosen booking is the sheets' switch colour, not gold: a form has one gold button, its Save (MC1). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) #gd-body .oot-booking .ob-seg button[aria-pressed="true"]{background:var(--sh-icon,#b3d0f7) !important;border-color:var(--sh-icon,#b3d0f7) !important;color:var(--sh-bg,#0d2050) !important;-webkit-text-fill-color:var(--sh-bg,#0d2050) !important;}
