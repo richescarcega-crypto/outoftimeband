@@ -1507,6 +1507,60 @@ describe('R14 create a band, invite and join through the rules', () => {
     assert.equal((await seen(MARY)).venue, 'Harbor Hall');
   });
 
+  // ACCOUNT-DELETE (Dec 21; needs Rich's yes on GitHub before it goes live): before leaving, a musician's or sub's
+  // app removes their own private details from the band. Nobody else's are touched.
+  test('R14.9 ACCOUNT-DELETE: forgetMe removes a musician\'s and a sub\'s own details only, then they leave', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Jo' });
+    const subInv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, role: 'guest' });
+    await SETUP.joinBand(as(MARY), { bandId, token: subInv.token, uid: MARY, displayName: 'Rosa' });
+    const B = `bands/${bandId}`;
+    const mid = async (uid) => (await read(`${B}/memberships/${uid}`)).memberId;
+    const ids = { [RICH]: await mid(RICH), [DRUM]: await mid(DRUM), [MARY]: await mid(MARY) };
+    // Seeded (a shortcut a customer can't take): each person's own details, as their phones would have saved them.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      for (const uid of [RICH, DRUM, MARY]) {
+        const m = ids[uid];
+        await db.doc(`${B}/payHandles/${m}`).set({ venmo: '@' + m });
+        await db.doc(`${B}/members/${m}/songNotes/s1`).set({ text: 'capo 2' });
+        await db.doc(`${B}/members/${m}/settings/notifications`).set({ gigs: true });
+        await db.doc(`${B}/busy/${m}__d1`).set({ memberId: m, date: '2027-02-01', start: '', end: '' });
+        await db.doc(`${B}/memberContacts/${m}`).set({ ph: '555-0100', em: m + '@example.com', addr: '1 Main St', bday: '03-04' });
+        await db.doc(`${B}/members/${m}`).set({ portraitAssetId: 'p-' + m, av: 'a-' + m }, { merge: true });
+      }
+    });
+    const left = async (m) => ({
+      pay: (await read(`${B}/payHandles/${m}`)) != null,
+      notes: (await read(`${B}/members/${m}/songNotes/s1`)) != null,
+      alerts: (await read(`${B}/members/${m}/settings/notifications`)) != null,
+      busy: (await read(`${B}/busy/${m}__d1`)) != null,
+      contact: Object.values(await read(`${B}/memberContacts/${m}`)).filter((v) => /555|@|Main|03-04/.test(String(v))).length,
+      photo: !!((await read(`${B}/members/${m}`)) || {}).portraitAssetId
+    });
+    const all = { pay: true, notes: true, alerts: true, busy: true, contact: 4, photo: true };
+    const none = { pay: false, notes: false, alerts: false, busy: false, contact: 0, photo: false };
+
+    for (const who of [DRUM, MARY]) {
+      const acc = await ACCESS.openBand(as(who), { bandId, uid: who });
+      assert.ok(await acc.forgetMe() >= 6, 'six kinds of record changed');
+      assert.deepEqual(await left(ids[who]), none, who + ': nothing of theirs left');
+      assert.deepEqual(await left(ids[RICH]), all, 'the bandleader\'s details untouched');
+      await acc.forgetMe();
+      assert.deepEqual(await left(ids[who]), none, 'running it again is harmless');
+      assert.deepEqual(await acc.leaveBand(), { already: false });
+      assert.equal((await read(`${B}/members/${ids[who]}`)).status, 'removed');
+    }
+    // A member can't use the same steps on someone else.
+    await assertFails(as(DRUM).doc(`${B}/payHandles/${ids[RICH]}`).delete());
+    await assertFails(as(MARY).doc(`${B}/memberContacts/${ids[RICH]}`).set({ ph: '' }, { merge: true }));
+    // The account's own Only-me entries: the owner of the account may delete them; nobody else.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(`users/${DRUM}/personal/e1`).set({ title: 'Dentist' }); });
+    await assertFails(as(MARY).doc(`users/${DRUM}/personal/e1`).delete());
+    await assertSucceeds(as(DRUM).doc(`users/${DRUM}/personal/e1`).delete());
+  });
+
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
     const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });

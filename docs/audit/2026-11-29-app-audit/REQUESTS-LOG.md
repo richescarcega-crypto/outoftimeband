@@ -572,5 +572,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Yes to all 3, built on emulators (not live; a rules change waits for Rich's approval on GitHub at the next publish):
   - GCH-2: the booking contact moved to bands/{b}/gigPrivate (owners and admins only); the band-wide gig record keeps none; a leader's app moves older contacts on open. Rules test R14.8; GF1 checks the database (a direct database read, not a phone).
   - LEAVE-BAND-SELF: Privacy & data → Leave band (red, both themes). Rules test R14.7, browser LEAVE1.
-  - ACCOUNT-DELETE: next.
+  - ACCOUNT-DELETE: Privacy & data → Delete account (red, both themes). Removes the person's own details from every band, leaves each, deletes Only-me entries and beta log, then the sign-in. A band's starter is told to hand it over first (OWNER-HANDOVER logged). Rules test R14.9, browser DEL1. Privacy draft updated.
 

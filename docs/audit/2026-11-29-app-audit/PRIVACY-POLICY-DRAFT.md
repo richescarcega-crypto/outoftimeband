@@ -40,7 +40,9 @@ GigLine runs on Google Firebase (Google's sign-in, database and file storage). G
 ### 6. Your choices
 - Leave the beta and delete your usage history: Home ⋮ → About the beta.
 - Turn alerts off: Home ⋮ → My notifications.
-- See, correct or delete your information: ask at the contact address above. (Leave band and Delete my account inside the app are coming before the beta opens to outside bands.)
+- Leave a band: Home ⋮ → Privacy & data → Leave band. Your messages, votes and setlists stay with the band, marked "(left the band)".
+- Delete your account: Home ⋮ → Privacy & data → Delete account. Your phone, email, address, birthday, payment handles, private song notes, photo, busy times and your own calendar entries are removed, you leave every band, and your sign-in is deleted. Messages, votes and setlists you added stay with each band, marked "(left the band)". If you started a band, ask for it to be handed over or closed first (Home ⋮ → Send feedback).
+- See, correct or delete anything else: ask at the contact address above.
 
 ### 7. Children
 [RICH: pick one: "GigLine is for people 13 and older; under 18s need a parent's OK." or "GigLine is for people 18 and older."]

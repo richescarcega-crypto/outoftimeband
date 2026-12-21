@@ -466,6 +466,33 @@
         return batch.commit();
       },
 
+      /**
+       * ACCOUNT-DELETE (Dec 21): before leaving, take this member's own private details out of the band: payment
+       * handles, private song notes, alert settings, busy times, phone/email/address/birthday (blanked: the rules let a
+       * member blank them, not delete them) and portrait. Name, role history and what they added stay with the band.
+       * Resolves with how many records changed. Run while still an active member (then leaveBand).
+       */
+      forgetMe: function () {
+        var B = paths.band(bandId), m = memberId, refs = [], sets = [];
+        refs.push(db.doc(B + '/payHandles/' + m), db.doc(B + '/members/' + m + '/settings/notifications'));
+        return Promise.all([
+          db.collection(B + '/members/' + m + '/songNotes').get(),
+          db.collection(B + '/busy').where('memberId', '==', m).get(),
+          db.doc(B + '/memberContacts/' + m).get().catch(function () { return null; }),   // subs can't read contacts
+          db.doc(B + '/members/' + m).get()
+        ]).then(function (r) {
+          r[0].forEach(function (d) { refs.push(d.ref); });
+          r[1].forEach(function (d) { refs.push(d.ref); });
+          if (!r[2] || r[2].exists) sets.push([db.doc(B + '/memberContacts/' + m), { ph: '', em: '', addr: '', bday: '', source: 'deleted', updatedBy: m, updatedAt: now() }]);
+          var me = r[3].exists ? (r[3].data() || {}) : {};
+          if (me.portraitAssetId || me.av) sets.push([r[3].ref, { portraitAssetId: '', av: '' }]);
+          var batch = db.batch();
+          refs.forEach(function (ref) { batch.delete(ref); });
+          sets.forEach(function (x) { batch.set(x[0], x[1], { merge: true }); });
+          return batch.commit().then(function () { return refs.length + sets.length; });
+        });
+      },
+
       /** GCH-2: a leader's app moves any booking contact still on gigdetails (saved before Dec 21) to gigPrivate. */
       moveBookingContacts: function () {
         if (!isLeader()) return Promise.resolve(0);

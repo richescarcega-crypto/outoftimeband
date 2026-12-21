@@ -151,32 +151,32 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
     await J.openTab(page, 'home', '#home-menu-btn');
     await page.click('#home-menu-btn');
     await (await homeMenuItem(page, 'Privacy & data')).click();
-    await page.locator('#privacy-modal .oot-leave').waitFor({ state: 'visible' });
+    await page.locator('#privacy-modal .oot-leave:not(.oot-delacct)').waitFor({ state: 'visible' });
   };
   // Pat started the band: no Leave button, and the reason.
   await privacy(p);
-  assert.equal(await p.locator('#privacy-modal .oot-leave .ol-btn').count(), 0);
-  assert.equal((await p.innerText('#privacy-modal .oot-leave .ol-txt span')).trim(), 'You started The Night Owls, so you can\u2019t leave it: nobody else could run the band.');
+  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn').count(), 0);
+  assert.equal((await p.innerText('#privacy-modal .oot-leave:not(.oot-delacct) .ol-txt span')).trim(), 'You started The Night Owls, so you can\u2019t leave it: nobody else could run the band.');
   await p.click('#privacy-modal .moh button');
 
   // Jo leaves. Stay first (nothing happens), then Leave band.
   await privacy(jp);
   // Pictures only (OOT_DMR_SHOTS): the Leave row, dark then light (the theme is set by a page script, a shortcut).
   if (SHOTS) {
-    const snap = async (name) => { await jp.locator('#privacy-modal .oot-leave').scrollIntoViewIfNeeded(); await jp.waitForTimeout(2500); await jp.screenshot({ path: path.join(SHOTS, name) }); };
+    const snap = async (name) => { await jp.locator('#privacy-modal .oot-leave:not(.oot-delacct)').scrollIntoViewIfNeeded(); await jp.waitForTimeout(2500); await jp.screenshot({ path: path.join(SHOTS, name) }); };
     await snap('leave-dark.png');
     for (const [v, name] of [['0', 'leave-light.png'], ['1', null]]) {
       await jp.evaluate((x) => { try { localStorage.setItem('darkMode', x); } catch (e) {} }, v); await jp.reload(); await J.homeShows(jp, BAND);
       await privacy(jp); if (name) await snap(name);
     }
   }
-  assert.equal((await jp.innerText('#privacy-modal .oot-leave .ol-txt b')).trim(), 'Leave The Night Owls');
-  await jp.click('#privacy-modal .oot-leave .ol-btn');
+  assert.equal((await jp.innerText('#privacy-modal .oot-leave:not(.oot-delacct) .ol-txt b')).trim(), 'Leave The Night Owls');
+  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn');
   await jp.waitForSelector('#app-confirm-ok', { state: 'visible' });
   assert.equal((await jp.innerText('#app-confirm-title')).trim(), 'Leave The Night Owls?');
   assert.equal((await jp.innerText('#app-confirm-ok')).trim(), 'Leave band');
   await jp.click('#app-confirm-cancel');
-  await jp.click('#privacy-modal .oot-leave .ol-btn');
+  await jp.click('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn');
   const t0 = await jp.evaluate(() => Date.now());
   await jp.click('#app-confirm-ok');
   // Jo's phone reloads without the band: Jo's only band, so Create my band, and the note.
@@ -193,5 +193,71 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
   // Jo can't open the band by its address either.
   await jp.goto(p.url());
   await jp.waitForSelector('[data-onb="not-member"], [data-onb="create-band"]', { timeout: 20000 });
+  await pat.ctx.close(); await jo.ctx.close();
+});
+
+// DEL1 (ACCOUNT-DELETE, Dec 21; its rules need Rich's yes before they go live): Jo deletes Jo's account on Jo's own
+// phone, from Home ⋮ → Privacy & data → Delete account. Pat, who started the band, is told to hand the band over first.
+// Jo's phone comes back at Welcome with "Your account is deleted."; Jo's email and password no longer sign in; Pat's
+// Mates no longer lists Jo and Pat's chat with Jo stays, marked "(left the band)". Same shortcuts as LEAVE1. What is
+// removed from the band's records is proven by rules test R14.9.
+test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pat sees Jo as a former member; the owner is told to hand over first', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('DL-pat', [], null, PHONE), jo = await J.phone('DL-jo', [], null, PHONE);
+  const p = pat.page, jp = jo.page;
+  await J.startBand(pat, 'Pat Lane', 'pat.dl@example.test', BAND);
+  await J.join(jo, await J.inviteLink(p), 'Jo Marsh', 'jo.dl@example.test', BAND);
+  await J.openDm(jp, 'Pat Lane'); await send(jp, 'See you Friday.');
+  const DEL = '#privacy-modal .oot-delacct';
+  const privacy = async (page) => {
+    await J.openTab(page, 'home', '#home-menu-btn');
+    await page.click('#home-menu-btn');
+    await (await homeMenuItem(page, 'Privacy & data')).click();
+    await page.locator(DEL).waitFor({ state: 'visible' });
+  };
+  // Pat started the band: the account can't go yet, and the dialog says why and what to do.
+  await privacy(p);
+  await p.click(DEL + ' .ol-btn');
+  await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.equal((await p.innerText('#app-confirm-title')).trim(), 'You started The Night Owls');
+  assert.match(await p.innerText('#app-confirm-message'), /Send feedback/);
+  await p.click('#app-confirm-ok');
+  await p.click('#privacy-modal .moh button');
+
+  // Jo: Keep account first (nothing happens), then Delete account.
+  await privacy(jp);
+  if (SHOTS) {
+    const snap = async (name) => { await jp.locator(DEL).scrollIntoViewIfNeeded(); await jp.waitForTimeout(2500); await jp.screenshot({ path: path.join(SHOTS, name) }); };
+    await snap('delete-dark.png');
+    for (const [v, name] of [['0', 'delete-light.png'], ['1', null]]) {
+      await jp.evaluate((x) => { try { localStorage.setItem('darkMode', x); } catch (e) {} }, v); await jp.reload(); await J.homeShows(jp, BAND);
+      await privacy(jp); if (name) await snap(name);
+    }
+  }
+  assert.equal((await jp.innerText(DEL + ' .ol-txt b')).trim(), 'Delete my account');
+  await jp.click(DEL + ' .ol-btn');
+  await jp.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.equal((await jp.innerText('#app-confirm-title')).trim(), 'Delete your account?');
+  assert.equal((await jp.innerText('#app-confirm-ok')).trim(), 'Delete account');
+  await jp.click('#app-confirm-cancel');
+  await jp.click(DEL + ' .ol-btn');
+  const t0 = await jp.evaluate(() => Date.now());
+  await jp.click('#app-confirm-ok');
+  await jp.waitForSelector('[data-onb="welcome"]', { timeout: 30000 });
+  await waitForToast(jp, (t) => t.at >= t0 && /^Your account is deleted\./.test(t.text), 15000);
+
+  // The old email and password no longer sign in.
+  await jp.click('#oot-onboard .onb-go-signin');
+  await jp.waitForSelector('[data-onb="sign-in"]');
+  await jp.fill('#oot-onboard .onb-email', 'jo.dl@example.test');
+  await jp.fill('#oot-onboard .onb-password', 'correct-horse-battery');
+  await jp.click('#oot-onboard .onb-submit');
+  await jp.waitForFunction(() => /don.t match/.test((document.querySelector('#oot-onboard .onb-error') || {}).textContent || ''), null, { timeout: 15000 });
+
+  // Pat: Jo is gone from Mates, and the chat with Jo is kept, marked.
+  await J.openTab(p, 'band', '#band-roster-menu-btn');
+  await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  await chatList(p);
+  await row(p, 'Jo Marsh (left the band)').waitFor({ state: 'visible', timeout: 20000 });
   await pat.ctx.close(); await jo.ctx.close();
 });
