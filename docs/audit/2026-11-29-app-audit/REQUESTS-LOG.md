@@ -589,3 +589,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Their site, Instagram and Facebook can't be opened from here; the comparison rests on Rich's 9 screenshots. StageKit says it launches in December; its screens are a promise, not tested proof.
 - Comparison page with build / later / skip / needs-your-yes verdicts made for Rich (private page). Gaps recorded in CHECKLIST under "Sign-up and competitor gaps".
 - Recommended next, free and no approval: email confirmation, Google sign-in, change email/password, accept terms at sign-up, welcome email. Apple sign-in ($99/yr) and our own email address need Rich's yes.
+
+## 352 — Dec 21: "heres another" (3 WheresTheGig screenshots)
+- Added a WheresTheGig section to the comparison page. We already match availability (Busy/Free/Maybe + clashes), rehearsals and setlists. New gaps: gig templates, add many gigs at once, public gig calendar for a band website, posting gigs to Bandsintown and similar. Their long sign-up form is a pattern to avoid.

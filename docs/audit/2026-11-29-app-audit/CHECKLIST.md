@@ -4105,4 +4105,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **OWN-EMAIL-SENDER** — auth emails from our own address; needs Rich's yes for domain settings.
 - [ ] **GIG-STATUS** — reserved / confirmed / paid on each gig. Proof: leader sets it, member sees it on their phone.
 - [ ] **DAY-SHEET-SHARE** — schedule, load-in, hotel and rides as a link a venue opens without signing in; no private fields leak. Proof: signed-out browser opens the link; rules test shows nothing else is readable.
-- [ ] Later (paid launch): stage plot + input list PDF, chord charts with transpose, timed setlist moments, band money payouts, offline mode, clients and venues list, date polls, email reminders, public guides site.
+- [ ] **GIG-TEMPLATE** — save a usual venue, times and type; a new gig starts pre-filled (from WheresTheGig). Proof: leader saves a template, makes a gig from it, member sees the full details.
+- [ ] **MULTI-DATE-GIGS** — tick several dates, fill one form, get one gig per date. Proof: 3 dates make 3 gigs; each member sees all 3.
+- [ ] **PUBLIC-GIG-CALENDAR** — fan-facing upcoming shows for a band website; private gigs and fees never shown. Proof: signed-out browser sees public fields only; rules test.
+- [ ] Later (paid launch): Bandsintown/other site export, stage plot + input list PDF, chord charts with transpose, timed setlist moments, band money payouts, offline mode, clients and venues list, date polls, email reminders, public guides site.
