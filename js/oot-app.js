@@ -726,10 +726,11 @@ function renderPrivacySettings(){
   row.appendChild(lbl);
   row.appendChild(btn);
   host.appendChild(row);
-  // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). Not for the person who started it.
+  // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). The person who runs it hands it over first (OWNER-HANDOVER).
   if(_ootIsBandMode() && window.OOT_LEAVE_BAND && typeof OOT_ONB !== 'undefined' && OOT_ONB.user){
     window.OOT_LEAVE_BAND.render(host, { bandId: _ootBandIdNow(), bandName: _ootBandName(), isOwner: _ootCan('band.update'), uid: OOT_ONB.user.uid, db: db,
-      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); } });
+      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
+      handover: function(){ _ootOpenHandover(); } });   // OWNER-HANDOVER: the owner's way out
   }
   // ACCOUNT-DELETE: Your account → Delete my account (js/oot-delete-account.js).
   if(window.OOT_DELETE_ACCOUNT && window.OOT_BAND_SETUP && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
@@ -13769,11 +13770,57 @@ function _ootOpenRolesSheet(){
     }).join('') : '<div class="onb-muted">Invite bandmates first (Mates ⋮ → Invite a musician).</div>') +
     _ootOnbHelp('What can each role do?', '<b>Admins</b> run the band with the owner: change gigs, send gig changes and follow-ups, setlists, band images and flyers. <b>Musicians</b> play, vote and chat (and change setlists if Mates ⋮ → Who can change setlists says Everyone). <b>Guests</b> (subs) can see the schedule but not proposals or pay.') + '</div>';
   ov.querySelector('.roles-close').onclick = function(){ ov.remove(); };
+  // OWNER-HANDOVER: only the person who runs the band sees this; it opens the handover sheet.
+  if(_ootMyBandRole() === 'owner'){
+    var ho = document.createElement('div');
+    ho.innerHTML = _ootBtn('secondary', 'Hand over the band…', 'roles-handover', ' style="margin-top:12px;width:100%"');
+    ov.querySelector('.oot-sheet-card').appendChild(ho.firstChild);
+    ov.querySelector('.roles-handover').onclick = function(){ ov.remove(); _ootOpenHandover(); };
+  }
   ov.querySelectorAll('.roles-set').forEach(function(b){ b.onclick = function(){
     var mid = b.closest('.roles-row').getAttribute('data-member'), role = b.getAttribute('data-role');
     window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.setMemberRole(mid, role); }).then(function(){
       toast('Role updated', {tone:'success'}); ov.remove();
     }, function(err){ _ootBandWriteFailed(err, 'role'); });
+  }; });
+}
+/**
+ * OWNER-HANDOVER (Dec 21): the person who runs the band hands it to one of its admins (Mates ⋮ → Roles → Hand over the
+ * band, or Privacy & data → Leave). They stay in the band as an admin, so they can then leave or delete their account.
+ */
+function _ootOpenHandover(){
+  if(!_ootIsBandMode() || _ootMyBandRole() !== 'owner') return;
+  var ov = document.getElementById('oot-handover'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-handover'; document.body.appendChild(ov); }
+  ov.className = 'oot-sheet-ov';
+  var bn = _ootBandName();
+  var admins = (members || []).filter(function(m){ return String(m.id) !== String(ME) && m.role === 'admin' && (m.status || 'active') === 'active' && !m.sample && (m.uid || m.id); });
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Hand over ' + _ootE(bn) + '</div>' + _ootCloseBtn('inv-close ho-close') + '</div>' +
+    '<div class="onb-muted" style="margin:4px 0 10px">The new owner runs the band and can hand it on. You stay in the band as an admin, so you can keep helping, leave it, or delete your account.</div>' +
+    (admins.length ? admins.map(function(m){
+      // One admin per block: their name (and instrument) on its own line, the button full width under it.
+      return '<div class="ho-row" style="padding:10px 0 4px" data-uid="' + _ootE(String(m.uid || m.id)) + '" data-name="' + _ootE(m.name) + '">' +
+        '<div class="ho-name" style="font-weight:700;font-size:16px;margin-bottom:8px">' + _ootE(m.name) + (m.inst ? ' <span class="onb-muted" style="font-weight:400">· ' + _ootE(m.inst) + '</span>' : '') + '</div>' +
+        _ootBtn('primary', 'Hand to ' + _ootE(String(m.name).split(/\s+/)[0]), 'ho-pick') + '</div>';
+    }).join('') : '<div class="onb-muted ho-none">Only an admin can take over. Make a bandmate an Admin first (Mates ⋮ → Roles), then come back here.</div>' +
+      _ootBtn('secondary', 'Open Roles', 'ho-roles', ' style="margin-top:10px;width:100%"')) + '</div>';
+  ov.style.display = 'flex';
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.ho-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  var rb = ov.querySelector('.ho-roles'); if(rb) rb.onclick = function(){ close(); _ootOpenRolesSheet(); };
+  ov.querySelectorAll('.ho-pick').forEach(function(b){ b.onclick = function(){
+    var row = b.closest('.ho-row'), uid = row.getAttribute('data-uid'), name = row.getAttribute('data-name');
+    appConfirm({ title: 'Hand ' + bn + ' to ' + name + '?',
+      message: name + ' becomes the owner of ' + bn + '. You become an admin.\nOnly ' + name + ' can hand it back.',
+      okLabel: 'Hand over', cancelLabel: 'Keep it' }).then(function(ok){
+      if(!ok) return;
+      b.disabled = true;
+      window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.handOver(uid); }).then(function(){
+        close();
+        try { (OOT_ONB.bands || []).forEach(function(x){ if(x.bandId === _ootBandIdNow()) x.role = 'admin'; }); } catch(e){}
+        toast(name + ' now runs ' + bn + '. You\'re an admin.', {tone:'success'});
+      }, function(err){ b.disabled = false; _ootBandWriteFailed(err, 'handover'); });
+    });
   }; });
 }
 // ── GIG CHANGES AND ACKNOWLEDGMENTS (js/oot-gig-change.js) ─────────────────────

@@ -544,7 +544,7 @@ service cloud.firestore {
       // beta screen can name the band. Everything inside the band is behind activeMember (the beta gate).
       allow get: if memberOf(bandId) || betaAdminFor(bandId);
       // Any signed-in account within its band cap (mayStartBand) creates a band together with its own owner
-      // membership and its band count (js/oot-band-setup.js createBand). Ownership is never transferred by a client.
+      // membership and its band count (js/oot-band-setup.js createBand). Ownership moves only by OWNER-HANDOVER below.
       allow create: if mayStartBand(bandId)
         && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
         && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy'])
@@ -559,10 +559,27 @@ service cloud.firestore {
       // setlistEdit is 'admins' or 'everyone' (missing reads as 'admins').
       allow update: if ((hasRole(bandId, ['owner'])
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']))
+          // OWNER-HANDOVER (Dec 21; needs Rich's yes before it goes live): the owner hands the band to an active admin.
+          // Only ownerUid changes, in the batch that makes the new owner's membership 'owner' and the old one 'admin'.
+          || (hasRole(bandId, ['owner'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid'])
+            && request.resource.data.ownerUid is string && request.resource.data.ownerUid != request.auth.uid
+            && handoverBatch(bandId, request.resource.data.ownerUid))
           || (hasRole(bandId, ['admin'])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit'])))
         && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone'];
 
+      // OWNER-HANDOVER: after this batch, newOwner is the band's owner (active) and the account handing over is an
+      // active admin. The new owner must have been an active admin before it.
+      function handoverBatch(bandId, newOwner) {
+        let band = /databases/$(database)/documents/bands/$(bandId);
+        let np = /databases/$(database)/documents/bands/$(bandId)/memberships/$(newOwner);
+        return exists(np) && get(np).data.role == 'admin' && get(np).data.status == 'active'
+          && getAfter(band).data.ownerUid == newOwner
+          && getAfter(np).data.role == 'owner' && getAfter(np).data.status == 'active'
+          && getAfter(membershipPath(bandId)).data.role == 'admin'
+          && getAfter(membershipPath(bandId)).data.status == 'active';
+      }
       // ── Memberships: one document per signed-in account, keyed by uid ──
       match /memberships/{uid} {
         // You can read your own membership; owners/admins can read the band's.
@@ -607,8 +624,19 @@ service cloud.firestore {
           && request.resource.data.status == 'removed'
           && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
               || getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == 'removed');
+        // OWNER-HANDOVER: the owner makes an active admin the owner (their membership) and themself an admin (their own),
+        // in one batch with the band's ownerUid and both roster entries (whose role must match, rosterMatchesMembership).
+        allow update: if hasRole(bandId, ['owner'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && ((uid != request.auth.uid && resource.data.role == 'admin' && resource.data.status == 'active'
+                && request.resource.data.role == 'owner' && handoverBatch(bandId, uid))
+              || (uid == request.auth.uid && request.resource.data.role == 'admin'
+                && getAfter(/databases/$(database)/documents/bands/$(bandId)).data.ownerUid != uid
+                && handoverBatch(bandId, getAfter(/databases/$(database)/documents/bands/$(bandId)).data.ownerUid)))
+          && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
+              || getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('role', 'member') == request.resource.data.role);
         // Owners/admins may change someone else's role or status, but nobody
-        // can grant or take 'owner', and nobody can edit their own membership (except the rejoin and leave above).
+        // can grant or take 'owner' (except the handover above), and nobody can edit their own membership (except the rejoin and leave above).
         allow update: if hasRole(bandId, ['owner', 'admin'])
           && uid != request.auth.uid
           && resource.data.role != 'owner'

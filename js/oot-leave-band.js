@@ -1,6 +1,6 @@
 /**
  * OOT_LEAVE_BAND — LEAVE-BAND-SELF (Dec 21, beta plan T1): a musician leaves a band on their own, from
- * Home ⋮ → Privacy & data. The person who started the band can't leave (nobody else could run it); they are told so.
+ * Home ⋮ → Privacy & data. The person who runs the band can't leave until they hand it to an admin (OWNER-HANDOVER).
  *
  * Leaving sets this account's membership and roster entry to 'removed' in one batch (OOT_BAND_ACCESS.leaveBand;
  * the rules allow only that change). Past messages, votes and setlists stay with the band, marked "(left the band)",
@@ -29,7 +29,9 @@
     if (ctx.isOwner) {
       box.innerHTML = '<div class="ol-h">This band</div>' +
         '<div class="ol-row"><div class="ol-txt"><b>Leave ' + name + '</b>' +
-        '<span>You started ' + name + ', so you can\u2019t leave it: nobody else could run the band.</span></div></div>';
+        '<span>You run ' + name + '. To leave, first hand it to one of its admins; you stay in as an admin, then you can leave.</span></div>' +
+        (ctx.handover ? '<button type="button" class="ol-btn ol-handover">Hand over</button>' : '') + '</div>';
+      var hb = box.querySelector('.ol-handover'); if (hb) hb.onclick = function () { ctx.handover(); };
     } else {
       box.innerHTML = '<div class="ol-h">This band</div>' +
         '<div class="ol-row"><div class="ol-txt"><b>Leave ' + name + '</b>' +
@@ -61,7 +63,7 @@
         return true;
       }, function (err) {
         var code = err && err.code;
-        ctx.toast(code === 'owner-cannot-leave' ? 'You started ' + bn + ', so you can\u2019t leave it.'
+        ctx.toast(code === 'owner-cannot-leave' ? 'You run ' + bn + ': hand it to an admin first (Mates \u22ee \u2192 Roles).'
           : 'You haven\u2019t left ' + bn + ' \u2014 ' + (code === 'unavailable' ? 'no connection. Try again when you\u2019re online.' : 'something went wrong. Try again.'),
           { tone: 'error', duration: 6000 });
         return false;

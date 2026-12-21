@@ -43,9 +43,9 @@
       if (owned.length) {
         var names = owned.map(function (b) { return b.name || 'your band'; }).join(', ');
         return ctx.confirm({
-          title: 'You started ' + names,
-          message: 'You can\u2019t delete your account while ' + names + (owned.length > 1 ? ' are' : ' is') + ' running: nobody else could run ' + (owned.length > 1 ? 'them' : 'it') + '.\n' +
-            'Use Send feedback (Home \u22ee) to ask for the band to be handed to another bandleader or closed. Then you can delete your account.',
+          title: 'You run ' + names,
+          message: 'Before you delete your account, hand ' + (owned.length > 1 ? 'each band' : names) + ' to one of its admins: open the band, then Mates \u22ee \u2192 Roles \u2192 Hand over the band.\n' +
+            'You stay in as an admin, and then you can delete your account.',
           okLabel: 'OK', cancelLabel: 'Close'
         }).then(function () { return false; });
       }
@@ -71,7 +71,7 @@
           var code = e && e.code;
           var msg = code === 'auth/requires-recent-login'
             ? 'For your safety, sign out, sign in again, then delete your account. Your details are already removed from your bands.'
-            : code === 'owner-cannot-leave' ? 'You started one of your bands, so your account can\u2019t be deleted yet.'
+            : code === 'owner-cannot-leave' ? 'You run one of your bands: hand it to an admin first (Mates \u22ee \u2192 Roles).'
             : code === 'unavailable' ? 'Your account isn\u2019t deleted \u2014 no connection. Try again when you\u2019re online.'
             : 'Your account isn\u2019t deleted \u2014 something went wrong. Try again.';
           ctx.toast(msg, { tone: 'error', duration: 8000 });

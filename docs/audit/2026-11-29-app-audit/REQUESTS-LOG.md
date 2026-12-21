@@ -630,3 +630,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - c41a999 sent live (all 10 CI jobs green; full suite passed locally, one rules flake passed on rerun). Includes the index split (styles in css/, app code in js/oot-app.js), Discography removed, practice link Drive/Dropbox hint. Rules unchanged since b52082e, so no rules approval needed.
 - Rule restated: never stop to wait on an approval; keep building the next item.
 - Next item while publishing (index split, step 3): measured a cold open on slow 3G at 40.5 s; five oversized icons were 5.5 MB of the 7 MB. Resized to display size ×4 (no visible change), 17.1 s now. Check CU3 added.
+
+## 364 — Dec 21: "i want to focus on what needs to happen, build, fix, to get us to being able to bring on beta testers. Does your current approach fulfill that mission?"
+- Answered: partly. The image fix helps a tester's first open on weak signal (40 s → 17 s) and was cheap; deeper code splitting moves to before paid launch. Beta queue, by who gets stuck: 1 OWNER-HANDOVER, 2 CHANGE-LOGIN (+ forgot password check), 3 GOOGLE-SIGNIN, 4 GIG-STATUS, 5 first backup + daily usage watch, 6 TERMS-AT-SIGNUP (waits on the privacy blanks). Email confirmation later (Rich).
+- OWNER-HANDOVER built (rules R14.10, browser HO1). Its rules wait for Rich's yes on GitHub when published.
+
+## 365 — Dec 21: "use heycatch to market app?"
+- Answered: not now. About $20 to try, then about $80 every 4 weeks (review-site listings; its own site couldn't be opened from here). Paid tool, and marketing belongs after beta with the website. Revisit after beta.
+

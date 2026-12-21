@@ -153,10 +153,11 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
     await (await homeMenuItem(page, 'Privacy & data')).click();
     await page.locator('#privacy-modal .oot-leave:not(.oot-delacct)').waitFor({ state: 'visible' });
   };
-  // Pat started the band: no Leave button, and the reason.
+  // Pat runs the band: no Leave button; the reason, and Hand over instead (OWNER-HANDOVER, HO1).
   await privacy(p);
-  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn').count(), 0);
-  assert.equal((await p.innerText('#privacy-modal .oot-leave:not(.oot-delacct) .ol-txt span')).trim(), 'You started The Night Owls, so you can\u2019t leave it: nobody else could run the band.');
+  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn:not(.ol-handover)').count(), 0);
+  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct) .ol-handover').count(), 1);
+  assert.equal((await p.innerText('#privacy-modal .oot-leave:not(.oot-delacct) .ol-txt span')).trim(), 'You run The Night Owls. To leave, first hand it to one of its admins; you stay in as an admin, then you can leave.');
   await p.click('#privacy-modal .moh button');
 
   // Jo leaves. Stay first (nothing happens), then Leave band.
@@ -196,6 +197,81 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
   await pat.ctx.close(); await jo.ctx.close();
 });
 
+// HO1 (OWNER-HANDOVER, Dec 21; its rules need Rich's yes before they go live): Pat, who started the band, wants to step
+// away. From Privacy & data → Hand over, Pat is told only an admin can take over, opens Roles, makes Jo an admin, and
+// hands the band to Jo. On Jo's own phone Jo now runs it (Roles offers Jo the handover); Pat, now an admin, leaves.
+// Same shortcuts as LEAVE1 (emulator accounts), plus read-only waits on the page's roster (waitForFunction reading
+// window.members). Which writes the rules allow is proven by rules test R14.10.
+test('HO1 Pat hands the band to Jo (made an admin first); Jo runs it on Jo\'s phone; Pat can then leave', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('HO-pat', [], null, PHONE), jo = await J.phone('HO-jo', [], null, PHONE);
+  const p = pat.page, jp = jo.page;
+  await J.startBand(pat, 'Pat Lane', 'pat.ho@example.test', BAND);
+  await J.join(jo, await J.inviteLink(p), 'Jo Marsh', 'jo.ho@example.test', BAND);
+  const privacy = async (page) => {
+    await J.openTab(page, 'home', '#home-menu-btn');
+    await page.click('#home-menu-btn');
+    await (await homeMenuItem(page, 'Privacy & data')).click();
+    await page.locator('#privacy-modal .oot-leave:not(.oot-delacct)').waitFor({ state: 'visible' });
+  };
+  const roles = async (page) => {
+    await J.openTab(page, 'band', '#band-roster-menu-btn');
+    await page.click('#band-roster-menu-btn');
+    await page.locator('#band-roster-action-sheet button', { hasText: 'Roles' }).first().click();
+    await page.locator('#oot-roles .oot-sheet-card').waitFor({ state: 'visible' });
+  };
+  // Privacy & data → Hand over: nobody can take it yet.
+  await privacy(p);
+  await p.click('#privacy-modal .ol-handover');
+  await p.locator('#oot-handover .ho-none').waitFor({ state: 'visible' });
+  assert.match(await p.innerText('#oot-handover .ho-none'), /Only an admin can take over/);
+  await p.click('#oot-handover .ho-roles');
+  // Roles: make Jo an admin, then Hand over the band…
+  await p.locator('#oot-roles .roles-row', { hasText: 'Jo Marsh' }).locator('.roles-set[data-role="admin"]').click();
+  await waitForToast(p, (t) => t.text === 'Role updated', 15000);
+  await p.waitForFunction(() => (window.members || []).some((m) => m.name === 'Jo Marsh' && m.role === 'admin'), null, { timeout: 15000 });
+  await p.locator('#privacy-modal .moh button').click().catch(() => {});
+  await roles(p);
+  await p.click('#oot-roles .roles-handover');
+  await p.locator('#oot-handover .ho-row', { hasText: 'Jo Marsh' }).waitFor({ state: 'visible' });
+  if (SHOTS) {   // pictures only: the handover sheet, dark then light (theme set by a page script, a shortcut)
+    await p.waitForTimeout(800); await p.screenshot({ path: path.join(SHOTS, 'handover-dark.png') });
+    await p.evaluate(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} }); await p.reload(); await J.homeShows(p, BAND);
+    await roles(p); await p.click('#oot-roles .roles-handover'); await p.locator('#oot-handover .ho-row').waitFor({ state: 'visible' });
+    await p.waitForTimeout(800); await p.screenshot({ path: path.join(SHOTS, 'handover-light.png') });
+    await p.evaluate(() => { try { localStorage.setItem('darkMode', '1'); } catch (e) {} }); await p.reload(); await J.homeShows(p, BAND);
+    await roles(p); await p.click('#oot-roles .roles-handover'); await p.locator('#oot-handover .ho-row').waitFor({ state: 'visible' });
+  }
+  // Keep it first (nothing changes), then Hand over.
+  await p.click('#oot-handover .ho-pick');
+  await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.equal((await p.innerText('#app-confirm-title')).trim(), 'Hand The Night Owls to Jo Marsh?');
+  await p.click('#app-confirm-cancel');
+  await p.click('#oot-handover .ho-pick');
+  await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  await p.click('#app-confirm-ok');
+  await waitForToast(p, (t) => t.text === 'Jo Marsh now runs The Night Owls. You\'re an admin.', 15000);
+
+  // Jo's own phone: Jo now runs the band (the handover is offered to Jo; Pat's Roles no longer offers it).
+  await jp.waitForFunction(() => (window.members || []).some((m) => m.name === 'Jo Marsh' && m.role === 'owner'), null, { timeout: 20000 });
+  await roles(jp);
+  assert.equal(await jp.locator('#oot-roles .roles-handover').count(), 1, 'Jo can hand it on');
+  await roles(p);
+  assert.equal(await p.locator('#oot-roles .roles-handover').count(), 0, 'Pat no longer can');
+  await p.click('#oot-roles .roles-close');
+
+  // Pat, now an admin, leaves from Privacy & data.
+  await privacy(p);
+  await p.click('#privacy-modal .oot-leave:not(.oot-delacct) .ol-btn:not(.ol-handover)');
+  await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  await p.click('#app-confirm-ok');
+  await p.waitForSelector('[data-onb="create-band"]', { timeout: 20000 });
+  // Jo's Mates no longer lists Pat.
+  await J.openTab(jp, 'band', '#band-roster-menu-btn');
+  await jp.waitForFunction(() => !/Pat Lane/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  await pat.ctx.close(); await jo.ctx.close();
+});
+
 // DEL1 (ACCOUNT-DELETE, Dec 21; its rules need Rich's yes before they go live): Jo deletes Jo's account on Jo's own
 // phone, from Home ⋮ → Privacy & data → Delete account. Pat, who started the band, is told to hand the band over first.
 // Jo's phone comes back at Welcome with "Your account is deleted."; Jo's email and password no longer sign in; Pat's
@@ -219,8 +295,8 @@ test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pa
   await privacy(p);
   await p.click(DEL + ' .ol-btn');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
-  assert.equal((await p.innerText('#app-confirm-title')).trim(), 'You started The Night Owls');
-  assert.match(await p.innerText('#app-confirm-message'), /Send feedback/);
+  assert.equal((await p.innerText('#app-confirm-title')).trim(), 'You run The Night Owls');
+  assert.match(await p.innerText('#app-confirm-message'), /Roles \u2192 Hand over the band/);
   await p.click('#app-confirm-ok');
   await p.click('#privacy-modal .moh button');
 

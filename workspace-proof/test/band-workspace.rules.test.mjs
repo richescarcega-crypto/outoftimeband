@@ -1561,6 +1561,59 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertSucceeds(as(DRUM).doc(`users/${DRUM}/personal/e1`).delete());
   });
 
+  // OWNER-HANDOVER (Dec 21; needs Rich's yes before it goes live): the owner hands the band to an active admin, so the
+  // person who started it can leave or delete their account. One batch: band ownerUid, both memberships, both roster roles.
+  test('R14.10 OWNER-HANDOVER: the owner hands the band to an admin; only the owner, only to an active admin, only all together', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const M = (uid) => `bands/${bandId}/memberships/${uid}`, R = (uid) => `bands/${bandId}/members/${uid}`, B = `bands/${bandId}`;
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Jo' });
+    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(MARY), { bandId, token: inv2.token, uid: MARY, displayName: 'Sam' });
+    const open = (uid) => ACCESS.openBand(as(uid), { bandId, uid });
+    const handBatch = (by, to, parts) => { const db = as(by), b = db.batch();
+      if (parts.band !== false) b.update(db.doc(B), { ownerUid: to });
+      if (parts.newM !== false) b.update(db.doc(M(to)), { role: parts.newRole || 'owner' });
+      if (parts.oldM !== false) b.update(db.doc(M(by)), { role: 'admin' });
+      if (parts.roster !== false) { b.set(db.doc(R(to)), { uid: to, role: parts.newRole || 'owner', status: 'active' }, { merge: true }); b.set(db.doc(R(by)), { uid: by, role: 'admin', status: 'active' }, { merge: true }); }
+      return b.commit(); };
+
+    // Jo is a musician, not an admin: refused, by the app and by hand.
+    await assert.rejects((await open(RICH)).handOver(DRUM), (e) => e.code === 'not-admin');
+    await assertFails(handBatch(RICH, DRUM, {}), 'only to an admin');
+    await (await open(RICH)).setMemberRole(DRUM, 'admin');
+    // Partial batches are refused: the band alone, the memberships alone, without the roster, or keeping two owners.
+    await assertFails(handBatch(RICH, DRUM, { newM: false, oldM: false, roster: false }), 'band record alone');
+    await assertFails(handBatch(RICH, DRUM, { band: false }), 'memberships without the band record');
+    await assertFails(handBatch(RICH, DRUM, { roster: false }), 'without the roster roles bandmates read');
+    await assertFails(handBatch(RICH, DRUM, { oldM: false }), 'the old owner must step down to admin (one owner)');
+    await assertFails(as(RICH).doc(B).update({ ownerUid: DRUM, name: 'Renamed' }), 'nothing else on the band rides along');
+    // Nobody but the owner: an admin can't take the band, or give it to someone else.
+    await assertFails(handBatch(DRUM, DRUM, {}), 'an admin can\'t take it');
+    { const db = as(DRUM), b = db.batch(); b.update(db.doc(B), { ownerUid: DRUM }); b.update(db.doc(M(DRUM)), { role: 'owner' }); b.update(db.doc(M(RICH)), { role: 'admin' });
+      b.set(db.doc(R(DRUM)), { uid: DRUM, role: 'owner', status: 'active' }, { merge: true }); b.set(db.doc(R(RICH)), { uid: RICH, role: 'admin', status: 'active' }, { merge: true });
+      await assertFails(b.commit(), 'an admin can\'t demote the owner and crown themself'); }
+    await assertFails(as(MARY).doc(B).update({ ownerUid: MARY }), 'a musician can\'t');
+    // A removed admin can't receive it.
+    await (await open(RICH)).setMemberRole(MARY, 'admin');
+    await (await open(RICH)).setMemberRole(MARY, 'admin', 'removed');
+    await assertFails(handBatch(RICH, MARY, {}), 'not to someone who left');
+
+    // Through the app: Rich hands the band to Jo. Everything agrees, and Jo now runs it.
+    await (await open(RICH)).handOver(DRUM);
+    assert.equal((await read(B)).ownerUid, DRUM);
+    for (const [uid, role] of [[DRUM, 'owner'], [RICH, 'admin']]) {
+      const m = await read(M(uid)), r = await read(R(uid));
+      assert.deepEqual([m.role, m.status, r.role, r.status], [role, 'active', role, 'active']);
+    }
+    // Rich, now an admin, can leave; Jo, now the owner, can't (until handing it on).
+    await assert.rejects((await open(DRUM)).leaveBand(), (e) => e.code === 'owner-cannot-leave');
+    assert.deepEqual(await (await open(RICH)).leaveBand(), { already: false });
+    await assertFails(as(RICH).doc(B).get(), 'the band is closed to Rich after leaving');
+    // Jo can't make the old owner owner again (Rich left), and can't hand to themself.
+    await assert.rejects((await open(DRUM)).handOver(DRUM), (e) => e.code === 'bad-target');
+  });
+
   test('R14.3 "my bands" lists only your own memberships, with names', async () => {
     const a = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     const b = await SETUP.createBand(as(MARY), { uid: MARY, bandName: 'Mary and the Mavericks', displayName: 'Mary' });
