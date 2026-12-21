@@ -40,7 +40,7 @@ It never collects message text, anything else you type, pay amounts, contacts, y
 
 **8. Keep unreleased features confidential.** The beta app itself is not public yet. Please don't post screenshots, recordings or descriptions of the app's unreleased screens or features outside your band without Rich's OK. Your own band's content (point 7) is not covered by this.
 
-**9. Feedback.** If you send ideas or reports (⋮ → Send feedback), Rich may use them to improve GigLine without paying you or crediting you. You don't have to send any. Feedback reports include the text you write, the screen you sent it from, the app build, and a screenshot only if you choose to attach one.
+**9. Feedback.** If you send ideas or reports (⋮ → Send feedback), Rich may use them to improve GigLine without paying you or crediting you. You don't have to send any. Feedback reports include the text you write, the screen you sent it from, the app build, a screenshot only if you choose to attach one, and, only if you leave the box ticked, a short list of app problems your phone noticed (the error message, the screen and the time; emails and long numbers are removed first).
 
 **10. It's a beta.** The app may change, break, lose data or end. Keep your own copies of anything important (setlists, contacts, pay records). The app is provided as it is, without promises that it will work for any particular purpose, as far as the law allows.
 
