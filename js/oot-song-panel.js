@@ -252,7 +252,7 @@ function _ootSiSaveWhy(e){
 function _ootSiUnsavedEdits(s, det){
   var t = function(v){ return String(v == null ? '' : v).trim(); };
   var pairs = [['si-title-edit', s.title], ['si-artist-edit', s.artist], ['si-key', det.key || s.key], ['si-bpm', (det.bpm || s.bpm) ? String(det.bpm || s.bpm) : ''], ['si-dur', det.dur || s.dur],
-    ['si-yt', det.yt || s.yt], ['si-lyrics', det.lyrics || s.lyrics], ['si-discog', det.discog || s.discog], ['si-practice', det.practice || s.practice]];
+    ['si-yt', det.yt || s.yt], ['si-lyrics', det.lyrics || s.lyrics], ['si-practice', det.practice || s.practice]];
   return pairs.filter(function(p){ var el = document.getElementById(p[0]); if(!el) return false; var v = t(el.value); if(p[0] === 'si-bpm' && v === '0') v = ''; return p[0].indexOf('title') > 0 || p[0].indexOf('artist') > 0 ? v.toLowerCase() !== t(p[1]).toLowerCase() : v !== t(p[1]); }).map(function(p){ return p[0]; });
 }
 /**

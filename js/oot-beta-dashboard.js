@@ -369,7 +369,13 @@
       return st.db.doc('bands/' + code).get().then(function (s) { return s.exists ? String((s.data() || {}).name || '') : ''; }, function () { return ''; });
     }).then(function (name) {
       if (!name) return ref.delete().then(function () { msg.textContent = 'No band has that code. Check it with the bandleader.'; });
-      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) { st.codeDraft = ''; var box = ov.querySelector('.bd-code'); if (box && box.value.trim().toLowerCase() === code) box.value = ''; } var own = typeof root._ootBandIdNow === 'function' && root._ootBandIdNow() === code; msg.textContent = name + ' is in the beta.' + (own ? ' Close the dashboard to join it yourself.' : ''); load(); });
+      return ref.update({ name: name.slice(0, 60) }).then(function () { if (String(st.codeDraft || '').trim().toLowerCase() === code) { st.codeDraft = ''; var box = ov.querySelector('.bd-code'); if (box && box.value.trim().toLowerCase() === code) box.value = ''; } var own = typeof root._ootBandIdNow === 'function' && root._ootBandIdNow() === code;
+        // BETA-JOIN-ORDER: say who is asked now. Musicians who already use the band can't open it until they join.
+        return st.db.collection('bands/' + code + '/memberships').get().then(function (qs) { var n = 0; qs.forEach(function (d) { var m = d.data() || {}; if (m.status === 'active' && m.role !== 'owner') n++; }); return n; }, function () { return 0; }).then(function (n) {
+          msg.textContent = name + ' is in the beta.' + (own ? ' Close the dashboard to join it yourself.' : '') +
+            (n ? ' ' + n + (n === 1 ? ' musician already uses it and sees' : ' musicians already use it and see') + ' Join beta or Decline the next time they open it; until they join, the band stays closed to them.' : '');
+          load();
+        }); });
     }, function () { msg.textContent = 'Not added. Only the beta administrator can add bands.'; });
   }
   function control(ref, change, done, merge) {
