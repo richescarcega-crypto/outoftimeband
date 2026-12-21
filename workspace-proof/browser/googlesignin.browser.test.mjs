@@ -8,7 +8,7 @@
 //     window (/__fake-google on the test server) where the test types a fictional Google account's email and name; the
 //     app's own code then signs in to the Auth emulator as that Google account. The real Google window is checked by a
 //     person on staging (Rich's phone) — see GOOGLE-SIGNIN in CHECKLIST.md;
-//   - ?google=1 stands in for switching Google on in the Firebase console (window.OOT_GOOGLE_SIGNIN in index.html);
+//   - ?google=1 installs the stand-in Google window; ?google=0 stands in for switching Google off (index.html);
 // No page.evaluate, except to set dark or light for the optional pictures (OOT_GOOGLE_SHOTS).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -135,9 +135,9 @@ test('GOOGLE1 Pat starts a band with Google; Jo joins with Google from the invit
   await J.waitOnb(j2, 'none');
   await J.homeShows(j2, BAND);
 
-  // Without Google switched on (the live app today), the screens offer email only.
+  // With Google switched off (window.OOT_GOOGLE_SIGNIN = false in index.html), the screens offer email only.
   const plain = await J.phone('GG-plain', [], null, PHONE);
-  await plain.page.goto(server.origin + '/?accounts=1');
+  await plain.page.goto(server.origin + '/?accounts=1&google=0');
   await J.waitOnb(plain.page, 'welcome');
   await plain.page.click('#oot-onboard .onb-go-signin');
   await J.waitOnb(plain.page, 'sign-in');

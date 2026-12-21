@@ -72,7 +72,8 @@ export function buildTestApp({ projectId, firestorePort, authPort, sourceHtml })
     "  if(mode === 'band') window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: q.get('band') || '' } };",
     "  else if(mode && mode !== 'legacy') window.OOT_DATA_CONFIG = { setlists: { mode: mode } };",
     "  if(q.get('accounts') === '1') window.OOT_ACCOUNTS = true; // stands in for the deploy setting that turns accounts on",
-    "  if(q.get('google') === '1') { window.OOT_GOOGLE_SIGNIN = true; // stands in for switching Google on in the Firebase console",
+    "  if(q.get('google') === '0') window.OOT_GOOGLE_SIGNIN = false; // stands in for switching Google off",
+    "  if(q.get('google') === '1') { window.OOT_GOOGLE_SIGNIN = true; // the stand-in Google window below",
     // Google's sign-in script (apis.google.com) can't load here, so its window is a stand-in page on this server
     // (/__fake-google) that hands the chosen fictional account to the Auth emulator as a Google sign-in. (?accounts=1 so
     // the harness's first-run script, which also runs in that window, doesn't plant an original-app name.)

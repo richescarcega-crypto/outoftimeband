@@ -650,3 +650,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 369 — Dec 21: "Publish keep building will do Google a little later"
 - Publish e88ef90 live (change login, gig status, handover, smaller icons; Google sign-in stays off). Google console step later.
+
+## 370 — Dec 21: Rich enabled Google sign-in in the Firebase console
+- Switched "Continue with Google" on in the app (index.html). Goes live with the next publish.
