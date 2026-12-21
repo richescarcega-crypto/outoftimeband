@@ -675,3 +675,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 377 — Dec 21: CI-FLAKES fixes
 - GC1, FK1, BD2 wait on the real element state. Rich away for 1-2 h: keep building; give him a to-do list when back.
+
+## 378 — Dec 21: RICH-TODO.md
+- One list of what Rich needs to do (PC, phone, decisions), kept current.
