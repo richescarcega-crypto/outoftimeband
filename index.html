@@ -9184,9 +9184,8 @@ body.light #sc-pay .pay-history-icon{
   box-shadow:0 0 10px rgba(245,197,24,.38);
   pointer-events:none;
 }
-#proposals-list .proposal-card-premium:hover{
-  filter:brightness(1.03);
-}
+/* Mouse only: on phones a tap leaves :hover stuck, and the filtered card drew blank white in newer Chromium (Dec 21). */
+@media (hover:hover){ #proposals-list .proposal-card-premium:hover{ filter:brightness(1.03); } }
 body.light #proposals-list .proposal-card-premium{
   background:linear-gradient(135deg,#ffffff,#f5f8ff 70%,#eef4ff) !important;
   box-shadow:0 7px 18px rgba(20,40,80,.12),0 0 0 1px rgba(212,160,23,.08),inset 0 1px 0 rgba(255,255,255,.85) !important;
