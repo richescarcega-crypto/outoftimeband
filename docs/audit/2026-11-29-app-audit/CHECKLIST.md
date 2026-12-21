@@ -31,12 +31,16 @@
   - **Fixed:** private bands use `bands/{b}/proposals`, with several dates per proposal and per-date answers (browser tests RS1–RS6, rules R10).
   - The Home "on deck" fallback and the Calendar badge use the band's proposals.
   - The r810 Home fallback listener no longer reads the shared collection in a private band.
-- [ ] **ISO-8** *(B)* Song suggestions and votes (Home card, Songs) read the shared `suggestions`.
-- [ ] **ISO-9** *(C)* Announcements, Important Dates and availability are shared.
+- [x] **ISO-8** *(B)* Song suggestions and votes (Home card, Songs) read the shared `suggestions`.
+  - **Closed for private bands (checked Dec 21):** suggestions are band-scoped (`bands/{b}/suggestions`, in `BAND_SCOPED_COLLECTIONS`). The shared listeners (`listenSuggestions`, the Home fallback) return early in band mode. The shared copy stays for Out of Time until migration.
+- [x] **ISO-9** *(C)* Announcements, Important Dates and availability are shared.
+  - **Closed for private bands (checked Dec 21):** announcements and Important Dates are band-scoped too (`_ootIDates`, `BAND_SCOPED_COLLECTIONS`).
   - **Availability fixed for private bands:** entries are the band's own Calendar blackouts. The r968 shared `availability` list is never read or written there (AB1–AB4 check zero access).
   - **Still shared:** announcements and Important Dates.
-- [ ] **ISO-10** *(C)* *(activity part fixed via ISO-16, `86f5c8b`; `notifprefs`/`notiflog` still shared)* Notification settings (`notifprefs`), notification log (`notiflog`) and activity (`activity`) are shared. Push targets are Out of Time member ids, and the push link is the Out of Time URL.
-- [ ] **ISO-11** *(C)* The "joined Out of Time" push goes to member id 3; `_bootstrapAdmin` names a specific person.
+- [x] **ISO-10** *(C)* *(activity part fixed via ISO-16, `86f5c8b`; `notifprefs`/`notiflog` still shared)* Notification settings (`notifprefs`), notification log (`notiflog`) and activity (`activity`) are shared. Push targets are Out of Time member ids, and the push link is the Out of Time URL.
+  - **Closed for private bands (checked Dec 21):** `saveNotifPrefs`, `listenNotifPrefs`, `_writeNotifLog` and `notifyBand` return in band mode; band alerts use per-band settings (My notifications). The Notification log menu shows only outside a band.
+- [x] **ISO-11** *(C)* The "joined Out of Time" push goes to member id 3; `_bootstrapAdmin` names a specific person.
+  - **Closed for private bands (checked Dec 21):** both live only in the legacy Out of Time name picker; `_bootstrapAdmin` returns in band mode, and the name picker never shows there.
 - [x] **ISO-12** *(C)* Proposal reminders backend (`functions/`) reads the shared `proposals`.
   - **Closed for private bands:** they use `bandProposalReminderSweep` + `bandReminderScheduler` (`c08ab3b`; not scheduled). The r968 sweep stays as legacy for Out of Time until migration.
   - **Partly done:** `functions/src/bandProposalReminderSweep.js` sends private-band reminders. It reuses the 24 h / 10 h policy, the deterministic ids and the live gates.
@@ -329,7 +333,9 @@ Grouped by milestone, with recommended defaults: [ROADMAP.md §4.3](ROADMAP.md#4
   - **Legacy:** still untested.
 - [ ] **UNT-4** Push delivery (no emulator; the push service was blocked).
 - [ ] **UNT-5** Quick Paste and CSV import, multi-delete and the YouTube-link clear, in private-band mode.
+  - **Dec 21:** Quick Paste and CSV import are covered in a band by CF1. Multi-delete is now CF2 (two songs leave `bands/{b}/library`, the bandmate's phone drops them, and a musician has no Delete songs). CF1 was flaky because it read the database before the writes landed; it now waits. **Still open:** the YouTube-link clear.
 - [ ] **UNT-6** Announcements, Important Dates and availability screens in private-band mode (the code reads shared data).
+  - **Dec 21:** the code no longer reads shared data there (see ISO-8..11); the screens still need their own band walkthrough test.
 
 ## Real-phone checks
 

@@ -130,7 +130,9 @@ test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in t
   for (const t of ['Harbor Lights', 'Salt, Smoke and Rain', 'Northbound Train', 'Paper Moon Waltz']) assert.ok(mine.includes(t), t + ' in Pat\'s Songs');
 
   // What was written: the band's library, with the key and length from the file in Song details.
-  const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
+  // The screen updates before the server has every write, so wait for all four to land.
+  let lib = [];
+  for (let i = 0; i < 40 && lib.length < 4; i++) { lib = Object.values(await listDocs(testEnv, `bands/${B}/library`)); if (lib.length < 4) await page.waitForTimeout(250); }
   assert.deepEqual(lib.map((s) => s.title).sort(), ['Harbor Lights', 'Northbound Train', 'Paper Moon Waltz', 'Salt, Smoke and Rain']);
   const salt = lib.find((s) => s.title === 'Salt, Smoke and Rain');
   assert.deepEqual([salt.artist, salt.key, salt.dur, salt.bpm], ['The Fictionals', 'Em', '4:05', 120]);
@@ -146,6 +148,57 @@ test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in t
   await sam.page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
   assert.equal(await sam.page.inputValue('#si-key'), 'Em');
   if (SHOTS) await sam.page.screenshot({ path: path.join(SHOTS, 'csv-file-sam-song.png') });
+
+  await pat.ctx.close(); await sam.ctx.close();
+});
+
+// CF2 (UNT-5): Songs ⋮ → Delete songs in a private band. Pat ticks two of three songs, the confirm says none are on a
+// setlist, Delete removes them from the band's library, and Sam's phone drops them too. Sam, a musician, has no
+// Delete songs in his Songs ⋮. Same shortcuts as CF1 (no screenshots).
+test('CF2 Delete songs: two ticked songs leave the band library, Pat and Sam see one left, and a musician has no Delete songs', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('CF2-pat', [], null, CTX);
+  const page = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@tidewater.example.test', BAND);
+  const sam = await J.phone('CF2-sam', [], null, CTX);
+  await J.join(sam, await J.inviteLink(page), 'Sam Ortiz', 'sam@tidewater.example.test', BAND);
+  const B = await bandId();
+
+  await songsMenu(page, 'Import or paste songs');
+  await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
+  await page.fill('#import-songs-textarea', 'Harbor Lights - Mira Holt\nNorthbound Train - Mira Holt\nPaper Moon Waltz - Juniper Vale');
+  await page.click('#import-songs-preview-btn');
+  await page.click('#import-songs-commit-btn');
+  await waitForToast(page, (t) => t.text === 'Added 3 songs');
+  await J.openTab(sam.page, 'songs', '#library-list');
+  await sam.page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 3, null, { timeout: 20000 });
+
+  // Sam's Songs ⋮ has no Delete songs.
+  await sam.page.click('#songs-menu-btn');
+  await sam.page.waitForSelector('.songs-sheet-btn', { state: 'visible' });
+  const samItems = await sam.page.$$eval('.songs-sheet-btn', (els) => els.map((e) => e.innerText));
+  assert.ok(!samItems.some((t) => /Delete songs/.test(t)), 'no Delete songs for a musician: ' + samItems.join(' | '));
+  await sam.page.keyboard.press('Escape');
+
+  await songsMenu(page, 'Delete songs');
+  await page.waitForSelector('#delete-songs-list input[type=checkbox]');
+  const listed = await page.$$eval('#delete-songs-list label', (els) => els.map((e) => e.innerText.split('\n')[0].trim()));
+  assert.deepEqual(listed, ['Harbor Lights', 'Northbound Train', 'Paper Moon Waltz']);
+  for (const t of ['Harbor Lights', 'Paper Moon Waltz']) await page.locator('#delete-songs-list label', { hasText: t }).locator('input').check();
+  const t0 = await page.evaluate(() => Date.now());
+  await page.click('#delete-songs-modal .sb');
+  await page.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  assert.equal(await page.innerText('#app-confirm-message'), 'Delete 2 songs from the song library? None of them are on a setlist.');
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.at >= t0 && t.text === 'Deleted 2 songs');
+
+  let lib = [];
+  for (let i = 0; i < 40; i++) { lib = Object.values(await listDocs(testEnv, `bands/${B}/library`)); if (lib.length <= 1) break; await page.waitForTimeout(250); }
+  assert.deepEqual(lib.map((s) => s.title), ['Northbound Train']);
+  await J.openTab(page, 'songs', '#library-list');
+  await page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 1, null, { timeout: 15000 });
+  await sam.page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 1, null, { timeout: 20000 });
+  assert.match(await sam.page.innerText('#library-list'), /Northbound Train/);
 
   await pat.ctx.close(); await sam.ctx.close();
 });
