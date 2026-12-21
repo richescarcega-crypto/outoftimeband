@@ -150,7 +150,10 @@ for (const mode of ['dark', 'light']) {
       // The background is read from the picture itself (the card's dark look comes from layers getComputedStyle can't
       // see), as the most common pixel colour in the text's own box; the ink is the text's computed colour.
       const color = await el.evaluate((e) => getComputedStyle(e).color);   // shortcut (named above)
-      const bg = modePixel(await el.screenshot());
+      // From a picture of the screen cropped to the text's box (an element picture on CI's newer Chromium came back
+      // blank white while the card was dark under the label, Dec 21).
+      const box = await el.boundingBox();
+      const bg = modePixel(await p.screenshot({ clip: box, animations: 'disabled' }));
       const cr = contrast(color, bg);
       // On failure, say what the browser has under the text (CI's newer Chromium only, Dec 21).
       const why = cr >= 4.5 ? '' : ' | ' + JSON.stringify(await el.evaluate((e) => {   // shortcut (named above): diagnosis only
