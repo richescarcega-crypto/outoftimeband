@@ -698,3 +698,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 385 — Dec 22: Rich: "Publish"
 - Publishing 4820720 live (full CI green, on staging): email confirm, Help search, bulk-save retry, On hold Month mark, beta dashboard Add fix.
+
+## 386 — Dec 22: Rich: duplicate songs on import should be flagged with a choice (keep both, or one or the other)
+- Logged IMPORT-DUP-CHOICE; partly there today (see CHECKLIST). Building next.
