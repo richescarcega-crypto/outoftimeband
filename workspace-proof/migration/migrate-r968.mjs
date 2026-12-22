@@ -15,7 +15,7 @@
 // only, and none of the band's notification paths (Cloud Functions, push) run against the emulator.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { openDb, exportTree, exportRootCollections, restoreTree, commitOps, toPlain, diffTrees } from './store.mjs';
+import { openDb, exportTree, exportRootCollections, restoreTree, commitOps, toPlain, diffTrees, diffTreesIgnoringAppUse } from './store.mjs';
 import { mapR968, MOVED, ARCHIVED } from './map-r968.mjs';
 import { representativeR968, R968_MEMBERS, FAMILIAR } from './representative-r968.mjs';
 import { encodeR968Images, makeR968Flyer } from './images-r968.mjs';
@@ -210,7 +210,7 @@ async function main(argv) {
   if (cmd === 'load-source') return log('loaded ' + await loadSource(openDb(a.project), readJson(a.snapshot)) + ' r968 documents');
   if (cmd === 'export') { const snap = { meta: { kind: 'export of ' + a.project, at: Date.now() }, collections: await exportRootCollections(openDb(a.project), R968_COLLECTIONS) }; writeJson(a.out, snap); return log('wrote ' + a.out); }
   if (cmd === 'baseline') { writeJson(a.out, await exportTree(openDb(a.project), 'bands/' + a.band)); return log('wrote ' + a.out); }
-  if (cmd === 'restore') { const r = await restoreTree(openDb(a.project), 'bands/' + a.band, readJson(a.baseline)); const d = diffTrees(await exportTree(openDb(a.project), 'bands/' + a.band), readJson(a.baseline)); return log(JSON.stringify({ ...r, matchesBaseline: d.same })); }
+  if (cmd === 'restore') { const r = await restoreTree(openDb(a.project), 'bands/' + a.band, readJson(a.baseline)); const d = diffTreesIgnoringAppUse(await exportTree(openDb(a.project), 'bands/' + a.band), readJson(a.baseline)); return log(JSON.stringify({ ...r, matchesBaseline: d.same, ...(d.appUse.length ? { openedPayDuringRestore: d.appUse.length } : {}), ...(d.same ? {} : { differs: [...d.onlyA, ...d.onlyB, ...d.changed].slice(0, 20) }) })); }
   if (cmd === 'migrate') {
     const db = openDb(a.project);
     let images = readJson(a.images, null);

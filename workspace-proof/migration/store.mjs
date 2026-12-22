@@ -94,6 +94,16 @@ export async function commitOps(db, ops, onBatch, size = 400) {
 }
 
 /** Compare two trees: { same, onlyA, onlyB, changed } (paths). */
+/** A musician's "last opened Pay" marker (members/{uid}/settings/seen): the app writes it whenever Pay is on screen,
+ *  so a restore done while a bandmate has Pay open can differ there without anything being wrong (RESTORE-SEEN-MARK). */
+export const APP_USE_PATH = /\/members\/[^/]+\/settings\/seen$/;
+/** diffTrees, with app-use markers set aside: { same, appUse: [paths that differ only in those markers], ...diff }. */
+export function diffTreesIgnoringAppUse(a, b) {
+  const d = diffTrees(a, b), keep = (p) => !APP_USE_PATH.test(p);
+  const appUse = [...d.onlyA, ...d.onlyB, ...d.changed].filter((p) => !keep(p));
+  const r = { onlyA: d.onlyA.filter(keep), onlyB: d.onlyB.filter(keep), changed: d.changed.filter(keep) };
+  return { same: !r.onlyA.length && !r.onlyB.length && !r.changed.length, appUse, ...r };
+}
 export function diffTrees(a, b) {
   const onlyA = [], onlyB = [], changed = [];
   for (const p of Object.keys(a)) { if (!(p in b)) onlyA.push(p); else if (JSON.stringify(a[p]) !== JSON.stringify(b[p])) changed.push(p); }

@@ -26,7 +26,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, readDoc, LEGACY_COLLECTIONS } from './emulator-helpers.mjs';
 import { configureHarness, startWatchedPage, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys, editFromCard, openProposalsMenu } from './journeys.mjs';
-import { openDb, exportTree, restoreTree, diffTrees, toPlain } from '../migration/store.mjs';
+import { openDb, exportTree, restoreTree, diffTrees, diffTreesIgnoringAppUse, toPlain } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, migrate, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { encodeR968Images, r968HomePreset, r968HomeCrop } from '../migration/images-r968.mjs';
 import { R968_MEMBERS, FAMILIAR } from '../migration/representative-r968.mjs';
@@ -666,15 +666,16 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
 
 test('MIG6 restore: the destination goes back exactly to its starting state (the band as Rich made it, before any copy), checked against the baseline', async () => {
   const B = S.band;
-  // Rich leaves Pay first. With Pay on screen,
-  // the app marks new payouts "seen" as the restore removes them, writing settings/seen after the baseline (CI on eb34f46).
-  await J.openTab(S.rich.page, 'home', '#home-menu-btn'); await S.rich.page.waitForTimeout(1500);
+  // RESTORE-SEEN-MARK: Rich has Pay open during the restore (a bandmate using the app). Pay marks new payouts "seen",
+  // writing members/{uid}/settings/seen after the baseline; the restore must still report a match (CI on eb34f46 failed here).
+  await J.openTab(S.rich.page, 'pay', '#tb-pay'); await S.rich.page.waitForTimeout(1500);
   const r = await runTool(['restore', '--project', PROJECT_ID, '--band', B, '--baseline', path.join(WORK, 'baseline.json')]);
   assert.equal(r.code, 0, r.err);
   const out = JSON.parse(r.out.trim().split('\n').pop());
   assert.equal(out.matchesBaseline, true);
-  const d = diffTrees(await exportTree(openDb(PROJECT_ID), 'bands/' + B), S.baseline);
+  const d = diffTreesIgnoringAppUse(await exportTree(openDb(PROJECT_ID), 'bands/' + B), S.baseline);
   assert.ok(d.same, JSON.stringify(d).slice(0, 500));
+  assert.ok(d.appUse.every((p) => /\/settings\/seen$/.test(p)), 'only the Pay seen marker is set aside: ' + d.appUse);
   fs.writeFileSync(path.join(OUT, 'restore.json'), JSON.stringify(out, null, 1));
   // Rich's phone: an empty band again (no songs), as it started.
   await S.rich.page.reload(); await J.homeShows(S.rich.page, BAND);
