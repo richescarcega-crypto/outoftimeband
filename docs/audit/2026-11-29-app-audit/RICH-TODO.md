@@ -1,6 +1,15 @@
 # Rich's to-do list (kept current by Claude)
 
-Updated Dec 21. Two steps at a time; Claude walks you through each when you're ready.
+Updated Dec 22. Two steps at a time; Claude walks you through each when you're ready.
+
+## Fastest path to your first beta testers
+The beta list's building work is done except the Terms checkbox (it needs your privacy answers, item 5).
+1. **Say yes (or change) to the On hold mark** (item 4), then say **publish**. That puts Confirm your email,
+   Search tutorials, the leaver notice fold and the save retry live.
+2. **Invite 1–2 friendly bands now** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
+   to you, ready to paste). Friends you know can start before the Terms checkbox.
+3. **Answer the 5 privacy blanks** (item 5). Claude then builds the Terms checkbox, and you can invite more widely.
+
 
 ## At your PC
 1. **First backup of every band** (about 10 minutes, reads only). Steps in `production/BACKUP-ALL.md`:
