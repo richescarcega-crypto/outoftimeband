@@ -748,3 +748,8 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Option B picked (poster first, one ⋮ Flyer options menu), with A's selection toolbar and C's "logo covers a face → Fix it".
 - Build order: movable pieces (saved per size, old flyers open unchanged) → the new screen → layouts → reuse any past flyer.
 - Sent the private security + legal report again (scratchpad, not the repo) and the list of what's waiting on Rich.
+
+## 400 — Dec 22: Rich: "Protect the code and execute all of the security suggestions that are free... send me a new list... what's been taken care of... what I still need to consider"
+- Done in code: old pre-switch rules files removed (with a guard test), web-only Home social links, publish copies tracked files only, fictional contact examples, per-account limit on the song lookup helper, publishing able to target a separate site repository. Database limits in progress, emulator-tested; live only via the approved publish.
+- Making the code private: checked first. Private repos get 2,000–3,000 Actions minutes a month (one full run is ~158) and environment approval reviewers need Enterprise on private repos. Options sent to Rich before any repo change.
+- Private status list sent (scratchpad, not the repo).
