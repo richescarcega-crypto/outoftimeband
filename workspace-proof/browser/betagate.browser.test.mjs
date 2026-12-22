@@ -127,6 +127,10 @@ test('GATE1 the private beta: each musician joins for themselves; collection aft
     const said = await rich.page.innerText('#oot-beta-dash .bd-add-msg');
     if (name === 'Velvet Static Trio') assert.match(said, /1 musician already uses it and sees Join beta or Decline the next time they open it; until they join, the band stays closed to them\./);
     else assert.doesNotMatch(said, /already uses/);
+    // The dashboard redraws its list after an add; wait for the band to show there (as Rich would) before the next one,
+    // or a tap during the redraw is lost (CI on c1eeb2d).
+    await rich.page.locator('#oot-beta-dash .bd-name', { hasText: name }).first().waitFor({ timeout: 20000 });
+    await rich.page.waitForTimeout(400);
   }
   await rich.page.click('#oot-beta-dash .bd-x');
 
