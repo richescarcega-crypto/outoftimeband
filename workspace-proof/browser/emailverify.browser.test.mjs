@@ -49,10 +49,10 @@ test('EV1 Pat signs up with email: Home asks them to confirm it; Not yet is said
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('EV-pat', [], VERIFY_ON, PHONE);
   const p = pat.page;
-  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  await J.startBand(pat, 'Pat Rivera', 'pat.verify@example.test', 'Harbor Street Band');
 
   // The link went out at sign-up and comes back to the app.
-  let sent = await links('pat@example.test');
+  let sent = await links('pat.verify@example.test');
   assert.equal(sent.length, 1, 'one confirm link sent at sign-up');
   assert.equal(new URL(sent[0].oobLink).searchParams.get('continueUrl'), server.origin + '/', 'the link returns to the app');
 
@@ -70,7 +70,7 @@ test('EV1 Pat signs up with email: Home asks them to confirm it; Not yet is said
   await notice.click();
   const sheet = p.locator('#oot-verify');
   await sheet.waitFor({ state: 'visible' });
-  assert.match(await sheet.locator('.vf-to').innerText(), /We sent a link to pat@example\.test\./);
+  assert.match(await sheet.locator('.vf-to').innerText(), /We sent a link to pat\.verify@example\.test\./);
   await sheet.locator('.vf-done').click();
   await p.waitForFunction(() => /Not confirmed yet/.test((document.querySelector('#oot-verify .vf-msg') || {}).textContent || ''), null, { timeout: 15000 });
   if (SHOTS) await p.waitForTimeout(7000);   // the band's welcome toast fades first
@@ -80,7 +80,7 @@ test('EV1 Pat signs up with email: Home asks them to confirm it; Not yet is said
   // Send it again: a second link.
   await sheet.locator('.vf-again').click();
   await waitForToast(p, (t) => /^Sent\. Check your email/.test(t.text), 15000);
-  sent = await links('pat@example.test');
+  sent = await links('pat.verify@example.test');
   assert.equal(sent.length, 2, 'a second link was sent');
 
   // Pat opens the newest link (as from their mailbox), comes back, and taps I've confirmed it.
