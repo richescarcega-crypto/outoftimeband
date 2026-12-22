@@ -117,3 +117,78 @@ test('GT1 Pat starts a new gig from a venue the band has played; the details fil
   assert.equal(await jp.locator('#gd-pastvenue').count(), 0, 'the picker is only on a new gig');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });
+
+// MULTI-DATE-GIGS (approved plan, Dec 21): pick several dates, fill one form, get one gig per date.
+test('GT2 Pat adds a three-week residency in one form; Jo sees all three gigs', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('GT2-pat', [], null, PHONE); const p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat.gt2@example.test', BAND);
+  const link = await J.inviteLink(p);
+  const jo = await J.phone('GT2-jo', [], null, PHONE); const jp = jo.page;
+  await J.join(jo, link, 'Jo Park', 'jo.gt2@example.test', BAND);
+
+  await newGigOn(p, 8);
+  const main = await val(p, 'gd-date');
+  const ym = main.slice(0, 8);
+  const btn = p.locator('#gd-body .oot-add-gig-save');
+  assert.equal((await btn.innerText()).trim(), 'Add gig');
+  assert.equal(await p.locator('#gd-body .gd-moredate').count(), 0, 'one date until asked');
+  await p.click('#gd-body .oot-moredates-add');
+  assert.equal((await p.locator('.oot-moredates-note').innerText()).trim(), 'Pick the other date.');
+  await p.fill('#gd-body .gd-moredate >> nth=0', ym + '15'); await p.locator('#gd-body .gd-moredate >> nth=0').dispatchEvent('change');
+  await p.click('#gd-body .oot-moredates-add');
+  await p.fill('#gd-body .gd-moredate >> nth=1', ym + '22'); await p.locator('#gd-body .gd-moredate >> nth=1').dispatchEvent('change');
+  await p.click('#gd-body .oot-moredates-add');
+  await p.fill('#gd-body .gd-moredate >> nth=2', ym + '29'); await p.locator('#gd-body .gd-moredate >> nth=2').dispatchEvent('change');
+  assert.equal((await btn.innerText()).trim(), 'Add 4 gigs');
+  assert.equal((await p.locator('.oot-moredates-note').innerText()).trim(), '4 dates: one gig each, same details.');
+  // Changed their mind about the last week: ✕ takes it off.
+  await p.click('#gd-body .oot-moredates-row >> nth=2 >> .oot-moredates-x');
+  assert.equal((await btn.innerText()).trim(), 'Add 3 gigs');
+  // The same date twice counts once.
+  await p.click('#gd-body .oot-moredates-add');
+  await p.fill('#gd-body .gd-moredate >> nth=2', ym + '15'); await p.locator('#gd-body .gd-moredate >> nth=2').dispatchEvent('change');
+  assert.equal((await btn.innerText()).trim(), 'Add 3 gigs', 'a repeated date is one gig');
+  // Tap targets and the gold button on one line; readable in dark and light.
+  for (const theme of ['dark', 'light']) {
+    await p.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);   // contrast/picture step only
+    const x = await p.locator('#gd-body .oot-moredates-x').first().boundingBox();
+    assert.ok(x.width >= 44 && x.height >= 44, 'remove button is a 44 px target');
+    assert.ok(parseFloat(await p.locator('#gd-body .oot-moredates-add').evaluate((e) => getComputedStyle(e).fontSize)) >= 15, 'Add another date reads at 15 px or more');
+    const row = await p.locator('#gd-body .oot-moredates-row').first().evaluate((r) => { const a = r.querySelector('input').getBoundingClientRect(), b = r.querySelector('button').getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); });
+    assert.ok(row <= 2, 'the ✕ lines up with its date (' + row + ' px off)');
+    const c = await p.evaluate(() => { const n = document.querySelector('.oot-moredates-add'); let bg = 'rgb(0,0,0)', e = n; while (e) { const b = getComputedStyle(e).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) { bg = b; break; } e = e.parentElement; } return { fg: getComputedStyle(n).color, bg }; });
+    const [a, b] = [lum(c.fg), lum(c.bg)]; const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    assert.ok(ratio >= 4.5, theme + ' link contrast ' + ratio.toFixed(2));
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), theme + ' no sideways scroll');
+    if (SHOTS) {
+      await p.locator('#gd-body').evaluate((b) => { let e = b; while (e) { if (e.scrollTop) e.scrollTop = 0; e = e.parentElement; } });   // pictures only
+      await p.locator('#gig-detail-modal').screenshot({ path: path.join(SHOTS, 'multi-date-' + theme + '.png') });
+    }
+  }
+  await p.evaluate(() => document.body.classList.remove('light'));
+
+  await p.fill('#gd-name', 'Thursday residency');
+  await p.fill('#gd-venue', 'The Copper Kettle');
+  await p.fill('#gd-settime', '8:00 PM'); await p.locator('#gd-settime').blur();
+  await btn.click();
+  await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 15000 });
+  await p.waitForFunction(() => (window.__toasts || []).some((t) => /Added 3 gigs/.test(t.text)), null, { timeout: 10000 });
+  assert.equal(await p.evaluate(() => events.filter((e) => e.type === 'gig' && e.title === 'Thursday residency').length), 3, 'Pat has 3 gigs');   // read-only check
+
+  // Jo's phone: three separate gigs, each with the details.
+  for (const day of [8, 15, 22]) {
+    let body = '';
+    for (let i = 0; i < 10 && !/Copper Kettle/.test(body); i++) {
+      await J.openGig(jp, { months: 1, day });
+      body = await jp.locator('#gig-detail-modal.on').innerText();
+      if (!/Copper Kettle/.test(body)) { await J.closeOverlays(jp); await jp.waitForTimeout(700); }
+    }
+    assert.match(body, /Thursday residency/, 'Jo sees the gig on day ' + day);
+    assert.match(body, /8:00 PM/);
+    await J.closeOverlays(jp);
+  }
+  await J.openGig(jp, { months: 1, day: 29 }).catch(() => {});
+  assert.equal(await jp.locator('#gig-detail-modal.on', { hasText: 'Thursday residency' }).count(), 0, 'no gig on the removed date');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});

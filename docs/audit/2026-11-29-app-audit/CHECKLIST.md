@@ -4125,7 +4125,12 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   typed, then says "Filled in from <date> at <venue>. Check the date and times before saving." Nothing new is stored.
   Proof: `gigtemplate.browser.test.mjs` GT1 (Pat and Jo from nothing, real taps; dark and light contrast ≥4.5; no
   sideways scroll; Jo sees the saved gig). No shortcuts beyond the emulators; the theme switch is a picture step only.
-- [ ] **MULTI-DATE-GIGS** — tick several dates, fill one form, get one gig per date. Proof: 3 dates make 3 gigs; each member sees all 3.
+- [x] **MULTI-DATE-GIGS** — tick several dates, fill one form, get one gig per date. Proof: 3 dates make 3 gigs; each member sees all 3.
+  Done Dec 22: **+ Add another date** under Date on a new gig adds a date box with a 48 px ✕. The gold button counts
+  ("Add 3 gigs") and a line says "3 dates: one gig each, same details."; a repeated date counts once. Save runs the
+  normal save once per date; a blackout clash asks about that date alone ("Skip this date"). One toast: "Added 3 gigs".
+  Proof: GT2 in `gigtemplate.browser.test.mjs` (Pat and Jo; four dates, one removed, one repeated; Jo opens all three;
+  dark/light contrast, 15 px link, ✕ lined up). Shortcut named: one read-only `page.evaluate` counts Pat's gigs.
 - [ ] **PUBLIC-GIG-CALENDAR** — fan-facing upcoming shows for a band website; private gigs and fees never shown. Proof: signed-out browser sees public fields only; rules test.
 - [ ] **GIG-SHEET** — one page per gig: load-in, set times, line-up, venue contact, money (leaders only), notes; print, save as PDF, or share a no-sign-in link (merges DAY-SHEET-SHARE). Proof: member prints theirs without fees; venue link shows no private fields.
 - [~] **STAGE-MODE** — big-text setlist you swipe through on stage with key, BPM and your own notes; screen stays on. Proof: phone-size browser test swipes a published setlist with breaks.
@@ -4148,3 +4153,6 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **FB-TIME-SKEW** *(minor, found Dec 22)* A tester's feedback sheet shows the phone's clock; the dashboard shows server time. A phone with a wrong clock shows two different times. Proof: a skewed-clock test comparing both.
 - [ ] **SETLIST-OFFLINE** *(Dec 22, from the competitor review; Rich agreed stage tools beyond this aren't GigLine's focus)* A musician at a venue with no signal opens the app and sees tonight's setlist and notes. Who gets stuck: every band at a venue with poor reception. Proof: a test that loads the setlist, goes offline (context.setOffline), reloads the app, and still sees the stage setlist.
 - [x] **SUITE-GAP** *(found Dec 22)* Fourteen product tests (alerts, email confirm, CSV file import, Home vote, pay dot, invite sub, toast time, push links, gig time hint, Home photo hints, consistency, stage mode) were written but never added to `test:browser`, so CI never ran them; a break in those features would have gone unnoticed until a phone. Fixed: added to the suite after a local pass, and SUITE-GAP in browser-shard.unit.test.mjs now fails when a browser test is neither in the suite nor named as a picture tool (lesson recorders tutorial-* stay out).
+
+- [ ] **MULTI-DATE-ALERTS** — a run of 10 dates sends each bandmate 10 "new gig" alerts. Who gets stuck: musicians whose
+  phone buzzes ten times. Fix: one alert "Pat added 10 gigs (Thursday residency)". Proof: a 3-date save delivers one alert.

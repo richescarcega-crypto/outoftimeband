@@ -1460,7 +1460,7 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Gig sheet: print, PDF and a no-sign-in venue link (GIG-SHEET).
 - Stage mode (STAGE-MODE).
 - ~~Gig templates, with the venue remembering its usual times (GIG-TEMPLATE).~~ Done Dec 22: "Played here before?" on a new gig.
-- Add many gigs at once (MULTI-DATE-GIGS).
+- ~~Add many gigs at once (MULTI-DATE-GIGS).~~ Done Dec 22.
 - Agent line on the pay split.
 
 **3. Before paid launch**

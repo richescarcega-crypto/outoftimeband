@@ -22603,6 +22603,7 @@ function openGigSheet(ev){
   if(isNew){
     var dateFld = makeField('DATE','gd-date',dateStr,'','date');
     b.appendChild(dateFld);
+    b.appendChild(_ootMoreDatesUi());   // MULTI-DATE-GIGS
   } else {
     var dateDisp = document.createElement('div');
     dateDisp.style.cssText = 'font-size:12px;color:#4a6a9a;margin-bottom:10px;';
@@ -22811,6 +22812,7 @@ function openGigSheet(ev){
   saveBtn.className = 'sb oot-save-changes oot-add-gig-save';
   saveBtn.textContent = isNew ? 'Add gig' : 'Save changes';
   b.appendChild(saveBtn);
+  if(isNew) _ootMoreDatesSync();
 
   opM('gig-detail-modal');
 }
@@ -22995,9 +22997,46 @@ function _ootPastVenuesPicker(){
   };
   return wrap;
 }
-function saveGigSheet(evId, isNew){
+/** MULTI-DATE-GIGS (approved plan Dec 21): a residency or a run of dates is one form, not five. "+ Add another date"
+ *  under Date adds a date box (each with a ✕); Save makes one gig per date with the same details. */
+function _ootMoreDates(){
+  var out = [], main = document.getElementById('gd-date');
+  if(main && main.value) out.push(main.value);
+  Array.prototype.forEach.call(document.querySelectorAll('#gd-body .gd-moredate'), function(el){ if(el.value) out.push(el.value); });
+  return out.filter(function(d, i){ return out.indexOf(d) === i; }).sort();
+}
+function _ootMoreDatesSync(){
+  var n = _ootMoreDates().length, btn = document.querySelector('#gd-body .oot-add-gig-save');
+  if(btn) btn.textContent = n > 1 ? 'Add ' + n + ' gigs' : 'Add gig';
+  var note = document.querySelector('#gd-body .oot-moredates-note');
+  var boxes = document.querySelectorAll('#gd-body .gd-moredate').length;
+  if(note) note.textContent = boxes ? (n > 1 ? n + ' dates: one gig each, same details.' : 'Pick the other date' + (boxes > 1 ? 's' : '') + '.') : '';
+}
+function _ootMoreDatesUi(){
+  var wrap = document.createElement('div'); wrap.className = 'oot-moredates'; wrap.style.marginBottom = '8px';
+  wrap.innerHTML = '<div class="oot-moredates-list"></div>' +
+    '<button type="button" class="oot-moredates-add">+ Add another date</button>' +
+    '<div class="oot-moredates-note" role="status"></div>';
+  var list = wrap.querySelector('.oot-moredates-list');
+  wrap.querySelector('.oot-moredates-add').onclick = function(){
+    var row = document.createElement('div'); row.className = 'oot-moredates-row';
+    var n = list.children.length + 2;
+    row.innerHTML = '<input class="mi gd-moredate" type="date" aria-label="Date ' + n + '">' +
+      '<button type="button" class="oot-moredates-x" aria-label="Remove this date">✕</button>';
+    row.querySelector('input').onchange = _ootMoreDatesSync;
+    row.querySelector('.oot-moredates-x').onclick = function(){ row.remove(); _ootMoreDatesSync(); };
+    list.appendChild(row); _ootMoreDatesSync();
+    try { row.querySelector('input').focus(); } catch(e){}
+  };
+  setTimeout(function(){ var m = document.getElementById('gd-date'); if(m) m.addEventListener('change', _ootMoreDatesSync); }, 0);
+  return wrap;
+}
+function saveGigSheet(evId, isNew, opts){
+  opts = opts || {};
   var name = document.getElementById('gd-name').value.trim();
   if(!name){ toast('Gig name is required.', {tone:'error'}); return; }
+  var _many = isNew ? _ootMoreDates() : [];
+  if(isNew && document.querySelector('#gd-body .gd-moredate') && _many.length > 1) return _ootSaveManyGigs(name, _many);
   try { _trackActivity('edit_gig', String(evId||'')); } catch(e){}  // r42
   var dateStr = isNew ? (document.getElementById('gd-date') ? document.getElementById('gd-date').value : fD(CY,CM,sDay)) : events.find(function(e){return e.id==evId;}).date;
   // r37: read new split fields, write all three (street, city, address combined)
@@ -23024,23 +23063,46 @@ function saveGigSheet(evId, isNew){
   if(existing.flyerAddress)     det.flyerAddress = existing.flyerAddress;
   if(existing.flyerDate)        det.flyerDate = existing.flyerDate;
   if(existing.flyerAnnouncement)det.flyerAnnouncement = existing.flyerAnnouncement;
-  var id = evId || Date.now();
+  var id = evId || opts.id || Date.now();
   function commitGigSave(){
     var saved = saveEvent({id:id, date:dateStr, type:'gig', title:name, note:det.venue});
     // NOTIF-RULES: a new gig alerts the band's phones (the sender reads the event; a leader only).
     if(isNew && _ootIsBandMode() && saved && saved.then){ var gigBand = _ootBandIdNow(); saved.then(function(){ _ootPushEvent('event-added', 'id', id, null, gigBand); }, function(){}); }
     gigDetails[String(id)] = det;
     _ootBandScopedCollection('gigdetails').doc(String(id)).set(det);
-    clM('gig-detail-modal');
+    if(!opts.quiet) clM('gig-detail-modal');
     var prettyDate = fmtGigDateForNotif(dateStr);
     var msgTail = prettyDate + (det.venue ? ' — ' + det.venue : '');
     notifyBand('gigs',
       (isNew ? 'New gig: ' : 'Gig updated: ') + name,
       msgTail);
   }
-  _confirmBlackoutConflictBeforeSave('gig', dateStr, commitGigSave);
+  if(opts.quiet) commitGigSave(); else _confirmBlackoutConflictBeforeSave('gig', dateStr, commitGigSave);
 }
 
+/** MULTI-DATE-GIGS: one gig per date through the normal save (same details, same checks, same alerts); a blackout
+ *  conflict on one date asks about that date only, and "Skip this date" skips just it. One close and one toast at the end. */
+function _ootSaveManyGigs(name, dates){
+  var main = document.getElementById('gd-date');
+  Array.prototype.forEach.call(document.querySelectorAll('#gd-body .gd-moredate'), function(el){ el.value = ''; });
+  var done = 0, i = 0, base = Date.now();
+  function next(){
+    if(i >= dates.length){
+      clM('gig-detail-modal');
+      toast(done === dates.length ? 'Added ' + done + ' gigs' : 'Added ' + done + ' of ' + dates.length + ' gigs', { tone: done ? 'success' : 'info' });
+      return;
+    }
+    var d = dates[i], id = base + i; i++; main.value = d;
+    var go = function(){ saveGigSheet(null, true, { id: id, quiet: true }); done++; next(); };
+    var conflicts = _blackoutConflictsForDate(d);
+    if(!conflicts.length || _blackoutConflictWasAcked('gig', d)) return go();
+    appConfirm({ title: 'Blackout conflict on ' + fmtGigDateForNotif(d), message: _blackoutConflictMessage('gig', d, conflicts, 'save'),
+      destructive: true, preferCancel: true, okLabel: 'Save anyway', cancelLabel: 'Skip this date' }).then(function(ok){
+      if(ok){ _ackBlackoutConflict('gig', d); go(); } else next();
+    });
+  }
+  next();
+}
 function _r382RehearsalData(ev){
   ev = ev || {};
   var ag = ev.id ? _getAgenda(ev.id) : {songs:[], notes:'', startTime:'', endTime:'', focus:''};

@@ -1823,3 +1823,14 @@ body.light .cal-event-title .cal-hold{color:#7a4a00;border-color:#c98a00;backgro
 /* GIG-TEMPLATE (Dec 22): the "Played here before?" note under the picker on a new gig. */
 .oot-pastvenue .oot-pastvenue-note{color:#a8d4ff;}
 body.light .oot-pastvenue .oot-pastvenue-note{color:#1a56c4;}
+
+/* MULTI-DATE-GIGS (Dec 22): "+ Add another date" on a new gig. A quiet text link (the gold button stays Add gig).
+   Scoped under #gig-detail-modal: the form's general button rules would otherwise shrink these to 10px. */
+#gig-detail-modal .oot-moredates-row{display:flex;gap:8px;align-items:center;margin:0 0 8px;}
+#gig-detail-modal .oot-moredates-row .gd-moredate{flex:1;min-width:0;margin:0!important;}
+#gig-detail-modal #gd-body button.oot-moredates-x:not(#_1){flex:0 0 48px;width:48px;height:48px;margin:0!important;padding:0!important;border-radius:12px!important;border:1px solid rgba(255,255,255,.3)!important;background:rgba(255,255,255,.1)!important;color:#fff!important;font-size:18px!important;line-height:1!important;display:flex;align-items:center;justify-content:center;}
+#gig-detail-modal #gd-body button.oot-moredates-add:not(#_1){background:none!important;border:0!important;padding:8px 0!important;min-height:44px;color:#7fc0ff!important;font-size:15px!important;font-weight:600;letter-spacing:0!important;font-family:inherit!important;text-transform:none!important;cursor:pointer;}
+#gig-detail-modal .oot-moredates-note{font-size:13px;color:#a8d4ff;}
+body.light #gig-detail-modal #gd-body button.oot-moredates-x:not(#_1){border-color:#9fb3d1!important;background:#fff!important;color:#1b2a44!important;}
+body.light #gig-detail-modal #gd-body button.oot-moredates-add:not(#_1){color:#1a56c4!important;}
+body.light #gig-detail-modal .oot-moredates-note{color:#1a56c4;}
