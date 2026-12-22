@@ -1819,3 +1819,7 @@ body.light #cal-agenda .ag-hold{color:#7a4a00;border-color:#c98a00;background:#f
 body.light .cal-event-title .cal-hold{color:#7a4a00;border-color:#c98a00;background:#fff3dc;}
 /* The chosen booking is the sheets' switch colour, not gold: a form has one gold button, its Save (MC1). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) #gd-body .oot-booking .ob-seg button[aria-pressed="true"]{background:var(--sh-icon,#b3d0f7) !important;border-color:var(--sh-icon,#b3d0f7) !important;color:var(--sh-bg,#0d2050) !important;-webkit-text-fill-color:var(--sh-bg,#0d2050) !important;}
+
+/* GIG-TEMPLATE (Dec 22): the "Played here before?" note under the picker on a new gig. */
+.oot-pastvenue .oot-pastvenue-note{color:#a8d4ff;}
+body.light .oot-pastvenue .oot-pastvenue-note{color:#1a56c4;}

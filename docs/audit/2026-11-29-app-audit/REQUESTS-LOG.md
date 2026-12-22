@@ -723,3 +723,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 393 — Dec 22: Rich: "Publish"
 - Published 29290e8c50467a9d99a3d60f35db60f3d2fd3306 (full suite green): beta dashboard live refresh, duplicate-song choice, Stage mode, 14 tests back in the suite.
+
+## 394 — Dec 22: Rich: "Yes I'll try it" (Stage mode at the next gig or rehearsal)
+- Waiting on his report on whether the screen stays on. Meanwhile GIG-TEMPLATE built from the approved plan.

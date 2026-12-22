@@ -1459,7 +1459,7 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Refer-a-band: our own invite-a-band reward, free to build; paid affiliate tools (about $49/month and up) wait until there's revenue.
 - Gig sheet: print, PDF and a no-sign-in venue link (GIG-SHEET).
 - Stage mode (STAGE-MODE).
-- Gig templates, with the venue remembering its usual times (GIG-TEMPLATE).
+- ~~Gig templates, with the venue remembering its usual times (GIG-TEMPLATE).~~ Done Dec 22: "Played here before?" on a new gig.
 - Add many gigs at once (MULTI-DATE-GIGS).
 - Agent line on the pay split.
 

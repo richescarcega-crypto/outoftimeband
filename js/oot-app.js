@@ -22610,6 +22610,7 @@ function openGigSheet(ev){
     b.appendChild(dateDisp);
   }
 
+  if(isNew){ var _pv = _ootPastVenuesPicker(); if(_pv) b.appendChild(_pv); }   // GIG-TEMPLATE
   b.appendChild(makeField('GIG NAME','gd-name', ev ? ev.title : '','e.g. Trip, Venice Beach Festival','text'));
   if(_ootIsBandMode()){ var _bkw = document.createElement('div'); _bkw.innerHTML = _ootBookingPickerHtml(isNew ? 'confirmed' : _ootBookingOf(evId)); b.appendChild(_bkw.firstChild); _ootBookingWire(b); }   // GIG-STATUS
   b.appendChild(makeField('VENUE','gd-venue',det.venue,'e.g. The Roxy Theater','text'));
@@ -22963,6 +22964,37 @@ function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed){
   });
 }
 
+/** GIG-TEMPLATE (approved plan Dec 21: "the venue remembering its usual times"). A new gig can start from the last gig
+ *  at a venue the band has played: its address, load-in, sound check, set time and booking contact (and the gig name,
+ *  if none is typed yet). Nothing new is stored: the band's own gigs are the memory. One entry per venue, the latest
+ *  gig there first. */
+function _ootPastVenues(){
+  var seen = {}, out = [];
+  (events || []).filter(function(e){ return e && e.type === 'gig'; }).sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).forEach(function(e){
+    var d = gigDetails[String(e.id)] || {}, v = String(d.venue || '').trim(); if(!v) return;
+    var k = v.toLowerCase().replace(/\s+/g, ' '); if(seen[k]) return; seen[k] = 1;
+    out.push({ ev: e, det: d, venue: v });
+  });
+  return out;
+}
+function _ootPastVenuesPicker(){
+  var list = _ootPastVenues(); if(!list.length) return null;
+  var wrap = document.createElement('div'); wrap.className = 'oot-pastvenue'; wrap.style.marginBottom = '8px';
+  wrap.innerHTML = '<label class="oot-form-label" for="gd-pastvenue" style="font-size:10px;font-family:Russo One,sans-serif;display:block;margin-bottom:3px;letter-spacing:1px;">Played here before?</label>' +
+    '<select class="mi" id="gd-pastvenue"><option value="">Start from a past gig (optional)</option>' +
+    list.map(function(x, i){ return '<option value="' + i + '">' + _escAttr(x.venue) + ' · ' + _escAttr(_ootNoticeDate(x.ev.date)) + '</option>'; }).join('') + '</select>' +
+    '<div class="oot-pastvenue-note" role="status" style="font-size:12px;margin-top:4px;"></div>';
+  wrap.querySelector('select').onchange = function(){
+    var x = list[Number(this.value)]; if(this.value === '' || !x) return;
+    var d = x.det, parts = (d.street || d.city) ? { street: d.street || '', city: d.city || '' } : _splitGigAddress(d.address || '');
+    var set = function(id, v){ var el = document.getElementById(id); if(el) el.value = v || ''; };
+    set('gd-venue', x.venue); set('gd-street', parts.street); set('gd-city', parts.city);
+    set('gd-loadin', d.loadin); set('gd-sc', d.sc); set('gd-settime', d.settime); set('gd-contact', d.contact);
+    var nm = document.getElementById('gd-name'); if(nm && !nm.value.trim()) nm.value = x.ev.title || '';
+    wrap.querySelector('.oot-pastvenue-note').textContent = 'Filled in from ' + _ootNoticeDate(x.ev.date) + ' at ' + x.venue + '. Check the date and times before saving.';
+  };
+  return wrap;
+}
 function saveGigSheet(evId, isNew){
   var name = document.getElementById('gd-name').value.trim();
   if(!name){ toast('Gig name is required.', {tone:'error'}); return; }
