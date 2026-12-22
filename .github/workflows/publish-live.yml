@@ -150,11 +150,19 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
           ACTION: ${{ needs.plan.outputs.action }}
           RULES_DEPLOYED: ${{ needs.rules.result }}
+          # CODE-PRIVATE: when development lives in a private repository, the site is pushed to the public one named here,
+          # with a token limited to that repository's contents. Both empty: this repository's main, as before.
+          OOT_SITE_REPO: ${{ vars.OOT_SITE_REPO }}
+          SITE_TOKEN: ${{ secrets.OOT_SITE_TOKEN }}
         run: |
           git config --global user.name "OOT publish"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           # The script clones main into a temp folder; let that clone push with this job's token.
           git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+          if [ -n "$OOT_SITE_REPO" ]; then
+            if [ -z "$SITE_TOKEN" ]; then echo "OOT_SITE_REPO is set but the OOT_SITE_TOKEN secret is missing"; exit 1; fi
+            git config --global url."https://x-access-token:${SITE_TOKEN}@github.com/${OOT_SITE_REPO}".insteadOf "https://github.com/${OOT_SITE_REPO}"
+          fi
           # The script (from the branch tip) builds $SHA itself: it checks it out, builds, and comes back.
           case "$ACTION" in
             rollback) node production/publish-live.mjs --rollback ;;

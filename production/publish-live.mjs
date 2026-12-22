@@ -25,7 +25,10 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = 'richescarcega-crypto/outoftimeband';
+const REPO = process.env.GITHUB_REPOSITORY || 'richescarcega-crypto/outoftimeband';
+// Where the live site is served from. Today the same repository's `main`; once development moves to a private repository
+// (CODE-PRIVATE), the repository variable OOT_SITE_REPO names the public site-only repository that keeps the address.
+const SITE_REPO = process.env.OOT_SITE_REPO || REPO;
 const BRANCH = 'claude/peaceful-maxwell-hw7kjr';
 const PUB = path.join(os.tmpdir(), 'oot-publish');
 const RULE_PATHS = ['workspace-proof/firestore.rules', 'production/firestore.r968-closed.rules', 'production/firestore.indexes.json'];
@@ -70,7 +73,7 @@ async function checksGreen(sha) {
 
 function freshClone() {
   fs.rmSync(PUB, { recursive: true, force: true });
-  git(['clone', '-q', '--depth', '2', '--single-branch', '--branch', 'main', `https://github.com/${REPO}.git`, PUB]);
+  git(['clone', '-q', '--depth', '2', '--single-branch', '--branch', 'main', `https://github.com/${SITE_REPO}.git`, PUB]);
 }
 
 async function rollback() {
