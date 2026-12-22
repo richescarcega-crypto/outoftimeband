@@ -160,10 +160,63 @@ service cloud.firestore {
       return d.keys().hasOnly(['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'])
         && d.who == myMemberId(bandId)
         && d.ts == request.time
-        && (!('txt' in d) || (d.txt is string && d.txt.size() <= 20000));
+        && (!('txt' in d) || (d.txt is string && d.txt.size() <= 20000))
+        // A shared image (a flyer) is a data URL of at most 1,000,000 characters, as on a saved flyer.
+        && (!('image' in d) || (d.image is string && d.image.size() <= 1000000));
     }
-    function onlySeenByChanged() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy']);
+    // Read receipts: only seenBy changes, and the reader adds only their own id (everyone already there stays).
+    function onlySeenByChanged(bandId) {
+      let before = resource.data.get('seenBy', []);
+      let after = request.resource.data.get('seenBy', []);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenBy'])
+        && after is list && before is list
+        && after.size() <= before.size() + 1
+        && after.hasAll(before)
+        && after.toSet().difference(before.toSet()).hasOnly([myMemberId(bandId)]);
+    }
+
+    // ── Chat reactions (js/oot-app.js toggleReaction): one document per message, { emoji: [member ids] }. ──
+    // The emoji the app offers (the original app offered the same six); only these keys change.
+    function rxEmojis() {
+      return ['👍', '❤️', '😂', '🔥', '🎸', '👏'];
+    }
+    // In one emoji's list, only `me` was added or removed (at most 200 names per emoji). Keys this write
+    // doesn't touch are skipped.
+    function rxKeyOk(before, after, touched, k, me) {
+      return !touched.hasAny([k])
+        || (after.get(k, []) is list && after.get(k, []).size() <= 200 && before.get(k, []) is list
+            && after.get(k, []).toSet().difference(before.get(k, []).toSet())
+                 .union(before.get(k, []).toSet().difference(after.get(k, []).toSet())).hasOnly([me]));
+    }
+    // Reacting or un-reacting changes only the signed-in member's own entries under the app's emoji; a new document
+    // needs its message.
+    function reactionWriteOk(bandId, msgPath) {
+      let me = myMemberId(bandId);
+      let before = resource == null ? {} : resource.data;
+      let after = request.resource.data;
+      let touched = after.diff(before).affectedKeys();
+      return touched.hasOnly(rxEmojis())
+        && rxKeyOk(before, after, touched, '👍', me) && rxKeyOk(before, after, touched, '❤️', me)
+        && rxKeyOk(before, after, touched, '😂', me) && rxKeyOk(before, after, touched, '🔥', me)
+        && rxKeyOk(before, after, touched, '🎸', me) && rxKeyOk(before, after, touched, '👏', me)
+        && (resource != null || exists(msgPath));
+    }
+
+    // Text fields with a length limit: a field written (or changed) is a string of at most n characters, or empty (null).
+    // On an update only changed fields are checked, so an older entry never blocks saving something else.
+    function textCap(f, n) {
+      let d = request.resource.data;
+      return (resource != null && !d.diff(resource.data).affectedKeys().hasAny([f]))
+        || !(f in d) || d[f] == null || (d[f] is string && d[f].size() <= n);
+    }
+    // Roster profile values: names and instruments up to 60 characters, initials up to 4, a #rgb..#rrggbbaa colour,
+    // a portrait id up to 128 characters. `keys` are the fields being written.
+    function rosterValuesOk(d, keys) {
+      return (!keys.hasAny(['name']) || (d.name is string && d.name.size() <= 60))
+        && (!keys.hasAny(['inst']) || (d.inst is string && d.inst.size() <= 60))
+        && (!keys.hasAny(['av']) || (d.av is string && d.av.size() <= 4))
+        && (!keys.hasAny(['color']) || (d.color is string && d.color.matches('^#[0-9a-fA-F]{3,8}$')))
+        && (!keys.hasAny(['portraitAssetId']) || (d.portraitAssetId is string && d.portraitAssetId.size() <= 128));
     }
 
     // ── Rehearsal proposals (js/oot-rehearsal.js) ──
@@ -287,6 +340,7 @@ service cloud.firestore {
       let scope = d.get('scope', 'member');
       let owner = d.get('memberId', '');
       return d.updatedBy == m.memberId
+        && textCap('title', 200) && textCap('note', 4000)
         && scope in ['member', 'band']
         && (scope == 'band' ? admin : (owner is string && owner != '' && (admin || owner == m.memberId)))
         && d.get('onBehalf', false) == (scope == 'member' && owner != m.memberId);
@@ -707,7 +761,8 @@ service cloud.firestore {
       // Rehearsal agendas and gig debriefs, keyed by the band's event id.
       match /agendas/{eventId} {
         allow read: if activeMember(bandId);
-        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && textCap('notes', 10000);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
       match /gigdebriefs/{eventId} {
@@ -721,12 +776,14 @@ service cloud.firestore {
       match /library/{songId} {
         allow read: if activeMember(bandId);
         allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
-          && request.resource.data.title is string && request.resource.data.title.size() > 0;
+          && request.resource.data.title is string && request.resource.data.title.size() > 0
+          && textCap('title', 200) && textCap('artist', 200) && textCap('notes', 10000);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
       match /songdetails/{songId} {
         allow read: if activeMember(bandId);
-        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && textCap('notes', 10000);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 
@@ -989,7 +1046,9 @@ service cloud.firestore {
           && existsAfter(/databases/$(database)/documents/bands/$(bandId)/media/$(request.resource.data.assetId))
           && (getAfter(/databases/$(database)/documents/bands/$(bandId)/media/$(request.resource.data.assetId)).data.uploadedBy == myMemberId(bandId)
               || hasRole(bandId, ['owner', 'admin']));
-        allow update, delete: if false;
+        allow update: if false;
+        // The band's owner may remove stored image data.
+        allow delete: if hasRole(bandId, ['owner']);
       }
       // The band's default images (Home photo, logo): owners/admins.
       match /branding/{docId} {
@@ -1086,7 +1145,8 @@ service cloud.firestore {
       // (an older field already on a migrated entry doesn't block updates).
       match /members/{memberId} {
         allow read: if activeMember(bandId) || betaAdminFor(bandId);
-        allow create: if request.resource.data.keys().hasOnly(rosterKeys()) && ((hasRole(bandId, ['owner', 'admin'])
+        allow create: if request.resource.data.keys().hasOnly(rosterKeys())
+          && rosterValuesOk(request.resource.data, request.resource.data.keys()) && ((hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.keys().hasAny(['role', 'uid']) || rosterMatchesMembership(bandId, memberId)))
           // Your own profile, written with your new membership (create band / join).
           || (signedIn() && memberId == request.auth.uid
@@ -1094,7 +1154,8 @@ service cloud.firestore {
               && request.resource.data.uid == request.auth.uid
               && rosterMatchesMembership(bandId, memberId)));
         allow delete: if hasRole(bandId, ['owner', 'admin']);
-        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(rosterKeys()) && ((hasRole(bandId, ['owner', 'admin'])
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(rosterKeys())
+          && rosterValuesOk(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()) && ((hasRole(bandId, ['owner', 'admin'])
               && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'uid'])
                   || rosterMatchesMembership(bandId, memberId))
               // A portrait is the musician's own; a leader sets one only for a sample mate (no account).
@@ -1125,6 +1186,7 @@ service cloud.firestore {
         allow read: if activeMember(bandId);
         allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && textCap('note', 10000)
           && request.resource.data.date is string;
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
@@ -1142,6 +1204,7 @@ service cloud.firestore {
           && (!('src' in request.resource.data) || (request.resource.data.src is map && request.resource.data.src.keys().hasOnly(['title', 'artist', 'dur', 'bpm', 'lyrics'])))
           && (!('videoId' in request.resource.data) || request.resource.data.videoId.matches('^[A-Za-z0-9_-]{11}$'))
           && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && textCap('artist', 200) && textCap('note', 4000)
           && request.resource.data.by == myMemberId(bandId)
           && request.resource.data.status == 'open'
           && request.resource.data.yes == [myMemberId(bandId)] && request.resource.data.no == [];
@@ -1245,11 +1308,16 @@ service cloud.firestore {
       match /messages/{msgId} {
         allow read: if activeMember(bandId);
         allow create: if activeMember(bandId) && validMessage(bandId) && request.resource.data.to == 'band';
-        allow update: if activeMember(bandId) && onlySeenByChanged();
+        allow update: if activeMember(bandId) && onlySeenByChanged(bandId);
         allow delete: if activeMember(bandId) && resource.data.who == myMemberId(bandId);
       }
       match /reactions/{msgId} {
-        allow read, write: if activeMember(bandId);
+        allow read: if activeMember(bandId);
+        allow create, update: if activeMember(bandId)
+          && reactionWriteOk(bandId, /databases/$(database)/documents/bands/$(bandId)/messages/$(msgId));
+        // With its message: the message is gone once this write is done.
+        allow delete: if activeMember(bandId)
+          && !existsAfter(/databases/$(database)/documents/bands/$(bandId)/messages/$(msgId));
       }
 
       // ── Direct messages: only the two members in the thread ──
@@ -1259,11 +1327,15 @@ service cloud.firestore {
           && request.resource.data.to in pairId.split('__')
           && request.resource.data.to != myMemberId(bandId)
           && rosterActive(bandId, request.resource.data.to);
-        allow update: if inPair(bandId, pairId) && onlySeenByChanged();
+        allow update: if inPair(bandId, pairId) && onlySeenByChanged(bandId);
         allow delete: if inPair(bandId, pairId) && resource.data.who == myMemberId(bandId);
       }
       match /dms/{pairId}/reactions/{msgId} {
-        allow read, write: if inPair(bandId, pairId);
+        allow read: if inPair(bandId, pairId);
+        allow create, update: if inPair(bandId, pairId)
+          && reactionWriteOk(bandId, /databases/$(database)/documents/bands/$(bandId)/dms/$(pairId)/messages/$(msgId));
+        allow delete: if inPair(bandId, pairId)
+          && !existsAfter(/databases/$(database)/documents/bands/$(bandId)/dms/$(pairId)/messages/$(msgId));
       }
 
       // ── Notification settings, and what I've seen (request 167: the Pay tab's dot clears on every phone once I've

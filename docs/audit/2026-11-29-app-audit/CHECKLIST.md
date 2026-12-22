@@ -4211,3 +4211,24 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   To drop: six unlisted retired videos.
 
   **Who gets stuck:** anyone looking for Stage mode, which no lesson teaches today.
+- [x] **RULES-HARDEN-2** *(Dec 22)* The band database rules now check each write:
+  - **Roster:** name/instrument ≤60 characters, initials ≤4, colour must be a real colour, image id ≤128.
+  - **Reactions:** only the app's six emoji, and only your own name added or removed.
+  - **Read receipts:** you add only yourself.
+  - **Text length:** limits on songs, song notes, agendas, important dates, suggestions and busy dates. The note
+    limits (10,000) sit above anything the app's boxes produce.
+  - **Owner:** can remove an uploaded image.
+  - **Chat image:** must be text.
+
+  **Proof:**
+  - rules-hardening.rules (20 checks, now in `test:rules`; 16 fail on the old rules);
+  - test:rules 144/144;
+  - SAFE1 now also shows that a colour with markup in it is refused;
+  - the chat, chat-read and hostile-text browser tests.
+
+  **Shortcut:** rules tests seed records with the rules off.
+
+  **Goes live only through the approved publish.**
+- [ ] **DEAD-DELETE-THREAD** `deleteThread` in js/oot-app.js has no caller. If it ever gets a button, it must delete
+  only your own messages and report honestly (the rules refuse others', and it would still say "N messages deleted").
+  Today no musician can reach it. Fix: remove it or make it delete only your own messages.

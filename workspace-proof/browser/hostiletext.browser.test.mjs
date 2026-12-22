@@ -79,14 +79,17 @@ async function hostileCopies(page, collections) {
     const band = window._ootBandScopedCollection('library').parent, me = String(window.ME), today = new Date();
     const ymd = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
     const own = [
-      ['members/' + me, 'update', { name: mark('Rue Park', 'members.name'), inst: mark('Bass', 'members.inst'), color: '#4a9eff;"><img src=x onerror=__xh(' + (fields.push('members.color') - 1) + ')>' }],
+      ['members/' + me, 'update', { name: mark('Rue Park', 'members.name'), inst: mark('Bass', 'members.inst') }],
+      // A colour that isn't a colour is refused by the band's rules (roster hardening, Dec 22); written on its own so
+      // the name and instrument above are still saved and checked.
+      ['members/' + me + '#color', 'update', { color: '#4a9eff;"><img src=x onerror=__xh(' + (fields.push('members.color') - 1) + ')>' }],
       ['suggestions/sug' + Date.now(), 'set', { title: mark('Night Ferry', 'suggestions.title'), artist: mark('June Vale', 'suggestions.artist'), note: mark('Good opener', 'suggestions.note'), by: me, byName: mark('Rue Park', 'suggestions.byName'), createdAt: Date.now(), yes: [me], no: [], status: 'open' }],
       ['importantDates/d' + Date.now(), 'set', { title: mark('Rue birthday', 'importantDates.title'), date: ymd(12), note: mark('Cake after', 'importantDates.note') }],
       ['proposals/p' + Date.now(), 'set', { id: 'p' + Date.now(), type: 'rehearsal', title: mark('Extra run', 'proposals.title'), location: mark('Rue garage', 'proposals.location'), notes: mark('Bring cables', 'proposals.notes'), options: [{ date: ymd(9), start: '19:00', end: '21:00' }, { date: ymd(10), start: '19:00', end: '21:00' }], votes: { [me]: {} }, responses: { [me]: 'yes' }, expectedResponderIds: [], date: ymd(9), status: 'open', proposedBy: me, proposedAt: Date.now(), reminderState: {} }],
       ['events/' + (Date.now() + 99), 'set', { id: Date.now() + 99, type: 'blackout', title: mark('Rue away', 'events.blackout.title'), note: mark('Family trip', 'events.blackout.note'), date: ymd(14), memberId: me, scope: 'member', updatedBy: me, onBehalf: false }]
     ];
     for (const [path, how, data] of own) {
-      try { const [c, id] = path.split('/'); await band.collection(c).doc(id)[how](data); saved.push(path); } catch (e) { refused.push(path + ' (' + String(e.code || e.message).slice(0, 40) + ')'); }
+      try { const [c, id] = path.split('#')[0].split('/'); await band.collection(c).doc(id)[how](data); saved.push(path); } catch (e) { refused.push(path + ' (' + String(e.code || e.message).slice(0, 40) + ')'); }
     }
     return { fields, saved, refused };
   }, collections);
@@ -109,6 +112,8 @@ test('SAFE1 markup a bandmate saves never runs on the leader\'s phone: Home, Cal
   const r = await hostileCopies(rue.page, ['events', 'library', 'songdetails', 'gigdetails', 'agendas', 'setlists', 'proposals', 'suggestions', 'importantDates', 'busy', 'venues', 'contacts', 'members']);
   console.log('# saved by a musician:', r.saved.join(', '));
   console.log('# refused by the rules:', r.refused.join(', '));
+  assert.ok(r.saved.includes('members/' + (await rue.page.evaluate(() => String(window.ME)))), 'the musician\'s own name and instrument were saved (and are checked below)');
+  assert.ok(r.refused.some((x) => /#color/.test(x)), 'a colour with markup in it is refused');
   assert.ok(r.saved.some((p) => p.startsWith('library/')), 'a musician can add songs (the main path)');
 
   // Rue also posts in the band chat (as any musician would), so her name shows beside a message.
