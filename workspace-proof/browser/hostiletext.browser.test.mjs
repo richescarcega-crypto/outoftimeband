@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness } from './app-page.mjs';
+import { configureHarness, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
@@ -140,6 +140,66 @@ test('SAFE1 markup a bandmate saves never runs on the leader\'s phone: Home, Cal
   if (process.env.OOT_SAFE_SHOT) await kit.page.screenshot({ path: process.env.OOT_SAFE_SHOT });
   assert.deepEqual(visits.filter((v) => /could not open/.test(v)), [], 'every screen opened');
 
+  const hits = await kit.page.evaluate(() => window.__xhits.slice());
+  const ran = [...new Set(hits)].map((n) => r.fields[n]);
+  assert.deepEqual(ran, [], 'markup ran on Kit\'s phone from: ' + ran.join(', '));
+});
+
+async function setlistMenu(page, name, label) {
+  await J.openTab(page, 'sets', '#sll .slc');
+  const card = page.locator('#sll .slc', { hasText: name }).first();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await page.locator('.setlist-expanded-kebab').first().click();
+  await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
+}
+
+test('SAFE2 the same for the show itself: a setlist with the song, the song picker, Open show view, Stage mode and the printed gig sheet', { timeout: 420000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const F = friday();
+  const kit = await J.phone('SAFE2-kit');
+  await kit.page.addInitScript(() => { window.__xhits = []; window.__xh = (n) => { window.__xhits.push(n); }; });   // shortcut: recorder (named above)
+  await J.startBand(kit, 'Kit Lane', 'kit@copperlane.example.test', 'Copper Lane');
+  const rue = await J.phone('SAFE2-rue');
+  await J.join(rue, await J.inviteLink(kit.page), 'Rue Park', 'rue@copperlane.example.test', 'Copper Lane');
+  await J.openTab(kit.page, 'songs', '#library-list');
+  await addSong(kit.page, 'Harbor Lights', 'Mira Holt');
+  await addSong(kit.page, 'Salt and Rain', 'June Vale');
+  await J.addGig(kit.page, { months: F.months, day: F.day, name: 'Dockside Friday', venue: 'The Copper Kettle', settime: '8' });
+  await J.openTab(kit.page, 'sets', '#setlists-menu-btn');
+  await kit.page.click('#setlists-menu-btn');
+  await kit.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await kit.page.fill('#r636-setlist-name', 'Dockside Set');
+  const opt = await kit.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Dockside Friday/.test(x[1])));
+  await kit.page.selectOption('#r636-setlist-gig', opt[0]);
+  await kit.page.click('#r636-create-save');
+  await waitForToast(kit.page, (t) => t.text === 'Linked setlist created');
+  await kit.page.click('#r639-empty-add-songs');
+  await kit.page.waitForSelector('#song-picker', { state: 'visible' });
+  await kit.page.locator('#picker-list > div', { hasText: 'Harbor Lights' }).first().click();
+  await kit.page.click('#song-picker button[onclick="addPickedSongs()"]');
+  await kit.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 1, null, { timeout: 15000 });
+  await kit.page.click('.setlist-edit-x-r886');
+  await setlistMenu(kit.page, 'Dockside Set', 'Publish for the gig');
+  await kit.page.click('#oot-pub .pub-save');
+  await waitForToast(kit.page, (t) => /^Published revision 1/.test(t.text));
+  await J.closeOverlays(kit.page);
+
+  const r = await hostileCopies(rue.page, ['library', 'songdetails', 'agendas']);
+  console.log('# saved by a musician:', r.saved.join(', '));
+  await kit.page.reload(); await J.homeShows(kit.page, 'Copper Lane'); await kit.page.waitForTimeout(1500);
+  await kit.page.evaluate(() => { window.print = () => {}; });   // shortcut: print stubbed (a test can't press a printer's buttons)
+  const visits = [];
+  const step = async (name, fn) => { const h0 = await kit.page.evaluate(() => window.__xhits.length); try { await fn(); visits.push(name); } catch (e) { visits.push(name + ' (could not open: ' + String(e.message).split('\n')[0].slice(0, 80) + ')'); } await kit.page.waitForTimeout(700);
+    const h1 = await kit.page.evaluate(() => window.__xhits.length); if (h1 > h0) visits.push('↑ markup ran on ' + name); await J.closeOverlays(kit.page).catch(() => {}); await kit.page.keyboard.press('Escape').catch(() => {}); };
+  await step('Setlist opened', async () => { await J.openTab(kit.page, 'sets', '#sll .slc'); await kit.page.locator('#sll .slc', { hasText: 'Dockside Set' }).first().click(); await kit.page.waitForTimeout(1200); });
+  await step('Song picker', async () => { await setlistMenu(kit.page, 'Dockside Set', 'Add song to setlist'); await kit.page.waitForSelector('#song-picker', { state: 'visible' }); await kit.page.waitForTimeout(1200); await kit.page.click('#song-picker .song-picker-x-r886').catch(() => {}); await kit.page.waitForTimeout(400);
+    if (await kit.page.locator('.setlist-edit-x-r886').isVisible().catch(() => false)) await kit.page.click('.setlist-edit-x-r886'); });
+  if (process.env.OOT_SAFE_SHOT) await kit.page.screenshot({ path: process.env.OOT_SAFE_SHOT });
+  await step('Open show view', async () => { await J.openGig(kit.page, F); await gigMenu(kit.page, 'Open show view'); await kit.page.waitForSelector('#oot-show'); await kit.page.waitForTimeout(1200); });
+  await step('Stage mode', async () => { await setlistMenu(kit.page, 'Dockside Set', 'Stage mode'); await kit.page.waitForSelector('#oot-stagemode'); await kit.page.waitForTimeout(1200); await kit.page.keyboard.press('Escape'); });
+  await step('Print gig sheet', async () => { await J.openGig(kit.page, F); await gigMenu(kit.page, 'Print gig sheet'); await kit.page.waitForTimeout(1500); await kit.page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); });
+  console.log('# visited:', visits.join(' · '));
+  assert.deepEqual(visits.filter((v) => /could not open/.test(v)), [], 'every screen opened');
   const hits = await kit.page.evaluate(() => window.__xhits.slice());
   const ran = [...new Set(hits)].map((n) => r.fields[n]);
   assert.deepEqual(ran, [], 'markup ran on Kit\'s phone from: ' + ran.join(', '));

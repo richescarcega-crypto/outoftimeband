@@ -10289,7 +10289,7 @@ function rProposals(){
     var bg = status === 'confirmed' ? 'linear-gradient(135deg,rgba(6,214,160,.09),rgba(6,14,28,.76))' : (status === 'blocked' ? 'linear-gradient(135deg,rgba(255,71,87,.08),rgba(6,14,28,.78))' : 'linear-gradient(135deg,rgba(42,19,79,.68),rgba(9,16,39,.88) 58%,rgba(6,14,28,.92))');
     card.style.cssText = 'background:'+bg+';border:1px solid '+borderColor+'55;border-left:3px solid '+borderColor+';border-radius:12px;padding:12px;margin-bottom:8px;box-shadow:0 8px 22px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.04);';
     var sender = gM(p.proposedBy);
-    var byLine = '<span style="font-size:11px;color:#8aa8d6;">Proposed by ' + (sender.name || '').split(' ')[0] + '</span>';
+    var byLine = '<span style="font-size:11px;color:#8aa8d6;">Proposed by ' + _ootE((sender.name || '').split(' ')[0]) + '</span>';
     var dateLine = _propPrettyDate(p.date);
     if(p.startTime) dateLine += ' · ' + _ootClock(p.startTime) + (p.endTime ? '–' + _ootClock(p.endTime) : '');
     var locLine = p.location ? '<div style="font-size:12px;color:#c5cee0;margin-top:3px;">'+_ootE(p.location)+'</div>' : '';
@@ -20212,7 +20212,7 @@ function rHome() {
       bbEl.innerHTML =
         '<div style="background:#0a1628;border:1px solid #1a3a8a;border-radius:10px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;gap:10px;font-size:12px;color:#8aa8d6;">'+
           '<span style="font-size:16px;line-height:1;"><span class="icon-cake" aria-hidden="true"></span></span>'+
-          '<span><span style="color:#fff;font-weight:600;">'+u.name.split(' ')[0]+'</span>\'s birthday in '+u.days+' day'+(u.days===1?'':'s')+' &middot; '+fmtBirthday(u.bday)+'</span>'+
+          '<span><span style="color:#fff;font-weight:600;">'+_ootE(u.name.split(' ')[0])+'</span>\'s birthday in '+u.days+' day'+(u.days===1?'':'s')+' &middot; '+fmtBirthday(u.bday)+'</span>'+
         '</div>';
     } else {
       bbEl.style.display = 'none';
@@ -24079,8 +24079,8 @@ function openSetlistRemoveSongMenu(setId){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'songs-sheet-btn';
-    b.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + title + '</span>' +
-      '<span class="songs-sheet-btn-sub">' + (artist ? artist + ' · ' : '') + 'Remove from setlist only</span></span>';
+    b.innerHTML = '<span class="songs-sheet-btn-icon" style="color:#ff4757;">−</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + _ootE(title) + '</span>' +
+      '<span class="songs-sheet-btn-sub">' + (artist ? _ootE(artist) + ' · ' : '') + 'Remove from setlist only</span></span>';
     b.onclick = (function(songId, songTitle){
       return function(e){
         e.stopPropagation();
@@ -25480,7 +25480,7 @@ function _csvRenderPreview(){
   var rowsHtml = sample.map(function(r){
     var dup = r.dup ? '<span style="color:#f5c518;font-size:9px;letter-spacing:1px;font-family:Russo One,sans-serif;margin-left:6px;">DUPE</span>' : '';
     return '<tr>'+
-      '<td style="padding:5px 6px;font-size:12px;color:#e8f0ff;">'+(r.title||'')+dup+'</td>'+
+      '<td style="padding:5px 6px;font-size:12px;color:#e8f0ff;">'+_ootE(r.title||'')+dup+'</td>'+
       '<td style="padding:5px 6px;font-size:12px;color:#8aa8d6;">'+_ootE((r.artist||''))+'</td>'+
       '<td style="padding:5px 6px;font-size:11px;color:#8aa8d6;">'+(r.key||'')+'</td>'+
       '<td style="padding:5px 6px;font-size:11px;color:#8aa8d6;text-align:right;">'+(r.bpm||'')+'</td>'+
@@ -25821,8 +25821,8 @@ function rSets() {
             '<div class="setlist-expanded-num">'+(i+1)+'</div>'+
             artHtml+
             '<div class="setlist-expanded-info">'+
-              '<div class="setlist-expanded-title">'+songTitle+'</div>'+
-              (songArtist?'<div class="setlist-expanded-artist">'+songArtist+'</div>':'')+
+              '<div class="setlist-expanded-title">'+_ootE(songTitle)+'</div>'+
+              (songArtist?'<div class="setlist-expanded-artist">'+_ootE(songArtist)+'</div>':'')+
             '</div>'+
             _ootSongRowDuration(songSeconds)+
             (_ootIsBandMode() && !songSeconds ? '<span class="sl-notime" data-sg="'+_escAttr(sg.id)+'">no length</span>' : '')+
@@ -26398,12 +26398,12 @@ function rEd() {
       div.innerHTML =
         '<div class="sn">'+(i+1)+'</div>'+
         '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">'+
-          '<input class="fi2" id="et-'+sg.id+'" value="'+sg.t+'">'+
+          '<input class="fi2" id="et-'+sg.id+'" value="'+_ootE(sg.t)+'">'+
           '<div style="display:flex;gap:6px;">'+
-            '<input class="fi2" id="ed-'+sg.id+'" value="'+sg.d+'" style="width:70px;flex:none;" placeholder="3:30">'+
-            '<input class="fi2" id="ek-'+sg.id+'" value="'+sg.k+'" style="width:52px;flex:none;" placeholder="Key">'+
+            '<input class="fi2" id="ed-'+sg.id+'" value="'+_ootE(sg.d)+'" style="width:70px;flex:none;" placeholder="3:30">'+
+            '<input class="fi2" id="ek-'+sg.id+'" value="'+_ootE(sg.k)+'" style="width:52px;flex:none;" placeholder="Key">'+
           '</div>'+
-          '<input class="fi2" id="en-'+sg.id+'" value="'+sg.n+'" placeholder="Notes">'+
+          '<input class="fi2" id="en-'+sg.id+'" value="'+_ootE(sg.n)+'" placeholder="Notes">'+
         '</div>';
       var doneBtn = document.createElement('button');
       doneBtn.className = 'sb';
@@ -26448,10 +26448,10 @@ function rEd() {
           + _songArtMarkup({title:songTitle,artist:songArtist})
           + '<div style="flex:1;min-width:0;">'
             + '<div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
-              + '<span style="font-size:16px;'+_songTitleStyle()+'">' + songTitle + '</span>'
+              + '<span style="font-size:16px;'+_songTitleStyle()+'">' + _ootE(songTitle) + '</span>'
             + '</div>'
-            + (songArtist ? '<div style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="font-size:13px;'+_songArtistStyle()+'">' + songArtist + '</span></div>' : '')
-            + (meta.length ? '<div class="song-meta-chip" style="margin-top:5px;font-size:10px;letter-spacing:.35px;">' + meta.join(' · ') + '</div>' : '')
+            + (songArtist ? '<div style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="font-size:13px;'+_songArtistStyle()+'">' + _ootE(songArtist) + '</span></div>' : '')
+            + (meta.length ? '<div class="song-meta-chip" style="margin-top:5px;font-size:10px;letter-spacing:.35px;">' + meta.map(_ootE).join(' · ') + '</div>' : '')
           + '</div>'
         + '</div>';
       // r411: Tap the song title/text (when not reordering) to open the Song resources/options sheet.
@@ -27730,7 +27730,7 @@ function rPicker(){
     var already=inSet.indexOf(s.id)>=0;
     return '<div onclick="togglePick('+s.id+')" style="display:flex;align-items:center;padding:8px;border-bottom:1px solid #0d1f3a;cursor:pointer;background:'+(picked?'rgba(245,197,24,.15)':'transparent')+';">' +
       '<div style="width:20px;height:20px;border-radius:4px;border:2px solid '+(picked?'#f5c518':'#1a3a8a')+';background:'+(picked?'#f5c518':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px;font-size:12px;color:#000;">'+(picked?'&#10003;':'')+' </div>' +
-      '<div style="flex:1;min-width:0;"><div class="pk-t'+(already?' pk-in':'')+'" style="font-size:13px;font-weight:600;color:'+(already?'#8b9bb8':'#e8f0ff')+';">'+s.title+(already?' (in set)':'')+'</div>'+(s.artist?'<div class="pk-a" style="font-size:11px;color:#f5c518;">'+_ootE(s.artist)+'</div>':'')+' </div></div>';
+      '<div style="flex:1;min-width:0;"><div class="pk-t'+(already?' pk-in':'')+'" style="font-size:13px;font-weight:600;color:'+(already?'#8b9bb8':'#e8f0ff')+';">'+_ootE(s.title)+(already?' (in set)':'')+'</div>'+(s.artist?'<div class="pk-a" style="font-size:11px;color:#f5c518;">'+_ootE(s.artist)+'</div>':'')+' </div></div>';
   }).join('');
 }
 function togglePick(id){if(pickedSongs[id])delete pickedSongs[id];else pickedSongs[id]=true;rPicker();}
@@ -29704,7 +29704,7 @@ function renderAnnouncementsList(){
     header.innerHTML = '<div style="width:24px;height:24px;border-radius:50%;background:'+richGrad(m.color)+';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;font-family:\'Russo One\',sans-serif;box-shadow:0 0 6px '+m.color+'40, inset 0 -1px 2px rgba(0,0,0,.18);flex-shrink:0;">'+m.av+'</div>'+
       '<span style="font-size:12px;font-weight:600;'+nameGradStyle(m.color)+'">'+_ootE(a.name)+'</span>'+
       (isUnread ? '<span style="font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:1px;color:#f5c518;background:rgba(245,197,24,.15);border:1px solid rgba(245,197,24,.4);border-radius:6px;padding:1px 5px;">NEW</span>' : '')+
-      '<span style="font-size:10px;color:#4a6a9a;margin-left:auto;">'+(a.time||'')+(a.date?' · '+a.date:'')+'</span>';
+      '<span style="font-size:10px;color:#4a6a9a;margin-left:auto;">'+_ootE(a.time||'')+(a.date?' · '+_ootE(a.date):'')+'</span>';
     div.appendChild(header);
     var txt = document.createElement('div');
     txt.style.cssText = 'font-size:13px;color:#e8f0ff;line-height:1.4;white-space:pre-wrap;';
