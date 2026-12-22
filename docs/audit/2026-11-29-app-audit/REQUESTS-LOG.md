@@ -717,3 +717,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 391 — Dec 22: Rich: "Keep working towards the goal"
 - DASH-NO-LIVE-REFRESH fixed (BD3). IMPORT-DUP-CHOICE built (CF3). STAGE-MODE built (STAGE1).
 - Found SUITE-GAP: 14 product tests were never in the automatic run. Guard added; the tests added to the suite after a local pass.
+
+## 392 — Dec 22: Rich: "Both look good" (duplicate-song choice and Stage mode pictures)
+- Both approved. Full suite green on 29290e8; on staging. Live waits on Rich's "publish".
