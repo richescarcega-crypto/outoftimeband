@@ -35,3 +35,11 @@ Without steps 1–3, nothing changes: lyrics pages still come from MusicBrainz, 
 ## Updating the worker (adds tempos from Deezer)
 
 A worker set up before December 8, 2026 answers lyrics only. To add tempos, paste the new `worker.mjs` over the old code in the Cloudflare dashboard: the step list for Rich is `docs/audit/2026-11-29-app-audit/LYRICS-HELPER-BPM-DEPLOY.md`. Nothing else changes: the same address, variables and secret. Until it is updated, the app says "Tempo lookup not set up" in the BPM row and fills nothing.
+
+## Per-account limit (Dec 22; optional KV, free)
+
+Each signed-in account gets up to 400 lookups an hour; past that the helper answers "busy" and the app says to try again
+later. To make the count hold across Cloudflare's copies of the worker, give it a KV store (free):
+Workers & Pages → KV → **Create namespace** named `oot-lyrics-rate`; then the `oot-lyrics` worker → Settings →
+Bindings → Add → **KV namespace**, variable name `RATE`, pick `oot-lyrics-rate`, Deploy. Without it the limit still
+applies, per copy of the worker.

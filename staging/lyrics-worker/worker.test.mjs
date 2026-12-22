@@ -3,7 +3,7 @@
 // Songs and bands are fictional or public song titles; no real member data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, pickHit, cleanTitle, _test } from './worker.mjs';
+import { handle, pickHit, cleanTitle, _test, LOOKUPS_PER_HOUR } from './worker.mjs';
 
 const P = 'oot-staging-test';
 const ORIGIN = 'https://oot-staging-test.web.app';
@@ -355,4 +355,19 @@ test('LW17 /song: a nickname matches ("Doobies"); Genius is asked again with Dee
   const w2 = songWorld({ 'Robert Palmer Bad Case of Lovin You': bc }, { 81: 148, 82: 148 }, { response: { hits: [song('Bad Case of Loving You (Doctor, Doctor)', 'Robert Palmer', 'https://genius.com/Robert-palmer-bad-case-of-loving-you-doctor-doctor-lyrics')] } });
   const r2 = await askSong(w2, 'Bad Case of Lovin You', 'Robert Palmer');
   assert.deepEqual([r2.lyrics.state, r2.lyrics.url], ['found', 'https://genius.com/Robert-palmer-bad-case-of-loving-you-doctor-doctor-lyrics']);
+});
+
+test('LW-LIMIT one account gets a fair share of lookups per hour, counted in the shared store; another account is not affected', async () => {
+  _test.resetKeys();
+  const store = new Map();
+  const RATE = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); } };
+  const env = Object.assign({}, ENV, { RATE });
+  const w = world();
+  const dana = await token(), lee = await token({ sub: 'lee' });
+  for (let i = 0; i < LOOKUPS_PER_HOUR; i++) assert.equal((await handle(req(dana), env, w.deps)).status, 200, 'lookup ' + (i + 1));
+  const over = await handle(req(dana), env, w.deps);
+  assert.equal(over.status, 503);
+  assert.deepEqual(await over.json(), { ok: false, error: 'busy', why: 'limit' });
+  assert.equal(w.calls.length, LOOKUPS_PER_HOUR, 'the over-limit request never reached Genius');
+  assert.equal((await handle(req(lee), env, w.deps)).status, 200, 'a bandmate still gets answers');
 });

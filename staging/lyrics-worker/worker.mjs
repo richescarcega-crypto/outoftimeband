@@ -349,6 +349,25 @@ async function genius(title, artist, env, deps) {
   return { hit: pickHit(j, title, artist) };
 }
 
+// ── Per-account limit: LOOKUPS_PER_HOUR per signed-in account. With a RATE KV binding it holds across the worker's
+// instances; without one, per instance (best effort). ──
+export const LOOKUPS_PER_HOUR = 400;
+const memRate = new Map();
+async function overLimit(env, uid, now) {
+  const key = 'look:' + uid + ':' + Math.floor(now / 3600e3);
+  if (env.RATE && env.RATE.get) {
+    const used = Number(await env.RATE.get(key)) || 0;
+    if (used >= LOOKUPS_PER_HOUR) return true;
+    await env.RATE.put(key, String(used + 1), { expirationTtl: 7200 });
+    return false;
+  }
+  if (memRate.size > 5000) memRate.clear();
+  const used = memRate.get(key) || 0;
+  if (used >= LOOKUPS_PER_HOUR) return true;
+  memRate.set(key, used + 1);
+  return false;
+}
+
 /** The whole request. deps: { fetch, now } (injected in tests). */
 export async function handle(request, env, deps) {
   deps = deps || { fetch: (...a) => fetch(...a), now: () => Date.now() };
@@ -364,7 +383,11 @@ export async function handle(request, env, deps) {
   if (!projects.length || !origins.length || (!bpmRoute && !songRoute && !env.GENIUS_TOKEN)) return reply(500, { ok: false, error: 'not-configured' });
   if (reqOrigin && origins.indexOf(reqOrigin) < 0) return reply(403, { ok: false, error: 'origin' });
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  try { await verifyIdToken(token, projects, deps); } catch (e) { return reply(401, { ok: false, error: 'sign-in' }); }
+  let claims;
+  try { claims = await verifyIdToken(token, projects, deps); } catch (e) { return reply(401, { ok: false, error: 'sign-in' }); }
+  // A fair share per account: enough for "Find missing details" on a large library, so one account can't use up the
+  // lookups every band shares. Answered like a busy service, which the app already handles (try again later).
+  if (await overLimit(env, claims.sub, deps.now())) return reply(503, { ok: false, error: 'busy', why: 'limit' });
 
   const title = String(u.searchParams.get('title') || '').trim().slice(0, 150);
   const artist = String(u.searchParams.get('artist') || '').trim().slice(0, 150);
