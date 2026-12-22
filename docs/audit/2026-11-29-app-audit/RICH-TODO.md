@@ -13,8 +13,7 @@ The beta list's building work is done except the Terms checkbox (it needs your p
 
 
 ## At your PC
-1. **First backup of every band** (about 10 minutes, reads only). Steps in `production/BACKUP-ALL.md`:
-   make a read-only key (Cloud Datastore Viewer), then run one PowerShell line. Tell Claude what it printed.
+1. **Backup: done Dec 22** (913 + 1,494 records). To run it again: PowerShell, `cd $HOME\oot-tools; git pull`, then the backup line in `production/BACKUP-ALL.md`.
 2. **Daily usage glance during beta** (30 seconds): Firebase console → Firestore → Usage. The free plan allows
    50,000 reads a day; tell Claude if a day goes over 25,000.
 
