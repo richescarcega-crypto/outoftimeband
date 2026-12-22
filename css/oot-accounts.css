@@ -161,6 +161,18 @@ body.light .sg-acts .sg-accept{background:#f5c518;color:#0d2050;border-color:#d9
 #import-songs-preview-list .ip-dup{color:#ff9b9b;}
 #import-songs-preview-list .ip-warn{color:#f5c518;}
 #import-songs-preview-list .ip-ok{color:#7fd4ff;}
+/* IMPORT-DUP-CHOICE (Dec 22): a duplicate row's choice (keep yours / use this one / keep both), and the all-at-once bar. */
+#import-songs-preview-list .ip-dupwrap{display:flex;flex-direction:column;gap:3px;}
+#import-songs-preview-list .ip-dupchoice{max-width:100%;min-height:34px;background:#1a1405;border:1px solid #f5c518;border-radius:6px;color:#ffe08a;font-size:12.5px;padding:2px 6px;}
+#import-songs-preview-list .ip-dupnote{color:#c9d8f5;font-size:11.5px;line-height:1.35;}
+#import-songs-preview-list .ip-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 6px 10px;border-bottom:1px solid rgba(245,197,24,.35);}
+#import-songs-preview-list .ip-bulk-say{flex:1 1 100%;font-size:12.5px;color:#ffe08a;font-weight:700;}
+#import-songs-preview-list .ip-bulk button{min-height:34px;padding:4px 12px;border-radius:17px;border:1px solid #2b4f94;background:#0a1628;color:#dbe8ff;font-size:12.5px;}
+body.light #import-songs-preview-list .ip-dupchoice{background:#fff8dc !important;border-color:#b58a00 !important;color:#4a3600 !important;-webkit-text-fill-color:#4a3600 !important;}
+body.light #import-songs-preview-list .ip-dupnote{color:#41557a;}
+body.light #import-songs-preview-list .ip-bulk{border-bottom-color:#e8cf7a;}
+body.light #import-songs-preview-list .ip-bulk-say{color:#5c4300;}
+body.light #import-songs-preview-list .ip-bulk button{background:#fff;border-color:#9fb3d9;color:#14213d;}
 #import-songs-preview-list .ip-lookup{display:flex;gap:8px;align-items:center;padding:10px 6px;font-size:12.5px;color:#dbe8ff;}
 body.light #import-songs-preview-list .ip-fields input{background:#fff;color:#14213d;border-color:#9fb3d9;}
 /* PASTE-LIGHT (Dec 13): in light mode the preview is a white surface like the sheet (it was the dark panel tinted grey),

@@ -15057,6 +15057,28 @@ function _ootOpenPublish(s){
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
+/** STAGE-MODE: the setlist one song at a time in big type (js/oot-stage-mode.js). The same version the Stage setlist
+ *  uses: the published one when there is one (a musician only ever gets that, or the draft before the first send),
+ *  otherwise the working draft, labelled. Artist, key, BPM, length, the band's song note and my own cue come from Songs. */
+function _ootOpenStageMode(s){
+  if(!window.OOT_STAGE_MODE) return;
+  var editor = _ootSeesSetlistDraft(s);
+  var load = _ootLoadPubs(s.id);
+  if(!editor) load = load.catch(function(){ return _ootPubs[String(s.id)] || []; });
+  load.then(function(pubs){
+    var pub = pubs[0] || null;
+    var ev = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
+    var ok = window.OOT_STAGE_MODE.open({
+      key: String(s.id) + (pub ? '_r' + pub.rev : '_draft'), band: _ootBandName(), gig: ev ? (ev.title || 'Gig') : s.name,
+      revLabel: pub ? _ootPubLabel(pub) : 'Working draft: not published yet',
+      songs: pub ? pub.songs : _ootPlaySongs(s.songs), isDivider: SP().isDivider,
+      lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {};
+        var l = lid ? (library || []).find(function(e){ return String(e.id) === lid; }) : null;
+        return { artist: l ? l.artist : '', key: d.key || (l && l.key) || '', bpm: d.bpm || (l && l.bpm) || '', dur: d.dur || (l && l.dur) || '', bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; }
+    });
+    if(!ok) toast('This setlist has no songs yet', {tone:'info'});
+  }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
+}
 /** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
 function _ootOpenStage(s){
   // SETLIST-DRAFT-VISIBLE: a musician gets the version that was sent, with no Working draft choice. Before the first
@@ -24088,6 +24110,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     if(_slEdit && (s.songs || []).length) sheet.appendChild(removeBtn);
     if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
+    if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ _ootOpenStageMode(s); });
     _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
     if(_slEdit){
@@ -24671,24 +24694,89 @@ function _ootPasteFlag(rows){
   var seen = {};
   rows.forEach(function(r){
     var k = _ootPasteKey(r.title, r.artist);
-    r.duplicate = !!_ootLibraryDup(r.title, r.artist);
+    var mine = _ootLibraryDup(r.title, r.artist);
+    r.duplicate = !!mine;
     r.dupInPaste = !r.duplicate && !!seen[k];
+    r.dupChanges = mine ? _ootPasteChanges(mine, r) : [];
+    if(!r.duplicate && !r.dupInPaste) r.dupChoice = '';
+    else if(!r.dupChoice || (r.dupChoice === 'update' && !r.dupChanges.length) || (r.dupInPaste && r.dupChoice !== 'add')) r.dupChoice = r.duplicate ? 'keep' : 'leave';
     if(!seen[k]) seen[k] = r.lineNumber;
     r.missingArtist = !String(r.artist || '').trim();
   });
   return rows;
 }
+/** IMPORT-DUP-CHOICE: what "use this one" would change on the song already in Songs (title or artist spelling, and a
+ *  file's key, BPM and length where it has them). Nothing to change: the choice isn't offered. */
+function _ootPasteChanges(mine, r){
+  var out = [], T = _ootTitleCaseText ? _ootTitleCaseText(r.title) : r.title;
+  if(T && T !== String(mine.title || '')) out.push('title');
+  if(r.artist && r.artist !== String(mine.artist || '')) out.push('artist');
+  var det = (typeof songDetails !== 'undefined' && songDetails[String(mine.id)]) || {};
+  if(r.key && r.key !== String(mine.key || det.key || '')) out.push('key');
+  if(r.bpm && Number(r.bpm) !== Number(mine.bpm || det.bpm || 0)) out.push('BPM');
+  if(r.dur && r.dur !== String(mine.dur || det.dur || '')) out.push('length');
+  return out;
+}
+/** The choice on a duplicate row: a song already in Songs is kept as it is (default), replaced by this one's details,
+ *  or kept alongside a second copy; a line pasted twice is left out (default) or added too. */
+function _ootPasteDupChoice(r){
+  var o = function(v, t){ return '<option value="' + v + '"' + (r.dupChoice === v ? ' selected' : '') + '>' + t + '</option>'; };
+  if(r.duplicate){
+    var mine = _ootLibraryDup(r.title, r.artist) || {};
+    return '<span class="ip-st ip-dup ip-dupwrap"><select class="ip-dupchoice" aria-label="Already in Songs: what to do with ' + _escAttr(r.title) + '">' +
+      o('keep', 'Already in Songs · keep yours') + (r.dupChanges.length ? o('update', 'Already in Songs · use this one') : '') + o('both', 'Already in Songs · keep both') + '</select>' +
+      '<span class="ip-dupnote">' + (r.dupChoice === 'update' ? 'Changes the ' + r.dupChanges.join(', ') + ' of yours; its notes, links and setlists stay.'
+        : r.dupChoice === 'both' ? 'Adds a second “' + _escAttr(r.title) + '” to Songs.'
+        : 'Yours: “' + _escAttr(mine.title || r.title) + '”' + (mine.artist ? ' · ' + _escAttr(mine.artist) : '') + '. This line is left out.') + '</span></span>';
+  }
+  return '<span class="ip-st ip-dup ip-dupwrap"><select class="ip-dupchoice" aria-label="Pasted twice: what to do with ' + _escAttr(r.title) + '">' +
+    o('leave', 'Pasted twice · leave out') + o('add', 'Pasted twice · add it too') + '</select></span>';
+}
+function _ootPasteTally(){
+  var rows = window.__importSongsPreviewRows || [], add = 0, upd = 0;
+  Array.prototype.forEach.call(document.querySelectorAll('#import-songs-preview-list .import-song-check:checked'), function(cb){
+    var r = rows[Number(cb.getAttribute('data-idx'))]; if(!r || !r.title) return;
+    if(r.duplicate && r.dupChoice === 'update') upd++; else add++;
+  });
+  return { add: add, upd: upd };
+}
 function _ootPasteCount(){
-  var n = document.querySelectorAll('#import-songs-preview-list .import-song-check:checked').length;
+  var t = _ootPasteTally(), n = t.add + t.upd;
   var btn = document.getElementById('import-songs-commit-btn');
-  if(btn){ btn.textContent = n ? 'Add ' + n + ' song' + (n === 1 ? '' : 's') : 'Choose songs to add'; btn.disabled = !n; }
+  if(btn){ btn.textContent = !n ? 'Choose songs to add' : t.add && t.upd ? 'Add ' + t.add + ', update ' + t.upd
+    : t.upd ? 'Update ' + t.upd + ' song' + (t.upd === 1 ? '' : 's') : 'Add ' + t.add + ' song' + (t.add === 1 ? '' : 's'); btn.disabled = !n; }
   var rows = window.__importSongsPreviewRows || [];
   var summary = document.getElementById('import-songs-preview-summary');
   if(summary){
     var d1 = rows.filter(function(r){ return r.duplicate; }).length, d2 = rows.filter(function(r){ return r.dupInPaste; }).length, mi = rows.filter(function(r){ return r.missingArtist; }).length;
     var src = window.__importSongsSource || '';
-    summary.textContent = (src ? src + ' · ' + rows.length + ' song' + (rows.length === 1 ? '' : 's') : rows.length + ' line' + (rows.length === 1 ? '' : 's')) + ' · ' + n + ' to add' + (d1 ? ' · ' + d1 + ' already in Songs' : '') + (d2 ? ' · ' + d2 + ' pasted twice' : '') + (mi ? ' · ' + mi + ' without an artist' : '');
+    summary.textContent = (src ? src + ' · ' + rows.length + ' song' + (rows.length === 1 ? '' : 's') : rows.length + ' line' + (rows.length === 1 ? '' : 's')) + ' · ' + t.add + ' to add' + (t.upd ? ' · ' + t.upd + ' to update' : '') + (d1 ? ' · ' + d1 + ' already in Songs' : '') + (d2 ? ' · ' + d2 + ' pasted twice' : '') + (mi ? ' · ' + mi + ' without an artist' : '');
   }
+}
+/** IMPORT-DUP-CHOICE "all remaining": with two or more songs already in Songs, one line sets them all at once. */
+function _ootPasteBulk(rows){
+  var list = document.getElementById('import-songs-preview-list'); if(!list) return;
+  var old = list.querySelector('.ip-bulk'); if(old) old.remove();
+  var dups = rows.filter(function(r){ return r.duplicate; });
+  if(dups.length < 2) return;
+  var canUse = dups.some(function(r){ return r.dupChanges.length; });
+  var bar = document.createElement('div'); bar.className = 'ip-bulk'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'All songs already in Songs');
+  bar.innerHTML = '<span class="ip-bulk-say">' + dups.length + ' already in Songs. For all of them:</span>' +
+    '<button type="button" data-all="keep">Keep yours</button>' + (canUse ? '<button type="button" data-all="update">Use the new ones</button>' : '') + '<button type="button" data-all="both">Keep both</button>';
+  bar.onclick = function(e){
+    var b = e.target.closest('button[data-all]'); if(!b) return;
+    var v = b.getAttribute('data-all'), status = window.__importSongsStatus;
+    rows.forEach(function(r, idx){
+      if(!r.duplicate) return;
+      r.dupChoice = (v === 'update' && !r.dupChanges.length) ? 'keep' : v;
+      var row = list.querySelector('.ip-row[data-idx="' + idx + '"]'); if(!row) return;
+      row.querySelector('.import-song-check').checked = r.dupChoice !== 'keep';
+      var st = row.querySelector('.ip-st'); if(st && status) st.outerHTML = status(r);
+    });
+    _ootPasteCount();
+    toast(v === 'keep' ? 'Keeping yours for all ' + dups.length : v === 'both' ? 'Keeping both for all ' + dups.length : 'Using the new details where they differ', {tone:'info', duration:2500});
+  };
+  list.insertBefore(bar, list.firstChild);
 }
 function previewImportSongs(fileRows){
   var ta = document.getElementById('import-songs-textarea');
@@ -24702,12 +24790,12 @@ function previewImportSongs(fileRows){
   if(!list) return;
   list.innerHTML = '';
   var status = function(r){
-    return r.duplicate ? '<span class="ip-st ip-dup">Already in Songs · left out</span>' : r.dupInPaste ? '<span class="ip-st ip-dup">Pasted twice · left out</span>' : (r.missingArtist ? '<span class="ip-st ip-warn">No artist (add one, or leave it blank)</span>' : '<span class="ip-st ip-ok">Ready</span>');
+    return (r.duplicate || r.dupInPaste) ? _ootPasteDupChoice(r) : (r.missingArtist ? '<span class="ip-st ip-warn">No artist (add one, or leave it blank)</span>' : '<span class="ip-st ip-ok">Ready</span>');
   };
   rows.forEach(function(r, idx){
     var row = document.createElement('div');
     row.className = 'ip-row'; row.setAttribute('data-idx', idx);
-    var on = !r.duplicate && !r.dupInPaste;
+    var on = (!r.duplicate && !r.dupInPaste) || r.dupChoice === 'update' || r.dupChoice === 'both' || r.dupChoice === 'add';
     row.innerHTML = '<input type="checkbox" class="import-song-check" data-idx="' + idx + '"' + (on ? ' checked' : '') + ' aria-label="Add ' + _escAttr(r.title) + '">' +
       '<span class="ip-fields"><input class="ip-title" value="' + _escAttr(r.title) + '" aria-label="Title, line ' + r.lineNumber + '"><input class="ip-artist" value="' + _escAttr(r.artist) + '" placeholder="Artist" aria-label="Artist, line ' + r.lineNumber + '">' + status(r) + '</span>';
     var re = function(){
@@ -24715,13 +24803,34 @@ function previewImportSongs(fileRows){
       var wasOut = r.duplicate || r.dupInPaste; _ootPasteFlag(rows);
       var st = row.querySelector('.ip-st'); if(st) st.outerHTML = status(r);
       if(wasOut && !r.duplicate && !r.dupInPaste) row.querySelector('.import-song-check').checked = true;
+      if(!wasOut && (r.duplicate || r.dupInPaste)) row.querySelector('.import-song-check').checked = false;
+      _ootPasteBulk(rows);
       if(!r.title) row.querySelector('.import-song-check').checked = false;
       _ootPasteCount();
     };
     row.querySelector('.ip-title').onchange = re; row.querySelector('.ip-artist').onchange = re;
-    row.querySelector('.import-song-check').onchange = _ootPasteCount;
+    row.querySelector('.import-song-check').onchange = function(){
+      // Ticking a duplicate adds it as a copy; unticking keeps yours (the choice and the tick always agree).
+      if(r.duplicate || r.dupInPaste){
+        var on = this.checked;
+        r.dupChoice = r.duplicate ? (on ? (r.dupChoice === 'update' ? 'update' : 'both') : 'keep') : (on ? 'add' : 'leave');
+        var st = row.querySelector('.ip-st'); if(st) st.outerHTML = status(r);
+      }
+      _ootPasteCount();
+    };
+    row.addEventListener('change', function(e){
+      if(!e.target.classList || !e.target.classList.contains('ip-dupchoice')) return;
+      r.dupChoice = e.target.value;
+      row.querySelector('.import-song-check').checked = r.dupChoice !== 'keep' && r.dupChoice !== 'leave';
+      var st = row.querySelector('.ip-st'); if(st) st.outerHTML = status(r);
+      var sel = row.querySelector('.ip-dupchoice'); if(sel) sel.focus();
+      _ootPasteCount();
+    });
     list.appendChild(row);
   });
+  // "For all of them": one bar above the list when two or more songs are already in Songs.
+  window.__importSongsStatus = status;
+  _ootPasteBulk(rows);
   // IMPORT-DETAILS (the bandleader, Dec 14): the details are found while importing, so the songs arrive complete:
   // each song's YouTube recording, then its length, BPM and lyrics page (the Find missing details check, for just
   // these songs, started at once). On by default; uses search, so only when it's set up.
@@ -24780,12 +24889,28 @@ function commitImportSongs(){
   if(!rows.length) return;
   var checks = Array.prototype.slice.call(document.querySelectorAll('#import-songs-preview-list .import-song-check:checked'));
   if(!checks.length){ toast('Select at least one song to import', {tone:'error'}); return; }
-  var newSongs = [], skipped = 0, taken = {};
+  var newSongs = [], updated = [], skipped = 0, taken = {};
   checks.forEach(function(cb){
     var r = rows[Number(cb.getAttribute('data-idx'))];
     if(!r || !r.title) return;
-    var k = _ootPasteKey(r.title, r.artist);
-    if(_ootLibraryDup(r.title, r.artist) || taken[k]){ skipped++; return; }
+    var k = _ootPasteKey(r.title, r.artist), mine = _ootLibraryDup(r.title, r.artist);
+    // IMPORT-DUP-CHOICE: a song already in Songs is updated ("use this one") or added again ("keep both") only when
+    // chosen; a line pasted twice is added again only when chosen ("add it too"). Anything else that turns out to be
+    // a duplicate by now is left out, as before.
+    if(r.duplicate && r.dupChoice === 'update' && mine){
+      var T = _ootTitleCaseText ? _ootTitleCaseText(r.title) : r.title;
+      mine.title = T || mine.title; if(r.artist) mine.artist = r.artist;
+      if(r.key) mine.key = r.key; if(r.bpm) mine.bpm = r.bpm; if(r.dur) mine.dur = r.dur;
+      if(r.key || r.bpm || r.dur){
+        var d0 = Object.assign({}, songDetails[String(mine.id)] || {});
+        if(r.key) d0.key = r.key; if(r.bpm) d0.bpm = r.bpm; if(r.dur) d0.dur = r.dur;
+        songDetails[String(mine.id)] = d0;
+        try { var w0 = _ootSongDetailsWrite(mine.id, d0); if(w0 && w0.catch) w0.catch(function(){}); } catch(e){}
+      }
+      updated.push(mine); return;
+    }
+    var chosenCopy = (r.duplicate && r.dupChoice === 'both') || (r.dupInPaste && r.dupChoice === 'add');
+    if(!chosenCopy && (mine || taken[k])){ skipped++; return; }
     taken[k] = 1;
     var newSong = {
       id: Date.now() + Math.floor(Math.random()*100000) + newSongs.length,
@@ -24805,13 +24930,13 @@ function commitImportSongs(){
       try { var w = _ootSongDetailsWrite(newSong.id, det); if(w && w.catch) w.catch(function(){}); } catch(e){}
     }
   });
-  if(!newSongs.length){ toast('No new songs imported', {tone:'error'}); return; }
+  if(!newSongs.length && !updated.length){ toast('No new songs imported', {tone:'error'}); return; }
   var lookup = !!(document.getElementById('import-songs-lookup') || {}).checked;
   if(db){
     try {
-      var CHUNK = 400;
-      for(var i = 0; i < newSongs.length; i += CHUNK){
-        var slice = newSongs.slice(i, i + CHUNK);
+      var CHUNK = 400, writes = newSongs.concat(updated);
+      for(var i = 0; i < writes.length; i += CHUNK){
+        var slice = writes.slice(i, i + CHUNK);
         var batch = db.batch();
         slice.forEach(function(s){ batch.set(_ootBandScopedCollection('library').doc(String(s.id)), s); });
         batch.commit().catch(function(err){ try{ console.warn('[import songs] Firestore batch failed', err); }catch(e){} });
@@ -24820,10 +24945,13 @@ function commitImportSongs(){
   }
   closeImportSongsModal();
   if(typeof rLib === 'function') rLib();
-  var msg = 'Added ' + newSongs.length + ' song' + (newSongs.length===1?'':'s');
-  if(skipped > 0) msg += ' (' + skipped + ' duplicate' + (skipped===1?'':'s') + ' skipped)';
-  toast(msg, {tone:'success', duration:4000});
-  if(lookup){
+  var left = rows.filter(function(r){ return r && r.title; }).length - newSongs.length - updated.length;
+  var parts = [];
+  if(newSongs.length) parts.push('Added ' + newSongs.length + ' song' + (newSongs.length===1?'':'s'));
+  if(updated.length) parts.push((parts.length ? 'updated ' : 'Updated ') + updated.length);
+  if(left > 0) parts.push(left + ' left out');
+  toast(parts.join(' · '), {tone:'success', duration:4000});
+  if(lookup && newSongs.length){
     var ids = newSongs.map(function(s){ return String(s.id); });
     _ootPasteLookup(newSongs.slice(), 0, function(){ _ootOpenBulkMissing(true, false, ids); });
   }
