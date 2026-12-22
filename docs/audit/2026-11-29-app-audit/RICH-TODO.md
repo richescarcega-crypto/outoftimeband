@@ -29,8 +29,5 @@ The beta list's building work is done except the Terms checkbox (it needs your p
 6. **Google sign-in on staging** (optional): the same Firebase console steps on the staging project, so testers of
    staging can use Google too.
 
-## Optional, 2 minutes (before inviting testers)
-- **Name on the confirm-email message.** New accounts now get a "confirm your email" link from Firebase. Its subject uses the project's public name. Firebase console → Project settings → General → Public-facing name → type **GigLine** → Save. (Without it the email may show the project's id.)
-
 ## Later (not before beta)
 - Domain name choice and email from our own address (after beta).
