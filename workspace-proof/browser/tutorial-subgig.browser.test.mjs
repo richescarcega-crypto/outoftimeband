@@ -228,7 +228,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   const shown = [];
   for (let i = 0; i < await items.count(); i++) if (await items.nth(i).isVisible()) shown.push(items.nth(i));
   const labels = await Promise.all(shown.map(async (b) => flat(await b.locator('.songs-sheet-btn-label').innerText())));
-  assert.deepEqual(labels, ['Share gig', 'Open show view', 'Download calendar file'], 'a guest\'s gig ⋮: the three named, in this order');
+  assert.deepEqual(labels, ['Share gig', 'Open show view', 'Print gig sheet', 'Download calendar file'], 'a guest\'s gig ⋮: the four named, in this order');
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.

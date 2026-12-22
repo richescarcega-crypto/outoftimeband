@@ -479,7 +479,7 @@ test('HC6b a musician gets no Edit or Delete on a gig (Calendar card, its ⋮, o
   await s.page.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   // Its details ⋮ holds Share gig only: no Edit, no Delete for a musician.
   await s.page.click('#gig-detail-modal button[aria-label="Gig options"]');
-  assert.deepEqual(await s.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Share gig', 'Open show view', 'Note for next time here', 'Download calendar file'], 'its details ⋮: no Edit/Delete (Share and the occasional gig actions only)');
+  assert.deepEqual(await s.page.$$eval('#detail-action-sheet .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim())), ['Share gig', 'Open show view', 'Print gig sheet', 'Note for next time here', 'Download calendar file'], 'its details ⋮: no Edit/Delete (Share and the occasional gig actions only)');
   await s.page.click('#detail-action-sheet .songs-sheet-x');
   await s.page.waitForTimeout(800);
   assert.deepEqual(await bandSnapshot(BAND_B), bandBefore, 'band gig unchanged');

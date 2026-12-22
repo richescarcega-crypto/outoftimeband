@@ -726,3 +726,20 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 394 — Dec 22: Rich: "Yes I'll try it" (Stage mode at the next gig or rehearsal)
 - Waiting on his report on whether the screen stays on. Meanwhile GIG-TEMPLATE built from the approved plan.
+
+## 395 — Dec 22: Rich: AirTurn pedal (5–6 buttons, green light; also drives his lyrics app)
+- Explained: Stage mode hears the pedal in a keyboard mode (arrows, Page Up/Down, Space, Enter); MIDI mode it can't hear.
+- Rich: "I'm not going to test it now test it another time keep building". Real-pedal check added to his to-do list.
+
+## 396 — Dec 22: Rich: security + legal review ("risk first reward... what costs money... is it worth it")
+- Private report (repo is public): code/rules audit by an independent reviewer + legal/cost options. Not in the repo.
+
+## 397 — Dec 22: Rich: "Continue to break up the HTML file" then "Move this towards the beta... fixes we need for security and user interface"
+- Beta blockers first (security findings, beta loose ends); ARCH-INDEX-SPLIT continues after.
+
+## 398 — Dec 22: Rich: Make flyer redesign
+- Not keen on the Make flyer layout or its big buttons (rest of the app uses ⋮ menus). Wants alternative designs.
+- Slick photo picking (phone photos, other sources). Move the logo and the gig details separately (drag, drop, break apart)
+  so they don't cover the important part of a photo. Special message line ("bring a can for the food drive"): still
+  there? reposition it too. Templates that place the details differently. Reuse saved flyers from past gigs. What else?
+- Pictures of options first; nothing changes in the app until Rich picks.

@@ -6,6 +6,7 @@ Updated Dec 22. Two steps at a time; Claude walks you through each when you're r
 The beta list's building work is done except the Terms checkbox (it needs your privacy answers, item 5).
 1. ~~Say publish~~ done Dec 22 (29290e8 live): Stage mode, the duplicate-song choice and the dashboard that updates itself.
    **Try Stage mode on your phone** at the next gig or rehearsal: Setlists ⋮ → Stage mode. Tell Claude if the screen dims.
+   Also try your AirTurn: in Stage mode press each button; if nothing moves, hold its mode button to change the light and try again.
 2. ~~Pick the link~~ decided: the live address.
 3. **Invite 1–2 friendly bands** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
    to you, ready to paste). Friends you know can start before the Terms checkbox.

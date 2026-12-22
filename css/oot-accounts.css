@@ -614,6 +614,27 @@ body.oot-band-mode #next-gig-countdown #ngc-detail{transform:translateY(-10px);l
   #oot-stage-print .sp-note,#oot-stage-print .sp-cue{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:12pt;line-height:16pt;padding-left:calc(1.6em + 12pt);}
   #oot-stage-print .sp-cue{font-style:italic;}
   #oot-stage-print .sp-foot{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10pt;margin-top:12pt;}
+  /* GIG-SHEET (Dec 22): one page per gig. */
+  #oot-stage-print .gs-head{border-bottom:3pt solid #000;padding-bottom:6pt;margin-bottom:10pt;}
+  #oot-stage-print .gs-band{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-weight:700;font-size:12pt;}
+  #oot-stage-print .gs-title{font-size:22pt;line-height:1.15;}
+  #oot-stage-print .gs-date{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-weight:700;font-size:14pt;margin-top:2pt;}
+  #oot-stage-print .gs-grid{display:flex;gap:18pt;margin-bottom:8pt;}
+  #oot-stage-print .gs-cell span,#oot-stage-print .gs-sec > span{display:block;font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10pt;letter-spacing:1pt;text-transform:uppercase;}
+  #oot-stage-print .gs-cell b{font-size:18pt;}
+  #oot-stage-print .gs-sec{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.35;margin-top:8pt;padding-top:6pt;border-top:1pt solid #000;break-inside:avoid;}
+  #oot-stage-print .gs-sec b{font-family:'Russo One',Arial,Helvetica,sans-serif;font-weight:400;font-size:14pt;}
+  #oot-stage-print .gs-note{white-space:pre-wrap;}
+  #oot-stage-print .gs-rev{font-size:10pt;}
+  #oot-stage-print .gs-songs{list-style:none;margin:4pt 0 0;padding:0;}
+  #oot-stage-print .gs-songs li{break-inside:avoid;}
+  #oot-stage-print .gs-song{display:flex;gap:8pt;align-items:baseline;font-family:'Russo One',Arial,Helvetica,sans-serif;font-size:14pt;line-height:19pt;}
+  #oot-stage-print .gs-n{flex:0 0 1.6em;text-align:right;}
+  #oot-stage-print .gs-t{flex:1;min-width:0;}
+  #oot-stage-print .gs-bn{display:block;font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10.5pt;line-height:13pt;}
+  #oot-stage-print .gs-k{font-size:12pt;border:1pt solid #000;border-radius:3pt;padding:0 4pt;}
+  #oot-stage-print .gs-div{font-size:11pt;letter-spacing:1.5pt;margin-top:6pt;padding-top:3pt;border-top:1pt solid #000;}
+  #oot-stage-print .gs-foot{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:9.5pt;margin-top:12pt;}
 }
 #oot-show .sv-key{font-family:'Russo One',sans-serif;font-size:11px;color:#0d2050;background:#f5c518;border-radius:4px;padding:0 5px;margin-left:4px;}
 #oot-show .sv-bandnote{color:#cfe0ff;font-size:12.5px;}

@@ -15149,6 +15149,59 @@ function _ootStagePrint(pages, title){
   try { window.print(); } catch(e){ _ootStagePrintDone(); return false; }
   return true;
 }
+/** GIG-SHEET step 1 (approved plan Dec 21): one black-on-white page for the gig — when, where, times, contacts, this
+ *  show's notes and the setlist (the published version, else the working draft, labelled). Everyone in the band can
+ *  print it; the booking contact is on a leader's copy only, and private cues are never on it (paper gets passed
+ *  around). Uses the Stage setlist's print path, so the app is hidden while it prints. Returns false with no printing. */
+function _ootPrintGigSheet(ev){
+  if(!ev) return false;
+  var go = function(){
+    var det = gigDetails[String(ev.id)] || {};
+    var addr = (typeof _r366GigDet === 'function') ? (_r366GigDet(ev).address || '') : [det.street, det.city].filter(Boolean).join(', ');
+    var sl = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
+    var pub = sl ? ((_ootPubs[String(sl.id)] || [])[0] || null) : null;
+    var songs = sl ? (pub ? pub.songs : _ootPlaySongs(sl.songs || [])) : [];
+    var slLabel = sl ? (pub ? 'Published revision ' + pub.rev : 'Working draft: not published yet') : '';
+    var row = function(k, v){ return v ? '<div class="gs-cell"><span>' + _ootE(k) + '</span><b>' + _ootE(v) + '</b></div>' : ''; };
+    var n = 0, list = songs.map(function(x){
+      if(x.divider) return '<li class="gs-div">' + _ootE(String(x.t || '').toUpperCase()) + '</li>';
+      var lid = x.libId != null ? String(x.libId) : '', sd = lid && songDetails[lid] ? songDetails[lid] : {};
+      var k = x.k || sd.key || '';
+      return '<li class="gs-song"><span class="gs-n">' + (++n) + '.</span><span class="gs-t">' + _ootE(x.t || '') + (sd.notes ? '<span class="gs-bn">' + _ootE(sd.notes) + '</span>' : '') + '</span>' + (k ? '<span class="gs-k">' + _ootE(k) + '</span>' : '') + '</li>';
+    }).join('');
+    var canceled = ev.canceled || det.canceled;
+    var html = '<section class="gs-page">' +
+      '<header class="gs-head"><div class="gs-band">' + _ootE(_ootBandName()) + '</div><div class="gs-title">' + _ootE(ev.title || 'Gig') + '</div>' +
+      '<div class="gs-date">' + _ootE(_ootNoticeDate(ev.date)) + (canceled ? ' · CANCELED' + (det.cancelNote ? ': ' + _ootE(det.cancelNote) : '') : '') + '</div></header>' +
+      '<div class="gs-grid">' + row('Load-in', det.loadin) + row('Sound check', det.sc) + row('Set time', det.settime) + '</div>' +
+      '<div class="gs-sec"><span>Where</span><b>' + _ootE(det.venue || ev.note || 'Not set') + '</b>' + (addr ? '<div>' + _ootE(addr) + '</div>' : '') + '</div>' +
+      (det.dayContact ? '<div class="gs-sec"><span>Day-of contact</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +
+      ((det.contact && _ootIsBandAdmin()) ? '<div class="gs-sec"><span>Booking contact (leaders\' copy only)</span><b>' + _ootE(det.contact) + '</b></div>' : '') +
+      (det.notes ? '<div class="gs-sec"><span>For this show</span><div class="gs-note">' + _ootE(det.notes) + '</div></div>' : '') +
+      '<div class="gs-sec"><span>Setlist</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="gs-rev">' + _ootE(slLabel) + '</div><ol class="gs-songs">' + list + '</ol>' : '<div>No setlist is linked to this gig yet.</div>') + '</div>' +
+      '<footer class="gs-foot">Printed ' + _ootE(new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + ' from ' + _ootE(OOT_BRAND.name) + '. Times can change: check the app on the day.</footer>' +
+      '</section>';
+    var name = [_ootBandName(), ev.title || 'Gig', ev.date].filter(Boolean).join(' ').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
+    var ok = _ootStagePrint.html(html, name + '-gig-sheet');
+    if(!ok) toast('This phone couldn\'t open printing. Try from a computer, or use Share gig.', { tone: 'info' });
+  };
+  var sl0 = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
+  if(sl0 && !_ootPubs[String(sl0.id)] && typeof _ootLoadPubs === 'function') _ootLoadPubs(sl0.id).then(go, go); else go();
+  return true;
+}
+/** The print path with ready-made HTML (the gig sheet). */
+_ootStagePrint.html = function(html, title){
+  if(typeof window.print !== 'function') return false;
+  var old = document.getElementById('oot-stage-print'); if(old) old.remove();
+  var el = document.createElement('div'); el.id = 'oot-stage-print'; el.innerHTML = html;
+  document.body.appendChild(el);
+  if(!_ootStagePrint.title) _ootStagePrint.title = document.title;
+  document.title = title || document.title;
+  document.body.classList.add('oot-stage-printing');
+  window.addEventListener('afterprint', _ootStagePrintDone, { once: true });
+  try { window.print(); } catch(e){ _ootStagePrintDone(); return false; }
+  return true;
+};
 function _ootStagePrintDone(){
   document.body.classList.remove('oot-stage-printing');
   if(_ootStagePrint.title){ document.title = _ootStagePrint.title; _ootStagePrint.title = ''; }
@@ -22299,6 +22352,7 @@ function _r379OpenDetailOptions(ev, kind, mode){
   // The gig's occasional actions live here, not on the card: show view, a venue note, the calendar file.
   if(!inEditor && band && !isRehearsal){
     sheet.appendChild(_r379DetailOptionButton('Open show view', 'Tonight’s run sheet: times, setlist, notes', '★', false, function(){ try { clM('gig-detail-modal'); } catch(e){} _ootOpenShow(ev.id); }));   // SHOW-UNDER-DETAILS: the show view opens in place of Gig details, not under it
+    sheet.appendChild(_r379DetailOptionButton('Print gig sheet', 'One page: times, where, notes and the setlist; print or save as PDF', '🖨', false, function(){ _r379CloseDetailOptions(); _ootPrintGigSheet(ev); }));   // GIG-SHEET
     var _vdet = (typeof gigDetails !== 'undefined' && gigDetails[String(ev.id)]) || {};
     if(_ootMyBandRole() !== 'guest' && _vdet.venue) sheet.appendChild(_r379DetailOptionButton('Note for next time here', 'Saved for the next gig at ' + _vdet.venue, '📝', false, function(){ _ootOpenVenueNote(ev); }));
   }
@@ -31443,14 +31497,14 @@ var OOT_BETA_TERMS_SHORT = [
   'Your band’s songs, setlists, flyers, photos and messages stay your band’s. Share your finished flyers and setlists as you normally would.',
   'Feedback you send may be used to improve ' + OOT_BRAND.name + ', without payment.',
   'The beta app may change, break or end. Keep your own copies of anything important.',
-  'Rich can end a tester’s access or remove a band from the beta.'
+  OOT_BRAND.betaHost + ' can end a tester’s access or remove a band from the beta.'
 ];
 function _ootBetaGateScreen(g, bandId, bandName, part, go){
   var bn = _ootOnbEsc(bandName);
   if(g === 'revoked' || g === 'removed'){
     var card0 = _ootOnbScreen('beta-' + g, g === 'revoked' ? 'Your beta access has ended' : bandName + '’s beta has ended',
-      '<p class="onb-muted">' + (g === 'revoked' ? 'Rich, who runs the ' + OOT_BRAND.name + ' beta, has ended your access to the beta' : 'Rich, who runs the ' + OOT_BRAND.name + ' beta, has removed ' + bn + ' from the beta') + '. Nothing more is recorded about you.</p>' +
-      '<p class="onb-muted">The band’s information is kept for the band. If you think this is a mistake, ask Rich.</p>' +
+      '<p class="onb-muted">' + (g === 'revoked' ? OOT_BRAND.betaHost + ', who runs the ' + OOT_BRAND.name + ' beta, has ended your access to the beta' : OOT_BRAND.betaHost + ', who runs the ' + OOT_BRAND.name + ' beta, has removed ' + bn + ' from the beta') + '. Nothing more is recorded about you.</p>' +
+      '<p class="onb-muted">The band’s information is kept for the band. If you think this is a mistake, ask ' + OOT_BRAND.betaHost + '.</p>' +
       '<button class="onb-primary onb-mine" type="button">Go to my bands</button><button class="onb-link onb-signout" type="button">Sign out</button>');
     card0.querySelector('.onb-mine').onclick = function(){ _ootBetaToBands(bandId); };
     card0.querySelector('.onb-signout').onclick = _ootAccountSignOut;
@@ -31462,12 +31516,12 @@ function _ootBetaGateScreen(g, bandId, bandName, part, go){
     ? 'Usage reporting is now part of the beta. To keep using ' + bn + ' in the beta, please read and accept the terms.'
     : left !== null
       ? 'Nothing more is recorded about you' + (left ? ', and ' + Number(left) + ' item' + (Number(left) === 1 ? '' : 's') + ' of your usage history ' + (Number(left) === 1 ? 'was' : 'were') + ' deleted' : '') + '. To use ' + bn + ' again, join the beta.'
-      : bn + ' is in Rich’s private beta. To use the app with this band, you accept the beta terms, which include usage reporting.';
+      : bn + ' is in ' + OOT_BRAND.betaHost + '’s private beta. To use the app with this band, you accept the beta terms, which include usage reporting.';
   var card = _ootOnbScreen('beta-terms', title,
     '<p class="onb-muted">' + lead + '</p>' +
-    '<div class="onb-muted bt-box"><b>Rich, who runs the beta, will see:</b><ul class="bt-list"><li>your name and band</li><li>the screens you visit</li><li>the features you use</li><li>the time you spend</li></ul>' +
+    '<div class="onb-muted bt-box"><b>' + OOT_BRAND.betaHost + ', who runs the beta, will see:</b><ul class="bt-list"><li>your name and band</li><li>the screens you visit</li><li>the features you use</li><li>the time you spend</li></ul>' +
     '<b>Never collected:</b> message text, pay amounts, contacts, location, or recordings.</div>' +
-    '<p class="onb-muted">Only Rich’s beta administrator account sees it — not your bandmates or your bandleader. Each musician decides for themselves. You can leave the beta at any time in Home ⋮ → About the beta.</p>' +
+    '<p class="onb-muted">Only ' + OOT_BRAND.betaHost + '’s beta administrator account sees it — not your bandmates or your bandleader. Each musician decides for themselves. You can leave the beta at any time in Home ⋮ → About the beta.</p>' +
     _ootOnbHelp('Read the beta terms', '<ul class="bt-list">' + OOT_BETA_TERMS_SHORT.map(function(t){ return '<li>' + _ootOnbEsc(t) + '</li>'; }).join('') + '</ul>') +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-beta-join" type="button">Join beta</button>' +
@@ -31530,14 +31584,14 @@ function _ootBetaNotice(){
   var code = '<div class="bn-code-row">Band code: <b class="bn-code">' + _ootE(R.band) + '</b> <button type="button" class="bn-copy">Copy</button></div>';
   var body;
   if(!R.inBeta){
-    body = '<h2 id="oot-beta-t">' + OOT_BRAND.name + ' beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to Rich, who runs the ' + OOT_BRAND.name + ' beta, <b>before you invite anyone</b>: then each musician reads the beta terms as they join and decides for themselves. (Anyone already in the band is asked the next time they open it, and can’t open the band until they join.)</p>' + code +
+    body = '<h2 id="oot-beta-t">' + OOT_BRAND.name + ' beta</h2><p>' + _ootE(_ootBandName()) + ' isn’t in the beta. To join, send this band code to ' + OOT_BRAND.betaHost + ', who runs the ' + OOT_BRAND.name + ' beta, <b>before you invite anyone</b>: then each musician reads the beta terms as they join and decides for themselves. (Anyone already in the band is asked the next time they open it, and can’t open the band until they join.)</p>' + code +
       '<div class="bn-btns"><button type="button" class="bn-close bn-primary">Close</button></div>';
   } else {
     body = '<h2 id="oot-beta-t">You’re in the ' + OOT_BRAND.name + ' beta</h2>' +
-      '<p>Thanks for helping. <b>Rich, who runs the beta</b>, sees:</p>' +
+      '<p>Thanks for helping. <b>' + OOT_BRAND.betaHost + ', who runs the beta</b>, sees:</p>' +
       '<ul><li>your name and band</li><li>the screens you visit</li><li>the features you use</li><li>the time you spend</li></ul>' +
       '<p><b>Never collected:</b> message text, pay amounts, contacts, location, or recordings.</p>' +
-      '<p>Only Rich’s beta administrator account can see it — not your bandmates or your bandleader.</p>' +
+      '<p>Only ' + OOT_BRAND.betaHost + '’s beta administrator account can see it — not your bandmates or your bandleader.</p>' +
       '<p>Usage reporting is part of the beta, so <b>leaving the beta closes ' + _ootE(_ootBandName()) + ' on your phones</b> until you join again. Your band’s information stays with the band.</p>' +
       (_ootIsBandAdmin() ? code : '') +
       '<div class="bn-btns"><button type="button" class="bn-keep bn-primary">Stay in the beta</button><button type="button" class="bn-leave">Leave the beta</button><button type="button" class="bn-delete">Leave and delete my usage history</button></div>';
