@@ -8,9 +8,9 @@ The whole sequence is rehearsed in emulators by `npm run test:switchover` (SW1) 
 | File | What it is |
 |---|---|
 | `firestore.r968-closed.rules` | **Live since 2026-12-05.** The band app's rules, with r968's 21 collections **closed** to everyone using the app or the public API. Your export and copy keys still read them. See `CLOSE-OLD-DATABASE.md`. |
-| `firestore.r968-open.rules`, `firestore.r968-locked.rules` | **Never deploy these again.** They reopen r968's collections to anyone (open: read and write; locked: read). Kept only for the emulator tests. |
+| `firestore.r968-open.rules`, `firestore.r968-locked.rules` | Removed Dec 22. They reopened r968's collections to anyone (open: read and write; locked: read). The emulator tests build them in memory; there is no file left to deploy. |
 | `check-public-access.mjs` | Asks the public API, signed out, whether each of the 21 collections can be read, listed or changed. Touches no real record. |
-| `firebase.closed.json` | The deploy config to use: the closed rules plus `firestore.indexes.json`. (`firebase.open.json` and `firebase.locked.json`: never.) |
+| `firebase.closed.json` | The deploy config to use: the closed rules plus `firestore.indexes.json`. (`firebase.open.json` and `firebase.locked.json` were removed Dec 22.) |
 | `RESTORE-ONE-RECORD.md` | After the switch: a private backup of the band, and putting back one lost record (LIVE-3). |
 | `build-rules.mjs` | Regenerates both rules files from the tested band rules (`node production/build-rules.mjs`). |
 | `build-live.mjs` | Builds the page to publish into `production/dist/` (live config kept, sign-in library, accounts on, every script and style link versioned `?v=<commit>`). Builds only; refuses uncommitted app changes. |

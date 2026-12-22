@@ -12551,8 +12551,10 @@ function _ootRenderBandLinks(slot){
   box.className = 'oot-home-links';
   var fbSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M13.5 21v-7.5h2.55l.38-2.94h-2.93V8.7c0-.85.24-1.43 1.46-1.43h1.55V4.66c-.27-.04-1.19-.12-2.27-.12-2.24 0-3.78 1.37-3.78 3.88v2.16H7.92v2.94h2.54V21h3.04z" fill="#fff"/></svg>';
   var igSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="#fff"/></svg>';
-  if(l.facebook) box.innerHTML += '<a class="oot-link-fb" href="' + _ootE(l.facebook) + '" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="' + _ootE(_ootBandName()) + ' on Facebook">' + fbSvg + '</a>';
-  if(l.instagram) box.innerHTML += '<a class="oot-link-ig" href="' + _ootE(l.instagram) + '" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="' + _ootE(_ootBandName()) + ' on Instagram">' + igSvg + '</a>';
+  // Only web addresses become links (a saved javascript: or data: link is dropped, as everywhere else).
+  var fbUrl = _ootWebUrl(l.facebook), igUrl = _ootWebUrl(l.instagram);
+  if(fbUrl) box.innerHTML += '<a class="oot-link-fb" href="' + _ootE(fbUrl) + '" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="' + _ootE(_ootBandName()) + ' on Facebook">' + fbSvg + '</a>';
+  if(igUrl) box.innerHTML += '<a class="oot-link-ig" href="' + _ootE(igUrl) + '" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="' + _ootE(_ootBandName()) + ' on Instagram">' + igSvg + '</a>';
   // A tap on the pad around the buttons is a near miss: it does nothing (it used to fall through to the photo and open its editor).
   box.onclick = function(e){ e.stopPropagation(); if(e.target === box) e.preventDefault(); };
   box.querySelectorAll('a').forEach(function(a){

@@ -117,7 +117,15 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, lyricsUrl, ootBandIds });
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
+  // Only files git tracks are published: a stray file at the root of a PC's copy (an export, a photo, notes) never is.
+  const tracked = new Set(), trackedDirs = new Set();
+  for (const f of execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean)) {
+    tracked.add(f);
+    const parts = f.split('/'); for (let i = 1; i < parts.length; i++) trackedDirs.add(parts.slice(0, i).join('/'));
+  }
+  const isTracked = (src) => { const rel = path.relative(ROOT, src).split(path.sep).join('/'); return tracked.has(rel) || trackedDirs.has(rel); };
   for (const name of fs.readdirSync(ROOT)) {
+    if (!isTracked(path.join(ROOT, name))) continue;
     if (EXCLUDE.has(name) || name.startsWith('.') || name === 'index.html') continue;
     if (/\.(md|log)$/i.test(name)) continue;
     // Old r9NN files at the repo root that are not app code (the page loads only two of them): only the
@@ -125,7 +133,7 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
     if (/_r\d+\.js$/i.test(name) && !(html.includes('src="' + name + '"') || html.includes('src="' + name + '?'))) continue;
     // Internal planning docs (02_HOME_…/, 03_…/, 16_…/) and the tutorial-making tools: not part of the app.
     if (name === 'tools' || (/^\d\d_[A-Z_]+$/.test(name) && fs.statSync(path.join(ROOT, name)).isDirectory())) continue;
-    fs.cpSync(path.join(ROOT, name), path.join(out, name), { recursive: true });
+    fs.cpSync(path.join(ROOT, name), path.join(out, name), { recursive: true, filter: isTracked });
   }
   fs.writeFileSync(path.join(out, 'index.html'), html);
   // What's New: checked, and the newest entry dated today in the published copy (the release procedure commits that date).

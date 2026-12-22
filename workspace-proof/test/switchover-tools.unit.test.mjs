@@ -66,7 +66,11 @@ test('SW-U3 production rules: open keeps r968 as today; locked makes r968 read-o
   assert.doesNotMatch(locked, /allow write: if legacyCollection/);
   assert.match(open, /allow write: if legacyCollection in \[/);
   // The files Rich deploys are the generated ones, up to date.
-  for (const m of ['open', 'locked']) assert.equal(fs.readFileSync(path.join(REPO, 'production', RULE_FILES[m]), 'utf8'), buildRules(m), RULE_FILES[m] + ' is up to date (node production/build-rules.mjs)');
+  // The closed file is the one deployed, and it is up to date. The open and locked ones exist only in memory for tests:
+  // no file or deploy config for them is left in the repo, so they can't be deployed by mistake.
+  assert.equal(fs.readFileSync(path.join(REPO, 'production', RULE_FILES.closed), 'utf8'), buildRules('closed'), 'closed rules up to date (node production/build-rules.mjs)');
+  for (const m of ['open', 'locked']) assert.equal(fs.existsSync(path.join(REPO, 'production', RULE_FILES[m])), false, RULE_FILES[m] + ' must not be in the repo');
+  for (const f of ['firebase.open.json', 'firebase.locked.json']) assert.equal(fs.existsSync(path.join(REPO, 'production', f)), false, f + ' must not be in the repo');
 });
 
 test('SW-U4 the page to publish: live config kept, sign-in library, accounts on, every local script and style versioned; nothing else touched', () => {

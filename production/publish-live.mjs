@@ -28,7 +28,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'richescarcega-crypto/outoftimeband';
 const BRANCH = 'claude/peaceful-maxwell-hw7kjr';
 const PUB = path.join(os.tmpdir(), 'oot-publish');
-const RULE_PATHS = ['workspace-proof/firestore.rules', 'production/firestore.r968-open.rules', 'production/firestore.r968-locked.rules', 'production/firestore.r968-closed.rules', 'production/firestore.indexes.json'];
+const RULE_PATHS = ['workspace-proof/firestore.rules', 'production/firestore.r968-closed.rules', 'production/firestore.indexes.json'];
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry-run');
 

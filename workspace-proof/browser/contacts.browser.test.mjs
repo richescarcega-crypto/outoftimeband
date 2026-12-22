@@ -195,9 +195,9 @@ test('CT2 the sheet and the list in light mode (screenshots, the title inside th
   await s.ctx.close();
 });
 
-// CT3 (bandleader's Galaxy review, Dec 10): he typed 8185236952 and it stayed that way; he dictated an email and it
-// became "Marcus Dot aurelius@gmail.com"; preferring a text showed call and text but no email. From sign-up:
-//   - Add contact: typing 8185236952 key by key shows (818) 523-6952; Backspace walks back over the "-" cleanly;
+// CT3 (bandleader's Galaxy review, Dec 10): he typed 5555550142 and it stayed that way; he dictated an email and it
+// became "Marcus Dot sample@example.test"; preferring a text showed call and text but no email. From sign-up:
+//   - Add contact: typing 5555550142 key by key shows (555) 555-0142; Backspace walks back over the "-" cleanly;
 //   - the email box gets the email keyboard with no auto-capitals or corrections; the dictated text is cleaned on blur;
 //   - an address with no @ gets the red note and Save says why; fixing it lets him save;
 //   - saved with Text preferred: Text first (gold outline, "Preferred"), then Call and Email, on his phone and on the
@@ -217,44 +217,44 @@ async function ct3(page, dp, shotPrefix) {
   await sheet(page).getByRole('button', { name: 'Venue / talent buyer', exact: true }).click();
   const ph = page.locator('#ct-ph'), em = page.locator('#ct-em');
   await ph.click();
-  await ph.pressSequentially('8185236952');
+  await ph.pressSequentially('5555550142');
   await shot(page, shotPrefix + '-phone-typed');
-  assert.equal(await ph.inputValue(), '(818) 523-6952', 'formatted as he types');
+  assert.equal(await ph.inputValue(), '(555) 555-0142', 'formatted as he types');
   assert.equal(await ph.evaluate((el) => el.selectionStart), 14, 'the cursor stays at the end');
   for (let i = 0; i < 5; i++) await ph.press('Backspace');
-  assert.equal(await ph.inputValue(), '(818) 52', 'Backspace removes digits, not just the punctuation');
-  await ph.pressSequentially('36952');
-  assert.equal(await ph.inputValue(), '(818) 523-6952');
+  assert.equal(await ph.inputValue(), '(555) 55', 'Backspace removes digits, not just the punctuation');
+  await ph.pressSequentially('50142');
+  assert.equal(await ph.inputValue(), '(555) 555-0142');
   assert.deepEqual(await ph.evaluate((el) => [el.type, el.getAttribute('inputmode'), el.getAttribute('autocomplete')]), ['tel', 'tel', 'tel']);
   assert.deepEqual(await em.evaluate((el) => [el.type, el.getAttribute('inputmode'), el.getAttribute('autocomplete'), el.getAttribute('autocapitalize'), el.getAttribute('autocorrect'), el.getAttribute('spellcheck')]),
     ['email', 'email', 'email', 'off', 'off', 'false']);
   // Not an address: the red note, and Save says why instead of saving.
-  await em.fill('marcus aurelius gmail'); await page.locator('#ct-note').click();
-  assert.equal(await em.inputValue(), 'marcusaureliusgmail');
+  await em.fill('marcus sample example'); await page.locator('#ct-note').click();
+  assert.equal(await em.inputValue(), 'marcussampleexample');
   assert.equal(await sheet(page).locator('.oot-em-note').innerText(), "That doesn't look like an email address");
   await shot(page, shotPrefix + '-email-note');
   await page.click('#contact-save-btn');
   assert.match(await sheet(page).locator('.ct-err').innerText(), /That doesn't look like an email address/);
   // The dictated address, as his voice keyboard wrote it, cleaned when he leaves the box.
-  // Dec 10: his second try, "Mike the sound guy. engineer@gmail.com", sat with spaces while the box was still focused.
+  // Dec 10: his second try, "Mike the sound guy. engineer@example.test", sat with spaces while the box was still focused.
   // Now it's tidied as soon as the words land (simulated: the keyboard inserting the dictated text in one go).
   await em.fill('');
   await em.click();
-  await page.keyboard.insertText('Mike the sound guy. engineer@gmail.com');
-  await page.waitForFunction(() => document.getElementById('ct-em').value === 'mikethesoundguy.engineer@gmail.com', null, { timeout: 3000 });
+  await page.keyboard.insertText('Mike the sound guy. engineer@example.test');
+  await page.waitForFunction(() => document.getElementById('ct-em').value === 'mikethesoundguy.engineer@example.test', null, { timeout: 3000 });
   assert.equal(await em.evaluate((e) => e === document.activeElement), true, 'tidied while the box is still focused');
-  await em.fill('Marcus Dot aurelius@gmail.com');
+  await em.fill('Marcus Dot sample@example.test');
   await page.locator('#ct-note').click();
-  assert.equal(await em.inputValue(), 'marcus.aurelius@gmail.com');
+  assert.equal(await em.inputValue(), 'marcus.sample@example.test');
   assert.equal(await sheet(page).locator('.oot-em-note').isVisible(), false, 'the note goes away');
   await page.selectOption('#ct-pref', 'text');
   await shot(page, shotPrefix + '-filled');
   await page.click('#contact-save-btn');
   await row(page, MARCUS).waitFor();
   const want = [
-    ['Text ' + MARCUS + ' (preferred)', 'sms:8185236952', true],
-    ['Call ' + MARCUS, 'tel:8185236952', false],
-    ['Email ' + MARCUS, 'mailto:marcus.aurelius@gmail.com', false]
+    ['Text ' + MARCUS + ' (preferred)', 'sms:5555550142', true],
+    ['Call ' + MARCUS, 'tel:5555550142', false],
+    ['Email ' + MARCUS, 'mailto:marcus.sample@example.test', false]
   ];
   const acts = (p) => row(p, MARCUS).locator('.ct-acts a').evaluateAll((as) => as.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href'), a.classList.contains('is-pref')]));
   assert.deepEqual(await acts(page), want);
@@ -264,13 +264,13 @@ async function ct3(page, dp, shotPrefix) {
   await shot(page, shotPrefix + '-row');
   await row(page, MARCUS).locator('[data-cid2]').click();
   const open = await row(page, MARCUS).innerText();
-  assert.match(open, /📞 \(818\) 523-6952/); assert.match(open, /✉️ marcus\.aurelius@gmail\.com/);
+  assert.match(open, /📞 \(555\) 555-0142/); assert.match(open, /✉️ marcus\.sample@example\.test/);
   await shot(page, shotPrefix + '-row-open');
   // Copy beside the email (EMAIL-HANDOFF-BACK, Dec 10): the address goes on the clipboard and he stays in the app.
   // Reading the clipboard back uses page.evaluate (a check a customer doesn't make; the tap itself is a real click).
   await row(page, MARCUS).locator('.ct-copy-em').click();
   await page.waitForFunction(() => [...document.querySelectorAll('#app-toast, .toast, [role=status]')].some((t) => /Email address copied/.test(t.textContent || '')), null, { timeout: 5000 });
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'marcus.aurelius@gmail.com');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'marcus.sample@example.test');
   if (!dp) return;
   // The bandmate's own phone: the same buttons in the same order.
   await openContacts(dp);

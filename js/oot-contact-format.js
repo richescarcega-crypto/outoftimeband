@@ -1,10 +1,10 @@
 /**
  * OOT_CONTACT_FORMAT — one place for how phone numbers and email addresses are typed, cleaned and shown
- * (bandleader's Galaxy review, Dec 10: "8185236952" stayed unformatted; a dictated email flashed right, then became
- * "Marcus Dot aurelius@gmail.com").
+ * (bandleader's Galaxy review, Dec 10: "5555550142" stayed unformatted; a dictated email flashed right, then became
+ * "Marcus Dot sample@example.test").
  *
- * Phones: US numbers format as you type, "(818) 523-6952"; a 1-prefixed 11-digit number is the same number, saved
- * as "(818) 523-6952". A number that starts with + (international) or has letters (an "ext") is left as typed, and so is
+ * Phones: US numbers format as you type, "(555) 555-0142"; a 1-prefixed 11-digit number is the same number, saved
+ * as "(555) 555-0142". A number that starts with + (international) or has letters (an "ext") is left as typed, and so is
  * any other length, except a 7-digit local number, shown "555-0100". What's saved is the display string; tel: and sms:
  * links always use the digits (telDigits).
  *
@@ -13,7 +13,7 @@
  * emailProblem says whether what's left is clearly not an address (blocks Save) or only looks unusual (a note).
  *
  * attachPhone / attachEmail wire an <input>: the right keyboard and autofill, format as you type (keeping the cursor
- * after the same digit), and the cleanup on blur. Saved records are never bulk-rewritten: a stored "8185236952"
+ * after the same digit), and the cleanup on blur. Saved records are never bulk-rewritten: a stored "5555550142"
  * shows formatted and is saved formatted the next time someone saves that contact.
  */
 (function (root, factory) {
@@ -41,11 +41,11 @@
     if (d.length === 10) return ten(d);
     if (d.length === 11 && d.charAt(0) === '1') return ten(d.slice(1));
     if (d.length === 7) return d.slice(0, 3) + '-' + d.slice(3);
-    // Another length: as typed, unless it's our own half-formatted "(818) 52" — then just the digits.
+    // Another length: as typed, unless it's our own half-formatted "(555) 55" — then just the digits.
     return /^\(\d/.test(t) ? d : t;
   }
 
-  /** The phone box while typing: partial US formatting, "(818) 523-69"; "1 (818) 523-6952" for a leading 1. */
+  /** The phone box while typing: partial US formatting, "(555) 555-01"; "1 (555) 555-0142" for a leading 1. */
   function phoneAsYouType(s) {
     var t = String(s == null ? '' : s);
     if (!t.trim() || !formattable(t.trim())) return t;
@@ -143,7 +143,7 @@
     input._ootEmNote = note;
     input.addEventListener('blur', function () { cleanEmailInput(input); });
     input.addEventListener('input', function () { if (!note.hidden && !emailProblem(cleanEmail(input.value))) note.hidden = true; });
-    // Dictation (Rich, Dec 10): a spoken address lands with spaces ("Mike the sound guy. engineer@gmail.com"). Once the
+    // Dictation (Rich, Dec 10): a spoken address lands with spaces ("Mike the sound guy. engineer@example.test"). Once the
     // box holds an @, an address has no spaces, so tidy it as soon as the words land, not only when the box is left.
     var tidySoon = function () { setTimeout(function () { var v = input.value; if (v.indexOf('@') >= 0 && /\s/.test(v)) cleanEmailInput(input); }, 0); };
     input.addEventListener('compositionend', tidySoon);

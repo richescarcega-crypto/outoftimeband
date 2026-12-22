@@ -73,7 +73,7 @@ Nothing below has been deployed. Every production step waits for Rich's go-ahead
 ## 4. Switch-over day
 **Data added after the December 2 export:** nothing is lost. The copy runs from a **new export taken that day, after the old app is locked**, not the December 2 one. The order (Rich, 2026-12-03):
 1. Tell the band the old app is freezing (about an hour).
-2. **Lock writes to the old database.** Deploy the locked rules (`production/firebase.locked.json`): r968's collections become read-only, so nothing can be added from then on.
+2. **Lock writes to the old database.** Deploy the locked rules (built in memory by `production/build-rules.mjs`; the file was removed Dec 22 after the switch): r968's collections become read-only, so nothing can be added from then on.
 3. **Take the final export.** It is read-only and still works while locked.
 4. **Verify the export** (`verify-export.mjs`).
 5. **Dry-run the copy** (`live-copy.mjs`; dry run is the default). It writes nothing and prints a plan fingerprint and an audit report.

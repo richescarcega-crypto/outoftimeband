@@ -14,8 +14,8 @@
  * One optional Website / social field (`web`). Nothing else is new.
  * Each row has call / text / email buttons (tel:, sms:, mailto:) for every way that has data, the contact's preferred
  * way first with a gold outline and a small "Preferred" label; the number and address still show as text when the row
- * is open. Phones and emails go through js/oot-contact-format.js: "(818) 523-6952" as you type, a dictated
- * "Marcus Dot aurelius@gmail.com" cleaned to "marcus.aurelius@gmail.com" on blur and on Save, and older contacts shown
+ * is open. Phones and emails go through js/oot-contact-format.js: "(555) 555-0142" as you type, a dictated
+ * "Marcus Dot sample@example.test" cleaned to "marcus.sample@example.test" on blur and on Save, and older contacts shown
  * the same way (they are stored cleaned the next time someone saves them; nothing is rewritten in bulk).
  * Edit gig's Booking contact (and the Day-of contact where a sheet has one) gets "Pick from Contacts".
  *

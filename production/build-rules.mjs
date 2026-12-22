@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Production Firestore rules for the switch-over (generated; review before Rich deploys them):
-//   firestore.r968-open.rules    the band app's rules + r968's 21 collections open as today (before the switch)
-//   firestore.r968-locked.rules  the same, with r968's collections READ-ONLY (switch-over step 2, before the final export)
-//   firestore.r968-closed.rules  the same, with r968's collections CLOSED to every app user, signed in or not (after the
+// Production Firestore rules (generated; review before Rich deploys them):
+//   firestore.r968-closed.rules  the band app's rules, with r968's collections CLOSED to every app user, signed in or not (after the
 //                                final export and the copy). Rich's export key still reads them (it bypasses rules).
-// Both come from workspace-proof/firestore.rules (the tested band rules) and r968's collection list. Run:
+// The 'open' and 'locked' modes (used before the Dec switch-over) are only built in memory for the emulator tests; their
+// files and deploy configs were removed so they can never be deployed by mistake.
+// It comes from workspace-proof/firestore.rules (the tested band rules) and r968's collection list. Run:
 //   node production/build-rules.mjs
 // Nothing here deploys anything.
 import fs from 'node:fs';
@@ -46,5 +46,5 @@ export function buildRules(mode) {
 export const RULE_FILES = { open: 'firestore.r968-open.rules', locked: 'firestore.r968-locked.rules', closed: 'firestore.r968-closed.rules' };
 
 if (isMain(import.meta.url)) {
-  for (const m of Object.keys(RULE_FILES)) { fs.writeFileSync(path.join(__dirname, RULE_FILES[m]), buildRules(m)); console.log('wrote production/' + RULE_FILES[m]); }
+  for (const m of ['closed']) { fs.writeFileSync(path.join(__dirname, RULE_FILES[m]), buildRules(m)); console.log('wrote production/' + RULE_FILES[m]); }
 }
