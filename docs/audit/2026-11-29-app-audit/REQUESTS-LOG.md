@@ -720,3 +720,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 392 — Dec 22: Rich: "Both look good" (duplicate-song choice and Stage mode pictures)
 - Both approved. Full suite green on 29290e8; on staging. Live waits on Rich's "publish".
+
+## 393 — Dec 22: Rich: "Publish"
+- Published 29290e8c50467a9d99a3d60f35db60f3d2fd3306 (full suite green): beta dashboard live refresh, duplicate-song choice, Stage mode, 14 tests back in the suite.
