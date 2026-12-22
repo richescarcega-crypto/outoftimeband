@@ -49,6 +49,8 @@ export async function newMusicianPage(label, origin, contextOptions) {
       localStorage.setItem('oot_ios_install_done', '1');   // the iPhone Add to Home Screen notice (its own test, IOSI1, clears this)
       if (version) localStorage.setItem('oot_whats_new_seen', version);
     } catch (e) {}
+    // EMAIL-VERIFY: fresh test accounts aren't asked to confirm their email (shortcut: config injected); its own test, EV1, removes this.
+    if (!window.__ootVerifyOn) window.OOT_VERIFY_FROM = Date.parse('2100-01-01T00:00:00Z');
     // Record every toast the app shows: { text, color }.
     window.__toasts = [];
     document.addEventListener('DOMContentLoaded', () => {

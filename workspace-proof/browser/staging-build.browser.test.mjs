@@ -51,6 +51,9 @@ function startStatic() {
 }
 async function newPhone(label, opts = {}) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 412, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] }, opts.context || {}));
+  // EMAIL-VERIFY: the "confirm your email" row is switched off here, as in every other browser test (shortcut: an injected
+  // date); its own test is emailverify EV1. This test measures Home's layout for a fresh band.
+  await ctx.addInitScript(() => { window.OOT_VERIFY_FROM = Date.parse('2100-01-01T00:00:00Z'); });
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
     requests.push(`[${label}] ${u.host}${u.pathname}`);

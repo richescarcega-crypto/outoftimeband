@@ -52,7 +52,7 @@
     // 2 px edge strip comes from Home's padding (HOME-PILLS-FILL; index.html's #oot-twin has the same).
     'html body.oot-band-mode #oot-twin{margin:2px 0;}' +
     // HOME-CROWDED: Home's cards keep their own height; the logo panel and the photo are what give way.
-    'html body.oot-band-mode #sc-home > #announce-card,html body.oot-band-mode #sc-home > #birthday-banner,html body.oot-band-mode #sc-home > #oot-home-needs,html body.oot-band-mode #sc-home > #oot-home-notices,html body.oot-band-mode #sc-home > #oot-cal-stale,html body.oot-band-mode #sc-home > #home-suggestion-notice{flex-shrink:0 !important;}' +
+    'html body.oot-band-mode #sc-home > #announce-card,html body.oot-band-mode #sc-home > #birthday-banner,html body.oot-band-mode #sc-home > #oot-home-needs,html body.oot-band-mode #sc-home > #oot-home-notices,html body.oot-band-mode #sc-home > #oot-cal-stale,html body.oot-band-mode #sc-home > #home-suggestion-notice,html body.oot-band-mode #sc-home > #home-leaver-notice,html body.oot-band-mode #sc-home > #home-verify-notice{flex-shrink:0 !important;}' +
     // The logo panel: its base height (318 px less the band bar) plus what Home gives it.
     'html body.oot-band-mode.oot-twin #sc-home#sc-home .hero.home-hero-with-controls{height:calc(318px - var(--oot-bar-h, 41px) + var(' + VAR + ', 0px)) !important;max-height:calc(318px - var(--oot-bar-h, 41px) + var(' + VAR + ', 0px)) !important;}' +
     // The logo: same width; its saved centre is a share of the base height, and the extra height is split evenly.

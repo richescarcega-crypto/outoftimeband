@@ -8486,6 +8486,7 @@ function _ootListenBandChat(){
     } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
     try { _ootLeaverNotice(); } catch(e){}   // LEAVER-NOTICE: tell a leader when a bandmate leaves
+    try { _ootVerifyNotice(); } catch(e){}   // EMAIL-VERIFY
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
     if(rosterSig !== _ootRosterSig){ _ootRosterSig = rosterSig; try { _ootAfterProposalsChange(); } catch(e){} try { _ootAvRefreshEditor(); } catch(e){} try { _ootRenderBandHomeImages(); } catch(e){} try { _ootRenderAgenda(); } catch(e){} }
@@ -11928,7 +11929,7 @@ function _ootOnbAuth(mode, then){
     btn.disabled = true; _ootOnbErr(card, '');
     var auth = firebase.auth();
     var p = create
-      ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ return c.user.updateProfile({ displayName: name }).then(function(){ return c.user; }); })
+      ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
       : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
     p.then(function(u){ OOT_ONB.user = u; (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
   };
@@ -13106,6 +13107,69 @@ function _ootSuggLeaderDue(){
  * while the app was closed still shows on the next open. A removal made on this phone shows nothing (the leader just did it).
  * Wording stays neutral ("is no longer in"): from the roster alone, leaving and being removed look the same. */
 var _ootLeaverDone = {};
+// EMAIL-VERIFY (beta list, approved Dec 21): a new email account gets a "confirm your email" link. Until it's tapped,
+// Home says so; the app is never blocked (a tester can carry on and confirm later). Google accounts are already
+// confirmed. Accounts made before this was built (the band's existing members) are never asked.
+var _OOT_VERIFY_FROM = Date.parse('2026-12-21T00:00:00Z');
+function _ootVerifyNeeded(){
+  var u = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
+  if(!u || u.emailVerified || !u.email) return false;
+  if(!(u.providerData || []).some(function(p){ return p && p.providerId === 'password'; })) return false;
+  var made = Date.parse((u.metadata && u.metadata.creationTime) || '');
+  var from = (typeof window.OOT_VERIFY_FROM === 'number') ? window.OOT_VERIFY_FROM : _OOT_VERIFY_FROM;   // tests set a later date so other tests' fresh accounts aren't asked (EV1 leaves it)
+  return !(made < from);
+}
+function _ootVerifySend(u, quiet){
+  u = u || firebase.auth().currentUser; if(!u) return Promise.resolve(false);
+  return u.sendEmailVerification({ url: window.location.origin + window.location.pathname }).then(function(){
+    try { localStorage.setItem('oot_verify_sent', String(Date.now())); } catch(e){}
+    if(!quiet) toast('Sent. Check your email (and the spam folder) for the link.', { tone:'success', duration:5000 });
+    return true;
+  }, function(err){
+    if(!quiet) toast((err && err.code) === 'auth/too-many-requests' ? 'A link was sent a moment ago. Check your email, or try again in a few minutes.' : 'Couldn\'t send the link. Check your connection and try again.', { tone:'error', duration:6000 });
+    return false;
+  });
+}
+/** Has the link been tapped (maybe on another device)? Ask the server, then redraw. */
+function _ootVerifyRecheck(){
+  var u = firebase.auth().currentUser; if(!u || u.emailVerified) return Promise.resolve(true);
+  return u.reload().then(function(){ var ok = !!firebase.auth().currentUser.emailVerified; _ootVerifyNotice(); return ok; }, function(){ return false; });
+}
+function _ootVerifyNotice(){
+  var el = document.getElementById('home-verify-notice'); if(!el) return;
+  var need = _ootVerifyNeeded();
+  el.hidden = !need;
+  if(!need){ var ov0 = document.getElementById('oot-verify'); if(ov0) ov0.remove(); return; }
+  var t = document.getElementById('home-verify-notice-text'), label = 'Confirm your email: tap the link we sent you';
+  if(t && t.textContent !== label) t.textContent = label;
+  el.onclick = _ootVerifySheet;
+}
+function _ootVerifySheet(){
+  var u = firebase.auth().currentUser; if(!u) return;
+  var ov = document.getElementById('oot-verify'); if(ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'oot-verify'; ov.className = 'oot-sheet-ov'; ov.style.display = 'flex';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card" role="dialog" aria-label="Confirm your email"><div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Confirm your email</div>' + _ootCloseBtn('vf-close') + '</div>' +
+    '<p class="vf-to">We sent a link to <b>' + _ootE(u.email) + '</b>. Open it on any device to confirm it\'s you. That keeps your account safe and lets you reset your password if you forget it.</p>' +
+    '<p class="onb-muted">Not there? Check the spam folder, or send it again.</p>' +
+    '<button type="button" class="onb-primary vf-done">I\'ve confirmed it</button>' +
+    '<button type="button" class="onb-secondary vf-again">Send the link again</button>' +
+    '<p class="onb-err vf-msg" role="status" aria-live="polite"></p></div>';
+  document.body.appendChild(ov);
+  var msg = ov.querySelector('.vf-msg');
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.querySelector('.vf-close').onclick = function(){ ov.remove(); };
+  ov.querySelector('.vf-again').onclick = function(){ var b = this; b.disabled = true; _ootVerifySend(u).then(function(){ b.disabled = false; }); };
+  ov.querySelector('.vf-done').onclick = function(){
+    var b = this; b.disabled = true; msg.textContent = '';
+    _ootVerifyRecheck().then(function(ok){
+      b.disabled = false;
+      if(ok){ ov.remove(); toast('Email confirmed. Thanks!', { tone:'success', duration:4000 }); }
+      else msg.textContent = 'Not confirmed yet. Tap the link in the email first, then come back and tap this again.';
+    });
+  };
+}
+// Coming back from the email app: check once, quietly.
+document.addEventListener('visibilitychange', function(){ if(!document.hidden && _ootVerifyNeeded()) _ootVerifyRecheck(); });
 function _ootLeaverNotice(){
   var el = document.getElementById('home-leaver-notice');
   if(!el) return;
