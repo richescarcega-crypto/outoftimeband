@@ -55,7 +55,7 @@ const openHelp = async (page) => {
   await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await page.waitForSelector('#oot-help .hlp-overview');
 };
-const rows = (page, sel) => page.$$eval(sel, (bs) => bs.map((b) => [b.querySelector('b').textContent, b.querySelector('.hlp-aud').textContent, (b.querySelector('.hlp-len') || {}).textContent || '']));
+const rows = (page, sel) => page.$$eval(sel, (bs) => bs.map((b) => [b.querySelector('b').textContent, (b.querySelector('.hlp-aud') || {}).textContent || '', (b.querySelector('.hlp-len') || {}).textContent || '']));
 const topicsOf = (page) => page.$$eval('#oot-help .hlp-topic', (ts) => ts.map((t) => [t.querySelector('.hlp-ttl').textContent, t.querySelector('.hlp-tbtn').getAttribute('aria-expanded'), t.querySelector('.hlp-panel').hidden]));
 const ready = (page, min) => page.waitForFunction((m) => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > m; }, min, { timeout: 15000 });
 const playMuted = (page) => page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT
@@ -90,7 +90,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
   assert.equal(await ov.locator('small').first().innerText(), 'An app for the whole band: plan it once, everyone knows what\'s next.');
-  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', 'Everyone', LEN('overview')]]);
+  assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', '', LEN('overview')]]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
   assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Members & contacts', 'false', true], ['Calendar', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
@@ -99,8 +99,8 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
   // Dec 13: "Got an invite?" and "Create your band" are retired (Help is only opened inside a band); a member's first
   // lesson is their profile photo; a bandleader's is Invite your musicians.
-  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', 'Everyone', LEN('profile-photo')],
-    ['Notifications and reminders', 'Everyone', LEN('notifications')]]);
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', '', LEN('profile-photo')],
+    ['Notifications and reminders', '', LEN('notifications')]]);
   // Request 307 (tutorial proposal, Dec 17): eleven headings; Invite and the quick start moved to Set up your band, Send
   // feedback to Your bands & account.
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP). Send feedback is listed for
@@ -186,7 +186,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
-  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Import or paste songs Bandleader · ' + CHAT.len, '↺ Replay', '‹ All tutorials']);
+  assert.deepEqual(await page.$$eval('#oot-help .hlp-end button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['▶ Next: Import or paste songs ' + CHAT.len, '↺ Replay', '‹ All tutorials']);
   assert.equal(await page.evaluate(() => document.activeElement.className), 'hlp-end-next', 'Next has the focus');
   for (const [w, h] of [[360, 780], [390, 844], [375, 667]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
@@ -263,7 +263,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // A planned lesson with no walkthrough in this band (alerts) shows as planned; one with a walkthrough opens it.
   assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
   await page.locator('#hlp-t-setup').click();
-  assert.match(await page.locator('#hlp-p-setup .hlp-guideonly').nth(0).innerText(), /Bandleader\s*Home\s*Show me, step by step/);
+  assert.match(await page.locator('#hlp-p-setup .hlp-guideonly').nth(0).innerText(), /Leader task\s*Home\s*Show me, step by step/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });

@@ -95,14 +95,36 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   await p.click('#oot-guide .gd-x');
   await p.waitForSelector('#oot-guide', { state: 'detached' });
 
-  // What Sam's phone shows. And Sam, a musician, has the video but no Show me for booking (GUIDE-ROLE).
+  // What Sam's phone shows. Sam, a musician here, has the video AND Show me (HELP-LEADER-TASK, Dec 22: nobody is
+  // locked out). Show me says plainly that booking is a step for the band's owner or admins, and offers the video.
   await J.openTab(sam.page, 'home', '#home-menu-btn');
   await sam.page.click('#home-menu-btn');
   await sam.page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await sam.page.waitForSelector('#oot-help .hlp-overview');
   if ((await sam.page.getAttribute('#hlp-t-gigs', 'aria-expanded')) !== 'true') await sam.page.click('#hlp-t-gigs');
   assert.equal(await sam.page.locator('#hlp-p-gigs [data-l="book-gig"]').count(), 1, 'the video is there');
-  assert.equal(await sam.page.locator('#hlp-p-gigs [data-g="book-gig"]').count(), 0, 'no Show me for a musician');
+  assert.equal(await sam.page.locator('#hlp-p-gigs [data-g="book-gig"]').count(), 1, 'Show me is there for a musician too');
+  assert.match(await sam.page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"]').innerText(), /Leader task/);
+  await sam.page.click('#hlp-p-gigs [data-g="book-gig"]');
+  const gate = sam.page.locator('#oot-help .hlp-gate');
+  await gate.waitFor();
+  assert.match(await gate.innerText(), /owner or admins do[\s\S]*you play as a musician/);
+  assert.equal(await sam.page.locator('#oot-guide').count(), 0, 'no walkthrough that would stop at a step Sam lacks');
+  await gate.locator('.hlp-gate-watch').click();
+  await sam.page.waitForSelector('#oot-help video');
+  await sam.page.click('#oot-help .hlp-close').catch(() => {});
+  if (await sam.page.locator('#oot-help').count()) await sam.page.click('#oot-help .hlp-close');
+  // No greyed-out row for a musician: the leader quick start opens (and explains) like any other lesson.
+  await sam.page.click('#home-menu-btn');
+  await sam.page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
+  await sam.page.waitForSelector('#oot-help .hlp-overview');
+  for (const t of await sam.page.$$('#oot-help .hlp-tbtn[aria-expanded="false"]')) await t.click();
+  assert.equal(await sam.page.locator('#oot-help .hlp-item[data-g="quick-start"]:not([disabled])').count(), 1, 'quick start is open to a musician');
+  assert.match(await sam.page.locator('#oot-help .hlp-legend').innerText(), /Every lesson is open to everyone/);
+  if (DIR) { await sam.page.locator('#oot-help .hlp-item[data-g="quick-start"]').scrollIntoViewIfNeeded(); await sam.page.screenshot({ path: path.join(DIR, 'sam-help-dark.png') });
+    await sam.page.evaluate(() => document.body.classList.add('light')); await sam.page.screenshot({ path: path.join(DIR, 'sam-help-light.png') }); await sam.page.evaluate(() => document.body.classList.remove('light'));
+    await sam.page.click('#oot-help .hlp-item[data-g="quick-start"]'); await sam.page.locator('#oot-help .hlp-gate').waitFor(); await sam.page.screenshot({ path: path.join(DIR, 'sam-gate-dark.png') });
+    await sam.page.evaluate(() => document.body.classList.add('light')); await sam.page.screenshot({ path: path.join(DIR, 'sam-gate-light.png') }); await sam.page.evaluate(() => document.body.classList.remove('light')); }
   await sam.page.click('#oot-help .hlp-close');
   const sp = sam.page;
   await J.openTab(sp, 'home', '#home-menu-btn');

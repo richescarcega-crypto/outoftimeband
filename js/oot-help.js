@@ -25,7 +25,11 @@
   'use strict';
 
   var LEADER = 'leader', ALL = 'everyone';
-  var AUD = { leader: 'Bandleader', everyone: 'Everyone' };
+  // HELP-LEADER-TASK (Rich, Dec 22: "don't lock anybody out"): every lesson is open to everyone. A lesson whose main step
+// is done by a band's owner or admins carries a quiet "Leader task" tag (a role is per band: a musician in one band
+// can run another); other lessons carry no tag.
+  var AUD = { leader: 'Leader task', everyone: '' };
+  var audPill = function (l) { return AUD[l.aud] ? '<span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' : ''; };
   // A lesson without `file` isn't recorded yet. Titles of recorded lessons say what their video teaches today; the
   // comment gives the plan's title for the re-recording where it differs.
   var TUTORIALS = {
@@ -57,9 +61,9 @@
       { id: 'songs', title: 'Songs & setlists', lessons: [
         // Plan: "Suggest a song".
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:23', rev: 'c5d494cc', burned: false },
-        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: LEADER, file: 'tutorials/add-song', len: '2:14', rev: '5b3a4c7e', burned: false },
-        { id: 'import-songs', title: 'Import or paste songs', aud: LEADER, file: 'tutorials/import-songs', len: '2:06', rev: 'cf129b66', burned: false },
-        { id: 'fill-details', title: 'Fill in missing song details (autofill and Tap tempo)', aud: LEADER, file: 'tutorials/fill-details', len: '1:25', rev: '86d45a5f', burned: false },
+        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '2:14', rev: '5b3a4c7e', burned: false },
+        { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:06', rev: 'cf129b66', burned: false },
+        { id: 'fill-details', title: 'Fill in missing song details (autofill and Tap tempo)', aud: ALL, file: 'tutorials/fill-details', len: '1:25', rev: '86d45a5f', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:15', rev: 'e312878d', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:20', rev: '56f55420', burned: false },
@@ -68,7 +72,7 @@
       ] },
       { id: 'share', title: 'Chat, flyers & sharing', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', aud: ALL, file: 'tutorials/chat', len: '2:23', rev: '52495735', burned: false },
-        { id: 'flyer', title: 'Make and share a gig flyer', aud: LEADER, file: 'tutorials/flyer', len: '2:07', rev: 'c5a60db0', burned: false },
+        { id: 'flyer', title: 'Make and share a gig flyer', aud: ALL, file: 'tutorials/flyer', len: '2:07', rev: 'c5a60db0', burned: false },
         { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '2:01', rev: '0ab51c7a', burned: false }
       ] },
       { id: 'band', title: 'Running the band', lessons: [
@@ -203,8 +207,8 @@
     '#oot-help .hlp-show span{font-size:17px;line-height:1;}',
     'body.light #oot-help .hlp-show{background:#fff6cf;color:#7a5600;border-color:#c99a00;}',
     '#oot-help .hlp-item small.hlp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;}',
-    '#oot-help .hlp-aud{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:650;letter-spacing:.2px;}',
-    '#oot-help .hlp-aud-leader{background:rgba(245,197,24,.18);color:#ffd84a;border:1px solid rgba(245,197,24,.55);}',
+    '#oot-help .hlp-aud{display:inline-block;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:650;letter-spacing:.2px;}',
+    '#oot-help .hlp-aud-leader{background:transparent;color:#cfe0ff;border:1px solid rgba(207,224,255,.5);}',
     '#oot-help .hlp-aud-everyone{background:rgba(74,158,255,.18);color:#cfe0ff;border:1px solid rgba(74,158,255,.55);}',
     '#oot-help .hlp-overview .hlp-aud{background:#0d2050;color:#f5c518;border-color:#0d2050;}',
     '#oot-help .hlp-len{font-variant-numeric:tabular-nums;}',
@@ -213,6 +217,19 @@
     // HELP-SEARCH (Dec 21): one box finds lessons by any word in their name, group or tab.
     '#oot-help .hlp-list [hidden],#oot-help .hlp-find [hidden]{display:none !important;}',
     '#oot-help .hlp-find{position:relative;margin:12px 0 2px;}',
+    '#oot-help .hlp-gate{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;background:#10285e;border:1.5px solid rgba(143,194,255,.6);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#e8efff;font-size:15px;line-height:1.4;}',
+    '#oot-help .hlp-gate b{color:#fff;}',
+    '#oot-help .hlp-gate p{margin:8px 0;}',
+    '#oot-help .hlp-gate-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}',
+    '#oot-help .hlp-gate-btns button{min-height:44px;padding:8px 14px;border-radius:12px;font:inherit;font-weight:650;border:1.5px solid rgba(143,194,255,.6);background:transparent;color:#fff;}',
+    '#oot-help .hlp-gate-btns .hlp-gate-switch{background:#f5c518;border-color:#f5c518;color:#14213d;}',
+    'body.light #oot-help .hlp-gate{background:#fff;color:#1d2a44;border-color:#8a9bbd;}',
+    'body.light #oot-help .hlp-gate b{color:#0d1b38;}',
+    'body.light #oot-help .hlp-gate-btns button{color:#14213d;border-color:#8a9bbd;}',
+    '#oot-help .hlp-legend{margin:8px 2px 4px;font-size:13px;line-height:1.35;color:#cfe0ff;}',
+    '#oot-help .hlp-legend b{color:#fff;}',
+    'body.light #oot-help .hlp-legend{color:#3a4a6b;}',
+    'body.light #oot-help .hlp-legend b{color:#14213d;}',
     '#oot-help .hlp-find input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 44px 10px 38px;border-radius:12px;border:1.5px solid rgba(143,194,255,.55);background:rgba(255,255,255,.08);color:#fff;font:500 16px/1.2 system-ui,sans-serif;}',
     '#oot-help .hlp-find input::placeholder{color:#b8c7e0;}',
     '#oot-help .hlp-find input::-webkit-search-cancel-button,#oot-help .hlp-find input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none;}',
@@ -241,7 +258,7 @@
     '#oot-help .hlp-end[hidden]{display:none;}',
     '#oot-help .hlp-end button{min-height:48px;border-radius:12px;padding:10px 14px;font:650 15px/1.25 system-ui,sans-serif;text-align:left;cursor:pointer;border:1.5px solid rgba(143,194,255,.6);background:rgba(10,30,64,.9);color:#f3f7ff;}',
     '#oot-help .hlp-end .hlp-end-next{background:#f5c518;border-color:#f5c518;color:#0d2050;}',
-    '#oot-help .hlp-end .hlp-end-next small{display:block;font-weight:500;font-size:12px;opacity:.85;margin-top:2px;}',
+    '#oot-help .hlp-end .hlp-end-next small{display:block;font-weight:500;font-size:13px;opacity:.85;margin-top:2px;}',
     // HELP-BY-TAB (option C): gold overview card, pink Getting started, coloured tab rows set in, one open at a time;
     // its videos are thin, lighter cards with a thin gold edge, beside a line in the tab's colour.
     '#oot-help .hlp-list .hlp-overview{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;}',
@@ -278,7 +295,7 @@
     'body.light #oot-help .hlp-list .hlp-panel .hlp-play{background:var(--d);color:#fff;}',
     '#oot-help .hlp-list .hlp-overview b{font-size:18px;line-height:1.15;}',
     'body.light #oot-help .hlp-tico-img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));}',
-    'body.light #oot-help .hlp-aud-leader{background:#fff6d6;color:#6b4b00;border-color:#c99a00;}',
+    'body.light #oot-help .hlp-aud-leader{background:transparent;color:#2b3d63;border-color:#8a9bbd;}',
     'body.light #oot-help .hlp-aud-everyone{background:#e6f0ff;color:#1a3a8a;border-color:#9cbcf0;}',
     'body.light #oot-help .hlp-cc{color:#1a3a8a;border-color:#7a8aa6;}',
     'body.light #oot-help .hlp-cc[aria-pressed="true"]{background:#f5c518;border-color:#c99a00;color:#0d2050;}'
@@ -310,14 +327,14 @@
     var cc = get('local', 'oot_help_cc') !== '0';
     var meta = function (l, chip) {
       var tab = chip && tabOf(l.id);
-      return '<small class="hlp-meta"><span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' + (tab ? '<span class="hlp-tab">' + esc(tab) + '</span>' : '') +
+      return '<small class="hlp-meta">' + audPill(l) + (tab ? '<span class="hlp-tab">' + esc(tab) + '</span>' : '') +
         (l.file ? '<span class="hlp-len" aria-label="' + esc(l.len.replace(':', ' minutes ') + ' seconds') + '">' + esc(l.len) + '</span>' : '<span class="hlp-soon">Planned — not recorded yet (preview only)</span>') + '</small>';
     };
     var row = function (l) {
       // No video yet, but a walkthrough: the row runs it (Show me) instead of saying "Planned".
       if (!l.file && guided(l)) return '<button type="button" class="hlp-item hlp-guideonly" data-g="' + esc(l.id) + '">' +
         '<span class="hlp-gico" aria-hidden="true">☝</span><span class="hlp-tx"><b>' + esc(l.title) + '</b>' +
-        '<small class="hlp-meta"><span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' + (J && tabOf(l.id) ? '<span class="hlp-tab">' + esc(tabOf(l.id)) + '</span>' : '') + '<span class="hlp-gtag">Show me, step by step</span></small></span>' +
+        '<small class="hlp-meta">' + audPill(l) + (J && tabOf(l.id) ? '<span class="hlp-tab">' + esc(tabOf(l.id)) + '</span>' : '') + '<span class="hlp-gtag">Show me, step by step</span></small></span>' +
         '<span class="hlp-play hlp-gplay" aria-hidden="true">›</span></button>';
       var ready = !!l.file;
       return '<button type="button" class="hlp-item"' + (ready ? ' data-l="' + esc(l.id) + '"' : ' disabled aria-disabled="true"') + '>' +
@@ -326,11 +343,15 @@
         '<span class="hlp-play" aria-hidden="true">' + (ready ? '▶' : '·') + '</span></button>';
     };
     // "Show me" (Dec 12): a walkthrough on the member's own screen, beside the video, for lessons that have one.
-    // A walkthrough marked role 'leader' (Book a gig) is offered to owners and admins only: a musician can't do it (GUIDE-ROLE).
-    var guided = function (l) {
-      var g = G_(); if (!(g && g.has(l.id))) return false;
-      var role = doc.body && doc.body.getAttribute('data-band-role');
-      return !(g.GUIDES && g.GUIDES[l.id] && g.GUIDES[l.id].role === 'leader' && role && role !== 'owner' && role !== 'admin');
+    // HELP-LEADER-TASK (Dec 22): offered to everyone. A walkthrough marked role 'leader' needs a step only a band's owner
+    // or admins have; for anyone else, Show me explains that and offers the bands they do lead (leaderGate below).
+    var guided = function (l) { var g = G_(); return !!(g && g.has(l.id)); };
+    var myRole = function () { return doc.body && doc.body.getAttribute('data-band-role'); };
+    var leaderGuide = function (id) { var g = G_(); return !!(g && g.GUIDES && g.GUIDES[id] && g.GUIDES[id].role === 'leader'); };
+    /** The bands this account leads (owner or admin), other than the one open now. */
+    var ledBands = function () {
+      var on = (typeof window !== 'undefined' && window.OOT_ONB && window.OOT_ONB.bands) || [], cur = (typeof window !== 'undefined' && window.OOT_DATA_CONFIG && window.OOT_DATA_CONFIG.setlists && window.OOT_DATA_CONFIG.setlists.bandId) || '';
+      return on.filter(function (b) { return (b.role === 'owner' || b.role === 'admin') && String(b.bandId) !== String(cur); });
     };
     var itemRow = function (l) {
       if (!guided(l) || !l.file) return row(l);
@@ -359,6 +380,7 @@
         '<button type="button" class="hlp-item hlp-overview" data-l="overview"><img class="hlp-thumb" alt="" src="' + esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev)) + '"><span class="hlp-tx"><b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) + '</span><span class="hlp-play" aria-hidden="true">▶</span></button>' +
         '<div class="hlp-find" role="search"><span class="hlp-fico" aria-hidden="true">🔎</span><input type="search" id="hlp-find-input" placeholder="Search tutorials" aria-label="Search tutorials" autocomplete="off" enterkeyhint="search"><button type="button" class="hlp-fclear" aria-label="Clear search" hidden>×</button></div>' +
         '<p class="hlp-nofind" role="status" hidden></p>' +
+        '<p class="hlp-legend">Every lesson is open to everyone. <b>Leader task</b> marks what a band\'s owner or admins do.</p>' +
         (J ? mid + feat : feat + mid) + '<div class="hlp-topics">' + tabs + '</div>' +
       '</div>' +
       '<div class="hlp-player" hidden>' +
@@ -386,10 +408,32 @@
     var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
+    // A leader-task walkthrough opened by someone who isn't an owner or admin in this band: say so plainly, show the video
+    // if there is one, and offer each band they do lead (switching there, then Help again, runs it).
+    var leaderGate = function (id) {
+      var l = byId(T, id);
+      var bandName = 'this band'; try { bandName = window._ootBandName() || bandName; } catch (e) {}
+      var led = ledBands();
+      var old = card.querySelector('.hlp-gate'); if (old) old.remove();
+      var gate = doc.createElement('div'); gate.className = 'hlp-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', 'Leader task');
+      gate.innerHTML = '<b>' + esc(l ? l.title : 'This walkthrough') + '</b>' +
+        '<p>This walkthrough uses steps a band\'s owner or admins do. Your role is set per band, and in ' + esc(bandName) + ' you play as a ' + (myRole() === 'guest' ? 'sub' : 'musician') + '.</p>' +
+        (led.length ? '<p>You lead ' + led.map(function (x) { return '<b>' + esc(x.name) + '</b>'; }).join(', ') + ': open it there and tap Show me again.</p>' : '') +
+        '<div class="hlp-gate-btns">' +
+          led.map(function (x) { return '<button type="button" class="hlp-gate-switch" data-b="' + esc(x.bandId) + '">Open ' + esc(x.name) + '</button>'; }).join('') +
+          (l && l.file ? '<button type="button" class="hlp-gate-watch" data-l="' + esc(l.id) + '">▶ Watch the video</button>' : '') +
+          '<button type="button" class="hlp-gate-close">Close</button></div>';
+      card.appendChild(gate);
+      gate.querySelector('.hlp-gate-close').onclick = function () { gate.remove(); };
+      var w = gate.querySelector('.hlp-gate-watch'); if (w) w.onclick = function () { gate.remove(); var row = box.querySelector('.hlp-item[data-l="' + id + '"]'); if (row) row.click(); };
+      gate.querySelectorAll('.hlp-gate-switch').forEach(function (sb) { sb.onclick = function () { st.top = 0; save(); box.remove(); try { window.ootSwitchBand(sb.getAttribute('data-b')); } catch (e) {} }; });
+    };
     box.querySelectorAll('.hlp-show[data-g], .hlp-guideonly[data-g]').forEach(function (b) {
       b.onclick = function () {
         // GUIDE-RETURN (Rich, Dec 14): Finish or Exit brings the member back to this list, at the same spot and on the tab they left from.
         var id = b.getAttribute('data-g'), back = { top: card.scrollTop, tab: curTab() };
+        var r = myRole();
+        if (leaderGuide(id) && r && r !== 'owner' && r !== 'admin') { leaderGate(id); return; }
         st.top = 0; save(); box.remove();
         G_().start(id, { onEnd: function () { if (back.tab) clickTab(back.tab); var hb = open(Object.assign({}, opts, { play: null, at: back.top }), env); if (hb) hb.classList.add('hlp-return'); } });   // on top of any sheet the walkthrough left open (My feedback); closing Help shows it
       };
@@ -423,7 +467,7 @@
       if (!v.ended || !cur) return;
       tell('finished', cur);
       var nx = nextOf(T, cur.id, env);
-      end.innerHTML = (nx ? '<button type="button" class="hlp-end-next"><span aria-hidden="true">▶</span> Next: ' + esc(nx.title) + '<small>' + AUD[nx.aud] + ' · ' + esc(nx.len) + '</small></button>' : '') +
+      end.innerHTML = (nx ? '<button type="button" class="hlp-end-next"><span aria-hidden="true">▶</span> Next: ' + esc(nx.title) + '<small>' + (AUD[nx.aud] ? AUD[nx.aud] + ' · ' : '') + esc(nx.len) + '</small></button>' : '') +
         '<button type="button" class="hlp-end-replay"><span aria-hidden="true">↺</span> Replay</button>' +
         '<button type="button" class="hlp-end-list"><span aria-hidden="true">‹</span> All tutorials</button>';
       if (nx) end.querySelector('.hlp-end-next').onclick = function () { play(nx); };

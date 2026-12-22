@@ -4168,3 +4168,46 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   Was: Who gets stuck: musicians whose
   phone buzzes ten times. Fix: one alert "Pat added 10 gigs (Thursday residency)". Proof: a 3-date save delivers one alert.
 - [~] **SAFE-TEXT** *(Dec 22, beta blocker)* Whatever a bandmate types (song titles, names, notes, places) shows on every phone exactly as typed, as plain text. Who gets stuck: any band whose text includes symbols like < > " ' &. Pass 1 and 2 done: the song picker, an opened setlist (and its edit and remove lists), Open show view, Stage mode and the printed gig sheet (SAFE2), plus Songs, Calendar (month, day, agenda, gig and rehearsal), proposals, suggestions, important dates, busy dates, Mates, Chat, Pay; profile colours and initials accepted only in their real form. Proof: SAFE1 (hostiletext.browser.test.mjs) types symbol-heavy text into every record a musician can save and walks the leader's screens; it failed before (8 fields) and passes now. Next pass: the remaining screens and the smaller modules (setlist names when open to all, flyer, show view, publish, pay ledger), then a single shared helper everywhere.
+
+## Help & tutorials review (request 401, Dec 22; three designers, each covering every area)
+
+- [x] **HELP-LEADER-TASK** *(Dec 22)* No lesson is locked by role.
+  - **Who got stuck:** a musician in one band who leads another.
+    - They saw "Bandleader quick start" greyed out as "Planned".
+    - They had no "Show me" on Book a gig.
+    - The gold "Bandleader" pill read like a rank.
+  - **Now:**
+    - Every row opens for everyone.
+    - A quiet "Leader task" tag marks the lessons whose main step needs a band's owner or admins.
+    - The "Everyone" pill is gone, and one line under search says every lesson is open to everyone.
+    - "Show me" on a leader task, for someone who plays as a musician in this band, explains why and offers the video.
+      It also offers to open any band they lead.
+  - **Wrong tags fixed** (musicians can do these): Add a song, Import songs, Fill in missing details, Flyer.
+  - **Proof:** guide-book-gig (Sam, a musician: Show me opens the explainer and then the video; the quick start row is
+    enabled; the legend line shows); help.browser.
+  - **Shortcut:** the test band is seeded.
+- [ ] **HELP-REDESIGN** *(waiting on the bandleader's pick)* The three designers' combined proposal is in a private
+  comparison: a learning path for players and one for leaders, an "Up next" card, a "What GigLine does best" shelf,
+  full-page Help, "Gig night" section, search by keywords and captions, the overview re-cut and a 90-second tour with a
+  "There's more" ending, and "How this works" links on key screens.
+  - **Who gets stuck:** new musicians who can't find Stage mode, Print gig sheet or pay requests. Search finds titles
+    only ("print", "pedal", "venmo" find nothing).
+  - **Proof:** a search test for 10 everyday words, and a musician walkthrough from Home to each showcased feature.
+- [ ] **HELP-LESSONS-NEXT** New lessons, in order:
+  1. Stage mode (big text, pedal, screen stays on)
+  2. GigLine in 90 seconds
+  3. Gig night (show view and gig sheet)
+  4. Book a run of dates
+  5. Leading a band: first 10 minutes
+  6. Joined a band? first 2 minutes
+  7. Mark the dates you can't make (video)
+  8. Ask to be paid back
+  9. Find an old message
+  10. Your song page
+
+  To re-record: overview, Book a gig, Invite (merge Cancel an invitation), Import songs, Fill in details, Print or share a
+  setlist (renamed), second band (split in two), settle-up (split), flyer once option B ships.
+
+  To drop: six unlisted retired videos.
+
+  **Who gets stuck:** anyone looking for Stage mode, which no lesson teaches today.
