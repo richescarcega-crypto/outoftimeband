@@ -8,6 +8,7 @@
  *   #oot-cal-stale           CHANGED SINCE YOUR CALENDAR FILE                                         index.html
  *   #home-proposal-micro-cue "N rehearsal response(s) needed" (over the logo)                         oot_home_cue_renderer.js
  *   #home-suggestion-notice  "N song suggestion(s) need your vote / to review"                        index.html
+ *   #home-leaver-notice      "<name> is no longer in <band>" (leaders only, LEAVER-NOTICE Dec 21)     index.html
  * One notice on its own shows as before. Private bands only (body.oot-band-mode).
  */
 (function () {
@@ -15,7 +16,9 @@
     { id: 'oot-home-notices', kind: 'Needs my attention', text: function (el) { var s = el.querySelector(':scope > span'); return s ? s.textContent : ''; } },
     { id: 'oot-cal-stale', kind: 'Your calendar file', text: function (el) { var s = el.querySelector('span'); return s ? s.textContent : ''; } },
     { id: 'home-proposal-micro-cue', kind: 'Rehearsal dates', text: function (el) { return el.textContent; } },
-    { id: 'home-suggestion-notice', kind: 'Song suggestions', text: function (el) { var t = document.getElementById('home-suggestion-notice-text'); return t ? t.textContent : el.textContent; } }
+    { id: 'home-suggestion-notice', kind: 'Song suggestions', text: function (el) { var t = document.getElementById('home-suggestion-notice-text'); return t ? t.textContent : el.textContent; } },
+    { id: 'home-verify-notice', kind: 'Your account', text: function (el) { var t = document.getElementById('home-verify-notice-text'); return t ? t.textContent : el.textContent; } },   // EMAIL-VERIFY (Dec 21)
+    { id: 'home-leaver-notice', kind: 'Band members', text: function (el) { var t = document.getElementById('home-leaver-notice-text'); return t ? t.textContent : el.textContent; } }   // LEAVER-NOTICE (Dec 21)
   ];
   function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -37,7 +40,7 @@
   function on() { return document.body && document.body.classList.contains('oot-band-mode'); }
 
   var css =
-    'body.oot-needs-fold #oot-home-notices,body.oot-needs-fold #oot-cal-stale,body.oot-needs-fold #home-suggestion-notice,body.oot-needs-fold #home-proposal-micro-cue{display:none !important;}' +
+    'body.oot-needs-fold #oot-home-notices,body.oot-needs-fold #oot-cal-stale,body.oot-needs-fold #home-suggestion-notice,body.oot-needs-fold #home-leaver-notice,body.oot-needs-fold #home-verify-notice,body.oot-needs-fold #home-proposal-micro-cue{display:none !important;}' +
     '#oot-home-needs{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:2px 0;padding:9px 12px;border-radius:12px;border:1px solid #f5c518;background:linear-gradient(135deg,#3a2a06,#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:"Exo 2",sans-serif;font-size:13px;}' +
     '#oot-home-needs .nd-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}' +
     '#oot-home-needs b{font-family:"Russo One",sans-serif;font-size:10.5px;letter-spacing:1px;color:#f5c518;}' +

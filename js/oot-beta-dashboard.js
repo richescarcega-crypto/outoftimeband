@@ -281,6 +281,7 @@
     var body = ov.querySelector('.bd-body'), back = ov.querySelector('.bd-back');
     // The band-code box itself survives the rebuild (its text, cursor and focus), so nothing typed while the list refreshes is lost.
     var liveCode = ov.querySelector('.bd-code'); if (liveCode) st.codeDraft = liveCode.value;
+    var liveAdd = ov.querySelector('.bd-code + .bd-add');   // DASH-TAP-LOST: the Add button survives too, so a tap during a redraw still lands
     back.style.visibility = (st.person || (st.view === 'people' && st.band)) ? 'visible' : 'hidden';
     if (st.loading && !st.data) { body.innerHTML = '<div class="bd-card">Loading…</div>'; return; }
     if (st.error) { body.innerHTML = '<div class="bd-card">' + esc(st.error) + '</div>'; return; }
@@ -294,6 +295,7 @@
     html += st.person ? viewPerson(d) : (st.view === 'bands' ? viewBands(d) : (st.view === 'people' ? viewPeople(d) : (st.view === 'feedback' ? viewFeedback(d) : viewFeatures(d))));
     body.innerHTML = html + (st.view === 'feedback' && !st.person ? '' : RULES);
     var newCode = body.querySelector('.bd-code'); if (liveCode && newCode && liveCode !== newCode) newCode.replaceWith(liveCode);
+    var newAdd = body.querySelector('.bd-code + .bd-add'); if (liveAdd && newAdd && liveAdd !== newAdd) newAdd.replaceWith(liveAdd);
     if (st.view === 'feedback' && st.fbFocus && !st.person) { var el = body.querySelector('.bd-fb[data-id="' + st.fbFocus.replace(/"/g, '') + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }
   }
 

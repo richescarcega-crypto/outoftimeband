@@ -1096,6 +1096,12 @@ body.light #home-suggestion-notice{background:#eaf1ff;color:#19345d;border-color
 #home-leaver-notice[hidden]{display:none!important;}
 #home-leaver-notice .suggestion-notice-arrow{margin-left:auto;font-size:18px;}
 body.light #home-leaver-notice{background:#eaf1ff;color:#19345d;border-color:#637baa;}
+#home-verify-notice{box-sizing:border-box;width:100%;min-height:44px;margin:0 0 8px;padding:9px 12px;border:1px solid #637baa;border-radius:12px;background:#172d53;color:#fff;display:flex;align-items:center;gap:10px;text-align:left;font:700 13px/1.3 Arial,sans-serif;cursor:pointer;}
+#home-verify-notice[hidden]{display:none!important;}
+#home-verify-notice .suggestion-notice-arrow{margin-left:auto;font-size:18px;}
+body.light #home-verify-notice{background:#eaf1ff;color:#19345d;border-color:#637baa;}
+#oot-verify .vf-to{margin:12px 0 6px;font-size:15px;line-height:1.4;}
+#oot-verify .onb-primary,#oot-verify .onb-secondary{width:100%;margin-top:10px;}
 #song-search-cancel{background:transparent;color:#f5c518;padding-inline:5px;}
 #song-search-cancel[hidden]{display:none !important;}
 .song-card-title-row{display:flex;align-items:baseline;gap:8px;min-width:0;}
@@ -15707,3 +15713,6 @@ body.light #whats-new-skip-pill{
   box-shadow:none !important;
 }
 
+#oot-verify .vf-msg{margin:12px 0 0;font-size:14px;line-height:1.4;color:#ffd27a;}
+#oot-verify .vf-msg:empty{display:none;}
+body.light #oot-verify .vf-msg{color:#7a4a00;}

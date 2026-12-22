@@ -1802,5 +1802,8 @@ body.light .oot-booking-pill[data-v="hold"]{color:#7a4a00;background:#fff3dc;bor
 body.light .oot-booking-pill[data-v="paid"]{color:#fff;background:#0a8a68;border-color:#0a8a68;}
 #cal-agenda .ag-hold{flex:0 0 auto;display:inline-block;font-size:10px;letter-spacing:.6px;border:1px solid #ffb020;color:#ffc45c;border-radius:8px;padding:1px 6px;margin-left:4px;}
 body.light #cal-agenda .ag-hold{color:#7a4a00;border-color:#c98a00;background:#fff3dc;}
+/* GIG-STATUS-MONTH: the same mark on the Month view's day card. */
+.cal-event-title .cal-hold{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.6px;border:1px solid #ffb020;color:#ffc45c;border-radius:8px;padding:1px 6px;margin-left:4px;vertical-align:1px;}
+body.light .cal-event-title .cal-hold{color:#7a4a00;border-color:#c98a00;background:#fff3dc;}
 /* The chosen booking is the sheets' switch colour, not gold: a form has one gold button, its Save (MC1). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) #gd-body .oot-booking .ob-seg button[aria-pressed="true"]{background:var(--sh-icon,#b3d0f7) !important;border-color:var(--sh-icon,#b3d0f7) !important;color:var(--sh-bg,#0d2050) !important;-webkit-text-fill-color:var(--sh-bg,#0d2050) !important;}

@@ -210,6 +210,18 @@
     '#oot-help .hlp-len{font-variant-numeric:tabular-nums;}',
     '#oot-help .hlp-tab{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:650;background:rgba(255,255,255,.12);color:#e6eeff;border:1px solid rgba(255,255,255,.28);}',
     'body.light #oot-help .hlp-tab{background:#eef2f8;color:#2a3650;border-color:#c5cfdf;}',
+    // HELP-SEARCH (Dec 21): one box finds lessons by any word in their name, group or tab.
+    '#oot-help .hlp-list [hidden],#oot-help .hlp-find [hidden]{display:none !important;}',
+    '#oot-help .hlp-find{position:relative;margin:12px 0 2px;}',
+    '#oot-help .hlp-find input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 44px 10px 38px;border-radius:12px;border:1.5px solid rgba(143,194,255,.55);background:rgba(255,255,255,.08);color:#fff;font:500 16px/1.2 system-ui,sans-serif;}',
+    '#oot-help .hlp-find input::placeholder{color:#b8c7e0;}',
+    '#oot-help .hlp-find input::-webkit-search-cancel-button,#oot-help .hlp-find input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none;}',
+    '#oot-help .hlp-find .hlp-fico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;}',
+    '#oot-help .hlp-find .hlp-fclear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#cfe0ff;font-size:20px;cursor:pointer;}',
+    '#oot-help .hlp-nofind{margin:14px 4px;color:#cfe0ff;font-size:15px;}',
+    'body.light #oot-help .hlp-find input{background:#fff;color:#14213d;border-color:#9cbcf0;}',
+    'body.light #oot-help .hlp-find input::placeholder{color:#5a6a86;}',
+    'body.light #oot-help .hlp-find .hlp-fclear,body.light #oot-help .hlp-nofind{color:#2a3650;}',
     '#oot-help .hlp-allbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 8px;}',
     '#oot-help .hlp-allbar .hlp-section-title{margin:0;}',
     '#oot-help .hlp-all{min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid rgba(143,194,255,.6);background:transparent;color:#cfe0ff;font:650 13px/1 system-ui,sans-serif;cursor:pointer;}',
@@ -345,6 +357,8 @@
     box.innerHTML = '<div class="hlp-card"><div class="hlp-head"><img class="hlp-gl" src="brand/GigLine-stacked-gold-480.png" alt=""><b>Help &amp; tutorials</b><button type="button" class="hlp-close" aria-label="Close">✕</button></div>' +
       '<div class="hlp-list">' +
         '<button type="button" class="hlp-item hlp-overview" data-l="overview"><img class="hlp-thumb" alt="" src="' + esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev)) + '"><span class="hlp-tx"><b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) + '</span><span class="hlp-play" aria-hidden="true">▶</span></button>' +
+        '<div class="hlp-find" role="search"><span class="hlp-fico" aria-hidden="true">🔎</span><input type="search" id="hlp-find-input" placeholder="Search tutorials" aria-label="Search tutorials" autocomplete="off" enterkeyhint="search"><button type="button" class="hlp-fclear" aria-label="Clear search" hidden>×</button></div>' +
+        '<p class="hlp-nofind" role="status" hidden></p>' +
         (J ? mid + feat : feat + mid) + '<div class="hlp-topics">' + tabs + '</div>' +
       '</div>' +
       '<div class="hlp-player" hidden>' +
@@ -447,6 +461,38 @@
         if (card.scrollTo) card.scrollTo({ top: Math.max(0, y), behavior: still ? 'auto' : 'smooth' }); else card.scrollTop = Math.max(0, y);
       };
     });
+    // HELP-SEARCH (Dec 21): typing narrows every group to the lessons whose name, group or tab holds each word typed;
+    // groups with a match open, the rest hide. Clearing puts the groups back as they were.
+    (function () {
+      var inp = q('#hlp-find-input'), clr = q('.hlp-fclear'), none = q('.hlp-nofind');
+      var norm = function (t) { return String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
+      var rowOf = function (b) { return b.closest('.hlp-irow') || b; };
+      var apply = function () {
+        var words = norm(inp.value).split(' ').filter(Boolean);
+        clr.hidden = !inp.value;
+        list.classList.toggle('hlp-searching', !!words.length);
+        box.querySelectorAll('.hlp-allbar, .hlp-section-title').forEach(function (el) { el.hidden = !!words.length; });
+        if (!words.length) { none.hidden = true; box.querySelectorAll('.hlp-topic, .hlp-topic .hlp-item, .hlp-topic .hlp-irow, .hlp-overview').forEach(function (el) { el.hidden = false; }); setOpen(st.open); return; }
+        var hits = 0;
+        var ovB = q('.hlp-overview'); if (ovB) { var okO = words.every(function (w) { return norm(ovB.textContent + ' overview tour start').indexOf(w) >= 0; }); ovB.hidden = !okO; if (okO) hits++; }
+        box.querySelectorAll('.hlp-topic').forEach(function (tp) {
+          var gt = norm(tp.querySelector('.hlp-ttl') ? tp.querySelector('.hlp-ttl').textContent : ''), n = 0;
+          tp.querySelectorAll('.hlp-panel .hlp-item').forEach(function (b) {
+            var hay = norm((b.querySelector('b') ? b.querySelector('b').textContent : '') + ' ' + gt + ' ' + (b.querySelector('.hlp-tab') ? b.querySelector('.hlp-tab').textContent : ''));
+            var ok = words.every(function (w) { return hay.indexOf(w) >= 0; });
+            rowOf(b).hidden = !ok; if (ok) n++;
+          });
+          tp.hidden = !n; hits += n;
+          tp.querySelector('.hlp-tbtn').setAttribute('aria-expanded', String(!!n));
+          tp.querySelector('.hlp-panel').hidden = !n;
+        });
+        none.hidden = !!hits;
+        none.textContent = hits ? '' : 'No tutorials match "' + inp.value.trim() + '". Try another word, like gig, setlist or pay.';
+      };
+      inp.addEventListener('input', apply);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; apply(); } });
+      clr.onclick = function () { inp.value = ''; apply(); inp.focus(); };
+    })();
     var tell = function (kind, l) { try { if (env.onLesson && l) env.onLesson(kind, l.id); } catch (e) {} };   // the beta study (index.html)
     var play = function (l, from) {
       if (l && l.id === 'overview') set('local', 'oot_overview_watched', '1');
