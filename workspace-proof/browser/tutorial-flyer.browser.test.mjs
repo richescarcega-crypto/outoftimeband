@@ -53,6 +53,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('flyer', { v2: true });
+// FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
+// controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
+if (RECORD && !process.env.OOT_FLYER_B_RESCRIPTED) throw new Error('Re-script the flyer lines for the new flyer screen (FLYER-B) before filming this lesson');
 // Review r1-D: the kit's toastsGone treats a fixed toast (offsetParent null) as gone, so it never waits; this waits for
 // the app's toast to fade for real (display none or opacity 0). Recording only.
 // Review r2-D: scroll the photo sheet to its end (a finger scroll; scrollTop on the sheet's own scroller), and check
@@ -144,14 +147,16 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.settle();
   R.say(pat, 'start');
   await flyShot(p, '1-start');
-  assert.match(flat(await p.innerText('#oot-flyer')), new RegExp('^Flyer ' + GIG + ' · Sat, Dec ' + DAY + ' (⋮ )?Not saved yet Use a design Made from the gig Use a photo Your photo \\+ the details Use a finished poster Kept exactly as it is'));
+  // FLYER-B: the poster first; Size ▾ · Undo · ⋮ · × on it; Photo · status · Save at the foot.
+  assert.equal(flat(await p.innerText('#oot-flyer .fly-edit-status')), 'Not saved yet');
+  assert.equal(flat(await p.innerText('#oot-flyer .fly-size')), 'Story');
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'));
   await R.settle();
   // "In this example" (request 150): only the button tapped is ringed; the other choices aren't walked through.
   R.say(pat, 'photo');
-  const usePhoto = p.locator('#oot-flyer .fly-start[data-start="photo"]');
+  const usePhoto = p.locator('#oot-flyer .fly-photo');
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-flyer-import[data-kind="photo"] .pc-rows').waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
-  await R.tap(pat, usePhoto, 'Use a photo', 0.95, usePhoto.locator('b'));
+  await R.tap(pat, usePhoto, null, 0.95);   // FLYER-B: the line still says "Tap Use a photo" (re-script before filming)
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   R.say(pat, 'pick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
@@ -211,7 +216,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'look');
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'));
   R.say(pat, 'save');
-  await P.tap(pat, '#oot-flyer .fly-save', 'Save flyer');
+  await P.tap(pat, '#oot-flyer .fly-save', 'Save');
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
   await flyShot(p, '3-saved');
   assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera 💬 Send to band chat Posts it to Harbor Street Band's chat for everyone\. This is the image bandmates get\./);

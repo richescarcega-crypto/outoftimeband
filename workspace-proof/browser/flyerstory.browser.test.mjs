@@ -282,7 +282,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-design') === 'venue-art', null, { timeout: 15000 });
   await page.waitForTimeout(500);
   assert.equal((await page.innerText('#oot-flyer .fly-warn')).trim(), '', 'the venue\'s approved artwork, nothing missing');
-  assert.equal(await page.getAttribute('#oot-flyer .fly-format[aria-pressed="true"]', 'data-format'), 'phone', 'phone-size preview');
+  assert.equal(await page.getAttribute('#oot-flyer .fly-canvas', 'data-format'), 'phone', 'phone-size preview');
   await page.locator('#oot-flyer .fly-canvas').scrollIntoViewIfNeeded();
   await pause(page, 2200);
   lay = await layoutCheck(page);
@@ -291,11 +291,11 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   assert.ok(lay.date >= 0.045 * lay.W && lay.time >= 0.04 * lay.W, 'date and time readable at phone size: ' + lay.date + '/' + lay.time + ' px of ' + lay.W);
   const designChecks = { phone: lay };
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fs1-preview-venue-art.png') });
-  // Where Save, the tools and Close sit: on screen without scrolling.
+  // Where Save, the tools (⋮ → Flyer options) and Close sit: on screen without scrolling (FLYER-B: Save at the foot).
   const rect = (s) => page.evaluate((q) => { const b = document.querySelector(q).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), w: Math.round(b.width) }; }, s);
-  designChecks.controls = { close: await rect('#oot-flyer .fly-close'), tools: await rect('#oot-flyer .fly-tool'), save: await rect('#oot-flyer .fly-save') };
+  designChecks.controls = { close: await rect('#oot-flyer .fly-close'), tools: await rect('#oot-flyer .fly-more'), save: await rect('#oot-flyer .fly-save') };
   const C = designChecks.controls;
-  assert.ok(C.save.bottom <= 770 && C.save.h >= 44 && C.tools.h >= 44 && C.close.h >= 40, 'Save, the tools and × in reach without scrolling: ' + JSON.stringify(C));
+  assert.ok(C.save.bottom <= SIZE.height && C.save.h >= 44 && C.tools.h >= 44 && C.close.h >= 40, 'Save, the tools and × in reach without scrolling: ' + JSON.stringify(C));
   await saveFlyer(page);
   await pause(page, 1200);
   designChecks.controls.share = await rect('#oot-flyer .fly-share');

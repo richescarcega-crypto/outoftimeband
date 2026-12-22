@@ -4242,3 +4242,32 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **DEAD-DELETE-THREAD** `deleteThread` in js/oot-app.js has no caller. If it ever gets a button, it must delete
   only your own messages and report honestly (the rules refuse others', and it would still say "N messages deleted").
   Today no musician can reach it. Fix: remove it or make it delete only your own messages.
+
+## Flyer option B (approved Dec 22, request 402)
+
+- [x] **FLYER-B-2** Poster-first editor. The poster fills the screen, with Size ▾, Undo, ⋮ and × on top, and one gold
+  Save at the foot. The ⋮ "Flyer options" sheet holds Change photo, Change the look, Edit words, Special message, Use
+  last flyer for this venue, Put pieces back, Use a finished poster, Earlier versions and Send feedback. Tap a piece
+  (logo, band name, gig details, special message) to select it. You can then drag it, pinch it, nudge it with the arrow
+  keys, or use A−/A+/Reset. The bar never covers another piece. There are snap guides, a "was here" outline and 40 steps
+  of Undo. Each size keeps its own placement, saved with the flyer, and old flyers open unchanged. The "logo may cover
+  someone → Fix it / Keep it here" helper moves the logo to the quietest clear corner.
+  - **Proof:** FB1 (flyerpieces). Jordan makes a band and a flyer; drags, pinches and resizes; switches sizes; uses
+    Fix it; saves. Sam's phone shows the saved poster with the logo where Jordan put it. Shortcuts: setInputFiles for
+    photos, a mouse drag for a finger, a CDP touch pinch, and the saved flyer read from the emulator.
+- [ ] **FLYER-B-LESSONS** The overview, flyer and gig-flyer lessons still name the old flyer buttons (Use a photo,
+  Style, Save flyer, the size buttons). A guard blocks re-filming them until they are re-scripted.
+  - **Who gets stuck:** a musician following the video. **Proof:** the scripts are rewritten for the new screen, and
+    the lessons are filmed with OOT_FLYER_B_RESCRIPTED set and every tap matching its line.
+- [ ] **FLYER-B-LAYOUTS** Layouts in ⋮ are not built, so a bandleader can only move pieces one at a time.
+  **Proof:** a test picks a layout and sees its saved positions.
+- [ ] **FLYER-B-PASTFLYER** Reuse any past flyer, not only the last one at this venue. **Proof:** a test opens a flyer
+  from another gig, uses it, and the new gig's details fill in.
+- [ ] **FLYER-B-QR** A ticket QR code on the poster is not built. **Proof:** a test turns it on and the saved image
+  decodes to the ticket link.
+- [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. It can warn about a busy background
+  and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
+  answer is known.
+- [ ] **FLYER-B-STORY-TOP** *(needs the bandleader's yes: it changes how new Story flyers look)* In Story, the default
+  logo's top edge sits under the floating Undo and ⋮ buttons. Proposal: start Story pieces 10% from the top; flyers
+  already saved keep their look. **Proof:** on the default layout at 390×844, the logo box clears the top button row.

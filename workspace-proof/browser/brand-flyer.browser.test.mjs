@@ -35,7 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
-import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite } from './journeys.mjs';
+import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite, flyerSize } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -393,9 +393,9 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   await pickStyle(avery.page, 'band-photo');
   await flyerFill(avery.page, 'message', 'Doors at 6 · Reservations recommended');
   await zoomTo(avery.page, 1.15);
-  await avery.page.click('#oot-flyer .fly-format[data-format="print"]');
+  await flyerSize(avery.page, 'print');
   await zoomTo(avery.page, 1.4);
-  await avery.page.click('#oot-flyer .fly-format[data-format="phone"]');
+  await flyerSize(avery.page, 'phone');
   assert.equal(await zoomNow(avery.page), '1.15', 'phone and print keep their own framing');
   const lay = await layoutCheck(avery.page);
   assert.deepEqual(lay.overflow, []);
@@ -533,7 +533,7 @@ test('BF2 a member can set their own portrait but not the band\'s images; a long
   await makeFlyer(owner.page, { months: 1, day: 12 });
   assert.equal(await designPressed(owner.page), 'type', 'no photo yet: the Type-led design');
   for (const format of ['phone', 'print']) {
-    await owner.page.click(`#oot-flyer .fly-format[data-format="${format}"]`);
+    await flyerSize(owner.page, format);
     await owner.page.waitForTimeout(500);
     const lay = await layoutCheck(owner.page);
     assert.deepEqual(lay.overflow, [], format + ': no line wider than the page');
@@ -541,7 +541,7 @@ test('BF2 a member can set their own portrait but not the band\'s images; a long
     assert.ok(lay.minSize >= (format === 'phone' ? 30 : 70), format + ': text stays legible (' + lay.minSize + 'px)');
   }
   assert.equal((await flyerText(owner.page)).venue, LONG, 'the full name stays editable');
-  await owner.page.click('#oot-flyer .fly-format[data-format="phone"]');
+  await flyerSize(owner.page, 'phone');
   // Venue search is down: the bandleader is told and finishes by hand.
   await flyerPanel(owner.page, 'details'); await owner.page.click('#oot-flyer-panel .fly-find');
   await owner.page.click('#oot-venue .ven-search');

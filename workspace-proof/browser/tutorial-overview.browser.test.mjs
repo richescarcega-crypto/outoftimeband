@@ -72,6 +72,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('overview', { v2: true });
+// FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
+// controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
+if (RECORD && !process.env.OOT_FLYER_B_RESCRIPTED) throw new Error('Re-script the flyer lines for the new flyer screen (FLYER-B) before filming this lesson');
 const GIG = 'Pier Street Social', DAY = 19, SET = 'Pier Street Set', SIDE = 'Night Shift Jazz Trio';
 async function p0CreateSide(pg) {
   await pg.click('#home-menu-btn');
@@ -420,13 +423,13 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await canvas.waitFor({ state: 'visible' });
   // Request 322: Use a photo is shown working (tapped, a picture chosen, Use this image), not explained (the Flyer
   // lesson does that). The app starts a new flyer from the band photo; the picture chosen here replaces it.
-  const usePhoto = p.locator('#oot-flyer .fly-start[data-start="photo"]');
+  const usePhoto = p.locator('#oot-flyer .fly-photo');   // FLYER-B: the Photo button at the foot
   R.say(pat, 'flyer2');   // request 322: it fills itself in from the band photo; then the photo is changed
   await R.show(pat, canvas);
   await R.settle();
   R.say(pat, 'flyerphoto');
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-flyer-import[data-kind="photo"] .pc-pick-choose').waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
-  await P.tap(pat, usePhoto, 'Use a photo', usePhoto.locator('b'));
+  await P.tap(pat, usePhoto, null);   // FLYER-B: the line still says "Use a photo" (re-script before filming)
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   R.say(pat, 'flyerpick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
@@ -445,12 +448,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'flyerlook');
   await R.show(pat, canvas);
   await R.settle();
-  // Review r1-B: each size ringed as it's named (Social post and Full-screen story, then Print poster), with the line
-  // under them in view (it sat clipped behind Save flyer).
-  const fmt = (k) => p.locator('#oot-flyer .fly-format[data-format="' + k + '"]');
+  // Review r1-B: each size ringed as it's named (Post and Story, then Print). FLYER-B: they're in Size ▾.
+  await P.tap(pat, p.locator('#oot-flyer .fly-size'), null);
+  const fmt = (k) => p.locator('.cal-ev-menu[data-for="flyer-size"] .fly-format[data-format="' + k + '"]');
   await fmt('print').waitFor({ state: 'visible' });
-  await fmt('print').scrollIntoViewIfNeeded();
-  await swipeIntoView(p, p.locator('#oot-flyer .fly-fmt-note'), p.locator('#oot-flyer .fly-save, #oot-flyer button:has-text("Save flyer")').first());
   await ovShot(p, 'flyer-formats');
   R.say(pat, 'flyer3');
   await R.showEach(pat, [fmt('feed'), fmt('phone')], 2000);
@@ -459,6 +460,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.showEach(pat, [fmt('print')], 1500);
   await R.settle();
   if (RECORD) await p.waitForTimeout(800);
+  await p.click('.cal-ev-menu[data-for="flyer-size"] .songs-sheet-x');
   // Request 322: no "Tap the X" lines. The unsaved flyer would ask "Close without saving?", so the flyer and the gig
   // page close between cuts (off camera) and the tour picks up on the Calendar.
   R.seg.end(g, pat);

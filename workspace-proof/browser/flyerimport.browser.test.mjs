@@ -1,8 +1,8 @@
 // Browser story FI1: the three ways to start a flyer, on a narrow Galaxy-sized phone.
 //
 // Rich leads "Fictional Harbor Five" (fictional, made in the test from the sign-up screen) and books "November Party".
-// Make flyer shows three starting points (Use a design · Use a photo · Use a finished poster) and one Format control
-// (Social post · Full-screen story · Print poster 8½ × 11, each with its shape). He tries a finished poster: an iPhone HEIC
+// Make flyer (FLYER-B) shows the poster first; ⋮ → Flyer options holds the three starting points (Change the look · Change
+// photo · Use a finished poster) and Size ▾ lists Post 4:5 · Story 9:16 · Print 8½ × 11 with their shapes. He tries a finished poster: an iPhone HEIC
 // file is refused with what to do instead; a small screenshot shows its orientation, fits whole by default, can Fill &
 // reposition, and warns it will be soft in print; Discard leaves the flyer unchanged. The full-size poster is sharp
 // enough for print; Use this image puts it on the flyer as it is (no logo stamp, no lettering over it). Closing before
@@ -24,7 +24,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, flyerOption } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,6 +49,8 @@ const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 const plus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
 const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const shot = async (page, name) => { await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, name + '.png') }); };
+/** Which starting point the editor uses now (FLYER-B: the ⋮ rows show it pressed; the editor carries it as data-start). */
+const startNow = (page) => page.getAttribute('#oot-flyer', 'data-start');
 const pressed = (page, sel) => page.$$eval(sel, (bs) => bs.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-start') || b.getAttribute('data-format') || b.getAttribute('data-v')));
 const pick = async (page, file) => { await page.setInputFiles('#oot-flyer-import .fim-file', path.join(FIX, file)); };
 
@@ -73,20 +75,28 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'November Party', venue: 'The Test Venue', settime: '8:00' });
   await openFlyer(page, g);
 
-  // 1. Three starting points, a status by the header, and one Format control showing each shape.
-  assert.deepEqual(await page.$$eval('#oot-flyer .fly-start b', (bs) => bs.map((b) => b.textContent)), ['Use a design', 'Use a photo', 'Use a finished poster']);
-  assert.deepEqual(await pressed(page, '#oot-flyer .fly-start'), ['design'], 'a new flyer starts from a design made from the gig');
+  // 1. FLYER-B: the poster first. The three starting points are in ⋮ → Flyer options (Change photo · Change the look ·
+  //    Use a finished poster), a status by Save, and one Size ▾ control listing each size with its shape.
+  assert.equal(await startNow(page), 'design', 'a new flyer starts from a design made from the gig');
   assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Not saved yet');
-  assert.deepEqual(await page.$$eval('#oot-flyer .fly-format .fly-flabel', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['Social post', 'Full-screen story', 'Print poster 8½ × 11']);
-  const shapes = await page.$$eval('#oot-flyer .fly-format .fly-fshape', (ss) => ss.map((s) => Math.round(100 * s.offsetWidth / s.offsetHeight) / 100));
-  assert.ok(shapes[0] < 1 && shapes[1] < shapes[0] && shapes[2] < 1 && shapes[2] > shapes[1], 'each choice shows its shape: ' + shapes);
-  assert.match(flat(await page.innerText('#oot-flyer .fly-fmt-note')), /^Full-screen story · 9:16 · 1080×1920/);
-  for (const b of await page.$$('#oot-flyer .fly-format, #oot-flyer .fly-start')) { const r = await b.boundingBox(); assert.ok(r.height >= 44, 'touch area ≥ 44px'); }
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-size')), 'Story');
+  await page.click('#oot-flyer .fly-more');
+  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-editor"] .fly-start .songs-sheet-btn-label', (bs) => bs.map((b) => b.textContent)), ['Change photo', 'Change the look', 'Use a finished poster']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-editor"] .fly-start[aria-pressed="true"]', (bs) => bs.map((b) => b.getAttribute('data-start'))), ['design']);
+  await page.click('.cal-ev-menu[data-for="flyer-editor"] .songs-sheet-x');
+  await page.click('#oot-flyer .fly-size');
+  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-size"] .fly-format .songs-sheet-btn-label', (bs) => bs.map((b) => b.textContent)), ['Post · 4:5', 'Story · 9:16', 'Print · 8½ × 11']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-size"] .fly-format .songs-sheet-btn-sub', (bs) => bs.map((b) => b.textContent.replace(/^.* · /, ''))), ['1080×1350', '1080×1920', '2550×3300']);
+  assert.equal(await page.getAttribute('.cal-ev-menu[data-for="flyer-size"] .fly-format[aria-pressed="true"]', 'data-format'), 'phone');
+  await page.click('.cal-ev-menu[data-for="flyer-size"] .songs-sheet-x');
+  const shape = await page.$eval('#oot-flyer .fly-size .fly-fshape', (s) => s.offsetWidth / s.offsetHeight);
+  assert.ok(shape < 0.7, 'the Size button shows the tall Story shape: ' + shape);
+  for (const b of await page.$$('#oot-flyer .fly-fbtn, #oot-flyer .fly-photo, #oot-flyer .fly-save')) { const r = await b.boundingBox(); assert.ok(r.height >= 44 && r.width >= 44, 'touch area ≥ 44px'); }
   const sw = await page.evaluate(() => document.documentElement.scrollWidth); assert.ok(sw <= 360, 'nothing wider than the phone');
   await shot(page, 'fi1-a-start');
 
   // 2. Use a finished poster: the real file types are listed; a HEIC is refused with what to do instead.
-  await page.click('#oot-flyer .fly-start[data-start="finished"]');
+  await flyerOption(page, 'fly-opt-finished');
   await page.waitForSelector('#oot-flyer-import[data-kind="finished"]');
   assert.match(flat(await page.innerText('#oot-flyer-import .fim-types')), /JPEG, PNG or WebP, up to 25 MB\. HEIC \(iPhone camera\) and PDF can't be read here/);
   await pick(page, 'phone-photo.heic');
@@ -108,10 +118,10 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await shot(page, 'fi1-b-soft-print');
   await page.click('#oot-flyer-import .fim-discard');
   await waitForToast(page, (t) => t.text === 'Image discarded — the flyer is unchanged');
-  assert.deepEqual(await pressed(page, '#oot-flyer .fly-start'), ['design'], 'Discard: the flyer is as it was');
+  assert.equal(await startNow(page), 'design', 'Discard: the flyer is as it was');
 
   // The full-size poster: sharp enough to print; Use this image.
-  await page.click('#oot-flyer .fly-start[data-start="finished"]');
+  await flyerOption(page, 'fly-opt-finished');
   await pick(page, 'bravo-ai-artwork.webp');
   await page.waitForSelector('#oot-flyer-import .fim-stage', { state: 'visible' });
   assert.equal(flat(await page.innerText('#oot-flyer-import .fim-orient')), 'Portrait poster · 1600×2400 · shown as ' + 'Full-screen story');
@@ -120,9 +130,9 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.click('#oot-flyer-import .fim-format[data-format="phone"]');
   await shot(page, 'fi1-c-poster-preview');
   await page.click('#oot-flyer-import .fim-use');
-  await waitForToast(page, (t) => t.text === 'Poster added to this flyer — Save flyer to keep it');
+  await waitForToast(page, (t) => t.text === 'Poster added to this flyer — Save to keep it');
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas[data-design="finished"]'));
-  assert.deepEqual(await pressed(page, '#oot-flyer .fly-start'), ['finished']);
+  assert.equal(await startNow(page), 'finished');
   assert.equal(await page.getAttribute('#oot-flyer .fly-canvas', 'data-logo'), 'none', 'a finished poster gets no logo stamp or lettering over it');
   await shot(page, 'fi1-d-poster-on-flyer');
 
@@ -179,17 +189,18 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.click('#oot-flyer .oot-pop-kebab');
   await page.locator('.fly-edit').click();
   await page.waitForSelector('#oot-flyer[data-view="edit"] .fly-canvas[data-design="finished"]');
-  assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Editing · saved version 1 stays until you save');
-  await page.click('#oot-flyer .fly-start[data-start="photo"]');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Editing version 1');
+  await page.click('#oot-flyer .fly-photo');
   await page.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   await pick(page, 'group-six-landscape.jpg');
   await page.waitForSelector('#oot-flyer-import .fim-stage', { state: 'visible' });
   assert.equal(flat(await page.innerText('#oot-flyer-import .fim-orient')), 'Landscape photo · 3000×1500 · shown as Full-screen story');
   assert.match(flat(await page.innerText('#oot-flyer-import .fim-hint')), /Everyone stays in/);
   await page.click('#oot-flyer-import .fim-use');
-  await waitForToast(page, (t) => t.text === 'Photo added to this flyer — Save flyer to keep it');
+  await waitForToast(page, (t) => t.text === 'Photo added to this flyer — Save to keep it');
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas[data-design="band-photo"]'));
-  assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Unsaved changes · saved version 1 stays until you save');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-edit-status')), 'Unsaved changes');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-hint')), 'Version 1 stays until you save');
   await page.click('#oot-flyer .fly-close');
   assert.deepEqual(await confirmDialog(page), { title: 'Discard your changes?', message: 'The saved flyer (version 1) stays exactly as it is. Your changes since then will be lost.', ok: 'Discard changes', cancel: 'Keep editing' });
   await page.click('#app-confirm-ok');

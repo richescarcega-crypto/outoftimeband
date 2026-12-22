@@ -21,7 +21,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, flyerPanel, flyerDone } from './journeys.mjs';
+import { journeys, flyerPanel, flyerDone, flyerSize } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -89,7 +89,7 @@ const posterLayout = (page) => page.evaluate(() => {
   return { poster: L.poster, H: L.H, warnings: L.warnings, panelBox: L.panelBox, items: L.items.map((i) => ({ key: i.key, top: i.y, bottom: i.y + i.lines.length * i.lineH, text: i.lines.join(' ') })) };
 });
 async function format(page, f) {
-  await page.click(`#oot-flyer .fly-format[data-format="${f}"]`);
+  await flyerSize(page, f);
   await page.waitForFunction((x) => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-format') === x, f);
   await page.waitForTimeout(700);
   assert.equal((await page.innerText('#oot-flyer .fly-warn')).trim(), '', f + ': nothing missing, nothing shortened');

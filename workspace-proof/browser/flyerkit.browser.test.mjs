@@ -30,7 +30,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare } from './journeys.mjs';
+import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerSize } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -195,8 +195,8 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   assert.equal(await page.getAttribute('#oot-flyer', 'data-view'), 'edit');
   assert.equal(await page.getAttribute('#oot-flyer .fly-canvas', 'data-design'), 'band-photo', 'a composed poster on screen: Band spotlight with the group photo');
   const sv = await page.locator('#oot-flyer .fly-save').boundingBox();
-  assert.ok(sv.y + sv.height <= 770 && sv.height >= 48, 'Save flyer in reach without scrolling: ' + JSON.stringify(sv));
-  assert.equal(await page.innerText('#oot-flyer .fly-save'), 'Save flyer');
+  assert.ok(sv.y + sv.height <= 770 && sv.height >= 48, 'Save in reach without scrolling: ' + JSON.stringify(sv));
+  assert.equal(await page.innerText('#oot-flyer .fly-save'), 'Save', 'FLYER-B: one gold Save at the foot');
   let tx = await textNow(page);
   assert.deepEqual([tx.band, tx.date, tx.time, tx.venue, tx.address], [BAND, longDate(1, 12), 'Show 8:00 PM', VENUE, '418 Marigold Street, Fairview']);
   await shot(page, 'fk1-c-make-flyer-first-open');
@@ -276,12 +276,12 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await page.check('#oot-flyer-panel .fly-fit');
   await flyerDone(page);
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fk1-h-wide-story-whole.png') });
-  await page.click('#oot-flyer .fly-format[data-format="feed"]');
+  await flyerSize(page, 'feed');
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-format') === 'feed');
   const crops = await page.evaluate(() => JSON.parse(JSON.stringify(_ootFly.crops)));
   assert.equal(!!(crops.phone || {}).fit, true); assert.equal(!!(crops.feed || {}).fit, false, 'Feed keeps its own framing');
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fk1-h-wide-feed.png') });
-  await page.click('#oot-flyer .fly-format[data-format="phone"]');
+  await flyerSize(page, 'phone');
   // Style: three thumbnails of this gig; hide the band-name line; a remembered catchphrase.
   await flyerPanel(page, 'style');
   await page.waitForFunction(() => Array.from(document.querySelectorAll('#oot-flyer-panel .flp-thumb')).every((c) => c.width === 216), null, { timeout: 15000 });
@@ -378,10 +378,13 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   // ── 5. The venue books them again: Use last flyer for this venue ──
   await J.addGig(page, { months: 2, day: 9, name: 'Lantern Room Return', venue: VENUE, settime: '9:30p' });
   await openGigFlyer(page, 2, 9);
-  await page.waitForSelector('#oot-flyer .fly-reuse');
-  assert.match(await page.innerText('#oot-flyer .fly-reuse'), new RegExp('Use last flyer for this venue[\\s\\S]*' + longDate(1, 19)));
+  // FLYER-B: the offer is in ⋮ → Flyer options; the hint line by Save points there.
+  assert.equal(await page.innerText('#oot-flyer .fly-hint'), 'Played here before? Your last flyer is in ⋮');
+  await page.click('#oot-flyer .fly-more');
+  await page.waitForSelector('.cal-ev-menu[data-for="flyer-editor"] .fly-reuse');
+  assert.match(await page.innerText('.cal-ev-menu[data-for="flyer-editor"] .fly-reuse'), new RegExp('Use last flyer for this venue[\\s\\S]*' + longDate(1, 19)));
   await shot(page, 'fk1-m-reuse-offer');
-  await page.click('#oot-flyer .fly-reuse');
+  await page.click('.cal-ev-menu[data-for="flyer-editor"] .fly-reuse');
   await page.waitForSelector('#oot-flyer .fly-carry-box');
   assert.deepEqual(await page.$$eval('#oot-flyer .fly-carry-row', (r) => r.map((x) => [x.innerText.trim(), x.querySelector('input').checked])), [['Message: “New Year\'s Eve”', false], ['Doors: “7 PM”', false], ['Cover: “Free admission”', false]], 'last time\'s promotions wait for review, unticked');
   tx = await textNow(page);
@@ -397,11 +400,12 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await nextToast(page, m0, (t) => t.text === 'Flyer saved');
   await page.click('#oot-flyer .fly-close');
 
-  // ── 6. Layouts A and B on the same gig and artwork: first open, changing the photo, larger text, keyboard open ──
+  // ── 6. The poster-first editor (FLYER-B; the old ?flyerLayout=a|b trial is gone) on the same gig and artwork: first
+  //    open, changing the photo, larger text, keyboard open ──
   await J.addGig(page, { months: 2, day: 20, name: 'Layout Check', venue: 'Fictional Hall', settime: '8' });
   const ab = {};
-  for (const L of ['a', 'b']) {
-    await page.goto(J.appUrl() + '&samples=1&flyerLayout=' + L); await J.homeShows(page, BAND);
+  for (const L of ['b']) {
+    await page.goto(J.appUrl() + '&samples=1'); await J.homeShows(page, BAND);
     for (const [vp, tag] of [[{ width: 412, height: 770 }, ''], [{ width: 317, height: 592 }, '-large']]) {
       await page.setViewportSize(vp);
       await openGigFlyer(page, 2, 20);
@@ -409,7 +413,7 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
       ab[L + tag] = await page.evaluate(() => { const c = document.querySelector('#oot-flyer .fly-canvas').getBoundingClientRect(), s = document.querySelector('#oot-flyer .fly-save').getBoundingClientRect(); return { poster: Math.round(c.width) + '×' + Math.round(c.height), saveBottom: Math.round(s.bottom), saveH: Math.round(s.height) }; });
       assert.ok(ab[L + tag].saveBottom <= vp.height, L + tag + ': Save in reach: ' + JSON.stringify(ab[L + tag]));
       await shot(page, 'fk1-ab-' + L + tag + '-first-open');
-      if (L === 'a') await page.click('#oot-flyer .fly-tool[data-tool="photo"]'); else { await page.click('#oot-flyer .fly-customize'); await page.click('#oot-flyer-panel .flp-tab[data-tab="photo"]'); }
+      await flyerPanel(page, 'photo');
       await page.waitForSelector('#oot-flyer-panel[data-tab="photo"] .med-asset');
       await page.waitForTimeout(800);
       await shot(page, 'fk1-ab-' + L + tag + '-photo');

@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { homeMenuItem, journeys, PW } from './journeys.mjs';
+import { homeMenuItem, journeys, PW, flyerSize } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -267,12 +267,12 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await J.openGig(pat.page, { months, day: d.getDate() });
   await pat.page.click('#r366-gig-flyer');
   await pat.page.waitForSelector('#oot-flyer .fly-canvas');
-  await pat.page.click('#oot-flyer .fly-format[data-format="phone"]');
-  await pat.page.click('#oot-flyer .oot-pop-kebab');
+  await flyerSize(pat.page, 'feed');
+  await pat.page.click('#oot-flyer .fly-more');
   await pat.page.locator('.cal-ev-menu[data-for="flyer-editor"] .oot-fb-entry').click();
   assert.equal(flat(await pat.page.innerText('#oot-fb .fb-ctx-where')), 'Calendar → Make flyer');
   await pat.page.click('#oot-fb .fb-cancel');
-  assert.equal(await pat.page.getAttribute('#oot-flyer .fly-format[data-format="phone"]', 'aria-pressed'), 'true', 'the flyer is as Pat left it');
+  assert.equal(await pat.page.getAttribute('#oot-flyer .fly-canvas', 'data-format'), 'feed', 'the flyer is as Pat left it');
   await J.closeOverlays(pat.page);
 
   // ── Morgan (Velvet Static Trio) sends an idea from Setlists. ──

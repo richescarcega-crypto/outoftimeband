@@ -1,6 +1,7 @@
 // Browser story TUT-Y (VID-4e): the lesson "Make and share a gig flyer", on two phones.
 // Pat's Harbor Street Band is new: no logo, no photos. Pat: Calendar → the gig's date → Make flyer → the flyer is filled
-// from the gig (band, date, show time, venue) → Style → Venue marquee → Done → Save flyer → Share → Band chat → Send.
+// from the gig (band, date, show time, venue) → ⋮ → Change the look → Venue marquee → Done → Save → Share → Band chat → Send.
+// (FLYER-B, Dec 22: the poster-first screen. The recorded lesson video still shows the old screen until it is re-filmed.)
 // Sam: Chat → band chat → the flyer, marked Current flyer → tap → full size with Share and Download.
 //
 // It also proves CONFIRM-ICON (Send flyer? showed a bin, as every confirmation did) and FLY-DIMS: the share sheet's size line said "Full-screen story · 9:16 (1080×1920) · 1080×1920".
@@ -12,7 +13,6 @@
 //   - the gig is added off camera through Calendar (the lesson "Book or change a gig" shows that);
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - if the gig's date falls in next month, Calendar's month is changed with a drag (a swipe on a phone);
-//   - the Style tool is scrolled clear of the sticky Save flyer bar with scrollIntoView (a finger scroll);
 //   - footage only: tap rings, the gold outline and the name labels (tutorial-kit.mjs).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,6 +28,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('gig-flyer');
+// FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
+// controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
+if (RECORD && !process.env.OOT_FLYER_B_RESCRIPTED) throw new Error('Re-script the flyer lines for the new flyer screen (FLYER-B) before filming this lesson');
 const BAND = 'Harbor Street Band';
 const GIG = 'Pier Street Social';
 const VENUE = 'Pier Street Hall';
@@ -86,16 +89,19 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
   R.say(pat, 'start');
-  assert.match(flat(await p.innerText('#oot-flyer')), new RegExp('^Flyer ' + GIG + ' · \\w{3}, \\w{3} ' + day + ' (⋮ )?Not saved yet Use a design Made from the gig Use a photo Your photo \\+ the details Use a finished poster Kept exactly as it is'));
-  assert.equal(await p.getAttribute('#oot-flyer .fly-start[aria-pressed="true"]', 'data-start'), 'photo', 'a band with a band photo starts from its photo');
-  await R.show(pat, p.locator('#oot-flyer .fly-starts'), 0.55);
+  // FLYER-B: the poster first; Size ▾ · Undo · ⋮ · × float on it; Photo · status · Save along the foot.
+  assert.equal(flat(await p.innerText('#oot-flyer .fly-size')), 'Story');
+  assert.equal(flat(await p.innerText('#oot-flyer .fly-edit-status')), 'Not saved yet');
+  assert.equal(await p.getAttribute('#oot-flyer', 'data-start'), 'photo', 'a band with a band photo starts from its photo');
+  await R.show(pat, p.locator('#oot-flyer .fly-top'), 0.55);
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'), 0.98);
   await R.settle();
   R.say(pat, 'style');
-  const style = p.locator('#oot-flyer .fly-tool[data-tool="style"]');
-  // Scrolled up clear of the sticky Save flyer bar, as a finger would (scrollIntoViewIfNeeded left it under the bar).
-  await style.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await R.tap(pat, style, 'Style', 0.3);
+  // FLYER-B: Style moved into ⋮ → Change the look. The line still says "Tap Style" and has no line of its own for the ⋮
+  // tap, so the ⋮ tap is a plain click here (not a filmed tap) until the lesson is re-scripted (filming is blocked above).
+  await p.click('#oot-flyer .fly-more');
+  const style = p.locator('.cal-ev-menu[data-for="flyer-editor"] .fly-opt-look');
+  await R.tap(pat, style, null, 0.3);
   await p.waitForSelector('#oot-flyer-panel[data-tab="style"]');
   const marquee = p.locator('#oot-flyer-panel .fly-style[data-design="venue-art"]');
   await R.settle();
@@ -109,7 +115,7 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await R.settle();
   R.say(pat, 'save');
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'), 0.4);
-  await R.tap(pat, '#oot-flyer .fly-save', 'Save flyer', 0.8);
+  await R.tap(pat, '#oot-flyer .fly-save', 'Save', 0.8);
   await waitForToast(p, (t) => t.text.startsWith('Flyer saved'));
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
   // Since Dec 14 the saved view also offers Send to band chat right under the status (recut-c).

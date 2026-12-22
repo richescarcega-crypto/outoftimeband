@@ -324,11 +324,28 @@ export async function closeEditorDiscarding(page) {
   return true;
 }
 
-// ── Flyer editor (poster first): Style · Photo · Details open as panels over the poster; Save at the foot;
-//    a saved flyer opens as the saved poster with Share flyer (Band chat · Other apps · Download · Copy caption). ──
+// ── Flyer editor (FLYER-B, poster first): the poster fills the screen with Size ▾ · Undo · ⋮ · × on it, and Photo · hint ·
+//    Save at the foot. ⋮ → Flyer options holds the tools: Edit words (Words · Look · Photo panels), Change the look, Change
+//    photo, Special message, Put pieces back… A saved flyer opens as the saved poster with Share flyer. ──
+/** ⋮ → Flyer options → the row with this class (e.g. 'fly-opt-words'). */
+export async function flyerOption(page, cls) {
+  await page.click('#oot-flyer .fly-more');
+  await page.waitForSelector('.cal-ev-menu[data-for="flyer-editor"]');
+  await page.click(`.cal-ev-menu[data-for="flyer-editor"] .${cls}`);
+  await page.waitForFunction(() => !document.querySelector('.cal-ev-menu[data-for="flyer-editor"]'));
+}
+/** Size ▾ → Post (feed) · Story (phone) · Print (print). */
+export async function flyerSize(page, fmt) {
+  await page.click('#oot-flyer .fly-size');
+  await page.waitForSelector('.cal-ev-menu[data-for="flyer-size"]');
+  await page.click(`.cal-ev-menu[data-for="flyer-size"] .fly-format[data-format="${fmt}"]`);
+  await page.waitForFunction((f) => document.querySelector(`#oot-flyer .fly-canvas[data-format="${f}"]`), fmt, { timeout: 15000 });
+}
+/** The size the editor shows now ('feed' | 'phone' | 'print'). */
+export async function flyerSizeNow(page) { return page.getAttribute('#oot-flyer .fly-canvas', 'data-format'); }
 export async function flyerPanel(page, tab) {
-  if (await page.locator('#oot-flyer .fly-tool').count()) await page.click(`#oot-flyer .fly-tool[data-tool="${tab}"]`);
-  else { await page.click('#oot-flyer .fly-customize'); if (tab !== 'style') await page.click(`#oot-flyer-panel .flp-tab[data-tab="${tab}"]`); }
+  if (!(await page.locator('#oot-flyer-panel').count())) await flyerOption(page, tab === 'style' ? 'fly-opt-look' : 'fly-opt-words');
+  if (!(await page.locator(`#oot-flyer-panel[data-tab="${tab}"]`).count())) await page.click(`#oot-flyer-panel .flp-tab[data-tab="${tab}"]`);
   await page.waitForSelector(`#oot-flyer-panel[data-tab="${tab}"]`);
 }
 export async function flyerDone(page) {

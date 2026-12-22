@@ -140,12 +140,14 @@
     };
     var gap = Math.round((feed ? 12 : 18) * k);
     var items = [];
+    // The widest line as drawn (a piece's box hugs its words, so a moved piece can go right up to the page's edge).
+    var twOf = function (it) { var w = 0; it.lines.forEach(function (l) { w = Math.max(w, measure(l, it.size, it.weight)); }); return Math.min(it.w, Math.ceil(w)); };
     var lineHOf = function (it) { return Math.round(it.size * (it.weight === 'heavy' ? 1.12 : 1.18)); };
     var heightOf = function (keys) { var h = 0, n = 0; keys.forEach(function (key) { var it = fitted[key]; if (it && it.lines.length) { h += lineHOf(it) * it.lines.length; n++; } }); return h + Math.max(0, n - 1) * gap; };
     var add = function (key, y, x) {
       var it = fitted[key]; if (!it || !it.lines.length) return y;
       var lineH = lineHOf(it);
-      items.push({ key: key, lines: it.lines, size: it.size, x: x || m, y: y, w: it.w, lineH: lineH, weight: it.weight });
+      items.push({ key: key, lines: it.lines, size: it.size, x: x || m, y: y, w: it.w, tw: twOf(it), lineH: lineH, weight: it.weight });
       return y + lineH * it.lines.length;
     };
     var stackDown = function (keys, y) { keys.forEach(function (key) { var it = fitted[key]; if (!it || !it.lines.length) return; y = add(key, y) + gap; }); return y - gap; };
@@ -155,7 +157,7 @@
         var it = fitted[key]; if (!it || !it.lines.length) return;
         var lineH = lineHOf(it);
         y -= lineH * it.lines.length;
-        items.push({ key: key, lines: it.lines, size: it.size, x: m, y: y, w: it.w, lineH: lineH, weight: it.weight });
+        items.push({ key: key, lines: it.lines, size: it.size, x: m, y: y, w: it.w, tw: twOf(it), lineH: lineH, weight: it.weight });
         y -= gap + (key === 'venue' ? Math.round(6 * k) : 0);
       });
       return y;
@@ -296,7 +298,7 @@
     if (lay.logoBox) boxes.logo = { x: lay.logoBox.x, y: lay.logoBox.y, w: lay.logoBox.w, h: lay.logoBox.h };
     lay.items.forEach(function (it) {
       var p = pieceOf(it.key); if (!p) return;
-      var cx = it.cx != null ? it.cx : lay.W / 2, wMax = it.w;
+      var cx = it.cx != null ? it.cx : lay.W / 2, wMax = it.tw || it.w;
       var b = { x: cx - wMax / 2, y: it.y, w: wMax, h: it.lineH * it.lines.length };
       var o = boxes[p];
       if (!o) boxes[p] = b;
@@ -307,7 +309,7 @@
   function movePieces(lay, placement) {
     var pl = cleanPlacement(placement);
     var before = pieceBoxes(lay);
-    lay.pieces = before; lay.moved = {};
+    lay.pieces = before; lay.base = before; lay.moved = {};   // base: where each piece sits unmoved (the editor drags from it)
     if (!Object.keys(pl).length) return lay;
     Object.keys(pl).forEach(function (p) {
       var b = before[p]; if (!b) return;
@@ -321,7 +323,7 @@
       lay.items.forEach(function (it) {
         if (pieceOf(it.key) !== p) return;
         var c = map(it.cx != null ? it.cx : lay.W / 2, it.y);
-        it.cx = c.x; it.y = c.y; it.size = Math.round(it.size * s); it.lineH = Math.round(it.lineH * s); it.w = Math.round(it.w * s);
+        it.cx = c.x; it.y = c.y; it.size = Math.round(it.size * s); it.lineH = Math.round(it.lineH * s); it.w = Math.round(it.w * s); if (it.tw) it.tw = Math.round(it.tw * s);
       });
       if (p === 'name' && lay.neonBox) { var n = map(lay.neonBox.x, lay.neonBox.y); lay.neonBox = { x: n.x, y: n.y, w: lay.neonBox.w * s, h: lay.neonBox.h * s }; }
       if (p === 'name' && lay.marqueeBox && lay.design === 'venue-art') { var q = map(lay.marqueeBox.x, lay.marqueeBox.y); lay.marqueeBox = { x: q.x, y: q.y, w: lay.marqueeBox.w * s, h: lay.marqueeBox.h * s }; }
