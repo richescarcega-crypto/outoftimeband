@@ -709,3 +709,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 389 — Dec 22: Rich: a page people land on when they tap the link; "make the website page"
 - beta.html built (not live). Needs: his OK on the look, a Google Form for sign-ups, then publish.
+
+## 390 — Dec 22: Rich: is our app better than the five? Then: skip Gigmeister's stage tools?
+- Honest verdict saved in COMPETITORS-DEC22.md: GigLine runs the band better than four of them; Gigmeister is ahead on stage.
+- Rich agreed: no song sections, backing tracks, click or MIDI. The setlist itself, big and readable, is the stage item worth doing (STAGE-MODE, already in the approved plan). Offline stays where the approved plan has it (after launch), logged as SETLIST-OFFLINE.
+
+## 391 — Dec 22: Rich: "Keep working towards the goal"
+- DASH-NO-LIVE-REFRESH fixed (BD3). IMPORT-DUP-CHOICE built (CF3). STAGE-MODE built (STAGE1).
+- Found SUITE-GAP: 14 product tests were never in the automatic run. Guard added; the tests added to the suite after a local pass.

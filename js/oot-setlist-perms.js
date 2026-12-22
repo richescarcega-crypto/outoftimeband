@@ -29,7 +29,7 @@
     admins: 'Musicians and guests can\'t change setlists',
     everyone: 'Musicians make and change setlists too (not guests)'
   };
-  var HELP = 'Everyone can always open setlists, share them and use Stage setlist.';
+  var HELP = 'Everyone can always open setlists, share them and use Stage mode and Stage setlist.';
 
   // The band on screen: its setting, and which band and listener generation it belongs to.
   var state = { value: ADMINS, loaded: false, gen: -1, bandId: '' };

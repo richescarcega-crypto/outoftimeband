@@ -129,7 +129,7 @@ async function themeShots(page, name, prepare) {
   await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = ''; } });
 }
 
-const MUSICIAN_READ_ONLY = ['Share setlist', 'Stage setlist'];
+const MUSICIAN_READ_ONLY = ['Share setlist', 'Stage mode', 'Stage setlist'];   // STAGE-MODE (Dec 22): everyone plays from Stage mode
 const EDIT_ITEMS = ['Add song to setlist', 'Reorder songs', 'Rename setlist', 'Remove song from setlist', 'Link to gig', 'Add set break', 'Add encore'];
 
 test('SLP1 Who can change setlists: a new band keeps setlists to owners and admins; the owner switches it to Everyone and back, and a musician\'s phone follows live', { timeout: 600000 }, async () => {
@@ -193,7 +193,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
     options: ['Owners and admins', 'Everyone in the band'],
     subs: ['Musicians and guests can\'t change setlists', 'Musicians make and change setlists too (not guests)'],
     chosen: ['Owners and admins'],
-    help: 'Everyone can always open setlists, share them and use Stage setlist.'
+    help: 'Everyone can always open setlists, share them and use Stage mode and Stage setlist.'
   });
   assert.equal(await p.locator('#oot-sl-perms [role="radiogroup"] [role="radio"]').count(), 2);
   await themeShots(p, 'setting-owners-and-admins');

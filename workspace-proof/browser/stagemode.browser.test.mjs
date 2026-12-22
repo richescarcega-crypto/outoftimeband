@@ -1,0 +1,188 @@
+// STAGE-MODE (approved plan Dec 21; Rich, Dec 22: the stage part worth doing is the setlist itself, big and readable).
+// Kit leads Copper Lane; Rue plays bass. Kit adds four songs (one with a band note), a gig, and its setlist with a set
+// break, then opens Stage mode before sending it: it says Working draft. Kit publishes; Rue opens Setlists ⋮ →
+// Stage mode on her own phone and plays through it: Next, a swipe, the Set 2 card, a page-turner pedal (arrow key),
+// bigger text, close and reopen on the same song, and Back to the start after the last song.
+// Shortcuts a musician can't take: emulator accounts; the swipe is a mouse drag (the same pointer events a finger
+// sends); the pedal is a key press (what a Bluetooth page-turner sends); screenshots switch the app's theme with
+// toggleDarkMode (page.evaluate) to show stage mode stays dark either way.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const SHOTS = process.env.OOT_THREE_SHOTS || '';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+function friday() {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1);
+  while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
+  return { months: 1, day: d.getDate() + 7 };
+}
+async function addSong(page, title, artist, key, note) {
+  await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
+  await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+  await page.fill('#si-title-edit', title);
+  await page.fill('#si-artist-edit', artist);
+  await page.fill('#si-key', key);
+  if (note) await page.fill('#si-notes', note);
+  await page.click('#si-save-btn');
+  await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
+}
+async function setlistMenu(page, name, label) {
+  await J.openTab(page, 'sets', '#sll .slc');
+  const card = page.locator('#sll .slc', { hasText: name }).first();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await page.locator('.setlist-expanded-kebab').first().click();
+  await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
+}
+async function pick(page, titles) {
+  await page.waitForSelector('#song-picker', { state: 'visible' });
+  for (const t of titles) await page.locator('#picker-list > div', { hasText: t }).first().click();
+  await page.click('#song-picker button[onclick="addPickedSongs()"]');
+}
+const where = (p) => p.innerText('#oot-stagemode .sm-where');
+const title = (p) => p.innerText('#oot-stagemode .sm-title');
+async function swipeLeft(p) {
+  const b = await p.locator('#oot-stagemode .sm-body').boundingBox();
+  await p.mouse.move(b.x + b.width * 0.8, b.y + b.height / 2); await p.mouse.down();
+  await p.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 5 }); await p.mouse.move(b.x + b.width * 0.2, b.y + b.height / 2, { steps: 5 }); await p.mouse.up();
+}
+async function themeShots(page, name) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const mode of ['dark', 'light']) {
+    await page.evaluate((m) => { if (document.body.classList.contains('light') !== (m === 'light')) window.toggleDarkMode(); }, mode);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, name + '-' + mode + '.png') });
+  }
+  await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
+}
+
+test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: Next, swipe, set break, pedal, bigger text, reopen on the same song', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const F = friday();
+  const kit = await J.phone('STAGE1-kit');
+  await J.startBand(kit, 'Kit Lane', 'kit@copperlane.example.test', 'Copper Lane');
+  const rue = await J.phone('STAGE1-rue');
+  await J.join(rue, await J.inviteLink(kit.page), 'Rue Park', 'rue@copperlane.example.test', 'Copper Lane');
+
+  await J.openTab(kit.page, 'songs', '#library-list');
+  await addSong(kit.page, 'Harbor Lights', 'Mira Holt', 'G', 'Kit counts in; tag the last chorus twice');
+  await addSong(kit.page, 'Northbound Train', 'Mira Holt', 'A');
+  await addSong(kit.page, 'Paper Moon Waltz', 'Juniper Vale', 'D');
+  await addSong(kit.page, 'Salt and Rain', 'The Fictionals', 'Em');
+  await J.addGig(kit.page, { months: F.months, day: F.day, name: 'Dockside Friday', venue: 'The Copper Kettle', loadin: '6', settime: '8' });
+  await J.openTab(kit.page, 'sets', '#setlists-menu-btn');
+  await kit.page.click('#setlists-menu-btn');
+  await kit.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await kit.page.fill('#r636-setlist-name', 'Dockside Set');
+  const opt = await kit.page.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Dockside Friday/.test(x[1])));
+  await kit.page.selectOption('#r636-setlist-gig', opt[0]);
+  await kit.page.click('#r636-create-save');
+  await waitForToast(kit.page, (t) => t.text === 'Linked setlist created');
+  await kit.page.click('#r639-empty-add-songs');
+  await pick(kit.page, ['Harbor Lights', 'Northbound Train', 'Paper Moon Waltz', 'Salt and Rain']);
+  await kit.page.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4, null, { timeout: 15000 });
+  await kit.page.click('.setlist-edit-x-r886');
+  await setlistMenu(kit.page, 'Dockside Set', 'Add set break');
+  await kit.page.locator('#oot-breakpick .bp-song', { hasText: 'After Northbound Train' }).first().click();
+  await waitForToast(kit.page, (t) => t.text === 'Set 2 starts after Northbound Train');
+
+  // Before it's sent, Kit's Stage mode says it's the working draft.
+  await setlistMenu(kit.page, 'Dockside Set', 'Stage mode');
+  await kit.page.waitForSelector('#oot-stagemode');
+  assert.equal(await kit.page.innerText('#oot-stagemode .sm-draft'), 'Working draft: not published yet');
+  await kit.page.click('#oot-stagemode .sm-x');
+  await setlistMenu(kit.page, 'Dockside Set', 'Publish for the gig');
+  await kit.page.click('#oot-pub .pub-save');
+  await waitForToast(kit.page, (t) => /^Published revision 1/.test(t.text));
+
+  // Rue: Setlists ⋮ → Stage mode.
+  const p = rue.page;
+  await setlistMenu(p, 'Dockside Set', 'Stage mode');
+  await p.waitForSelector('#oot-stagemode');
+  assert.equal(await p.locator('#oot-stagemode .sm-draft').count(), 0, 'the sent version: no draft label');
+  assert.equal(await where(p), 'Set 1 · Song 1 of 4');
+  assert.equal(await title(p), 'Harbor Lights');
+  assert.equal(await p.innerText('#oot-stagemode .sm-artist'), 'Mira Holt');
+  assert.match(await p.innerText('#oot-stagemode .sm-facts'), /Key\s*G/);
+  assert.match(await p.innerText('#oot-stagemode .sm-note'), /Band note\s*Kit counts in; tag the last chorus twice/);
+  assert.equal(await p.innerText('#oot-stagemode .sm-next'), 'Next: Northbound Train');
+  assert.ok(await p.isDisabled('#oot-stagemode .sm-back'), 'nothing before the first song');
+  assert.match(await p.innerText('#oot-stagemode .sm-awake'), /^(Screen stays on while this is open\.|This phone may dim: turn off Auto-Lock \(or Screen timeout\) for the show\.)$/);
+  // Readable from a mic stand: the title is big, and nothing sticks out sideways.
+  const big = await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(big >= 44, 'title at least 44px: ' + big);
+  assert.ok(await p.evaluate(() => document.getElementById('oot-stagemode').scrollWidth <= window.innerWidth), 'no sideways scroll');
+  await themeShots(p, 'stage-mode-song');
+  // Stage mode is always dark: the same colours whichever theme the app is in.
+  const look = async () => p.evaluate(() => ['#oot-stagemode', '#oot-stagemode .sm-x', '#oot-stagemode .sm-fwd'].map((q) => getComputedStyle(document.querySelector(q)).backgroundColor).join(' | '));
+  const darkLook = await look();
+  await p.evaluate(() => window.toggleDarkMode());
+  assert.equal(await look(), darkLook, 'same in light mode');
+  await p.evaluate(() => window.toggleDarkMode());
+
+  // Next (button), then a swipe: Set 2's card, then a pedal press.
+  await p.click('#oot-stagemode .sm-fwd');
+  assert.equal(await title(p), 'Northbound Train');
+  assert.equal(await p.innerText('#oot-stagemode .sm-next'), 'Next: Paper Moon Waltz');
+  await swipeLeft(p);
+  assert.equal(await where(p), 'Set 2');
+  assert.equal(await p.innerText('#oot-stagemode .sm-num'), 'SET BREAK');
+  await themeShots(p, 'stage-mode-break');
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await where(p), 'Set 2 · Song 3 of 4');
+  assert.equal(await title(p), 'Paper Moon Waltz');
+  await p.keyboard.press('PageUp');
+  assert.equal(await where(p), 'Set 2', 'the pedal goes back too');
+  await p.keyboard.press('PageDown');
+
+  // Bigger text, remembered.
+  await p.click('#oot-stagemode .sm-bigger'); await p.click('#oot-stagemode .sm-bigger');
+  const bigger = await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(bigger > big * 1.15, `A+ makes it bigger: ${big} → ${bigger}`);
+
+  // A call comes in: close, reopen on the same song at the same size.
+  await p.click('#oot-stagemode .sm-x');
+  assert.equal(await p.locator('#oot-stagemode').count(), 0);
+  await setlistMenu(p, 'Dockside Set', 'Stage mode');
+  await p.waitForSelector('#oot-stagemode');
+  assert.equal(await title(p), 'Paper Moon Waltz');
+  assert.equal(await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize)), bigger);
+
+  // The last song: no next, and the button goes back to the start.
+  await p.click('#oot-stagemode .sm-fwd');
+  assert.equal(await title(p), 'Salt and Rain');
+  assert.equal(await p.innerText('#oot-stagemode .sm-next'), 'Last song of the night');
+  assert.equal(await p.innerText('#oot-stagemode .sm-fwd'), 'Back to the start');
+  await p.click('#oot-stagemode .sm-fwd');
+  assert.equal(await title(p), 'Harbor Lights');
+  await p.click('#oot-stagemode .sm-smaller'); await p.click('#oot-stagemode .sm-smaller');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('#oot-stagemode').count(), 0, 'Escape closes it');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await kit.ctx.close(); await rue.ctx.close();
+});

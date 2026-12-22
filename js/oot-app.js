@@ -15057,6 +15057,28 @@ function _ootOpenPublish(s){
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
+/** STAGE-MODE: the setlist one song at a time in big type (js/oot-stage-mode.js). The same version the Stage setlist
+ *  uses: the published one when there is one (a musician only ever gets that, or the draft before the first send),
+ *  otherwise the working draft, labelled. Artist, key, BPM, length, the band's song note and my own cue come from Songs. */
+function _ootOpenStageMode(s){
+  if(!window.OOT_STAGE_MODE) return;
+  var editor = _ootSeesSetlistDraft(s);
+  var load = _ootLoadPubs(s.id);
+  if(!editor) load = load.catch(function(){ return _ootPubs[String(s.id)] || []; });
+  load.then(function(pubs){
+    var pub = pubs[0] || null;
+    var ev = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
+    var ok = window.OOT_STAGE_MODE.open({
+      key: String(s.id) + (pub ? '_r' + pub.rev : '_draft'), band: _ootBandName(), gig: ev ? (ev.title || 'Gig') : s.name,
+      revLabel: pub ? _ootPubLabel(pub) : 'Working draft: not published yet',
+      songs: pub ? pub.songs : _ootPlaySongs(s.songs), isDivider: SP().isDivider,
+      lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {};
+        var l = lid ? (library || []).find(function(e){ return String(e.id) === lid; }) : null;
+        return { artist: l ? l.artist : '', key: d.key || (l && l.key) || '', bpm: d.bpm || (l && l.bpm) || '', dur: d.dur || (l && l.dur) || '', bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; }
+    });
+    if(!ok) toast('This setlist has no songs yet', {tone:'info'});
+  }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
+}
 /** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
 function _ootOpenStage(s){
   // SETLIST-DRAFT-VISIBLE: a musician gets the version that was sent, with no Working draft choice. Before the first
@@ -24088,6 +24110,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     if(_slEdit && (s.songs || []).length) sheet.appendChild(removeBtn);
     if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
+    if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ _ootOpenStageMode(s); });
     _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
     if(_slEdit){
