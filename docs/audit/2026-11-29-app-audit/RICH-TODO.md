@@ -4,7 +4,7 @@ Updated Dec 22. Two steps at a time; Claude walks you through each when you're r
 
 ## Fastest path to your first beta testers
 The beta list's building work is done except the Terms checkbox (it needs your privacy answers, item 5).
-1. **Say publish** (On hold mark and the tester link decided Dec 22: kept as shown; live address). That puts Confirm your email,
+1. ~~Say publish~~ done Dec 22 (4820720 live).
    Search tutorials, the leaver notice fold and the save retry live.
 2. ~~Pick the link~~ decided: the live address.
 3. **Invite 1–2 friendly bands** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
