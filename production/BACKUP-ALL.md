@@ -28,3 +28,17 @@ The files hold the bands' pay, contacts and chat: keep them in `oot-private`, ne
 **Also saved:** `_outside-bands.json` in the same folder, with everything stored outside the bands (each person's
 Only-me calendar entries, band-start approvals, beta records). It's a record to read from; restoring one of those is a
 separate tool we'd build if it's ever needed.
+
+## Running it again (as done Dec 22)
+The tools live in `$HOME\oot-tools` (a copy of the code, made once). In PowerShell:
+
+```powershell
+cd $HOME\oot-tools; git pull
+```
+
+```powershell
+$env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-backup-reader.json"; node workspace-proof\migration\band-backup.mjs backup-all --project outoftimeband-27c19 --dir "$HOME\oot-private\backups"
+```
+
+First-time setup only (already done): `cd $HOME; git clone --depth 1 --branch claude/peaceful-maxwell-hw7kjr https://github.com/richescarcega-crypto/outoftimeband.git oot-tools; cd oot-tools\functions; npm.cmd install; cd ..`
+(`npm.cmd`, not `npm`: Windows blocks the npm.ps1 helper by default.)
