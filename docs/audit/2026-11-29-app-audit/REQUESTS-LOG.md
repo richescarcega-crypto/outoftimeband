@@ -703,3 +703,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Logged IMPORT-DUP-CHOICE; partly there today (see CHECKLIST). Building next.
 
 ## 387 — Dec 22: publish of 4820720 finished (Publish the band app: success)
+
+## 388 — Dec 22: Rich: send the overview video first ("this is the app I built... would you be interested"), then the setup steps
+- BETA-OUTSIDE-BAND.md: new "First message: the overview" with the live video link; the welcome message becomes the second message.

@@ -24,6 +24,16 @@ next time they open the app (Join beta / Decline), and the band stays closed to 
 6. **Each musician** opens their link → creates an account → **Join** → reads the beta terms → **Join beta**.
    Decline is their right: they go back to their band list, and can join later from the band.
 
+## First message: the overview (Rich, Dec 22: send the overview first, then the setup steps to those who say yes)
+
+> Hey! I've been building an app for bands: the schedule, setlists, chat, pay and gig flyers in one place. I thought
+> you and your band might like to check it out. Here's a quick video tour:
+> https://richescarcega-crypto.github.io/outoftimeband/tutorials/overview.mp4
+> If it looks useful, let me know and I'll send you the steps to try it with your band. — Rich
+
+The video plays straight from the link (about 44 MB, so best on wifi). Inside the app, Home's "New here? Watch the
+quick overview" banner plays the same video, so the bandmates who join later see it too.
+
 ## Welcome message (send it to yourself, then forward it)
 
 > Hi! I'm trying out a new app for bands — the schedule, setlists, chat and gig flyers in one place — and I'd love
