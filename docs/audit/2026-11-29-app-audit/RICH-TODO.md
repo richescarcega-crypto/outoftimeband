@@ -6,9 +6,10 @@ Updated Dec 22. Two steps at a time; Claude walks you through each when you're r
 The beta list's building work is done except the Terms checkbox (it needs your privacy answers, item 5).
 1. **Say yes (or change) to the On hold mark** (item 4), then say **publish**. That puts Confirm your email,
    Search tutorials, the leaver notice fold and the save retry live.
-2. **Invite 1–2 friendly bands now** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
+2. **Pick the link testers use**: my pick is the live address (the beta gate keeps them apart from the band; staging can be reset and sends no phone alerts). Say "live" or "staging".
+3. **Invite 1–2 friendly bands** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
    to you, ready to paste). Friends you know can start before the Terms checkbox.
-3. **Answer the 5 privacy blanks** (item 5). Claude then builds the Terms checkbox, and you can invite more widely.
+4. **Answer the 5 privacy blanks** (item 5). Claude then builds the Terms checkbox, and you can invite more widely.
 
 
 ## At your PC

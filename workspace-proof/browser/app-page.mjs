@@ -34,7 +34,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
     if (FORBIDDEN_HOST.test(url.hostname + url.pathname)) forbiddenRequests.push('[' + label + '] ' + url.href);
     return route.abort();
   });
-  await ctx.addInitScript(({ version, accountsBuild }) => {
+  await ctx.addInitScript(({ version, accountsBuild, verifyOn }) => {
     try {
       // The original app's "tap your name" (r968 tests only). In accounts mode a fresh phone has none:
       // a stored name there means a returning r968 musician (the upgrade story sets it on purpose).
@@ -50,7 +50,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
       if (version) localStorage.setItem('oot_whats_new_seen', version);
     } catch (e) {}
     // EMAIL-VERIFY: fresh test accounts aren't asked to confirm their email (shortcut: config injected); its own test, EV1, removes this.
-    if (!window.__ootVerifyOn) window.OOT_VERIFY_FROM = Date.parse('2100-01-01T00:00:00Z');
+    if (!verifyOn) window.OOT_VERIFY_FROM = Date.parse('2100-01-01T00:00:00Z');   // OOT_VERIFY_ON=1 runs any test with it on
     // Record every toast the app shows: { text, color }.
     window.__toasts = [];
     document.addEventListener('DOMContentLoaded', () => {
@@ -60,7 +60,7 @@ export async function newMusicianPage(label, origin, contextOptions) {
         window.__toasts.push({ text: el.textContent, color: el.style.color, at: Date.now() });
       }).observe(el, { childList: true, characterData: true, subtree: true });
     });
-  }, { version: WHATS_NEW_VERSION, accountsBuild: !!harness.accountsBuild });
+  }, { version: WHATS_NEW_VERSION, accountsBuild: !!harness.accountsBuild, verifyOn: !!process.env.OOT_VERIFY_ON });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => pageErrors.push(`[${label}] ${e.message}`));
   return { ctx, page, origin: origin || harness.origin };
