@@ -266,8 +266,70 @@
     }
     Object.keys(fitted).forEach(function (key) { if (fitted[key].truncated && items.some(function (i) { return i.key === key; })) warnings.push(key + ' was shortened to fit — edit it to say it in fewer words'); });
     items.sort(function (a, b) { return a.y - b.y; });
-    return { W: W, H: H, margin: m, design: design, poster: poster, items: items, logoBox: logoBox, logoRound: logoRound, imageBox: imageBox, marqueeBox: marqueeBox,
+    var lay = { W: W, H: H, margin: m, design: design, poster: poster, items: items, logoBox: logoBox, logoRound: logoRound, imageBox: imageBox, marqueeBox: marqueeBox,
       panelBox: panelBox, artBox: artBox, neonBox: neonBox, floorY: floorY, textTop: textTop, warnings: warnings };
+    return movePieces(lay, (model.pieces || {})[model.format in FORMATS ? model.format : 'phone']);
+  }
+
+  // ── Movable pieces (FLYER-B step 1) ──
+  // The poster is four pieces a band can drag and resize: the logo, the band's name (with the catchphrase), the gig's
+  // details (date, time, venue, address, doors/cover/tickets) and the special message. Each format keeps its own
+  // placement (model.pieces[format][piece] = { dx, dy, s }: a move as a share of the page's width and height, and a size
+  // from 0.5 to 2). A flyer with no placement saved is laid out exactly as before.
+  var PIECES = { logo: [], name: ['band', 'catch', 'kicker'], details: ['date', 'time', 'venue', 'address', 'details'], message: ['message'] };
+  var PIECE_ORDER = ['logo', 'name', 'details', 'message'];
+  function pieceOf(key) { for (var p in PIECES) if (PIECES[p].indexOf(key) >= 0) return p; return null; }
+  function clampNum(v, lo, hi, dflt) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt; }
+  /** A saved placement, cleaned: unknown pieces and bad numbers are dropped (it comes from the band's saved flyer). */
+  function cleanPlacement(pl) {
+    var out = {};
+    PIECE_ORDER.forEach(function (p) {
+      var v = pl && pl[p]; if (!v || typeof v !== 'object') return;
+      var c = { dx: clampNum(v.dx, -1, 1, 0), dy: clampNum(v.dy, -1, 1, 0), s: clampNum(v.s, 0.5, 2, 1) };
+      if (c.dx || c.dy || c.s !== 1) out[p] = c;
+    });
+    return out;
+  }
+  /** Where each piece sits on the page now: { logo: {x, y, w, h}, ... } (only pieces on the poster). */
+  function pieceBoxes(lay) {
+    var boxes = {};
+    if (lay.logoBox) boxes.logo = { x: lay.logoBox.x, y: lay.logoBox.y, w: lay.logoBox.w, h: lay.logoBox.h };
+    lay.items.forEach(function (it) {
+      var p = pieceOf(it.key); if (!p) return;
+      var cx = it.cx != null ? it.cx : lay.W / 2, wMax = it.w;
+      var b = { x: cx - wMax / 2, y: it.y, w: wMax, h: it.lineH * it.lines.length };
+      var o = boxes[p];
+      if (!o) boxes[p] = b;
+      else { var x2 = Math.max(o.x + o.w, b.x + b.w), y2 = Math.max(o.y + o.h, b.y + b.h); o.x = Math.min(o.x, b.x); o.y = Math.min(o.y, b.y); o.w = x2 - o.x; o.h = y2 - o.y; }
+    });
+    return boxes;
+  }
+  function movePieces(lay, placement) {
+    var pl = cleanPlacement(placement);
+    var before = pieceBoxes(lay);
+    lay.pieces = before; lay.moved = {};
+    if (!Object.keys(pl).length) return lay;
+    Object.keys(pl).forEach(function (p) {
+      var b = before[p]; if (!b) return;
+      var v = pl[p], s = v.s;
+      // Scale about the piece's centre, then move; keep it on the page.
+      var cx0 = b.x + b.w / 2, cy0 = b.y + b.h / 2;
+      var w = b.w * s, h = b.h * s;
+      var cx = Math.max(w / 2, Math.min(lay.W - w / 2, cx0 + v.dx * lay.W)), cy = Math.max(h / 2, Math.min(lay.H - h / 2, cy0 + v.dy * lay.H));
+      var map = function (x, y) { return { x: cx + (x - cx0) * s, y: cy + (y - cy0) * s }; };
+      if (p === 'logo' && lay.logoBox) { var o = map(b.x, b.y); lay.logoBox = { x: o.x, y: o.y, w: w, h: h }; }
+      lay.items.forEach(function (it) {
+        if (pieceOf(it.key) !== p) return;
+        var c = map(it.cx != null ? it.cx : lay.W / 2, it.y);
+        it.cx = c.x; it.y = c.y; it.size = Math.round(it.size * s); it.lineH = Math.round(it.lineH * s); it.w = Math.round(it.w * s);
+      });
+      if (p === 'name' && lay.neonBox) { var n = map(lay.neonBox.x, lay.neonBox.y); lay.neonBox = { x: n.x, y: n.y, w: lay.neonBox.w * s, h: lay.neonBox.h * s }; }
+      if (p === 'name' && lay.marqueeBox && lay.design === 'venue-art') { var q = map(lay.marqueeBox.x, lay.marqueeBox.y); lay.marqueeBox = { x: q.x, y: q.y, w: lay.marqueeBox.w * s, h: lay.marqueeBox.h * s }; }
+      lay.moved[p] = true;
+    });
+    lay.items.sort(function (a, b) { return a.y - b.y; });
+    lay.pieces = pieceBoxes(lay);
+    return lay;
   }
 
   function fontFor(item) {
@@ -636,6 +698,12 @@
     if (lay.logoBox && imgs.logo) drawnLogo = drawLogo(ctx, imgs.logo, lay.logoBox, info, accent, k);
     // Text.
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    // A text piece moved off the shaded foot gets a soft dark panel, so it stays readable on any photo.
+    if (lay.moved && design !== 'type') ['name', 'details', 'message'].forEach(function (p) {
+      var b = lay.moved[p] && lay.pieces && lay.pieces[p]; if (!b) return;
+      var pad = Math.round(22 * k);
+      ctx.save(); ctx.fillStyle = 'rgba(6,10,24,0.58)'; roundRect(ctx, b.x - pad, b.y - pad * 0.7, b.w + pad * 2, b.h + pad * 1.4, Math.round(24 * k)); ctx.fill(); ctx.restore();
+    });
     lay.items.forEach(function (it) {
       ctx.font = fontFor(it);
       var col = '#ffffff';
@@ -649,8 +717,9 @@
       if (it.key === 'venue' && design === 'venue-art') { ctx.shadowColor = 'rgba(255,183,3,0.7)'; ctx.shadowBlur = Math.round(it.size * 0.3); ctx.shadowOffsetY = 0; }
       if (it.key === 'band' && design === 'club') { ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = Math.round(it.size * 0.45); ctx.shadowOffsetY = 0; }
       it.lines.forEach(function (line, i) {
-        ctx.fillText(line, W / 2, it.y + i * it.lineH);
-        if (it.key === 'band' && design === 'club') ctx.fillText(line, W / 2, it.y + i * it.lineH);   // a second pass: brighter neon
+        var tx = it.cx != null ? it.cx : W / 2;   // a moved piece keeps its own centre
+        ctx.fillText(line, tx, it.y + i * it.lineH);
+        if (it.key === 'band' && design === 'club') ctx.fillText(line, tx, it.y + i * it.lineH);   // a second pass: brighter neon
       });
     });
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
@@ -711,5 +780,5 @@
   }
 
   return { FORMATS: FORMATS, FORMAT_ORDER: FORMAT_ORDER, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage,
-    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, initials: initials, fontFor: fontFor };
+    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, PIECES: PIECES, PIECE_ORDER: PIECE_ORDER, cleanPlacement: cleanPlacement, pieceBoxes: pieceBoxes, initials: initials, fontFor: fontFor };
 });

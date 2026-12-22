@@ -743,3 +743,8 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
   so they don't cover the important part of a photo. Special message line ("bring a can for the food drive"): still
   there? reposition it too. Templates that place the details differently. Reuse saved flyers from past gigs. What else?
 - Pictures of options first; nothing changes in the app until Rich picks.
+
+## 399 — Dec 22: Rich: "Go with flyer option b. What else do you need from me. Send me the security log again... let's keep building"
+- Option B picked (poster first, one ⋮ Flyer options menu), with A's selection toolbar and C's "logo covers a face → Fix it".
+- Build order: movable pieces (saved per size, old flyers open unchanged) → the new screen → layouts → reuse any past flyer.
+- Sent the private security + legal report again (scratchpad, not the repo) and the list of what's waiting on Rich.
