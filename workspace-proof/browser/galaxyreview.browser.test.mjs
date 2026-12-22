@@ -72,7 +72,14 @@ async function pastePreviewCheck(s, page) {
     const inside = (it, r) => it.box.y >= r.y - 1 && it.box.y + it.box.h <= r.y + r.height + 1 && it.box.x >= r.x - 1 && it.box.x + it.box.w <= r.x + r.width + 1;
     const items = (await ratios(dec, await measure(page), CTX.deviceScaleFactor)).filter((it) => inside(it, list) || inside(it, sum));
     const st = items.filter((it) => /ip-st/.test(it.sel)).map((it) => it.text);
-    assert.ok(st.some((t) => t === 'Ready') && st.some((t) => /^No artist/.test(t)) && st.some((t) => /left out/.test(t)), `${mode}: every kind of status measured: ${st.join(' | ')}`);
+    assert.ok(st.some((t) => t === 'Ready') && st.some((t) => /^No artist/.test(t)), `${mode}: every kind of status measured: ${st.join(' | ')}`);
+    // IMPORT-DUP-CHOICE: the duplicate's status is now a dropdown (keep / add it too), whose text the pixel measure
+    // can't read; its own text and solid fill are measured here instead (WCAG AA, 4.5:1).
+    const dd = await page.locator('#import-songs-preview-list .ip-dupchoice').first().evaluate((el) => { const c = getComputedStyle(el); return { fg: c.color, bg: c.backgroundColor, text: el.selectedOptions[0].textContent }; });
+    const lum = (rgb) => { const v = rgb.match(/[\d.]+/g).slice(0, 3).map((x) => { x = Number(x) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const ddRatio = (Math.max(lum(dd.fg), lum(dd.bg)) + 0.05) / (Math.min(lum(dd.fg), lum(dd.bg)) + 0.05);
+    assert.equal(dd.text, 'Pasted twice · leave out');
+    if (ddRatio < 4.5) low.push(`${mode} "${dd.text}" ${ddRatio.toFixed(2)}:1 (${dd.fg} on ${dd.bg})`);
     assert.ok(items.some((it) => it.sel.includes('#import-songs-preview-summary')), `${mode}: the summary measured`);
     for (const it of items) if (it.ratio < it.need) low.push(`${mode} "${it.text}" ${it.ratio}:1 (${it.fg} on ${it.bg})`);
     if (mode === 'light') {
@@ -116,8 +123,8 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   await page.fill('#import-songs-textarea', ['Harbor Lights - Mira Holt', 'Northbound Train - Mira Holt', 'harbor lights - mira holt', 'Night Owl Blues, The Fictionals', 'Paper Moon Waltz'].join('\n'));
   await page.click('#import-songs-preview-btn');
   await page.waitForSelector('#import-songs-preview-list .ip-row');
-  const sts = await page.$$eval('#import-songs-preview-list .ip-st', (e) => e.map((x) => x.textContent));
-  assert.deepEqual(sts, ['Ready', 'Ready', 'Pasted twice · left out', 'Ready', 'No artist (add one, or leave it blank)']);
+  const sts = await page.$$eval('#import-songs-preview-list .ip-st', (e) => e.map((x) => { const sel = x.querySelector('select'); return sel ? sel.selectedOptions[0].textContent : x.textContent; }));
+  assert.deepEqual(sts, ['Ready', 'Ready', 'Pasted twice · leave out', 'Ready', 'No artist (add one, or leave it blank)']);
   // PASTE-LIGHT (Dec 13): every status line and the summary read at WCAG AA in dark and light, measured against
   // the pixels behind them; the light panel is a light surface, not grey. Screenshots: OOT_THREE_SHOTS=<dir>.
   await pastePreviewCheck(rich, page);
@@ -131,12 +138,13 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   assert.match(await page.innerText('#import-songs-preview-summary'), /^5 lines · 4 to add · 1 pasted twice$/);
   await shot(page, 'gr1-a-paste-preview');
   await page.click('#import-songs-commit-btn');
-  await waitForToast(page, (t) => t.text === 'Added 4 songs');
+  await waitForToast(page, (t) => t.text === 'Added 4 songs · 1 left out');
   // The same song again: already in Songs, left out; nothing to add.
   await songsMenu(page, 'Import or paste songs');
   await page.fill('#import-songs-textarea', 'Northbound Train - Mira Holt');
   await page.click('#import-songs-preview-btn');
-  assert.equal(await page.locator('#import-songs-preview-list .ip-st').first().innerText(), 'Already in Songs · left out');
+  assert.equal(await page.locator('#import-songs-preview-list .ip-dupchoice').first().evaluate((s) => s.selectedOptions[0].textContent), 'Already in Songs · keep yours');
+  assert.deepEqual(await page.locator('#import-songs-preview-list .ip-dupchoice option').allTextContents(), ['Already in Songs · keep yours', 'Already in Songs · keep both'], 'nothing to change, so no "use this one"');
   assert.equal(await page.innerText('#import-songs-commit-btn'), 'Choose songs to add');
   assert.ok(await page.isDisabled('#import-songs-commit-btn'));
   await page.click('#import-songs-modal .cb:has-text("Cancel")');

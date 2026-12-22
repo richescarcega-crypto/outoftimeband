@@ -106,12 +106,12 @@ test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in t
   assert.equal(chooser.isMultiple(), false);
   await chooser.setFiles({ name: 'tidewater-songs.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });   // shortcut: setInputFiles (named above)
   await page.waitForSelector('#import-songs-preview-list .ip-row');
-  const rows = await page.$$eval('#import-songs-preview-list .ip-row', (els) => els.map((r) => ({
-    title: r.querySelector('.ip-title').value, artist: r.querySelector('.ip-artist').value, on: r.querySelector('.import-song-check').checked, st: r.querySelector('.ip-st').textContent })));
+  const rows = await page.$$eval('#import-songs-preview-list .ip-row', (els) => els.map((r, i, a, stOf = (x) => { const sel = x.querySelector('.ip-st select'); return sel ? sel.selectedOptions[0].textContent : x.querySelector('.ip-st').textContent; }) => ({
+    title: r.querySelector('.ip-title').value, artist: r.querySelector('.ip-artist').value, on: r.querySelector('.import-song-check').checked, st: stOf(r) })));
   assert.deepEqual(rows, [
     { title: 'Harbor Lights', artist: 'Mira Holt', on: true, st: 'Ready' },
     { title: 'Salt, Smoke and Rain', artist: 'The Fictionals', on: true, st: 'Ready' },
-    { title: 'Northbound Train', artist: 'Mira Holt', on: false, st: 'Already in Songs · left out' },
+    { title: 'Northbound Train', artist: 'Mira Holt', on: false, st: 'Already in Songs · keep yours' },
     { title: 'Paper Moon Waltz', artist: 'Juniper Vale', on: true, st: 'Ready' },
   ]);
   assert.equal(await page.innerText('#import-songs-preview-summary'), 'tidewater-songs.csv · 4 songs · 3 to add · 1 already in Songs');
@@ -119,7 +119,7 @@ test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in t
   await themeShots(page, 'csv-file-preview');
 
   await page.click('#import-songs-commit-btn');
-  await waitForToast(page, (t) => t.text === 'Added 3 songs');
+  await waitForToast(page, (t) => t.text === 'Added 3 songs · 1 left out');
   await page.waitForSelector('#import-songs-modal', { state: 'hidden' });
 
   // Pat's Songs: all four, Northbound Train once.
@@ -199,6 +199,97 @@ test('CF2 Delete songs: two ticked songs leave the band library, Pat and Sam see
   await page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 1, null, { timeout: 15000 });
   await sam.page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 1, null, { timeout: 20000 });
   assert.match(await sam.page.innerText('#library-list'), /Northbound Train/);
+
+  await pat.ctx.close(); await sam.ctx.close();
+});
+
+// CF3 (IMPORT-DUP-CHOICE, the bandleader, Dec 22: "they should be able to select duplicate or select one or the
+// other"). Pat already has three songs; the file has them again (with a key, BPM and length) plus one new song.
+// One line sets all three at once ("Use the new ones"), then Pat changes two of them on their own rows: keep mine for
+// Northbound Train, keep both for Paper Moon Waltz. Harbor Lights takes the file's details and keeps its place in the
+// library (same song, not a copy). Sam's phone shows the result. Shortcuts: the file goes in through setFiles (the
+// phone's file picker), and the screenshots switch theme with toggleDarkMode; nothing is seeded.
+test('CF3 Duplicates in an import: keep yours, use the new one or keep both, row by row or all at once; Sam sees the result', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('CF3-pat', [], null, CTX);
+  const page = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat@tidewater.example.test', BAND);
+  const sam = await J.phone('CF3-sam', [], null, CTX);
+  await J.join(sam, await J.inviteLink(page), 'Sam Ortiz', 'sam@tidewater.example.test', BAND);
+  const B = await bandId();
+
+  await songsMenu(page, 'Import or paste songs');
+  await page.waitForSelector('#import-songs-textarea', { state: 'visible' });
+  await page.fill('#import-songs-textarea', 'Harbor Lights - Mira Holt\nNorthbound Train - Mira Holt\nPaper Moon Waltz - Juniper Vale');
+  await page.click('#import-songs-preview-btn');
+  await page.click('#import-songs-commit-btn');
+  await waitForToast(page, (t) => t.text === 'Added 3 songs');
+  let lib0 = [];
+  for (let i = 0; i < 40 && lib0.length < 3; i++) { lib0 = Object.values(await listDocs(testEnv, `bands/${B}/library`)); if (lib0.length < 3) await page.waitForTimeout(250); }
+  const harborId = lib0.find((s) => s.title === 'Harbor Lights').id;
+
+  await songsMenu(page, 'Import or paste songs');
+  await page.waitForSelector('#import-songs-file-btn', { state: 'visible' });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#import-songs-file-btn')]);
+  await chooser.setFiles({ name: 'tidewater-songs.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });
+  await page.waitForSelector('#import-songs-preview-list .ip-row');
+  const row = (t) => page.locator('#import-songs-preview-list .ip-row', { has: page.locator(`.ip-title[value="${t}"]`) });
+  const choice = (t) => row(t).locator('.ip-dupchoice').evaluate((s) => s.selectedOptions[0].textContent);
+
+  // All three start as "keep yours", unticked; the new song is ready.
+  for (const t of ['Harbor Lights', 'Northbound Train', 'Paper Moon Waltz']) {
+    assert.equal(await choice(t), 'Already in Songs · keep yours', t);
+    assert.equal(await row(t).locator('.import-song-check').isChecked(), false, t + ' unticked');
+  }
+  assert.deepEqual(await row('Harbor Lights').locator('.ip-dupchoice option').allTextContents(), ['Already in Songs · keep yours', 'Already in Songs · use this one', 'Already in Songs · keep both']);
+  assert.match(await row('Harbor Lights').locator('.ip-dupnote').innerText(), /^Yours: “Harbor Lights” · Mira Holt\. This line is left out\.$/);
+  assert.equal(await page.innerText('#import-songs-commit-btn'), 'Add 1 song');
+
+  // All at once: "Use the new ones".
+  assert.equal(await page.innerText('#import-songs-preview-list .ip-bulk-say'), '3 already in Songs. For all of them:');
+  await page.click('#import-songs-preview-list .ip-bulk button[data-all="update"]');
+  for (const t of ['Harbor Lights', 'Northbound Train', 'Paper Moon Waltz']) assert.equal(await choice(t), 'Already in Songs · use this one', t);
+  assert.equal(await page.innerText('#import-songs-commit-btn'), 'Add 1, update 3');
+
+  // Row by row: keep mine for Northbound Train, keep both for Paper Moon Waltz.
+  await row('Northbound Train').locator('.ip-dupchoice').selectOption('keep');
+  await row('Paper Moon Waltz').locator('.ip-dupchoice').selectOption('both');
+  assert.equal(await row('Northbound Train').locator('.import-song-check').isChecked(), false);
+  assert.equal(await row('Paper Moon Waltz').locator('.import-song-check').isChecked(), true);
+  assert.equal(await row('Harbor Lights').locator('.ip-dupnote').innerText(), 'Changes the key, BPM, length of yours; its notes, links and setlists stay.');
+  assert.equal(await row('Paper Moon Waltz').locator('.ip-dupnote').innerText(), 'Adds a second “Paper Moon Waltz” to Songs.');
+  assert.equal(await page.innerText('#import-songs-commit-btn'), 'Add 2, update 1');
+  assert.equal(await page.innerText('#import-songs-preview-summary'), 'tidewater-songs.csv · 4 songs · 2 to add · 1 to update · 3 already in Songs');
+  // Ticking the box on a kept row is the same as "keep both"; unticking goes back to "keep yours".
+  await row('Northbound Train').locator('.import-song-check').check();
+  assert.equal(await choice('Northbound Train'), 'Already in Songs · keep both');
+  await row('Northbound Train').locator('.import-song-check').uncheck();
+  assert.equal(await choice('Northbound Train'), 'Already in Songs · keep yours');
+  await row('Harbor Lights').scrollIntoViewIfNeeded();
+  await themeShots(page, 'csv-dup-choice');
+
+  await page.click('#import-songs-commit-btn');
+  await waitForToast(page, (t) => t.text === 'Added 2 songs · updated 1 · 1 left out');
+  await page.waitForSelector('#import-songs-modal', { state: 'hidden' });
+
+  // What was written: five songs; Harbor Lights is the same song with the file's details; Northbound Train untouched.
+  let lib = [];
+  for (let i = 0; i < 40 && lib.length < 5; i++) { lib = Object.values(await listDocs(testEnv, `bands/${B}/library`)); if (lib.length < 5) await page.waitForTimeout(250); }
+  assert.deepEqual(lib.map((s) => s.title).sort(), ['Harbor Lights', 'Northbound Train', 'Paper Moon Waltz', 'Paper Moon Waltz', 'Salt, Smoke and Rain']);
+  const harbor = lib.find((s) => s.title === 'Harbor Lights');
+  assert.equal(harbor.id, harborId, 'updated in place, not a copy');
+  assert.deepEqual([harbor.key, harbor.bpm, harbor.dur], ['G', 96, '3:42']);
+  assert.equal(lib.find((s) => s.title === 'Northbound Train').key || '', '', 'kept as it was');
+  const det = await listDocs(testEnv, `bands/${B}/songdetails`);
+  assert.deepEqual([det[String(harborId)].key, det[String(harborId)].bpm, det[String(harborId)].dur], ['G', 96, '3:42']);
+
+  // Sam's phone: five songs, Paper Moon Waltz twice, and Harbor Lights in G.
+  await J.openTab(sam.page, 'songs', '#library-list');
+  await sam.page.waitForFunction(() => document.querySelectorAll('#library-list .song-lib-card').length === 5, null, { timeout: 20000 });
+  assert.equal((await sam.page.locator('#library-list .song-lib-card', { hasText: 'Paper Moon Waltz' }).count()), 2);
+  await sam.page.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().click();
+  await sam.page.waitForSelector('#song-info-modal.on #si-key', { state: 'visible' });
+  assert.equal(await sam.page.inputValue('#si-key'), 'G');
 
   await pat.ctx.close(); await sam.ctx.close();
 });
