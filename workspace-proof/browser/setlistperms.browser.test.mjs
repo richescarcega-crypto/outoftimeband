@@ -152,7 +152,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
 
   // Sam (musician): only open, share and Stage setlist; one line says why. No Add setlist, no setting.
   const samMenu = await setlistsMenu(sp);
-  assert.deepEqual(samMenu.items.filter((x) => !/feedback/i.test(x)), ['Share all setlists'], 'Sam\'s Setlists ⋮: ' + samMenu.items);
+  assert.deepEqual(samMenu.items.filter((x) => !/feedback/i.test(x)), ['Share all setlists', 'Lessons for this tab'], 'Sam\'s Setlists ⋮: ' + samMenu.items);
   assert.equal(samMenu.sub, 'Share the band\'s setlists');
   assert.equal(samMenu.note, 'Only owners and admins can change setlists in ' + BAND + '.');
   const samActs = await actions(sp, 'Pier Set');

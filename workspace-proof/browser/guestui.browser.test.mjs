@@ -96,7 +96,7 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.equal(flat(await rp.locator('#sc-songs [data-library-state="empty"]').textContent()), "No songs yet. The band's songs show here once a bandmate adds them.");
   assert.ok(!guest.setsMenu.includes('Add setlist'), 'no Add setlist in Setlists ⋮: ' + guest.setsMenu);
   assert.equal(guest.setsAdd, false, 'no + Add setlist on the Setlists screen');
-  assert.deepEqual(guest.calMenu, ['Share band schedule', 'Send feedback'], 'Calendar ⋮ has no rehearsal proposals for a guest');   // request 277: Send feedback in every band
+  assert.deepEqual(guest.calMenu, ['Share band schedule', 'Lessons for this tab', 'Send feedback'], 'Calendar ⋮ has no rehearsal proposals for a guest');   // request 277: Send feedback in every band
   assert.equal(guest.contacts, false, 'no band contacts for a guest');
   assert.ok(!guest.matesMenu.includes('Share contacts'), 'no Share contacts: ' + guest.matesMenu);
   assert.ok(guest.matesMenu.includes('How to pay me'), 'a sub can still say how to be paid (Mates ⋮ → How to pay me)');
@@ -107,7 +107,7 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.ok(musician.songsMenu.includes('Add new song') && musician.songsMenu.includes('Import or paste songs'), 'a musician adds songs');
   // SETLIST-MEMBER-EDIT: a new band keeps setlists to owners and admins (Setlists ⋮ → Who can change setlists).
   assert.ok(!musician.setsMenu.includes('Add setlist'), 'a musician adds setlists only when the band allows it: ' + musician.setsMenu);
-  assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule', 'Send feedback']);   // request 277
+  assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule', 'Lessons for this tab', 'Send feedback']);   // request 277
   assert.equal(musician.contacts, true, 'a musician sees the band contacts');
   assert.ok(musician.matesMenu.includes('Share contacts'));
 
