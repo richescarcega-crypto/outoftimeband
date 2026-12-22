@@ -1,0 +1,276 @@
+{
+ "title": "Invite an outside band to the beta",
+ "template": "2 (tutorial-kit.mjs: 824x1780, no burned captions, gold ring, whose-phone badge), except the fixed Thursday clock: the phones run on the real date, so the times on Jordan's phone agree with the server-stamped times on the Beta dashboard",
+ "voice": "af_bella",
+ "band": "Northside Rhythm (fictional): Jordan Lake (bandleader), Casey Moon (bandmate). The beta administrator's own band (Beta Office Band) is made off camera.",
+ "audience": "The app's owner, the beta administrator. Not a Help lesson: it is not listed in Help & tutorials and is never copied to tutorials/.",
+ "note": "Three phones: YOU (beta admin), Jordan's (bandleader), Casey's (bandmate). The steps of BETA-OUTSIDE-BAND.md in order: Jordan signs up and creates the band, copies the band code (the texting happens in their own messages app and is not shown), you add the band on the Beta dashboard, Jordan joins the beta and invites Casey, Casey joins and accepts the beta terms, Jordan sends feedback, and you see the band's people and the feedback. HARD RULE 2 waived: this isn't a Help lesson, so there is no 'Next: <lesson>' ending and no UP NEXT card; the last line closes the story instead. Every other hard rule applies: the menu line is said once (Jordan's first Home menu); later menus are marked menuAgain. 'Feedback' is quoted from a tab that reads 'Feedback (1 new)', checked in the recorder rather than with sameLabel.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "admin",
+   "text": "Here's how an outside band joins your beta, phone by phone."
+  },
+  {
+   "id": "j-open",
+   "who": "jordan",
+   "text": "Jordan, a bandleader, opens your app link and taps Create an account.",
+   "taps": [
+    "Create an account"
+   ]
+  },
+  {
+   "id": "j-account",
+   "who": "jordan",
+   "text": "Jordan adds a name, email and password, then taps Create account.",
+   "taps": [
+    "Create account"
+   ]
+  },
+  {
+   "id": "j-band",
+   "who": "jordan",
+   "text": "Jordan types the band's name, then taps Create my band.",
+   "taps": [
+    "Create my band"
+   ]
+  },
+  {
+   "id": "j-made",
+   "who": "jordan",
+   "text": "Welcome to Northside Rhythm! Jordan's band is ready."
+  },
+  {
+   "id": "j-verify",
+   "who": "jordan",
+   "text": "The Confirm your email notice can wait. It doesn't block anything."
+  },
+  {
+   "id": "j-menu",
+   "who": "jordan",
+   "text": "Before inviting anyone, Jordan taps the three dots on Home."
+  },
+  {
+   "id": "j-menuline",
+   "who": "jordan",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
+   "id": "j-about",
+   "who": "jordan",
+   "text": "Jordan taps About the beta.",
+   "taps": [
+    "About the beta"
+   ]
+  },
+  {
+   "id": "j-copy",
+   "who": "jordan",
+   "text": "Jordan taps Copy, next to the band code.",
+   "taps": [
+    "Copy"
+   ]
+  },
+  {
+   "id": "j-code",
+   "who": "jordan",
+   "text": "Then Jordan texts you this code from their phone's messages app."
+  },
+  {
+   "id": "a-menu",
+   "who": "admin",
+   "text": "On your phone, tap the three dots on Home.",
+   "menuAgain": true
+  },
+  {
+   "id": "a-admin",
+   "who": "admin",
+   "text": "Tap Admin to see your beta tools.",
+   "taps": [
+    "Admin"
+   ]
+  },
+  {
+   "id": "a-dash",
+   "who": "admin",
+   "text": "Tap Beta dashboard.",
+   "taps": [
+    "Beta dashboard"
+   ]
+  },
+  {
+   "id": "a-paste",
+   "who": "admin",
+   "text": "Paste Jordan's code in the Band code box, then tap Add.",
+   "taps": [
+    "Add"
+   ]
+  },
+  {
+   "id": "a-added",
+   "who": "admin",
+   "text": "Northside Rhythm is in the beta. Let Jordan know."
+  },
+  {
+   "id": "j-terms",
+   "who": "jordan",
+   "text": "Back on Jordan's phone, the beta terms appear by themselves."
+  },
+  {
+   "id": "j-joinbeta",
+   "who": "jordan",
+   "text": "Jordan reads them and taps Join beta.",
+   "taps": [
+    "Join beta"
+   ]
+  },
+  {
+   "id": "j-mates",
+   "who": "jordan",
+   "text": "Now Jordan can invite the band. Jordan taps Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "j-invite",
+   "who": "jordan",
+   "text": "Jordan taps Invite a musician.",
+   "taps": [
+    "Invite a musician"
+   ]
+  },
+  {
+   "id": "j-link",
+   "who": "jordan",
+   "text": "Jordan types Casey's name, then taps Create invitation link.",
+   "taps": [
+    "Create invitation link"
+   ]
+  },
+  {
+   "id": "j-text",
+   "who": "jordan",
+   "text": "We blurred the link. Jordan texts it to Casey; each bandmate gets their own."
+  },
+  {
+   "id": "c-open",
+   "who": "casey",
+   "text": "Casey, a bandmate, opens the link and taps Create an account and join.",
+   "taps": [
+    "Create an account and join"
+   ]
+  },
+  {
+   "id": "c-account",
+   "who": "casey",
+   "text": "Casey adds a name, email and password, then taps Create account.",
+   "taps": [
+    "Create account"
+   ]
+  },
+  {
+   "id": "c-join",
+   "who": "casey",
+   "text": "Casey taps Join band.",
+   "taps": [
+    "Join band"
+   ]
+  },
+  {
+   "id": "c-terms",
+   "who": "casey",
+   "text": "Casey sees the same beta terms, and decides for themselves."
+  },
+  {
+   "id": "c-joinbeta",
+   "who": "casey",
+   "text": "Casey taps Join beta.",
+   "taps": [
+    "Join beta"
+   ]
+  },
+  {
+   "id": "c-home",
+   "who": "casey",
+   "text": "Casey is in Northside Rhythm, on the band's Home."
+  },
+  {
+   "id": "j-menu2",
+   "who": "jordan",
+   "text": "Later, Jordan taps the three dots on Home.",
+   "menuAgain": true
+  },
+  {
+   "id": "j-fb",
+   "who": "jordan",
+   "text": "Jordan taps Send feedback.",
+   "taps": [
+    "Send feedback"
+   ]
+  },
+  {
+   "id": "j-note",
+   "who": "jordan",
+   "text": "Jordan writes a short note, then taps Send.",
+   "taps": [
+    "Send"
+   ]
+  },
+  {
+   "id": "j-sent",
+   "who": "jordan",
+   "text": "Sent. You'll see it with where Jordan was in the app."
+  },
+  {
+   "id": "a-menu2",
+   "who": "admin",
+   "text": "Back on your phone, tap the three dots on Home.",
+   "menuAgain": true
+  },
+  {
+   "id": "a-admin2",
+   "who": "admin",
+   "text": "Tap Admin once more.",
+   "taps": [
+    "Admin"
+   ]
+  },
+  {
+   "id": "a-dash2",
+   "who": "admin",
+   "text": "Tap Beta dashboard.",
+   "taps": [
+    "Beta dashboard"
+   ]
+  },
+  {
+   "id": "a-band",
+   "who": "admin",
+   "text": "Northside Rhythm is listed. Tap Northside Rhythm to see its people.",
+   "taps": [
+    "Northside Rhythm"
+   ]
+  },
+  {
+   "id": "a-people",
+   "who": "admin",
+   "text": "Here are Jordan and Casey, and what each has done so far."
+  },
+  {
+   "id": "a-fb",
+   "who": "admin",
+   "text": "Tap Feedback to read what testers send."
+  },
+  {
+   "id": "a-note",
+   "who": "admin",
+   "text": "Here's Jordan's note, in their own words."
+  },
+  {
+   "id": "end",
+   "who": "admin",
+   "text": "That's it: your first beta band is in."
+  }
+ ]
+}

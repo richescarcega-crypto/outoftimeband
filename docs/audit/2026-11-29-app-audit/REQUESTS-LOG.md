@@ -706,3 +706,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 388 — Dec 22: Rich: send the overview video first ("this is the app I built... would you be interested"), then the setup steps
 - BETA-OUTSIDE-BAND.md: new "First message: the overview" with the live video link; the welcome message becomes the second message.
+
+## 389 — Dec 22: Rich: a page people land on when they tap the link; "make the website page"
+- beta.html built (not live). Needs: his OK on the look, a Google Form for sign-ups, then publish.

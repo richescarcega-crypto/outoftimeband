@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GigLine beta</title>
+<meta name="description" content="GigLine runs your band from one app: gigs, setlists, chat, pay splits and gig flyers. Free during the beta.">
+<meta property="og:title" content="GigLine: run your band from one app">
+<meta property="og:description" content="Gigs, setlists, chat, pay and gig flyers in one place your whole band shares. Free during the beta.">
+<meta property="og:image" content="brand/GigLine-stacked-gold-480.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* The public beta page (BETA-PAGE, Dec 22). One page: what GigLine is, the overview video, one button to ask for a spot.
+   Request-a-spot goes to FORM_URL below (a Google Form Rich makes); until it is set, the button says sign-up opens soon. */
+:root{--bg:#060e1c;--panel:#0b1a33;--line:#1a3a8a;--ink:#f3f6ff;--soft:#a9bddf;--gold:#f5c518;--gold-ink:#1a1200}
+@media (prefers-color-scheme:light){:root{--bg:#f7f4ea;--panel:#ffffff;--line:#e2d9bd;--ink:#14223b;--soft:#4a5b78;--gold:#c99a00;--gold-ink:#fff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 'Exo 2',system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
+.logo{display:block;width:84px;height:84px;margin:4px auto 6px;border-radius:18px;object-fit:cover}
+h1{font:400 34px/1.08 'Russo One',sans-serif;letter-spacing:-.01em;text-align:center;margin:6px 0 10px}
+.lede{color:var(--soft);text-align:center;margin:0 auto 18px;max-width:30em}
+video{display:block;width:100%;max-height:58vh;background:#000;border-radius:16px;border:1px solid var(--line)}
+.cta{display:block;width:100%;margin:4px 0 6px;padding:16px 18px;border:0;border-radius:14px;background:var(--gold);color:var(--gold-ink);font:400 19px 'Russo One',sans-serif;text-align:center;text-decoration:none}
+.cta[aria-disabled="true"]{opacity:.65}
+.note{color:var(--soft);font-size:14px;text-align:center;margin:0 0 18px}
+.watch{color:var(--soft);font-size:15px;text-align:center;margin:0 0 8px}
+.bottom .cta{margin-top:26px}
+h2{font:400 21px 'Russo One',sans-serif;margin:28px 0 10px}
+ul.feats{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.feats li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+ul.feats b{color:var(--gold)}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin:6px 0}
+footer{margin-top:34px;color:var(--soft);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <img class="logo" src="brand/GigLine-stacked-gold-480.png" alt="GigLine">
+  <h1>Run your band from one app</h1>
+  <p class="lede">Gigs, setlists, chat, pay splits and gig flyers, in one place your whole band shares.</p>
+
+  <a class="cta" id="cta" href="#">Try it with your band</a>
+  <p class="note" id="cta-note">Free during the beta. Built by a working bandleader.</p>
+
+  <p class="watch">See it in action: the 8-minute tour</p>
+  <video controls playsinline preload="metadata" poster="tutorials/posters/overview.jpg">
+    <source src="tutorials/overview.mp4" type="video/mp4">
+    <track kind="captions" src="tutorials/overview.vtt" srclang="en" label="English" default>
+  </video>
+
+  <h2>What your band gets</h2>
+  <ul class="feats">
+    <li><b>Calendar</b> · gigs and rehearsals everyone sees, with load-in, set times and the venue</li>
+    <li><b>Setlists</b> · timed sets, shared to every phone, ready for the stage</li>
+    <li><b>Chat</b> · the band's conversation next to the gig it's about</li>
+    <li><b>Pay</b> · split the gig money fairly and keep a record</li>
+    <li><b>Flyers</b> · make a gig flyer in a minute and share it anywhere</li>
+  </ul>
+
+  <h2>How the beta works</h2>
+  <ol class="steps">
+    <li>Tap <b>Try it with your band</b> and leave your name and band.</li>
+    <li>You'll get a short message with the link and four setup steps.</li>
+    <li>Your band uses it for real, and tells us what works and what doesn't.</li>
+  </ol>
+
+  <div class="bottom"><a class="cta" href="#">Try it with your band</a></div>
+
+  <footer>GigLine is new and in beta, so it will keep improving with your feedback.</footer>
+</main>
+<script>
+(function () {
+  var FORM_URL = '';   // Rich's Google Form link goes here before this page is published
+  document.querySelectorAll('.cta').forEach(function (a) {
+    if (FORM_URL) { a.href = FORM_URL; a.target = '_blank'; a.rel = 'noopener'; return; }
+    a.setAttribute('aria-disabled', 'true');
+    a.addEventListener('click', function (e) { e.preventDefault(); });
+  });
+  if (!FORM_URL) document.getElementById('cta-note').textContent = 'Beta sign-up opens soon. Free during the beta.';
+})();
+</script>
+</body>
+</html>
