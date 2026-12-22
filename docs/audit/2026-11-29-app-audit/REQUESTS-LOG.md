@@ -761,3 +761,4 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Is Stage mode (screen stays on) covered anywhere?
 - Compare the lessons with every feature on the phone; find the gaps, especially the features unique to GigLine versus competitors (what to show off).
 - Produce the list of needed lessons and where each goes in the menu; review the menu's layout, hierarchy, flow, tab placement, titles and search; propose improvements. Use the design team.
+- Rich (same day): don't split the areas between designers. Each designer reviews ALL areas independently; compare their viewpoints and pick the best or a combination. Now a standing rule in CLAUDE.md.

@@ -33,6 +33,12 @@ Keep production, billing and live band data untouched. Develop on the assigned b
   testing what can continue to be built or tested. no down time." While CI runs, a publish deploys or an answer is pending,
   start the next buildable or testable item in the same turn; never sit idle waiting on a run.
 
+## Design team reviews (the bandleader's rule, Dec 22)
+
+When a review goes to the design team, every designer covers ALL areas of the request independently (no splitting the
+areas between them). Bring back each designer's full viewpoint, compare them side by side, and recommend the best one or
+a combination.
+
 ## Say when you're not the right tool
 
 If a request needs something you can't do well here (for example painted or photo-real artwork, video or voice beyond what the repo's tools make, or anything needing an account or device you don't have), say so at the start. Name a better tool, then offer what you can do with its result. Don't hand over a weak substitute without saying it's one.
