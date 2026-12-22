@@ -4186,13 +4186,23 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   - **Proof:** guide-book-gig (Sam, a musician: Show me opens the explainer and then the video; the quick start row is
     enabled; the legend line shows); help.browser.
   - **Shortcut:** the test band is seeded.
-- [ ] **HELP-REDESIGN** *(waiting on the bandleader's pick)* The three designers' combined proposal is in a private
-  comparison: a learning path for players and one for leaders, an "Up next" card, a "What GigLine does best" shelf,
-  full-page Help, "Gig night" section, search by keywords and captions, the overview re-cut and a 90-second tour with a
-  "There's more" ending, and "How this works" links on key screens.
-  - **Who gets stuck:** new musicians who can't find Stage mode, Print gig sheet or pay requests. Search finds titles
-    only ("print", "pedal", "venmo" find nothing).
-  - **Proof:** a search test for 10 everyday words, and a musician walkthrough from Home to each showcased feature.
+- [x] **HELP-REDESIGN** (step 1, request 402: the bandleader picked the combination) Help is now a full page with
+  search pinned at the top. It opens on two paths, "I play in a band" and "I run a band". Your role picks which one
+  shows first, and your choice is remembered. Each path shows a progress bar and an "Up next" card. Under the overview
+  sits a "What GigLine does best" shelf of six standout lessons. The sections run in band-week order, with a new "Gig
+  night" section (gig day, Stage mode, on stage, print gig sheet, print or share a setlist). Every row has a one-line
+  description and a ✓ Watched or New badge, and "Show me on my screen" is a strip under its row. Search knows everyday
+  words.
+  - Each tab's ⋮ menu (Calendar, Songs, Setlists, Chat, Mates, Pay) has "Lessons for this tab". It opens Help with only
+    that tab's sections open, scrolled to the first one.
+  - **Proof:** HELP3 seeds nothing; its one shortcut is jumping a video to its end through page.evaluate. A musician joins by invite and starts on the player path. Up next plays the
+    lesson, and at its end the lesson is marked Watched, the count goes 0 → 1 and Up next moves on. The path choice
+    survives a reopen, the shelf plays its lesson, Gig night lists its lessons, and Songs ⋮ → Lessons for this tab opens
+    on Songs alone. HELP1, HELP2 and the guide tests
+    were updated for the new layout. The flyer, republish-setlist and gig-day videos had their closing "Next:" line
+    re-said for the new order, which TS1 checks.
+  - **Still to do:** the 90-second tour, the overview re-cut with a "There's more" closing screen, and "How this works"
+    links on key screens. Gig night's Stage mode, on stage and print gig sheet lessons are planned and not filmed yet; they appear once their videos or walkthroughs exist.
 - [ ] **HELP-LESSONS-NEXT** New lessons, in order:
   1. Stage mode (big text, pedal, screen stays on)
   2. GigLine in 90 seconds

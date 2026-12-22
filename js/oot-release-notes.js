@@ -25,7 +25,7 @@
       'Help & tutorials: every lesson is open to everyone. Lessons for a band\'s owner or admins say Leader task, so you can learn them for any band you run.',
       'Search in Help understands everyday words: try venmo, pedal, print or availability.',
       'Names, song titles and notes show exactly as your bandmates typed them, on every phone.',
-      'Help & tutorials is sorted into 11 topics: Start here, Set up your band, Members & contacts, Calendar, Rehearsals, Gigs, Songs, Setlists, Chat & announcements, Getting paid, and Your bands & account.',
+      'A new Help & tutorials: pick I play in a band or I run a band and Up next shows the next lesson to watch, with your progress. Lessons you\'ve watched get a tick, and new ones say New. There\'s a row of what the app does best, and a new Gig night section for the night itself.',
       'New lesson: Change or cancel a gig.',
       'Song titles with an old capital after an apostrophe, like Don\'T, are fixed by themselves now, in Songs and in setlists. Pasted song lists are fixed too.',
       'Songs shows when the online lookup is done and how many details are filled. See what\'s left lists each song with only the details it still needs; tap one to add it.',

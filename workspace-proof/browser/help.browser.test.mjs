@@ -92,7 +92,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.equal(await ov.locator('small').first().innerText(), 'An app for the whole band: plan it once, everyone knows what\'s next.');
   assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', '', LEN('overview')]]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
-  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Members & contacts', 'false', true], ['Calendar', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
+  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Members & contacts', 'false', true], ['Calendar', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Gig night', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
   assert.equal(await page.innerText('#oot-help .hlp-all'), 'Open all');
   // Every row: who it is for and how long. Only lessons with a video are listed.
@@ -116,7 +116,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
   assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => [b.getAttribute('data-g'), b.querySelector('.hlp-gtag').textContent])), []);
-  assert.deepEqual(want.gigs.map((r) => r[0]), ['Book a gig', 'Change or cancel a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer', 'It\'s gig day: what do I open?']);
+  assert.deepEqual(want.gigs.map((r) => r[0]), ['Book a gig', 'Change or cancel a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer']);
   assert.deepEqual(want.cal.map((r) => r[0]), ['Your band\'s calendar']);
   assert.deepEqual(want.reh.map((r) => r[0]), ['Find a rehearsal date everyone can make', 'Share a rehearsal']);
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);
@@ -174,7 +174,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Gigs']);
   // The tab you open slides up toward the top (just under Help's header, or as far as the list scrolls), and its videos are in view.
   await page.waitForFunction(() => {
-    const c = document.querySelector('#oot-help .hlp-card'), h = document.querySelector('#oot-help .hlp-head').getBoundingClientRect();
+    const c = document.querySelector('#oot-help .hlp-card'), h = document.querySelector('#oot-help .hlp-top').getBoundingClientRect();
     const b = document.querySelector('#hlp-t-gigs').getBoundingClientRect(), p = document.querySelector('#hlp-p-gigs').getBoundingClientRect();
     const atTop = Math.abs(b.top - h.bottom) < 16, atEnd = c.scrollTop >= c.scrollHeight - c.clientHeight - 2;
     return (atTop || atEnd) && b.top >= h.bottom - 1 && p.bottom <= c.getBoundingClientRect().bottom + 1;
@@ -182,7 +182,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
     const m = await page.evaluate(() => { const c = document.querySelector('#oot-help .hlp-card'), r = (s) => document.querySelector(s).getBoundingClientRect(); return { scrollTop: c.scrollTop, scrollH: c.scrollHeight, clientH: c.clientHeight, card: r('#oot-help .hlp-card').bottom, head: r('#oot-help .hlp-head').bottom, tab: r('#hlp-t-gigs').top, panel: r('#hlp-p-gigs').bottom }; });
     throw new Error('the opened tab did not slide into view: ' + JSON.stringify(m) + ' ' + e.message);
   });
-  await page.locator('#hlp-p-gigs [data-l="gig-day"]').click();
+  await page.locator('#hlp-p-gigs [data-l="flyer"]').click();
   await ready(page, 30);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
@@ -212,7 +212,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.equal(await page.locator('#hlp-t-gigs').getAttribute('aria-expanded'), 'true', 'All tutorials keeps the tab open');
 
   // ── Phone Back from a lesson returns to the list; ✕ closes Help. ──
-  await page.locator('#hlp-p-gigs [data-l="gig-day"]').click();
+  await page.locator('#hlp-p-gigs [data-l="flyer"]').click();
   await page.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
   await page.goBack({ waitUntil: 'commit', timeout: 10000 });
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
@@ -230,7 +230,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await openHelp(page);
-  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), Array(11).fill('false'), 'Start here opens by itself only the first time');
+  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), Array(12).fill('false'), 'Start here opens by itself only the first time');
   await page.click('#oot-help .hlp-close');
 
   // ── Set up your band lists the roles lessons for every band; no topic is about the original app. ──
@@ -287,7 +287,7 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   await box.fill('gig pay');
   assert.deepEqual(await shown(), ['Split the gig pay'], 'every word must match');
   // Everyday words find lessons by what they do (HELP-KEYWORDS, Dec 22).
-  for (const [word, lesson] of [['venmo', 'How to pay me'], ['pedal', 'Stage setlist and other ways to share'], ['print', 'Stage setlist and other ways to share'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
+  for (const [word, lesson] of [['venmo', 'How to pay me'], ['pedal', 'Print or share a setlist'], ['print', 'Print or share a setlist'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
     await box.fill(word);
     assert.ok((await shown()).includes(lesson), word + ' finds ' + lesson + ': ' + (await shown()).join(' | '));
   }
@@ -314,4 +314,76 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
     }
   }
   await s.ctx.close();
+});
+
+// Request 402 (the designers' combination): a musician who just joined sees "I play in a band" first, with an Up next
+// card that plays the next lesson on that path; finishing it marks it ✓ Watched, moves the count on and moves Up next.
+// The leader sees "I run a band" first. The shelf plays its lesson; Gig night holds the gig-day lessons.
+// Shortcuts a customer can't take: seekToEnd jumps a video to its last seconds through page.evaluate (the same as
+// HELP1). Sam joins through Pat's real invite link; nothing is seeded.
+test('HELP3 paths: Up next for your role, ✓ Watched and the count move on; the shelf plays; Gig night; Lessons for this tab', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('HELP3-pat', [], null, CTX);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  await J.openTab(pat.page, 'home', '#home-menu-btn');
+  await openHelp(pat.page);
+  assert.equal(await pat.page.getAttribute('#oot-help .hlp-segb[data-p="run"]', 'aria-selected'), 'true', 'a bandleader starts on I run a band');
+  assert.match(await pat.page.innerText('#oot-help .hlp-prog'), /Bandleader essentials\s*0 of 11/);
+  assert.match(await pat.page.innerText('#oot-help .hlp-upnext'), /Start here[\s\S]*Get your band set up|Start here/);
+  await pat.page.click('#oot-help .hlp-close');
+
+  const sam = await J.phone('HELP3-sam', [], null, CTX);
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Okafor', 'sam@example.test', 'Harbor Street Band');
+  const page = sam.page;
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await openHelp(page);
+  assert.equal(await page.getAttribute('#oot-help .hlp-segb[data-p="play"]', 'aria-selected'), 'true', 'a musician starts on I play in a band');
+  assert.match(await page.innerText('#oot-help .hlp-prog'), /Musician essentials\s*0 of 11/);
+  assert.match(await page.innerText('#oot-help .hlp-upnext'), /Start here[\s\S]*Notifications and reminders/);
+  // Every row says in one line what the lesson is for.
+  assert.equal(await page.locator('#oot-help .hlp-topic .hlp-item[data-l]').count(), await page.locator('#oot-help .hlp-topic .hlp-item[data-l] .hlp-desc').count(), 'every lesson row has a one-line description');
+  // Up next plays the lesson; at its end it counts as watched.
+  await page.click('#oot-help .hlp-upnext');
+  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Notifications and reminders');
+  await ready(page, 30);
+  await seekToEnd(page);
+  await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  await page.click('#oot-help .hlp-end-list');
+  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
+  assert.match(await page.innerText('#oot-help .hlp-prog'), /1 of 11/, 'the count moves on');
+  assert.match(await page.innerText('#oot-help .hlp-upnext'), /Up next[\s\S]*Add your profile photo/, 'Up next moves to the next lesson on the path');
+  assert.equal(await page.locator('#oot-help .hlp-item[data-l="notifications"] .hlp-done').first().innerText(), '✓ Watched');
+  // Switching path is remembered.
+  await page.click('#oot-help .hlp-segb[data-p="run"]');
+  assert.match(await page.innerText('#oot-help .hlp-prog'), /Bandleader essentials\s*0 of 11/);
+  await page.click('#oot-help .hlp-close');
+  await page.waitForSelector('#oot-help', { state: 'detached' });
+  await openHelp(page);
+  assert.equal(await page.getAttribute('#oot-help .hlp-segb[data-p="run"]', 'aria-selected'), 'true', 'the chosen path is remembered');
+  // The shelf: the standout lessons, each plays.
+  const shelf = await page.$$eval('#oot-help .hlp-sc b', (bs) => bs.map((b) => b.textContent));
+  assert.ok(shelf.length >= 5, 'the shelf lists the standout lessons: ' + shelf.join(' | '));
+  await page.locator('#oot-help .hlp-sc[data-up="change-gig"]').click();
+  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Change or cancel a gig');
+  assert.equal(await page.isVisible('#hlp-find-input'), false, 'the search box steps aside while a lesson plays');
+  await page.goBack({ waitUntil: 'commit', timeout: 10000 });
+  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
+  // Gig night: the lessons for the night itself.
+  await page.locator('#hlp-t-night').click();
+  const night = await page.$$eval('#hlp-p-night .hlp-item b', (bs) => bs.map((b) => b.textContent));
+  assert.deepEqual(night.slice(0, 2), ['It\'s gig day: what do I open?', 'Print or share a setlist']);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'help-gig-night.png') });
+  await page.click('#oot-help .hlp-close');
+  await page.waitForSelector('#oot-help', { state: 'detached' });
+  // HELP-TAB-LESSONS: Songs ⋮ → Lessons for this tab opens Help on the Songs section only, in view under the search.
+  await J.openTab(page, 'songs', '#songs-menu-btn');
+  await page.click('#songs-menu-btn');
+  await page.locator('.oot-help-tab-entry[data-tab="songs"]').click();
+  await page.waitForSelector('#oot-help .hlp-topic');
+  await page.waitForTimeout(300);
+  assert.deepEqual(await topicsOf(page).then((t) => t.filter((x) => x[1] === 'true').map((x) => x[0])), ['Songs'], 'only the Songs lessons are open');
+  const inView = await page.evaluate(() => { const top = document.querySelector('#oot-help .hlp-top').getBoundingClientRect().bottom, b = document.querySelector('#hlp-t-songs').getBoundingClientRect(); return b.top >= top - 1 && b.top < top + 60; });
+  assert.ok(inView, 'the Songs section sits just under the search');
+  await page.click('#oot-help .hlp-close');
+  await sam.ctx.close(); await pat.ctx.close();
 });

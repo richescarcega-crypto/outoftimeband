@@ -762,3 +762,14 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Compare the lessons with every feature on the phone; find the gaps, especially the features unique to GigLine versus competitors (what to show off).
 - Produce the list of needed lessons and where each goes in the menu; review the menu's layout, hierarchy, flow, tab placement, titles and search; propose improvements. Use the design team.
 - Rich (same day): don't split the areas between designers. Each designer reviews ALL areas independently; compare their viewpoints and pick the best or a combination. Now a standing rule in CLAUDE.md.
+
+## 402 — Dec 22: Rich: "Build the combination, and keep building flyer option B"
+- Build the recommended combination of the three designers' Help proposals:
+  - "I play in a band / I run a band" paths with progress, and an Up next card;
+  - a "What GigLine does best" shelf;
+  - full-page Help with search on top, and sections in the order a band's week runs, including Gig night;
+  - rows with a one-line description, Watched/New badges, and Show me as a strip under the row;
+  - search by everyday words.
+- Then, in later steps: the new lessons (Stage mode first), the 90-second tour and overview re-cut, and "How this works" links on key screens.
+- Keep building flyer option B (approved earlier): step 2, the poster-first screen with a ⋮ Flyer options menu, a selection toolbar, drag and resize, and the "logo covers a face → Fix it" helper; then layouts and reuse of past flyers.
+- Status (Dec 22): the Help combination's step 1 is built and tested (HELP-REDESIGN in CHECKLIST). The flyer, republish-setlist and gig-day videos had their closing "Next:" line re-said for the new order. Flyer option B step 2 is being built alongside.

@@ -203,8 +203,8 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   // TUTORIAL-TRACK: Quinn watches "It's gig day" to the end, then starts the overview and closes it part-way.
   await J.openTab(quinn.page, 'home', '#home-menu-btn');
   await (await homeMenu(quinn.page, 'Help & tutorials')).click();
-  await quinn.page.click('#hlp-t-gigs');
-  await quinn.page.click('#hlp-p-gigs [data-l="gig-day"]');
+  await quinn.page.click('#hlp-t-night');
+  await quinn.page.click('#hlp-p-night [data-l="gig-day"]');
   await quinn.page.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 20; }, null, { timeout: 15000 });
   await quinn.page.evaluate(async () => {   // SHORTCUT: to the last moment of the clip
     const v = document.querySelector('#oot-help video');

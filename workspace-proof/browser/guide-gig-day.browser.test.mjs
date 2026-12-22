@@ -90,7 +90,7 @@ test('GD-GIGDAY Show me: on gig day Sam opens Tonight from Home, finds the times
   await sp.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
 
   const G = guideSteps('gig-day'), S = G.steps.map((x) => x.text);
-  assert.ok(await openShowMe(J, sp, 'gigs', 'gig-day'), 'Help has Show me for gig day');
+  assert.ok(await openShowMe(J, sp, 'night', 'gig-day'), 'Help has Show me for gig day');
   assert.equal((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'GIG DAY · STEP 1 OF 4');
   await onStep(sp, 'gig-day', 1, S[0]);
   await sp.click('#oot-twin .oot-pill-gig');

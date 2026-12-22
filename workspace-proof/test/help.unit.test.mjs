@@ -44,14 +44,16 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
   assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
 });
 
-test('HELP-U3 Next follows the listed order (request 307: 11 headings in a band\'s order); planned ones never play', () => {
+test('HELP-U3 Next follows the listed order (request 402: 12 headings in a band\'s order, with Gig night); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview', 'profile-photo', 'notifications', 'band-look', 'invite', 'change-role', 'remove-member', 'cancel-invite', 'contacts', 'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'book-gig', 'change-gig', 'sub-gig', 'flyer', 'gig-day', 'import-songs', 'add-song', 'fill-details', 'propose-song', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'announcement', 'pay', 'pay-me', 'settle-up', 'second-band']);
+  assert.deepEqual(plain, ['overview',  'profile-photo',  'notifications',  'band-look',  'invite',  'change-role',  'remove-member',  'cancel-invite',  'contacts',  'phone-calendar',  'propose-rehearsal',  'share-rehearsal',  'book-gig',  'change-gig',  'sub-gig',  'flyer',  'import-songs',  'add-song',  'fill-details',  'propose-song',  'build-setlist',  'publish-setlist',  'republish-setlist',  'gig-day',  'stage-setlist',  'chat',  'announcement',  'pay',  'pay-me',  'settle-up',  'second-band']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');
   assert.equal(H.nextOf(T, 'book-gig', {}).id, 'change-gig', 'request 307: the change-and-cancel lesson follows booking');
   assert.equal(H.nextOf(T, 'change-gig', {}).id, 'sub-gig');
   assert.equal(H.nextOf(T, 'import-songs', {}).id, 'add-song', 'Songs starts with the fastest way in');
+  assert.equal(H.nextOf(T, 'republish-setlist', {}).id, 'gig-day', 'Gig night follows Setlists');
+  assert.equal(H.nextOf(T, 'gig-day', {}).id, 'stage-setlist');
   assert.equal(H.nextOf(T, 'stage-setlist', {}).id, 'chat');
   assert.equal(H.nextOf(T, 'second-band', {}), null);
   for (const [old, now] of [['photos', 'band-look'], ['photos-images', 'band-look'], ['mates', 'invite'], ['members-roles', 'invite'], ['roles', 'change-role'], ['share-setlist', 'publish-setlist'], ['find-recording', 'add-song']]) assert.equal(H.byId(T, old).id, now, 'the retired ' + old + ' id opens ' + now);
@@ -60,18 +62,19 @@ test('HELP-U3 Next follows the listed order (request 307: 11 headings in a band\
   assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 4), ['overview', 'profile-photo', 'invite', 'notifications']);
 });
 
-test('HELP-U5 HELP-JOBS (request 307): 11 headings; every lesson listed once (none left for More); each has its tab chip', () => {
-  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Set up your band', 'Members & contacts', 'Calendar', 'Rehearsals', 'Gigs', 'Songs', 'Setlists', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
+test('HELP-U5 HELP-JOBS (requests 307, 402): 12 headings; every lesson listed once (none left for More); each has its tab chip', () => {
+  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Set up your band', 'Members & contacts', 'Calendar', 'Rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   const shown = H.groups(T, { planned: true });
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
   assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 1, 'each lesson is listed once');
   const ids = H.JOB_GROUPS.flatMap((g) => g.ids);
   assert.equal(new Set(ids).size, ids.length, 'no lesson id is listed under two headings');
   assert.ok(H.JOB_GROUPS.every((g) => !/^#(e|f)[0-4]/i.test(g.c)), 'no red groups: red is only for delete');
-  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'setup', 'members', 'cal', 'reh', 'gigs', 'songs', 'sets', 'talk', 'pay', 'account'], 'every heading holds a recorded lesson today');
+  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'setup', 'members', 'cal', 'reh', 'gigs', 'songs', 'sets', 'night', 'talk', 'pay', 'account'], 'every heading holds a recorded lesson today');
   for (const l of all.filter((x) => x.file && x.id !== 'overview')) assert.ok(H.tabOf(l.id), l.id + ' names its tab');
   assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('change-gig'), 'Calendar'); assert.equal(H.tabOf('change-role'), 'Mates'); assert.equal(H.tabOf('invite'), 'Mates');
-  assert.equal(H.byId(T, 'stage-setlist').aud, 'everyone', 'everyone can use Stage setlist');
+  assert.equal(H.byId(T, 'stage-setlist').aud, 'everyone', 'everyone can print or share a setlist');
+  assert.equal(H.byId(T, 'stage-setlist').title, 'Print or share a setlist', 'retitled (all three designers)');
 });
 
 test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {
@@ -100,4 +103,13 @@ test('HELP-U-KW every lesson has search words, and every set of search words bel
   const ids = all.map((l) => l.id);
   for (const id of ids) assert.ok(H.KEYWORDS[id], 'search words for ' + id);
   for (const id of Object.keys(H.KEYWORDS)) assert.ok(ids.includes(id), id + ' is a lesson');
+});
+
+test('HELP-U-PATHS both paths name only lessons that exist; the showcase and New dates name real lessons', () => {
+  const ids = all.map((l) => l.id);
+  for (const k of ['play', 'run']) for (const id of H.PATHS[k].ids) assert.ok(ids.includes(id), k + ': ' + id);
+  for (const [id] of H.SHOWCASE) assert.ok(H.byId(T, id) && H.byId(T, id).file, 'showcase ' + id + ' has a video');
+  assert.equal(H.isNew('change-gig', Date.parse('2026-12-22T12:00:00')), true);
+  assert.equal(H.isNew('change-gig', Date.parse('2027-02-01T12:00:00')), false, 'New wears off after 30 days');
+  for (const id of ids) if (H.byId(T, id).file) assert.ok(H.DESC[id], 'a one-line description for ' + id);
 });

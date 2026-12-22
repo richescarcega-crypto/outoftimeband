@@ -21351,7 +21351,7 @@ function _ootOpenCalMore(btn){
     b.onclick = function(ev){ ev.stopPropagation(); _ootCloseCalMore(); it.fn(); };
     sheet.appendChild(b);
   });
-  _ootFbSheetEntry(sheet, _ootCloseCalMore);
+  _ootHelpSheetEntry(sheet, _ootCloseCalMore, 'calendar'); _ootFbSheetEntry(sheet, _ootCloseCalMore);
   wrap.appendChild(sheet); document.body.appendChild(wrap);
   btn.setAttribute('aria-expanded', 'true');
 }
@@ -23918,7 +23918,7 @@ function toggleCalendarEventsMenu(ev){
 
     sheet.appendChild(btn('Filter events', _calendarEventsMenuFilterSummary(), '☰', function(){ openCalendarEventsFilterDrawer(); }));
     sheet.appendChild(btn('Share All events', 'Band Chat, member chat, text, or calendar file', '⇧', function(){ exportData('events'); }));
-    _ootFbSheetEntry(sheet, closeCalendarEventsMenu);
+    _ootHelpSheetEntry(sheet, closeCalendarEventsMenu, 'calendar'); _ootFbSheetEntry(sheet, closeCalendarEventsMenu);
   }
   render();
   wrap.appendChild(sheet);
@@ -23967,7 +23967,7 @@ function togglePayMenu(ev){
     '</div>';
   try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ var b = btn(it.label, it.sub, it.ico, it.action); if(it.cls) b.classList.add(it.cls); sheet.appendChild(b); }); } catch(e){}   // cls: a handle for the Show me walkthroughs
   sheet.appendChild(btn('Share Pay log', _ootIsBandMode() ? 'Send or download as text (.txt) or spreadsheet (.csv)' : 'Band Chat, member chat, or send / download a .txt or .csv file', '⇧', function(){ exportData('pay'); }));
-  _ootFbSheetEntry(sheet, closePayMenu);
+  _ootHelpSheetEntry(sheet, closePayMenu, 'pay'); _ootFbSheetEntry(sheet, closePayMenu);
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
 }
@@ -24027,7 +24027,7 @@ function toggleSetlistsMenu(ev){
     if(_ootCan('band.setlistEdit')){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }
     else if(!OOT_SETLIST_PERMS.canEdit()) sheet.appendChild(OOT_SETLIST_PERMS.sheetNote());
   }
-  _ootFbSheetEntry(sheet, closeSetlistsMenu);
+  _ootHelpSheetEntry(sheet, closeSetlistsMenu, 'setlists'); _ootFbSheetEntry(sheet, closeSetlistsMenu);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -24519,7 +24519,7 @@ function toggleSongsMenu(ev){
   if(!_ootIsBandMode() || _ootIsBandAdmin()) sheet.appendChild(_ootDangerRow(btn('Delete songs', 'Select multiple songs to remove', '🗑', function(){
     try { openDeleteSongsModal(); } catch(e){ console.warn('[r396 delete songs] open failed', e); toast('Delete songs could not be opened', {tone:'error'}); }
   }), 'delete'));
-  _ootFbSheetEntry(sheet, closeSongsMenu);
+  _ootHelpSheetEntry(sheet, closeSongsMenu, 'songs'); _ootFbSheetEntry(sheet, closeSongsMenu);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -28842,7 +28842,7 @@ function toggleBandRosterMenu(ev){
     }
   }
   else sheet.appendChild(btn('Send invite', 'Invite a member to join the app', '✉', function(){ toast('Send invite coming soon', {tone:'success', duration:3500}); }));
-  _ootFbSheetEntry(sheet, closeBandRosterMenu);
+  _ootHelpSheetEntry(sheet, closeBandRosterMenu, 'mates'); _ootFbSheetEntry(sheet, closeBandRosterMenu);
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
@@ -31645,6 +31645,15 @@ function _ootFbSheetEntry(sheet, closeFn){
   b.onclick = function(e){ e.stopPropagation(); try { closeFn(); } catch(x){} setTimeout(_ootFbOpen, 0); };
   sheet.appendChild(b);
 }
+/** HELP-TAB-LESSONS (request 402): "Lessons for this tab" in each tab's ⋮ sheet, just above Send feedback. */
+function _ootHelpSheetEntry(sheet, closeFn, tab){
+  var H = window.OOT_HELP, groups = H && H.TAB_GROUPS && H.TAB_GROUPS[tab];
+  if(!groups) return;
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn oot-help-tab-entry'; b.setAttribute('data-tab', tab);
+  b.innerHTML = '<span class="songs-sheet-btn-icon">▶</span><span style="flex:1;"><span class="songs-sheet-btn-label">Lessons for this tab</span></span>';
+  b.onclick = function(e){ e.stopPropagation(); try { closeFn(); } catch(x){} setTimeout(function(){ _ootOpenHelp({ groups: groups }); }, 0); };
+  sheet.appendChild(b);
+}
 /** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
 function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
 // Dec 10 (Rich: "the Chat ⋮ is not opening, I can't see it"): it only existed for beta testers (Send feedback). It is
@@ -31670,7 +31679,7 @@ function toggleChatMenu(ev, inThread){
     b.onclick = function(e){ e.stopPropagation(); closeChatMenu(); setTimeout(it[4], 0); };
     sheet.appendChild(b);
   });
-  _ootFbSheetEntry(sheet, closeChatMenu);
+  _ootHelpSheetEntry(sheet, closeChatMenu, 'chat'); _ootFbSheetEntry(sheet, closeChatMenu);
   wrap.appendChild(sheet); document.body.appendChild(wrap);
 }
 /** Where the tester is: the screen or workflow name only (never what is on it). */
