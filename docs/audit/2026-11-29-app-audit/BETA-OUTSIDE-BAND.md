@@ -26,10 +26,21 @@ next time they open the app (Join beta / Decline), and the band stays closed to 
 
 ## First message: the overview (Rich, Dec 22: send the overview first, then the setup steps to those who say yes)
 
-> Hey! I've been building an app for bands: the schedule, setlists, chat, pay and gig flyers in one place. I thought
-> you and your band might like to check it out. Here's a quick video tour:
+> Hi, this is Rich. I've been building a band management app. It helps bandleaders manage schedules, setlists,
+> chat, pay, gig flyers and more.
+>
+> I'm looking for a few bandleaders and bands to try it out and tell me what they think. This short video tour
+> shows what it can do:
 > https://richescarcega-crypto.github.io/outoftimeband/tutorials/overview.mp4
-> If it looks useful, let me know and I'll send you the steps to try it with your band. — Rich
+>
+> If you'd like to try it, let me know and I'll get you set up.
+>
+> And if you know other bandleaders who might find it useful, I'd really appreciate an introduction. I'll get them
+> set up too.
+>
+> Thanks! — Rich
+>
+> *(Rich's own wording, Dec 22, lightly tidied.)*
 
 The video plays straight from the link (about 44 MB, so best on wifi). Inside the app, Home's "New here? Watch the
 quick overview" banner plays the same video, so the bandmates who join later see it too.
