@@ -11,5 +11,12 @@ export function isMain(metaUrl, argv1 = process.argv[1]) {
   const self = real(fileURLToPath(metaUrl));
   let run = real(path.resolve(argv1));
   if (run !== self && !/\.m?js$/i.test(run)) run = real(path.resolve(argv1 + '.mjs'));   // `node script` without the extension
-  return process.platform === 'win32' ? run.toLowerCase() === self.toLowerCase() : run === self;
+  const norm = (p) => String(p).replace(/^\\\\\?\\/, '').replace(/\\/g, '/').toLowerCase();   // drop a \\?\ prefix; one slash style
+  if (process.platform === 'win32') {
+    if (norm(run) === norm(self)) return true;
+    // Last resort (Dec 22: a Windows run exited silently): the same file name in a folder of the same name.
+    const tail = (p) => norm(p).split('/').slice(-3).join('/');
+    return tail(run) === tail(self) && /\.m?js$/i.test(run);
+  }
+  return run === self;
 }

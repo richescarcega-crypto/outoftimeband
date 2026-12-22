@@ -140,6 +140,7 @@ async function main(argv) {
     }
     const { db, target } = openLiveDb(a.project);
     if (cmd === 'backup-all') {
+      console.log(`Reading every band from ${target} (read-only). This can take a few minutes...`);
       const { folder, bands, outsideRecords } = await backupAllBands(db, { project: a.project, dir: a.dir, target });
       console.log(`Backed up ${bands.length} band${bands.length === 1 ? '' : 's'} from ${target}\nInto ${folder} (owner-only files)`);
       for (const b of bands) console.log(`  ${b.name || '(no name)'} (${b.band}): ${b.records} records`);
