@@ -666,6 +666,9 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
 
 test('MIG6 restore: the destination goes back exactly to its starting state (the band as Rich made it, before any copy), checked against the baseline', async () => {
   const B = S.band;
+  // Rich leaves Pay first. With Pay on screen,
+  // the app marks new payouts "seen" as the restore removes them, writing settings/seen after the baseline (CI on eb34f46).
+  await J.openTab(S.rich.page, 'home', '#home-menu-btn'); await S.rich.page.waitForTimeout(1500);
   const r = await runTool(['restore', '--project', PROJECT_ID, '--band', B, '--baseline', path.join(WORK, 'baseline.json')]);
   assert.equal(r.code, 0, r.err);
   const out = JSON.parse(r.out.trim().split('\n').pop());
