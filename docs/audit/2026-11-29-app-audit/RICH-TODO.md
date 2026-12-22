@@ -4,9 +4,9 @@ Updated Dec 22. Two steps at a time; Claude walks you through each when you're r
 
 ## Fastest path to your first beta testers
 The beta list's building work is done except the Terms checkbox (it needs your privacy answers, item 5).
-1. **Say yes (or change) to the On hold mark** (item 4), then say **publish**. That puts Confirm your email,
+1. **Say publish** (On hold mark and the tester link decided Dec 22: kept as shown; live address). That puts Confirm your email,
    Search tutorials, the leaver notice fold and the save retry live.
-2. **Pick the link testers use**: my pick is the live address (the beta gate keeps them apart from the band; staging can be reset and sends no phone alerts). Say "live" or "staging".
+2. ~~Pick the link~~ decided: the live address.
 3. **Invite 1–2 friendly bands** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
    to you, ready to paste). Friends you know can start before the Terms checkbox.
 4. **Answer the 5 privacy blanks** (item 5). Claude then builds the Terms checkbox, and you can invite more widely.
@@ -22,7 +22,7 @@ The beta list's building work is done except the Terms checkbox (it needs your p
    pick your account, land in the band. Tell Claude if anything looks wrong.
 
 ## Decisions waiting on you
-4. **On hold mark on the Month day card**: yes or change (picture: `shots/gig-status-month-hold.png`).
+4. ~~On hold mark~~ decided Dec 22 (kept as shown).
 5. **Privacy page blanks** (5 answers in `PRIVACY-POLICY-DRAFT.md`): go-live date, a privacy contact address,
    how long feedback is kept, age limit (13+ with parent OK, or 18+), and which state's law applies.
    This unblocks the Terms checkbox at sign-up (TERMS-AT-SIGNUP).

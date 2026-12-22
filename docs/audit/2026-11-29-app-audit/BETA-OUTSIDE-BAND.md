@@ -9,9 +9,7 @@ next time they open the app (Join beta / Decline), and the band stays closed to 
 
 ## The link
 
-**[APP LINK]**: waits on decision 1 in the beta plan ("Where testers use the app"). My pick is the live address,
-behind the beta gate, with 3 bands at first. Staging (oot-staging.web.app) stays for tests: it may be reset and
-sends no phone alerts.
+**The link: https://richescarcega-crypto.github.io/outoftimeband/** (the live app; decided Dec 22, Rich: "you decide the best way"). The beta gate keeps each tester band apart from every other band. Staging (oot-staging.web.app) stays for tests: it may be reset and sends no phone alerts.
 
 ## The steps
 
@@ -31,7 +29,7 @@ sends no phone alerts.
 > Hi! I'm trying out a new app for bands — the schedule, setlists, chat and gig flyers in one place — and I'd love
 > your band's first impressions.
 >
-> 1. On your phone, open **[APP LINK]** → **Create an account** → **Create my band**.
+> 1. On your phone, open **https://richescarcega-crypto.github.io/outoftimeband/** → **Create an account** → **Create my band**.
 > 2. Before you invite anyone: **Home ⋮ → About the beta → Copy**, and text me the band code. I'll add your band
 >    to the beta and tell you when it's done (usually within the hour).
 > 3. Then **Mates → Invite a musician** → text the link to each bandmate.
