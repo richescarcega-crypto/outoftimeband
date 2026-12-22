@@ -23067,7 +23067,7 @@ function saveGigSheet(evId, isNew, opts){
   function commitGigSave(){
     var saved = saveEvent({id:id, date:dateStr, type:'gig', title:name, note:det.venue});
     // NOTIF-RULES: a new gig alerts the band's phones (the sender reads the event; a leader only).
-    if(isNew && _ootIsBandMode() && saved && saved.then){ var gigBand = _ootBandIdNow(); saved.then(function(){ _ootPushEvent('event-added', 'id', id, null, gigBand); }, function(){}); }
+    if(isNew && !opts.noPush && _ootIsBandMode() && saved && saved.then){ var gigBand = _ootBandIdNow(); saved.then(function(){ _ootPushEvent('event-added', 'id', id, null, gigBand); }, function(){}); }
     gigDetails[String(id)] = det;
     _ootBandScopedCollection('gigdetails').doc(String(id)).set(det);
     if(!opts.quiet) clM('gig-detail-modal');
@@ -23093,7 +23093,7 @@ function _ootSaveManyGigs(name, dates){
       return;
     }
     var d = dates[i], id = base + i; i++; main.value = d;
-    var go = function(){ saveGigSheet(null, true, { id: id, quiet: true }); done++; next(); };
+    var go = function(){ saveGigSheet(null, true, { id: id, quiet: true, noPush: done > 0 }); done++; next(); };   // one phone alert for the run (MULTI-DATE-ALERTS)
     var conflicts = _blackoutConflictsForDate(d);
     if(!conflicts.length || _blackoutConflictWasAcked('gig', d)) return go();
     appConfirm({ title: 'Blackout conflict on ' + fmtGigDateForNotif(d), message: _blackoutConflictMessage('gig', d, conflicts, 'save'),

@@ -4154,5 +4154,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **SETLIST-OFFLINE** *(Dec 22, from the competitor review; Rich agreed stage tools beyond this aren't GigLine's focus)* A musician at a venue with no signal opens the app and sees tonight's setlist and notes. Who gets stuck: every band at a venue with poor reception. Proof: a test that loads the setlist, goes offline (context.setOffline), reloads the app, and still sees the stage setlist.
 - [x] **SUITE-GAP** *(found Dec 22)* Fourteen product tests (alerts, email confirm, CSV file import, Home vote, pay dot, invite sub, toast time, push links, gig time hint, Home photo hints, consistency, stage mode) were written but never added to `test:browser`, so CI never ran them; a break in those features would have gone unnoticed until a phone. Fixed: added to the suite after a local pass, and SUITE-GAP in browser-shard.unit.test.mjs now fails when a browser test is neither in the suite nor named as a picture tool (lesson recorders tutorial-* stay out).
 
-- [ ] **MULTI-DATE-ALERTS** — a run of 10 dates sends each bandmate 10 "new gig" alerts. Who gets stuck: musicians whose
+- [x] **MULTI-DATE-ALERTS** — a run of 10 dates sent each bandmate 10 "new gig" alerts. Fixed Dec 22: only the first gig of
+  the run alerts phones ("new gig · <name>"). Proof: GT3 — 3 alerts before the fix, 1 after (stood-in OneSignal, as in AL2).
+  Later, if wanted: wording that says how many dates (needs a push-worker change).
+  Was: Who gets stuck: musicians whose
   phone buzzes ten times. Fix: one alert "Pat added 10 gigs (Thursday residency)". Proof: a 3-date save delivers one alert.

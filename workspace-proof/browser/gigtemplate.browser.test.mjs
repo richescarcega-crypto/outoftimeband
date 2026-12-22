@@ -9,6 +9,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { startPushSender } from './push-sender.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -190,5 +191,40 @@ test('GT2 Pat adds a three-week residency in one form; Jo sees all three gigs', 
   }
   await J.openGig(jp, { months: 1, day: 29 }).catch(() => {});
   assert.equal(await jp.locator('#gig-detail-modal.on', { hasText: 'Thursday residency' }).count(), 0, 'no gig on the removed date');
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});
+
+// MULTI-DATE-ALERTS: a run of dates buzzes each bandmate once, not once per date. Shortcut named: the phone-alert sender
+// is the real push-worker code on localhost with OneSignal stood in, and the app is pointed at it by an injected
+// window.OOT_BAND_PUSH (as in alertkinds AL2).
+test('GT3 three dates in one form send Jo one new-gig alert', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const sender = await startPushSender({ origin: server.origin });
+  try {
+    const pat = await J.phone('GT3-pat', [], null, PHONE), jo = await J.phone('GT3-jo', [], null, PHONE);
+    for (const x of [pat, jo]) await x.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
+    await J.startBand(pat, 'Pat Rivera', 'pat.gt3@example.test', BAND);
+    await J.join(jo, await J.inviteLink(pat.page), 'Jo Park', 'jo.gt3@example.test', BAND);
+    const p = pat.page;
+    await newGigOn(p, 9);
+    const ym = (await val(p, 'gd-date')).slice(0, 8);
+    for (const d of ['16', '23']) {
+      await p.click('#gd-body .oot-moredates-add');
+      const box = p.locator('#gd-body .gd-moredate').last();
+      await box.fill(ym + d); await box.dispatchEvent('change');
+    }
+    await p.fill('#gd-name', 'Sunday brunch run');
+    await p.fill('#gd-venue', 'Maple Street Cafe');
+    await p.locator('#gd-body .oot-add-gig-save').click();
+    await p.waitForFunction(() => (window.__toasts || []).some((t) => /Added 3 gigs/.test(t.text)), null, { timeout: 15000 });
+    const t0 = Date.now();
+    while (Date.now() - t0 < 8000 && !sender.alerts.some((a) => /new gig/.test(a.title))) await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 4000));   // room for any extra alerts to arrive
+    const gigAlerts = sender.alerts.filter((a) => /new gig/.test(a.title));
+    assert.equal(gigAlerts.length, 1, 'one alert for the run: ' + gigAlerts.map((a) => a.title).join(' | '));
+    assert.match(gigAlerts[0].title, /new gig · Sunday brunch run$/);
+  } finally {
+    await sender.close();
+  }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });
