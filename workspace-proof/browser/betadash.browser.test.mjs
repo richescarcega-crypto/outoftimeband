@@ -346,3 +346,45 @@ test('BD2 the administrator adds his own open band: the add completes, then his 
   await dashCard(lead.page, '.bd-card', 'Own Band Trio');
   await lead.ctx.close();
 });
+
+test('BD3 the dashboard follows what happens while it stays open: a musician joins and the leader sends feedback, with no reopening (DASH-NO-LIVE-REFRESH)', async () => {
+  // Morgan is the administrator here (betaAdmins written directly, the console step); Kit leads Copper Lane and invites Ash.
+  const admin = await J.phone('bd3-admin');
+  await J.startBand(admin, 'Morgan Desk', 'morgan.bd3@example.test', 'Desk Band');
+  const auid = await uidOf('morgan.bd3@example.test');
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('betaAdmins/' + auid).set({ note: 'console' }); });
+  const kit = await J.phone('bd3-kit');
+  await J.startBand(kit, 'Kit Lane', 'kit.bd3@example.test', 'Copper Lane');
+  const code = await bandCode(kit.page);
+  await admin.page.reload(); await J.homeShows(admin.page, 'Desk Band');
+  await admin.page.waitForFunction(() => window._ootBetaRun && window._ootBetaRun.admin === true, null, { timeout: 15000 });
+  await (await homeMenu(admin.page, 'Beta dashboard')).click();
+  await admin.page.waitForSelector('#oot-beta-dash .bd-code');
+  await admin.page.fill('#oot-beta-dash .bd-code', code);
+  await admin.page.click('#oot-beta-dash .bd-add');
+  await admin.page.locator('#oot-beta-dash .bd-add-msg', { hasText: 'Copper Lane is in the beta.' }).waitFor({ timeout: 15000 });
+  const card = () => dash(admin.page).locator('.bd-card', { hasText: 'Copper Lane' }).first();
+  await card().waitFor();
+  assert.match(await card().innerText(), /1 with accounts/);
+  assert.match(await dash(admin.page).locator('.bd-fresh').innerText(), /Updated just now · Refresh/);
+  // Kit joins the beta and invites Ash; Ash joins. The dashboard stays open the whole time.
+  await J.betaGate(kit.page, 'join', 'Copper Lane');
+  const link = await J.inviteLink(kit.page);
+  const ash = await J.phone('bd3-ash');
+  await J.join(ash, link, 'Ash Rowe', 'ash.bd3@example.test', 'Copper Lane', 'join');
+  await admin.page.waitForFunction(() => /2 with accounts/.test(([...document.querySelectorAll('#oot-beta-dash .bd-card')].find((c) => /Copper Lane/.test(c.innerText)) || {}).innerText || ''), null, { timeout: 20000 });
+  // Kit sends feedback: the Feedback tab's count appears without reopening.
+  await (await homeMenu(kit.page, 'Send feedback')).click();
+  await kit.page.waitForSelector('#oot-fb #oot-fb-text');
+  await kit.page.fill('#oot-fb #oot-fb-text', 'Could the setlist show who sings each song?');
+  await kit.page.click('#oot-fb .fb-send');
+  await dash(admin.page).locator('button', { hasText: /Feedback \(1 new\)/ }).waitFor({ timeout: 20000 });
+  assert.equal(await admin.page.isVisible('#oot-beta-dash'), true, 'never closed');
+  // Refresh by hand works too, and closing stops the listeners (no errors after).
+  await dash(admin.page).locator('.bd-refresh').click();
+  await dash(admin.page).locator('.bd-fresh', { hasText: 'Updated just now' }).waitFor({ timeout: 15000 });
+  await admin.page.click('#oot-beta-dash .bd-x');
+  await admin.page.waitForTimeout(1500);
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  await admin.ctx.close(); await kit.ctx.close(); await ash.ctx.close();
+});

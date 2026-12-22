@@ -66,8 +66,29 @@
     document.head.appendChild(s);
   }
 
+  // DASH-NO-LIVE-REFRESH (Dec 22): the dashboard follows what changes while it's open. It listens to the cheap things
+  // (each beta band's memberships and the feedback inbox) and reloads when they change, and again when the app comes
+  // back to the screen; "Refresh" reloads by hand. Activity minutes aren't followed live (that would read every
+  // tester's log on every tap), so they update on those reloads.
+  var live = { unsubs: [], key: '', timer: 0 };
+  function stopLive() { live.unsubs.forEach(function (u) { try { u(); } catch (e) {} }); live.unsubs = []; live.key = ''; clearTimeout(live.timer); }
+  function soon() { clearTimeout(live.timer); live.timer = setTimeout(function () {
+    var ov = document.getElementById('oot-beta-dash'); if (!ov) return;
+    var a = document.activeElement;   // never redraw under someone typing a note: try again shortly
+    if (st.loading || (a && ov.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { soon(); return; }
+    load();
+  }, 1200); }
+  function follow() {
+    var codes = (st.data || []).map(function (b) { return b.id; }).sort(), key = codes.join(',');
+    if (key === live.key && live.unsubs.length) return;
+    stopLive(); live.key = key;
+    var watch = function (q) { var first = true; try { live.unsubs.push(q.onSnapshot(function () { if (first) { first = false; return; } soon(); }, function () {})); } catch (e) {} };
+    watch(st.db.collection('betaFeedback'));
+    codes.forEach(function (c) { watch(st.db.collection('bands/' + c + '/memberships')); });
+  }
+  function onShow() { if (!document.hidden && document.getElementById('oot-beta-dash')) soon(); }
   function load() {
-    var db = st.db; st.loading = true; render();
+    var db = st.db; st.loading = true; if (!st.data) render();
     return db.collection('betaBands').get().then(function (qs) {
       var bands = []; qs.forEach(function (d) { var x = d.data() || {}; bands.push({ id: d.id, name: x.name || d.id, addedAt: ms(x.addedAt), removed: x.removed === true, removedAt: ms(x.removedAt) }); });
       return Promise.all(bands.map(function (b) {
@@ -89,7 +110,7 @@
     }).then(function (bands) {
       return db.collection('betaFeedback').get().then(function (q) { var out = []; q.forEach(function (d) { out.push(Object.assign({ id: d.id }, d.data())); }); return out; }, function () { return []; })
         .then(function (fb) { st.fb = fb; return bands; });
-    }).then(function (bands) { st.data = bands; st.loading = false; st.error = ''; render(); },
+    }).then(function (bands) { st.data = bands; st.loading = false; st.error = ''; st.loadedAt = Date.now(); render(); follow(); },
       function (err) { st.loading = false; st.error = (err && err.code) === 'permission-denied' ? 'This account isn’t the beta administrator.' : 'Couldn’t load the dashboard.'; render(); });
   }
   function ms(v) { if (!v) return 0; if (typeof v === 'number') return v; if (v.toMillis) return v.toMillis(); return Number(v) || 0; }
@@ -289,7 +310,8 @@
     var d = B.build(st.data || [], st.range, st.nowMs);
     d.rawBands = {}; d.rawParts = {};
     (st.data || []).forEach(function (b) { d.rawBands[b.id] = b; d.rawParts[b.id] = b.participants || {}; });
-    var html = '<div class="bd-note">Visible only to this beta administrator account. Period: ' + (st.range === 'all' ? 'the whole beta, since ' + day(d.betaStart) : 'since ' + day(d.start)) + '.</div>' +
+    var html = '<div class="bd-note bd-fresh">' + (st.loading ? 'Updating…' : 'Updated ' + (function (ms) { var m = Math.floor((st.nowMs - ms) / 60000); return m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'over an hour ago'; })(st.loadedAt || st.nowMs)) + ' · <button type="button" class="bd-link bd-refresh">Refresh</button></div>' +
+      '<div class="bd-note">Visible only to this beta administrator account. Period: ' + (st.range === 'all' ? 'the whole beta, since ' + day(d.betaStart) : 'since ' + day(d.start)) + '.</div>' +
       seg('range', [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['all', 'Full beta']], st.range) +
       (st.person ? '' : seg('view', [['bands', 'Bands'], ['people', 'People'], ['features', 'Features'], ['feedback', 'Feedback' + (function () { var n = (st.fb || []).filter(function (r) { return (r.status || 'new') === 'new'; }).length; return n ? ' (' + n + ' new)' : ''; })()]], st.view));
     html += st.person ? viewPerson(d) : (st.view === 'bands' ? viewBands(d) : (st.view === 'people' ? viewPeople(d) : (st.view === 'feedback' ? viewFeedback(d) : viewFeatures(d))));
@@ -317,6 +339,7 @@
       else if (t.hasAttribute('data-filter')) { st.filter = t.getAttribute('data-filter'); render(); }
       else if (t.classList.contains('bd-band')) { st.band = t.getAttribute('data-band'); st.view = 'people'; st.filter = 'all'; render(); ov.querySelector('.bd-body').scrollTop = 0; }
       else if (t.classList.contains('bd-person')) { st.person = t.getAttribute('data-uid'); st.band = t.getAttribute('data-pband'); render(); ov.querySelector('.bd-body').scrollTop = 0; }
+      else if (t.classList.contains('bd-refresh')) { if (!st.loading) { load(); render(); } }
       else if (t.hasAttribute('data-fbcat')) { st.fbF.cat = t.getAttribute('data-fbcat'); render(); }
       else if (t.classList.contains('bd-fb-activity')) { st.fbFocus = t.getAttribute('data-id'); st.person = t.getAttribute('data-uid'); st.band = t.getAttribute('data-band'); render(); ov.querySelector('.bd-body').scrollTop = 0; }
       else if (t.classList.contains('bd-fb-goto')) { st.fbFocus = t.getAttribute('data-id'); st.person = null; st.band = ''; st.view = 'feedback'; st.fbF = { cat: 'all', area: 'all', band: 'all', status: 'all' }; render(); }
@@ -358,6 +381,7 @@
       else if (t.classList.contains('bd-fb-build')) draft(t).build = t.value;
       else if (t.classList.contains('bd-fb-note')) draft(t).note = t.value;
     });
+    document.removeEventListener('visibilitychange', onShow); document.addEventListener('visibilitychange', onShow);
     load();
   }
   function addBandNow(ov) {
@@ -387,7 +411,7 @@
     (merge ? ref.set(doc, { merge: true }) : ref.update(doc)).then(function () { st.confirm = ''; st.ctlMsg = done; return load(); },
       function () { st.ctlMsg = 'Not saved — try again.'; render(); });
   }
-  function close() { var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; try { if (typeof root._ootBetaDashClosed === 'function') root._ootBetaDashClosed(); } catch (e) {} }
+  function close() { stopLive(); document.removeEventListener('visibilitychange', onShow); var ov = document.getElementById('oot-beta-dash'); if (ov) ov.remove(); st.data = null; st.loadedAt = 0; try { if (typeof root._ootBetaDashClosed === 'function') root._ootBetaDashClosed(); } catch (e) {} }
 
   root.OOT_BETA_DASH = { open: open, close: close, _state: st };
 })(typeof self !== 'undefined' ? self : this);
