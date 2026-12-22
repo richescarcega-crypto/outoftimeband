@@ -286,6 +286,11 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   assert.ok(await page.locator('#oot-help .hlp-overview').isHidden(), 'overview hidden when it does not match');
   await box.fill('gig pay');
   assert.deepEqual(await shown(), ['Split the gig pay'], 'every word must match');
+  // Everyday words find lessons by what they do (HELP-KEYWORDS, Dec 22).
+  for (const [word, lesson] of [['venmo', 'How to pay me'], ['pedal', 'Stage setlist and other ways to share'], ['print', 'Stage setlist and other ways to share'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
+    await box.fill(word);
+    assert.ok((await shown()).includes(lesson), word + ' finds ' + lesson + ': ' + (await shown()).join(' | '));
+  }
   await box.fill('zzqx');
   assert.equal(await shown().then((a) => a.length), 0);
   assert.match(await page.innerText('#oot-help .hlp-nofind'), /No tutorials match "zzqx"/);

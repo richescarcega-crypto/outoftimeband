@@ -28,6 +28,45 @@
   // HELP-LEADER-TASK (Rich, Dec 22: "don't lock anybody out"): every lesson is open to everyone. A lesson whose main step
 // is done by a band's owner or admins carries a quiet "Leader task" tag (a role is per band: a musician in one band
 // can run another); other lessons carry no tag.
+  // HELP-KEYWORDS (request 401, Dec 22): the everyday words musicians type, so search finds a lesson by what it does,
+  // not only by its title ("print", "pedal", "venmo", "availability" found nothing before).
+  var KEYWORDS = {
+    overview: 'tour intro introduction what is gigline features',
+    alerts: 'push notification install home screen iphone android buzz lock screen',
+    notifications: 'alerts reminders mute quiet on stage do not disturb settings bell',
+    'quick-start': 'leader new band setup first steps begin',
+    'profile-photo': 'picture avatar portrait face selfie',
+    invite: 'add member join link text email bandmate musician',
+    'gig-day': 'tonight show night load in soundcheck directions map gig sheet print got it',
+    'book-gig': 'add gig new show booking date venue hold confirmed run of dates residency',
+    'change-gig': 'edit move reschedule cancel update time load in got it',
+    'propose-rehearsal': 'rehearsal vote poll practice date availability when',
+    unavailable: 'availability busy away vacation blackout cant make out of town',
+    'phone-calendar': 'google calendar apple calendar outlook subscribe sync export ics',
+    'share-rehearsal': 'send rehearsal text practice',
+    'propose-song': 'vote request suggest idea new song cover',
+    'add-song': 'song library recording youtube lyrics key tempo bpm chart',
+    'import-songs': 'paste list spreadsheet csv bulk copy',
+    'fill-details': 'tempo bpm length duration lyrics key autofill tap tempo missing',
+    'build-setlist': 'set list order running time sets break',
+    'publish-setlist': 'send setlist share band publish',
+    'republish-setlist': 'update setlist changed resend revision',
+    'stage-setlist': 'print pdf stage mode big text pedal page turner airturn bluetooth screen on share text email',
+    chat: 'message dm text talk group search',
+    flyer: 'poster promo social instagram facebook advert graphic',
+    announcement: 'news notice pin message band',
+    'band-look': 'logo picture photo brand image',
+    'change-role': 'admin owner permission leader promote',
+    'remove-member': 'kick leave former member',
+    'cancel-invite': 'invite link revoke undo',
+    'sub-gig': 'substitute fill in dep stand in guest player',
+    pay: 'money split payout cut share fee cash',
+    'pay-me': 'venmo zelle paypal cash app payment details bank',
+    'settle-up': 'paid owed mistake wrong amount reimburse',
+    contacts: 'phone number call text email venue',
+    'second-band': 'another band switch multiple bands',
+    feedback: 'bug problem idea suggestion report help contact'
+  };
   var AUD = { leader: 'Leader task', everyone: '' };
   var audPill = function (l) { return AUD[l.aud] ? '<span class="hlp-aud hlp-aud-' + l.aud + '">' + AUD[l.aud] + '</span>' : ''; };
   // A lesson without `file` isn't recorded yet. Titles of recorded lessons say what their video teaches today; the
@@ -518,11 +557,12 @@
         box.querySelectorAll('.hlp-allbar, .hlp-section-title').forEach(function (el) { el.hidden = !!words.length; });
         if (!words.length) { none.hidden = true; box.querySelectorAll('.hlp-topic, .hlp-topic .hlp-item, .hlp-topic .hlp-irow, .hlp-overview').forEach(function (el) { el.hidden = false; }); setOpen(st.open); return; }
         var hits = 0;
-        var ovB = q('.hlp-overview'); if (ovB) { var okO = words.every(function (w) { return norm(ovB.textContent + ' overview tour start').indexOf(w) >= 0; }); ovB.hidden = !okO; if (okO) hits++; }
+        var ovB = q('.hlp-overview'); if (ovB) { var okO = words.every(function (w) { return norm(ovB.textContent + ' overview tour start ' + KEYWORDS.overview).indexOf(w) >= 0; }); ovB.hidden = !okO; if (okO) hits++; }
         box.querySelectorAll('.hlp-topic').forEach(function (tp) {
           var gt = norm(tp.querySelector('.hlp-ttl') ? tp.querySelector('.hlp-ttl').textContent : ''), n = 0;
           tp.querySelectorAll('.hlp-panel .hlp-item').forEach(function (b) {
-            var hay = norm((b.querySelector('b') ? b.querySelector('b').textContent : '') + ' ' + gt + ' ' + (b.querySelector('.hlp-tab') ? b.querySelector('.hlp-tab').textContent : ''));
+            var lid = b.getAttribute('data-l') || b.getAttribute('data-g') || '';
+            var hay = norm((b.querySelector('b') ? b.querySelector('b').textContent : '') + ' ' + gt + ' ' + (b.querySelector('.hlp-tab') ? b.querySelector('.hlp-tab').textContent : '') + ' ' + (KEYWORDS[lid] || ''));
             var ok = words.every(function (w) { return hay.indexOf(w) >= 0; });
             rowOf(b).hidden = !ok; if (ok) n++;
           });
@@ -531,7 +571,7 @@
           tp.querySelector('.hlp-panel').hidden = !n;
         });
         none.hidden = !!hits;
-        none.textContent = hits ? '' : 'No tutorials match "' + inp.value.trim() + '". Try another word, like gig, setlist or pay.';
+        none.textContent = hits ? '' : 'No tutorials match "' + inp.value.trim() + '". Try another word, like gig, setlist or pay, or tell us what you were looking for: Home ⋮ → Send feedback.';
       };
       inp.addEventListener('input', apply);
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; apply(); } });
@@ -569,5 +609,5 @@
 
   /** Has this phone started the overview? (Home's "New here?" line, the Home ⋮ dot.) */
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
-  return { overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
+  return { KEYWORDS: KEYWORDS, overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });

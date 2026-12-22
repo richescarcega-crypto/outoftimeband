@@ -95,3 +95,9 @@ test('HELP-U6 SUGGEST-SONG-TITLE: the suggestion lesson\'s title is the Songs â‹
   assert.ok(html.includes("btn('Suggest a song',"), 'the Songs â‹® menu item is labelled "Suggest a song"');
   assert.equal(all.find((l) => l.id === 'propose-song').title, 'Suggest a song');
 });
+
+test('HELP-U-KW every lesson has search words, and every set of search words belongs to a lesson', () => {
+  const ids = all.map((l) => l.id);
+  for (const id of ids) assert.ok(H.KEYWORDS[id], 'search words for ' + id);
+  for (const id of Object.keys(H.KEYWORDS)) assert.ok(ids.includes(id), id + ' is a lesson');
+});
