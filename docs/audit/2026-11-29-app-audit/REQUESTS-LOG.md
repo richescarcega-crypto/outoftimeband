@@ -753,3 +753,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Done in code: old pre-switch rules files removed (with a guard test), web-only Home social links, publish copies tracked files only, fictional contact examples, per-account limit on the song lookup helper, publishing able to target a separate site repository. Database limits in progress, emulator-tested; live only via the approved publish.
 - Making the code private: checked first. Private repos get 2,000–3,000 Actions minutes a month (one full run is ~158) and environment approval reviewers need Enterprise on private repos. Options sent to Rich before any repo change.
 - Private status list sent (scratchpad, not the repo).
+
+## 401 — Dec 22: Rich: Help and tutorials review (all high priority, "don't skimp")
+- Likes the new Help menu and the Notifications lesson.
+- Lessons are tagged "Bandleader": does that lock members out? A musician can lead another band; don't lock anyone out. Find a better way to show who a lesson is for.
+- Which lessons need re-recording after recent changes, including the overview? Does the overview cover enough: add a closing screen where the narrator names 5–10 other features without demonstrating them (e.g. Notifications, Stage mode screen-stay-on)?
+- Is Stage mode (screen stays on) covered anywhere?
+- Compare the lessons with every feature on the phone; find the gaps, especially the features unique to GigLine versus competitors (what to show off).
+- Produce the list of needed lessons and where each goes in the menu; review the menu's layout, hierarchy, flow, tab placement, titles and search; propose improvements. Use the design team.
