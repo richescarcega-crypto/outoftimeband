@@ -1819,7 +1819,7 @@ function renderNamePicker(){
     btn.innerHTML =
       imgHtml +
       '<div style="width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 28% 22%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 35%), radial-gradient(circle at 70% 78%, '+m.color+'66 0%, '+m.color+' 55%, '+m.color+'aa 100%);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#000;flex-shrink:0;font-family:Russo One,sans-serif;box-shadow:0 0 10px '+m.color+'55, inset 0 -2px 5px rgba(0,0,0,.18);">'+m.av+'</div>'+
-      '<div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:600;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+m.name+'</div><div style="font-size:11px;color:'+m.color+';">'+m.inst+'</div></div>';
+      '<div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:600;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_ootE(m.name)+'</div><div style="font-size:11px;color:'+m.color+';">'+_ootE(m.inst)+'</div></div>';
     host.appendChild(btn);
   });
 }
@@ -2357,10 +2357,10 @@ function renderBandImagePicker(){
     btn.innerHTML =
       '<img src="'+c.img+'" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;margin-bottom:8px;">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'+
-        '<span style="font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.8px;color:'+(on?'#f5c518':'#8aa8d6')+';">'+c.title+'</span>'+
+        '<span style="font-family:Russo One,sans-serif;font-size:11px;letter-spacing:.8px;color:'+(on?'#f5c518':'#8aa8d6')+';">'+_ootE(c.title)+'</span>'+
         (on?'<span style="font-family:Russo One,sans-serif;font-size:9px;color:#06d6a0;letter-spacing:1px;">ON</span>':'')+
       '</div>'+
-      '<div style="font-size:10px;color:#4a9eff;margin-top:4px;line-height:1.3;">'+c.note+'</div>';
+      '<div style="font-size:10px;color:#4a9eff;margin-top:4px;line-height:1.3;">'+_ootE(c.note)+'</div>';
     host.appendChild(btn);
     (function(b){ var im = b.querySelector('img'); if(im){ im.onerror = function(){ b.remove(); }; if(im.complete && !im.naturalWidth) b.remove(); } })(btn);
   });
@@ -2394,7 +2394,7 @@ function showBandImagePreview(choice){
   card.onclick = function(e){ e.stopPropagation(); };
   card.innerHTML =
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(74,158,255,.22);">'+
-      '<div><div style="font-family:Russo One,sans-serif;font-size:13px;letter-spacing:1.5px;color:#f5c518;">'+choice.title+'</div><div style="font-size:11px;color:#8aa8d6;margin-top:3px;">Preview before selecting</div></div>'+
+      '<div><div style="font-family:Russo One,sans-serif;font-size:13px;letter-spacing:1.5px;color:#f5c518;">'+_ootE(choice.title)+'</div><div style="font-size:11px;color:#8aa8d6;margin-top:3px;">Preview before selecting</div></div>'+
       '<button type="button" onclick="closeBandImagePreview()" aria-label="Close preview" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer;">×</button>'+
     '</div>'+
     '<div style="flex:1;min-height:0;overflow:auto;padding:10px;">'+
@@ -2784,7 +2784,7 @@ function _notifLogResultMeta(result){
 // r53: simple HTML-escape for log values rendered as text inside attributes/innerHTML.
 function _esc(s){
   if(s === null || typeof s === 'undefined') return '';
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // r53: prune notiflog to last NOTIFLOG_KEEP entries. Runs after modal opens so
@@ -4059,9 +4059,9 @@ function rVotes(){
       '<div style="display:flex;gap:10px;align-items:flex-start;">'+
         '<button type="button" class="suggestion-art-link" aria-label="Open YouTube for suggested song" title="Open YouTube" style="background:none;border:none;padding:0;margin:0;cursor:pointer;flex:0 0 auto;line-height:0;">'+artHtml+'</button>'+
         '<div style="flex:1;min-width:0;">'+
-          '<div style="font-size:13px;font-weight:600;color:#e8f0ff;line-height:1.2;">'+s.title+'</div>'+
-          (s.artist?'<div style="font-size:11px;color:#f5c518;margin-top:2px;">'+s.artist+'</div>':'')+
-          (s.note?'<div style="font-size:11px;color:#4a6a9a;margin-top:3px;line-height:1.25;">'+s.note+'</div>':'')+
+          '<div style="font-size:13px;font-weight:600;color:#e8f0ff;line-height:1.2;">'+_ootE(s.title)+'</div>'+
+          (s.artist?'<div style="font-size:11px;color:#f5c518;margin-top:2px;">'+_ootE(s.artist)+'</div>':'')+
+          (s.note?'<div style="font-size:11px;color:#4a6a9a;margin-top:3px;line-height:1.25;">'+_ootE(s.note)+'</div>':'')+
           '<div style="font-size:10px;color:#4a6a9a;margin-top:4px;">Suggested by '+s.suggestedBy+'</div>'+
           (directUrl?'<button type="button" class="suggestion-url-link" style="margin-top:7px;background:rgba(255,0,0,.14);border:1px solid rgba(255,0,0,.55);border-radius:999px;color:#ffb3b3;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:.8px;padding:5px 8px;cursor:pointer;">Open submitted YouTube URL</button>':'')+
         '</div>'+
@@ -7862,7 +7862,7 @@ function rImportantDatesList(){
     var metaLabel = dateLabel + (x.recurring?' &middot; Annual':'') + (timeLabel ? ' &middot; ' + timeLabel : '');
     var noteLabel = x.note || x.notes || '';
     row.innerHTML =
-      '<span style="color:'+color+';font-size:18px;line-height:1;">&#9733;</span>'+      '<div style="flex:1;min-width:0;">'+        '<div style="font-size:14px;font-weight:600;color:#fff;">'+(x.title||'Untitled')+'</div>'+        '<div style="font-size:11px;color:#aaa;margin-top:2px;">'+metaLabel+'</div>'+        (noteLabel ? '<div style="font-size:11px;color:#c7d6f3;margin-top:3px;white-space:normal;line-height:1.35;">'+noteLabel+'</div>' : '')+      '</div>'+      '';
+      '<span style="color:'+color+';font-size:18px;line-height:1;">&#9733;</span>'+      '<div style="flex:1;min-width:0;">'+        '<div style="font-size:14px;font-weight:600;color:#fff;">'+_ootE((x.title||'Untitled'))+'</div>'+        '<div style="font-size:11px;color:#aaa;margin-top:2px;">'+metaLabel+'</div>'+        (noteLabel ? '<div style="font-size:11px;color:#c7d6f3;margin-top:3px;white-space:normal;line-height:1.35;">'+noteLabel+'</div>' : '')+      '</div>'+      '';
     row.onclick = (function(id){ return function(){ openImportantDateModal(id); }; })(x.id);
     el.appendChild(row);
   });
@@ -10244,7 +10244,7 @@ function _rehearsalDrawerDetailLine(ev){
     parts.push(et ? (st + ' – ' + et) : st);
   }
   if(focus) parts.push(focus);
-  return parts.join(' · ');
+  return parts.map(_ootE).join(' · ');   // SAFE-TEXT: shown as HTML; times and focus come from bandmates
 }
 
 function rProposals(){
@@ -10292,8 +10292,8 @@ function rProposals(){
     var byLine = '<span style="font-size:11px;color:#8aa8d6;">Proposed by ' + (sender.name || '').split(' ')[0] + '</span>';
     var dateLine = _propPrettyDate(p.date);
     if(p.startTime) dateLine += ' · ' + _ootClock(p.startTime) + (p.endTime ? '–' + _ootClock(p.endTime) : '');
-    var locLine = p.location ? '<div style="font-size:12px;color:#c5cee0;margin-top:3px;">'+p.location+'</div>' : '';
-    var noteLine = p.note ? '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;font-style:italic;">'+p.note+'</div>' : '';
+    var locLine = p.location ? '<div style="font-size:12px;color:#c5cee0;margin-top:3px;">'+_ootE(p.location)+'</div>' : '';
+    var noteLine = p.note ? '<div style="font-size:11px;color:#8aa8d6;margin-top:2px;font-style:italic;">'+_ootE(p.note)+'</div>' : '';
     var statusBadge = '';
     if(status === 'confirmed'){
       statusBadge = '<span style="font-size:9px;color:#06d6a0;font-family:Russo One,sans-serif;letter-spacing:1px;border:1px solid #06d6a0;border-radius:4px;padding:2px 6px;">CONFIRMED</span>';
@@ -20202,7 +20202,7 @@ function rHome() {
           '<span style="font-size:24px;line-height:1;"><span class="icon-cake" aria-hidden="true"></span></span>'+
           '<div style="flex:1;">'+
             '<div style="font-family:\'Russo One\',sans-serif;font-size:11px;color:#f5c518;letter-spacing:2px;">HAPPY BIRTHDAY</div>'+
-            '<div style="font-size:14px;color:#fff;font-weight:600;margin-top:2px;">'+mm.name+'</div>'+
+            '<div style="font-size:14px;color:#fff;font-weight:600;margin-top:2px;">'+_ootE(mm.name)+'</div>'+
           '</div>'+
         '</div>';
       }).join('');
@@ -20275,7 +20275,7 @@ function rBlackout(){
       row.style.display='flex';
       row.style.alignItems='center';
       row.style.gap='8px';
-      row.innerHTML='<div style="flex:1;min-width:0;"><div class="git">'+e.date+(e.note?' · '+e.note:'')+'</div></div>';
+      row.innerHTML='<div style="flex:1;min-width:0;"><div class="git">'+_ootE(e.date)+(e.note?' · '+_ootE(e.note):'')+'</div></div>';
       row.onclick = (function(eid){ return function(){ editEv(eid); }; })(e.id);
       boEl.appendChild(row);
     });
@@ -20306,7 +20306,7 @@ function rBlackout(){
         group.events.forEach(function(ev){
           var row=document.createElement('div');
           row.style.cssText='font-size:11px;color:#ff4757;padding:3px 8px;border-left:1px solid rgba(255,71,87,.3);margin-bottom:2px;cursor:pointer;display:flex;align-items:center;gap:8px;';
-          row.innerHTML = '<span style="flex:1;">'+(ev.date+(ev.note?' · '+ev.note:''))+'</span>';
+          row.innerHTML = '<span style="flex:1;">'+(_ootE(ev.date)+(ev.note?' · '+_ootE(ev.note):''))+'</span>';
           row.onclick = (function(eid){ return function(e){ e.stopPropagation(); editEv(eid); }; })(ev.id);
           list.appendChild(row);
         });
@@ -20441,7 +20441,7 @@ function rCal() {
       return '<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;"><span class="cal-marker'+(cxTypes.indexOf(t)>=0?' cal-marker-cx':'')+'" style="color:'+color+';font-size:'+markerSize+';cursor:pointer;" onclick="event.stopPropagation();oDy('+d+')" title="'+(_ootIsBandMode() ? OOT_EVT.name(t) : t)+(cxTypes.indexOf(t)>=0?' (canceled)':'')+'">'+_calTypeIcon(t)+'</span>'+badge+'</div>';
     }).join('');
     var cake = bdayMembers.length ? '<span style="position:absolute;bottom:2px;right:3px;font-size:7px;line-height:1;pointer-events:none;" title="Birthday"><span class="icon-cake" aria-hidden="true"></span></span>' : '';
-    var flag  = holiday ? '<span style="position:absolute;bottom:2px;left:3px;font-size:7px;line-height:1;pointer-events:none;" title="'+holiday.name+'"><span class="icon-usflag" aria-hidden="true"></span></span>' : '';
+    var flag  = holiday ? '<span style="position:absolute;bottom:2px;left:3px;font-size:7px;line-height:1;pointer-events:none;" title="'+_ootE(holiday.name)+'"><span class="icon-usflag" aria-hidden="true"></span></span>' : '';
     // This account's own Personal entries (never loaded for anyone else): the lavender calendar-with-person marker.
     var mine = (typeof _ootPersonalOn === 'function') ? _ootPersonalOn(ds) : [];
     if(mine.length) pp += '<div class="cal-pip-personal" style="position:relative;display:inline-flex;align-items:center;justify-content:center;" title="Personal">' + _ootPersonalIcon(markerTypes.length ? 13 : 16) + (mine.length > 1 ? '<span class="cal-pip-count">' + mine.length + '</span>' : '') + '</div>';
@@ -21545,8 +21545,8 @@ function rEvL(){
     row.style.cursor = 'pointer';
     row.innerHTML =
       '<div class="ebdg" style="background:'+color+'22;color:'+color+';">'+icon+typeLabel+'</div>'+
-      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+(e.title||'')+'</div>'+
-      '<div style="font-size:11px;color:#aaa;margin-top:2px;">'+e.date+(e.note?' - '+e.note:'')+'</div></div>'+
+      '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">'+_ootE((e.title||''))+'</div>'+
+      '<div style="font-size:11px;color:#aaa;margin-top:2px;">'+_ootE(e.date)+(e.note?' - '+_ootE(e.note):'')+'</div></div>'+
       pill+
       '';
     if(e.type === 'custom'){
@@ -21603,7 +21603,7 @@ function _renderSpecialDayNotes(eexEl, ds, opts){
     card.innerHTML = '<span style="font-size:18px;line-height:1;"><span class="icon-cake" aria-hidden="true"></span></span>'+
       '<div style="flex:1;">'+
         '<div style="font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1.5px;color:#f5c518;">BIRTHDAY</div>'+
-        '<div style="font-size:13px;color:#fff;font-weight:600;margin-top:1px;">'+mm.name+'</div>'+
+        '<div style="font-size:13px;color:#fff;font-weight:600;margin-top:1px;">'+_ootE(mm.name)+'</div>'+
       '</div>';
     eexEl.appendChild(card);
   });
@@ -21613,7 +21613,7 @@ function _renderSpecialDayNotes(eexEl, ds, opts){
     hCard.innerHTML = '<span style="font-size:14px;line-height:1;"><span class="icon-usflag" aria-hidden="true"></span></span>'+
       '<div style="flex:1;">'+
         '<div style="font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1.5px;color:#4a9eff;">US HOLIDAY</div>'+
-        '<div style="font-size:13px;color:#fff;font-weight:600;margin-top:1px;">'+holiday.name+'</div>'+
+        '<div style="font-size:13px;color:#fff;font-weight:600;margin-top:1px;">'+_ootE(holiday.name)+'</div>'+
       '</div>';
     eexEl.appendChild(hCard);
   }
@@ -21623,7 +21623,7 @@ function _renderSpecialDayNotes(eexEl, ds, opts){
     var dCard = document.createElement('div');
     dCard.style.cssText = 'padding:8px 12px;background:linear-gradient(135deg,'+color+'2e 0%,'+color+'0d 50%,#0a1628 100%);border:1px solid '+color+'66;border-radius:8px;margin-bottom:6px;display:flex;align-items:center;gap:8px;';
     var noteLabel = idate.note || idate.notes || '';
-    dCard.innerHTML = '<span style="color:'+color+';font-size:16px;line-height:1;">&#9733;</span>'+      '<div style="flex:1;">'+        '<div style="font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1.5px;color:'+color+';">'+(idate.recurring?'ANNUAL · ':'')+'IMPORTANT DATE</div>'+        '<div style="font-size:13px;color:#fff;font-weight:600;margin-top:1px;">'+(idate.title||'')+'</div>'+        (timeLabel ? '<div style="font-size:11px;color:#aaa;margin-top:2px;">'+timeLabel+'</div>' : '')+        (noteLabel ? '<div style="font-size:11px;color:#c7d6f3;margin-top:3px;line-height:1.35;">'+noteLabel+'</div>' : '')+      '</div>';
+    dCard.innerHTML = '<span style="color:'+color+';font-size:16px;line-height:1;">&#9733;</span>'+      '<div style="flex:1;">'+        '<div style="font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1.5px;color:'+color+';">'+(idate.recurring?'ANNUAL · ':'')+'IMPORTANT DATE</div>'+        '<div style="font-size:13px;color:#fff;font-weight:600;margin-top:1px;">'+_ootE((idate.title||''))+'</div>'+        (timeLabel ? '<div style="font-size:11px;color:#aaa;margin-top:2px;">'+timeLabel+'</div>' : '')+        (noteLabel ? '<div style="font-size:11px;color:#c7d6f3;margin-top:3px;line-height:1.35;">'+noteLabel+'</div>' : '')+      '</div>';
     eexEl.appendChild(dCard);
   });
   // Visual separator before events
@@ -21657,19 +21657,19 @@ function showDayOptions(day, de){
         parts.push(ag.endTime ? (_ootClock(ag.startTime) + ' – ' + _ootClock(ag.endTime)) : _ootClock(ag.startTime));
       }
       if(ag.focus) parts.push(ag.focus);
-      detailLine = parts.join(' · ');
+      detailLine = parts.map(_ootE).join(' · ');
     } else if(e.type === 'gig'){
       var det = gigDetails[String(e.id)] || {};
       var gparts = [];
       if(det.settime) gparts.push('Set ' + det.settime);
       if(det.loadin) gparts.push('Load-in ' + det.loadin);
       if(det.sc) gparts.push('Sound check ' + det.sc);
-      detailLine = gparts.join(' · ');
+      detailLine = gparts.map(_ootE).join(' · ');
     }
 
-    info.innerHTML = '<div style="font-size:13px;font-weight:600;color:#fff;">' + e.title + '</div>' +
+    info.innerHTML = '<div style="font-size:13px;font-weight:600;color:#fff;">' + _ootE(e.title) + '</div>' +
       (detailLine?'<div style="font-size:11px;color:#f5c518;margin-top:2px;font-family:Russo One,sans-serif;letter-spacing:.3px;">'+detailLine+'</div>':'') +
-      (e.note?'<div style="font-size:11px;color:#aaa;margin-top:2px;">'+e.note+'</div>':'');
+      (e.note?'<div style="font-size:11px;color:#aaa;margin-top:2px;">'+_ootE(e.note)+'</div>':'');
     var btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;gap:4px;flex-shrink:0;margin-left:8px;';
     var editBtn = document.createElement('button');
@@ -21867,12 +21867,12 @@ function openDayDrawer(day, de, opts){
       ? '<span style="color:'+leftBorder+';margin-right:4px;font-size:13px;line-height:1;">&#9733;</span>'
       : '');
     if(_ootIsBandMode() && OOT_EVT.get(e.type)) titleHtml = e.type === 'personal' ? _ootPersonalIcon(15) : OOT_EVT.icon(e.type, 15);
-    titleHtml += e.type === 'personal' ? _ootE(e.title) + ' <span class="cal-only-me oot-evt-chip" data-evt="personal" title="Only you can see this">' + OOT_EVT.name('personal') + '</span>' : e.title;
+    titleHtml += e.type === 'personal' ? _ootE(e.title) + ' <span class="cal-only-me oot-evt-chip" data-evt="personal" title="Only you can see this">' + OOT_EVT.name('personal') + '</span>' : _ootE(e.title);
     if(e.canceled) titleHtml = '<span class="gc-cal-canceled">CANCELED</span> ' + titleHtml;
     else if(e.type === 'gig' && _ootIsBandMode() && _ootBookingOf(e.id) === 'hold') titleHtml += ' <span class="cal-hold">On hold</span>';   // GIG-STATUS-MONTH
     info.innerHTML = '<div class="cal-event-title" style="font-size:13px;font-weight:600;color:#fff;">' + titleHtml + '</div>' +
       (detailLine?'<div class="cal-event-meta" style="font-size:11px;color:'+(e.type==='custom'?leftBorder:'#f5c518')+';margin-top:2px;font-family:Russo One,sans-serif;letter-spacing:.3px;">'+detailLine+'</div>':'') +
-      (e.note ? '<div class="cal-event-note" style="font-size:11px;color:#aaa;margin-top:2px;white-space:normal;line-height:1.35;">'+e.note+'</div>' : '');
+      (e.note ? '<div class="cal-event-note" style="font-size:11px;color:#aaa;margin-top:2px;white-space:normal;line-height:1.35;">'+_ootE(e.note)+'</div>' : '');
 
     var btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;gap:4px;flex-shrink:0;margin-left:8px;flex-wrap:wrap;justify-content:flex-end;';
@@ -23544,8 +23544,8 @@ function rAvailability() {
     var m=gM(a.who);
     html2 += '<div style="background:#101e34;border-radius:8px;padding:8px 11px;margin-bottom:6px;display:flex;align-items:center;gap:8px;">';
     html2 += '<div style="width:24px;height:24px;border-radius:50%;background:'+richGrad(m.color)+';display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#000;flex-shrink:0;font-family:Russo One,sans-serif;box-shadow:0 0 8px '+m.color+'40, inset 0 -1px 3px rgba(0,0,0,.18);">'+m.av+'</div>';
-    html2 += '<div style="flex:1"><div style="font-size:13px;font-weight:600;color:#e8f0ff;">'+a.name+'</div>';
-    html2 += '<div style="font-size:11px;color:#ff4757;">'+a.date+(a.note?' - '+a.note:'')+'</div></div>';
+    html2 += '<div style="flex:1"><div style="font-size:13px;font-weight:600;color:#e8f0ff;">'+_ootE(a.name)+'</div>';
+    html2 += '<div style="font-size:11px;color:#ff4757;">'+_ootE(a.date)+(a.note?' - '+_ootE(a.note):'')+'</div></div>';
     if(a.who===ME){
       html2 += '<button onclick="appConfirm({title:\'Remove unavailability?\', message:\'You\\\'ll be available again on this date.\'}).then(function(ok){if(ok){delAvail(\''+a.id+'\');toast(\'Unavailability removed\',{tone:\'success\'});}})" style="background:none;border:none;color:#4a6a9a;font-size:14px;cursor:pointer;">&#10005;</button>';
     }
@@ -24066,7 +24066,7 @@ function openSetlistRemoveSongMenu(setId){
     '<div class="setlist-remove-sticky-head-r886">' +
       '<button type="button" class="songs-sheet-x setlist-remove-x-r886" aria-label="Close remove song menu" onclick="closeSetlistRemoveSongMenu()">×</button>' +
       '<div class="songs-sheet-title setlist-remove-title-r886">Remove song</div>' +
-      '<div class="setlist-remove-sub-r886">Remove from ' + (s.name || 'this setlist') + ' only</div>' +
+      '<div class="setlist-remove-sub-r886">Remove from ' + _ootE((s.name || 'this setlist')) + ' only</div>' +
     '</div>' +
     '<div id="setlist-remove-song-options-r886" class="setlist-remove-options-r886"></div>';
 
@@ -24166,7 +24166,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
       '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist actions</div>' +
-        '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
+        '<div class="songs-sheet-sub">' + _ootE((s.name || 'Setlist')) + '</div>' +
       '</div>' +
     '</div>';
 
@@ -24328,7 +24328,7 @@ function toggleSetlistEditMenu(ev){
       '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Setlist edit actions</div>' +
-        '<div class="songs-sheet-sub">' + (s.name || 'Setlist') + '</div>' +
+        '<div class="songs-sheet-sub">' + _ootE((s.name || 'Setlist')) + '</div>' +
       '</div>' +
     '</div>';
 
@@ -25481,7 +25481,7 @@ function _csvRenderPreview(){
     var dup = r.dup ? '<span style="color:#f5c518;font-size:9px;letter-spacing:1px;font-family:Russo One,sans-serif;margin-left:6px;">DUPE</span>' : '';
     return '<tr>'+
       '<td style="padding:5px 6px;font-size:12px;color:#e8f0ff;">'+(r.title||'')+dup+'</td>'+
-      '<td style="padding:5px 6px;font-size:12px;color:#8aa8d6;">'+(r.artist||'')+'</td>'+
+      '<td style="padding:5px 6px;font-size:12px;color:#8aa8d6;">'+_ootE((r.artist||''))+'</td>'+
       '<td style="padding:5px 6px;font-size:11px;color:#8aa8d6;">'+(r.key||'')+'</td>'+
       '<td style="padding:5px 6px;font-size:11px;color:#8aa8d6;text-align:right;">'+(r.bpm||'')+'</td>'+
       '<td style="padding:5px 6px;font-size:11px;color:#8aa8d6;text-align:right;">'+(r.dur||'')+'</td>'+
@@ -25559,8 +25559,8 @@ function _csvRenderDuplicatePrompt(){
   body.innerHTML =
     '<div style="background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.4);border-radius:8px;padding:10px;margin-bottom:12px;">'+
       '<div style="font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;color:#f5c518;margin-bottom:4px;">DUPLICATE FOUND</div>'+
-      '<div style="font-size:14px;color:#fff;font-weight:600;">'+(row.title||'')+'</div>'+
-      '<div style="font-size:12px;color:#8aa8d6;">'+(row.artist||'')+'</div>'+
+      '<div style="font-size:14px;color:#fff;font-weight:600;">'+_ootE((row.title||''))+'</div>'+
+      '<div style="font-size:12px;color:#8aa8d6;">'+_ootE((row.artist||''))+'</div>'+
     '</div>'+
     '<div style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:10px;margin-bottom:10px;">'+
       '<div style="display:flex;gap:8px;margin-bottom:6px;font-size:9px;letter-spacing:1px;font-family:Russo One,sans-serif;color:#8aa8d6;">'+
@@ -25751,7 +25751,7 @@ function rSets() {
     div.innerHTML =
       '<img src="Logo-display.png?v=r142" class="setlist-title-logo" alt="Out of Time" style="width:38px !important;height:38px !important;">'+
       '<div style="flex:1;min-width:0;">'+
-        '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+s.name+'</div>'+
+        '<div style="background:'+titleGrad+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:700;text-shadow:0 0 18px '+titleGlow+';font-family:\'Russo One\',sans-serif;font-size:17px;letter-spacing:.5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_ootE(s.name)+'</div>'+
         (_r633SetlistGigLine(s)?'<div class="sl-gig-line" style="font-size:10px;color:#f5c518;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+_r366Esc(_r633SetlistGigLine(s))+'</div>':'<div class="sl-nogig" style="font-size:10px;color:#b4cdf0;margin:-1px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Russo One,sans-serif;letter-spacing:.4px;">'+(_ootCan('setlist.update')?'No gig linked · open to link':'No gig linked')+'</div>')+
         '<div style="display:flex;align-items:center;gap:10px;font-size:11px;color:#8aa8d6;">'+
           '<span style="display:inline-flex;align-items:center;gap:4px;">'+
@@ -26329,7 +26329,7 @@ function rEd() {
       (reorderMode
         ? '<button type="button" class="setlist-edit-x-r886'+(_ootIsBandMode()?' oot-x':'')+'" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Close and return to setlists">×</button>'
         : '<button type="button" class="setlist-edit-x-r886 se-done" onclick="'+(_ootIsBandMode()?'_ootSetlistEditorClose()':'clEd()')+'" aria-label="Done, back to setlists">Done</button>')+
-      '<div class="setlist-edit-title-r886" style="background:'+_slPal.gradient+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 18px '+_slPal.glow+';">'+s.name+'</div>'+
+      '<div class="setlist-edit-title-r886" style="background:'+_slPal.gradient+';-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:0 0 18px '+_slPal.glow+';">'+_ootE(s.name)+'</div>'+
       '<div class="setlist-edit-sub-r886">'+_ootSongCount(s.songs)+' songs'+durStr+'</div>'+
       (reorderMode && !_ootIsBandMode() ? '<button id="sl-save-order-icon" class="setlist-edit-save-r887" onclick="finishSetlistReorderAndReturn()" type="button" title="Save order" aria-label="Save order"><span class="setlist-save-check-r887" aria-hidden="true">✓</span><span class="sl-save-order-lbl">Save order</span></button>' : '<span class="setlist-edit-save-spacer-r886" aria-hidden="true"></span>')+
     '</div>'+
@@ -27730,7 +27730,7 @@ function rPicker(){
     var already=inSet.indexOf(s.id)>=0;
     return '<div onclick="togglePick('+s.id+')" style="display:flex;align-items:center;padding:8px;border-bottom:1px solid #0d1f3a;cursor:pointer;background:'+(picked?'rgba(245,197,24,.15)':'transparent')+';">' +
       '<div style="width:20px;height:20px;border-radius:4px;border:2px solid '+(picked?'#f5c518':'#1a3a8a')+';background:'+(picked?'#f5c518':'transparent')+';display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px;font-size:12px;color:#000;">'+(picked?'&#10003;':'')+' </div>' +
-      '<div style="flex:1;min-width:0;"><div class="pk-t'+(already?' pk-in':'')+'" style="font-size:13px;font-weight:600;color:'+(already?'#8b9bb8':'#e8f0ff')+';">'+s.title+(already?' (in set)':'')+'</div>'+(s.artist?'<div class="pk-a" style="font-size:11px;color:#f5c518;">'+s.artist+'</div>':'')+' </div></div>';
+      '<div style="flex:1;min-width:0;"><div class="pk-t'+(already?' pk-in':'')+'" style="font-size:13px;font-weight:600;color:'+(already?'#8b9bb8':'#e8f0ff')+';">'+s.title+(already?' (in set)':'')+'</div>'+(s.artist?'<div class="pk-a" style="font-size:11px;color:#f5c518;">'+_ootE(s.artist)+'</div>':'')+' </div></div>';
   }).join('');
 }
 function togglePick(id){if(pickedSongs[id])delete pickedSongs[id];else pickedSongs[id]=true;rPicker();}
@@ -28165,7 +28165,7 @@ function rChatThreads(){
     var _previewColor = unread ? (_isLightChat ? '#1a2a4a' : '#e8f0ff') : (_isLightChat ? '#56657f' : '#8aa2c8');
     var nameAndInstr =
       '<span style="display:inline-flex;align-items:baseline;gap:6px;flex:1;min-width:0;overflow:hidden;">'+
-        '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameGradStyle(t.color)+'">'+t.name+'</span>'+
+        '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameGradStyle(t.color)+'">'+_ootE(t.name)+'</span>'+
       '</span>';
     info.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'+
@@ -29047,9 +29047,9 @@ function _ootMatesCardShell(m, idx){
     ? '<img src="'+_bandMemberSrc+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;" />'
     : (_ootIsBandMode() ? '<span class="oot-initials" style="background:'+_ootE(m.color || '#4a9eff')+'">'+_ootE(_ootInitials(m.name))+'</span>' : '<span style="font-family:Russo One,sans-serif;font-size:12px;color:#060e1c;">'+m.av+'</span>');
   header.innerHTML =
-    '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+m.name+'\'s profile photo' : 'Enlarge '+m.name+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
+    '<button type="button" class="band-member-photo-tap" data-mid="'+m.id+'" title="Tap to enlarge" aria-label="'+(_ootIsBandMode() ? 'View '+_ootE(m.name)+'\'s profile photo' : 'Enlarge '+_ootE(m.name)+' image')+'" style="width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:2px;border-radius:12px;border:1px solid rgba(245,197,24,.24);background:linear-gradient(180deg,rgba(18,34,60,.96),rgba(8,18,37,.96));box-shadow:0 6px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;cursor:zoom-in;">'+_bandMemberImg+'</button>'+
     '<div style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;">'+
-      '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+m.name+'</span>'+
+      '<span style="font-size:15px;font-weight:700;font-family:Russo One,sans-serif;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;'+nameOnCardStyle(m.color)+'">'+_ootE(m.name)+'</span>'+
       bdayBadge+
     '</div>';
   header.setAttribute('data-mid', m.id);
@@ -29702,7 +29702,7 @@ function renderAnnouncementsList(){
     var header = document.createElement('div');
     header.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;';
     header.innerHTML = '<div style="width:24px;height:24px;border-radius:50%;background:'+richGrad(m.color)+';display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#000;font-family:\'Russo One\',sans-serif;box-shadow:0 0 6px '+m.color+'40, inset 0 -1px 2px rgba(0,0,0,.18);flex-shrink:0;">'+m.av+'</div>'+
-      '<span style="font-size:12px;font-weight:600;'+nameGradStyle(m.color)+'">'+a.name+'</span>'+
+      '<span style="font-size:12px;font-weight:600;'+nameGradStyle(m.color)+'">'+_ootE(a.name)+'</span>'+
       (isUnread ? '<span style="font-family:\'Russo One\',sans-serif;font-size:8px;letter-spacing:1px;color:#f5c518;background:rgba(245,197,24,.15);border:1px solid rgba(245,197,24,.4);border-radius:6px;padding:1px 5px;">NEW</span>' : '')+
       '<span style="font-size:10px;color:#4a6a9a;margin-left:auto;">'+(a.time||'')+(a.date?' · '+a.date:'')+'</span>';
     div.appendChild(header);
@@ -30125,9 +30125,9 @@ function rLib() {
       '<div class="song-card-shell">'
         + (typeof _songArtMarkup === 'function' ? _songArtMarkup(s) : _songIconMarkup(s))
         + '<div class="song-card-main">'
-          + '<div class="song-card-title-row"><div class="song-card-title">'+s.title+'</div>'+_ootSongRowDuration(_ootParseLen(getSongDuration(s)))+'</div>'
+          + '<div class="song-card-title-row"><div class="song-card-title">'+_ootE(s.title)+'</div>'+_ootSongRowDuration(_ootParseLen(getSongDuration(s)))+'</div>'
           + '<div class="song-card-bottom">'
-            + '<div class="song-card-artist">'+(s.artist||'')+'</div>'
+            + '<div class="song-card-artist">'+_ootE((s.artist||''))+'</div>'
           + '</div>'
         + '</div>'
         + '<button class="song-youtube-btn" type="button" aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="3.5" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button>'

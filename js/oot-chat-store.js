@@ -50,10 +50,12 @@
   function memberFromRoster(docId, d) {
     d = d || {};
     var name = String(d.name || d.displayName || docId);
-    var av = d.av || name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
+    // SAFE-TEXT: a colour must be a colour and initials are a few letters, whatever a profile holds (they are placed in
+    // style attributes and badges on every bandmate's phone).
+    var av = String(d.av || name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('')).replace(/[<>"'&`]/g, '').slice(0, 4);
     // `order` is the band's roster order (pay splits give leftover cents in this order).
     // `role` mirrors the membership (owner/admin/member/guest); profiles without one are members.
-    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: d.color || '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member', roleSet: !!d.role, portraitAssetId: typeof d.portraitAssetId === 'string' ? d.portraitAssetId : '',
+    return { id: String(docId), name: name, inst: d.inst || '', av: av, color: (typeof d.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(d.color)) ? d.color : '#4a9eff', ph: '', em: '', addr: '', order: typeof d.order === 'number' ? d.order : 1e9, role: d.role || 'member', roleSet: !!d.role, portraitAssetId: typeof d.portraitAssetId === 'string' ? d.portraitAssetId : '',
       uid: typeof d.uid === 'string' ? d.uid : '', sample: d.sample === true, status: d.status || 'active',
       r968Id: typeof d.r968Id === 'number' ? d.r968Id : null,   // moved from r968 (its member number)
       mergedR968: typeof d.mergedR968 === 'number' ? d.mergedR968 : null };   // the leader confirmed this account is that r968 musician
