@@ -695,3 +695,6 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 
 ## 384 — Dec 22: Rich: "you decide the best way"
 - On hold Month mark kept as shown; testers use the live address (beta gate). Recorded in CHECKLIST, BETA-OUTSIDE-BAND, RICH-TODO.
+
+## 385 — Dec 22: Rich: "Publish"
+- Publishing 4820720 live (full CI green, on staging): email confirm, Help search, bulk-save retry, On hold Month mark, beta dashboard Add fix.
