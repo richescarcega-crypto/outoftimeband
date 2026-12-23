@@ -1,9 +1,9 @@
 // Browser story TUT-CHG (TUT-RECUT 19, from book-gig 5–15): the lesson "Change or cancel a gig", on two phones, in
 // template 2. Harbor Street Band has its five people, its art and profile photos, and a gig on Saturday Dec 19 (booked
 // off camera: the lesson "Book a gig" shows that).
-// Pat: Calendar → the key → Next gig (or the date) → the gig card ⋮ (seen, not read out: MENU-RULE) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
+// Pat: Calendar → the date (Next gig ringed) → the gig card ⋮ (seen, not read out: MENU-RULE) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
 // NEEDS MY ATTENTION → Open the gig in Harbor Street Band → Got it. Pat: the gig shows Acknowledged (1) · Sam Okafor, and
-// the three still waiting; Cancel gig named at the end (in the same ⋮, not tapped).
+// the three still waiting; then the ⋮ again → Cancel gig, its sheet read, closed with the X (the gig is kept).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/change-gig/ and tutorials/.
 //
@@ -17,8 +17,8 @@
 //     bandmate's phone with alerts on), pointed at by an injected window.OOT_BAND_PUSH as a live build sets it, so the
 //     toast and the status list read as they do for a band with alerts (re-filmed Dec 17: the emulator's "phone alerts
 //     aren't set up in this version" is never on a band's phone);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
-//     the "Change saved" toast, which in the test build says phone alerts aren't set up, is hidden with page.evaluate.
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut
+//     (the "Change saved" toast is shown and quoted: with the alert sender it reads as on a band's phone).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -88,8 +88,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'cal');
   await R.tap(pat, p.locator('#tb-cal'), 'Calendar');
   await p.waitForSelector('#sc-cal.on .dc');
-  await R.settle();
-  if (RECORD) await p.waitForTimeout(900);   // take-3 review: Calendar came up late and the next line started over Home
+  // Take-5 review: the line's quiet tail, the settle and a fixed 900 ms left Calendar still for 4 s; now the words'
+  // end and a short look (the kit still holds every new screen 1.9 s after its tap).
+  await R.untilWords();
+  if (RECORD) await p.waitForTimeout(500);
   // BOTH-WAYS (Rich via the coordinator, Dec 13; replaces CG-CUT's one way): the gig's date, then the gig, both ringed; the
   // header's Next-gig shortcut ringed while the day is open (ringed only, never tapped); then the gig is tapped. No calendar
   // key (Book a gig shows the ticket). The gig is the band's next gig (asserted), so the shortcut is honest.
@@ -139,7 +141,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
   await R.showEach(pat, [p.locator('#oot-gc .gc-preview')]);   // review r1-B: the whole preview box (a ring on its one line overlapped the lines around it)
   await R.settle();
-  // Who gets it: the list, ringed; no untick/retick here (republish-setlist shows unticking).
+  // Who gets it: the list, ringed; no untick/retick here (republish-setlist shows unticking). Take-5 review: the line
+  // no longer tells the viewer to do what isn't shown ("Take one off…"); it says what the check marks mean.
   R.say(pat, 'who');
   assert.equal(await p.locator('#oot-gc .gc-who-box input:checked').count(), 4, 'all four bandmates ticked');
   assert.equal(flat(await p.locator('#oot-gc .gc-who-box .ow-count').innerText()), 'All 4 bandmates');
@@ -208,9 +211,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.match(flat(await p.innerText('#oot-gc-box .gc-follow')), /^Follow up with 3 still waiting/, 'the follow-up button the line names');
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="waiting"]'), p.locator('#oot-gc-box .gc-follow')], 1400);
   await R.settle();
-  // Cancel gig, named once the menu is closed (the lesson is "Change or cancel a gig"); review r2-B: the ⋮ it's in is
-  // ringed while it's said (the menu stays closed: MENU-RULE).
-  // Take-3 review: "Cancel gig" was named but never on screen. The menu opens again (menuAgain: no menu line), Cancel
+  // Cancel gig (the lesson is "Change or cancel a gig"). Take-3 review: "Cancel gig" was named but never on screen. The menu opens again (menuAgain: no menu line), Cancel
   // gig is tapped, its sheet is read, and the X keeps the gig.
   R.say(pat, 'cancel');
   await R.quick(pat, kebab);
@@ -221,7 +222,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await cbox.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await cbox.innerText()), "The gig stays on the calendar marked Canceled, with its history. It leaves Home's next-gig card. The people below get a notice.");
   R.say(pat, 'cancel3');
-  await RR.along(pat, 'cancel3', [[cbox, 'marked Canceled']]);
+  await RR.along(pat, 'cancel3', [[cbox, 'It would stay']]);
   R.say(pat, 'cancel4');
   await R.quick(pat, p.locator('#oot-gc').getByRole('button', { name: /close/i }).first());
   await p.waitForFunction(() => { const o = document.getElementById('oot-gc'); return !o || !o.offsetParent; }, null, { timeout: 10000 });
