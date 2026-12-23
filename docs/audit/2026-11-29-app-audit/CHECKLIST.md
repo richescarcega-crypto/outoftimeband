@@ -4301,6 +4301,10 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **FLYER-SAVED-HEAD** (same review) [subtitle fixed Dec 23: it wraps; FQ1 checks it isn't cut] On the saved
   Flyer page, the subtitle "Pier Street Social · Sat, …" was cut by the Share button, and the page shifts down about 60 px when "Sent to band chat" appears. **Proof:** a test that the
   subtitle isn't clipped at 390 px and the saved image keeps its position after Send to band chat.
+- [ ] **FLYER-TOAST-OVER-WORDS** (third lesson review, Dec 23) The green notes ("Photo added to this flyer", "Flyer
+  saved", "Flyer posted to band chat") sit over the flyer's own address, date and venue lines while they're up. Who
+  gets stuck: a bandleader checking the words right after an action. **Proof:** a test that the note's box doesn't
+  overlap the poster's details piece on the editor and the saved page, at 390 px.
 - [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. It can warn about a busy background
   and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
   answer is known.

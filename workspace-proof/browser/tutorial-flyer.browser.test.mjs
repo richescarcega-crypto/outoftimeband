@@ -118,6 +118,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
+  await R.until(1, 0.3);   // review r5: the date's ring starts with its own line, not in the gap before it
   R.say(pat, 'date');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(600); });
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first());
@@ -164,11 +165,18 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
   // The phone's own picker can't be filmed: Playwright takes the file chooser the tap opens (SHORTCUT: fileChooser.setFiles).
   assert.match(flat(await choose.innerText()), /Tap Files, then ☰ at the top left, then Gallery/);
-  if (RECORD) { await R.spot(pat, choose); await p.waitForTimeout(2600); await R.unspot(pat); }   // review r3: the on-screen note is said
+  if (RECORD) { await R.spot(pat, choose); await R.until(1, 0.2); await R.unspot(pat); }   // review r3/r5: the on-screen note, said in full
+  R.say(pat, 'pick2');
   let chooser = p.waitForEvent('filechooser');
   await R.tap(pat, choose, 'Choose a photo', 0.95, choose.locator('.med-pick-t'));
-  R.say(pat, 'fit');
-  await (await chooser).setFiles(path.join(FIX, 'flyer-stage-crowd-busy.jpg'));
+  const firstPick = await chooser;   // SHORTCUT: the file is handed over after the hint is explained (a person picks it in Gallery)
+  const hint = p.locator('#oot-flyer-import .pc-hint').first();
+  await hint.waitFor({ state: 'visible', timeout: 5000 });
+  assert.match(flat(await hint.innerText()), /Files → ☰ → Gallery/);
+  R.say(pat, 'fit');   // review r5: the yellow note the tap shows is said and ringed
+  if (RECORD) { await R.spot(pat, hint); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'picked');
+  await firstPick.setFiles(path.join(FIX, 'flyer-stage-crowd-busy.jpg'));
   const stage = p.locator('#oot-flyer-import .fim-stage');
   await stage.waitFor({ state: 'visible' });
   // SHORTCUT (a finger scroll): the preview in the middle of the sheet, so its ring clears the sticky Discard / Use this
@@ -245,22 +253,26 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // Review r4: the drag happens inside its own line, up and to the right, clear of the words (it was dragged down onto
   // the band name); the "was here" outline it leaves is named.
   R.say(pat, 'move2');
-  if (RECORD) await p.waitForTimeout(500);
+  if (RECORD) { await R.spot(pat, logoPiece); await p.waitForTimeout(500); await R.unspot(pat); }   // the line starts with the drag, not mid-drag
   { const b = await logoPiece.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
-    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 95, y - 25, { steps: RECORD ? 24 : 5 });
-    if (RECORD) await p.waitForTimeout(900);   // the outline of where it was, on screen while said
+    // Review r5: straight up into the sky, top centre (a deliberate spot); the outline is ringed while it's named.
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y - 120, { steps: RECORD ? 24 : 5 });
+    if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-ghost').first()); await R.until(1, 0); await R.unspot(pat); }
     await p.mouse.up(); }
   await p.waitForFunction((w) => JSON.stringify(JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces')).logo) !== JSON.stringify(w), logo0);
   { const P1 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), o = (a, b) => !(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]);
     for (const k of ['name', 'details']) assert.ok(!o(P1.logo, P1[k]), 'the moved logo is clear of the ' + k); }
   await R.until(1, 0.3);
-  R.say(pat, 'size');   // each button of the row ringed as it's named; A+ tapped so the change shows
+  // Review r5: one phrase per line, so each ring starts with its own words (a line starts with its first ring).
   assert.deepEqual(await p.$$eval('#oot-flyer .fly-pbar .fly-pa', (b) => b.map((x) => x.textContent)), ['A−', 'A+', 'Reset']);
-  // Review r5: the three rings and the A+ tap all land inside the line (showEach's holds ran past its end).
-  if (RECORD) { await p.waitForTimeout(1300); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await p.waitForTimeout(500); }   // "Pinch to resize, or tap A minus"
-  await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));   // "or A plus": ringed and tapped
-  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-reset')); await p.waitForTimeout(900); await R.unspot(pat); }   // "Reset puts it back"
-  await R.until(1, 0.3);
+  R.say(pat, 'size');   // "Pinch to resize it.": the logo, ringed
+  if (RECORD) { await R.spot(pat, logoPiece); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'size2');   // "Or tap A minus or A plus.": A− ringed, then A+ ringed and tapped
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await p.waitForTimeout(1000); }
+  await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
+  await R.until(1, 0.2);
+  R.say(pat, 'size3');   // "Reset puts it back.": Reset ringed
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-reset')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'save');
   // TOAST LINE (review r3): "Flyer saved" is said while it's up, with the flyer page it opens onto.
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save', 'saved', /^Flyer saved$/, P);
@@ -301,7 +313,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   const msg = sp.locator('#cmsgs [id^="msg-"]', { has: sp.locator('img[alt="Flyer"]') }).last();
   R.say(sam, 'sam3');
   await R.showEach(sam, [(await msg.count()) ? msg : sp.locator('#cmsgs img[alt="Flyer"]').last(), cur], 1800);   // review r3: the pill in its own line
-  await R.closing(sam, 'next', msg);
+  await R.closing(sam, 'next', null);   // review r5: nothing named, nothing ringed
   R.seg.end(g, sam);
   R.allQuotedChecked();
 

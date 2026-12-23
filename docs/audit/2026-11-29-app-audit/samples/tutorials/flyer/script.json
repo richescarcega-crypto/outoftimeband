@@ -63,15 +63,25 @@
   {
    "id": "pick",
    "who": "pat",
+   "text": "The note says tap Files, then the menu at the top left, then Gallery."
+  },
+  {
+   "id": "pick2",
+   "who": "pat",
+   "text": "Tap Choose a photo.",
    "taps": [
     "Choose a photo"
-   ],
-   "text": "The note says tap Files, then Gallery. Tap Choose a photo."
+   ]
   },
   {
    "id": "fit",
    "who": "pat",
-   "text": "Pick one from your phone's photos, and it shows here."
+   "text": "The yellow note shows the way to Gallery, and how to leave without picking."
+  },
+  {
+   "id": "picked",
+   "who": "pat",
+   "text": "Once you pick a photo, it shows here."
   },
   {
    "id": "rej",
@@ -139,8 +149,18 @@
   },
   {
    "id": "size",
-   "text": "Pinch to resize, or tap A minus or A plus. Reset puts it back.",
+   "text": "Pinch the logo to make it bigger or smaller.",
    "who": "pat"
+  },
+  {
+   "id": "size2",
+   "who": "pat",
+   "text": "Or tap A minus or A plus."
+  },
+  {
+   "id": "size3",
+   "who": "pat",
+   "text": "Reset puts it back where it started."
   },
   {
    "id": "save",
@@ -181,7 +201,7 @@
   {
    "id": "sam2",
    "who": "sam",
-   "text": "Then Sam opens the band's chat."
+   "text": "Then Sam taps Band Chat."
   },
   {
    "id": "sam3",
