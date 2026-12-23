@@ -21,9 +21,11 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the reasons are picked with selectOption (a phone shows its own list for the menu);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
-//   - footage only (page code): the ring follows Gross pay and Rosa's reason while the sheet moves (follow()); the sheet is
-//     glided ~50 px with scrollBy before the totals are ringed (a person would swipe); filming waits for Home's tagline
-//     to turn; the plain run puts the kit's ring up itself (FOOTAGE2) to prove it stays on Gross pay.
+//   - footage only (page code): the ring follows Gross pay while the form moves (follow()); the sheet is glided by setting
+//     its scroll position each frame (glide(), a person would swipe): the totals clear of the bottom fade with the ring
+//     moving on Rosa's reason, and Add a sub, Add and Edit payout into view before they're ringed; filming waits for
+//     Home's tagline to turn; the plain run puts the kit's ring up itself (FOOTAGE2) to prove it stays on Gross pay and
+//     on Rosa's reason through the glide.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -83,6 +85,49 @@ async function follow(p, loc) {
 }
 /** Two animation frames: the layout a keystroke started has been painted. */
 const frames2 = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+/** Footage only (page code; a person would swipe): glide `loc`'s scroll area so `loc` sits at least `margin` px inside
+ *  its visible part (clear of the sheet's 52 px bottom fade), eased over `ms`. The scroll position is set by this code
+ *  every animation frame and, when `ring` is given, the gold ring is put on `ring` in the same frame, so the ring and
+ *  the content move together and the dim never lifts. Take-13 review: a smooth scrollBy ran on its own; its scrollTop
+ *  read the same three frames running before it had finished, the follow loop stopped, and the ring and dim cut-out sat
+ *  ~9 frames on other rows while the sheet went on scrolling. Take-13 review too: the kit's scrollIntoViewIfNeeded
+ *  jumped one frame to show Add and Edit payout; a glide first leaves nothing for it to do. Returns the px moved. */
+async function glide(p, loc, { ring = null, ms = 300, margin = 64 } = {}) {
+  const ringEl = ring ? await ring.elementHandle() : null;
+  try {
+    return await loc.evaluate((el, [ringEl, ms, margin]) => {
+      let sc = el.parentElement;
+      for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+      if (!sc || sc === document.body) sc = document.scrollingElement;
+      const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+      let dy = r.bottom > view.bottom - margin ? r.bottom - (view.bottom - margin) : r.top < view.top + margin ? r.top - (view.top + margin) : 0;
+      const s0 = sc.scrollTop;
+      dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
+      if (Math.abs(dy) < 1) return 0;
+      const put = () => { if (ringEl && ringEl.isConnected && window.__spot && document.getElementById('__spot')) window.__spot(ringEl.getBoundingClientRect()); };
+      return new Promise((done) => {
+        let t0 = null;
+        const f = (now) => {
+          if (t0 == null) t0 = now;
+          const k = Math.min(1, (now - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          sc.scrollTo({ top: s0 + dy * e, behavior: 'instant' });
+          put();
+          if (k < 1) requestAnimationFrame(f); else done(Math.round(dy));
+        };
+        requestAnimationFrame(f);
+      });
+    }, [ringEl, ms, margin]);
+  } finally { if (ringEl) await ringEl.dispose(); }
+}
+/** Is the kit's ring (#__spot) on `loc`'s box (it sits 7 px outside it)? → { ok, ring, box } */
+const ringOnBox = (loc) => loc.evaluate((b) => {
+  const a = document.getElementById('__spot');
+  if (!a) return { ok: false, why: 'no ring' };
+  const r = a.getBoundingClientRect(), g = b.getBoundingClientRect();
+  const ix = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left)), iy = Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top));
+  return { ok: ix * iy >= 0.95 * g.width * g.height && Math.abs(r.top + 7 - g.top) < 2, ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round) };
+});
 
 test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -179,13 +224,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   const before1 = await gross.boundingBox();
   await R.type(pat, gross, '1', 40);
   await frames2(p);
-  const ringOn = await p.evaluate(() => {
-    const a = document.getElementById('__spot'), b = document.getElementById('pg');
-    if (!a || !b) return { ok: false, why: 'no ring' };
-    const r = a.getBoundingClientRect(), g = b.getBoundingClientRect();
-    const ix = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left)), iy = Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top));
-    return { ok: ix * iy >= 0.95 * g.width * g.height && Math.abs(r.top + 7 - g.top) < 2, ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round) };
-  });
+  const ringOn = await ringOnBox(gross);
   console.log('[TUT-PAY gross ring]', JSON.stringify({ moved: Math.round(before1.y - (await gross.boundingBox()).y), ...ringOn }));
   assert.ok(ringOn.ok, 'TAKE-12: the ring is on Gross pay right after its first digit grows the form: ' + JSON.stringify(ringOn));
   if (!RECORD) { await follow(p, null); await p.evaluate(() => window.__spot(null)); }
@@ -202,7 +241,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'change');
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 5 players');
   // Take-9 review: "splits equally among the 5 players" is said over its own words, ringed; then Change.
-  if (RECORD) { await R.spot(pat, p.locator('#pay-split [data-split-line]')); await untilWord(L, R, 'change', ' To adjust'); }
+  // Take-13 review: a ring on the headline alone cut through "$210.00 each" under it; the ring is on both lines.
+  if (RECORD) { await R.spot(pat, p.locator('#pay-split .psx-head .psx-what')); await untilWord(L, R, 'change', ' To adjust'); }
   await P.tap(pat, '#pay-split .psx-change', 'Change');
   const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
   // Silence gate (3.5 s; the Dec 13 take had 4.3–4.5 s here): a tap whose result is ringed next holds 0.5 s, not the usual
@@ -217,6 +257,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
     await loc.selectOption(value);   // SHORTCUT: selectOption (a phone shows its own list)
     if (RECORD) { await R.hold(pat, late ? 1000 : 1500); if (late) await late(); if (!keep) await R.unspot(pat); }
   };
+  // Take-13 review: the kit jumped the sheet in one frame to show Add (and Edit payout) as its ring went up. The 0.8 s
+  // after a line now ends with a ~300 ms glide that brings the next target into view, done before its line and ring.
+  const settleTo = async (loc) => { await R.until(1, 0); if (RECORD) { await p.waitForTimeout(500); await glide(p, loc); } };
   const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
   await row('Ed Brooks').waitFor({ state: 'visible' });
   R.say(pat, 'ed');
@@ -230,11 +273,15 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.equal(await row('Sam Okafor').locator('.psx-shares').inputValue(), '1.5');
   await ringNow([row('Sam Okafor').locator('.psx-shares')]);
   R.say(pat, 'why');
-  await pickHeld(row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
+  // Take-13 review: the reason's unspot lifted the dim ~0.1 s before "+ Add a sub who played" was ringed (a blink).
+  // The ring is kept and moves straight to the button (glided into view first if it isn't, the ring on the reason).
+  await pickHeld(row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear', true);
   // SUB-PICK (REQUEST 242, Rich Dec 15: "10 or 20 subs"): subs aren't rows of their own; Pat picks the one who played.
   assert.equal(await row('Rosa Diaz').count(), 0, 'no row for every sub');
+  const addSub = p.locator('#pay-split .psx-addsub');
+  if (RECORD) await glide(p, addSub, { ring: row('Sam Okafor').locator('.psx-why') });
   R.say(pat, 'tick');
-  await quickNow(p.locator('#pay-split .psx-addsub'));
+  await quickNow(addSub);
   await p.waitForSelector('#pay-split .psx-pickone');
   R.say(pat, 'pick');
   // Take-11 review: the list stays ringed until "listed here" is said, and the ring moves straight to Rosa (no gap).
@@ -252,25 +299,28 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await R.type(pat, fee, '150', 60);
   await fee.blur();
   // Take-12 review: "A share $200.00" sat under the sheet's bottom fade and chevron. In the last ~0.5 s of the reason's
-  // hold the sheet glides up so the totals card's bottom clears the fade (52 px) with the ring outside it too; the ring follows the
-  // reason as it moves (footage only), so the totals are ringed where they will stay.
-  const why = row('Rosa Diaz').locator('.psx-why');
-  await pickHeld(why, 'Agreed flat rate', true, async () => {
-    await follow(p, why);
-    await p.locator('#pay-split [data-split-sum]').evaluate((sum) => {
-      const sh = sum.closest('.oot-action-sheet'); if (!sh) return;
-      const need = sum.getBoundingClientRect().bottom - (sh.getBoundingClientRect().bottom - 64);
-      if (need <= 0) return null;
-      sh.scrollBy({ top: need, behavior: 'smooth' });
-      // Until the glide has stopped (the same scrollTop three frames running), at most 1 s.
-      return new Promise((done) => { const t0 = performance.now(); let last = -1, same = 0; const f = () => { same = sh.scrollTop === last ? same + 1 : 0; last = sh.scrollTop; if (same >= 3 || performance.now() - t0 > 1000) done(Math.round(need)); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    });
-    await follow(p, null);
-  });   // the ring moves on to the totals
-  if (RECORD) {
-    const clear = await p.locator('#pay-split [data-split-sum]').evaluate((sum) => { const sh = sum.closest('.oot-action-sheet'); return Math.round(sh.getBoundingClientRect().bottom - sum.getBoundingClientRect().bottom); });
-    console.log('[TUT-PAY totals clear of the fade]', clear);
+  // hold the sheet glides up so the totals card's bottom clears the fade (52 px) with the ring outside it too, so the
+  // totals are ringed where they will stay. Take-13 review: the ring and dim stayed put while the sheet scrolled; now
+  // glide() moves the sheet and the ring on the reason in the same frames (footage only).
+  const why = row('Rosa Diaz').locator('.psx-why'), sumCard = p.locator('#pay-split [data-split-sum]');
+  await pickHeld(why, 'Agreed flat rate', true, async () => { console.log('[TUT-PAY totals glide px]', await glide(p, sumCard, { ring: why, ms: 350 })); });   // the ring moves on to the totals
+  if (!RECORD) {
+    // The plain run proves the glide: the kit's ring on the reason, glided; when it returns the sheet has stopped (no
+    // scrolling left to run on without the ring) and the ring is still on the reason.
+    await why.evaluate((e) => window.__spot(e.getBoundingClientRect()));
+    const px = await glide(p, sumCard, { ring: why, ms: 350 });
+    const top0 = await sumCard.evaluate((s) => s.getBoundingClientRect().top);
+    for (let k = 0; k < 3; k++) await frames2(p);
+    const top1 = await sumCard.evaluate((s) => s.getBoundingClientRect().top);
+    const on = await ringOnBox(why);
+    console.log('[TUT-PAY reason ring after glide]', JSON.stringify({ px, still: Math.round(top1 - top0), ...on }));
+    assert.equal(Math.round(top1 - top0), 0, 'TAKE-13: the sheet has stopped when the glide returns');
+    assert.ok(on.ok, 'TAKE-13: the ring is still on Rosa\'s reason after the sheet glides: ' + JSON.stringify(on));
+    await p.evaluate(() => window.__spot(null));
   }
+  const clear = await sumCard.evaluate((sum) => { const sh = sum.closest('.oot-action-sheet'); return Math.round(sh.getBoundingClientRect().bottom - sum.getBoundingClientRect().bottom); });
+  console.log('[TUT-PAY totals clear of the fade]', clear);
+  assert.ok(clear >= 52, 'the totals card clears the sheet\'s bottom fade: ' + clear);
   // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);
@@ -287,7 +337,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   if (RECORD) await R.spot(pat, row('Sam Okafor').locator('.psx-amt'));
   await untilWord(L, R, 'sum', ' Rosa gets');
   if (RECORD) { await R.spot(pat, row('Rosa Diaz')); await R.untilWords(0.4); await R.unspot(pat); }
-  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
+  await settleTo(p.locator('#pf button.sb'));   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'add');
   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end. Take-11 review: the
   // note faded as "Marking people paid…" began (tapToast holds the clip's tail and 0.8 s more), so here the next line
@@ -345,7 +395,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // DEAD-AIR (Dec 13 review: 7.8 s of silent rings here): the two rows get their own line, ringed as it names them.
   R.say(pat, 'row2');
   await R.showEach(pat, [p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first(), p.locator('#oot-pay-split .ps-row', { hasText: 'Rosa Diaz' }).first()], 1200);
-  await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
+  await settleTo(p.locator('#oot-pay-split .ps-edit'));   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'fix');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-edit')), 'Edit payout');
   await P.show(pat, p.locator('#oot-pay-split .ps-edit'));

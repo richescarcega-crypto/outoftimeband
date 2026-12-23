@@ -4488,3 +4488,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   button's space (or hide it once the editor closes) so nothing above BPM moves. Proof: a browser test that taps eight
   beats, waits 3 s, and finds Tap tempo and the BPM box at the same place and "Tap · N" still showing until Save closes
   the editor.
+- [ ] **PAY-SPLIT-HEAD-CLIP** (pay take-13 frame review, Dec 23): in Split gig pay, once the sheet has scrolled a little,
+  the top line of the split panel ("Split by shares · 4 players") is cut through by the pinned "Split gig pay" title row:
+  the body scrolls under a hard edge with no fade, while the sheet's bottom edge has a 52 px fade. Not a scroll bug (any
+  partly scrolled sheet stops mid-line; in the film the kit's minimal scroll-into-view left it there), so no app change
+  was made: a top fade, or snapping the body to whole cards, is a visual change across every .oot-action-sheet and needs
+  the bandleader's yes. Who sees it: a bandleader splitting pay for a full lineup on a phone, every time the list is
+  scrolled. Proof: a browser test that scrolls the split sheet by a few pixels and finds the clipped text under a fade
+  (or the body resting on a card's top edge), with the same check on light and dark.
