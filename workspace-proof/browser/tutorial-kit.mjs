@@ -110,7 +110,14 @@ export function lesson(slug, opts = {}) {
   const WORDS = {};
   for (const v of VOICES) { const f = path.join(NARR, v, 'words.json'); if (fs.existsSync(f)) Object.assign(WORDS, JSON.parse(fs.readFileSync(f, 'utf8'))); }
   /** Seconds into line `id` at which the word ending at or after character `i` is finished being said, or null. */
-  const wordEnd = (id, i) => { const w = WORDS[id]; if (!w) return null; const e = w.find(([c]) => c >= i); return e ? e[1] : null; };
+  // Pay-me take-5 review (Dec 23): measured word ends stop before punctuation ("Venmo," ends at the "o"), so a point
+  // just after a comma or full stop ran one word late; trailing spaces and punctuation are stepped back over first.
+  const wordEnd = (id, i) => {
+    const w = WORDS[id]; if (!w) return null;
+    const t = (LINE[id] || {}).text || '';
+    while (i > 0 && /[\s.,;:!?—–"')]/.test(t[i - 1] || '')) i--;
+    const e = w.find(([c]) => c >= i); return e ? e[1] : null;
+  };
   /** When the word starting at character i begins: the end of the word before it (0 for the first word). */
   const wordStart = (id, i) => { const w = WORDS[id]; if (!w) return null; const e = w.filter(([c]) => c < i).pop(); return e ? e[1] : 0; };
   return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, pauses, wordEnd, wordStart, VID, VCTX, INIT, INIT_NEWHERE };

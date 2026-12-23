@@ -129,7 +129,9 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log', 'Lessons for this tab']);
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   R.say(sam, 'more');
-  await R.settle();
+  // Take-5 review: 4 s of still screen after the menu line (the clip's quiet tail plus the settle); now the words' end.
+  await R.untilWords();
+  if (RECORD) await sp.waitForTimeout(500);
   R.say(sam, 'open');
   await P.quick(sam, hpItem);
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
