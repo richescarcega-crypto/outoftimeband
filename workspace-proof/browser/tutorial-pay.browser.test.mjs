@@ -131,10 +131,17 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   }
   await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'amounts');
-  await typeInLine(R, L, pat, '#pg', '1200', 0.5);
-  await typeInLine(R, L, pat, '#pe', '150');
+  // Take-10 review: each amount typed under its ring as it's named (gross on "the gig paid", expenses on "expenses"),
+  // with no ring bouncing back after; the expenses box stays ringed to the line's end.
+  if (RECORD) await R.spot(pat, p.locator('#pg'));
+  await untilWord(L, R, 'amounts', ' the gig paid');
+  await R.type(pat, '#pg', '1200', 40);
+  await untilWord(L, R, 'amounts', ', and any');
+  if (RECORD) await R.spot(pat, p.locator('#pe'));
+  await untilWord(L, R, 'amounts', ' expenses');
+  await R.type(pat, '#pe', '150', 40);
   await p.locator('#pe').blur();
-  await R.showEach(pat, [p.locator('#pg'), p.locator('#pe')], 900);   // Rich, Dec 13: what was typed or picked, held and ringed
+  if (RECORD) { await R.untilWords(0.3); await R.unspot(pat); }
   await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'change');
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 5 players');
@@ -145,6 +152,13 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // Silence gate (3.5 s; the Dec 13 take had 4.3–4.5 s here): a tap whose result is ringed next holds 0.5 s, not the usual
   // 2 s, and a ring after a line has ended doesn't wait for it.
   const quickNow = (loc) => { if (RECORD) R.afterNextTap(() => p.waitForTimeout(500)); return P.quick(pat, loc); };
+  // Take-10 review: P.pick dropped the ring at the pick and ringNow brought it back (a dim flicker, the value unheld).
+  // The select is ringed, picked as the line's words end, and held ringed 1.5 s with no gap.
+  const pickHeld = async (loc, value) => {
+    if (RECORD) { await R.spot(pat, loc); await R.untilWords(-0.05); }
+    await loc.selectOption(value);   // SHORTCUT: selectOption (a phone shows its own list)
+    if (RECORD) { await R.hold(pat, 1500); await R.unspot(pat); }
+  };
   const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
   await row('Ed Brooks').waitFor({ state: 'visible' });
   R.say(pat, 'ed');
@@ -158,8 +172,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.equal(await row('Sam Okafor').locator('.psx-shares').inputValue(), '1.5');
   await ringNow([row('Sam Okafor').locator('.psx-shares')]);
   R.say(pat, 'why');
-  await P.pick(pat, row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
-  await ringNow([row('Sam Okafor').locator('.psx-why')], 800);
+  await pickHeld(row('Sam Okafor').locator('.psx-why'), 'Brought the PA / gear');
   // SUB-PICK (REQUEST 242, Rich Dec 15: "10 or 20 subs"): subs aren't rows of their own; Pat picks the one who played.
   assert.equal(await row('Rosa Diaz').count(), 0, 'no row for every sub');
   R.say(pat, 'tick');
@@ -175,11 +188,10 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // the box blurred (no second gold outline), then the reason picked on "a reason" and held ringed.
   const fee = row('Rosa Diaz').locator('.psx-flat');
   if (RECORD) await R.spot(pat, fee);
-  await untilWord(L, R, 'fee', ' Enter');
+  await untilWord(L, R, 'fee', " Rosa's fee");   // take-10 review: typed as "Rosa's fee" is said, not during "flat fee"
   await R.type(pat, fee, '150', 60);
   await fee.blur();
-  await P.pick(pat, row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
-  await ringNow([row('Rosa Diaz').locator('.psx-why')], 1000);
+  await pickHeld(row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
   // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);

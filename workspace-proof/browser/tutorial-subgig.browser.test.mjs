@@ -239,7 +239,8 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await P.tap(rosa, card.locator('.cal-event-title'), PIER.name);
   await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 });
   // GIG-DETAILS: what Rosa's Gig details shows, in screen order, each ringed under "all the gig details".
-  await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['details', 8, ['date', 'venue', 'address', 'address', 'times', 'times', 'times', 'notes']]], 550, RR.along);   // the line names them (date, venue, address, times, notes) as they're ringed; 5.1 s of silence at 650 ms each with the short line
+  // Take-7 film: with the sub's role loaded (the join fix), a sub's Gig details shows the Setlist button too, first.
+  await gigDetails(R, rosa, ['Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['details', 9, ['setlist', 'date', 'venue', 'address', 'address', 'times', 'times', 'times', 'notes']]], 550, RR.along);   // the line names them (date, venue, address, times, notes) as they're ringed; 5.1 s of silence at 650 ms each with the short line
   R.say(rosa, 'dots2');
   await P.quick(rosa, det.locator('#r366-gig-menu-wrap .oot-detail-kebab'));
   const sheet = rp.locator('#detail-action-sheet');
