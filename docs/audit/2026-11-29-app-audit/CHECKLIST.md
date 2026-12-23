@@ -4420,3 +4420,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   with "That wasn't allowed…" instead of "This invitation has expired". Rare (phones set their own clocks), but the
   message misleads. Fix: on a refused join, re-read the invitation and show the expired screen when the server time is
   past its expiry. Proof: an emulator test with a skewed inviter clock showing the expired screen.
+- [x] **BPM-OPEN-NO-KEYBOARD** (fill-details take-3 review, Dec 23): a song's BPM chip opened the song with the BPM box
+  focused, which put the keyboard over the form and switched on the keyboard layout; the first Tap tempo tap then
+  dropped the whole sheet 12 px under the finger. BPM now opens unfocused (artist, length and lyrics still focus,
+  as they're typed). Proven by TUT-FILL: the BPM box isn't focused and the sheet holds still through eight taps.

@@ -338,6 +338,10 @@
         if (online) { var fm = D.querySelector('#song-info-modal.on .sd-findmissing'); if (fm && !fm.hidden) { try { fm.scrollIntoView({ block: 'center' }); } catch (e) {} fm.click(); } return; }
         var el = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (!el) return;
         try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+        // BPM-OPEN-NO-KEYBOARD (lesson review, Dec 23): BPM is most often filled with Tap tempo, so its box isn't
+        // focused: focusing it opened the keyboard over the form and switched on the keyboard layout, which then
+        // dropped the sheet 12 px under the finger on the first Tap tempo tap. The other blanks are typed: focused.
+        if (field === 'bpm') return;
         try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
       }, 60);
     }

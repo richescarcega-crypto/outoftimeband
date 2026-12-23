@@ -167,8 +167,13 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   if (RECORD) await R.spot(pat, tt);
   // Review (Dec 23): the button must stay put under the finger for all eight taps (the form used to jump up after tap 2).
   const ttAt = await tt.boundingBox();
+  const sheet = p.locator('#song-info-modal .mo').first(), sheetAt = await sheet.boundingBox();
+  // BPM-OPEN-NO-KEYBOARD (take-3 review): the BPM box isn't focused, so the first tap doesn't switch off a keyboard layout.
+  assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'si-bpm', 'the BPM box opens without the keyboard');
   { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
   const ttEnd = await tt.boundingBox();
+  const sheetEnd = await sheet.boundingBox();
+  assert.ok(Math.abs(sheetEnd.y - sheetAt.y) < 2, `the song sheet held still through all eight taps (${sheetAt.y} → ${sheetEnd.y})`);
   // The bug was a ~100 px jump; a few px (the button's own label changing) is still under the same fingertip.
   assert.ok(Math.abs(ttEnd.y - ttAt.y) < 12, `Tap tempo stayed put while tapping (${ttAt.y} → ${ttEnd.y})`);
   // Frame review (Dec 23): the button used to change width with its label ("Keep tapping", "Tap · 96"), so it slid
