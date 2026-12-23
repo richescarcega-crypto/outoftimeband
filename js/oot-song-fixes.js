@@ -346,8 +346,13 @@
           try {
             var mo = el.closest('.mo'), hd = mo && mo.querySelector('.moh');
             if (!mo || !hd) return;
+            // Fill-details take 7: the sheet scrolled was not .mo itself (its scrollTop stayed 0) but the box around it;
+            // the nearest ancestor that actually scrolls is moved.
+            var sc = el.parentElement;
+            while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(W.getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+            if (!sc) return;
             var hb = hd.getBoundingClientRect().bottom, ins = mo.querySelectorAll('input, textarea, select');
-            for (var i = 0; i < ins.length; i++) { var r = ins[i].getBoundingClientRect(); if (r.height && r.top < hb && r.bottom > hb) { mo.scrollTop += Math.ceil(r.bottom - hb) + 6; break; } }
+            for (var i = 0; i < ins.length; i++) { var r = ins[i].getBoundingClientRect(); if (r.height && r.top < hb && r.bottom > hb) { sc.scrollTop += Math.ceil(r.bottom - hb) + 6; break; } }
           } catch (e) {}
         };
         clean();

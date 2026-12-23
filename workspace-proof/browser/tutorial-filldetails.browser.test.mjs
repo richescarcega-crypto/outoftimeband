@@ -138,7 +138,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   if (RECORD) await p.waitForTimeout(300);
   const cut = await p.evaluate(() => { const mo = document.querySelector('#song-info-modal .mo'), hb = mo.querySelector('.moh').getBoundingClientRect().bottom;
     return [...mo.querySelectorAll('input, textarea, select')].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < hb && r.bottom > hb; })
-      .map((x) => { const r = x.getBoundingClientRect(); return `${x.id || x.className}@${Math.round(r.top)}-${Math.round(r.bottom)} hb ${Math.round(hb)} st ${mo.scrollTop} vis ${getComputedStyle(x).visibility}`; }); });
+      .map((x) => { const r = x.getBoundingClientRect(); return `${x.id || x.className}@${Math.round(r.top)}-${Math.round(r.bottom)} hb ${Math.round(hb)} st ${mo.scrollTop}/${mo.parentElement.scrollTop} vis ${getComputedStyle(x).visibility}`; }); });
   assert.deepEqual(cut, [], 'no box is cut in half under the header');
   // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
   // the BPM box holds still through the line.
