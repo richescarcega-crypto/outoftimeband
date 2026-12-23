@@ -4315,7 +4315,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   detector that works on every phone, and a free one (tracking.js) found no faces even in the concert photo, so this is
   the free check. It can still miss a face in deep shadow or coloured light. **Proof:** FF1 (harbour and empty stage:
   no note anywhere; concert: the note on the faces); FB1 now drags the logo over the concert photo's faces.
-- [ ] **FLYER-LESSON-FACE** The flyer lesson no longer shows the warning: its calm harbour photo has nobody in it, so
+- [x] **FLYER-LESSON-FACE** (Dec 23: the singer photo made from Rich's approved prompt; the logo is dragged onto her
+  face, the warning shows truly, Fix it moves it; FF1 checks the photo too) The flyer lesson no longer showed the warning: its calm harbour photo has nobody in it, so
   the fixed app rightly stays quiet (the lesson test now asserts that). The installed video (2:51) still shows the old
   false alarm and needs a refilm. Who gets stuck: a viewer sees a warning the app no longer gives. **Proof:** refilm
   with the three warning lines back in, on a calm fictional photo where the enlarged logo covers a person (asked of Rich,

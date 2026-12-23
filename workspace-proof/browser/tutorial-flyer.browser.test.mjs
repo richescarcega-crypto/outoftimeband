@@ -14,7 +14,7 @@
 //   - the gig is added off camera through Calendar (the lesson "Book a gig" shows that);
 //   - the flyer's photos: Choose a photo and Choose a different photo are tapped on camera, and Playwright hands the file
 //     to the chooser each opens (fileChooser.setFiles; a person picks it from their phone). The two photos are tutorial
-//     art Rich supplied (fixtures/media/flyer-stage-crowd-busy.jpg, flyer-waterfront-mic.jpg);
+//     art Rich supplied (fixtures/media/flyer-stage-crowd-busy.jpg; flyer-waterfront-singer.jpg, made from the image prompt Rich approved Dec 23);
 //   - the photo sheet is scrolled with scrollIntoView or scrollTop (a finger scroll);
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -204,7 +204,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'swap');
   chooser = p.waitForEvent('filechooser');
   await R.tap(pat, again, 'Choose a different photo', 0.95, again.locator('.med-pick-t'));
-  await (await chooser).setFiles(path.join(FIX, 'flyer-waterfront-mic.jpg'));
+  await (await chooser).setFiles(path.join(FIX, 'flyer-waterfront-singer.jpg'));
   await p.waitForFunction(() => /1024×1536/.test((document.querySelector('#oot-flyer-import .fim-orient') || {}).textContent || ''), null, { timeout: 15000 });
   await flyShot(p, '2-photo');
   // Review r1-D: picking the calmer photo is said, with the new photo ringed.
@@ -289,7 +289,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     const x = b.x + b.width / 2, y = b.y + b.height / 2;
     // Review r6: up the middle, where heads are in a band photo; the app's note then offers Fix it (next line). The
     // outline is ringed while it's named.
-    const tx = x, ty = y - 120;
+    // Dec 23: onto the singer's face in the calm photo (a third of the way down, centred), where the warning is true.
+    const tx = cv.x + cv.width * 0.5, ty = cv.y + cv.height * 0.28;
     await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(tx, ty, { steps: RECORD ? 12 : 5 });
     // Review r8: the outline exists only while the finger is down; a slow drag used up the line and the ring flashed.
     // Now the drag is brisk and the outline is ringed, finger still down, through "An outline shows where it was".
@@ -307,11 +308,36 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // Review r12: A− is ringed as "A minus" starts, A+ at the pause before "or A plus".
   if (RECORD) { await R.until(0.13, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.untilPause(0, 0.42); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'size2b');   // review r9: its own short line, so the press lands on "A plus"
+  // Review r12: the warning note shows ~0.4 s after the logo grows; its line starts then (it sat 1.5 s unexplained).
+  R.afterNextTap(() => p.locator('#oot-flyer .fly-face').waitFor({ state: 'visible', timeout: 5000 }));
   await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
-  // FLYER-B-FACE (Dec 23): the bigger logo sits on harbour sky, with nobody under it, so "The logo may cover someone"
-  // stays away (it used to fire here on the busy harbour lights). Its own story, on photos with people, is FF1.
-  await p.waitForTimeout(RECORD ? 0 : 900);   // the note's own check runs 350 ms after a change
-  assert.ok(!(await p.locator('#oot-flyer .fly-face').isVisible()), 'no "logo may cover someone" note over empty sky');
+  // Review r6: the "logo may cover someone" note is said while up, both its buttons named, and Fix it tapped: the app
+  // moves the logo to the quietest free corner at the page's margin.
+  const face = p.locator('#oot-flyer .fly-face');
+  await face.waitFor({ state: 'visible', timeout: 5000 });
+  assert.match(flat(await face.innerText()), /The logo may cover someone/);
+  R.say(pat, 'face');
+  if (RECORD) { await R.spot(pat, face.locator('.fly-face-t')); await R.until(0.55, 0); await R.spot(pat, face.locator('.fly-face-fix')); await R.until(0.78, 0); await R.spot(pat, face.locator('.fly-face-keep')); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'face2');   // review r7: its own short line, so the tap lands on the words
+  // TOAST LINE: "Logo moved to the corner — Undo puts it back" is said while it is up.
+  // Review r10: the note's Undo half is said too, with Undo (top bar) ringed as it's named.
+  { const t = p.locator('#app-toast').filter({ hasText: /^Logo moved to the corner/ });
+    R.afterNextTap(() => t.waitFor({ state: 'visible', timeout: 10000 }));
+    await P.tap(pat, face.locator('.fly-face-fix'), 'Fix it');
+    await t.waitFor({ state: 'visible', timeout: 10000 });
+    R.say(pat, 'fixed');
+    if (RECORD) {
+      await R.spot(pat, t); await R.until(0.55, 0);
+      await R.spot(pat, p.locator('#oot-flyer .fly-undo')); await R.until(1, 0); await p.waitForTimeout(300);
+      assert.ok(await t.isVisible(), 'TOAST-HELD: the note is still up 0.3 s after "fixed" ends');
+      await R.unspot(pat); await P.settle(pat);
+    } }
+  await face.waitFor({ state: 'hidden', timeout: 5000 });
+  { const P2 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), W = await p.$eval('#oot-flyer .fly-canvas', (c) => c.width);
+    assert.ok(P2.logo[0] < W * 0.12 || P2.logo[0] + P2.logo[2] > W * 0.88, 'Fix it put the logo in a corner: ' + P2.logo); }
+
+  await p.waitForTimeout(RECORD ? 0 : 900);   // the note's own check runs 350 ms after a change (filming: the toast's hold already covers it; review r8 dead air)
+  assert.ok(!(await p.locator('#oot-flyer .fly-face').isVisible()), 'no "logo may cover someone" note is left up unexplained');
   R.say(pat, 'size3');   // "Reset puts it back.": Reset ringed
   if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-reset')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'save');

@@ -176,6 +176,22 @@
    ]
   },
   {
+   "who": "pat",
+   "id": "face",
+   "text": "A warning says the logo may cover someone, with Fix it and Keep it here."
+  },
+  {
+   "who": "pat",
+   "id": "face2",
+   "text": "To move the logo to a corner, tap Fix it.",
+   "taps": ["Fix it"]
+  },
+  {
+   "who": "pat",
+   "id": "fixed",
+   "text": "A green note says the logo moved, and Undo puts it back."
+  },
+  {
    "id": "size3",
    "who": "pat",
    "text": "Reset puts the logo back the way it was."

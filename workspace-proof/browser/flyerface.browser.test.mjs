@@ -5,7 +5,8 @@
 // half (where Fix it applies):
 //   - a harbour at dusk (busy lights and boats, no people): the note never shows;
 //   - an empty stage with orange, blue and pink spotlights (warm colours, no people): the note never shows;
-//   - a concert (the band's faces): the note shows when the logo sits on a face.
+//   - a concert (the band's faces): the note shows when the logo sits on a face;
+//   - a calm harbour with one singer at the mic (the flyer lesson's photo): the note shows over her face.
 // Before Dec 23 the check looked only at how busy the photo was, so harbour lights set it off (FLYER-B-FACE).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -41,7 +42,7 @@ test('FF1 the logo warning speaks up over faces, not over harbour lights or stag
   const g = plus(6);
   await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'Harvest Night', venue: 'Copper Kettle Hall', street: '12 Main St', city: 'Springfield', settime: '8:00' });
   let first = true;
-  const PEOPLE = { 'flyer-waterfront-mic.jpg': false, 'flyer-empty-stage-lights.jpg': false, 'flyer-stage-crowd-busy.jpg': true };
+  const PEOPLE = { 'flyer-waterfront-mic.jpg': false, 'flyer-empty-stage-lights.jpg': false, 'flyer-stage-crowd-busy.jpg': 5, 'flyer-waterfront-singer.jpg': 1 };   // fewest spots the note must show on (the singer's face is one spot)
   for (const photo of Object.keys(PEOPLE)) {
     await J.openTab(page, 'home', '#oot-home-photo');
     if (first && await page.locator('#oot-home-photo .oot-home-photo-add').count()) await page.click('#oot-home-photo .oot-home-photo-add'); else await homeMenuImage(page, 'home');
@@ -63,7 +64,7 @@ test('FF1 the logo warning speaks up over faces, not over harbour lights or stag
         row.push((sc || '-').padStart(6) + (w ? '*' : ' ')); if (w) warned++; if (sc) maxSkin = Math.max(maxSkin, +sc.split('/')[1]);
       } rows.push(fy + ' ' + row.join(' ')); }
     console.log('\n' + photo + '  (detail/skin% under the logo, * = note shown)\n' + rows.join('\n'));
-    if (PEOPLE[photo]) assert.ok(warned >= 5, photo + ': the note shows with the logo on the band\'s faces (' + warned + ' of 25 spots)');
+    if (PEOPLE[photo]) assert.ok(warned >= PEOPLE[photo], photo + ': the note shows with the logo on the band\'s faces (' + warned + ' of 25 spots)');
     else assert.equal(warned, 0, photo + ': no people, so no note (most skin tone under the logo: ' + maxSkin + '%)');
     await page.reload(); await page.waitForSelector('#oot-home-photo', { timeout: 30000 });
   }
