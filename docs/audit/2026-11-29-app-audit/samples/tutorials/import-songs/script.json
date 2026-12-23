@@ -81,12 +81,12 @@
   {
    "id": "checks",
    "who": "pat",
-   "text": "Find missing details opens by itself and checks the songs one by one."
+   "text": "Find missing details opened by itself. It starts with Harbor Lights, song 1 of 4."
   },
   {
    "id": "nochange",
    "who": "pat",
-   "text": "Each detail is saved to its song as soon as it's found."
+   "text": "It checks each song in turn, and saves each detail as it's found."
   },
   {
    "id": "results",

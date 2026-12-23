@@ -145,8 +145,10 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   // The details sheet opens on its own for the four songs just added, and checks each one.
   await p.waitForSelector('#oot-bulk .bk-prog', { state: 'visible' });
   R.say(pat, 'checks');
-  await P.show(pat, p.locator('#oot-bulk .bk-prog'));
-  // NO DEAD AIR (take 1, Dec 14: 6.4 s here while the four songs are checked): a second line while they run.
+  // Review (import r2): MusicBrainz asks for one request a second, so song 1 takes a while; the line says what's on
+  // screen ("song 1 of 4") and the progress stays ringed until the count moves.
+  if (RECORD) assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), /^Checking 1 of 4 · Harbor Lights/);
+  if (RECORD) await R.spot(pat, p.locator('#oot-bulk .bk-prog'));
   await R.until(1, 0);
   // Review (import r1): "saved as soon as it's found" is said once the first details are saved, so the count rising
   // (2 of 4 → 4 of 4) plays under the line, not in silence.
@@ -177,7 +179,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   assert.equal(await smRow.count(), 1);
   assert.match(flat(await smRow.innerText()), /^Harbor Lights Find online BPM · Tap tempo$/);
   R.say(pat, 'filled');
-  await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled'], [smRow, 'Harbor Lights']]);
+  await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled'], [smRow, "One wasn't found"]]);
   R.say(pat, 'close');
   await P.tap(pat, '#oot-still .sm-close', 'close');   // the X: its accessible name is Close What's left to add
   await p.waitForSelector('#oot-still', { state: 'detached' });
