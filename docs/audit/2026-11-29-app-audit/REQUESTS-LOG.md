@@ -797,3 +797,9 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 ## 406 — Dec 23: Rich: "This photo is too busy behind the band name" — doesn't like that language; say the photo's
 images keep the gig information from sitting or reading properly on it.
 - Done: "On this busy photo, the gig details are hard to read." Goes into the next take of the flyer lesson.
+
+## 407 — Dec 23: Rich: run the lesson language past a language expert; no haphazard changes. "There's a better way to say"
+it in other places too: sentence structure and word choice.
+- Doing: three independent copy editors (voice-over editor, UX writer, plain-language specialist) each review every
+  line of the flyer lesson. Compared side by side; one recommended version goes to Rich before any line changes.
+- Then the same review for the other lessons' scripts, lesson by lesson, before each is refilmed.
