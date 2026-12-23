@@ -126,16 +126,19 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await P.show(pat, firstSet);
   await R.until();
   R.say(pat, 'need2');
+  // Review (build r2): the gig is ringed while "This gig needs a setlist" is said, then its Add setlist for the tap.
+  if (RECORD) { await R.spot(pat, need); await R.untilPause(0, 0.4); await R.unspot(pat); }
   await P.tap(pat, need.locator('.nsl-add'), 'Add setlist');
   await p.waitForSelector('#r636-setlist-name');
   assert.match(await p.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), new RegExp(GIG), 'the gig is preselected');
   R.say(pat, 'create');
   // Typing inside its line (Rich, Dec 13: "It's linked for you" was said just before, so no second "already linked"):
-  // the name is typed while "Type a name for the set" is said, then the finished name is rung.
+  // the name is typed while "Here, rename it Pier Street Set" is said, then the finished name is rung.
   const nameBox = p.locator('#r636-setlist-name');
   // The box starts with the gig's name; the old text is selected and typed over (as a person selects it and types).
   assert.equal(await nameBox.inputValue(), GIG);
-  if (RECORD) { await R.spot(pat, nameBox); await P.hold(pat, 1500); await R.unspot(pat); }
+  // Review (build r2): the gig's name stays ringed until "…the gig's name." ends; it's typed over during "Here, rename it…".
+  if (RECORD) { await R.spot(pat, nameBox); await R.untilPause(0, 0.5); await R.unspot(pat); }
   await nameBox.selectText();
   await R.type(pat, nameBox, SET, 60);
   assert.equal(await nameBox.inputValue(), SET);
@@ -169,6 +172,8 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   const done = p.locator('#eh .setlist-edit-x-r886.se-done');
   R.say(pat, 'order');
   await R.sameLabel(pat, done, 'Done');
+  // Review (build r2): the numbered list is ringed while it's named, then Done.
+  if (RECORD) { await R.spot(pat, p.locator('#ssl')); await R.untilPause(0, 0.55); await R.unspot(pat); }
   await P.quick(pat, done);
   await J.openTab(p, 'sets', '#sll');
   const card = p.locator('#sll .slc', { hasText: SET }).first();

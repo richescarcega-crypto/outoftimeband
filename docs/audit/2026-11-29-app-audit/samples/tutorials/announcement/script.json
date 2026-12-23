@@ -1,150 +1,150 @@
 {
-  "title": "Post an announcement",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
-  "voice": "af_bella (voice two)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "leader": "Pat Rivera (fictional bandleader)",
-  "musician": "Sam Okafor (fictional guitarist)",
-  "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down. Rich's notes: the opener says what an announcement is; the menu's six groups aren't read out; Take down for everyone, then Take down (one tap per line, so two cues). ANN-END (REQUEST 241, Dec 15): Show until (the day of Saturday's gig), it ends by itself the next day. ANN-TUCK (request 257, Dec 15): Pat's X tucks it into the gold 📣 on the band bar (it drops back down twice a day); 📣 → the message opens the announcements, where Pat takes it down early.",
-  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Announcements put an important message across the top of every bandmate's Home."
-    },
-    {
-      "id": "hook2",
-      "who": "pat",
-      "text": "To post one, tap the three dots at the top left of Home."
-    },
-    {
-      "id": "opts",
-      "who": "pat",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-    },
-    {
-      "id": "menu",
-      "who": "pat",
-      "taps": [
-        "Announcements"
-      ],
-      "text": "Tap Announcements."
-    },
-    {
-      "id": "new",
-      "who": "pat",
-      "taps": [
-        "New announcement"
-      ],
-      "text": "Tap New announcement. Only owners and admins can post."
-    },
-    {
-      "id": "type",
-      "who": "pat",
-      "text": "Type your message. This one says load-in moved, and to bring long cables."
-    },
-    {
-      "id": "until",
-      "who": "pat",
-      "text": "Pick Show until. It's about Saturday's gig, so choose the day of Pier Street Social."
-    },
-    {
-      "id": "until2",
-      "who": "pat",
-      "text": "It shows through that day, then comes down by itself the day after."
-    },
-    {
-      "id": "post",
-      "who": "pat",
-      "taps": [
-        "Post to the band"
-      ],
-      "text": "Tap Post to the band."
-    },
-    {
-      "id": "posted",
-      "who": "pat",
-      "text": "Posted for the whole band."
-    },
-    {
-      "id": "close",
-      "who": "pat",
-      "text": "Tap the X to go back to Home."
-    },
-    {
-      "id": "banner",
-      "who": "pat",
-      "text": "It now appears across the top of Home, with the day it ends."
-    },
-    {
-      "id": "sam",
-      "who": "sam",
-      "text": "Every bandmate sees it. Here it is on your bandmate Sam's phone."
-    },
-    {
-      "id": "samx",
-      "who": "sam",
-      "text": "The X tucks it away on this phone only. Everyone else still sees it."
-    },
-    {
-      "id": "patx",
-      "who": "pat",
-      "text": "Back on Pat's phone, the X tucks it into the gold megaphone at the top."
-    },
-    {
-      "id": "strip",
-      "who": "pat",
-      "text": "About twice a day, when you open Home, it drops back down for a moment."
-    },
-    {
-      "id": "strip2",
-      "who": "pat",
-      "text": "To end it early, tap the megaphone."
-    },
-    {
-      "id": "open",
-      "who": "pat",
-      "text": "Then tap the message."
-    },
-    {
-      "id": "more",
-      "who": "pat",
-      "taps": [
-        "More actions"
-      ],
-      "text": "Tap More actions."
-    },
-    {
-      "id": "down",
-      "who": "pat",
-      "taps": [
-        "Take down for everyone"
-      ],
-      "text": "Tap Take down for everyone."
-    },
-    {
-      "id": "confirm",
-      "who": "pat",
-      "taps": [
-        "Take down"
-      ],
-      "text": "To confirm, tap Take down."
-    },
-    {
-      "id": "downed",
-      "who": "pat",
-      "text": "It's taken down for everyone."
-    },
-    {
-      "id": "gone",
-      "who": "sam",
-      "text": "On Sam's phone, it's gone too."
-    },
-    {
-      "id": "next",
-      "who": "sam",
-      "text": "Next: Split the gig pay."
-    }
-  ]
+ "title": "Post an announcement",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+ "voice": "af_bella (voice two)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "leader": "Pat Rivera (fictional bandleader)",
+ "musician": "Sam Okafor (fictional guitarist)",
+ "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down. Rich's notes: the opener says what an announcement is; the menu's six groups aren't read out; Take down for everyone, then Take down (one tap per line, so two cues). ANN-END (REQUEST 241, Dec 15): Show until (the day of Saturday's gig), it ends by itself the next day. ANN-TUCK (request 257, Dec 15): Pat's X tucks it into the gold 📣 on the band bar (it drops back down twice a day); 📣 → the message opens the announcements, where Pat takes it down early.",
+ "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Announcements put an important message across the top of every bandmate's Home."
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "To post one, at the top left of Home, tap the three dots."
+  },
+  {
+   "id": "opts",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
+   "id": "menu",
+   "who": "pat",
+   "taps": [
+    "Announcements"
+   ],
+   "text": "From the menu, tap Announcements."
+  },
+  {
+   "id": "new",
+   "who": "pat",
+   "taps": [
+    "New announcement"
+   ],
+   "text": "Only owners and admins can post. Tap New announcement."
+  },
+  {
+   "id": "type",
+   "who": "pat",
+   "text": "Type your message. This one says load-in moved, and to bring long cables."
+  },
+  {
+   "id": "until",
+   "who": "pat",
+   "text": "It's about Saturday's gig, so under Show until, choose the day of Pier Street Social."
+  },
+  {
+   "id": "until2",
+   "who": "pat",
+   "text": "It shows through that day, then comes down by itself the day after."
+  },
+  {
+   "id": "post",
+   "who": "pat",
+   "taps": [
+    "Post to the band"
+   ],
+   "text": "To send it to everyone, tap Post to the band."
+  },
+  {
+   "id": "posted",
+   "who": "pat",
+   "text": "Posted for the whole band."
+  },
+  {
+   "id": "close",
+   "who": "pat",
+   "text": "To go back to Home, tap the X."
+  },
+  {
+   "id": "banner",
+   "who": "pat",
+   "text": "It's now across the top of Home, with its last day."
+  },
+  {
+   "id": "sam",
+   "who": "sam",
+   "text": "Every bandmate sees it. Here it is on your bandmate Sam's phone."
+  },
+  {
+   "id": "samx",
+   "who": "sam",
+   "text": "The X tucks it away for Sam only. Everyone else still sees it."
+  },
+  {
+   "id": "patx",
+   "who": "pat",
+   "text": "Back on Pat's phone, to tuck the announcement away, tap the X."
+  },
+  {
+   "id": "strip",
+   "who": "pat",
+   "text": "It's tucked into the gold megaphone at the top. The band still sees it."
+  },
+  {
+   "id": "strip2",
+   "who": "pat",
+   "text": "To take it down before Saturday, tap the megaphone."
+  },
+  {
+   "id": "open",
+   "who": "pat",
+   "text": "It drops down onto Home. To open it, tap the message."
+  },
+  {
+   "id": "more",
+   "who": "pat",
+   "taps": [
+    "More actions"
+   ],
+   "text": "It's under Hidden for me, since you tucked it away. Tap More actions."
+  },
+  {
+   "id": "down",
+   "who": "pat",
+   "taps": [
+    "Take down for everyone"
+   ],
+   "text": "Tap Take down for everyone."
+  },
+  {
+   "id": "confirm",
+   "who": "pat",
+   "taps": [
+    "Take down"
+   ],
+   "text": "To confirm, tap Take down."
+  },
+  {
+   "id": "downed",
+   "who": "pat",
+   "text": "It's taken down for everyone."
+  },
+  {
+   "id": "gone",
+   "who": "sam",
+   "text": "On Sam's phone, it's gone too."
+  },
+  {
+   "id": "next",
+   "who": "sam",
+   "text": "Next: Split the gig pay."
+  }
+ ]
 }

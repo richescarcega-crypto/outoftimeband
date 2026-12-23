@@ -4338,3 +4338,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   three requests a song, checked four at a time). A bandleader may think it's stuck. Fix: after ~5 s on the same count,
   add a quiet line under the progress ("The free song database answers about once a second, so this takes a moment.");
   proven by a test that paces the stand-in and reads the line. The helper route avoids the wait entirely.
+- [x] **TAP-TEMPO-JUMP** (found by the fill-details lesson review, Dec 23): in Song details, the second Tap tempo tap
+  filled in the BPM, which hid Find missing details above it, so the form jumped up about 100 px under the finger and the
+  next tap could land on Lead vocal. Fixed: the button stays while Tap tempo is in use and goes once the tapping stops.
+  Proven by tutorial-filldetails (Tap tempo's position is unchanged across all eight taps).
+- [ ] **CREATE-SETLIST-FLASH** (build lesson review, Dec 23): after Create setlist, the Setlists list flashes for about
+  0.7 s before the new setlist's editor opens. Fix: open the editor directly; prove with a frame check after the tap.
+- [ ] **FINDTIMES-POPUP-JUMP** (build lesson review, Dec 23): Find missing lengths shows its "Checking…" popup
+  mid-screen for a moment, then the results popup higher up. Fix: one position for both; prove with frames.

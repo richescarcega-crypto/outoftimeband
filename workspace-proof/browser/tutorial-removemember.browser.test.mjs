@@ -150,7 +150,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
   R.say(pat, 'menu'); await R.until(1, 0); await P.hold(pat, 600);
   R.say(pat, 'remove2');
-  await P.quick(pat, rm);
+  await P.tap(pat, rm, 'Remove from band', rm.locator('.songs-sheet-btn-label'));   // language review: the label is checked
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   const box = flat(await p.innerText('#app-confirm'));
   assert.match(box, /Remove Jo Marsh from Harbor Street Band\?/);

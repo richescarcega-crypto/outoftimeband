@@ -505,14 +505,14 @@ export function calendarUnqualified(text) {
   const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
   return /calendar/i.test(rest);
 }
-/** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or
+/** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or (An announcement's X tucks it away instead: "tuck"/"hide" say so.)
  *  "back to" ("Tap the X to close this screen." Rich, Dec 14: the voice stumbles on "at the top right", so leave it out). "to finish", "to leave", "to be done" are wrong (Rich, Dec 13).
  *  Returns the problem, or ''. */
 export function closeXWrong(text) {
   for (const sen of text.split(/(?<=[.?!])\s+/)) {
     if (!/\btaps? the X\b/i.test(sen)) continue;
     if (/\bto (finish|leave|be done)\b/i.test(sen)) return `"${sen}": tapping the X closes the screen; say "Tap the X to close this screen."`;
-    if (!/\bclose|\bgo back\b|\bback to\b/i.test(sen)) return `"${sen}": say what the X does ("to close this screen", "to go back to …")`;
+    if (!/\bclose|\bgo back\b|\bback to\b|\btuck|\bhide/i.test(sen)) return `"${sen}": say what the X does ("to close this screen", "to go back to …")`;
   }
   return '';
 }

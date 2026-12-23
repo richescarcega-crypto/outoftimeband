@@ -128,7 +128,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await RR.along(pat, 'searchagain', [[again, 'Find missing details']]);
   // Each blank is its own button: BPM opens the song at its empty BPM box (no Setlists → Songs → song detour).
   R.say(pat, 'fillin');
-  await P.tap(pat, smRow.locator('.sm-chip[data-f="bpm"]'), 'BPM', smRow.locator('.sm-chip[data-f="bpm"] .sm-cl'));   // the chip's own word; "· Tap tempo" beside it is a hint
+  await P.tap(pat, smRow.locator('.sm-chip[data-f="bpm"] .sm-cl'), 'BPM');   // review: the mark on the chip's word BPM (same button)   // the chip's own word; "· Tap tempo" beside it is a hint
   await p.waitForSelector('#song-info-modal.on #si-bpm');
   const bpm = p.locator('#song-info-modal #si-bpm');
   assert.equal(await bpm.inputValue(), '', 'the BPM box is empty');
@@ -160,7 +160,11 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // Eight taps on the beat, 625 ms apart (96 BPM, Harbor Lights' tempo), said over as the line goes on, Tap tempo rung.
   // Each tap is timed from the first, so a slow click under the recorder doesn't stretch the beat.
   if (RECORD) await R.spot(pat, tt);
+  // Review (Dec 23): the button must stay put under the finger for all eight taps (the form used to jump up after tap 2).
+  const ttAt = await tt.boundingBox();
   { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
+  const ttEnd = await tt.boundingBox();
+  assert.ok(Math.abs(ttEnd.y - ttAt.y) < 2, `Tap tempo stayed put while tapping (${ttAt.y} → ${ttEnd.y})`);
   const tapped = Number(await bpm.inputValue());
   assert.ok(tapped >= 90 && tapped <= 102, 'Tap tempo filled in about 96 BPM: ' + tapped);
   await R.until();

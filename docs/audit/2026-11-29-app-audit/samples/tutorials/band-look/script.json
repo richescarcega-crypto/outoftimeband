@@ -29,7 +29,7 @@
   {
    "id": "choose",
    "who": "pat",
-   "text": "Tap Choose a photo.",
+   "text": "To pick a picture from your phone, tap Choose a photo.",
    "taps": [
     "Choose a photo"
    ]
@@ -37,7 +37,7 @@
   {
    "id": "heic",
    "who": "pat",
-   "text": "Say you pick an iPhone photo in a format the app can't read yet."
+   "text": "Say you picked an iPhone photo in a format the app can't read yet."
   },
   {
    "id": "heichelp",
@@ -47,7 +47,7 @@
   {
    "id": "choose2",
    "who": "pat",
-   "text": "Tap Choose a photo again, and pick your logo.",
+   "text": "To pick your logo this time, tap Choose a photo.",
    "taps": [
     "Choose a photo"
    ]
@@ -63,7 +63,7 @@
    "taps": [
     "Circle"
    ],
-   "text": "For a round logo, tap Circle to hide the corners."
+   "text": "To hide the corners of a round logo, tap Circle."
   },
   {
    "id": "preview",
@@ -104,7 +104,7 @@
   {
    "id": "choose3",
    "who": "pat",
-   "text": "Tap Choose a photo, and pick a sharp, well-lit photo of the band.",
+   "text": "A sharp, well-lit photo of the band works best. Tap Choose a photo.",
    "taps": [
     "Choose a photo"
    ]
@@ -115,7 +115,7 @@
    "taps": [
     "Show the whole photo"
    ],
-   "text": "Fill the frame crops to fit. Show the whole photo keeps everyone in."
+   "text": "Fill the frame crops to fit. To keep everyone in, tap Show the whole photo."
   },
   {
    "id": "photosave",
@@ -128,17 +128,17 @@
   {
    "id": "photosaved",
    "who": "pat",
-   "text": "Band photo saved."
+   "text": "Band photo saved. It's on everyone's Home."
   },
   {
    "id": "photohome",
    "who": "pat",
-   "text": "Its Add button is gone too, and everyone's in the picture."
+   "text": "Its Add button is gone too, and the whole band is in the picture."
   },
   {
    "id": "changedots",
    "who": "pat",
-   "text": "To change them later, tap the three dots on Home."
+   "text": "To change them later, at the top left of Home, tap the three dots."
   },
   {
    "id": "menu",
@@ -148,7 +148,7 @@
   {
    "id": "changelogo",
    "who": "pat",
-   "text": "Tap Change logo to replace or reframe your logo.",
+   "text": "To replace or reframe your logo, tap Change logo.",
    "taps": [
     "Change logo"
    ]
@@ -156,7 +156,7 @@
   {
    "id": "changephoto",
    "who": "pat",
-   "text": "It opens ready to reframe. Use a different image swaps it."
+   "text": "Your logo opens ready to reframe. Use a different image picks a new one."
   },
   {
    "id": "samephoto",
@@ -171,7 +171,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "Once your musicians join, they all see it. Here's your bandmate Sam's phone."
+   "text": "Everyone in the band sees both. Here they are on your bandmate Sam's phone."
   },
   {
    "id": "next",

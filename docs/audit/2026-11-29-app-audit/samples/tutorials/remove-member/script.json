@@ -26,7 +26,7 @@
   {
    "id": "home",
    "who": "pat",
-   "text": "First, a word about bands. Tap Home.",
+   "text": "Before removing Jo, a word about bands. Tap Home.",
    "taps": [
     "Home"
    ]
@@ -62,7 +62,7 @@
   {
    "id": "back",
    "who": "pat",
-   "text": "Now let's remove Jo from Harbor Street Band. Tap Mates.",
+   "text": "Back on Pat's phone, to remove Jo, tap Mates.",
    "taps": [
     "Mates"
    ]
@@ -70,7 +70,7 @@
   {
    "id": "removedots",
    "who": "pat",
-   "text": "Tap the three dots next to Jo's name."
+   "text": "To remove Jo, find Jo's name and tap the three dots."
   },
   {
    "id": "menu",
@@ -80,12 +80,15 @@
   {
    "id": "remove2",
    "who": "pat",
-   "text": "Tap Remove from band."
+   "text": "From the menu, tap Remove from band.",
+   "taps": [
+    "Remove from band"
+   ]
   },
   {
    "id": "remove3",
    "who": "pat",
-   "text": "It asks to remove Jo Marsh from Harbor Street Band."
+   "text": "The app checks that you want to remove Jo Marsh from Harbor Street Band."
   },
   {
    "id": "access",
@@ -113,7 +116,7 @@
   {
    "id": "chat",
    "who": "pat",
-   "text": "Let's check those messages. Tap Chat.",
+   "text": "Let's check Jo's messages. At the bottom, tap Chat.",
    "taps": [
     "Chat"
    ]
@@ -121,7 +124,7 @@
   {
    "id": "dms",
    "who": "pat",
-   "text": "The messages Jo sent Pat stay in Pat's chat with Jo."
+   "text": "Pat's chat with Jo stays too, marked left the band."
   },
   {
    "id": "open",

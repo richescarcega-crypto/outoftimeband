@@ -1,86 +1,86 @@
 {
-  "title": "Cancel a pending invitation",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
-  "note": "Request 172 revised (Dec 13): a new story. After Pat invited the new keyboard player Lee Park, plans change and Lee can't join, so Pat cancels the invite link before it's used: Home → Mates → Mates ⋮ → Invite a musician → Cancel invitation → Cancel invitation. Lee Park's phone then opens the link: This invitation was canceled. (A link sent to the wrong person is now in Invite your musicians.)",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "pat",
-      "text": "Here's how to cancel an invite link before anyone uses it."
-    },
-    {
-      "id": "hook2",
-      "who": "pat",
-      "text": "From Home, tap Mates.",
-      "taps": [
-        "Mates"
-      ]
-    },
-    {
-      "id": "lee",
-      "who": "pat",
-      "text": "Say you invited Lee Park, but Lee isn't joining after all."
-    },
-    {
-      "id": "dots",
-      "who": "pat",
-      "text": "Invitations are under Band options. Tap the three dots at the top."
-    },
-    {
-      "id": "more",
-      "who": "pat",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-    },
-    {
-      "id": "invite",
-      "who": "pat",
-      "text": "To see your invitations, tap Invite a musician.",
-      "taps": [
-        "Invite a musician"
-      ]
-    },
-    {
-      "id": "pending",
-      "who": "pat",
-      "text": "Lee Park's invitation says Pending: it hasn't been used yet."
-    },
-    {
-      "id": "cancel",
-      "who": "pat",
-      "text": "To cancel it, tap Cancel invitation.",
-      "taps": [
-        "Cancel invitation"
-      ]
-    },
-    {
-      "id": "confirm",
-      "who": "pat",
-      "text": "Tap Cancel invitation again to confirm.",
-      "taps": [
-        "Cancel invitation"
-      ]
-    },
-    {
-      "id": "canceled",
-      "who": "pat",
-      "text": "Invitation canceled. Nobody can join with that invite link now."
-    },
-    {
-      "id": "leep",
-      "who": "lee",
-      "text": "If Lee opens the link now, it says: This invitation was canceled."
-    },
-    {
-      "id": "close",
-      "who": "pat",
-      "text": "Back on Pat's phone, tap the X to close this screen."
-    },
-    {
-      "id": "next",
-      "who": "pat",
-      "text": "Next: Band contacts: call, text, email from the app."
-    }
-  ]
+ "title": "Cancel a pending invitation",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "note": "Request 172 revised (Dec 13): a new story. After Pat invited the new keyboard player Lee Park, plans change and Lee can't join, so Pat cancels the invite link before it's used: Home → Mates → Mates ⋮ → Invite a musician → Cancel invitation → Cancel invitation. Lee Park's phone then opens the link: This invitation was canceled. (A link sent to the wrong person is now in Invite your musicians.)",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "pat",
+   "text": "Here's how to cancel an invitation link before anyone uses it."
+  },
+  {
+   "id": "hook2",
+   "who": "pat",
+   "text": "Your band's invitations are kept in Mates. At the bottom, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "lee",
+   "who": "pat",
+   "text": "Say you invited Lee Park, but Lee isn't joining after all."
+  },
+  {
+   "id": "dots",
+   "who": "pat",
+   "text": "To find Lee's invitation, at the top right, tap the three dots."
+  },
+  {
+   "id": "more",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
+   "id": "invite",
+   "who": "pat",
+   "text": "From the menu, tap Invite a musician.",
+   "taps": [
+    "Invite a musician"
+   ]
+  },
+  {
+   "id": "pending",
+   "who": "pat",
+   "text": "Lee Park's invitation says Pending: it hasn't been used yet."
+  },
+  {
+   "id": "cancel",
+   "who": "pat",
+   "text": "To cancel it, tap Cancel invitation.",
+   "taps": [
+    "Cancel invitation"
+   ]
+  },
+  {
+   "id": "confirm",
+   "who": "pat",
+   "text": "The app asks if you're sure. To confirm, tap Cancel invitation.",
+   "taps": [
+    "Cancel invitation"
+   ]
+  },
+  {
+   "id": "canceled",
+   "who": "pat",
+   "text": "Invitation canceled. Nobody can join with that link now."
+  },
+  {
+   "id": "leep",
+   "who": "lee",
+   "text": "On Lee Park's phone, the link now says: This invitation was canceled."
+  },
+  {
+   "id": "close",
+   "who": "pat",
+   "text": "Back on Pat's phone, tap the X to close this screen."
+  },
+  {
+   "id": "next",
+   "who": "pat",
+   "text": "Next: Band contacts: call, text, email from the app."
+  }
+ ]
 }

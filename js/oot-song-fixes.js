@@ -481,7 +481,7 @@
         b.classList.add('on');
         if (bpm) { input.value = String(bpm); try { input.dispatchEvent(new W.Event('input', { bubbles: true })); } catch (e) {} b.textContent = 'Tap · ' + bpm; }
         else b.textContent = 'Keep tapping';
-        clearTimeout(reset); reset = setTimeout(function () { times = []; b.classList.remove('on'); b.textContent = 'Tap tempo'; }, 2500);
+        clearTimeout(reset); reset = setTimeout(function () { times = []; b.classList.remove('on'); b.textContent = 'Tap tempo'; try { input.dispatchEvent(new W.Event('oot-taptempo-end')); } catch (e) {} }, 2500);
       });
     }
 
@@ -493,9 +493,12 @@
         var cur = {}; Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); cur[f] = el ? el.value : ''; });
         var show = blanks(cur).length > 0;
         if (!show && D.getElementById('si-lkone')) show = true;   // a lookup already open stays reachable
+        // Lesson review (Dec 23): hiding it mid-Tap tempo moved the form up under the tapping finger (the next tap hit
+        // Lead vocal). While Tap tempo is in use it stays; it goes once the tapping stops.
+        if (!show && D.querySelector('#si-tap-tempo.on')) return;
         b.hidden = !show;
       };
-      Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); if (el) el.addEventListener('input', sync); });
+      Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); if (el) { el.addEventListener('input', sync); el.addEventListener('oot-taptempo-end', sync); } });
     }
     function boot() { injectCss(); tapTempo(); watchSongModal(); findButtonFollowsFields(); }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();

@@ -46,7 +46,7 @@
   },
   {
    "id": "created",
-   "text": "A green note says the setlist is created, linked to the gig.",
+   "text": "A green note says Linked setlist created: it's tied to the gig.",
    "who": "pat"
   },
   {
@@ -102,7 +102,7 @@
   },
   {
    "id": "card",
-   "text": "To see the song lengths, tap Pier Street Set.",
+   "text": "The card says lengths are needed. To open it, tap Pier Street Set.",
    "who": "pat"
   },
   {
