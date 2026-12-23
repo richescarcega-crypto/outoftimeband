@@ -793,3 +793,7 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 "to select a different photo" is the phrasing to use.
 - Done: "It starts with the band photo. To select a different photo, tap the photo button at the bottom." It goes into
   the next take of the flyer lesson (with FLYER-LESSON-FACE).
+
+## 406 — Dec 23: Rich: "This photo is too busy behind the band name" — doesn't like that language; say the photo's
+images keep the gig information from sitting or reading properly on it.
+- Done: "On this busy photo, the gig details are hard to read." Goes into the next take of the flyer lesson.
