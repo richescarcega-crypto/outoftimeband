@@ -76,3 +76,18 @@ test('TK-MENU every lesson in Help & tutorials follows the menu rule', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// TK-ALL (Dec 23): every lesson's saved script passes the kit's lint now, not only when it is next filmed (a reworded
+// line at 18 words went unnoticed until the language review caught it).
+test('TK-ALL every lesson in Help has a script.json that passes checkScript', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+  const dir = path.join(root, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials');
+  const help = fs.readFileSync(path.join(root, 'js', 'oot-help.js'), 'utf8');   // old drafts not in Help are skipped
+  const bad = [];
+  for (const id of fs.readdirSync(dir)) {
+    const f = path.join(dir, id, 'script.json'); if (!fs.existsSync(f) || !help.includes("id: '" + id + "'")) continue;
+    try { checkScript(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { bad.push(id + ': ' + (e.actual ? JSON.stringify(e.actual) : e.message)); }
+  }
+  assert.deepEqual(bad, []);
+});
