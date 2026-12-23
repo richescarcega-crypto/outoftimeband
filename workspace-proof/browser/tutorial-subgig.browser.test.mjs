@@ -116,10 +116,12 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // Review (Dec 14): Who is it for? is filled in, so the invitation names Rosa in the list.
   const forBox = p.locator('#oot-invite .inv-for');
   R.say(pat, 'for');
-  if (RECORD) { await R.spot(pat, forBox); await P.hold(pat, 900); await R.unspot(pat); }
-  await R.type(pat, forBox, 'Rosa (sax)', 80);
+  // Take-8 review: the ring dropped as typing began and came back for 0.45 s. Now the box stays ringed through the
+  // typing and holds the typed value 1.5 s (and to the line's end) before the role line.
+  if (RECORD) { await R.spot(pat, forBox); await P.hold(pat, 600); }
+  await R.type(pat, forBox, 'Rosa (sax)', 60);
   assert.equal(await forBox.inputValue(), 'Rosa (sax)');
-  if (RECORD) await R.spot(pat, forBox);   // what was typed, ringed until the line ends
+  if (RECORD) await P.hold(pat, 1500);
   await R.until(1, 0.2);
   if (RECORD) await R.unspot(pat);
   R.say(pat, 'role');   // "Choose Musician or Sub. Tap Sub.": both ringed in screen order, then Sub tapped
