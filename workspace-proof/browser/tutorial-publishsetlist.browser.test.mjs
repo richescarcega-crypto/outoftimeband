@@ -3,7 +3,7 @@
 // Harbor Street Band has its five people, logo and band photo, four songs, the gig Pier Street Social on Saturday Dec 19
 // and its setlist Pier Street Set (all off camera: tutorial-setlistband.mjs).
 // Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told (all 4 ticked) → Publish revision 1.
-// Sam: Home → the setlist notice → Open the gig → Got it. Ends: "Next: Change the order and send it again."
+// Sam: Home → the setlist notice → Open the gig → Got it. Ends: "Next: Change a sent setlist and send it again."
 //
 // It also proves what it shows: the published version holds the four songs in order, and Sam's Got it is stored.
 //
@@ -94,6 +94,20 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await pub.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   R.say(pat, 'menu');
+  // Frame review (Dec 23, HARD RULE 1): the sheet is taller than the phone, so its last options (Delete setlist…) were
+  // never seen. While the menu line is said, the sheet is scrolled down once and back (as a finger would: SHORTCUT,
+  // the mouse wheel), so every option is on screen at some point; nothing is ringed.
+  {
+    const last = p.locator('button.songs-sheet-btn', { hasText: 'Delete setlist' }).last();
+    const bb = await pub.boundingBox();
+    await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    if (RECORD) await p.waitForTimeout(900);
+    for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, 40); await p.waitForTimeout(RECORD ? 60 : 10); }
+    if (RECORD) await p.waitForTimeout(1600);
+    const lb = await last.boundingBox(), vh = p.viewportSize().height;
+    assert.ok(lb && lb.y + lb.height <= vh + 1, 'the last option, Delete setlist, came into view');
+    for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -40); await p.waitForTimeout(RECORD ? 60 : 10); }
+  }
   await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
@@ -103,7 +117,8 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.equal(await p.locator('#oot-pub .gc-r:checked').count(), 4, 'everyone is ticked');
   assert.equal(flat(await p.innerText('#oot-pub .pub-summary')), 'First published version: 4 songs');
   R.say(pat, 'summary');
-  await R.showEach(pat, [p.locator('#oot-pub .pub-summary')]);
+  // Frame review (Dec 23): the ring had cut through the "What changed" heading as it was named: heading, then the box.
+  await R.showEach(pat, [p.locator('#oot-pub .onb-label', { hasText: 'What changed' }).first(), p.locator('#oot-pub .pub-summary')], 1500);
   // Who needs to know (Rich, Dec 13): everyone's ticked to start; unticking is taught in the next lesson.
   const box = p.locator('#oot-pub .pub-who-box');
   assert.equal(flat(await box.locator('.ow-count').innerText()), 'All 4 bandmates');
@@ -112,7 +127,8 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.deepEqual((await rows.allInnerTexts()).map((t) => flat(t).split(' ')[0]), JOIN_ORDER, 'the bandmates, in the order said');
   // Review (Dec 14): one ring on the list and one line; Select all and Select none aren't read out (no option tours).
   R.say(pat, 'who');
-  await R.showEach(pat, [box.locator('.ow-list')], 2500);
+  // Frame review (Dec 23): the line names the count first, so the count row is ringed, then the list.
+  await R.showEach(pat, [box.locator('.ow-count'), box.locator('.ow-list')], 1600);
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
   R.say(pat, 'send');
   await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);
