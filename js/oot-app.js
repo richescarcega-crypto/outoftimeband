@@ -26695,11 +26695,14 @@ function _r636CreateSetlistModal(prefillGigId){
     pendingCreate.then(function(saved){
       if(!saved) return;
       toast(linkedGigId ? 'Linked setlist created' : 'Setlist created', {tone:'success'});
-      setTimeout(function(){
+      // CREATE-SETLIST-FLASH (lesson review, Dec 23): open the new setlist at once when it's ready; the fixed 650 ms
+      // wait showed the Setlists list for a moment first. Only a setlist not yet in the list waits.
+      var openNew = function(){
         var sl = sets.find(function(s){ return String(s.id) === String(n.id) || s.name === name; });
         if(sl) opSL(sl.id);
         else { aSL = n.id; setsViewState = 'edit'; }
-      }, 650);
+      };
+      if(sets.some(function(s){ return String(s.id) === String(n.id); })) openNew(); else setTimeout(openNew, 650);
     });
     });
   };
