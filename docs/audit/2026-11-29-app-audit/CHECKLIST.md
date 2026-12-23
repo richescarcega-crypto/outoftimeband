@@ -4406,3 +4406,6 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   suggests pay goes by sets; the split uses shares. Proof: an example that fits shares.
 - [ ] **HOME-NOGIG-PAST** (pay review, Dec 23; copy change, needs the bandleader's yes): days after a gig, Home's pill
   says "NO GIG YET · One call away from a show". Proof: a Home test with only a past gig reads "no upcoming gig" wording.
+- [x] **TAP-TEMPO-WIDTH** (fill-details frame review, Dec 23): the Tap tempo button changed width with its label
+  ("Tap tempo" → "Keep tapping" → "Tap · 96"), sliding up to ~35 px sideways under the finger while tapping. It now keeps
+  one width (112 px) for every label. Proven by TUT-FILL asserting its place and width are unchanged after 8 taps.

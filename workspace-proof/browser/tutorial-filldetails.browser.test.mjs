@@ -148,8 +148,13 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
       await p.waitForTimeout(RECORD ? 60 : 20);
     }
   }
+  // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
+  // the BPM box holds still through the line.
+  await P.hold(pat, 700);
+  const bpmAt = await bpm.boundingBox();
   R.say(pat, 'empty');
   await RR.along(pat, 'empty', [[bpm, 'beats per minute box']]);
+  assert.ok(Math.abs((await bpm.boundingBox()).y - bpmAt.y) < 2, 'the BPM box held still while its line was said');
   // Rich's request 13 (Tap tempo, "and fill-details if BPM appears"): the empty BPM is filled with Tap tempo.
   const tt = p.locator('#song-info-modal #si-tap-tempo');
   await tt.scrollIntoViewIfNeeded();
@@ -166,6 +171,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const ttEnd = await tt.boundingBox();
   // The bug was a ~100 px jump; a few px (the button's own label changing) is still under the same fingertip.
   assert.ok(Math.abs(ttEnd.y - ttAt.y) < 12, `Tap tempo stayed put while tapping (${ttAt.y} → ${ttEnd.y})`);
+  // Frame review (Dec 23): the button used to change width with its label ("Keep tapping", "Tap · 96"), so it slid
+  // sideways under the finger and each tap mark vanished early. It now keeps one width.
+  assert.ok(Math.abs(ttEnd.x - ttAt.x) < 2 && Math.abs(ttEnd.width - ttAt.width) < 2, `Tap tempo kept its place and width (${ttAt.x},${ttAt.width} → ${ttEnd.x},${ttEnd.width})`);
   const tapped = Number(await bpm.inputValue());
   assert.ok(tapped >= 90 && tapped <= 102, 'Tap tempo filled in about 96 BPM: ' + tapped);
   await R.until();
