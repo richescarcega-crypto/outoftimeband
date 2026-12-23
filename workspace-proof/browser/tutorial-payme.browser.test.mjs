@@ -166,7 +166,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
   if (RECORD) await p.waitForTimeout(800);
   const g2 = R.seg.start(pat, 'pat');
-  await P.hold(pat, 600);   // the switch is named at once
+  await P.hold(pat, 1200);   // the kit's VIDEO-DRIFT check needs ~1.2 s after a segment starts (600 failed take 3)
   R.say(pat, 'pat');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
   await p.waitForSelector('#oot-pay-owed .po-row');
