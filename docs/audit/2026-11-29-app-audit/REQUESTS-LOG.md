@@ -817,3 +817,7 @@ it in other places too: sentence structure and word choice.
   editor, app-wording writer, plain-language specialist) each cover the whole script; the combined wording is checked
   against the screen and the kit's lint, applied without a separate approval, then refilmed and passed by an
   independent frame review before it's installed. Order: Help order, starting with Import or paste songs.
+
+## 411 — Dec 23: Rich: go with the best edits; only change a line if it improves the lesson and tells a better story, never change for the sake of change; keep moving and trust the judgment on language.
+- Applied to the request 410 process: each reviewer suggestion is taken only if it makes the line clearer, truer to the
+  screen or the story better; "keep" is the default. No per-lesson wording approval is asked; the frame review still gates install.
