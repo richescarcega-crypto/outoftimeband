@@ -119,8 +119,9 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   if (RECORD) { await R.spot(pat, forBox); await P.hold(pat, 900); await R.unspot(pat); }
   await R.type(pat, forBox, 'Rosa (sax)', 80);
   assert.equal(await forBox.inputValue(), 'Rosa (sax)');
-  await held(R, pat, forBox, 1500);
+  if (RECORD) await R.spot(pat, forBox);   // what was typed, ringed until the line ends
   await R.until(1, 0.2);
+  if (RECORD) await R.unspot(pat);
   R.say(pat, 'role');   // "Choose Musician or Sub. Tap Sub.": both ringed in screen order, then Sub tapped
   // Silence gate (3.5 s; the first take had 4.5 s here): Musician is ringed without waiting for the line's end, Sub's own
   // ring runs inside the line, and the next line starts once the note is up (not after the tap's usual 2 s hold).
