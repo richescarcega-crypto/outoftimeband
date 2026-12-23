@@ -20,7 +20,7 @@
       sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Calendar key');
       sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar key">×</button>' +
         '<div class="songs-sheet-head"><div style="flex:1;min-width:0;"><div class="songs-sheet-title">Calendar key</div>' +
-        '<div class="songs-sheet-sub">What each mark on the calendar means</div></div></div>';
+        '<div class="songs-sheet-sub">What each icon on the calendar means</div></div></div>';
       sheet.querySelector('.songs-sheet-x').onclick = function (e) { e.stopPropagation(); close(); };
       wrap.onclick = function (e) { if (e.target === wrap) close(); };
       // Taps inside the sheet stay in it (index.html closes the key on a tap outside the panel).
