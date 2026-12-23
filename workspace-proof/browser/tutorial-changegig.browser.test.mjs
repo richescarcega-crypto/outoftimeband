@@ -30,6 +30,7 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { startPushSender } from './push-sender.mjs';
 
 const require = createRequire(import.meta.url);
@@ -55,7 +56,7 @@ after(async () => {
 
 test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got it, Pat sees who has it; Cancel gig is in the gig\'s menu', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const clockOff = Date.parse(CLOCK) - Date.now();   // the sender keeps the phones' clock, so the change isn't "old" to it
   sender = await startPushSender({ origin: server.origin, now: () => Date.now() + clockOff });
   const pat = await J.phone('TUTCHG-pat', [], L.INIT, L.VCTX);
@@ -108,7 +109,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
-  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Notes'], [['det1', 4], ['det2', 5], ['det3', 2]]);
+  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Notes'], [['det1', 4, ['flyer', 'setlist', 'date', 'venue']], ['det2', 5, ['street address', 'city', 'load-in', 'sound check', 'set time']], ['det3', 2, ['booking contact', 'notes']]], 650, RR.along);
   R.say(pat, 'change3');
   await R.quick(pat, kebab);
   await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
@@ -177,9 +178,12 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await sp.waitForSelector('#oot-gc-box .gc-ack');
   R.say(sam, 'ack');
   assert.equal(flat(await sp.innerText('#oot-gc-box')), 'GIG CHANGED · FROM PAT RIVERA Load-in: 6:00 PM → 5:30 PM Got it');
+  // Change-gig review (Dec 23): "The new load-in is at the top" rings the change itself, then Got it for the tap.
+  await R.showEach(sam, [sp.locator('#oot-gc-box .gc-line').first()], 1800);
   await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForSelector('#oot-gc-box .gc-acked');
-  await R.settle();
+  // Change-gig review (Dec 23): 5 s went by with no words here; Sam's part ends as the note leaves.
+  await R.until(1, 0);
   R.seg.end(g, sam);
 
   // ── Pat sees who has it (on camera: while it loads, the box says "Checking who's seen it…", SEEN-LOADING). ──
@@ -190,7 +194,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.match(box, /Acknowledged \(1\) Sam Okafor/);
   assert.match(box, /Follow up with 3 still waiting$/);
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);   // the screen is up before its line is said
+  await P.hold(pat, 600);   // the screen is up before its line is said; the switch is named at once (review, Dec 23)
   R.say(pat, 'acked');
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]')]);
   await R.settle();

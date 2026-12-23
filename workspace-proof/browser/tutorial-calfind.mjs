@@ -65,7 +65,7 @@ export async function bothWays(R, s, day, nextLabel, canDo) {
  *  to bottom (the Flyer and Setlist buttons, then each field's label, then the notes cards), each ringed quickly as it's
  *  named. `names` is what the lines name, asserted against the screen; `groups` splits it across lines: [[lineId, n], ...].
  *  Then the lesson says its action ("To change the gig, tap the three dots."). */
-export async function gigDetails(R, s, names, groups, ms = 650) {
+export async function gigDetails(R, s, names, groups, ms = 650, along = null) {
   const det = s.page.locator('#gig-detail-modal.on');
   const parts = [];
   for (const [sel, name] of [['#r366-gig-flyer', 'Flyer'], ['#r366-gig-setlist', 'Setlist']]) {
@@ -80,9 +80,13 @@ export async function gigDetails(R, s, names, groups, ms = 650) {
   assert.deepEqual(parts.map(([n]) => n), names, 'Gig details shows these parts, in this order (the lines name them all)');
   assert.equal(groups.reduce((a, [, k]) => a + k, 0), names.length, 'the lines cover every part');
   let at = 0;
-  for (const [id, k] of groups) {
+  for (const [id, k, words] of groups) {
     R.say(s, id);
-    await R.showEach(s, parts.slice(at, at + k).map(([, l]) => l), ms);
+    // Change-gig review (Dec 23): a fixed pace ran ahead of a line that opens with words of its own ("Here are the
+    // gig's details:"). With the spoken words given ([lineId, n, [word, …]]) and RR.along passed, each part is ringed
+    // at its word.
+    if (words && along) await along(s, id, parts.slice(at, at + k).map(([, l], j) => [l, words[j]]));
+    else await R.showEach(s, parts.slice(at, at + k).map(([, l]) => l), ms);
     at += k;
   }
   await R.settle();
