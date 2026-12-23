@@ -121,5 +121,11 @@ export function richRules(R, L) {
     }
     await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);
   };
-  return { done, type, fill, menu, note, along };
+  /** Waits until the words before `before` in line `id` have been said (measured word times, else by characters). */
+  const untilWord = async (s, id, before) => {
+    const text = L.LINE[id].text, i = text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+    const t = L.wordEnd ? L.wordEnd(id, i) : null;
+    await R.until((t != null ? t : L.dur(id) * i / text.length) / L.dur(id), 0);
+  };
+  return { done, type, fill, menu, note, along, untilWord };
 }

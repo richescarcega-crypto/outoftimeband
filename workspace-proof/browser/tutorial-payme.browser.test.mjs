@@ -112,6 +112,9 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   const g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'hook');
+  // Take-1 review (Dec 23): the Pay tab is ringed as "the Pay tab" is said, and stays ringed for the tap.
+  await RR.untilWord(sam, 'hook', ' in the Pay tab');
+  if (RECORD) await R.spot(sam, sp.locator('#tb-pay'));
   await R.until(1, 0.3);
   R.say(sam, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(sam, sp.locator('#tb-pay'));
@@ -151,16 +154,18 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await R.settle();   // the line's end + 0.8 s
   if (RECORD) await R.unspot(sam);
   R.say(sam, 'save');
+  // Take-1 review: the sentence the line quotes is ringed while it's said, then Save for the tap.
+  if (RECORD) await R.spot(sam, sp.locator('#oot-pay-handles .onb-muted', { hasText: 'Only you and the band' }).first());
+  await RR.untilWord(sam, 'save', ' and admins');
   await tapToast(R, sam, '#oot-pay-handles .hp-save', 'Save', 'saved', /^Saved: how to pay you$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
-  await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  R.seg.end(g, sam);
+  R.seg.end(g, sam);   // take-1 review: no extra hold here (4 s went by with no words)
 
   // ── Pat's phone (review r2-C): where the bandleader sees how to pay Sam. On Pay already (off camera, said "in Pay"). ──
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
   if (RECORD) await p.waitForTimeout(800);
   const g2 = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await P.hold(pat, 600);   // the switch is named at once
   R.say(pat, 'pat');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
   await p.waitForSelector('#oot-pay-owed .po-row');

@@ -59,11 +59,11 @@
     {
       "id": "saved",
       "who": "sam",
-      "text": "A green note says Saved: how to pay you. Here's where Pat sees it."
+      "text": "A green note says Saved: how to pay you."
     },
     {
       "id": "pat",
-      "text": "On Pat's phone, in Pay, Pat taps Who’s owed.",
+      "text": "Pat can now see it. On Pat's phone, in Pay, Pat taps Who’s owed.",
       "who": "pat",
       "taps": [
         "Who’s owed"
@@ -81,7 +81,7 @@
     },
     {
       "id": "patvenmo",
-      "text": "Sam's Venmo is right here, so Pat can pay Sam with one tap.",
+      "text": "Sam's Venmo is right here, so Pat can pay Sam with a tap.",
       "who": "pat"
     },
     {
