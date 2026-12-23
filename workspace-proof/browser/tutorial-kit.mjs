@@ -464,7 +464,14 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 window.__spot = function (r) {
   var s = document.getElementById('__spot');
-  if (!r) { if (s) s.remove(); return; }
+  // TUT-RING-FLICKER (lesson review, Dec 23): taking a ring away drops its outline at once but keeps the dimming a moment,
+  // so when the next ring follows straight on, the screen doesn't flash bright for a few frames in between.
+  clearTimeout(window.__spotOff);
+  if (!r) { if (s) { s.style.borderColor = 'transparent'; window.__spotOff = setTimeout(function () { var x = document.getElementById('__spot'); if (x) x.remove(); }, 260); } return; }
+  // Lesson review r10: a ring on something as wide as the screen (the band photo) is pulled inside the screen, 6 px in,
+  // so all four sides show (it hugged the edges and only its bottom line was seen).
+  var vw = innerWidth, vh = innerHeight, L0 = Math.max(r.x, 13), T0 = Math.max(r.y, 13), R0 = Math.min(r.x + r.width, vw - 13), B0 = Math.min(r.y + r.height, vh - 13);
+  if (R0 > L0 && B0 > T0) r = { x: L0, y: T0, width: R0 - L0, height: B0 - T0 };
   if (!s) { s = document.createElement('div'); s.id = '__spot'; (document.body || document.documentElement).appendChild(s); }
   s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:12px;border:3px solid #f5c518;box-shadow:0 0 0 2px rgba(13,32,80,.85),0 0 0 200vmax rgba(0,0,0,.3);left:' + (r.x - 7) + 'px;top:' + (r.y - 7) + 'px;width:' + (r.width + 14) + 'px;height:' + (r.height + 14) + 'px';
 };

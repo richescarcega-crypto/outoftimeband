@@ -300,7 +300,18 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) { await R.spot(pat, face.locator('.fly-face-t')); await R.until(0.55, 0); await R.spot(pat, face.locator('.fly-face-fix')); await R.until(0.78, 0); await R.spot(pat, face.locator('.fly-face-keep')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'face2');   // review r7: its own short line, so the tap lands on the words
   // TOAST LINE: "Logo moved to the corner — Undo puts it back" is said while it is up.
-  await tapToast(R, pat, face.locator('.fly-face-fix'), 'Fix it', 'fixed', /^Logo moved to the corner/, P);
+  // Review r10: the note's Undo half is said too, with Undo (top bar) ringed as it's named.
+  { const t = p.locator('#app-toast').filter({ hasText: /^Logo moved to the corner/ });
+    R.afterNextTap(() => t.waitFor({ state: 'visible', timeout: 10000 }));
+    await P.tap(pat, face.locator('.fly-face-fix'), 'Fix it');
+    await t.waitFor({ state: 'visible', timeout: 10000 });
+    R.say(pat, 'fixed');
+    if (RECORD) {
+      await R.spot(pat, t); await R.until(0.55, 0);
+      await R.spot(pat, p.locator('#oot-flyer .fly-undo')); await R.until(1, 0); await p.waitForTimeout(300);
+      assert.ok(await t.isVisible(), 'TOAST-HELD: the note is still up 0.3 s after "fixed" ends');
+      await R.unspot(pat); await P.settle(pat);
+    } }
   await face.waitFor({ state: 'hidden', timeout: 5000 });
   { const P2 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), W = await p.$eval('#oot-flyer .fly-canvas', (c) => c.width);
     assert.ok(P2.logo[0] < W * 0.12 || P2.logo[0] + P2.logo[2] > W * 0.88, 'Fix it put the logo in a corner: ' + P2.logo); }
