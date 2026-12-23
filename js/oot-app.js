@@ -25589,17 +25589,25 @@ function commitImportSongs(){
   if(newSongs.length) parts.push('Added ' + newSongs.length + ' song' + (newSongs.length===1?'':'s'));
   if(updated.length) parts.push((parts.length ? 'updated ' : 'Updated ') + updated.length);
   if(left > 0) parts.push(left + ' left out');
-  toast(parts.join(' · '), {tone:'success', duration:4000});
-  if(lookup && newSongs.length){
+  // Tutorial review (Dec 23): when recordings are looked up next, one note says both (two notes 0.3 s apart read as a flicker).
+  var addedMsg = parts.join(' · ');
+  if(lookup && newSongs.length && window.OOT_YT_SEARCH_KEY){
     var ids = newSongs.map(function(s){ return String(s.id); });
-    _ootPasteLookup(newSongs.slice(), 0, function(){ _ootOpenBulkMissing(true, false, ids); });
+    _ootPasteLookup(newSongs.slice(), 0, function(){ _ootOpenBulkMissing(true, false, ids); }, addedMsg);
+  } else {
+    toast(addedMsg, {tone:'success', duration:4000});
+    if(lookup && newSongs.length){
+      var ids2 = newSongs.map(function(s){ return String(s.id); });
+      _ootPasteLookup(newSongs.slice(), 0, function(){ _ootOpenBulkMissing(true, false, ids2); });
+    }
   }
 }
 /** One search per added song, one at a time; the top result becomes its YouTube link (editable in Song details). */
-function _ootPasteLookup(list, found, then){
+function _ootPasteLookup(list, found, then, added){
   var key = window.OOT_YT_SEARCH_KEY || '', s0 = list.shift();
   if(!s0 || !key){
-    if(found) toast('Found recordings for ' + found + ' song' + (found === 1 ? '' : 's') + (then ? '. Now their details…' : '. Check them in Song details.'), {tone:'success', duration:4000});
+    if(found) toast((added ? added + ' · found ' + found + ' recording' + (found === 1 ? '' : 's') : 'Found recordings for ' + found + ' song' + (found === 1 ? '' : 's')) + (then ? '. Now their details…' : '. Check them in Song details.'), {tone:'success', duration:4000});
+    else if(added) toast(added, {tone:'success', duration:4000});
     if(then) then();
     return;
   }
@@ -25610,8 +25618,8 @@ function _ootPasteLookup(list, found, then){
       var det = Object.assign({}, songDetails[String(s0.id)] || {}, { yt: url });
       _ootSongDetailsWrite(s0.id, det); songDetails[String(s0.id)] = det; found++;
     }
-    _ootPasteLookup(list, found, then);
-  }).catch(function(){ toast('Recording lookup stopped (no connection). The songs are added.', {tone:'info'}); });
+    _ootPasteLookup(list, found, then, added);
+  }).catch(function(){ toast(added ? added + '. Recording lookup stopped (no connection).' : 'Recording lookup stopped (no connection). The songs are added.', {tone:'info'}); });
 }
 
 

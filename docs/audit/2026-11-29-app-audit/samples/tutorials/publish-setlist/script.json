@@ -11,22 +11,22 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Send the finished setlist to the band, and see who's got it."
+   "text": "Send your finished setlist to the band, and each bandmate confirms with Got it."
   },
   {
    "id": "sets",
    "who": "pat",
-   "text": "Tap Setlists at the bottom."
+   "text": "Your band's setlists are kept in Setlists. At the bottom, tap Setlists."
   },
   {
    "id": "open",
    "who": "pat",
-   "text": "Tap the setlist to open it."
+   "text": "To see its songs, tap Pier Street Set."
   },
   {
    "id": "dots",
    "who": "pat",
-   "text": "To send it to the band, tap the three dots."
+   "text": "To send Pier Street Set to the band, tap its three dots."
   },
   {
    "id": "menu",
@@ -44,17 +44,17 @@
   {
    "id": "summary",
    "who": "pat",
-   "text": "What changed says this first version has 4 songs."
+   "text": "What changed shows this is the first published version, with 4 songs."
   },
   {
    "id": "who",
    "who": "pat",
-   "text": "Choose who gets a notice. Everyone's checked, so all 4 get one."
+   "text": "Under Who needs to know, all 4 bandmates are checked, so each gets a notice."
   },
   {
    "id": "send",
    "who": "pat",
-   "text": "This first version is revision 1. Tap Publish revision 1.",
+   "text": "This first version is revision 1. To send it, tap Publish revision 1.",
    "taps": [
     "Publish revision 1"
    ]
@@ -62,37 +62,37 @@
   {
    "id": "sent",
    "who": "pat",
-   "text": "A green note says it went to all 4 bandmates."
+   "text": "A green note says revision 1 went to all 4 bandmates."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Everyone gets a banner. Here it is on your bandmate Sam's phone. Sam taps it."
+   "text": "On Sam's phone, a banner shows up on Home. Sam taps the banner."
   },
   {
    "id": "opengig",
    "who": "sam",
-   "text": "It's a new setlist. Sam taps Open the gig in Harbor Street Band."
+   "text": "To see the new setlist, Sam taps Open the gig in Harbor Street Band."
   },
   {
    "id": "gotit",
    "who": "sam",
-   "text": "Sam taps Got it, so you know it arrived."
+   "text": "So you know it arrived, Sam taps Got it."
   },
   {
    "id": "acked",
    "who": "sam",
-   "text": "A green note confirms it."
+   "text": "A green note tells Sam that you can see it arrived."
   },
   {
    "id": "view",
    "who": "sam",
-   "text": "Then Sam taps View setlist to see the songs."
+   "text": "To see the songs, Sam taps View setlist."
   },
   {
    "id": "songs",
    "who": "sam",
-   "text": "The songs appear in playing order, with the set break."
+   "text": "Sam sees the songs in playing order, with the Set 2 break."
   },
   {
    "id": "next",

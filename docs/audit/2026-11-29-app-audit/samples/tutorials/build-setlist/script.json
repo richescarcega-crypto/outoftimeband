@@ -15,7 +15,7 @@
   },
   {
    "id": "tab",
-   "text": "Tap Setlists at the bottom.",
+   "text": "Your band's setlists are kept in Setlists. At the bottom, tap Setlists.",
    "who": "pat"
   },
   {
@@ -25,7 +25,7 @@
   },
   {
    "id": "need2",
-   "text": "This gig needs one, so tap its Add setlist. It's linked for you.",
+   "text": "This gig needs a setlist. To link one to it, tap its Add setlist.",
    "who": "pat",
    "taps": [
     "Add setlist"
@@ -33,7 +33,7 @@
   },
   {
    "id": "create",
-   "text": "It starts with the gig's name. Here, rename it Pier Street Set.",
+   "text": "The setlist name starts as the gig's name. Here, rename it Pier Street Set.",
    "who": "pat"
   },
   {
@@ -64,27 +64,27 @@
   },
   {
    "id": "p1",
-   "text": "First, Harbor Lights.",
+   "text": "First, the opener: Harbor Lights.",
    "who": "pat"
   },
   {
    "id": "p2",
-   "text": "Then Midnight Ferry.",
+   "text": "Then the second song, Midnight Ferry.",
    "who": "pat"
   },
   {
    "id": "p3",
-   "text": "Then Salt Road.",
+   "text": "Then the third, Salt Road.",
    "who": "pat"
   },
   {
    "id": "p4",
-   "text": "And to close, Last Call.",
+   "text": "And to end the night, Last Call.",
    "who": "pat"
   },
   {
    "id": "addsel",
-   "text": "To put them in the set, tap Add selected songs.",
+   "text": "To put them in the setlist, tap Add selected songs.",
    "who": "pat",
    "taps": [
     "Add selected songs"
@@ -97,23 +97,23 @@
   },
   {
    "id": "order",
-   "text": "There's your running order. You can change it any time. Tap Done.",
+   "text": "The songs are numbered in playing order. When it looks right, tap Done.",
    "who": "pat"
   },
   {
    "id": "card",
-   "text": "Tap the setlist card to open it.",
+   "text": "To see the song lengths, tap Pier Street Set.",
    "who": "pat"
   },
   {
    "id": "times",
-   "text": "None of these songs has a song length yet, so the playing time is incomplete.",
+   "text": "The bar says 4 songs need a length, so there's no playing time yet.",
    "who": "pat",
    "speed": 0.9
   },
   {
    "id": "find",
-   "text": "To fill them in, tap Find missing lengths. The app looks up each one.",
+   "text": "To get each length from the song's recording, tap Find missing lengths.",
    "who": "pat",
    "taps": [
     "Find missing lengths"
@@ -122,22 +122,22 @@
   },
   {
    "id": "found",
-   "text": "It found all 4 song lengths and saved them.",
+   "text": "All 4 lengths were found, and each one is saved to its song.",
    "who": "pat"
   },
   {
    "id": "total",
-   "text": "Tap the X to go back to the setlist.",
+   "text": "To go back to the setlist, tap the X.",
    "who": "pat"
   },
   {
    "id": "total2",
-   "text": "It shows how many songs there are and the total playing time.",
+   "text": "Under the setlist's name, you now see 4 songs and the total playing time.",
    "who": "pat"
   },
   {
    "id": "brk",
-   "text": "To split the set in two, tap the three dots.",
+   "text": "To add a break between two sets, tap the three dots.",
    "who": "pat"
   },
   {
@@ -147,7 +147,7 @@
   },
   {
    "id": "brk2",
-   "text": "Tap Add set break.",
+   "text": "To split the set in two, tap Add set break.",
    "who": "pat",
    "taps": [
     "Add set break"
@@ -155,7 +155,7 @@
   },
   {
    "id": "brk3",
-   "text": "Choose the song the break comes after. Here, after Midnight Ferry.",
+   "text": "Pick the song the break comes after. Here, tap After Midnight Ferry.",
    "who": "pat"
   },
   {
@@ -165,7 +165,7 @@
   },
   {
    "id": "done",
-   "text": "The break shows as a divider. The songs after it are your second set.",
+   "text": "The break shows as a Set 2 divider. Songs below it are your second set.",
    "who": "pat"
   },
   {

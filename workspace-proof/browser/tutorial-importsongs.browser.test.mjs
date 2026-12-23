@@ -133,22 +133,28 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await RR.along(pat, 'yt', [[look, 'With this option']]);
   R.say(pat, 'add');
   // Rich, Dec 13: before the Add, what it adds is ringed as it's said. The Add tap has its own line (calsongs review).
-  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'Four songs'], [look, 'this option']]);
+  // Review (import r1): the list is scrolled to the option by now, so "Four songs" rings the summary line ("· 4 songs").
+  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-summary'), 'Four songs'], [look, 'this option']]);
   R.say(pat, 'tapadd');
   // The recordings are found after the songs are added; the green note says so, said while it's up (toastLine).
-  const foundNote = p.locator('#app-toast').filter({ hasText: /^Found recordings for 4 songs/ });
+  const foundNote = p.locator('#app-toast').filter({ hasText: /^Added 4 songs · found 4 recordings/ });
   R.afterNextTap(() => foundNote.waitFor({ state: 'visible', timeout: 30000 }));
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
-  assert.equal(flat(await foundNote.innerText()), 'Found recordings for 4 songs. Now their details…');
-  await toastLine(R, P, pat, 'found', /^Found recordings for 4 songs/);
+  assert.equal(flat(await foundNote.innerText()), 'Added 4 songs · found 4 recordings. Now their details…');
+  await toastLine(R, P, pat, 'found', /^Added 4 songs · found 4 recordings/);
   // The details sheet opens on its own for the four songs just added, and checks each one.
   await p.waitForSelector('#oot-bulk .bk-prog', { state: 'visible' });
   R.say(pat, 'checks');
   await P.show(pat, p.locator('#oot-bulk .bk-prog'));
   // NO DEAD AIR (take 1, Dec 14: 6.4 s here while the four songs are checked): a second line while they run.
-  await R.until(1, 0); await P.hold(pat, 400);
+  await R.until(1, 0);
+  // Review (import r1): "saved as soon as it's found" is said once the first details are saved, so the count rising
+  // (2 of 4 → 4 of 4) plays under the line, not in silence.
+  await p.waitForFunction(() => /saved so far/.test((document.querySelector('#oot-bulk .bk-prog') || {}).textContent || '') || !!document.querySelector('#oot-bulk .bk-still'), null, { timeout: 60000 });
   R.say(pat, 'nochange');
+  if (RECORD) await R.spot(pat, p.locator('#oot-bulk .bk-prog'));
   await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
+  if (RECORD) await R.unspot(pat);
   await R.until(1, 0);   // DEAD-AIR (take 2, Dec 15: 3.6 s here): no extra hold; the results line follows at once
   // BULK-SAVE-AS-YOU-GO (request 327): each detail found is saved as its song is checked.
   assert.equal(flat(await p.innerText('#oot-bulk .bk-prog')), 'Checked 4 of 4 songs. Saved 11 details in 4 songs.');
@@ -184,7 +190,8 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   R.say(pat, 'missing1');
   await RR.along(pat, 'missing1', [[p.locator('#lib-count'), '1 needs details'], [p.locator('#songs-find-missing'), 'Find missing details']]);
   R.say(pat, 'missing2');
-  await RR.along(pat, 'missing2', [[fm.locator('.smn-review'), 'right here']]);   // review r1: See what's left is rung (fill-details starts from it)
+  // Review (import r1): See what's left is ringed on "right here", not over the lesson's title (it sits by Find missing details).
+  if (RECORD) { await R.until(0.62, 0); await R.spot(pat, fm.locator('.smn-review')); await R.until(1, 0.3); await R.unspot(pat); }   // review r1: See what's left is rung (fill-details starts from it)
   await P.settle(pat);
 
   R.seg.end(g, pat);

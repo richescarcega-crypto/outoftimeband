@@ -62,6 +62,11 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await setlistBand(J, pat, sam, init);
   await joinOrder(testEnv);   // the roster in join order (see tutorial-setlistband.mjs)
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Language review (request 410): the "open" line taps the setlist, so it starts closed, as Setlists opens
+  // (SHORTCUT: closed off camera, before the video starts, as in the republish lesson).
+  await J.openTab(p, 'sets', '#sll');
+  { const c0 = p.locator('#sll .slc', { hasText: SET }).first(); await c0.waitFor({ state: 'visible', timeout: 15000 });
+    if (await c0.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await c0.click(); }
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);
   await J.openTab(sp, 'home', '#home-menu-btn');
@@ -79,8 +84,8 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
   R.say(pat, 'open');
-  if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
-  else await P.quick(pat, card);
+  assert.equal(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')), false, 'the setlist starts closed, so the open line is a real tap');
+  await P.quick(pat, card);
   await p.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 });
   // Review (Dec 14): the draft lines are gone (nothing on Pat's screen shows a draft); the next lesson shows it on Sam's.
   R.say(pat, 'dots');

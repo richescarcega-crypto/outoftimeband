@@ -201,7 +201,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.match(flat(await it.innerText()), /Last Call moved to the opener/);
   R.say(sam, 'rev2');
   // NO RE-WALK (Rich, request 75): Pat's phone already said what moved, so the notice is held about 3 s with no ring.
-  await P.hold(sam, 3000);
+  await P.hold(sam, 3000); await R.until(1, 0.2);   // the longer rev2 line is said in full
   R.say(sam, 'opengig');
   assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
   await P.quick(sam, it.locator('.ns-open'));

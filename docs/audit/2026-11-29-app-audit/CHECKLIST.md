@@ -4325,3 +4325,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   Instagram and Facebook lay their name bar over a story and where the editor's Undo and ⋮ float. They end above the
   bottom 170 px (the reply bar). A full photo's logo stays in the lower half, clear of faces (BF-U8). Post and Print are
   unchanged. Flyers already saved keep their image; only a re-save uses the new spacing.
+
+- [ ] **SONGS-MENU-EMPTY-COPY** (found by the import lesson review, Dec 23): with no songs yet, the Songs ⋮ menu's Find
+  missing details item reads "Every song has its details", which is odd for an empty library. Who gets stuck: a new
+  bandleader opening the menu before importing. Fix: say "Add songs first" (or hide the item) when the library is empty;
+  proven by a test that opens the menu on an empty band and reads the item.
+- [x] **IMPORT-TWO-NOTES** (Dec 23): adding songs with the lookup on showed "Added 4 songs", then "Found recordings…"
+  0.3 s later (a flicker). Now one note says both ("Added 4 songs · found 4 recordings. Now their details…"); if the
+  lookup can't connect, the note still says what was added. Proven by tutorial-importsongs, csvfile and GR1.

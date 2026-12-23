@@ -106,7 +106,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (1)');
   assert.match(flat(await p.innerText('#lib-count')), /· 1 needs details$/);
   R.say(pat, 'notice');
-  await RR.along(pat, 'notice', [[p.locator('#lib-count'), 'at the top'], [p.locator('#songs-find-missing'), 'on the button']]);
+  await RR.along(pat, 'notice', [[p.locator('#lib-count'), 'at the top'], [p.locator('#songs-find-missing'), 'Find missing details']]);
   R.say(pat, 'still');
   await P.tap(pat, '#songs-missing-note .smn-review', "See what's left");
   await p.waitForSelector('#oot-still .sm-head');
@@ -179,6 +179,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await p.waitForSelector('#oot-still', { state: 'detached' }).catch(() => {});
   await note.waitFor({ state: 'hidden', timeout: 15000 });
   assert.equal(await p.locator('#songs-find-missing').isVisible(), false);
+  assert.doesNotMatch(flat(await p.innerText('#lib-count')), /needs details/, 'the count is gone too (the gone line says so)');
   R.say(pat, 'gone');
   await RR.along(pat, 'gone', [[p.locator('#lib-count'), 'Every detail']]);
   await P.settle(pat);

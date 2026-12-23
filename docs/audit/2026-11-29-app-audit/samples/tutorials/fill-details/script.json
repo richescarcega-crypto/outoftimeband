@@ -11,17 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "When the app can't find a song detail, here's how to fill it in."
+   "text": "When the app can't find a song detail online, you can fill it in yourself."
   },
   {
    "id": "tab",
    "who": "pat",
-   "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
+   "text": "Your band's songs are kept in Songs. At the bottom, tap Songs."
   },
   {
    "id": "notice",
    "who": "pat",
-   "text": "One song still needs a detail. It's counted at the top and on the button."
+   "text": "One song still needs a detail, counted at the top and on Find missing details."
   },
   {
    "id": "still",
@@ -31,27 +31,27 @@
   {
    "id": "listed",
    "who": "pat",
-   "text": "Harbor Lights is listed. It's missing its beats per minute (BPM)."
+   "text": "Harbor Lights is listed. It's missing its tempo in beats per minute, or BPM."
   },
   {
    "id": "findonline",
    "who": "pat",
-   "text": "Find online retries this song."
+   "text": "Find online searches again, just for this song."
   },
   {
    "id": "searchagain",
    "who": "pat",
-   "text": "Find missing details checks every song with a blank again."
+   "text": "Find missing details does the same for every song with a blank."
   },
   {
    "id": "fillin",
    "who": "pat",
-   "text": "Tap BPM to add it now."
+   "text": "To add the tempo yourself, tap BPM."
   },
   {
    "id": "empty",
    "who": "pat",
-   "text": "The song opens at its empty beats per minute box."
+   "text": "Harbor Lights opens at its empty beats per minute box."
   },
   {
    "id": "type",
@@ -61,12 +61,12 @@
   {
    "id": "tapping",
    "who": "pat",
-   "text": "Keep tapping in time with the song. The tempo updates with each tap."
+   "text": "Keep tapping on the beat. The number updates with each tap."
   },
   {
    "id": "save",
    "who": "pat",
-   "text": "To keep it, tap Save."
+   "text": "To keep the tempo, tap Save."
   },
   {
    "id": "back",
@@ -81,22 +81,22 @@
   {
    "id": "gone",
    "who": "pat",
-   "text": "Every detail is filled, so the button is gone."
+   "text": "Every detail is filled in, so the count and the button are gone."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Everyone gets the details too. Here they are on your bandmate Sam's phone."
+   "text": "Everyone in the band gets the details. Here they are on Sam's phone."
   },
   {
    "id": "samopen",
    "who": "sam",
-   "text": "Sam taps Harbor Lights."
+   "text": "To check the tempo, Sam taps Harbor Lights."
   },
   {
    "id": "sambpm",
    "who": "sam",
-   "text": "The BPM you tapped is there too."
+   "text": "The tempo you tapped is there too, in the BPM box."
   },
   {
    "id": "next",

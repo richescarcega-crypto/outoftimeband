@@ -1,5 +1,5 @@
 {
- "title": "Change the order and send it again",
+ "title": "Change a sent setlist and send it again",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
@@ -11,17 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Change a setlist's order after you've sent it, and send the band the revised setlist."
+   "text": "Change the order of a sent setlist, then send the band revision 2."
   },
   {
    "id": "tab",
    "who": "pat",
-   "text": "Tap Setlists at the bottom."
+   "text": "Your band's setlists are kept in Setlists. At the bottom, tap Setlists."
   },
   {
    "id": "open",
    "who": "pat",
-   "text": "Tap the setlist to open it."
+   "text": "To see its songs, tap Pier Street Set."
   },
   {
    "id": "dots",
@@ -36,7 +36,7 @@
   {
    "id": "reorder",
    "who": "pat",
-   "text": "Tap Reorder songs.",
+   "text": "To move a song, tap Reorder songs.",
    "taps": [
     "Reorder songs"
    ]
@@ -52,7 +52,7 @@
    "taps": [
     "Save order"
    ],
-   "text": "Tap Save order."
+   "text": "To keep the new order, tap Save order."
   },
   {
    "id": "saved",
@@ -63,17 +63,17 @@
    "id": "draft2",
    "who": "pat",
    "speed": 0.9,
-   "text": "The band won't see the revised setlist until you send it out."
+   "text": "Until you send it, the band still sees revision 1."
   },
   {
    "id": "samdraft",
    "who": "sam",
-   "text": "On your bandmate Sam's phone, it's still the original setlist."
+   "text": "On Sam's phone, Harbor Lights still opens the set, as in revision 1."
   },
   {
    "id": "samnote",
    "who": "sam",
-   "text": "A note says you're working on a new version."
+   "text": "A note says Pat is editing, and the changes aren't sent yet."
   },
   {
    "id": "dots2",
@@ -87,12 +87,12 @@
    "taps": [
     "Publish for the gig"
    ],
-   "text": "Tap Publish for the gig."
+   "text": "This time, tap Publish for the gig."
   },
   {
    "id": "changed",
    "who": "pat",
-   "text": "This screen shows what changed: Last Call moved to the opener."
+   "text": "What changed says Last Call moved to the opener."
   },
   {
    "id": "who",
@@ -102,12 +102,12 @@
   {
    "id": "untick",
    "who": "pat",
-   "text": "Dana's away this week, so clear Dana's check mark. Now it says 3 of 4."
+   "text": "Dana already knows, so clear Dana's check mark. Now it says 3 of 4."
   },
   {
    "id": "still",
    "who": "pat",
-   "text": "Only checked bandmates get a notice; everyone sees revision 2 in Setlists."
+   "text": "Only checked bandmates get a notice, but everyone sees revision 2 in Setlists."
   },
   {
    "id": "send",
@@ -115,42 +115,42 @@
    "taps": [
     "Publish revision 2"
    ],
-   "text": "Tap Publish revision 2."
+   "text": "To send it to Sam, Ed and Jo, tap Publish revision 2."
   },
   {
    "id": "sent",
    "who": "pat",
-   "text": "A green note says it went to 3 bandmates."
+   "text": "A green note says revision 2 went to 3 bandmates."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Here it is on Sam's phone: a banner on Home. Sam taps it."
+   "text": "On Sam's phone, a banner shows up on Home. Sam taps the banner."
   },
   {
    "id": "rev2",
    "who": "sam",
-   "text": "It says revision 2 is out, with what changed."
+   "text": "The notice says the setlist is updated to revision 2, with what changed."
   },
   {
    "id": "opengig",
    "who": "sam",
-   "text": "Sam taps Open the gig in Harbor Street Band."
+   "text": "To see the change, Sam taps Open the gig in Harbor Street Band."
   },
   {
    "id": "gotit",
    "who": "sam",
-   "text": "Sam taps Got it, so you know it arrived."
+   "text": "So you know it arrived, Sam taps Got it."
   },
   {
    "id": "acked",
    "who": "sam",
-   "text": "A green note confirms it."
+   "text": "A green note tells Sam that you can see it arrived."
   },
   {
    "id": "view",
    "who": "sam",
-   "text": "Then Sam taps View setlist to see the songs.",
+   "text": "To see the new order, Sam taps View setlist.",
    "taps": [
     "View setlist"
    ]
@@ -158,7 +158,7 @@
   {
    "id": "opener",
    "who": "sam",
-   "text": "Last Call now opens the set."
+   "text": "Last Call now opens the set, just as you sent it."
   },
   {
    "id": "next",

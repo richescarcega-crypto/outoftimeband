@@ -138,7 +138,7 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   assert.match(await page.innerText('#import-songs-preview-summary'), /^5 lines · 4 to add · 1 pasted twice$/);
   await shot(page, 'gr1-a-paste-preview');
   await page.click('#import-songs-commit-btn');
-  await waitForToast(page, (t) => t.text === 'Added 4 songs · 1 left out');
+  await waitForToast(page, (t) => t.text.startsWith('Added 4 songs · 1 left out'));   // with a lookup, the same note also reports it
   // The same song again: already in Songs, left out; nothing to add.
   await songsMenu(page, 'Import or paste songs');
   await page.fill('#import-songs-textarea', 'Northbound Train - Mira Holt');

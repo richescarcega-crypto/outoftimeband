@@ -81,7 +81,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
   await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
   await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
-  await waitForToast(p, (t) => t.text.startsWith('Found recordings for 4 songs'), 30000);
+  await waitForToast(p, (t) => /found 4 recordings/.test(t.text), 30000);
   // IMPORT-DETAILS: after an import, Find missing details opens on the new songs and (since request 327) saves each
   // song's details as it checks it. Off camera, Pat lets it finish and closes it; then the details it saved are cleared
   // (SHORTCUT: written with the rules off, standing in for a band whose songs have recordings but no lengths yet), so
