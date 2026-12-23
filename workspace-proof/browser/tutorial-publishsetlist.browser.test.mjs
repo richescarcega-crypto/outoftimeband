@@ -108,7 +108,9 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.equal(flat(await p.innerText('#oot-pub .pub-summary')), 'First published version: 4 songs');
   R.say(pat, 'summary');
   // Frame review (Dec 23): the ring had cut through the "What changed" heading as it was named: heading, then the box.
-  await R.showEach(pat, [p.locator('#oot-pub .onb-label', { hasText: 'What changed' }).first(), p.locator('#oot-pub .pub-summary')], 1500);
+  // Take-2 review: the box's ring still covered the heading's lower half, so the box's own line is ringed instead
+  // (it sits inside the box's padding, clear of the heading), each as its words are said.
+  await RR.along(pat, 'summary', [[p.locator('#oot-pub .onb-label', { hasText: 'What changed' }).first(), 'What changed'], [p.locator('#oot-pub .pub-summary .ns-line').first(), 'first published version']]);
   // Who needs to know (Rich, Dec 13): everyone's ticked to start; unticking is taught in the next lesson.
   const box = p.locator('#oot-pub .pub-who-box');
   assert.equal(flat(await box.locator('.ow-count').innerText()), 'All 4 bandmates');
@@ -118,7 +120,8 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // Review (Dec 14): one ring on the list and one line; Select all and Select none aren't read out (no option tours).
   R.say(pat, 'who');
   // Frame review (Dec 23): the line names the count first, so the count row is ringed, then the list.
-  await R.showEach(pat, [box.locator('.ow-count'), box.locator('.ow-list')], 1600);
+  // Take-2 review: each ring as its words are said: the heading, the count, then the checked list.
+  await RR.along(pat, 'who', [[p.locator('#oot-pub .onb-label', { hasText: 'Who needs to know' }).first(), 'Who needs to know'], [box.locator('.ow-count'), 'all 4 bandmates'], [box.locator('.ow-list'), 'checked']]);
   assert.equal(flat(await p.innerText('#oot-pub .pub-save')), 'Publish revision 1');
   R.say(pat, 'send');
   await toastTap(R, P, pat, '#oot-pub .pub-save', 'Publish revision 1', 'sent', /^Published revision 1 — sent to 4$/);

@@ -4409,3 +4409,6 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **TAP-TEMPO-WIDTH** (fill-details frame review, Dec 23): the Tap tempo button changed width with its label
   ("Tap tempo" → "Keep tapping" → "Tap · 96"), sliding up to ~35 px sideways under the finger while tapping. It now keeps
   one width (112 px) for every label. Proven by TUT-FILL asserting its place and width are unchanged after 8 taps.
+- [ ] **SHEET-SCROLL-ABOVE-HEADER** (publish-setlist take-2 review, Dec 23): when the Setlist actions sheet is scrolled,
+  a clipped option ("Add song to setlist") shows above the sheet's sticky header. Anyone scrolling the menu sees it.
+  Proof: a scrolled-sheet screenshot test with nothing above the header.
