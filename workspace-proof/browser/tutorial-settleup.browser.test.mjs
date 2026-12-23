@@ -10,6 +10,8 @@
 // Fixed. Ends on Sam's phone: "Next: Start or join a second band, and switch between them." 
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
+//   - Sam's phone is taken offline (setOffline) off camera while Pat saves the fix, so Sam's note arrives when Sam's
+//     part starts (on a real phone it arrives whenever the phone is next online);
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after;
 //   - the band's logo and photo are given to the app's pickers with setInputFiles, off camera (tutorial-paced.mjs);
@@ -306,9 +308,13 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   if (RECORD) await R.spot(pat, why);
   await typeInLine(R, L, pat, why, 'Two shares for the PA');
   await RR.done(pat, why);
+  // Take-5 film: Sam's "payout changed" note (up ~8 s) arrived during Pat's lines and was gone by Sam's. Sam's phone,
+  // off camera, is offline until Sam's part starts, so the note arrives as it begins (SHORTCUT: setOffline).
+  await sp.context().setOffline(true);
   R.say(pat, 'save');
   await tapToast(R, pat, p.locator('#pf .r2 button').first(), 'Save changes', 'saved', new RegExp('^' + VENUE + ' updated · \\d+ bandmates? told'), Pend);
   R.seg.end(g, pat);
+  await sp.context().setOffline(false);
 
   // ── Sam: the report says Fixed. ──
   const st = sp.locator('#oot-pay-split .pe-rep-st');
