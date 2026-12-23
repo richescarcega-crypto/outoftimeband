@@ -4431,6 +4431,16 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **GUEST-PAY-FLASH** (sub-gig frame review, Dec 23): right after Join band, Home drew before the new member's role
   arrived, and for a frame the tab bar showed Pay to a sub (Guest). Now Pay and contacts stay hidden from the moment a
   band opens until the role is known. Proof: the sub-gig lesson asserts no Pay tab from the first frame after Join band.
-- [ ] **INVITE-EXPIRY-TWICE** (sub-gig frame review, Dec 23): the invite sheet shows the expiry two ways ("Works until
+- [x] **INVITE-EXPIRY-TWICE** (sub-gig frame review, Dec 23): the invite sheet shows the expiry two ways ("Works until
   12/17/2026" and "works until Dec 17"). A bandleader reads the same fact twice in two formats. Fix: one line, "Works
-  until Thu, Dec 17". Proof: the invite tests read one expiry line.
+  until Thu, Dec 17". Proof: the invite tests read one expiry line. Done Dec 23: the note now reads "Works until Thu, Dec 17."; the invite lesson asserts it.
+- [x] **FILL-SCROLL-CLEAN** (fill-details take-4 review, Dec 23): a song opened at a missing detail showed half a box (Title)
+  under the sheet's header. The lesson's wheel nudge to tuck it away made the form hop 40 px. Now the app scrolls a cut box
+  fully under the header in the same step. Proof: the fill-details lesson asserts no box is cut in half when it opens.
+- [ ] **INVITE-JOIN-FIRST-LOAD** (invite take-4 review, Dec 23): right after Join band, Home draws an empty skeleton with a
+  placeholder logo, and the band's artwork pops in about 2 s later. A new bandmate's first look at the band is a half-drawn
+  screen. Fix: show the joining card until the band's art is loaded. Proof: frames after Join band never show the placeholder.
+- [ ] **HOME-TAGLINE-REROLL** (invite take-4 review, Dec 23): the gig card's tagline changes when Home redraws in the same
+  visit, and the new one may wrap. Keep one tagline per visit. Proof: two redraws show the same tagline.
+- [ ] **INVITE-CANCEL-REDRAW** (invite take-4 review, Dec 23): after Cancel invitation, the old sheet shows for about
+  5 frames, then jumps to the empty form. Draw the sheet once. Proof: frames after the confirm show one layout.

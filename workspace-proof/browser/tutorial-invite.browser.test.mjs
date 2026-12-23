@@ -54,6 +54,13 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
+/** Waits until the words before `before` in line `id` have been said (measured word times; by characters otherwise). */
+async function untilWord(L, R, id, before) {
+  const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+  const t = L.wordEnd ? L.wordEnd(id, i) : null;
+  await R.until((t != null ? t : L.dur(id) * i / L.LINE[id].text.length) / L.dur(id), 0);
+}
+
 test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, sees it Pending, and Sam appears on Mates once Sam joins', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
@@ -81,9 +88,11 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await p.waitForSelector('#oot-invite .inv-create');
   R.say(pat, 'forwho');
   await p.locator('#oot-invite .inv-for').click();
+  // Take-4 review (Dec 23): the typing starts as "type" is said, and the box stays ringed to the line's end.
+  await untilWord(L, R, 'forwho', ', type');
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)');
-  await held(R, pat, '#oot-invite .inv-for');   // the finished entry, ringed
-  await R.until(1, 0.2);   // the longer "Under Who is it for…" line ends before the next starts (NO-OVERLAP)
+  if (RECORD) await R.spot(pat, p.locator('#oot-invite .inv-for'));
+  await R.until(1, 0.2); await R.unspot(pat);   // the longer "Under Who is it for…" line ends before the next starts (NO-OVERLAP)
   // Rich (request 75/Video 21): name both choices, in order, each ringed; Musician stays picked (nothing tapped).
   const roles = p.locator('#oot-invite .inv-role');
   assert.deepEqual((await roles.allInnerTexts()).map((x) => x.trim()), ['Musician', 'Sub'], 'Musician, then Sub');
@@ -96,7 +105,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');
   R.say(pat, 'blur');   // Rich: before sending, ring what's ready and who it's for, and hold it
-  await held(R, pat, '#oot-invite .inv-link');
+  // Take-4 review: the ring stays on the link through "We blurred it…" (it dropped after the first sentence).
+  if (RECORD) { await R.spot(pat, p.locator('#oot-invite .inv-link')); await R.until(1, 0); await p.waitForTimeout(300); await R.unspot(pat); }
   await P.settle(pat);
   // The link's button row, left to right, each ringed as it's named (Rich, Dec 13: every button, in on-screen order).
   const row = [['copy', '.inv-copy', 'Copy link'], ['textit', '.inv-text', 'Text it'], ['share', '.inv-share', 'Share']];
@@ -118,7 +128,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'days');
   assert.match(fs.readFileSync(path.join(REPO_ROOT, 'js', 'oot-band-setup.js'), 'utf8'), /var INVITE_DAYS = 7;/, 'links last 7 days, as said');
   const note = p.locator('#oot-invite .onb-muted', { hasText: 'Works until' }).first();
-  assert.match(flat(await note.innerText()), /^Works until \S+\. It works once, for one person/);
+  assert.match(flat(await note.innerText()), /^Works until Thu, Dec 17\. It works once, for one person/, 'the date the line says (INVITE-EXPIRY-TWICE: one format)');
   await P.show(pat, note);
   await P.settle(pat);
   // appfix-g: after a link is made, Invite another starts the next person's form (named and ringed, not tapped).
@@ -145,8 +155,9 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await p.locator('#oot-invite .inv-row[data-status="pending"]').waitFor({ state: 'detached', timeout: 15000 });
   R.say(pat, 'newlink');   // the form comes back empty: Sam's name is typed again, as the lesson advised
   await p.locator('#oot-invite .inv-for').click();
+  await untilWord(L, R, 'newlink', ', type');   // take-4 review: typed as "type" is said
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)', 30);
-  await held(R, pat, '#oot-invite .inv-for', 500);
+  await held(R, pat, '#oot-invite .inv-for', 900);
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForFunction((old) => { const i = document.querySelector('#oot-invite .inv-link'); return i && i.value && i.value !== old; }, firstLink, { timeout: 15000 });
   await p.locator('#oot-invite .inv-row[data-status="pending"]').first().waitFor({ timeout: 15000 });
@@ -172,7 +183,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.settle(sam);
   R.say(sam, 'check');
   const who = card.locator('p.onb-muted', { hasText: 'invited you to' }).first().locator('b');
-  await R.showEach(sam, [who.nth(1), who.nth(0)]);   // the band's name, then who invited them
+  // Take-4 review: two tight rings covered letters of the words beside them; the sentence is ringed once.
+  await R.showEach(sam, [card.locator('p.onb-muted', { hasText: 'invited you to' }).first()]);
   await P.settle(sam);
   R.say(sam, 'create');
   await P.tap(sam, '#oot-onboard .onb-go-create', 'Create an account and join');
@@ -181,11 +193,10 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   // Rich (request 88): the typing keeps up with the line (30 ms a key, a short ring on each field), so the form is
   // filled while it's said, not 7 s after.
   await R.type(sam, '#oot-onboard .onb-name', CAST.sam.name, 30);
-  await held(R, sam, '#oot-onboard .onb-name', 500);
+  await held(R, sam, '#oot-onboard .onb-name', 250);
   await R.type(sam, '#oot-onboard .onb-email', CAST.sam.email, 30);
-  await held(R, sam, '#oot-onboard .onb-email', 500);
-  await R.type(sam, '#oot-onboard .onb-password', PW, 30);
-  await held(R, sam, '#oot-onboard .onb-password', 500);
+  await held(R, sam, '#oot-onboard .onb-email', 250);
+  await R.type(sam, '#oot-onboard .onb-password', PW, 30);   // take-4 review: the tap came 0.95 s late; shorter holds
   await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(sp, 'join');
   R.say(sam, 'join');
@@ -211,9 +222,8 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'mates');
   await P.show(pat, samRow);
   await P.settle(pat);
-  R.say(pat, 'expired');
-  await P.show(pat, p.locator('#band-roster-menu-btn'));
-  await P.settle(pat);
+  // Take-4 review: "If an invite link expires…" named a menu item that was never shown; the line is cut (this lesson
+  // already shows Invite a musician, from the Mates ⋮).
   R.say(pat, 'next');
   await P.settle(pat);
   await P.hold(pat, 1500);

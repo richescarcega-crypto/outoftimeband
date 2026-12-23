@@ -338,6 +338,15 @@
         if (online) { var fm = D.querySelector('#song-info-modal.on .sd-findmissing'); if (fm && !fm.hidden) { try { fm.scrollIntoView({ block: 'center' }); } catch (e) {} fm.click(); } return; }
         var el = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (!el) return;
         try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+        // FILL-SCROLL-CLEAN (fill-details frame review, Dec 23): a box cut in half under the sheet's header (Title, when
+        // BPM is centred) is scrolled fully under it in the same step, so the form never shows a sliver or hops later.
+        try {
+          var mo = el.closest('.mo'), hd = mo && mo.querySelector('.moh');
+          if (mo && hd) {
+            var hb = hd.getBoundingClientRect().bottom, ins = mo.querySelectorAll('input, textarea, select');
+            for (var i = 0; i < ins.length; i++) { var r = ins[i].getBoundingClientRect(); if (r.height && r.top < hb && r.bottom > hb) { mo.scrollTop += Math.ceil(r.bottom - hb) + 6; break; } }
+          }
+        } catch (e) {}
         // BPM-OPEN-NO-KEYBOARD (lesson review, Dec 23): BPM is most often filled with Tap tempo, so its box isn't
         // focused: focusing it opened the keyboard over the form and switched on the keyboard layout, which then
         // dropped the sheet 12 px under the finger on the first Tap tempo tap. The other blanks are typed: focused.

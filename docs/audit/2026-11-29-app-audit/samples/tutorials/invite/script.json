@@ -67,7 +67,7 @@
   {
    "id": "days",
    "who": "pat",
-   "text": "The note says it works once, for one person, within 7 days."
+   "text": "The note says it works until Thursday, December 17, once, for one person."
   },
   {
    "id": "another",
@@ -77,7 +77,7 @@
   {
    "id": "list",
    "who": "pat",
-   "text": "Underneath, each invitation shows Pending until that musician joins, then Accepted."
+   "text": "Underneath, each invitation shows Pending until that musician joins."
   },
   {
    "id": "wrong",
@@ -161,11 +161,6 @@
    "id": "mates",
    "who": "pat",
    "text": "Back on your phone, Sam now appears on Mates."
-  },
-  {
-   "id": "expired",
-   "who": "pat",
-   "text": "If an invite link expires, send a new one: three dots, then Invite a musician."
   },
   {
    "id": "next",

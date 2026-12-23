@@ -133,24 +133,14 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const bpm = p.locator('#song-info-modal #si-bpm');
   assert.equal(await bpm.inputValue(), '', 'the BPM box is empty');
   assert.equal(await p.inputValue('#song-info-modal #si-title-edit'), 'Harbor Lights', 'BPM opened Harbor Lights');
-  // Review r1 (Dec 17): the song opens scrolled to its BPM box with half the Title box showing under the header; a
-  // little more scroll (as a finger would: SHORTCUT, the mouse wheel) tucks it away. Read-only check of what's on top.
-  if (RECORD) await p.waitForTimeout(700);   // the app's own scroll to the BPM box has finished
-  {
-    const title = p.locator('#song-info-modal #si-title-edit');
-    const bb = await bpm.boundingBox();
-    await p.mouse.move(bb.x - 120, bb.y);
-    for (let k = 0; k < 20; k++) {
-      const tb = await title.boundingBox();
-      const shows = tb && await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.id === 'si-title-edit'); }, [tb.x + 12, tb.y + tb.height - 3]);
-      if (!shows) break;
-      await p.mouse.wheel(0, 20);
-      await p.waitForTimeout(RECORD ? 60 : 20);
-    }
-  }
+  // FILL-SCROLL-CLEAN (take-4 review, Dec 23): the app opens the song at its BPM box with no box cut in half under the
+  // header (the test's mouse-wheel nudge, which made the form hop 40 px in a silent gap, is gone). Read-only check.
+  if (RECORD) await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => { const mo = document.querySelector('#song-info-modal .mo'), hb = mo.querySelector('.moh').getBoundingClientRect().bottom;
+    return [...mo.querySelectorAll('input, textarea, select')].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < hb && r.bottom > hb; }).length; }), 0, 'no box is cut in half under the header');
   // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
   // the BPM box holds still through the line.
-  await P.hold(pat, 700);
+  await P.hold(pat, 500);
   const bpmAt = await bpm.boundingBox();
   R.say(pat, 'empty');
   await RR.along(pat, 'empty', [[bpm, 'beats per minute box']]);
@@ -170,7 +160,11 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const sheet = p.locator('#song-info-modal .mo').first(), sheetAt = await sheet.boundingBox();
   // BPM-OPEN-NO-KEYBOARD (take-3 review): the BPM box isn't focused, so the first tap doesn't switch off a keyboard layout.
   assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'si-bpm', 'the BPM box opens without the keyboard');
-  { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
+  // Take-4 review: "The number updates with each tap" rings the BPM box (the number) from those words on.
+  const tapLine = L.LINE.tapping.text, numAt = L.wordEnd ? L.wordEnd('tapping', tapLine.indexOf('. The number')) : null;
+  const lineT = Date.now(), numMs = (numAt != null ? numAt : L.dur('tapping') * tapLine.indexOf('. The number') / tapLine.length) * 1000;
+  { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click();
+    if (RECORD && Date.now() - lineT >= numMs) await R.spot(pat, bpm); } }
   const ttEnd = await tt.boundingBox();
   const sheetEnd = await sheet.boundingBox();
   assert.ok(Math.abs(sheetEnd.y - sheetAt.y) < 2, `the song sheet held still through all eight taps (${sheetAt.y} → ${sheetEnd.y})`);
@@ -218,7 +212,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const sBpm = sp.locator('#song-info-modal.on #si-bpm');
   assert.equal(await sBpm.inputValue(), String(tapped), "Sam's phone has the BPM Pat tapped");
   R.say(sam, 'sambpm');
-  await P.show(sam, sBpm.locator('xpath=..'));
+  await P.show(sam, sBpm);   // take-4 review: the box only, not Tap tempo beside it
   await P.settle(sam);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

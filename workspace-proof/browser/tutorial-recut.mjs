@@ -135,9 +135,12 @@ export async function toastLine(R, P, s, id, re) {
   R.say(s, id);
   if (!process.env.OOT_RECORD_TUTORIAL) return;
   await R.spot(s, t);
-  await R.until(1, 0);
+  // Propose-rehearsal film (Dec 23): timed from the clip's length, its quiet tail counted as speech and the check failed
+  // on a note that was still up when the words ended. The words' measured end is what counts.
+  await R.untilWords();
   await s.page.waitForTimeout(300);
   assert.ok(await t.isVisible(), `TOAST-HELD: the toast is still up 0.3 s after "${id}" ends`);
+  await R.until(1, 0);
   await R.unspot(s);
   await P.settle(s);
 }

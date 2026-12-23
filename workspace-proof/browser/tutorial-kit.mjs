@@ -191,6 +191,8 @@ export function recorder(L) {
   // the ring's 1.8 s hold, so its voice starts a beat after the ring (lead), and the words and the press meet.
   const TAP_EARLY = 0.12;
   const tapLead = () => Math.max(0, HOLD_MS / 1000 - (spoken(cur.id) - TAP_EARLY));
+  // Until the line's last word has been said (its measured end, not the clip's quiet tail).
+  const untilWords = async (pad = 0) => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) + pad - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const untilSpoken = async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c); };
   /** Wait until the middle of the line's n-th pause (0-based), or `fallback` of the line when it has no such pause. */
@@ -343,7 +345,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { commit(); narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, commit, closing, until, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
