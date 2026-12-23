@@ -624,7 +624,9 @@
     var body = '<div class="onb-muted" style="margin:4px 0 8px">' + esc(dateLabel(g.date || '')) + ' · Gross ' + fmt(M().toCents(g.gross)) + ' − expenses ' + fmt(M().toCents(g.exp)) + ' = <b>' + fmt(row.netCents) + '</b></div>' +
       (editHook('bannerHtml', g) || '') +
       '<div class="ps-basis" data-basis="lineup">' + esc(basis) + '</div>' +
-      (costs.length ? '<div class="ps-costs">Expenses: ' + costs.map(function (k) { return esc(k.label) + ' ' + fmt(k.cents) + (k.paidBy ? ' (' + esc(k.paidByName || 'a bandmate') + ', paid back)' : ''); }).join(' · ') + '</div>' : '') +
+      // Pay take-12 review: the expenses taken off the top are stored as "Expenses", so they read "Expenses: $150.00", not
+      // "Expenses: Expenses $150.00"; a bandmate's own costs keep their label ("Gas for the PA run $40.00 (Sam, paid back)").
+      (costs.length ? '<div class="ps-costs">Expenses: ' + costs.map(function (k) { return (k.label && k.label !== 'Expenses' ? esc(k.label) + ' ' : '') + fmt(k.cents) + (k.paidBy ? ' (' + esc(k.paidByName || 'a bandmate') + ', paid back)' : ''); }).join(' · ') + '</div>' : '') +
       '<div class="ps-rows">' + rows + (editHook('extraRows', g, people) || '') + '</div><div class="ps-actions">' +
       (canPay && unpaid.length ? '<button type="button" class="onb-primary ps-markall">' + (unpaid.length === 1 ? 'Mark paid' : 'Mark everyone paid') + '</button>' : '') +
       '<button type="button" class="onb-secondary ps-share">Share as text</button>' +

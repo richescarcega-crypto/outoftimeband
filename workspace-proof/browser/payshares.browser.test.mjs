@@ -266,6 +266,9 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   // The payout sheet: each line, paid back, owed; Pat marks Dee paid (cash) and gives Sam $200 cash.
   await row(p, 'Pier Street Hall').click();
   await p.waitForSelector('#oot-pay-split .ps-basis[data-basis="lineup"]');
+  // Pay take-12 review: the expenses off the top read "Expenses: $60.00" (not "Expenses: Expenses $60.00"); a bandmate's
+  // own cost keeps its label.
+  assert.equal(flat(await p.innerText('#oot-pay-split .ps-costs')), 'Expenses: $60.00 · Gas for the PA run $40.00 (Sam Okafor, paid back)');
   assert.match(flat(await p.innerText('#oot-pay-split .ps-basis')), /^Split by shares: 3\.5 shares at \$157\.14 a share, after \$150\.00 in flat amounts off the top\./);
   assert.match(flat(await splitLine(p, 'Sam Okafor').innerText()), /^Sam Okafor 1\.5 shares Why: PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 Owed \$275\.71 Mark paid$/);
   assert.match(flat(await splitLine(p, 'Dee Lane').innerText()), /^Dee Lane \(sub\) Flat \$150\.00 \$150\.00 Owed \$150\.00 Mark paid$/);
