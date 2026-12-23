@@ -4291,9 +4291,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
     greys out there. Who it helps: a fan scanning a printed poster on a wall. **Proof:** unit FP-QR pinches it to 0.5
     and it stays at 0.85.
 - [ ] **FLYER-PHOTO-SHEET-LAYOUT** (independent lesson review, Dec 23) On the flyer's photo sheet: (a) the sticky
-  Discard / Use this image bar covers the last line of the help text until the sheet is scrolled to its end; (b) the
-  gold "Zoom" label sits under the slider's thumb and the slider uses half the row; (c) once Fill & reposition is
-  chosen it turns pale and reads as disabled, while the unchosen Fit whole image looks active. Who gets stuck: a
+  Discard / Use this image bar covers the last line of the help text until the sheet is scrolled to its end; (b) [fixed Dec 23: one row,
+  the slider fills it] the gold "Zoom" label sat under the slider's thumb and the slider used half the row; (c) once Fill & reposition is
+  chosen it turns pale and reads as disabled, while the unchosen Fit whole image looks active. (c) is the app-wide
+  two-way switch style (chosen = pale icon blue, css/oot-sheets.css), also used by My notifications and the invite
+  sheet, so changing it is a proposal: pictures of every screen it touches, then Rich's yes. Who gets stuck: a
   bandleader framing a photo, who can't tell which fitting is on. **Proof:** before/after pictures in dark and light,
   then a test that the chosen button has the gold "on" style and the help text is clear of the bar without scrolling.
 - [ ] **FLYER-SAVED-HEAD** (same review) On the saved Flyer page, the subtitle "Pier Street Social · Sat, …" is cut by

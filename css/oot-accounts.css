@@ -1946,3 +1946,8 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-layout[aria-pressed="true"] .fly-layout-c{ outline: 3px solid var(--oot-gold, #f5c518); outline-offset: 1px; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past-l{ font-size: 13px; font-weight: 700; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-flyer-layouts .fly-layout-c{ border-color: rgba(0,0,0,.18); background: rgba(0,0,0,.04); }
+
+/* FLYER-PHOTO-SHEET-LAYOUT (b), Dec 23 review: the Zoom label and its slider as one row, the slider filling the rest
+   of it, so the label never sits under the thumb. (The row is hidden until Fill & reposition is chosen.) */
+#oot-flyer-import .fim-zoom-wrap:not([style*="none"]){ display:flex !important; align-items:center; gap:14px; }
+#oot-flyer-import .fim-zoom{ flex:1 1 auto; min-width:0; width:auto; margin:0; }

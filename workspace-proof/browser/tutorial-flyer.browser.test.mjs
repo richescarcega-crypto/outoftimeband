@@ -216,6 +216,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) { await p.waitForTimeout(900); await R.unspot(pat); }
   assert.ok(!before.equals(await fc.screenshot()), 'the drag moved the picture');
   await sheetToEnd(p); await clearOfFoot(p, '#oot-flyer-import .fim-zoom-wrap');
+  await flyShot(p, '2b-zoom');
+  { const [lb, sl] = await Promise.all([zoom.boundingBox(), p.locator('#oot-flyer-import .fim-zoom').boundingBox()]);
+    assert.ok(sl.width >= lb.width * 0.7, 'the Zoom slider fills its row: ' + sl.width + ' of ' + lb.width); }
   await R.show(pat, zoom);
   R.say(pat, 'use');
   // TOAST LINE: "Photo added to this flyer — Save flyer to keep it" is said while it is up.
