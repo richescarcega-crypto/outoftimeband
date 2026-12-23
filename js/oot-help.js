@@ -160,7 +160,7 @@
         { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:23', rev: 'c5d494cc', burned: false },
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '2:14', rev: '5b3a4c7e', burned: false },
         { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:22', rev: '52d5406d', burned: false },
-        { id: 'fill-details', title: 'Fill in missing song details (autofill and Tap tempo)', aud: ALL, file: 'tutorials/fill-details', len: '1:25', rev: '86d45a5f', burned: false },
+        { id: 'fill-details', title: 'Fill in missing song details (autofill and Tap tempo)', aud: ALL, file: 'tutorials/fill-details', len: '1:33', rev: 'f0a43bed', burned: false },
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:26', rev: '1bd88bfa', burned: false },
         // Dec 14: the old "Share your setlist" became lessons 13-15 (TUT-RECUT). The old id 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:34', rev: 'fef6261d', burned: false },
