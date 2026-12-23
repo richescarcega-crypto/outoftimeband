@@ -120,9 +120,10 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await P.quick(sam, sp.locator('#pay-menu-btn'));
   const hpItem = sp.locator('#pay-action-sheet .songs-sheet-btn', { hasText: 'How to pay me' });
   await hpItem.waitFor({ state: 'visible' });
+  // HELP-TAB-LESSONS (request 402): every tab's ⋮ now ends with Lessons for this tab.
   const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
   const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
-  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log']);
+  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log', 'Lessons for this tab']);
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   R.say(sam, 'more');
   await R.settle();
