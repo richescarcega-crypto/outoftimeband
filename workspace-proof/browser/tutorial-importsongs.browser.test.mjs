@@ -109,7 +109,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   assert.equal(await p.locator('#import-songs-preview-list .import-song-check:checked').count(), 4);
   R.say(pat, 'picked');
   // The file's name and count, then its songs, each rung as it's said.
-  await RR.along(pat, 'picked', [[p.locator('#import-songs-preview-summary'), 'file picker'], [p.locator('#import-songs-preview-list'), 'its songs']]);
+  await RR.along(pat, 'picked', [[p.locator('#import-songs-preview-summary'), 'Its name'], [p.locator('#import-songs-preview-list'), 'songs show']]);
   // Calsongs review (Dec 14): the check mark is cleared on camera, on the first song (its title in view), then set again.
   const first = p.locator('#import-songs-preview-list .ip-row').first();
   const tick = first.locator('.import-song-check');
@@ -119,6 +119,8 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   assert.equal(await tick.isChecked(), false, 'the check mark is cleared');
   assert.equal(flat(await p.innerText('#import-songs-commit-btn')), 'Add 3 songs');
   R.say(pat, 'recheck');
+  // Language review (request 410): the button's new count is ringed as it's said, then the check mark is set again.
+  if (RECORD) { await R.until(0.12, 0); await R.spot(pat, p.locator('#import-songs-commit-btn')); await R.untilPause(0, 0.45); await R.unspot(pat); }
   await P.quick(pat, tick);
   assert.equal(await tick.isChecked(), true, 'and set again');
   assert.equal(flat(await p.innerText('#import-songs-commit-btn')), 'Add 4 songs');
@@ -128,10 +130,10 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   assert.equal(await p.isChecked('#import-songs-lookup'), true, 'checked by default');
   assert.equal(flat(await look.innerText()), 'Also find each song’s recording, length, BPM and lyrics page');
   R.say(pat, 'yt');
-  await RR.along(pat, 'yt', [[look, 'This box']]);
+  await RR.along(pat, 'yt', [[look, 'With this option']]);
   R.say(pat, 'add');
   // Rich, Dec 13: before the Add, what it adds is ringed as it's said. The Add tap has its own line (calsongs review).
-  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'four songs'], [look, 'Leave this on']]);
+  await RR.along(pat, 'add', [[p.locator('#import-songs-preview-list'), 'Four songs'], [look, 'this option']]);
   R.say(pat, 'tapadd');
   // The recordings are found after the songs are added; the green note says so, said while it's up (toastLine).
   const foundNote = p.locator('#app-toast').filter({ hasText: /^Found recordings for 4 songs/ });
@@ -159,7 +161,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await R.until(1, 0);
   R.say(pat, 'source');
   // Each detail's source, rung as it's named (review r1: the sources, not the details, are what's said).
-  await RR.along(pat, 'source', [['dur', 'each detail'], ['bpm', 'website'], ['lyrics', 'came from']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"] .lk-why`), w]), 200);
+  await RR.along(pat, 'source', [['dur', 'Each detail'], ['bpm', 'website'], ['lyrics', 'came from']].map(([f, w]) => [lr.locator(`.lk-row[data-f="${f}"] .lk-why`), w]), 200);
   R.say(pat, 'review');
   await P.tap(pat, '#oot-bulk .bk-still', "See what's left");
   // REQUEST 214 (Rich, Dec 14): one detail isn't found, so the Find missing details lesson has a real place to start.
@@ -169,7 +171,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   assert.equal(await smRow.count(), 1);
   assert.match(flat(await smRow.innerText()), /^Harbor Lights Find online BPM · Tap tempo$/);
   R.say(pat, 'filled');
-  await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled'], [smRow, "this song's"]]);
+  await RR.along(pat, 'filled', [[p.locator('#oot-still .sm-head'), 'filled'], [smRow, 'Harbor Lights']]);
   R.say(pat, 'close');
   await P.tap(pat, '#oot-still .sm-close', 'close');   // the X: its accessible name is Close What's left to add
   await p.waitForSelector('#oot-still', { state: 'detached' });
@@ -180,9 +182,9 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   assert.equal(flat(await p.innerText('#songs-find-missing')), 'Find missing details (1)');
   assert.match(flat(await p.innerText('#lib-count')), /· 1 needs details$/);
   R.say(pat, 'missing1');
-  await RR.along(pat, 'missing1', [[p.locator('#lib-count'), "Songs counts what's left"], [p.locator('#songs-find-missing'), 'on the button']]);
+  await RR.along(pat, 'missing1', [[p.locator('#lib-count'), '1 needs details'], [p.locator('#songs-find-missing'), 'Find missing details']]);
   R.say(pat, 'missing2');
-  await RR.along(pat, 'missing2', [[fm.locator('.smn-review'), 'the last one']]);   // review r1: See what's left is rung
+  await RR.along(pat, 'missing2', [[fm.locator('.smn-review'), 'right here']]);   // review r1: See what's left is rung (fill-details starts from it)
   await P.settle(pat);
 
   R.seg.end(g, pat);

@@ -5,23 +5,23 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (every option named and rung, review r1 Dec 17) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → the details box, checked by default (recording, length, BPM, lyrics page) → Add 4 songs → the green note (recordings found) → the details sheet checks the four songs, saving each detail as it goes (request 327) → See what's left → Still missing names the one detail not found (Harbor Lights' BPM) → X → Songs shows Find missing details (1), where the Find missing details lesson starts (Rich, REQUESTS-LOG 213–214). Sam: the four songs. Ends: \"Next: Add a song, one at a time.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song. FIND-COUNT (Dec 17): after the import every song has been looked up, so Find missing details is gone and the line under the search reads \"✓ Lookup done · 15 of 16 details filled · See what's left\".",
+ "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (every option named and rung, review r1 Dec 17) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → the details box, checked by default (recording, length, BPM, lyrics page) → Add 4 songs → the green note (recordings found) → the details sheet checks the four songs, saving each detail as it goes (request 327) → See what's left → Still missing names the one detail not found (Harbor Lights' BPM) → X → Songs shows Find missing details (1), where the Find missing details lesson starts (Rich, REQUESTS-LOG 213–214). Sam: the four songs. Ends: \"Next: Add a song with its recording and lyrics.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song. FIND-COUNT (Dec 17): after the import every song has been looked up, so Find missing details is gone and the line under the search reads \"✓ Lookup done · 15 of 16 details filled · See what's left\".",
  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Bring in the songs your band already plays, all at once. It's the fastest way."
+   "text": "Add all your band's songs at once: paste a list, or choose a spreadsheet file."
   },
   {
    "id": "tab",
    "who": "pat",
-   "text": "Tap Songs at the bottom."
+   "text": "Your band's songs are kept in Songs. At the bottom, tap Songs."
   },
   {
    "id": "dots",
    "who": "pat",
-   "text": "Tap the three dots at the top."
+   "text": "To add songs this way, tap the three dots."
   },
   {
    "id": "more",
@@ -31,72 +31,72 @@
   {
    "id": "paste",
    "who": "pat",
-   "text": "Tap Import or paste songs."
+   "text": "To add a whole list of songs, tap Import or paste songs."
   },
   {
    "id": "box",
    "who": "pat",
-   "text": "You can paste a list here, one song per line, title then artist."
+   "text": "You can paste a list here: one song per line, title then artist."
   },
   {
    "id": "file",
    "who": "pat",
-   "text": "Or use a spreadsheet saved as CSV. Tap Choose a file."
+   "text": "Or use a spreadsheet: save it as a CSV file, then tap Choose a file."
   },
   {
    "id": "picked",
    "who": "pat",
-   "text": "Your phone's file picker opens. Pick the file, and its songs appear here."
+   "text": "Choose the file on your phone. Its name and songs show up here."
   },
   {
    "id": "check",
    "who": "pat",
-   "text": "Review the list. Clear the check mark on any song you don't want."
+   "text": "Nothing's added yet. To leave a song out, clear its check mark."
   },
   {
    "id": "recheck",
    "who": "pat",
-   "text": "Tap it again to keep that song."
+   "text": "The button now says Add 3 songs. To keep Harbor Lights, tap its check mark."
   },
   {
    "id": "yt",
    "who": "pat",
-   "text": "This box finds each song's recording, length, beats per minute and lyrics page."
+   "text": "With this option, the app finds each song's recording, length, beats per minute and lyrics."
   },
   {
    "id": "add",
    "who": "pat",
-   "text": "That's four songs. Leave this on and the app looks up their details."
+   "text": "Four songs are ready, and this option is already checked. Leave it that way."
   },
   {
    "id": "tapadd",
    "who": "pat",
-   "text": "Tap Add 4 songs."
+   "text": "To put them in the band's song list, tap Add 4 songs."
   },
   {
    "id": "found",
    "who": "pat",
-   "text": "A green note says it found each recording. Now it finds the rest."
+   "text": "A green note says all four recordings were found. Now for the rest."
   },
   {
    "id": "checks",
    "who": "pat",
-   "text": "It checks each song for its length, beats per minute and lyrics page."
+   "text": "Find missing details opens by itself and checks the songs one by one."
   },
   {
    "id": "nochange",
    "who": "pat",
-   "text": "Each detail it finds is saved into the song right away."
+   "text": "Each detail is saved to its song as soon as it's found."
   },
   {
    "id": "results",
    "who": "pat",
-   "text": "A green check means that detail is saved."
+   "text": "On Lighthouse Road, each green Saved means that detail is now in the song."
   },
   {
    "id": "source",
    "who": "pat",
-   "text": "Under each detail is the website it came from."
+   "text": "Each detail also names the website it came from."
   },
   {
    "id": "review",
@@ -106,27 +106,27 @@
   {
    "id": "filled",
    "who": "pat",
-   "text": "It filled 11 details. One wasn't found: this song's beats per minute."
+   "text": "The app filled 11 details. One wasn't found: the beats per minute for Harbor Lights."
   },
   {
    "id": "close",
    "who": "pat",
-   "text": "Tap the X to close this list for now."
+   "text": "To close this list and go back to Songs, tap the X."
   },
   {
    "id": "missing1",
    "who": "pat",
-   "text": "Songs counts what's left: one song needs a detail, on the button too."
+   "text": "Songs now shows 1 needs details, and Find missing details counts it too."
   },
   {
    "id": "missing2",
    "who": "pat",
-   "text": "To fill in the last one, watch Fill in missing song details."
+   "text": "The lesson Fill in missing song details picks up right here, with that last one."
   },
   {
    "id": "sam",
    "who": "sam",
-   "text": "Everyone gets all 4 songs. Here they are on your bandmate Sam's phone."
+   "text": "Everyone in the band gets all four songs. Here they are on Sam's phone."
   },
   {
    "id": "next",
