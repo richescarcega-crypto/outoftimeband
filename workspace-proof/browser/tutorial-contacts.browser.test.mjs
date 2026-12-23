@@ -92,7 +92,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(pat, 'fill');
   // Take-3 review: "name" and "role" were said over an untouched form; each is ringed as it's named.
   if (RECORD) { await R.spot(pat, p.locator('#ct-name')); await RR.untilWord(pat, 'fill', ' and role'); await R.spot(pat, p.locator('#contact-modal .ct-chips').first()); }
-  await RR.untilWord(pat, 'fill', ' Marco Ruiz');
+  // Take-4 review: the chips' ring lasted 0.3 s and the name was typed before it was said; the chips stay ringed
+  // through the pause, and the name is typed as "Marco" is said (30 ms a key ends before "Ruiz" does).
+  await RR.untilWord(pat, 'fill', ' Ruiz');
   if (RECORD) await R.spot(pat, p.locator('#ct-name'));
   await R.type(pat, '#ct-name', CONTACT, 30);
   // Take-2 review: the chip's tap landed 1.4 s after "engineer" (the kit rings a tap 1.8 s first) and the name box's
@@ -100,8 +102,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await p.locator('#ct-name').blur();
   await P.quick(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
   assert.equal(await p.inputValue('#ct-role'), 'Sound engineer');
-  if (RECORD) await R.spot(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
-  await R.until(1, 0.2);   // take-3 review: no unspot here, so the dim doesn't lift and fall between lines
+  await R.until(1, 0.2);   // take-4 review: no ring put back on the chip after its tap (it showed as a leftover)   // take-3 review: no unspot here, so the dim doesn't lift and fall between lines
   R.say(pat, 'fill2');
   // Take-2 review: the dim lifted and fell between fields; the ring now moves from field to field without letting go.
   // Take-3 review: each field is ringed before it's typed in (the ring moves, the dim stays on), and lets go of the
