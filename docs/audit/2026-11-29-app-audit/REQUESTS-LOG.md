@@ -821,3 +821,7 @@ it in other places too: sentence structure and word choice.
 ## 411 — Dec 23: Rich: go with the best edits; only change a line if it improves the lesson and tells a better story, never change for the sake of change; keep moving and trust the judgment on language.
 - Applied to the request 410 process: each reviewer suggestion is taken only if it makes the line clearer, truer to the
   screen or the story better; "keep" is the default. No per-lesson wording approval is asked; the frame review still gates install.
+
+## 412 — Dec 23: Rich: "short is the one" (the tap's ring before it in the lesson videos)
+- The short hold stays: a tap lands as its words end, with its ring up at least ~1 s (was 1.8 s, which made taps
+  late). Recorded as a HARD RULE in TUTORIAL-STYLE.md; the kit already does it (4bd452e).

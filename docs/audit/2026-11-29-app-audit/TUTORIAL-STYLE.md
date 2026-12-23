@@ -32,6 +32,9 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 11. **Closing screens in the overview (request 322, Dec 19).** The overview has no "Tap the X…" lines: an X, Back or a
     second tap on the same pill closes the screen with no line of its own (`R.closeTap`, which shows the tap but isn't
     counted as a line's tap). When closing would raise a "Close without saving?" question, the tour cuts instead.
+- **The short tap (Rich, Dec 23, request 412: "short is the one").** A tap lands as its line's last words end. The
+    ring is up at least about 1 second before the tap (not 1.8 s), and the tap is never more than about 0.15 s after the
+    words. Checked by the kit (tutorial-action.mjs waits; tutorial-kit.mjs TIMING asserts the 1 s floor).
 
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
