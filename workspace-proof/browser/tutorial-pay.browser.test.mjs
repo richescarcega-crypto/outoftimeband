@@ -21,6 +21,9 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the reasons are picked with selectOption (a phone shows its own list for the menu);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only (page code): the ring follows Gross pay and Rosa's reason while the sheet moves (follow()); the sheet is
+//     glided ~50 px with scrollBy before the totals are ringed (a person would swipe); filming waits for Home's tagline
+//     to turn; the plain run puts the kit's ring up itself (FOOTAGE2) to prove it stays on Gross pay.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -28,7 +31,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS, FOOTAGE2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -53,12 +56,33 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-/** Take-9 review: wait until the words before `before` in line `id` are said (the next thing is ringed on its word). */
-async function untilWord(L, R, id, before) {
+/** Take-9 review: wait until the words before `before` in line `id` are said (the next thing is ringed on its word).
+ *  `pad` (s): take-12 review, a money word ("$200.") is measured ending ~0.33 s before it's heard to end. */
+async function untilWord(L, R, id, before, pad = 0) {
   const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
   const t = L.wordEnd ? L.wordEnd(id, i) : null;
-  await R.until((t != null ? t : L.dur(id) * i / L.LINE[id].text.length) / L.dur(id), 0);
+  await R.until(((t != null ? t : L.dur(id) * i / L.LINE[id].text.length) + pad) / L.dur(id), 0);
 }
+
+/** Footage only (page code, not something a person does): keep the gold ring (#__spot, the kit's window.__spot) on the
+ *  element `loc` every frame while the layout moves under it: a ResizeObserver on its sheet (runs after layout, before
+ *  paint), any scroll, and each animation frame. Take-12 review: the first Gross pay digit grows the form and the ring
+ *  sat 7 frames on the Expenses label. `follow(p, null)` stops it (always before the ring moves to something else). */
+async function follow(p, loc) {
+  if (!loc) return p.evaluate(() => { if (window.__ootFollowStop) window.__ootFollowStop(); window.__ootFollowStop = null; });
+  await loc.evaluate((el) => {
+    if (window.__ootFollowStop) window.__ootFollowStop();
+    let on = true, raf = 0;
+    const put = () => { if (on && el.isConnected && window.__spot && document.getElementById('__spot')) window.__spot(el.getBoundingClientRect()); };
+    const ro = new ResizeObserver(put);
+    for (let n = el; n && n !== document.body; n = n.parentElement) ro.observe(n);
+    addEventListener('scroll', put, true);
+    const tick = () => { put(); raf = requestAnimationFrame(tick); }; tick();
+    window.__ootFollowStop = () => { on = false; ro.disconnect(); removeEventListener('scroll', put, true); cancelAnimationFrame(raf); };
+  });
+}
+/** Two animation frames: the layout a keystroke started has been painted. */
+const frames2 = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -93,6 +117,14 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await p.waitForFunction(() => /^NO GIG BOOKED$/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).textContent || ''), null, { timeout: 15000 });
   await artShows(p);   // rule 7: the band's logo and photo on the filmed Home
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
+  // Take-12 review: the NO GIG BOOKED pill's tagline rotates every 10 s (js/oot-app.js OOT_NO_GIG_LINES, from the clock)
+  // and turned over 0.6 s into the video. Filming starts just after it turns, so it holds still for the ~9 s on Home.
+  if (RECORD) {
+    const line = () => p.getAttribute('#oot-twin .oot-pill-gig .op-m', 'data-line').catch(() => null);
+    const was = await line();
+    if (was != null) await p.waitForFunction((w) => { const m = document.querySelector('#oot-twin .oot-pill-gig .op-m'); return !m || m.getAttribute('data-line') !== w; }, was, { timeout: 12000 }).catch(() => {});
+    await p.waitForTimeout(150);
+  }
 
   // ── Pat splits the gig's pay. ──
   const g = R.seg.start(pat, 'pat');
@@ -133,18 +165,33 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'amounts');
   // Take-10 review: each amount typed under its ring as it's named (gross on "the gig paid", expenses on "expenses"),
   // with no ring bouncing back after; the expenses box stays ringed to the line's end.
-  // Take-11 review: the first digit grows the form ("Split equally · 5 players, $0.20 each") and the sheet shifts ~35 px,
-  // so the ring was left on the Expenses label while 1200 was typed. The first key is typed, the ring moved to the box
-  // where it now is, then the rest; the box stays ringed through "the gig paid" and is blurred before Expenses is ringed
-  // (no second gold outline).
+  // Take-11 review: the first digit grows the form (the totals card appears under "Split equally · 5 players, $0.20
+  // each") and the centred sheet moves up ~35 px. Take-12 review: re-ringing 150 ms later still left the ring 7 frames
+  // on the Expenses label. Now the ring follows the box every frame (follow(), footage only) from when it goes up until
+  // the box is blurred, so it is never on another control; the box stays ringed through "the gig paid".
+  // The plain run proves it too: it puts the kit's ring up (FOOTAGE2's window.__spot, footage-only page code) and
+  // checks it is on the box two frames after the first digit.
   const gross = p.locator('#pg');
-  if (RECORD) await R.spot(pat, gross);
+  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await gross.scrollIntoViewIfNeeded(); await gross.evaluate((e) => window.__spot(e.getBoundingClientRect())); }
+  await R.spot(pat, gross);
+  await follow(p, gross);
   await untilWord(L, R, 'amounts', ' the gig paid');
+  const before1 = await gross.boundingBox();
   await R.type(pat, gross, '1', 40);
-  if (RECORD) { await p.waitForTimeout(150); await R.spot(pat, gross); }
+  await frames2(p);
+  const ringOn = await p.evaluate(() => {
+    const a = document.getElementById('__spot'), b = document.getElementById('pg');
+    if (!a || !b) return { ok: false, why: 'no ring' };
+    const r = a.getBoundingClientRect(), g = b.getBoundingClientRect();
+    const ix = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left)), iy = Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top));
+    return { ok: ix * iy >= 0.95 * g.width * g.height && Math.abs(r.top + 7 - g.top) < 2, ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round) };
+  });
+  console.log('[TUT-PAY gross ring]', JSON.stringify({ moved: Math.round(before1.y - (await gross.boundingBox()).y), ...ringOn }));
+  assert.ok(ringOn.ok, 'TAKE-12: the ring is on Gross pay right after its first digit grows the form: ' + JSON.stringify(ringOn));
+  if (!RECORD) { await follow(p, null); await p.evaluate(() => window.__spot(null)); }
   await R.type(pat, gross, '200', 40);
-  if (RECORD) await R.spot(pat, gross);
   await untilWord(L, R, 'amounts', ', and any');
+  await follow(p, null);
   await gross.blur();
   if (RECORD) await R.spot(pat, p.locator('#pe'));
   await untilWord(L, R, 'amounts', ' expenses');
@@ -164,10 +211,11 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // Take-10 review: P.pick dropped the ring at the pick and ringNow brought it back (a dim flicker, the value unheld).
   // The select is ringed, picked as the line's words end, and held ringed 1.5 s with no gap.
   // Take-11 review: `keep` leaves the ring up, so the next line's first ring moves from it with no gap.
-  const pickHeld = async (loc, value, keep = false) => {
+  // `late` (take-12 review) runs in the last 0.5 s of the hold, footage only.
+  const pickHeld = async (loc, value, keep = false, late = null) => {
     if (RECORD) { await R.spot(pat, loc); await R.untilWords(-0.05); }
     await loc.selectOption(value);   // SHORTCUT: selectOption (a phone shows its own list)
-    if (RECORD) { await R.hold(pat, 1500); if (!keep) await R.unspot(pat); }
+    if (RECORD) { await R.hold(pat, late ? 1000 : 1500); if (late) await late(); if (!keep) await R.unspot(pat); }
   };
   const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
   await row('Ed Brooks').waitFor({ state: 'visible' });
@@ -203,7 +251,26 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await untilWord(L, R, 'fee', " Rosa's fee");   // take-10 review: typed as "Rosa's fee" is said, not during "flat fee"
   await R.type(pat, fee, '150', 60);
   await fee.blur();
-  await pickHeld(row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate', true);   // the ring moves on to the totals
+  // Take-12 review: "A share $200.00" sat under the sheet's bottom fade and chevron. In the last ~0.5 s of the reason's
+  // hold the sheet glides up so the totals card's bottom clears the fade (52 px) with the ring outside it too; the ring follows the
+  // reason as it moves (footage only), so the totals are ringed where they will stay.
+  const why = row('Rosa Diaz').locator('.psx-why');
+  await pickHeld(why, 'Agreed flat rate', true, async () => {
+    await follow(p, why);
+    await p.locator('#pay-split [data-split-sum]').evaluate((sum) => {
+      const sh = sum.closest('.oot-action-sheet'); if (!sh) return;
+      const need = sum.getBoundingClientRect().bottom - (sh.getBoundingClientRect().bottom - 64);
+      if (need <= 0) return null;
+      sh.scrollBy({ top: need, behavior: 'smooth' });
+      // Until the glide has stopped (the same scrollTop three frames running), at most 1 s.
+      return new Promise((done) => { const t0 = performance.now(); let last = -1, same = 0; const f = () => { same = sh.scrollTop === last ? same + 1 : 0; last = sh.scrollTop; if (same >= 3 || performance.now() - t0 > 1000) done(Math.round(need)); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    });
+    await follow(p, null);
+  });   // the ring moves on to the totals
+  if (RECORD) {
+    const clear = await p.locator('#pay-split [data-split-sum]').evaluate((sum) => { const sh = sum.closest('.oot-action-sheet'); return Math.round(sh.getBoundingClientRect().bottom - sum.getBoundingClientRect().bottom); });
+    console.log('[TUT-PAY totals clear of the fade]', clear);
+  }
   // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);
@@ -215,7 +282,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // until "Rosa", Rosa's row to the line's end.
   await row('Rosa Diaz').waitFor({ state: 'visible' });
   if (RECORD) await R.spot(pat, p.locator('#pay-split [data-split-sum]'));
-  await untilWord(L, R, 'sum', ' Sam gets');
+  // Take-12 review: the totals stay ringed until "$200." is heard to end (+0.35 s), not its measured end.
+  await untilWord(L, R, 'sum', ' Sam gets', 0.35);
   if (RECORD) await R.spot(pat, row('Sam Okafor').locator('.psx-amt'));
   await untilWord(L, R, 'sum', ' Rosa gets');
   if (RECORD) { await R.spot(pat, row('Rosa Diaz')); await R.untilWords(0.4); await R.unspot(pat); }
@@ -272,6 +340,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.match(lines.find((x) => x.startsWith('Rosa Diaz')), /\$150\.00/);
   assert.ok(!lines.some((x) => x.startsWith('Ed Brooks') && /\$[1-9]/.test(x)), 'Ed is paid nothing');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
+  // Take-12 review: the expenses taken off the top read "Expenses: $150.00", not "Expenses: Expenses $150.00".
+  assert.equal(flat(await p.innerText('#oot-pay-split .ps-costs')), 'Expenses: $150.00');
   // DEAD-AIR (Dec 13 review: 7.8 s of silent rings here): the two rows get their own line, ringed as it names them.
   R.say(pat, 'row2');
   await R.showEach(pat, [p.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first(), p.locator('#oot-pay-split .ps-row', { hasText: 'Rosa Diaz' }).first()], 1200);
