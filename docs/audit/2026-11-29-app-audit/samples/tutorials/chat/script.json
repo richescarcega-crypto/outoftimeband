@@ -21,7 +21,7 @@
   {
    "id": "rows",
    "who": "pat",
-   "text": "Band Chat goes to all members. To message one person, tap their name."
+   "text": "Band Chat goes to all members. Each name below opens a chat with that person."
   },
   {
    "id": "open",
@@ -41,7 +41,7 @@
   {
    "id": "update",
    "who": "pat",
-   "text": "Your message mentions a time, so Update gig can change the gig to match."
+   "text": "Your message mentions a time, so Update gig appears, to change the gig to match."
   },
   {
    "id": "react",
@@ -81,7 +81,7 @@
   {
    "id": "thumb",
    "who": "sam",
-   "text": "To answer without typing a reply, Sam taps a thumbs up."
+   "text": "To answer without typing a reply, Sam taps the thumbs up."
   },
   {
    "id": "seen",
@@ -167,6 +167,11 @@
    "id": "sam6",
    "who": "sam",
    "text": "Your name, Pat Rivera, has a red 1. Sam taps it."
+  },
+  {
+   "id": "gotit",
+   "who": "sam",
+   "text": "Here's Pat's reply: sure, it's in my gig bag."
   },
   {
    "id": "next",

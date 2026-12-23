@@ -31,6 +31,7 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { walkMenu, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -60,7 +61,7 @@ const has = (page, text) => page.waitForFunction((t) => (document.getElementById
 
 test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pat sees who read it; Sam sends Pat a direct message and Pat replies', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   // Off camera: Harbor Street Band and its four musicians, through the app's own screens.
   const pat = await J.phone('TUTH-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -99,9 +100,11 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');
   assert.equal(flat(await bandRow.innerText()), 'Band Chat Group · all members');
-  // Request 160: Band Chat ringed, then one person's row (not tapped).
+  // Request 160: Band Chat ringed, then the names below it, together (not tapped): "Each name below opens a chat".
+  const memberRows = p.locator('#chat-threads .chat-member-row');
+  assert.equal(await memberRows.count(), 4, 'Pat sees their four bandmates');
   R.say(pat, 'rows');
-  await R.showEach(pat, [bandRow, p.locator('#chat-threads .chat-member-row').first()], 1500);
+  await RR.along(pat, 'rows', [[bandRow, 'Band Chat'], [[0, 1, 2, 3].map((i) => memberRows.nth(i)), 'Each name below']]);
   R.say(pat, 'open');
   await R.quick(pat, bandRow.locator('.chat-thread-open'));
   await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
@@ -124,7 +127,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await upd.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await upd.innerText()), 'Update gig');
   R.say(pat, 'update');
-  await R.showEach(pat, [upd], 1500);
+  // Wording review (Dec 23): the message is ringed as "Your message" is said, then Update gig as it's named.
+  await RR.along(pat, 'update', [[bubble(p, MSG), 'Your message'], [upd, 'Update gig']]);
   await R.settle();
   R.seg.end(g, pat);
 
@@ -294,7 +298,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   // CHAT-CUT (coordinator, Dec 13): no search section here (finding an old text is its own task: TUT-RECUT chat-search).
   // The closing line names the next lesson (announcements have their own: TUT-RECUT 24).
-  await R.closing(sam, 'next', bubble(sp, REPLY));
+  // Wording review (Dec 23): Pat's reply is quoted as it reads, and ringed while it's said; Next rings nothing.
+  R.say(sam, 'gotit');
+  await R.show(sam, bubble(sp, REPLY));
+  await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
 
