@@ -12133,6 +12133,9 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   info = info || {};
   if(!membership || membership.status !== 'active') return _ootOnbNotMember(bandId);
   try { localStorage.setItem('oot_last_band', bandId); } catch(e){}
+  // GUEST-PAY-FLASH: the join screen gives way before band mode starts, and the personal tab bar (with Pay) showed for
+  // a frame to a sub. Pay and contacts stay hidden from here until _ootApplyCan has this band's role.
+  window._ootEnteringBand = true; document.body.setAttribute('data-cant', 'pay.read contacts.read');
   OOT_ONB.join = null; OOT_ONB.invite = null; OOT_ONB.wantBand = '';
   _ootPendingJoin('clear');
   _ootOnbStripParams();
@@ -12376,9 +12379,11 @@ function _ootCan(action, resource){
  *  controls (the Pay tab, Mates contacts) from the same table. Leaving Pay if it's no longer mine. */
 function _ootApplyCan(){
   var A = window.OOT_BAND_ACCESS; if(!A || !A.PERMISSIONS) return;
+  if(window._ootEnteringBand && !_ootIsBandMode()) return;   // joining: keep Pay hidden until the band (and my role) is on
   var cant = _ootIsBandMode() ? Object.keys(A.PERMISSIONS).filter(function(a){ return !_ootCan(a); }) : [];
   // GUEST-PAY-FLASH: before my role in this band has arrived, Pay and contacts stay hidden (not shown, then taken away).
   if(_ootIsBandMode() && !((typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null)) cant = ['pay.read', 'contacts.read'];
+  else if(_ootIsBandMode()) window._ootEnteringBand = false;
   if(cant.length) document.body.setAttribute('data-cant', cant.join(' ')); else document.body.removeAttribute('data-cant');
   var sp = document.getElementById('sc-pay');
   if(sp && sp.classList.contains('on') && !_ootCan('pay.read')) go('home', document.getElementById('tb-home'));
