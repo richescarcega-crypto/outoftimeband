@@ -129,6 +129,7 @@ test('FQ1 a ticket link becomes a QR code on the flyer, can be turned off, and s
   await sp.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
   await sp.waitForFunction(() => document.querySelector('#oot-flyer .fly-saved-img').complete);
   assert.equal(await scan(sp, '#oot-flyer .fly-saved-img'), LINK, 'the flyer\'s code scans to the ticket link');
+  assert.ok(await sp.$eval('#oot-flyer .fly-head-sub', (e) => e.scrollWidth <= e.clientWidth + 1 && /Harvest Night/.test(e.textContent)), 'the gig name and date under Flyer are not cut off (FLYER-SAVED-HEAD)');
   await shot(sp, 'fq1-d-sam-sees');
   assert.deepEqual(errors, []);
   await jordan.ctx.close(); await sam.ctx.close();

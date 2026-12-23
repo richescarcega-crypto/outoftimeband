@@ -1951,3 +1951,7 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
    of it, so the label never sits under the thumb. (The row is hidden until Fill & reposition is chosen.) */
 #oot-flyer-import .fim-zoom-wrap:not([style*="none"]){ display:flex !important; align-items:center; gap:14px; }
 #oot-flyer-import .fim-zoom{ flex:1 1 auto; min-width:0; width:auto; margin:0; }
+
+/* FLYER-SAVED-HEAD (Dec 23 review): the gig name and date under "Flyer" wrap to a second line instead of being cut
+   off by Share. */
+#oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }

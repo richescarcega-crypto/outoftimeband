@@ -4298,8 +4298,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   sheet, so changing it is a proposal: pictures of every screen it touches, then Rich's yes. Who gets stuck: a
   bandleader framing a photo, who can't tell which fitting is on. **Proof:** before/after pictures in dark and light,
   then a test that the chosen button has the gold "on" style and the help text is clear of the bar without scrolling.
-- [ ] **FLYER-SAVED-HEAD** (same review) On the saved Flyer page, the subtitle "Pier Street Social · Sat, …" is cut by
-  the Share button, and the page shifts down about 60 px when "Sent to band chat" appears. **Proof:** a test that the
+- [ ] **FLYER-SAVED-HEAD** (same review) [subtitle fixed Dec 23: it wraps; FQ1 checks it isn't cut] On the saved
+  Flyer page, the subtitle "Pier Street Social · Sat, …" was cut by the Share button, and the page shifts down about 60 px when "Sent to band chat" appears. **Proof:** a test that the
   subtitle isn't clipped at 390 px and the saved image keeps its position after Send to band chat.
 - [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. It can warn about a busy background
   and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
