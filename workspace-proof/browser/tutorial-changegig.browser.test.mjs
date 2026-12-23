@@ -219,7 +219,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.quick(pat, opt('Cancel gig'));
   const cbox = p.locator('#oot-gc .onb-muted', { hasText: 'The gig stays on the calendar marked' }).first();
   await cbox.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(flat(await cbox.innerText()), 'The gig stays on the calendar marked Canceled, with its history. It leaves Home’s next-gig card. The people below get a notice.');
+  assert.equal(flat(await cbox.innerText()), "The gig stays on the calendar marked Canceled, with its history. It leaves Home's next-gig card. The people below get a notice.");
   R.say(pat, 'cancel3');
   await RR.along(pat, 'cancel3', [[cbox, 'marked Canceled']]);
   R.say(pat, 'cancel4');
