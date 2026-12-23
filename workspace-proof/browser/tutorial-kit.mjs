@@ -33,7 +33,7 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
-import { performLessonTap, pointerStyle, tapRipple } from './tutorial-action.mjs';
+import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -65,13 +65,29 @@ export function lesson(slug, opts = {}) {
   const LINE = Object.fromEntries(SCRIPT.lines.map((l) => [l.id, l]));
   // How long a line holds the screen: its narration, or reading speed (2.6 words a second) without narration.
   const dur = (id) => Math.max(0, ...VOICES.map(v => DURS[v][id] || 0)) || LINE[id].text.split(/\s+/).length / 2.6;
+  // Lesson review (Dec 23): where a line's words really end. A clip carries 0.2–1.5 s of quiet after its last word, so a
+  // tap timed from the clip's length landed after the voice. Measured once per clip (ffmpeg silencedetect).
+  const SPOKEN = {};
+  const spoken = (id) => {
+    if (id in SPOKEN) return SPOKEN[id];
+    let end = dur(id);
+    for (const v of VOICES) {
+      const f = path.join(NARR, v, id + '.wav');
+      if (!fs.existsSync(f)) continue;
+      const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'silencedetect=n=-40dB:d=0.15', '-f', 'null', '-'], { encoding: 'utf8' });
+      const m = [...String(r.stderr || '').matchAll(/silence_start: ([0-9.]+)/g)].map((x) => +x[1]).filter((t) => t > 0.3);
+      const last = m.length ? m[m.length - 1] : null;
+      if (last != null && last < end) end = last;
+    }
+    return (SPOKEN[id] = end);
+  };
   const VID = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-tut-' + slug + '-'));
   const base = v2 ? CTX2 : CTX;
   const VCTX = RECORD ? Object.assign({}, base, { recordVideo: { dir: VID, size: v2 ? CTX2.viewport : { width: W / 2, height: H / 2 } } }) : base;
   // Template 2: the fixed clock in every run; the footage helpers only when recording.
   const INIT_NEWHERE = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
   const INIT = v2 ? INIT_NEWHERE + '\n' + NEWHERE_OFF : INIT_NEWHERE;
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, VID, VCTX, INIT, INIT_NEWHERE };
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `${tapRipple('rgba(255,255,255,.35)', '3px solid rgba(255,215,94,.95)')}
@@ -125,7 +141,7 @@ export async function toastsGone(page) {
   await page.waitForFunction(() => { const t = document.getElementById('app-toast'); const c = t && getComputedStyle(t); return !t || c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || !t.isConnected; }, null, { timeout: 12000 }).catch(() => {});
 }
 export function recorder(L) {
-  const { LINE, dur } = L;
+  const { LINE, dur } = L; const spoken = L.spoken || dur;
   const cues = [], segs = [];
   let cur = null;
   const at = (s) => (Date.now() - s.t0) / 1000;
@@ -142,12 +158,16 @@ export function recorder(L) {
   // settle, hold, type, the next say, a segment's end), which keeps the old time, the moment say() was called. A ring
   // that comes more than RING_WAIT_MAX after say() also keeps the old time (something else is wrong; don't hide it).
   const RING_LEAD = 0, RING_WAIT_MAX = 15;
-  const TAP_AT = 0.86;   // how far into a line its tap lands (the press itself takes about 0.2 s more)
-  const commit = (ring = false) => {
+  const commit = (ring = false, lead = 0) => {
     if (!cur || cur.c.t != null) return;
     const now = at(cur.s);
-    cur.c.t = cur.t = ring && now - cur.said <= RING_WAIT_MAX ? now + RING_LEAD : cur.said;
+    cur.c.t = cur.t = ring && now - cur.said <= RING_WAIT_MAX ? now + RING_LEAD + lead : cur.said;
   };
+  // A tap's press lands TAP_EARLY s before its line's last word ends. A short line ("Tap the logo.") would be over before
+  // the ring's 1.8 s hold, so its voice starts a beat after the ring (lead), and the words and the press meet.
+  const TAP_EARLY = 0.12;
+  const tapLead = () => Math.max(0, HOLD_MS / 1000 - (spoken(cur.id) - TAP_EARLY));
+  const untilSpoken = async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c); };
   const until = async (frac = 1, pad = 0.5) => { commit(); if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const SEEN = 0.8;   // after a tap's result (and its own 2 s), the new screen holds still this long more
@@ -189,15 +209,16 @@ export function recorder(L) {
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
     };
-    const rung = () => commit(true);
+    const fresh = cur && cur.c.t == null, lead = fresh ? tapLead() : 0;
+    const rung = () => commit(true, lead);
     // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
-    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(TAP_AT, 0), settleFn, rung));
+    if (!L.v2) return t(await performLessonTap(s.page, el, untilSpoken, settleFn, rung));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, () => until(TAP_AT, 0), settleFn, rung));
+    t(await performLessonTap(s.page, el, untilSpoken, settleFn, rung));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
@@ -703,7 +724,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
   zooms = [];
-  const { OUT, LINE, dur, VID, VOICES, NARR, slug } = L;
+  const { OUT, LINE, dur, VID, VOICES, NARR, slug } = L; const spoken = L.spoken || dur;
   assert.ok(plan.every((g) => !g.card), 'template 2 has no cards');
   fs.mkdirSync(OUT, { recursive: true });
   let off = 0;
@@ -740,7 +761,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // while the one before is still playing puts two voices on top of each other (build-setlist: ~3 s of both).
   // A failure here means the test moved on too soon after a line: add P.settle (or until) before the next R.say.
   const OVERLAP_TOL = 0.05;
-  const over = timed.map((c, i) => ({ c, end: c.at + dur(c.id), next: i + 1 < timed.length ? timed[i + 1] : null }))
+  const over = timed.map((c, i) => ({ c, end: c.at + Math.min(dur(c.id), spoken(c.id) + 0.12),   // a clip's quiet tail may run under the next line; its words may not
+    next: i + 1 < timed.length ? timed[i + 1] : null }))
     .filter(({ end, next }) => end > (next ? next.at : off) + OVERLAP_TOL)
     .map(({ c, end, next }) => `${c.id} (${c.at.toFixed(2)}–${end.toFixed(2)} s) runs ${(end - (next ? next.at : off)).toFixed(2)} s into ${next ? next.id + ' at ' + next.at.toFixed(2) + ' s' : 'the end of the video'}`);
   assert.deepEqual(over, [], `NO-OVERLAP ${slug}: two lines would play at once`);

@@ -16643,7 +16643,7 @@ function _ootFlyerOverlay(){
     // Lesson review (Dec 23): a Story frame can be wider than the phone, so the bar also stays inside the screen (it ran
     // past the right edge, cutting off Reset, for a logo in the top-right corner).
     var fr = frame.getBoundingClientRect(), vw = window.innerWidth || document.documentElement.clientWidth;
-    if(fr.width) left = Math.max(6 - fr.left, Math.min(vw - fr.left - bw - 6, left));
+    if(fr.width) left = Math.max(10 - fr.left, Math.min(vw - fr.left - bw - 10, left));
     var above = b.y * k - bh - 14, below = (b.y + b.h) * k + 14;
     // FLYER-B review: the bar never covers another piece (it sat over the band name under a top logo). Try above, below,
     // then the foot of the poster, and take the first spot clear of every other piece.

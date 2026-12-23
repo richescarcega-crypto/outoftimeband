@@ -188,7 +188,7 @@
   {
    "id": "save",
    "who": "pat",
-   "text": "When it's ready, tap Save.",
+   "text": "When the flyer looks ready, tap Save.",
    "taps": [
     "Save"
    ]

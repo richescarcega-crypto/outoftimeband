@@ -271,8 +271,10 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     // Review r6: up the middle, where heads are in a band photo; the app's note then offers Fix it (next line). The
     // outline is ringed while it's named.
     const tx = x, ty = y - 120;
-    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(tx, ty, { steps: RECORD ? 24 : 5 });
-    if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-ghost').first()); await R.until(1, 0); await R.unspot(pat); }
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(tx, ty, { steps: RECORD ? 12 : 5 });
+    // Review r8: the outline exists only while the finger is down; a slow drag used up the line and the ring flashed.
+    // Now the drag is brisk and the outline is ringed, finger still down, through "An outline shows where it was".
+    if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-ghost').first()); const t0 = Date.now(); await R.until(1, 0.2); const left = 1400 - (Date.now() - t0); if (left > 0) await p.waitForTimeout(left); await R.unspot(pat); }
     await p.mouse.up(); }
   await p.waitForFunction((w) => JSON.stringify(JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces')).logo) !== JSON.stringify(w), logo0);
   { const P1 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), o = (a, b) => !(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]);
@@ -300,7 +302,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   { const P2 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), W = await p.$eval('#oot-flyer .fly-canvas', (c) => c.width);
     assert.ok(P2.logo[0] < W * 0.12 || P2.logo[0] + P2.logo[2] > W * 0.88, 'Fix it put the logo in a corner: ' + P2.logo); }
 
-  await p.waitForTimeout(900);   // the note's own check runs 350 ms after a change
+  await p.waitForTimeout(RECORD ? 0 : 900);   // the note's own check runs 350 ms after a change (filming: the toast's hold already covers it; review r8 dead air)
   assert.ok(!(await p.locator('#oot-flyer .fly-face').isVisible()), 'no "logo may cover someone" note is left up unexplained');
   R.say(pat, 'size3');   // "Reset puts it back.": Reset ringed
   if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-reset')); await R.until(1, 0.2); await R.unspot(pat); }
@@ -331,7 +333,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
   if (await sp.locator('#app-banner:visible').count()) await sp.click('#app-banner-close').catch(() => {});
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);
+  await P.hold(sam, 500);   // review r8: 4 s of still page before the handoff
   R.say(sam, 'sam1');
   await P.quick(sam, sp.locator('#tb-chat'));
   const bandRow = sp.locator('#chat-threads .chat-band-row');
