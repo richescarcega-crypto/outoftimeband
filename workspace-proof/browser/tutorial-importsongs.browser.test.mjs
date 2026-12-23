@@ -155,6 +155,9 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await p.waitForFunction(() => /saved so far/.test((document.querySelector('#oot-bulk .bk-prog') || {}).textContent || '') || !!document.querySelector('#oot-bulk .bk-still'), null, { timeout: 60000 });
   R.say(pat, 'nochange');
   if (RECORD) await R.spot(pat, p.locator('#oot-bulk .bk-prog'));
+  // Take-5 review: the ring outlived the progress row by ~0.5 s and cut through the results. Recording only
+  // (footage, page.evaluate): the page drops it on the very frame the results appear.
+  if (RECORD) await p.evaluate(() => { const o = new MutationObserver(() => { if (document.querySelector('#oot-bulk .bk-still')) { o.disconnect(); window.__spot && window.__spot(null); } }); o.observe(document.body, { childList: true, subtree: true }); });
   await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
   if (RECORD) await R.unspot(pat);
   await R.until(1, 0);   // DEAD-AIR (take 2, Dec 15: 3.6 s here): no extra hold; the results line follows at once

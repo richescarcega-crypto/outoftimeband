@@ -4412,3 +4412,6 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **SHEET-SCROLL-ABOVE-HEADER** (publish-setlist take-2 review, Dec 23): when the Setlist actions sheet is scrolled,
   a clipped option ("Add song to setlist") shows above the sheet's sticky header. Anyone scrolling the menu sees it.
   Proof: a scrolled-sheet screenshot test with nothing above the header.
+- [ ] **IMPORT-LIST-FLASH** (import take-5 review, Dec 23): after Add 4 songs, the full Songs list shows for ~0.3 s
+  before Find missing details opens over it. Polish: open the details sheet straight from the import sheet. Proof: a
+  frame strip of that moment with no bright list between the two sheets.
