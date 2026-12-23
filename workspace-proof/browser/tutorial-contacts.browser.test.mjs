@@ -90,7 +90,10 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Contacts take-1 review (Dec 23): the name is typed as it's said and the role is the form's own chip, tapped as
   // "sound engineer" is said (typing it flashed Other); each ringed until the next is named.
   R.say(pat, 'fill');
+  // Take-3 review: "name" and "role" were said over an untouched form; each is ringed as it's named.
+  if (RECORD) { await R.spot(pat, p.locator('#ct-name')); await RR.untilWord(pat, 'fill', ' and role'); await R.spot(pat, p.locator('#contact-modal .ct-chips').first()); }
   await RR.untilWord(pat, 'fill', ' Marco Ruiz');
+  if (RECORD) await R.spot(pat, p.locator('#ct-name'));
   await R.type(pat, '#ct-name', CONTACT, 30);
   // Take-2 review: the chip's tap landed 1.4 s after "engineer" (the kit rings a tap 1.8 s first) and the name box's
   // own focus outline read as a second ring. The chip's ring now starts as the name is typed, and the box lets go.
@@ -98,22 +101,24 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.quick(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
   assert.equal(await p.inputValue('#ct-role'), 'Sound engineer');
   if (RECORD) await R.spot(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
-  await R.until(1, 0.2);
-  if (RECORD) await R.unspot(pat);
+  await R.until(1, 0.2);   // take-3 review: no unspot here, so the dim doesn't lift and fall between lines
   R.say(pat, 'fill2');
   // Take-2 review: the dim lifted and fell between fields; the ring now moves from field to field without letting go.
-  const ringOn = async (sel) => { if (RECORD) { await R.spot(pat, p.locator(sel)); await p.waitForTimeout(450); } };
-  await R.type(pat, '#ct-org', VENUE, 25);
-  await ringOn('#ct-org');
-  await R.type(pat, '#ct-ph', '555-0142', 25);   // PHONE-FORMAT-FLIP fixed: "555-0142" never shows as "(555) 014-2"
-  await ringOn('#ct-ph');
-  await p.locator('#ct-em').focus();   // review: a click left a ripple no line names
-  await R.type(pat, '#ct-em', 'marco@example.test', 25);
-  await ringOn('#ct-em');
+  // Take-3 review: each field is ringed before it's typed in (the ring moves, the dim stays on), and lets go of the
+  // focus once typed, so the app's own focus outline never reads as a second ring.
+  const fillOne = async (sel, text) => {
+    if (RECORD) await R.spot(pat, p.locator(sel));
+    await p.locator(sel).focus();   // review: a click left a ripple no line names
+    await R.type(pat, sel, text, 25);
+    await p.locator(sel).blur();
+    if (RECORD) await p.waitForTimeout(350);
+  };
+  await fillOne('#ct-org', VENUE);
+  await fillOne('#ct-ph', '555-0142');   // PHONE-FORMAT-FLIP fixed: "555-0142" never shows as "(555) 014-2"
+  await fillOne('#ct-em', 'marco@example.test');
   if (RECORD) await R.unspot(pat);
   await P.settle(pat);
   // REQUEST 203 (Rich, Dec 14): their preferred way if you know it, any way until you find out; then the pick.
-  await p.locator('#ct-pref').focus();   // review: Email's focus outline read as a second ring
   R.say(pat, 'pref');
   await P.show(pat, p.locator('#ct-pref'));
   await P.settle(pat);
@@ -165,7 +170,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.show(sam, row);
   await P.settle(sam);
   R.say(sam, 'open');
-  await P.quick(sam, row.locator('[data-cid2] .ct-id'));
+  await P.quick(sam, row.locator('[data-cid2] .ct-id > span').first());   // take-3 review: the mark on the name itself
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const card = flat(await row.innerText());
   assert.match(card, new RegExp('Sound engineer · ' + VENUE));
