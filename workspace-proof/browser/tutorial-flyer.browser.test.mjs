@@ -307,36 +307,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // Review r12: A− is ringed as "A minus" starts, A+ at the pause before "or A plus".
   if (RECORD) { await R.until(0.13, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.untilPause(0, 0.42); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'size2b');   // review r9: its own short line, so the press lands on "A plus"
-  // Review r12: the warning note shows ~0.4 s after the logo grows; its line starts then (it sat 1.5 s unexplained).
-  R.afterNextTap(() => p.locator('#oot-flyer .fly-face').waitFor({ state: 'visible', timeout: 5000 }));
   await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
-  // Review r6: the "logo may cover someone" note is said while up, both its buttons named, and Fix it tapped: the app
-  // moves the logo to the quietest free corner at the page's margin.
-  const face = p.locator('#oot-flyer .fly-face');
-  await face.waitFor({ state: 'visible', timeout: 5000 });
-  assert.match(flat(await face.innerText()), /The logo may cover someone/);
-  R.say(pat, 'face');
-  if (RECORD) { await R.spot(pat, face.locator('.fly-face-t')); await R.until(0.55, 0); await R.spot(pat, face.locator('.fly-face-fix')); await R.until(0.78, 0); await R.spot(pat, face.locator('.fly-face-keep')); await R.until(1, 0.2); await R.unspot(pat); }
-  R.say(pat, 'face2');   // review r7: its own short line, so the tap lands on the words
-  // TOAST LINE: "Logo moved to the corner — Undo puts it back" is said while it is up.
-  // Review r10: the note's Undo half is said too, with Undo (top bar) ringed as it's named.
-  { const t = p.locator('#app-toast').filter({ hasText: /^Logo moved to the corner/ });
-    R.afterNextTap(() => t.waitFor({ state: 'visible', timeout: 10000 }));
-    await P.tap(pat, face.locator('.fly-face-fix'), 'Fix it');
-    await t.waitFor({ state: 'visible', timeout: 10000 });
-    R.say(pat, 'fixed');
-    if (RECORD) {
-      await R.spot(pat, t); await R.until(0.55, 0);
-      await R.spot(pat, p.locator('#oot-flyer .fly-undo')); await R.until(1, 0); await p.waitForTimeout(300);
-      assert.ok(await t.isVisible(), 'TOAST-HELD: the note is still up 0.3 s after "fixed" ends');
-      await R.unspot(pat); await P.settle(pat);
-    } }
-  await face.waitFor({ state: 'hidden', timeout: 5000 });
-  { const P2 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), W = await p.$eval('#oot-flyer .fly-canvas', (c) => c.width);
-    assert.ok(P2.logo[0] < W * 0.12 || P2.logo[0] + P2.logo[2] > W * 0.88, 'Fix it put the logo in a corner: ' + P2.logo); }
-
-  await p.waitForTimeout(RECORD ? 0 : 900);   // the note's own check runs 350 ms after a change (filming: the toast's hold already covers it; review r8 dead air)
-  assert.ok(!(await p.locator('#oot-flyer .fly-face').isVisible()), 'no "logo may cover someone" note is left up unexplained');
+  // FLYER-B-FACE (Dec 23): the bigger logo sits on harbour sky, with nobody under it, so "The logo may cover someone"
+  // stays away (it used to fire here on the busy harbour lights). Its own story, on photos with people, is FF1.
+  await p.waitForTimeout(RECORD ? 0 : 900);   // the note's own check runs 350 ms after a change
+  assert.ok(!(await p.locator('#oot-flyer .fly-face').isVisible()), 'no "logo may cover someone" note over empty sky');
   R.say(pat, 'size3');   // "Reset puts it back.": Reset ringed
   if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-reset')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'save');

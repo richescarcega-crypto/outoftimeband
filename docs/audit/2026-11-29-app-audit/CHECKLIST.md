@@ -4308,10 +4308,18 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   saved", "Flyer posted to band chat") sit over the flyer's own address, date and venue lines while they're up. Who
   gets stuck: a bandleader checking the words right after an action. **Proof:** a test that the note's box doesn't
   overlap the poster's details piece on the editor and the saved page, at 390 px.
-- [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. (Dec 23 lesson review: it
-  fired for a logo enlarged over harbour sky, with no one under it — a false alarm.) It can warn about a busy background
-  and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
-  answer is known.
+- [x] **FLYER-B-FACE** (fixed Dec 23) "The logo may cover someone" was a guess from how busy the photo was, so it fired
+  for a logo enlarged over harbour sky, with nobody under it. It now needs skin tones under the logo as well as detail
+  (at least 25% of the logo's box). Measured over a 5 x 5 grid of the upper half: faces in the concert photo read
+  47-93%, harbour lights at most 14%, an empty stage with orange and blue spotlights 0%. The browser has no face
+  detector that works on every phone, and a free one (tracking.js) found no faces even in the concert photo, so this is
+  the free check. It can still miss a face in deep shadow or coloured light. **Proof:** FF1 (harbour and empty stage:
+  no note anywhere; concert: the note on the faces); FB1 now drags the logo over the concert photo's faces.
+- [ ] **FLYER-LESSON-FACE** The flyer lesson no longer shows the warning: its calm harbour photo has nobody in it, so
+  the fixed app rightly stays quiet (the lesson test now asserts that). The installed video (2:51) still shows the old
+  false alarm and needs a refilm. Who gets stuck: a viewer sees a warning the app no longer gives. **Proof:** refilm
+  with the three warning lines back in, on a calm fictional photo where the enlarged logo covers a person (asked of Rich,
+  who supplied the lesson photos, request 151), or without them if there's no photo; independent frame review.
 - [x] **FLYER-B-STORY-TOP** (request 403: "do what's best") A Story's logo and words start below the top 250 px, where
   Instagram and Facebook lay their name bar over a story and where the editor's Undo and ⋮ float. They end above the
   bottom 170 px (the reply bar). A full photo's logo stays in the lower half, clear of faces (BF-U8). Post and Print are

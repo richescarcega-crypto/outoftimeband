@@ -16794,20 +16794,36 @@ function _ootFlyerBusyMap(){
     var d = x.getImageData(0, 0, gw + 1, gh + 1).data, lum = function(i, j){ var o = (j * (gw + 1) + i) * 4; return 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2]; };
     var e = new Float32Array(gw * gh), sum = 0;
     for(var j = 0; j < gh; j++) for(var i = 0; i < gw; i++){ var l = lum(i, j); var v = Math.abs(lum(i + 1, j) - l) + Math.abs(lum(i, j + 1) - l); e[j * gw + i] = v; sum += v; }
-    F._busy = { key: key, gw: gw, gh: gh, e: e, mean: sum / (gw * gh), W: big.width, H: big.height };
+    // Skin tones (FLYER-B-FACE): a finer sample, 3 x 3 per cell, marks which cells hold a face, arm or hand. Busy alone
+    // also fires on harbour lights, rigging and leaves; skin alone fires on warm walls. Together they mean "a person".
+    var k = 3, sc = document.createElement('canvas'); sc.width = gw * k; sc.height = gh * k;
+    var sx = sc.getContext('2d'); sx.drawImage(big, 0, 0, gw * k, gh * k);
+    var sd = sx.getImageData(0, 0, gw * k, gh * k).data, s = new Float32Array(gw * gh);
+    for(var q = 0; q < gw * k * gh * k; q++){
+      var R = sd[q * 4], G = sd[q * 4 + 1], B = sd[q * 4 + 2], Y = 0.299 * R + 0.587 * G + 0.114 * B;
+      var Cb = 128 - 0.169 * R - 0.331 * G + 0.5 * B, Cr = 128 + 0.5 * R - 0.419 * G - 0.081 * B;
+      if(Cr >= 138 && Cr <= 172 && Cb >= 82 && Cb <= 128 && Y >= 60 && Y <= 235 && R > G && G > B && R - G >= 14 && R - B >= 30){
+        var px = q % (gw * k), py = Math.floor(q / (gw * k)); s[Math.floor(py / k) * gw + Math.floor(px / k)] += 1 / (k * k);
+      }
+    }
+    F._busy = { key: key, gw: gw, gh: gh, e: e, s: s, mean: sum / (gw * gh), W: big.width, H: big.height };
     return F._busy;
   }, function(){ return null; });
 }
-function _ootFlyerBusyOf(map, b){
+function _ootFlyerBusyOf(map, b, layer){
+  var a = map[layer || 'e'];
   var x0 = Math.max(0, Math.floor(b.x / map.W * map.gw)), x1 = Math.min(map.gw - 1, Math.floor((b.x + b.w) / map.W * map.gw));
   var y0 = Math.max(0, Math.floor(b.y / map.H * map.gh)), y1 = Math.min(map.gh - 1, Math.floor((b.y + b.h) / map.H * map.gh));
-  var s = 0, n = 0; for(var j = y0; j <= y1; j++) for(var i = x0; i <= x1; i++){ s += map.e[j * map.gw + i]; n++; }
+  var s = 0, n = 0; for(var j = y0; j <= y1; j++) for(var i = x0; i <= x1; i++){ s += a[j * map.gw + i]; n++; }
   return n ? s / n : 0;
 }
 function _ootFlyerOverlap(a, b){ var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return w > 0 && h > 0 ? w * h : 0; }
+/** How much of the logo's box must be skin-toned before "may cover someone" shows (0-1: faces in the concert test photo read 47-93%, harbour lights 14%, coloured stage beams 0%). */
+var SKIN_MIN = 0.25;
 function _ootFlyerFaceCheck(){
   var F = _ootFly, ov = document.getElementById('oot-flyer'); if(!F || !ov || F.view !== 'edit') return;
   var el = ov.querySelector('.fly-face'); if(!el) return;
+  ov.removeAttribute('data-face-score');   // detail/skin% under the logo, set below once measured (tests report margins from it)
   var hide = function(){ el.hidden = true; el.innerHTML = ''; ov.removeAttribute('data-face'); };
   var L = F.lastLayout, logo = L && L.pieces && L.pieces.logo;
   if(!logo || F.design !== 'band-photo' || F.poster || !F.bg || F.drag) return hide();
@@ -16823,8 +16839,9 @@ function _ootFlyerFaceCheck(){
   _ootFlyerBusyMap().then(function(map){
     var now = _ootFly === F && !F.drag && F.lastLayout && F.lastLayout.pieces && F.lastLayout.pieces.logo;
     if(!map || !now) return hide();
-    var here = _ootFlyerBusyOf(map, now);
-    if(!(here > map.mean * 1.1 && here > 6)) return hide();
+    var here = _ootFlyerBusyOf(map, now), skin = _ootFlyerBusyOf(map, now, 's');
+    ov.setAttribute('data-face-score', Math.round(here) + '/' + Math.round(skin * 100));
+    if(!(here > map.mean * 1.1 && here > 6 && skin >= SKIN_MIN)) return hide();
     ov.setAttribute('data-face', 'warn');
     el.hidden = false;
     el.innerHTML = '<div class="fly-face-t">The logo may cover someone. Move it to the corner?</div><div class="fly-face-acts"><button type="button" class="fly-face-fix">Fix it</button><button type="button" class="fly-face-keep">Keep it here</button></div>';

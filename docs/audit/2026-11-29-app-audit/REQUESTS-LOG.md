@@ -780,3 +780,11 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Then keep building the flyer and Help plan in priority order.
 - Repeated Dec 23 (same words). Built next: FLYER-B-QR, the ticket QR code. Fixing the flyer lesson after the
   independent frame review (verdict: fix first).
+
+## 404 — Dec 23: Rich: "Yes" (to: fix the logo warning first, then refilm that part of the flyer lesson)
+- The flyer lesson passed its eleventh review and was installed (2:51). Its logo warning fired over empty harbour sky.
+- Recommendation given: the false alarm is the app's, not the film's. Fix the check, then refilm on a photo where the
+  logo really covers a person, then review again.
+- Built: FLYER-B-FACE (skin tones plus detail; FF1 proves harbour and stage lights stay quiet and faces warn).
+- Waiting on: a calm fictional photo with a person in it (Rich supplied the lesson photos, request 151). Until then the
+  lesson test runs without the warning lines (FLYER-LESSON-FACE).
