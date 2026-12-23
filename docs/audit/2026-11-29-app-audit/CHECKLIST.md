@@ -4468,3 +4468,6 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   shows for about 0.6 s before Change the gig opens, and after Save and notify the new "Latest change" box pops in and
   pushes the details down. A bandleader sees the screen jump twice. Fix: open the sheet over the menu's close, and slide
   the status box in. Proof: frames at 30 fps show no bare Gig details between menu and sheet.
+- [ ] **SWITCH-STALE-LOGO** (second-band take-12 review, Dec 23): switching back to a band, its Mates shows an empty list
+  under the previous band's logo for ~0.45 s before the right logo and rows load. Anyone in two bands sees it. Proof: a
+  band-switch test that reads the header logo and roster on the first painted frame after the switch.
