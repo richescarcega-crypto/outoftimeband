@@ -4333,3 +4333,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **IMPORT-TWO-NOTES** (Dec 23): adding songs with the lookup on showed "Added 4 songs", then "Found recordings…"
   0.3 s later (a flicker). Now one note says both ("Added 4 songs · found 4 recordings. Now their details…"); if the
   lookup can't connect, the note still says what was added. Proven by tutorial-importsongs, csvfile and GR1.
+- [ ] **BULK-FIRST-SONG-WAIT** (found by the import lesson review, Dec 23): without the band's song helper, Find missing
+  details sits on "Checking 1 of 4 · …" for about 13 s for four songs (MusicBrainz asks for one request a second, about
+  three requests a song, checked four at a time). A bandleader may think it's stuck. Fix: after ~5 s on the same count,
+  add a quiet line under the progress ("The free song database answers about once a second, so this takes a moment.");
+  proven by a test that paces the stand-in and reads the line. The helper route avoids the wait entirely.
