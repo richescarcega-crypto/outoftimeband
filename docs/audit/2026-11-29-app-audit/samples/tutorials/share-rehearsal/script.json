@@ -1,78 +1,78 @@
 {
- "title": "Share a rehearsal",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
- "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
- "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional bass player)",
- "note": "A live recording (Rich, Dec 13: re-made; no native-calendar demo). Off camera: Pat books the rehearsal Run-through for Pier Street (Tue Dec 15, 7:00–9:00 PM, The Garage) and opens the band chat. Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal → what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note. Pat's phone: the rehearsal in the band chat. The two calendar-file buttons are named and ringed, not tapped (Dec 13: every option named; no native-calendar demo). Ends: \"Next: Book or change a gig.\" Dec 14 re-take (calsongs review): statement opener; the preview, the one-time-copy note and the green note rung as they're named; the chat message held before the Up next card. Home's Next rehearsal shortcut isn't named as another route: Share rehearsal lives only in the Calendar day card's ⋮.",
- "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
- "lines": [
-  {
-   "id": "hook",
-   "who": "sam",
-   "text": "Send a rehearsal's details to the band chat, a bandmate, or anyone."
-  },
-  {
-   "id": "cal",
-   "who": "sam",
-   "text": "Tap Calendar at the bottom."
-  },
-  {
-   "id": "date",
-   "who": "sam",
-   "text": "Tap December 15, the rehearsal's day."
-  },
-  {
-   "id": "dots",
-   "who": "sam",
-   "text": "To share this rehearsal, tap the three dots.",
-   "menuOneItem": true
-  },
-  {
-   "id": "share",
-   "who": "sam",
-   "text": "Tap Share rehearsal."
-  },
-  {
-   "id": "what",
-   "who": "sam",
-   "text": "This preview shows what gets sent."
-  },
-  {
-   "id": "ways",
-   "who": "sam",
-   "text": "Send it to the band chat, one bandmate, or by text or email."
-  },
-  {
-   "id": "files",
-   "who": "sam",
-   "text": "Or send or download a calendar file, for your phone's native calendar."
-  },
-  {
-   "id": "onetime",
-   "who": "sam",
-   "text": "A calendar file is a one-time copy. Later changes won't update it."
-  },
-  {
-   "id": "chat",
-   "who": "sam",
-   "text": "Tap Harbor Street Band chat."
-  },
-  {
-   "id": "sent",
-   "who": "sam",
-   "text": "A green note says it's sent to the band chat."
-  },
-  {
-   "id": "pat",
-   "who": "pat",
-   "text": "It's in the band chat for everyone. Here it is on your bandleader Pat's phone."
-  },
-  {
-   "id": "next",
-   "who": "pat",
-   "text": "Next: Book a gig."
-  }
- ]
+  "title": "Share a rehearsal",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "A live recording (Rich, Dec 13: re-made; no native-calendar demo). Off camera: Pat books the rehearsal Run-through for Pier Street (Tue Dec 15, 7:00–9:00 PM, The Garage) and opens the band chat. Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal → what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note. Pat's phone: the rehearsal in the band chat. The two calendar-file buttons are named and ringed, not tapped (Dec 13: every option named; no native-calendar demo). Ends: \"Next: Book or change a gig.\" Dec 14 re-take (calsongs review): statement opener; the preview, the one-time-copy note and the green note rung as they're named; the chat message held before the Up next card. Home's Next rehearsal shortcut isn't named as another route: Share rehearsal lives only in the Calendar day card's ⋮.",
+  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "sam",
+      "text": "Send a rehearsal's details to the band chat, a bandmate, or anyone."
+    },
+    {
+      "id": "cal",
+      "who": "sam",
+      "text": "Your band's rehearsals are kept in Calendar. At the bottom, tap Calendar."
+    },
+    {
+      "id": "date",
+      "who": "sam",
+      "text": "To find the rehearsal, tap its day, Tuesday, December 15."
+    },
+    {
+      "id": "dots",
+      "who": "sam",
+      "text": "To share this rehearsal, tap the three dots.",
+      "menuOneItem": true
+    },
+    {
+      "id": "share",
+      "who": "sam",
+      "text": "There's one choice in this menu. Tap Share rehearsal."
+    },
+    {
+      "id": "what",
+      "who": "sam",
+      "text": "This preview shows what gets sent."
+    },
+    {
+      "id": "ways",
+      "who": "sam",
+      "text": "Send it to the band chat, a bandmate, or by text message or email."
+    },
+    {
+      "id": "files",
+      "who": "sam",
+      "text": "Share calendar file and Download calendar file are for your phone's native calendar."
+    },
+    {
+      "id": "onetime",
+      "who": "sam",
+      "text": "A calendar file is a one-time copy. Later changes won't update it."
+    },
+    {
+      "id": "chat",
+      "who": "sam",
+      "text": "To share it with everyone, tap Harbor Street Band chat."
+    },
+    {
+      "id": "sent",
+      "who": "sam",
+      "text": "A green note says Rehearsal sent to Harbor Street Band chat."
+    },
+    {
+      "id": "pat",
+      "who": "pat",
+      "text": "Everyone sees it in the band chat. Here it is on Pat's phone."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Book a gig."
+    }
+  ]
 }

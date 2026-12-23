@@ -74,7 +74,6 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
-  await P.show(sam, sp.locator('#tb-cal'));   // rule 18: the opening rings the tab the next line taps
   await P.settle(sam);
   R.say(sam, 'cal');
   await P.tap(sam, '#tb-cal', 'Calendar');
@@ -102,9 +101,10 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   const ss = (c) => sp.locator('#oot-schedshare ' + c);
   R.say(sam, 'ways');
   // Review r1-D: the line names four routes; the ring ended on one of them. The Send to block is ringed as a whole.
-  await RR.along(sam, 'ways', [[ss('.ss-dest'), 'band chat']]);
+  // Language review (Dec 23): each button is ringed as it is named (button-row rule).
+  await RR.along(sam, 'ways', [[ss('.ss-chat'), 'band chat'], [ss('.ss-member'), 'a bandmate'], [ss('.ss-text'), 'text message'], [ss('.ss-email'), 'email']]);
   R.say(sam, 'files');   // named and ringed, not tapped (no native-calendar demo)
-  await RR.along(sam, 'files', [[ss('.ss-ics'), 'send'], [ss('.ss-icsdl'), 'download']]);
+  await RR.along(sam, 'files', [[ss('.ss-ics'), 'Share calendar file'], [ss('.ss-icsdl'), 'Download calendar file']]);
   // Calsongs review (Dec 14): the sheet's own note, said and rung: a calendar file doesn't follow later changes.
   assert.equal(flat(await ss('.ss-ics-note').innerText()), 'Calendar files: one-time copy. Future changes won\u2019t update automatically.');
   R.say(sam, 'onetime');

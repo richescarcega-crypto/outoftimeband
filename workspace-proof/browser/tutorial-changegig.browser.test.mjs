@@ -69,7 +69,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
   // The demo gig with every detail the lines name filled (address, sound check, the booking contact, notes), booked
   // with its 6:00 load-in: this lesson moves it to 5:30 (PIER's load-in from here on).
-  await J.addGig(p, { months: 0, ...PIER, city: 'Harbor City', loadin: '6:00', settime: '8:00', contact: 'Jordan Vale, Pier Street Hall bookings · 555-0142' });
+  await J.addGig(p, { months: 0, ...PIER, loadin: '6:00', settime: '8:00', contact: 'Jordan Vale, Pier Street Hall bookings · 555-0142' });
   await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
@@ -82,7 +82,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
+  await R.settle();
+  // Language review (Dec 23): the opener says what the lesson does; the tab tap has its own line, ending on its label.
+  R.say(pat, 'cal');
+  await R.tap(pat, p.locator('#tb-cal'), 'Calendar');
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   // BOTH-WAYS (Rich via the coordinator, Dec 13; replaces CG-CUT's one way): the gig's date, then the gig, both ringed; the
@@ -93,14 +96,15 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.quick(pat, dateCell());
   const card = p.locator('#cal-drawer .cal-event-detail-card', { has: p.locator('.cal-event-title', { hasText: GIG }) }).first();
   await card.waitFor({ state: 'visible' });
-  await R.showEach(pat, [card.locator('.cal-event-title')], 900);   // "then the gig": ringed as it is said
   R.say(pat, 'short');
   const nextGig = p.locator('#cal-next-gig-widget');
   assert.equal(flat(await nextGig.innerText()), 'Next gig Dec ' + DAY, 'the shortcut is honest: this gig is the next gig');
   await R.showEach(pat, [nextGig], 1200);
+  // Language review (Dec 23): the gig is tapped on its own line, which ends on the gig's name (not under the shortcut line).
+  R.say(pat, 'gig');
   // No dead air (Dec 13 review: 3.3 s of a still Gig details): the next line starts ~1.2 s after it opens.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
-  await R.quick(pat, card.locator('.cal-event-title'));
+  await R.tap(pat, card.locator('.cal-event-title'), GIG);
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
@@ -117,7 +121,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
   await R.settle();
   R.say(pat, 'change4');
-  await R.quick(pat, opt('Send a gig change'));
+  await R.tap(pat, opt('Send a gig change'), 'Send a gig change', opt('Send a gig change').locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-gc .gc-save');
   await R.settle();
   R.say(pat, 'type');
@@ -142,7 +146,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'send');
   assert.equal(await p.innerText('#oot-gc .gc-save'), 'Save and notify 4', 'the button says how many get it');
   // With alerts on every phone the toast reads "… in the app · phone alert sent to 4", as on a band's phone.
-  await tapToast(R, pat, p.locator('#oot-gc .gc-save'), null, 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
+  await tapToast(R, pat, p.locator('#oot-gc .gc-save'), 'Save and notify 4', 'saved', /^Change saved — notice sent to 4/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-status');   // Pat stays on the gig's details
   await R.settle();
   // Review r1-B: the toast lay over the Load-in box; once it has gone (R.show waits, never hides), the new load-in is
@@ -169,7 +173,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(sam, 'notice2');
   assert.equal(flat(await sp.innerText('#oot-notice-sheet .ns-open')), 'Open the gig in Harbor Street Band');
   if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-gc-box .gc-ack', { state: 'visible' }); await sp.waitForTimeout(1500); });   // no dead air: was 3.2 s
-  await R.quick(sam, sp.locator('#oot-notice-sheet .ns-open'));
+  await R.tap(sam, sp.locator('#oot-notice-sheet .ns-open'), 'Open the gig in Harbor Street Band');
   await sp.waitForSelector('#oot-gc-box .gc-ack');
   R.say(sam, 'ack');
   assert.equal(flat(await sp.innerText('#oot-gc-box')), 'GIG CHANGED · FROM PAT RIVERA Load-in: 6:00 PM → 5:30 PM Got it');
@@ -191,7 +195,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]')]);
   await R.settle();
   R.say(pat, 'acked2');
-  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="waiting"]')]);
+  assert.match(flat(await p.innerText('#oot-gc-box .gc-follow')), /^Follow up with 3 still waiting/, 'the follow-up button the line names');
+  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="waiting"]'), p.locator('#oot-gc-box .gc-follow')], 1400);
   await R.settle();
   // Cancel gig, named once the menu is closed (the lesson is "Change or cancel a gig"); review r2-B: the ⋮ it's in is
   // ringed while it's said (the menu stays closed: MENU-RULE).

@@ -188,7 +188,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // round the words themselves (its own dark pill), and the tap lands on them, inside the cue.
   const cueWords = cue.locator(':scope > span:last-child');
   assert.equal(flat(await cueWords.innerText()), '1 rehearsal response needed');
-  await P.quick(sam, cueWords);
+  await P.tap(sam, cueWords, '1 rehearsal response needed');
   await sp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.match(flat(await sp.innerText('#reh-sheet')), new RegExp(TITLE + ' NEEDS YOUR VOTE The Garage, 12 Elm Street · Proposed by Pat Rivera'));
   const vote = sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first();
@@ -222,7 +222,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(sam, 'count');
   await RR.along(sam, 'count', [[sp.locator('#reh-sheet').getByText(/2 of 5 responded/).first(), '2 of 5']]);
   R.say(sam, 'answers');
-  await RR.along(sam, 'answers', [[sp.locator('#reh-sheet').getByText(/Still to respond/).first(), 'still has to answer']]);
+  await RR.along(sam, 'answers', [[sp.locator('#reh-sheet').getByText(/Still to respond/).first(), 'Still to respond']]);
   // REQUEST 225 (Rich, Dec 14): the open vote stays in view on everyone's Home, with who the band is waiting on.
   R.say(sam, 'closex');
   await P.quick(sam, sp.locator('#reh-sheet button[aria-label^="Close"]').first());

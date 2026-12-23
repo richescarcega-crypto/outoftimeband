@@ -21,7 +21,7 @@
     {
       "id": "dots",
       "who": "pat",
-      "text": "To propose a rehearsal, tap the three dots."
+      "text": "Plan a rehearsal opens the band app's Calendar. To propose dates, tap the three dots."
     },
     {
       "id": "menu",
@@ -31,22 +31,22 @@
     {
       "id": "new",
       "who": "pat",
-      "text": "Tap New rehearsal proposal."
+      "text": "From the menu, tap New rehearsal proposal."
     },
     {
       "id": "dates",
       "who": "pat",
-      "text": "Give it a name."
+      "text": "Type a title: Run-through for Pier Street."
     },
     {
       "id": "place",
       "who": "pat",
-      "text": "Then the place."
+      "text": "Then the location: The Garage, 12 Elm Street."
     },
     {
       "id": "first",
       "who": "pat",
-      "text": "Then the first date and time."
+      "text": "Then the first date: Monday, December 14, 7 to 9 PM."
     },
     {
       "id": "another",
@@ -56,32 +56,32 @@
     {
       "id": "second",
       "who": "pat",
-      "text": "Fill in the second date."
+      "text": "Then the second date: Tuesday, December 15, same time."
     },
     {
       "id": "post",
       "who": "pat",
-      "text": "Tap Post proposal."
+      "text": "To send it to the band, tap Post proposal."
     },
     {
       "id": "posted",
       "who": "pat",
-      "text": "A green note says the proposal is posted."
+      "text": "A green note says Proposal posted."
     },
     {
       "id": "vote",
       "who": "sam",
-      "text": "Everyone sees a note on Home. Your bandmate Sam taps it on their phone."
+      "text": "Everyone is asked to vote. On Sam's phone, Sam taps 1 rehearsal response needed."
     },
     {
       "id": "vote2",
       "who": "sam",
-      "text": "It's a rehearsal to vote on. Sam taps Vote."
+      "text": "Pat's proposal needs Sam's vote, so Sam taps Vote."
     },
     {
       "id": "cant",
       "who": "sam",
-      "text": "Sam can answer Yes, Maybe or Can't."
+      "text": "For each date, Sam can answer Yes, Maybe or Can't."
     },
     {
       "id": "cant2",
@@ -101,7 +101,7 @@
     {
       "id": "tapsave",
       "who": "sam",
-      "text": "Sam taps Save vote."
+      "text": "To send the answers, Sam taps Save vote."
     },
     {
       "id": "saved",
@@ -111,17 +111,17 @@
     {
       "id": "count",
       "who": "sam",
-      "text": "Now 2 of 5 have answered."
+      "text": "Now 2 of 5 have responded."
     },
     {
       "id": "answers",
       "who": "sam",
-      "text": "It also shows who still has to answer."
+      "text": "Still to respond shows who hasn't answered yet."
     },
     {
       "id": "closex",
       "who": "sam",
-      "text": "Sam taps the X to close it."
+      "text": "To go back to Home, Sam taps the X."
     },
     {
       "id": "stays",
@@ -136,12 +136,12 @@
     {
       "id": "ready",
       "who": "pat",
-      "text": "Back on your phone: once everyone votes, Home tells you to pick the date."
+      "text": "Back on your phone: Ed, Jo and Dana have voted. All in, pick the date."
     },
     {
       "id": "dots2",
       "who": "pat",
-      "text": "Tap the rehearsal vote to see everyone's answers."
+      "text": "To see everyone's answers, tap Rehearsal vote."
     },
     {
       "id": "thu",
@@ -151,7 +151,7 @@
     {
       "id": "thu2",
       "who": "pat",
-      "text": "So Monday won't work."
+      "text": "So Monday won't work for the whole band."
     },
     {
       "id": "sat2",
@@ -166,17 +166,17 @@
     {
       "id": "sat",
       "who": "pat",
-      "text": "Select Tuesday, the date that works for everyone."
+      "text": "For the date everyone can make, tap Tuesday, December 15."
     },
     {
       "id": "ok",
       "who": "pat",
-      "text": "Tap Confirm rehearsal to put Tuesday on the band's Calendar."
+      "text": "To put Tuesday on the band's Calendar, tap Confirm rehearsal."
     },
     {
       "id": "confirmed",
       "who": "pat",
-      "text": "A green note says the rehearsal is confirmed."
+      "text": "A green note says Rehearsal confirmed, added to the band's Calendar."
     },
     {
       "id": "closed",

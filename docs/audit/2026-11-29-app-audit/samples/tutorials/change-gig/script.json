@@ -1,127 +1,137 @@
 {
- "title": "Change or cancel a gig",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
- "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
- "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 19; Rich's notes and the coordinator's cut of Dec 13. The gig is booked off camera (Book a gig comes first). Pat: Calendar → the gig's date → the gig → ⋮ → Send a gig change… → load-in 5:30 → Save and notify. Sam: Home banner → Open the gig → Got it. Pat's open gig updates by itself (who's seen it is live).",
- "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
- "lines": [
-  {
-   "id": "hook",
-   "who": "pat",
-   "text": "Want to change or cancel a gig? Tap Calendar."
-  },
-  {
-   "id": "date",
-   "who": "pat",
-   "text": "Tap the gig's date, then the gig."
-  },
-  {
-   "id": "short",
-   "who": "pat",
-   "text": "Your next gig also has a shortcut, here at the top."
-  },
-  {
-   "id": "det1",
-   "who": "pat",
-   "text": "Here are the gig's details: its flyer and setlist, then the date and venue."
-  },
-  {
-   "id": "det2",
-   "who": "pat",
-   "text": "Then street address, city, load-in, sound check and set time."
-  },
-  {
-   "id": "det3",
-   "who": "pat",
-   "text": "Then the booking contact, for leaders only, and notes."
-  },
-  {
-   "id": "change3",
-   "who": "pat",
-   "text": "To change the gig and tell the band, tap the three dots."
-  },
-  {
-   "id": "more",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
-   "id": "change4",
-   "who": "pat",
-   "text": "Tap Send a gig change."
-  },
-  {
-   "id": "type",
-   "who": "pat",
-   "text": "Type the new load-in time: 5:30."
-  },
-  {
-   "id": "preview",
-   "who": "pat",
-   "text": "The preview shows the change: load-in moves from 6:00 to 5:30."
-  },
-  {
-   "id": "who",
-   "who": "pat",
-   "text": "Everyone is selected. Deselect anyone who doesn't need to know."
-  },
-  {
-   "id": "send",
-   "who": "pat",
-   "text": "Tap Save and notify."
-  },
-  {
-   "id": "saved",
-   "who": "pat",
-   "text": "The notice was sent to all 4 bandmates."
-  },
-  {
-   "id": "newload",
-   "who": "pat",
-   "text": "The gig itself now shows the new load-in, 5:30 PM."
-  },
-  {
-   "id": "notice",
-   "who": "sam",
-   "text": "On your bandmate Sam's phone, a banner shows up on Home. Sam taps it."
-  },
-  {
-   "id": "notice2",
-   "who": "sam",
-   "text": "Sam taps Open the gig."
-  },
-  {
-   "id": "ack",
-   "who": "sam",
-   "text": "The change is at the top. Sam taps Got it."
-  },
-  {
-   "id": "ackd",
-   "who": "sam",
-   "text": "Pat can now see that Sam got it."
-  },
-  {
-   "id": "acked",
-   "who": "pat",
-   "text": "Back on your phone, the open gig updates by itself: Sam got it."
-  },
-  {
-   "id": "acked2",
-   "who": "pat",
-   "text": "It also shows who hasn't seen the change yet."
-  },
-  {
-   "id": "cancel",
-   "who": "pat",
-   "text": "To cancel a gig instead, use Cancel gig in the same three dots menu."
-  },
-  {
-   "id": "next",
-   "who": "pat",
-   "text": "Next: Bring in a sub for a gig."
-  }
- ]
+  "title": "Change or cancel a gig",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "TUT-RECUT 19; Rich's notes and the coordinator's cut of Dec 13. The gig is booked off camera (Book a gig comes first). Pat: Calendar → the gig's date → the gig → ⋮ → Send a gig change… → load-in 5:30 → Save and notify. Sam: Home banner → Open the gig → Got it. Pat's open gig updates by itself (who's seen it is live).",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Change a gig, tell the band, and see who's got the change."
+    },
+    {
+      "id": "cal",
+      "who": "pat",
+      "text": "Your band's gigs are kept in Calendar. At the bottom, tap Calendar."
+    },
+    {
+      "id": "date",
+      "who": "pat",
+      "text": "To find the gig, tap its date, Saturday, December 19."
+    },
+    {
+      "id": "short",
+      "who": "pat",
+      "text": "Your next gig also has a shortcut, here at the top."
+    },
+    {
+      "id": "gig",
+      "who": "pat",
+      "text": "To see its details, tap Pier Street Social."
+    },
+    {
+      "id": "det1",
+      "who": "pat",
+      "text": "Here are the gig's details: its flyer and setlist, then the date and venue."
+    },
+    {
+      "id": "det2",
+      "who": "pat",
+      "text": "Then street address, city, load-in, sound check and set time."
+    },
+    {
+      "id": "det3",
+      "who": "pat",
+      "text": "Then the booking contact, for leaders only, and notes."
+    },
+    {
+      "id": "change3",
+      "who": "pat",
+      "text": "To change the gig and tell the band, tap the three dots."
+    },
+    {
+      "id": "more",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
+      "id": "change4",
+      "who": "pat",
+      "text": "From the menu, tap Send a gig change."
+    },
+    {
+      "id": "type",
+      "who": "pat",
+      "text": "Type the new load-in time: 5:30."
+    },
+    {
+      "id": "preview",
+      "who": "pat",
+      "text": "The preview shows the change: load-in moves from 6:00 to 5:30."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "All 4 bandmates have a check mark. Take one off to leave someone out."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "text": "To tell them, tap Save and notify 4."
+    },
+    {
+      "id": "saved",
+      "who": "pat",
+      "text": "A green note says Change saved, notice sent to 4."
+    },
+    {
+      "id": "newload",
+      "who": "pat",
+      "text": "The gig itself now shows the new load-in, 5:30 PM."
+    },
+    {
+      "id": "notice",
+      "who": "sam",
+      "text": "On Sam's phone, a banner shows up on Home. Sam taps it."
+    },
+    {
+      "id": "notice2",
+      "who": "sam",
+      "text": "Sam taps Open the gig in Harbor Street Band."
+    },
+    {
+      "id": "ack",
+      "who": "sam",
+      "text": "The new load-in is at the top. To tell Pat, Sam taps Got it."
+    },
+    {
+      "id": "ackd",
+      "who": "sam",
+      "text": "A green note tells Sam: Acknowledged, Pat Rivera can see you got it."
+    },
+    {
+      "id": "acked",
+      "who": "pat",
+      "text": "Back on your phone, the gig updates by itself: Sam is under Acknowledged."
+    },
+    {
+      "id": "acked2",
+      "who": "pat",
+      "text": "Not opened lists the other 3. Follow up with 3 still waiting reminds them."
+    },
+    {
+      "id": "cancel",
+      "who": "pat",
+      "text": "To cancel a gig instead, use Cancel gig in the same three dots menu."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Bring in a sub for a gig."
+    }
+  ]
 }

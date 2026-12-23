@@ -139,10 +139,13 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   assert.deepEqual([...xs].sort((a, b) => a - b), xs, 'Copy link, Text it, Share… sit left to right, the order they are named');
   assert.deepEqual(await Promise.all(ways.map(async (b) => flat(await b.innerText()))), ['Copy link', 'Text it', 'Share…']);
   R.say(pat, 'ways');
-  await R.showEach(pat, ways, 900);
-  await R.until(1, 0.3);
+  // Language review (Dec 23): each button is ringed as the line says what it does.
+  await RR.along(pat, 'ways', [[ways[0], 'Copy link'], [ways[1], 'Text it'], [ways[2], 'Share']]);
   R.say(pat, 'send');
-  await held(R, pat, '#oot-invite .inv-link');   // the link that's sent (blurred in the footage)
+  // Language review (Dec 23): the line says the screen's own note, so that note is ringed.
+  const once = p.locator('#oot-invite .onb-muted', { hasText: 'It works once, for one person' }).first();
+  await once.waitFor({ state: 'visible' });
+  await held(R, pat, once);
   await P.settle(pat);
   // REQUEST 172 (Rich): a link sent to the wrong person is canceled on this same screen (as in Invite your musicians).
   const subPending = p.locator('#oot-invite .inv-row[data-status="pending"]').first();
@@ -216,7 +219,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(rosa, 'gig');
   const det = rp.locator('#gig-detail-modal.on');
   if (RECORD) R.afterNextTap(async () => { await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 }); await rp.waitForTimeout(400); });
-  await P.quick(rosa, card.locator('.cal-event-title'));
+  await P.tap(rosa, card.locator('.cal-event-title'), PIER.name);
   await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 });
   // GIG-DETAILS: what Rosa's Gig details shows, in screen order, each ringed under "all the gig details".
   await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['details', 8]], 550);   // the line names them (date, venue, address, times, notes) as they're ringed; 5.1 s of silence at 650 ms each with the short line
