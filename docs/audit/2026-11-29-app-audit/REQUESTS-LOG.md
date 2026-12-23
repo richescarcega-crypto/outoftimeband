@@ -788,3 +788,8 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Built: FLYER-B-FACE (skin tones plus detail; FF1 proves harbour and stage lights stay quiet and faces warn).
 - Waiting on: a calm fictional photo with a person in it (Rich supplied the lesson photos, request 151). Until then the
   lesson test runs without the warning lines (FLYER-LESSON-FACE).
+
+## 405 — Dec 23: Rich: the flyer lesson's photo line ("For another, tap the photo button…") needs better wording:
+"to select a different photo" is the phrasing to use.
+- Done: "It starts with the band photo. To select a different photo, tap the photo button at the bottom." It goes into
+  the next take of the flyer lesson (with FLYER-LESSON-FACE).
