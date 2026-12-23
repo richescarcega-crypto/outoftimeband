@@ -30,7 +30,7 @@ import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { tapToast, typeInLine } from './tutorial-calfind.mjs';
+import { typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 
 const require = createRequire(import.meta.url);
@@ -133,10 +133,19 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'amounts');
   // Take-10 review: each amount typed under its ring as it's named (gross on "the gig paid", expenses on "expenses"),
   // with no ring bouncing back after; the expenses box stays ringed to the line's end.
-  if (RECORD) await R.spot(pat, p.locator('#pg'));
+  // Take-11 review: the first digit grows the form ("Split equally · 5 players, $0.20 each") and the sheet shifts ~35 px,
+  // so the ring was left on the Expenses label while 1200 was typed. The first key is typed, the ring moved to the box
+  // where it now is, then the rest; the box stays ringed through "the gig paid" and is blurred before Expenses is ringed
+  // (no second gold outline).
+  const gross = p.locator('#pg');
+  if (RECORD) await R.spot(pat, gross);
   await untilWord(L, R, 'amounts', ' the gig paid');
-  await R.type(pat, '#pg', '1200', 40);
+  await R.type(pat, gross, '1', 40);
+  if (RECORD) { await p.waitForTimeout(150); await R.spot(pat, gross); }
+  await R.type(pat, gross, '200', 40);
+  if (RECORD) await R.spot(pat, gross);
   await untilWord(L, R, 'amounts', ', and any');
+  await gross.blur();
   if (RECORD) await R.spot(pat, p.locator('#pe'));
   await untilWord(L, R, 'amounts', ' expenses');
   await R.type(pat, '#pe', '150', 40);
@@ -154,10 +163,11 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   const quickNow = (loc) => { if (RECORD) R.afterNextTap(() => p.waitForTimeout(500)); return P.quick(pat, loc); };
   // Take-10 review: P.pick dropped the ring at the pick and ringNow brought it back (a dim flicker, the value unheld).
   // The select is ringed, picked as the line's words end, and held ringed 1.5 s with no gap.
-  const pickHeld = async (loc, value) => {
+  // Take-11 review: `keep` leaves the ring up, so the next line's first ring moves from it with no gap.
+  const pickHeld = async (loc, value, keep = false) => {
     if (RECORD) { await R.spot(pat, loc); await R.untilWords(-0.05); }
     await loc.selectOption(value);   // SHORTCUT: selectOption (a phone shows its own list)
-    if (RECORD) { await R.hold(pat, 1500); await R.unspot(pat); }
+    if (RECORD) { await R.hold(pat, 1500); if (!keep) await R.unspot(pat); }
   };
   const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
   await row('Ed Brooks').waitFor({ state: 'visible' });
@@ -179,7 +189,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await quickNow(p.locator('#pay-split .psx-addsub'));
   await p.waitForSelector('#pay-split .psx-pickone');
   R.say(pat, 'pick');
-  await ringNow([p.locator('#pay-split .psx-picks')]);
+  // Take-11 review: the list stays ringed until "listed here" is said, and the ring moves straight to Rosa (no gap).
+  if (RECORD) await R.spot(pat, p.locator('#pay-split .psx-picks'));
+  await untilWord(L, R, 'pick', ' Tap Rosa');
   await quickNow(p.locator('#pay-split .psx-pickone', { hasText: 'Rosa Diaz' }));
   assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(sub\)/, 'Rosa is on the payout as a sub');
   assert.equal(await row('Rosa Diaz').locator('.psx-flat').count(), 1, 'a sub starts on a flat fee');
@@ -191,26 +203,42 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await untilWord(L, R, 'fee', " Rosa's fee");   // take-10 review: typed as "Rosa's fee" is said, not during "flat fee"
   await R.type(pat, fee, '150', 60);
   await fee.blur();
-  await pickHeld(row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
+  await pickHeld(row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate', true);   // the ring moves on to the totals
   // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);
   assert.match(sum, /A share \$200\.00$/);
   assert.equal(flat(await row('Sam Okafor').locator('.psx-amt').innerText()), '$300.00');
   R.say(pat, 'sum');
-  // Each ring with its own phrase (review, Dec 14: with the dollars read out in full, 1.2 s each ran a second ahead).
-  if (RECORD) {
-    await R.spot(pat, p.locator('#pay-split [data-split-sum]')); await R.hold(pat, 2100);
-    await R.spot(pat, row('Sam Okafor').locator('.psx-amt')); await R.hold(pat, 1500);
-  }
-  await R.showEach(pat, [row('Rosa Diaz')], 1200);
+  // Each ring with its own phrase (review, Dec 14). Take-11 review: fixed holds dropped Sam's $300 while "three hundred
+  // dollars" was said and rang Rosa ~0.8 s early; each ring now moves on its words: the totals until "Sam", Sam's amount
+  // until "Rosa", Rosa's row to the line's end.
+  await row('Rosa Diaz').waitFor({ state: 'visible' });
+  if (RECORD) await R.spot(pat, p.locator('#pay-split [data-split-sum]'));
+  await untilWord(L, R, 'sum', ' Sam gets');
+  if (RECORD) await R.spot(pat, row('Sam Okafor').locator('.psx-amt'));
+  await untilWord(L, R, 'sum', ' Rosa gets');
+  if (RECORD) { await R.spot(pat, row('Rosa Diaz')); await R.untilWords(0.4); await R.unspot(pat); }
   await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'add');
-  await tapToast(R, pat, '#pf button.sb', 'Add', 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'), P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
-  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
+  // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end. Take-11 review: the
+  // note faded as "Marking people paid…" began (tapToast holds the clip's tail and 0.8 s more), so here the next line
+  // starts as soon as this one's words end, while the note is still up.
+  const note = p.locator('#app-toast').filter({ hasText: new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$') });
+  R.afterNextTap(() => note.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(pat, '#pf button.sb', 'Add');
+  await note.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'logged');
+  if (RECORD) {
+    await R.spot(pat, note);
+    await R.untilWords(0.15);
+    await R.unspot(pat);
+    assert.ok(await note.isVisible(), 'TOAST-HELD: the note is still up as "logged" ends');
+  }
   // Take-8 film: the note left while its long line was still being said; the quote is now its own line, and this one
   // follows it.
   R.say(pat, 'logged2');
+  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await R.until(1, 0.2);
   const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
   await logPill.waitFor();
@@ -221,7 +249,17 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.deepEqual(await p.locator('#pay-balances .pb-pill .pb-pill-t').evaluateAll((els) => els.map((e) => e.innerText.trim())), ['Who’s owed', 'Pay log'], 'Pat\'s Pay shows Who’s owed and the Pay log');
   // Take-9 review: showEach lifted the dim between this line's Pay log ring and the next line's (a 2-frame flicker);
   // the rings now move without lifting it, and Pay log stays ringed into its tap.
-  if (RECORD) for (const l of [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..'), p.locator('#pay-balances .pb-owed'), logPill]) { await R.spot(pat, l); await R.hold(pat, 1000); }
+  // Take-11 review: fixed 1 s holds moved off Band total before "total" ended; each ring now moves as the next is named.
+  if (RECORD) {
+    await R.spot(pat, p.locator('#bt').locator('xpath=..'));
+    await untilWord(L, R, 'log', ' your cut');
+    await R.spot(pat, p.locator('#mc2').locator('xpath=..'));
+    await untilWord(L, R, 'log', " who's owed");
+    await R.spot(pat, p.locator('#pay-balances .pb-owed'));
+    await untilWord(L, R, 'log', ' the pay log');
+    await R.spot(pat, logPill);
+    await R.untilWords(0.3);
+  }
   R.say(pat, 'log2');
   await P.quick(pat, logPill);
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
