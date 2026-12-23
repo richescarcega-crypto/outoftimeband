@@ -312,13 +312,15 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
 
   // ── Sam: the report says Fixed. ──
   const st = sp.locator('#oot-pay-split .pe-rep-st');
-  await sp.waitForFunction(() => /Fixed: the payout was edited/.test((document.querySelector('#oot-pay-split .pe-rep-st') || {}).innerText || ''), null, { timeout: 20000 });
   // Review (Dec 23): Sam's "payout changed" note flashed by in the switch; now the switch waits for it and it is said.
+  // Take-4 film: waiting for "Fixed" first spent the note's 8 s before the line, so the switch starts the moment the
+  // note shows ("Fixed" is checked on its own line below).
   const chgNote = sp.locator('#app-toast').filter({ hasText: /payout changed/ });
   await chgNote.waitFor({ state: 'visible', timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await toastLine(R, P, sam, 'samnote', /payout changed/);
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
+  await sp.waitForFunction(() => /Fixed: the payout was edited/.test((document.querySelector('#oot-pay-split .pe-rep-st') || {}).innerText || ''), null, { timeout: 20000 });
   R.say(sam, 'samfixed');
   await R.showEach(sam, [st], 1500);
   // Language review (Dec 23): the fix's payoff, said: Sam's new pay and what's still owed.
