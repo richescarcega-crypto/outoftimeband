@@ -113,19 +113,20 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   const mk = sp.locator('#home-menu-popup .hm-new-band');
   await mk.waitFor({ state: 'visible' });
   // Review r1 (Dec 17): swiped all the way down, as a thumb would, so no section label is cut in half at the top.
-  await sp.locator('#home-action-sheet').hover();
-  await sp.mouse.wheel(0, 3000);
-  if (RECORD) await sp.waitForTimeout(500);
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  // Take-8 review: the swipe jumped to the bottom before this line, hiding Help & tutorials as it was named. The menu
+  // now sits at the top while the line is said; the thumb swipe (stepped, not one jump) comes with "Create another band".
   R.say(sam, 'more');
   await R.settle();
   R.say(sam, 'create');
+  await sp.locator('#home-action-sheet').hover();
+  for (let k = 0; k < 10; k++) { await sp.mouse.wheel(0, 300); if (RECORD) await sp.waitForTimeout(70); }
   await P.tap(sam, mk, 'Create another band', mk.locator('.songs-sheet-btn-label'));
   await J.waitOnb(sp, 'create-band');
   R.say(sam, 'name');
   await sp.locator('#oot-onboard .onb-band-name').click();
   await R.type(sam, '#oot-onboard .onb-band-name', TRIO);
-  await held(R, sam, '#oot-onboard .onb-band-name', 600);   // silence gate (Dec 14 take: 4.7 s before the welcome)
+  // Take-8 review: a 0.6 s hold here put the tap 0.75 s after "band"; the kit's tap now lands as the line ends.
   R.seg.badgeAtNextTap(g, sam, "BANDLEADER · Sam's phone");   // from Create my band on, Sam leads The Low Tide Trio (Owner)
   // The app's welcome note is said while it's up (TOAST-HELD); the line answers its "invite" with "first, its look".
   await toastTap(R, P, sam, '#oot-onboard .onb-create-band', 'Create my band', 'welcome', /^Welcome to The Low Tide Trio! Start with your logo and band photo\.$/);
@@ -148,9 +149,11 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await sp.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await sp.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
   await P.settle(sam);
-  R.say(sam, 'logocircle');
-  await P.tap(sam, '#oot-media .med-shape[data-v="circle"]', 'Circle');
+  // Take-8 review: Circle was already on (the app picks it for a round logo), so tapping it changed nothing on screen.
+  // The line says what the app did, with Circle ringed.
   assert.equal(await sp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
+  R.say(sam, 'logocircle');
+  await P.show(sam, sp.locator('#oot-media .med-shape[data-v="circle"]'));
   R.say(sam, 'logosave');
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await sp.waitForSelector('#oot-media', { state: 'detached' });
@@ -185,8 +188,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await chPhoto.waitFor({ state: 'visible' });
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.
-  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
-  await R.settle();
+  if (RECORD) await new Promise((r) => setTimeout(r, 1200));   // take-8 review: no settle after (4.2 s of still menu)
   R.say(sam, 'changephoto');
   await P.tap(sam, chPhoto, 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await sp.waitForSelector('#oot-media[data-slot="home"]');
@@ -248,7 +250,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await J.waitOnb(jp, 'join');
   assert.equal((await jp.innerText('#oot-onboard .onb-title')).trim(), 'Join ' + TRIO + '?');
   assert.match(await jp.innerText('#oot-onboard'), new RegExp('Invited by ' + CAST.sam.name + '\\. You.re signed in as ' + CAST.jo.email));
-  if (RECORD) await jp.waitForTimeout(800);
+  if (RECORD) await jp.waitForTimeout(2200);   // take-8 review: the launch splash was still fading at the cut
   g = R.seg.start(jo, 'jo');
   await P.hold(jo, 1200);
   R.say(jo, 'jophone');
@@ -279,7 +281,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await mp.goto(links.maya);   // SHORTCUT: the link Sam sent, opened by the test
   await J.waitOnb(mp, 'invite');
   assert.match(await mp.innerText('#oot-onboard'), new RegExp(CAST.sam.name + ' invited you to ' + TRIO));
-  if (RECORD) await mp.waitForTimeout(800);
+  if (RECORD) await mp.waitForTimeout(2200);   // take-8 review: the launch splash was still up at the cut
   g = R.seg.start(maya, 'maya');
   await P.hold(maya, 1200);
   R.say(maya, 'maya');

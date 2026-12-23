@@ -4455,6 +4455,12 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **PHONE-FORMAT-FLIP** (fixed Dec 23: no "(555)" until a 4th digit; a typed "555-" stays a local number; CF-U2 proves each step) (contacts take-1 review, Dec 23): typing a 7-digit local number shows "(555) 014-2" part way,
   then "555-0142". Anyone typing a number sees it jump. Fix: don't group as an area code until 10 digits. Proof: a
   formatter unit test over each partial input.
+- [ ] **SWITCH-MATES-LAG** (second-band take-8 review, Dec 23): switching bands while on Mates shows the old band's crest
+  and an empty roster for about 0.5 s under the new band's name. A musician in two bands sees the wrong band for a moment.
+  Proof: switch on Mates; on first paint the crest and roster match the band name.
+- [ ] **SECOND-BAND-PORTRAIT** (second-band take-8 review, Dec 23): in a newly made second band, the bandleader's Mates row
+  shows initials and "Add a profile photo" though they have a photo in their first band. Who gets stuck: a bandleader starting
+  a second band, who wonders where their photo went. Proof: make a second band; Mates shows the existing portrait.
 - [ ] **SUB-GUEST-WORD** (settle-up take-1 review, Dec 23): the same sub reads "Rosa Diaz (guest)" in Edit payout but
   "Rosa Diaz (sub)" on the gig sheet. A bandleader settling pay sees two words for one role. Fix: one word (sub) in
   every pay screen. Proof: a pay test asserts "(sub)" in Edit payout, Who's owed and the gig sheet.

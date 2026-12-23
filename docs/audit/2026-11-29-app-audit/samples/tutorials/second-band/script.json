@@ -67,10 +67,7 @@
     {
       "id": "logocircle",
       "who": "sam",
-      "text": "For a round badge like this one, tap Circle.",
-      "taps": [
-        "Circle"
-      ]
+      "text": "The app spots a round badge like this one and picks Circle."
     },
     {
       "id": "logosave",
@@ -249,7 +246,7 @@
     {
       "id": "twobands",
       "who": "sam",
-      "text": "With two bands, you move between them with one tap."
+      "text": "With two bands, you move between them with Switch."
     },
     {
       "id": "switch",
