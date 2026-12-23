@@ -4385,7 +4385,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **CAL-KEY-MARK** (phone-calendar review, Dec 23): the Calendar key's subtitle said "What each mark on the
   calendar means"; the bandleader rejected "mark" for these pictures (request 81) and the lesson says "icon". Now "What
   each icon on the calendar means". No test reads the subtitle yet.
-- [ ] **CONTACT-ICON-LABELS** (contacts review, Dec 23; a look change, needs pictures and a yes): a contact's Text, Call
+- [x] **CONTACT-ICON-LABELS** (contacts review, Dec 23; closed by the bandleader, request 415: "the icons are good enough", no change): a contact's Text, Call
   and Email buttons are icons only. A musician guesses which is which. Proposal: small words under each; proven by the
   contacts test reading each button's visible text.
 - [ ] **PAY-EDIT-STALE-WHY** (settle-up review, Dec 23): after Edit payout raises Sam's shares for a new reason, Sam's

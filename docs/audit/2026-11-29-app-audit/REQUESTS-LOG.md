@@ -825,3 +825,17 @@ it in other places too: sentence structure and word choice.
 ## 412 — Dec 23: Rich: "short is the one" (the tap's ring before it in the lesson videos)
 - The short hold stays: a tap lands as its words end, with its ring up at least ~1 s (was 1.8 s, which made taps
   late). Recorded as a HARD RULE in TUTORIAL-STYLE.md; the kit already does it (4bd452e).
+
+## 413 — Dec 23: Rich: "go ahead a publish what you have to publish" / visuals: "you decide what's best"
+- Publish: approved for the newest fully green commit (CI green, the publish tool's 10 checks). Blocked first by one
+  failing rules test (a sub leaving a band), being fixed; publish goes out as soon as a run is fully green.
+- The three visual proposals (Setlist actions sheet fade, words under contact buttons, Home wording after a past gig)
+  are left to my judgment. The standing checks still apply: side by side with live, dark and light, never duller.
+
+## 414 — Dec 23: Rich: "database, yes, approved" (SUB-OWN-PAY)
+- A sub sees their own payout lines for gigs they played, and nothing else of the band's pay. Shipped as its own update
+  after today's publish; proven by rules tests that a sub can't read anyone else's lines. GitHub's rules approval step
+  still runs at publish.
+
+## 415 — Dec 23: Rich: "contact buttons the icons are good enough"
+- CONTACT-ICON-LABELS closed with no change: Text, Call and Email stay icons only.

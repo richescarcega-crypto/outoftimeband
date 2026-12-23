@@ -144,8 +144,10 @@ export async function toastLine(R, P, s, id, re) {
     const now = await s.page.evaluate(() => { const e = document.getElementById('app-toast'); return e ? [e.innerText, e.style.display, getComputedStyle(e).opacity].join(' | ') : 'no toast'; });
     assert.fail(`TOAST-HELD: the toast is still up 0.3 s after "${id}" ends (now: ${now})`);
   }
-  await R.until(1, 0);
+  // Invite take-5 review: the ring stayed while the note slid away (a ring round nothing). It comes off as soon as the
+  // check passes, while the note is still up; the clip's quiet tail is waited out after.
   await R.unspot(s);
+  await R.until(1, 0);
   await P.settle(s);
 }
 

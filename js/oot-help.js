@@ -76,7 +76,7 @@
     notifications: 'Choose what buzzes your phone, and go quiet On stage.',
     'quick-start': 'Your first songs, first gig and invites, in order.',
     'profile-photo': 'So bandmates know who\'s who in Chat and Mates.',
-    invite: 'Send a link by text or email; they join in a tap.',
+    invite: 'Send a link by text, email or any app, and see what your bandmate sees when they join.',
     'gig-day': 'Tonight\'s times, directions and Got it on one screen.',
     'book-gig': 'Date, venue and times; mark it On hold or Confirmed.',
     'change-gig': 'Tell the band what changed and see who tapped Got it.',

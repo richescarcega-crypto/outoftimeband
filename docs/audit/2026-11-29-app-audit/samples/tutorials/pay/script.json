@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. The day after the gig (the phones' clock reads Sunday Dec 20). Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Ed's check mark → Sam + + (1.5 shares) and why → + Add a sub who played → Rosa (a sub, on a flat fee) → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at. Rich's note: the opener says what Pay does; Tap Pay on its own.",
+  "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. An earlier gig at Pier Street Hall (Sat Dec 5); the phones' clock reads Thu Dec 10. Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Ed's check mark → Sam + + (1.5 shares) and why → + Add a sub who played → Rosa (a sub, on a flat fee) → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at. Rich's note: the opener says what Pay does; Tap Pay on its own.",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
   "lines": [
     {
@@ -124,7 +124,7 @@
     {
       "id": "log2",
       "who": "pat",
-      "text": "To open the entry, tap Pay log."
+      "text": "To find the entry, tap Pay log."
     },
     {
       "id": "row",

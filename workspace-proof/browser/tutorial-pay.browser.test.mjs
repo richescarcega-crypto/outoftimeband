@@ -53,6 +53,13 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
+/** Take-9 review: wait until the words before `before` in line `id` are said (the next thing is ringed on its word). */
+async function untilWord(L, R, id, before) {
+  const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+  const t = L.wordEnd ? L.wordEnd(id, i) : null;
+  await R.until((t != null ? t : L.dur(id) * i / L.LINE[id].text.length) / L.dur(id), 0);
+}
+
 test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
@@ -111,7 +118,14 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.equal(await p.inputValue('#pv'), VENUE);
   assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT, 'Not on the calendar (dated today)']);
   R.say(pat, 'split2');
-  await R.showEach(pat, [p.locator('#pgig'), p.locator('#pv')], 900);
+  // Take-9 review: the gig ringed until "gig" ends, then the venue for "fills in the venue" (it jumped 0.6 s early).
+  if (RECORD) {
+    await R.spot(pat, p.locator('#pgig'));
+    await untilWord(L, R, 'split2', ' and fills');
+    await R.spot(pat, p.locator('#pv'));
+    await R.untilWords(0.4);
+    await R.unspot(pat);
+  }
   await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'amounts');
   await typeInLine(R, L, pat, '#pg', '1200', 0.5);
@@ -121,6 +135,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await R.settle();   // DEAD-AIR (Dec 13 review): 0.8 s after the line, not 2 s
   R.say(pat, 'change');
   assert.equal(flat(await p.innerText('#pay-split [data-split-line]')), 'Split equally · 5 players');
+  // Take-9 review: "splits equally among the 5 players" is said over its own words, ringed; then Change.
+  if (RECORD) { await R.spot(pat, p.locator('#pay-split [data-split-line]')); await untilWord(L, R, 'change', ' To adjust'); }
   await P.tap(pat, '#pay-split .psx-change', 'Change');
   const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
   // Silence gate (3.5 s; the Dec 13 take had 4.3–4.5 s here): a tap whose result is ringed next holds 0.5 s, not the usual
@@ -152,9 +168,15 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.match(flat(await row('Rosa Diaz').innerText()), /^Rosa Diaz \(sub\)/, 'Rosa is on the payout as a sub');
   assert.equal(await row('Rosa Diaz').locator('.psx-flat').count(), 1, 'a sub starts on a flat fee');
   R.say(pat, 'fee');
-  await typeInLine(R, L, pat, row('Rosa Diaz').locator('.psx-flat'), '150', 0.5);
+  // Take-9 review: the fee box ringed through "flat fee", 150 typed as "Enter Rosa's fee" is said (it was typed before),
+  // the box blurred (no second gold outline), then the reason picked on "a reason" and held ringed.
+  const fee = row('Rosa Diaz').locator('.psx-flat');
+  if (RECORD) await R.spot(pat, fee);
+  await untilWord(L, R, 'fee', ' Enter');
+  await R.type(pat, fee, '150', 60);
+  await fee.blur();
   await P.pick(pat, row('Rosa Diaz').locator('.psx-why'), 'Agreed flat rate');
-  await ringNow([row('Rosa Diaz').locator('.psx-flat')], 800);   // the reason was just ringed by its pick; DEAD-AIR (4.5 s with both rings waiting for the line)
+  await ringNow([row('Rosa Diaz').locator('.psx-why')], 1000);
   // Before Add: ring and say what the split comes to (Rich, Dec 13).
   const sum = flat(await p.innerText('#pay-split [data-split-sum]'));
   console.log('[TUT-PAY sum]', sum);
@@ -182,7 +204,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   assert.equal(flat(await p.innerText('#mc2')), '$200.00', 'Pat\'s cut');
   // Rich's rule: what Pay shows, top to bottom, each ringed as it's named; the tap gets its own line.
   assert.deepEqual(await p.locator('#pay-balances .pb-pill .pb-pill-t').evaluateAll((els) => els.map((e) => e.innerText.trim())), ['Who’s owed', 'Pay log'], 'Pat\'s Pay shows Who’s owed and the Pay log');
-  await R.showEach(pat, [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..'), p.locator('#pay-balances .pb-owed'), logPill], 1000);
+  // Take-9 review: showEach lifted the dim between this line's Pay log ring and the next line's (a 2-frame flicker);
+  // the rings now move without lifting it, and Pay log stays ringed into its tap.
+  if (RECORD) for (const l of [p.locator('#bt').locator('xpath=..'), p.locator('#mc2').locator('xpath=..'), p.locator('#pay-balances .pb-owed'), logPill]) { await R.spot(pat, l); await R.hold(pat, 1000); }
   R.say(pat, 'log2');
   await P.quick(pat, logPill);
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');

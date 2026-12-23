@@ -87,11 +87,12 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(pat, '#oot-mates-invite .oot-invite-btn', 'Invite a musician');
   await p.waitForSelector('#oot-invite .inv-create');
   R.say(pat, 'forwho');
-  await p.locator('#oot-invite .inv-for').click();
-  // Take-4 review (Dec 23): the typing starts as "type" is said, and the box stays ringed to the line's end.
-  await untilWord(L, R, 'forwho', ', type');
-  await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)');
+  // Take-5 review: the box is ringed from the line's start, tapped as "type" is said, typed under the ring, and stays
+  // ringed to the line's end.
   if (RECORD) await R.spot(pat, p.locator('#oot-invite .inv-for'));
+  await untilWord(L, R, 'forwho', ', type');
+  await p.locator('#oot-invite .inv-for').click();
+  await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)', 40);
   await R.until(1, 0.2); await R.unspot(pat);   // the longer "Under Who is it for…" line ends before the next starts (NO-OVERLAP)
   // Rich (request 75/Video 21): name both choices, in order, each ringed; Musician stays picked (nothing tapped).
   const roles = p.locator('#oot-invite .inv-role');
@@ -154,8 +155,9 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'wrongdone', /^Invitation canceled$/);
   await p.locator('#oot-invite .inv-row[data-status="pending"]').waitFor({ state: 'detached', timeout: 15000 });
   R.say(pat, 'newlink');   // the form comes back empty: Sam's name is typed again, as the lesson advised
-  await p.locator('#oot-invite .inv-for').click();
+  if (RECORD) await R.spot(pat, p.locator('#oot-invite .inv-for'));   // take-5 review: ringed before the tap and typing
   await untilWord(L, R, 'newlink', ', type');   // take-4 review: typed as "type" is said
+  await p.locator('#oot-invite .inv-for').click();
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)', 30);
   await held(R, pat, '#oot-invite .inv-for', 900);
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
@@ -192,11 +194,18 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(sam, 'form');
   // Rich (request 88): the typing keeps up with the line (30 ms a key, a short ring on each field), so the form is
   // filled while it's said, not 7 s after.
-  await R.type(sam, '#oot-onboard .onb-name', CAST.sam.name, 30);
-  await held(R, sam, '#oot-onboard .onb-name', 250);
-  await R.type(sam, '#oot-onboard .onb-email', CAST.sam.email, 30);
-  await held(R, sam, '#oot-onboard .onb-email', 250);
-  await R.type(sam, '#oot-onboard .onb-password', PW, 30);   // take-4 review: the tap came 0.95 s late; shorter holds
+  // Take-5 review: each box ringed and typed as its word is said (name, email, password), each ring held until the
+  // next replaces it (R.spot moves the ring without lifting the dim: no flicker); Create account ringed by the tap.
+  const fld = (c) => sp.locator('#oot-onboard .onb-' + c);
+  if (RECORD) await R.spot(sam, fld('name'));
+  await untilWord(L, R, 'form', ' a name');
+  await R.type(sam, fld('name'), CAST.sam.name, 20);
+  await untilWord(L, R, 'form', ' email');
+  if (RECORD) await R.spot(sam, fld('email'));
+  await R.type(sam, fld('email'), CAST.sam.email, 15);
+  await untilWord(L, R, 'form', ' and password');
+  if (RECORD) await R.spot(sam, fld('password'));
+  await R.type(sam, fld('password'), PW, 20);
   await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(sp, 'join');
   R.say(sam, 'join');
