@@ -152,8 +152,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // Review r3 (Dec 23): each named piece is ringed as it's said: the band's name, then the details block.
   // Review r6: each ring starts on its own words ("the band's name" a third in, "then the date…" halfway).
   if (RECORD) {
-    await R.until(0.32, 0); await R.spot(pat, p.locator('#oot-flyer .fly-piece[data-piece="name"]'));
-    await R.until(0.5, 0); await R.spot(pat, p.locator('#oot-flyer .fly-piece[data-piece="details"]'));
+    // Review r11: each ring moves at the measured pause after its words, not a guessed fraction of the line.
+    await R.untilPause(0, 0.32); await R.spot(pat, p.locator('#oot-flyer .fly-piece[data-piece="name"]'));
+    await R.untilPause(1, 0.55); await R.spot(pat, p.locator('#oot-flyer .fly-piece[data-piece="details"]'));
     await R.until(1, 0.3); await R.unspot(pat);
   }
   await R.settle();
@@ -214,7 +215,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await sheetToEnd(p);
   await clearOfFoot(p, '#oot-flyer-import .fim-hint');
   R.say(pat, 'fit0');   // review r3: both buttons of the row are named, each ringed as it's said
-  await R.showEach(pat, [p.locator('#oot-flyer-import .fim-fit[data-v="fit"]'), p.locator('#oot-flyer-import .fim-fit[data-v="fill"]')], 1700);
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer-import .fim-fit[data-v="fit"]')); await R.untilPause(0, 0.55); await R.spot(pat, p.locator('#oot-flyer-import .fim-fit[data-v="fill"]')); await R.until(1, 0.2); await R.unspot(pat); }   // review r11: rings move at the pause
   R.say(pat, 'fit1');
   const fill = p.locator('#oot-flyer-import .fim-fit[data-v="fill"]');
   await R.tap(pat, fill, 'Fill & reposition');
@@ -234,9 +235,10 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'zoom');   // review r3/r6: the picture ringed and really dragged (a mouse drag stands in for a finger), then Zoom ringed
   const pix = () => fc.evaluate((c) => c.toDataURL());   // SHORTCUT (a check only): the canvas's pixels; an element screenshot flashed the frame
   const before = await pix();
-  if (RECORD) await R.spot(pat, fc);
   { const b = await fc.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
-    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - b.width * 0.3, y, { steps: RECORD ? 16 : 4 }); await p.mouse.up(); }
+    // Review r11: a finger going down clears any ring (the tap mark's rule), so the picture is ringed once it's down.
+    await p.mouse.move(x, y); await p.mouse.down(); if (RECORD) await R.spot(pat, fc);
+    await p.mouse.move(x - b.width * 0.3, y, { steps: RECORD ? 16 : 4 }); await p.mouse.up(); }
   assert.notEqual(await pix(), before, 'the drag moved the picture');
   await R.until(0.55, 0);   // "or use Zoom": the slider is brought up (SHORTCUT: a finger scroll) and ringed on its words
   await sheetToEnd(p); await clearOfFoot(p, '#oot-flyer-import .fim-zoom-wrap');
@@ -248,7 +250,18 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) { await R.spot(pat, p.locator('#oot-flyer-import .fim-foot button').first()); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'use2');   // review r9: its own short line, so the press lands on its words
   // TOAST LINE: "Photo added to this flyer — Save flyer to keep it" is said while it is up.
-  await tapToast(R, pat, '#oot-flyer-import .fim-use', 'Use this image', 'fit2', /^Photo added to this flyer/, P);
+  // Review r11: the note is ringed, then Save as "Save to keep it" names it (the note stays up through the line).
+  { const t = p.locator('#app-toast').filter({ hasText: /^Photo added to this flyer/ });
+    R.afterNextTap(() => t.waitFor({ state: 'visible', timeout: 10000 }));
+    await P.tap(pat, '#oot-flyer-import .fim-use', 'Use this image');
+    await t.waitFor({ state: 'visible', timeout: 10000 });
+    R.say(pat, 'fit2');
+    if (RECORD) {
+      await R.spot(pat, t); await R.untilPause(0, 0.6);
+      await R.spot(pat, p.locator('#oot-flyer .fly-save')); await R.until(1, 0); await p.waitForTimeout(300);
+      assert.ok(await t.isVisible(), 'TOAST-HELD: the note is still up 0.3 s after "fit2" ends');
+      await R.unspot(pat); await P.settle(pat);
+    } }
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
   assert.equal(await p.locator('#oot-flyer .fly-canvas').getAttribute('data-design'), 'band-photo');
   // Review r1-D: the toast lay over the flyer's show time and venue as the viewer was told to check the look. The look
@@ -330,7 +343,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // the save's write, so it is waited for first).
   await toastFaded(p);
   R.say(pat, 'status');
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-status'), p.locator('#oot-flyer .fly-saved-img')], 1800);
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-status')); await R.untilPause(1, 0.55); await R.spot(pat, p.locator('#oot-flyer .fly-saved-img')); await R.until(1, 0.3); await R.unspot(pat); }   // review r11: "by Pat Rivera" ringed to its end
   // Share is described (its sizes); Send to band chat is tapped, and the flyer is followed to Sam's phone (review r1-D:
   // the title promises sharing, CLAUDE.md: finish at what bandmates see).
   const shareBtn = p.locator('#oot-flyer .fly-share');

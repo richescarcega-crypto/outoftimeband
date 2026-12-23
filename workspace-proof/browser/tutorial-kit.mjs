@@ -90,7 +90,23 @@ export function lesson(slug, opts = {}) {
   // Template 2: the fixed clock in every run; the footage helpers only when recording.
   const INIT_NEWHERE = v2 ? clockScript(CLOCK) + (RECORD ? '\n' + FOOTAGE2 : '') : (RECORD ? FOOTAGE : null);
   const INIT = v2 ? INIT_NEWHERE + '\n' + NEWHERE_OFF : INIT_NEWHERE;
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, VID, VCTX, INIT, INIT_NEWHERE };
+  // Lesson review r11 (Dec 23): the pauses inside a line (between phrases), measured from its clip, so a ring can move
+  // on at the pause after the words that name it instead of at a guessed fraction of the line. [[start, end], …] in s.
+  const PAUSES = {};
+  const pauses = (id) => {
+    if (id in PAUSES) return PAUSES[id];
+    let out = [];
+    for (const v of VOICES) {
+      const f = path.join(NARR, v, id + '.wav');
+      if (!fs.existsSync(f)) continue;
+      const err = String(spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'silencedetect=n=-40dB:d=0.12', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '');
+      const st = [...err.matchAll(/silence_start: ([0-9.]+)/g)].map((x) => +x[1]), en = [...err.matchAll(/silence_end: ([0-9.]+)/g)].map((x) => +x[1]);
+      out = st.map((a, i) => [a, en[i]]).filter(([a, b]) => a > 0.2 && b != null && b < spoken(id) - 0.05);
+      break;
+    }
+    return (PAUSES[id] = out);
+  };
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, pauses, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `${tapRipple('rgba(255,255,255,.35)', '3px solid rgba(255,215,94,.95)')}
@@ -172,6 +188,8 @@ export function recorder(L) {
   const tapLead = () => Math.max(0, HOLD_MS / 1000 - (spoken(cur.id) - TAP_EARLY));
   const untilSpoken = async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c); };
+  /** Wait until the middle of the line's n-th pause (0-based), or `fallback` of the line when it has no such pause. */
+  const untilPause = async (n, fallback) => { commit(); if (!RECORD) return; const ps = (L.pauses || (() => []))(cur.id); const t = ps[n] ? (ps[n][0] + ps[n][1]) / 2 : dur(cur.id) * fallback; const left = cur.t + t - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const until = async (frac = 1, pad = 0.5) => { commit(); if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const SEEN = 0.8;   // after a tap's result (and its own 2 s), the new screen holds still this long more
   /** The label a line quotes must be the control's own words (a leading icon or "+" aside; letter case is styling). */
@@ -320,7 +338,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { commit(); narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, commit, closing, until, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
+  return { at, say, commit, closing, until, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing

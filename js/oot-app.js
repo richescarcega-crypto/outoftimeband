@@ -16428,7 +16428,8 @@ function _ootFlyerDraw(){
     var offerNow = ov.querySelector('.fly-send-offer');
     if(offerNow && offerH && offerNow.querySelector('.fly-send-done')) offerNow.style.minHeight = Math.round(offerH) + 'px';
     var sendNow = ov.querySelector('.fly-send-now');
-    if(sendNow) sendNow.onclick = function(){ sendNow.disabled = true; setTimeout(function(){ if(document.body.contains(sendNow)) sendNow.disabled = false; }, 8000); _ootFlyerSend(null, { confirmed: true }); };
+    // Lesson review r11 (Dec 23): the button answers the tap at once ("Sending…"); it looked untouched until the post landed.
+    if(sendNow) sendNow.onclick = function(){ var was = sendNow.innerHTML; sendNow.disabled = true; sendNow.textContent = 'Sending…'; setTimeout(function(){ if(document.body.contains(sendNow)){ sendNow.disabled = false; sendNow.innerHTML = was; } }, 8000); _ootFlyerSend(null, { confirmed: true }); };
     var rep = ov.querySelector('.fly-orig-replace'); if(rep) rep.onclick = _ootFlyerReplaceOriginal;
     if(!F.viewOnly){
       var more = _ootPopKebab('Flyer options', function(btn){
