@@ -141,7 +141,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // Request 88: the rings don't wait for the line's end (showEach does), so the typing that follows lands inside the line.
   // Take-4 review: fixed 0.6 s steps ran ahead of the words; each field is now ringed on its own word.
   if (RECORD) {
-    const steps = [['.hp-venmo', ' Cash App'], ['.hp-cashapp', ' PayPal'], ['.hp-paypal', ' or Zelle'], ['.hp-zelle', '. Here']];
+    const steps = [['.hp-venmo', ' Cash App'], ['.hp-cashapp', ' PayPal'], ['.hp-paypal', ' Zelle'], ['.hp-zelle', '. Here']];
     for (const [c, nextWord] of steps) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await RR.untilWord(sam, 'type', nextWord); }
     await R.unspot(sam);
   }
@@ -167,7 +167,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(sam, 'save');
   // Take-1 review: the sentence the line quotes is ringed while it's said, then Save for the tap.
   if (RECORD) await R.spot(sam, sp.locator('#oot-pay-handles .onb-muted', { hasText: 'Only you and the band' }).first());
-  await RR.untilWord(sam, 'save', ' Tap Save');   // take-2 review: held until the sentence ends
+  await RR.untilWord(sam, 'save', ' this.');   // take-6 review: Save ringed as "this." is said, so its 1 s ring ends with "Tap Save"
   await tapToast(R, sam, '#oot-pay-handles .hp-save', 'Save', 'saved', /^Saved: how to pay you$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, sam);   // take-1 review: no extra hold here (4 s went by with no words)
 
