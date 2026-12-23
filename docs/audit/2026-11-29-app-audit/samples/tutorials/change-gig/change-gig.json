@@ -1,29 +1,29 @@
 {
- "seconds": 115.2,
+ "seconds": 140.5,
  "voices": [
   "af_bella"
  ],
- "len": "1:55",
- "rev": "17d6e955",
- "cues": 23,
+ "len": "2:20",
+ "rev": "0dd5899e",
+ "cues": 29,
  "zooms": 0,
  "segments": [
   {
    "who": "pat",
    "off": 0,
-   "len": 74.3,
+   "len": 82.7,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 74.3,
-   "len": 20.1,
+   "off": 82.7,
+   "len": 21,
    "zooms": 0
   },
   {
    "who": "pat",
-   "off": 94.4,
-   "len": 20.8,
+   "off": 103.7,
+   "len": 36.8,
    "zooms": 0
   }
  ]
