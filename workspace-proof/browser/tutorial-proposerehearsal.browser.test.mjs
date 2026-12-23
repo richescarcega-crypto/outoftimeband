@@ -2,9 +2,9 @@
 // template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo.
 // Pat: Calendar ⋮ → New rehearsal proposal → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post
 // proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. Ed, Jo and Dana
-// vote off camera (Monday: Ed Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: the red dot on Calendar ⋮ →
-// Rehearsal proposals (1 ready to confirm) → the proposal → Monday's and Tuesday's answers, each rung → Confirm
-// rehearsal → Tuesday → Confirm rehearsal. Sam: Home shows NEXT REHEARSAL with Tuesday's date and 7:00 PM.
+// vote off camera (Monday: Ed Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal pill (REHEARSAL VOTE,
+// All in · pick the date) → the proposal → Monday's and Tuesday's answers, each rung → Confirm rehearsal → Tuesday →
+// Confirm rehearsal, back on Home. Sam: Home shows NEXT REHEARSAL with Tuesday's date and 7:00 PM.
 // Ends: "Next: Share a rehearsal."
 //
 // It also proves REH-CUE: Home's "1 rehearsal response needed" was 11px tall and under the header row, so a tap on
@@ -59,6 +59,14 @@ after(async () => {
   if (server) await server.close();
   if (testEnv) await testEnv.cleanup();
 });
+
+/** Take-9 review (pay, Dec 23): wait until the words before `before` in line `id` are said (the next thing is ringed or
+ *  typed on its word). Measured word ends when the clip has them, else by characters. */
+async function untilWord(L, R, id, before) {
+  const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+  const t = L.wordEnd ? L.wordEnd(id, i) : null;
+  await R.until((t != null ? t : L.dur(id) * i / L.LINE[id].text.length) / L.dur(id), 0);
+}
 
 /** Off camera, on a bandmate's own phone: open the app and sign in to the account made at join (Welcome → I already
  *  made my account → email and password → Sign in), landing on the band's Home. */
@@ -135,6 +143,12 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.quick(pat, rehPill);
   await p.waitForSelector('#cal-viewbar .cal-more', { state: 'visible' });
   R.say(pat, 'dots');
+  // Frame review (Dec 23): "the band app's Calendar" was said with nothing ringed. The Calendar's own title is ringed
+  // from the line's start; the ring moves (the dim stays) to ⋮ as "To propose dates" starts, over 1 s before its tap.
+  if (RECORD) await R.spot(pat, p.locator('#calendar-hero .oot-hero-title'));
+  assert.ok(await p.locator('#calendar-hero .oot-hero-title').isVisible(), 'the Calendar title is on screen');
+  assert.equal(flat(await p.locator('#calendar-hero .oot-hero-title').innerText()), 'Calendar');
+  await untilWord(L, R, 'dots', ' To propose');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
   const np = p.locator('#cal-more-menu [data-k="newprop"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
@@ -146,30 +160,46 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await p.waitForSelector('#reh-sheet .reh-field-title');
   // REH-TITLE: the title starts empty, with Rehearsal as its placeholder (it was a value, and typing went in front of it).
   assert.deepEqual([await p.inputValue('#reh-sheet .reh-field-title'), await p.getAttribute('#reh-sheet .reh-field-title', 'placeholder')], ['', 'Rehearsal']);
-  // TYPING-PACE (Rich, request 88): each field is filled by the time its words end. One line per field (the name, the
-  // place, the first date and time), typed at 30 ms a key, each held after it's filled.
-  const typeFast = async (sel, text) => { await p.locator(sel).pressSequentially(text, { delay: RECORD ? 30 : 0 }); await RR.done(pat, sel); };
+  // TYPING-PACE (Rich, request 88): each field is filled while its words are said. Frame review (Dec 23): the title was
+  // typed before its line, the place typed unringed under the title's line, and each date set 1.3 s before it was said,
+  // its ring off before "7 to 9 PM". Now each line starts after the last one's words end; its field or row is ringed
+  // from the line's start (the ring moves from field to field without lifting the dim), filled as its value is said,
+  // and held ringed until the line's words end.
+  const between = () => R.untilWords(0.15);
   R.say(pat, 'dates');
-  await typeFast('#reh-sheet .reh-field-title', TITLE);
+  if (RECORD) await R.spot(pat, p.locator('#reh-sheet .reh-field-title'));
+  await untilWord(L, R, 'dates', ' Run-through');
+  await R.type(pat, '#reh-sheet .reh-field-title', TITLE, 30);
+  await between();
   R.say(pat, 'place');
-  await typeFast('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
-  await R.untilWords();   // take-5 film: the place line ran 1.08 s into the first date's line (NO-OVERLAP)
+  if (RECORD) await R.spot(pat, p.locator('#reh-sheet .reh-field-location'));
+  await untilWord(L, R, 'place', ' The Garage');
+  await R.type(pat, '#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street', 30);
+  await between();   // take-5 film: the place line ran 1.08 s into the first date's line (NO-OVERLAP)
   const rows = p.locator('#reh-sheet .reh-date-row');
-  const fillRow = async (i, d) => {
-    await rows.nth(i).scrollIntoViewIfNeeded();
-    await rows.nth(i).locator('.reh-date').fill(d.ymd);   // SHORTCUT: a phone opens its own date and time pickers
-    await rows.nth(i).locator('.reh-startTime').fill('19:00');
-    await rows.nth(i).locator('.reh-endTime').fill('21:00');
-    await RR.done(pat, rows.nth(i));   // Rich, Dec 13: the finished date and times are seen
-  };
+  const cell = (i, c) => rows.nth(i).locator('.reh-' + c);
   R.say(pat, 'first');
-  await fillRow(0, MON);
+  if (RECORD) await R.spot(pat, rows.nth(0));
+  await untilWord(L, R, 'first', ', 7 to');   // "Monday, December 14" said
+  await cell(0, 'date').fill(MON.ymd);   // SHORTCUT: a phone opens its own date and time pickers
+  await untilWord(L, R, 'first', ' to 9');
+  await cell(0, 'startTime').fill('19:00');
+  await untilWord(L, R, 'first', ' PM.');
+  await cell(0, 'endTime').fill('21:00');
+  await R.untilWords(0.3);   // Rich, Dec 13: the finished date and times are seen, still ringed
+  if (RECORD) await R.unspot(pat);
   await P.settle(pat);
   R.say(pat, 'another');
   await P.tap(pat, p.locator('#reh-sheet .reh-add-date'), 'Add another date');
   await rows.nth(1).waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'second');
-  await fillRow(1, TUE);
+  if (RECORD) await R.spot(pat, rows.nth(1));
+  // Add another date carries the first date's times over: "same time" is what the row already shows.
+  assert.deepEqual([await cell(1, 'startTime').inputValue(), await cell(1, 'endTime').inputValue()], ['19:00', '21:00'], 'the second date starts with the same time');
+  await untilWord(L, R, 'second', ', same');   // "Tuesday, December 15" said
+  await cell(1, 'date').fill(TUE.ymd);   // SHORTCUT: the phone's own date picker
+  await R.untilWords(0.3);   // ringed through "same time"
+  if (RECORD) await R.unspot(pat);
   await P.settle(pat);
   R.say(pat, 'post');
   // The green note is said the moment it's up, ringed, and checked still up at the line's end (toastTap, recut-a).
@@ -206,10 +236,18 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const no = vr.nth(0).locator('.reh-answer[data-answer="no"]');
   assert.equal(flat(await no.innerText()).replace(/^\W+/, ''), "Can't");
   R.say(sam, 'cant');
-  // Rule 16: Yes, Maybe and Can't are rung in turn as they're named; Can't is then the tap, on its own line.
+  // Rule 16 (button rows): Yes, Maybe and Can't on Monday's row are rung in turn, in order, each as it's named (the
+  // frame review of Dec 23 found one shared ring, left from a Dec 17 note; the button-rows rule wins). Can't stays
+  // ringed into the next line, which taps it.
   const ans = (a) => vr.nth(0).locator(`.reh-answer[data-answer="${a}"]`);
-  // Review r1 (Dec 17): one ring round all three answers for Monday while they're named; Can't alone is the next line's.
-  await RR.along(sam, 'cant', [[ans('yes').locator('xpath=..'), 'Yes']]);
+  assert.deepEqual((await vr.nth(0).locator('.reh-answer').allInnerTexts()).map((x) => flat(x).replace(/^\W+/, '')).slice(0, 3), ['Yes', 'Maybe', "Can't"], 'the row reads Yes, Maybe, Can\'t');
+  await untilWord(L, R, 'cant', ' Yes');
+  if (RECORD) await R.spot(sam, ans('yes'));
+  await untilWord(L, R, 'cant', ' Maybe');
+  if (RECORD) await R.spot(sam, ans('maybe'));
+  await untilWord(L, R, 'cant', " Can't");
+  if (RECORD) await R.spot(sam, no);
+  await R.untilWords(0.15);
   R.say(sam, 'cant2');
   await P.quick(sam, no);
   R.say(sam, 'yes');
@@ -273,9 +311,11 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // What the line says is what's on screen: Sam and Dana can't, Jo is a maybe.
   assert.deepEqual([await names(0, 'no'), await names(0, 'maybe')], [['Dana', 'Sam'], ['Jo']], 'Monday: who can\'t and who might');
   R.say(pat, 'thu');
-  await P.show(pat, optRows.nth(0));   // review r1: the whole Monday block (Can't and Maybe both), not one row
+  // Review r1: the whole Monday block (Can't and Maybe both), not one row. Frame review (Dec 23): the dim flashed off for
+  // two frames between this ring and the tally's; the ring now moves straight to the tally, the dim held.
+  if (RECORD) { await R.spot(pat, optRows.nth(0)); await Promise.all([R.until(1, 0), p.waitForTimeout(1500)]); await p.waitForTimeout(300); }
   R.say(pat, 'thu2');
-  await P.show(pat, optRows.nth(0).locator('.reh-opt-tally'));
+  if (RECORD) { await R.spot(pat, optRows.nth(0).locator('.reh-opt-tally')); await Promise.all([R.until(1, 0), p.waitForTimeout(1500)]); await R.unspot(pat); }
   await P.settle(pat);
   assert.match(flat(await optRows.nth(1).locator('.reh-opt-tally').innerText()), /^5 yes · 0 maybe · 0 can't · 0 no answer$/);
   R.say(pat, 'sat2');
@@ -286,6 +326,14 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await p.waitForSelector('#reh-sheet .reh-confirm-option');
   const opt = p.locator('#reh-sheet .reh-confirm-option').nth(1);
   assert.match(flat(await opt.innerText()), new RegExp(TUE.pretty + ' · 7:00 PM–9:00 PM 5 yes'));
+  // Frame review (Dec 23): as Confirm rehearsal? opened, the screen went near-black for ~0.15 s: the ring's dim stays
+  // 260 ms after a tap (TUT-RING-FLICKER) and stacked on the dialog's own dark backdrop; the same as the dialog closed
+  // after its OK. Footage only (page.evaluate): a tap on a date here, or on the dialog's OK, drops the ring and its dim
+  // at once, so only the app's backdrop is seen.
+  if (RECORD) await p.evaluate(() => document.addEventListener('click', (e) => {
+    if (!(e.target.closest && e.target.closest('#reh-sheet .reh-confirm-option, #app-confirm-ok'))) return;
+    clearTimeout(window.__spotOff); const s = document.getElementById('__spot'); if (s) s.remove();
+  }, true));
   R.say(pat, 'sat');
   await P.quick(pat, opt);
   const go = p.locator('#app-confirm-ok');

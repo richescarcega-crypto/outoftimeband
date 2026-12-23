@@ -4474,3 +4474,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **SWITCH-STALE-LOGO** (second-band take-12 review, Dec 23): switching back to a band, its Mates shows an empty list
   under the previous band's logo for ~0.45 s before the right logo and rows load. Anyone in two bands sees it. Proof: a
   band-switch test that reads the header logo and roster on the first painted frame after the switch.
+- [ ] **REH-CONFIRM-PICKER-FLASH** (propose-rehearsal frame review, Dec 23): after OK on "Confirm rehearsal?", the dialog
+  fades out first and the Confirm rehearsal date picker shows again for about 0.15 s (Tuesday ticked, its button busy)
+  while the rehearsal is saved; then the picker closes onto Home. A bandleader confirming a date sees the picker blink
+  back before Home. Fix: keep the dialog up (OK busy) until the save finishes, or close the picker with the dialog and
+  reopen it only if the save fails. Proof: a browser test that confirms a date and, from the OK tap on, never finds
+  `#reh-sheet .reh-confirm-option` visible once `#app-confirm` is hidden.
