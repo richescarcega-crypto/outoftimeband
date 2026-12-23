@@ -811,3 +811,9 @@ it in other places too: sentence structure and word choice.
   way down (where the enlarged logo lands), warm-lit, bottom 45% calm for the gig details, no text or logos.
 - On arrival: check FF1-style that the warning shows over the singer and the details read, then restore the lesson's
   three warning lines (FLYER-LESSON-FACE) and refilm.
+
+## 410 — Dec 23: Rich: "keep working, overview later, just apply the same principles that we've outlined to all the lessons, have the reviewers review it, the language experts"
+- Standing process for every lesson in Help (the overview last): three independent language reviewers (voice-over
+  editor, app-wording writer, plain-language specialist) each cover the whole script; the combined wording is checked
+  against the screen and the kit's lint, applied without a separate approval, then refilmed and passed by an
+  independent frame review before it's installed. Order: Help order, starting with Import or paste songs.
