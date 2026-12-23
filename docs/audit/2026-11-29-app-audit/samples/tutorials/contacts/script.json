@@ -97,12 +97,17 @@
     {
       "id": "cardph",
       "who": "sam",
-      "text": "Sam can tap the number or the Call button to call Marco."
+      "text": "Sam can tap the number or the phone button to call Marco."
     },
     {
       "id": "cardem",
       "who": "sam",
-      "text": "Copy puts the email address on Sam's clipboard, ready to paste."
+      "text": "To copy Marco's email address, Sam taps Copy."
+    },
+    {
+      "id": "copied",
+      "text": "A green note says Email address copied.",
+      "who": "sam"
     },
     {
       "id": "cardorg",
@@ -121,9 +126,22 @@
       "text": "Musicians get Edit contact. Only owners and admins can delete a contact."
     },
     {
+      "id": "cardopen",
+      "text": "To fix a detail, Sam taps Edit contact.",
+      "who": "sam",
+      "taps": [
+        "Edit contact"
+      ]
+    },
+    {
+      "id": "cardform",
+      "text": "Marco's details are filled in, ready to change.",
+      "who": "sam"
+    },
+    {
       "id": "cardx",
       "who": "sam",
-      "text": "Sam taps the X to close the menu."
+      "text": "Sam taps the X to close it without changes."
     },
     {
       "id": "next",

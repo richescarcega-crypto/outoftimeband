@@ -3,7 +3,8 @@
 // people, its logo and band photo (off camera).
 // Pat: Home (the question) → Mates → Contacts → Add contact → name, role, venue, phone, email, prefers a text → Add contact.
 // Sam: Home → Mates → Contacts → the contact, with its call / text / email buttons (the preferred one first).
-// Ends "Next: Start or join a second band, and switch between them."
+// Sam copies Marco's email address (the green note), then opens Edit contact from the ⋮ and closes it unchanged.
+// Ends "Next: Your band's calendar."
 //
 // It also proves CONTACT-SELF: the person who added a contact isn't told about it (bandmates are).
 //
@@ -12,6 +13,7 @@
 //     closed straight after; the band's logo and Home photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - "Prefers" is picked with selectOption (a phone shows its own list for the menu);
+//   - every phone's context is given clipboard permission up front (journeys.mjs), as a phone's browser grants it on a tap;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -22,8 +24,9 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band as harbor, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { band as harbor, homeHasArt, keepCut, held, toastTap, toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +52,7 @@ after(async () => {
 
 test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "prefers a text"; Sam has him, with call, text and email', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTCON-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
@@ -84,22 +87,29 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await p.waitForSelector('#contact-modal.on #ct-name');
   // Rich (request 88): the typing keeps up with the words. Each line names the fields it fills, in on-screen order,
   // typed quickly (30 ms a key) and each ringed briefly once done, so every field is filled as its words end.
+  // Contacts take-1 review (Dec 23): the name is typed as it's said and the role is the form's own chip, tapped as
+  // "sound engineer" is said (typing it flashed Other); each ringed until the next is named.
   R.say(pat, 'fill');
+  await RR.untilWord(pat, 'fill', ' Marco Ruiz');
   await R.type(pat, '#ct-name', CONTACT, 30);
-  await held(R, pat, '#ct-name', 600);
-  await R.type(pat, '#ct-role', 'Sound engineer', 30);
-  await held(R, pat, '#ct-role', 600);
-  await P.settle(pat);
+  if (RECORD) await R.spot(pat, p.locator('#ct-name'));
+  await RR.untilWord(pat, 'fill', ' sound engineer');
+  await P.quick(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
+  assert.equal(await p.inputValue('#ct-role'), 'Sound engineer');
+  if (RECORD) await R.spot(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
+  await R.until(1, 0.2);
+  if (RECORD) await R.unspot(pat);
   R.say(pat, 'fill2');
   await R.type(pat, '#ct-org', VENUE, 25);
   await held(R, pat, '#ct-org', 450);
   await R.type(pat, '#ct-ph', '555-0142', 25);
   await held(R, pat, '#ct-ph', 450);
-  await p.locator('#ct-em').click();
+  await p.locator('#ct-em').focus();   // review: a click left a ripple no line names
   await R.type(pat, '#ct-em', 'marco@example.test', 25);
   await held(R, pat, '#ct-em', 450);
   await P.settle(pat);
   // REQUEST 203 (Rich, Dec 14): their preferred way if you know it, any way until you find out; then the pick.
+  await p.locator('#ct-pref').focus();   // review: Email's focus outline read as a second ring
   R.say(pat, 'pref');
   await P.show(pat, p.locator('#ct-pref'));
   await P.settle(pat);
@@ -108,15 +118,16 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // focus first, as a finger's tap would, so Email's focus outline doesn't look like a second ring.
   R.say(pat, 'pref2');
   const prefSel = p.locator('#ct-pref');
-  await prefSel.focus();
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'No preference');
-  if (RECORD) { await R.spot(pat, prefSel); await P.hold(pat, 1400); }
+  if (RECORD) await R.spot(pat, prefSel);
+  await RR.untilWord(pat, 'pref2', ' Text here');   // review: it changed on "so", before "Text"
   await prefSel.selectOption('text');   // SHORTCUT: selectOption
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
   await R.until(1, 0.6);
   await R.unspot(pat);
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
-  await held(R, pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]'));
+  // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
+  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await R.until(0.7); await R.unspot(pat); }
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
   await toastTap(R, P, pat, '#contact-save-btn', 'Add contact', 'added', /^Marco added to band contacts\.$/);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
@@ -179,7 +190,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
     const [b, t] = [await pref.boundingBox(), await pref.locator('.ct-pref-tag').boundingBox()];
     const x = Math.min(b.x, t.x), y = Math.min(b.y, t.y);
     await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(b.x + b.width, t.x + t.width) - x, height: Math.max(b.y + b.height, t.y + t.height) - y });
-    await sp.waitForTimeout(1800);
+    await R.until(1, 0.2);   // review: the ring dropped 2.7 s before "labelled Preferred" was said
     await R.unspot(sam);
   }
   await P.settle(sam);
@@ -197,9 +208,12 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await R.showEach(sam, [phLine.locator('a'), callBtn], 1000);
   await P.settle(sam);
   assert.equal(flat(await emLine.locator('.ct-copy-em').innerText()), 'Copy');
+  // Review: Copy is tapped and its green note quoted, not just described.
   R.say(sam, 'cardem');
-  await R.showEach(sam, [emLine.locator('a'), emLine.locator('.ct-copy-em')], 1000);
-  await P.settle(sam);
+  if (RECORD) await R.spot(sam, emLine.locator('a'));
+  await RR.untilWord(sam, 'cardem', ', Sam taps');
+  await toastTap(R, P, sam, '#contacts-list .ct-copy-em', 'Copy', 'copied', /^Email address copied$/);
+  assert.equal(await sp.evaluate(() => navigator.clipboard.readText()), 'marco@example.test', 'the address is on the clipboard (page.evaluate: a check only)');
   assert.equal(flat(await orgLine.innerText()).replace(/^\S+\s*/, ''), VENUE);
   R.say(sam, 'cardorg');
   await P.show(sam, orgLine);
@@ -217,13 +231,19 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.deepEqual(clabels, ['Edit contact'], 'a musician\'s contact ⋮: Edit contact only');
   R.say(sam, 'cardedit');
   await P.show(sam, citems[0]);
-  await P.settle(sam);
+  // Review: the purpose ("to change Marco's details") is carried through: Edit contact opens the filled-in form.
+  R.say(sam, 'cardopen');
+  await P.quick(sam, citems[0]);
+  await sp.waitForSelector('#contact-modal.on #ct-name');
+  assert.equal(flat(await sp.textContent('#contact-modal-title')), 'Edit contact');
+  assert.equal(await sp.inputValue('#contact-modal #ct-name'), CONTACT);
+  R.say(sam, 'cardform');
+  await RR.along(sam, 'cardform', [[sp.locator('#contact-modal #ct-name'), "Marco's details"]]);
   R.say(sam, 'cardx');
-  await P.quick(sam, cmenu.locator('.songs-sheet-x'));
-  await cmenu.waitFor({ state: 'hidden', timeout: 10000 }).catch(async () => assert.equal(await cmenu.count(), 0));
+  await P.quick(sam, sp.locator('#contact-modal.on .inv-close'));
+  await sp.waitForFunction(() => !document.querySelector('#contact-modal.on'), null, { timeout: 10000 });
   R.say(sam, 'next');
-  await P.settle(sam);
-  await P.hold(sam, 1500);
+  await R.until(1, 0.8);   // review: 3.6 s of still end card
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-CON taps]', JSON.stringify(P.taps()));

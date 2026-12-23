@@ -4448,3 +4448,10 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   you're busy" but only Sam's phone is filmed, so the bandmates' "Sam Okafor · Busy" row is said, not shown (a named
   shortcut). A musician can't see what the band sees before trusting it. Fix: a short switch to Pat's phone on Dec 17.
   Proof: the lesson rings the Busy row on Pat's phone.
+- [ ] **CONTACT-BANNER-5S** (contacts take-1 review, Dec 23): a bandmate's "New contact added" banner hides itself after
+  5 s, so anyone who glances at their phone a moment late never sees it (and a lesson can't show it after the adder's
+  green note). Fix: keep contact banners until tapped or closed, or leave a Home notice. Proof: a two-phone test where
+  Sam's phone is looked at 10 s after Pat saves still shows the notice.
+- [ ] **PHONE-FORMAT-FLIP** (contacts take-1 review, Dec 23): typing a 7-digit local number shows "(555) 014-2" part way,
+  then "555-0142". Anyone typing a number sees it jump. Fix: don't group as an area code until 10 digits. Proof: a
+  formatter unit test over each partial input.
