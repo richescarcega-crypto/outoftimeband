@@ -153,6 +153,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await typeFast('#reh-sheet .reh-field-title', TITLE);
   R.say(pat, 'place');
   await typeFast('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street');
+  await R.untilWords();   // take-5 film: the place line ran 1.08 s into the first date's line (NO-OVERLAP)
   const rows = p.locator('#reh-sheet .reh-date-row');
   const fillRow = async (i, d) => {
     await rows.nth(i).scrollIntoViewIfNeeded();
