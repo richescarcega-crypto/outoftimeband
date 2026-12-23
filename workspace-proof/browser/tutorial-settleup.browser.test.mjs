@@ -304,7 +304,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   if (RECORD) await p.waitForTimeout(600);
   R.say(pat, 'why');
   if (RECORD) await R.spot(pat, why);
-  await typeInLine(R, L, pat, why, 'Two shares for the PA, as agreed');
+  await typeInLine(R, L, pat, why, 'Two shares for the PA');
   await RR.done(pat, why);
   R.say(pat, 'save');
   await tapToast(R, pat, p.locator('#pf .r2 button').first(), 'Save changes', 'saved', new RegExp('^' + VENUE + ' updated · \\d+ bandmates? told'), Pend);
