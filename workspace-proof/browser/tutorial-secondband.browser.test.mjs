@@ -3,7 +3,7 @@
 // Sam's phone (a musician in Harbor Street Band): the scenario, Sam's Musician pill
 // ringed ("any member can start a band") → Home ⋮ → Create another band → "The Low Tide Trio" → Create my band → the
 // new band's Home: + Add your logo → the logo → Circle → Save, Add a band photo → the photo → Show the whole photo (its hint ringed) → Save, each Add button gone,
-// Home ⋮ with Change band photo and Help ringed (requests 156, 158), the ⋮ again to close it, and a pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Text it), then
+// Home ⋮ seen again and Change band photo tapped (requests 156, 158), its screen closed with the X, and a pointer to Make it your band → Mates → Invite a musician for Jo (Create invitation link, Text it), then
 // Invite another and Maya's link the same way, shown quickly (request 140).
 // Jo's phone (already in the app and signed in): the link asks "Join The Low Tide Trio?" → Join band → Switch lists both
 // bands. Maya's phone (new to the app): the invitation, with a pointer to Invite your musicians for the sign-up (review
@@ -118,11 +118,14 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   // Take-8 review: the swipe jumped to the bottom before this line, hiding Help & tutorials as it was named. The menu
   // now sits at the top while the line is said; the thumb swipe (stepped, not one jump) comes with "Create another band".
   R.say(sam, 'more');
-  await R.settle();
-  R.say(sam, 'create');
-  R.commit();   // take-9 review: the swipe ran before the line's cue; it now starts with the words
+  await R.untilWords();
+  // Take-10 review: the swipe inside "create" put the ring up late (tap 0.69 s after its words), and the lower half of
+  // the menu showed only 0.8 s. The thumb swipe now comes in a quiet beat after the menu line, the whole menu is seen,
+  // then "create" is said with the ring up from its start.
   await sp.locator('#home-action-sheet').hover();
   for (let k = 0; k < 16; k++) { await sp.mouse.wheel(0, 90); if (RECORD) await sp.waitForTimeout(45); }
+  if (RECORD) await sp.waitForTimeout(1200);
+  R.say(sam, 'create');
   await P.tap(sam, mk, 'Create another band', mk.locator('.songs-sheet-btn-label'));
   await J.waitOnb(sp, 'create-band');
   R.say(sam, 'name');
@@ -158,12 +161,16 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   // both kept in view; the note is ringed on "a round badge", Circle on "picks Circle", and Original shape is named.
   const logoNote = sp.locator('#oot-media .med-note', { hasText: 'Cleaned up for you' });
   assert.match(await logoNote.innerText(), /so the app cut it to a circle[\s\S]*Want the square back\? Choose Original shape\./);
-  await logoNote.evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT: a finger scroll, off the line
-  if (RECORD) await sp.waitForTimeout(400);
+  // Take-10 review: an instant scroll here and the kit's own jumps to Circle and Save read as hard cuts; the sheet now
+  // glides to the note (top), with Circle and Original shape below it in view.
+  await logoNote.evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'smooth' }));   // SHORTCUT: a finger scroll, off the line
+  if (RECORD) await sp.waitForTimeout(700);
   R.say(sam, 'logocircle');
   await RR.along(sam, 'logocircle', [[logoNote, 'spots a round badge'], [sp.locator('#oot-media .med-shape[data-v="circle"]'), 'picks Circle']]);
   R.say(sam, 'logoorig');
   await RR.along(sam, 'logoorig', [[sp.locator('#oot-media .med-shape[data-v="original"]'), 'Original shape']]);
+  await sp.locator('#oot-media .med-save').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' }));   // SHORTCUT: a finger scroll
+  if (RECORD) await sp.waitForTimeout(500);
   R.say(sam, 'logosave');
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await sp.waitForSelector('#oot-media', { state: 'detached' });
@@ -200,7 +207,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await chPhoto.waitFor({ state: 'visible' });
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.
-  if (RECORD) await new Promise((r) => setTimeout(r, 1200));   // take-8 review: no settle after (4.2 s of still menu)
+  if (RECORD) await new Promise((r) => setTimeout(r, 500));   // take-8/10 reviews: 4.2 s, then 3.5 s of still menu
   R.say(sam, 'changephoto');
   await P.tap(sam, chPhoto, 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await sp.waitForSelector('#oot-media[data-slot="home"]');
