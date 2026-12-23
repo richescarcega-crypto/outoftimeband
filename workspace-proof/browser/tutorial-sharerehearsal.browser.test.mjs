@@ -109,8 +109,11 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   // Review r1-D: the line names four routes; the ring ended on one of them. The Send to block is ringed as a whole.
   // Language review (Dec 23): each button is ringed as it is named (button-row rule).
   await RR.along(sam, 'ways', [[ss('.ss-chat'), 'Harbor Street Band chat'], [ss('.ss-member'), 'a bandmate'], [ss('.ss-text'), 'text message'], [ss('.ss-email'), 'email']]);
+  // Take-4 film: the first "calendar file" says which calendar it's for (wording rule), so Download comes first.
   R.say(sam, 'files');   // named and ringed, not tapped (no native-calendar demo)
-  await RR.along(sam, 'files', [[ss('.ss-ics'), 'Share calendar file'], [ss('.ss-icsdl'), 'Download calendar file']]);
+  await RR.along(sam, 'files', [[ss('.ss-icsdl'), 'Download calendar file']]);
+  R.say(sam, 'files2');
+  await RR.along(sam, 'files2', [[ss('.ss-ics'), 'Share calendar file']]);
   // Calsongs review (Dec 14): the sheet's own note, said and rung: a calendar file doesn't follow later changes.
   assert.equal(flat(await ss('.ss-ics-note').innerText()), 'Calendar files: one-time copy. Future changes won\u2019t update automatically.');
   R.say(sam, 'onetime');

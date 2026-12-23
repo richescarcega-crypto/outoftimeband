@@ -52,7 +52,12 @@
     {
       "id": "files",
       "who": "sam",
-      "text": "Share calendar file sends it to someone. Download calendar file saves it on this phone."
+      "text": "Download calendar file saves it for your iPhone or Google calendar."
+    },
+    {
+      "id": "files2",
+      "who": "sam",
+      "text": "Share calendar file sends that file to someone else."
     },
     {
       "id": "onetime",
