@@ -256,10 +256,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.until(1, 0.3);
   R.say(pat, 'size');   // each button of the row ringed as it's named; A+ tapped so the change shows
   assert.deepEqual(await p.$$eval('#oot-flyer .fly-pbar .fly-pa', (b) => b.map((x) => x.textContent)), ['A−', 'A+', 'Reset']);
-  if (RECORD) await p.waitForTimeout(1200);   // "Pinch to resize"
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-pa-smaller')], 700);
-  await P.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-pa-reset')], 900);
+  // Review r5: the three rings and the A+ tap all land inside the line (showEach's holds ran past its end).
+  if (RECORD) { await p.waitForTimeout(1300); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await p.waitForTimeout(500); }   // "Pinch to resize, or tap A minus"
+  await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));   // "or A plus": ringed and tapped
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-pa-reset')); await p.waitForTimeout(900); await R.unspot(pat); }   // "Reset puts it back"
+  await R.until(1, 0.3);
   R.say(pat, 'save');
   // TOAST LINE (review r3): "Flyer saved" is said while it's up, with the flyer page it opens onto.
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save', 'saved', /^Flyer saved$/, P);
