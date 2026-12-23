@@ -4361,3 +4361,18 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   screen for a guest invitation; proven by a join test reading that screen.
 - [ ] **SET-TIME-VS-SHOW** (sub-gig lesson review, Dec 23): gig details call 8:00 PM "Set time"; the show view calls it
   "Show". One term per thing; proven by both screens reading the same label.
+- [ ] **TWIN-PILL-OPENS-FORM** (rehearsal lesson reviews, Dec 23): Home's "+ Plan a rehearsal" and "+ Book a gig" only
+  open Calendar; the person must then find ⋮ → New rehearsal proposal (or + Add event). A first-time bandleader or
+  musician gets a month grid with no form. Fix: open the form directly; proven by a browser test that taps the pill and
+  finds the form open.
+- [ ] **GUEST-PLAN-PILL-RACE** (sub-gig review, Dec 23): Dec 20 footage showed a just-joined sub with "+ Plan a
+  rehearsal" on Home, though guests can't propose (the button is gated by role). Either old footage or a moment before
+  the role loads. Proof: a test where a fresh guest's Home never shows it, including the first second after joining.
+- [ ] **SHARED-REHEARSAL-READS-AS-SCHEDULE** (share-rehearsal review, Dec 23): one rehearsal sent to the band chat shows
+  as "Schedule · Dec 15, 2026 · 1 event". It should read as a rehearsal. Proof: a chat test reads the card's heading.
+- [ ] **TWO-PROMPTS-ONE-VOTE** (propose-rehearsal review, Dec 23): Sam's Home shows both "1 rehearsal response needed"
+  and the REHEARSAL VOTE pill for the same vote. Decide whether one is redundant; proof is a Home test with one prompt.
+- [ ] **SUB-OWN-PAY** (sub-gig review, Dec 23): a sub can't see what they're owed, though Split the gig pay includes
+  them. Needs a database-rules change, so it needs the bandleader's yes. Proof: a guest sees only their own payout lines.
+- [ ] **SHARE-FROM-HOME-REHEARSAL** (proposal, Dec 23): Share rehearsal lives only in the Calendar day card's ⋮; the
+  rehearsal opened from Home has none (one place by design). A proposal for the bandleader.
