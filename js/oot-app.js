@@ -14080,7 +14080,7 @@ function _ootOpenNoticeSheet(refresh){
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' + payRows +
     (open.length || payRows ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
     (done.length ? '<div class="onb-label">Acknowledged</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
-    _ootOnbHelp('Read vs. Got it', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone alerts come only if you\'ve turned them on (Home ⋮ → My notifications); changes always show here.') + '</div>';
+    _ootOnbHelp('What Read and Got it mean', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone alerts come only if you\'ve turned them on (Home ⋮ → My notifications); changes always show here.') + '</div>';
   ov.querySelector('.ns-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.ns-open').forEach(function(b){ b.onclick = function(){ var it = b.closest('.ns-item'); _ootOpenNotice(it.getAttribute('data-band'), it.getAttribute('data-notice')); }; });
   try { if(window.OOT_PAY_UI) window.OOT_PAY_UI.wireAttention(ov); } catch(e){}
@@ -29336,7 +29336,7 @@ function toggleBandRosterMenu(ev){
   if(_ootCan('contacts.read')) sheet.appendChild(btn('Share contacts', 'Send or download members and contacts as a contacts file (.vcf)', '⇧', function(){ if(typeof exportContactsVCF === 'function') exportContactsVCF(); }));   // GUEST-UI
   if(_ootIsBandMode()){
     var pb = btn('My profile photo', 'Your picture next to your name on Mates and in Chat', '☺', function(){ _ootOpenMediaEditor('portrait'); }); pb.classList.add('rm-photo'); sheet.appendChild(pb);
-    if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s leaders see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
+    if(window.OOT_PAY_UI) sheet.appendChild(btn('How to pay me', 'Venmo, Cash App, PayPal or Zelle: only you and the band\'s owners and admins see it', '$', function(){ window.OOT_PAY_UI.handlesSheet(); }));
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
       if(window.OOT_SETLIST_PERMS){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }   // SETLIST-MEMBER-EDIT

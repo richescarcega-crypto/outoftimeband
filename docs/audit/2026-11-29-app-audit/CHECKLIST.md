@@ -4391,3 +4391,18 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **PAY-EDIT-STALE-WHY** (settle-up review, Dec 23): after Edit payout raises Sam's shares for a new reason, Sam's
   row still shows the old Why ("Brought the PA / gear"). Fix: flag the reason when shares change; proven by the
   settle-up test reading Sam's row after the edit.
+- [x] **PAY-PREFS-WORDS** (pay lesson review, Dec 23): who sees "How to pay me" was worded two ways ("the band's
+  leaders" in the menu; "owners and admins" on the sheet). Now "owners and admins" in both. Checked by grep.
+- [x] **NOTICE-READ-GOTIT** (pay lesson review, Dec 23): the help link "Read vs. Got it" was jargon; now "What Read and
+  Got it mean". Checked by grep; no test reads it yet.
+- [ ] **PAY-SETTLE-CHANGES** (settle-up review, Dec 23): after Settle up, Edit payout's Changes box shows "Sam $300.00 →
+  $360.00" without "still owed $60.00": a Settle up payment isn't tied to the gig, so the preview doesn't count it.
+  A bandleader fixing a payout after paying can't see what's still owed until saving. Proof: a test that settles, edits,
+  and reads "still owed $60.00" in the Changes box.
+- [ ] **PAY-COPY-PLAIN** (settle-up review, Dec 23): the person sheet says "Counts pay logged with who played (from Dec 9,
+  2026)…", a build date in customer words; Settle up says "Paying it zeroes the balance." Proof: no build date in the
+  copy; a plain sentence in a screenshot.
+- [ ] **PAY-REPORT-EXAMPLE** (settle-up review, Dec 23): the report box example "I played all three sets, not two"
+  suggests pay goes by sets; the split uses shares. Proof: an example that fits shares.
+- [ ] **HOME-NOGIG-PAST** (pay review, Dec 23; copy change, needs the bandleader's yes): days after a gig, Home's pill
+  says "NO GIG YET · One call away from a show". Proof: a Home test with only a past gig reads "no upcoming gig" wording.
