@@ -171,6 +171,10 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'add');
   await tapToast(R, pat, '#pf button.sb', 'Add', 'logged', new RegExp('^' + VENUE + ' logged\\. Tap it to mark people paid\\.$'), P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
+  // Take-8 film: the note left while its long line was still being said; the quote is now its own line, and this one
+  // follows it.
+  R.say(pat, 'logged2');
+  await R.until(1, 0.2);
   const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
   await logPill.waitFor();
   R.say(pat, 'log');
