@@ -103,6 +103,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'hook');
   await P.settle(sam);
   R.say(sam, 'hook2');
+  await P.show(sam, sp.locator('#oot-band-bar .bb-name'));   // take-9 review: the band named, ringed
   await P.settle(sam);
   R.say(sam, 'anyone');   // Sam's own role, ringed: a musician here, not an admin
   assert.equal((await sp.innerText('#oot-band-bar .bb-role')).trim(), 'Musician');
@@ -119,8 +120,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'more');
   await R.settle();
   R.say(sam, 'create');
+  R.commit();   // take-9 review: the swipe ran before the line's cue; it now starts with the words
   await sp.locator('#home-action-sheet').hover();
-  for (let k = 0; k < 10; k++) { await sp.mouse.wheel(0, 300); if (RECORD) await sp.waitForTimeout(70); }
+  for (let k = 0; k < 16; k++) { await sp.mouse.wheel(0, 90); if (RECORD) await sp.waitForTimeout(45); }
   await P.tap(sam, mk, 'Create another band', mk.locator('.songs-sheet-btn-label'));
   await J.waitOnb(sp, 'create-band');
   R.say(sam, 'name');
@@ -152,8 +154,16 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   // Take-8 review: Circle was already on (the app picks it for a round logo), so tapping it changed nothing on screen.
   // The line says what the app did, with Circle ringed.
   assert.equal(await sp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
+  // Take-9 review: the app's own "Cleaned up for you…" note scrolled away just before this line. The note and Circle are
+  // both kept in view; the note is ringed on "a round badge", Circle on "picks Circle", and Original shape is named.
+  const logoNote = sp.locator('#oot-media .med-note');
+  assert.match(await logoNote.innerText(), /so the app cut it to a circle[\s\S]*Want the square back\? Choose Original shape\./);
+  await logoNote.evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT: a finger scroll, off the line
+  if (RECORD) await sp.waitForTimeout(400);
   R.say(sam, 'logocircle');
-  await P.show(sam, sp.locator('#oot-media .med-shape[data-v="circle"]'));
+  await RR.along(sam, 'logocircle', [[logoNote, 'spots a round badge'], [sp.locator('#oot-media .med-shape[data-v="circle"]'), 'picks Circle']]);
+  R.say(sam, 'logoorig');
+  await RR.along(sam, 'logoorig', [[sp.locator('#oot-media .med-shape[data-v="original"]'), 'Original shape']]);
   R.say(sam, 'logosave');
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await sp.waitForSelector('#oot-media', { state: 'detached' });
@@ -174,7 +184,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   // Rich (requests 156, 158): the editor's own hint says what this choice does; ringed briefly, not read out.
   const fitHint = sp.locator('#oot-media .med-drag-hint');
   assert.equal((await fitHint.innerText()).trim(), 'The whole photo shows. The space around it is a soft, blurred copy of the photo.');
-  await P.show(sam, fitHint, 900);   // silence gate (Dec 14 take: 4.4 s here): a brief ring, as asked
+  // Take-9 review: the hint was ringed in silence; it is now said.
+  R.say(sam, 'photowhole2');
+  await RR.along(sam, 'photowhole2', [[fitHint, 'The whole photo shows']]);
   R.say(sam, 'photosave');
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await sp.waitForSelector('#oot-media', { state: 'detached' });
@@ -252,7 +264,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   assert.match(await jp.innerText('#oot-onboard'), new RegExp('Invited by ' + CAST.sam.name + '\\. You.re signed in as ' + CAST.jo.email));
   if (RECORD) await jp.waitForTimeout(2200);   // take-8 review: the launch splash was still fading at the cut
   g = R.seg.start(jo, 'jo');
-  await P.hold(jo, 1200);
+  await P.hold(jo, 2000);   // take-9 review: Jo's phone up ~2 s before it's named
   R.say(jo, 'jophone');
   await P.show(jo, jp.locator('#oot-onboard .onb-card'));
   await P.settle(jo);
@@ -283,7 +295,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   assert.match(await mp.innerText('#oot-onboard'), new RegExp(CAST.sam.name + ' invited you to ' + TRIO));
   if (RECORD) await mp.waitForTimeout(2200);   // take-8 review: the launch splash was still up at the cut
   g = R.seg.start(maya, 'maya');
-  await P.hold(maya, 1200);
+  await P.hold(maya, 2000);   // take-9 review: Maya's phone up ~2 s before it's named
   R.say(maya, 'maya');
   await P.show(maya, mp.locator('#oot-onboard .onb-card'));
   await P.settle(maya);
@@ -327,9 +339,6 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   R.say(sam, 'both');
   await R.showEach(sam, [sp.locator('#oot-onboard .onb-bands')]);   // review r2-C: both bands, not Harbor Street alone before its tap
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 3.7 s here)
-  R.say(sam, 'own');
-  await P.show(sam, sp.locator('#oot-onboard .onb-bands'));
-  await P.settle(sam);
   R.say(sam, 'pick');
   R.seg.badgeAtNextTap(g, sam, "BANDMATE · Sam's phone");   // Harbor Street Band, where Sam plays bass
   await P.tap(sam, hsb, BAND, hsb.locator('b'));
@@ -338,6 +347,9 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   // The switch keeps the tab: Harbor Street's Mates, its five people as they were, and no Maya.
   await mate(sp, CAST.pat.name).waitFor({ state: 'visible', timeout: 20000 });
   assert.equal(await mate(sp, MAYA.name).count(), 0, 'Maya is not on Harbor Street\'s Mates');
+  // Take-9 review: the band's parts were named over the band list, where none shows; now over the tabs, each ringed.
+  R.say(sam, 'own');
+  await RR.along(sam, 'own', [[sp.locator('#tb-songs'), 'songs'], [sp.locator('#tb-cal'), 'calendar'], [sp.locator('#tb-chat'), 'chat'], [sp.locator('#tb-pay'), 'pay']]);
   R.say(sam, 'nothing');
   await P.show(sam, sp.locator('#ml'));
   await P.settle(sam);

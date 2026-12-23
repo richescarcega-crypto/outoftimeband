@@ -70,6 +70,11 @@
       "text": "The app spots a round badge like this one and picks Circle."
     },
     {
+      "id": "logoorig",
+      "who": "sam",
+      "text": "Original shape would bring the square back."
+    },
+    {
       "id": "logosave",
       "who": "sam",
       "text": "To keep it, tap Save.",
@@ -102,6 +107,11 @@
       "taps": [
         "Show the whole photo"
       ]
+    },
+    {
+      "id": "photowhole2",
+      "who": "sam",
+      "text": "The whole photo shows, with a soft blur around it."
     },
     {
       "id": "photosave",
@@ -262,17 +272,17 @@
       "text": "One app and one sign-in for all your bands."
     },
     {
-      "id": "own",
-      "who": "sam",
-      "text": "Each band's songs, calendar, gigs, chat and pay are kept separate."
-    },
-    {
       "id": "pick",
       "who": "sam",
       "text": "To go back, tap Harbor Street Band.",
       "taps": [
         "Harbor Street Band"
       ]
+    },
+    {
+      "id": "own",
+      "who": "sam",
+      "text": "Each band's songs, calendar, chat and pay are kept separate."
     },
     {
       "id": "nothing",
