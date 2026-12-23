@@ -95,9 +95,14 @@ export function richRules(R, L) {
     let from = 0;
     const at = pairs.map(([, w]) => { const i = text.indexOf(w, from); assert.ok(i >= 0, `"${id}" says "${w}" (after the last named word)`); from = i + w.length; return i; });
     if (!RECORD) return;
+    // Take-3 review (republish, Dec 23): by characters alone, a list of names ("Sam, Ed, Jo and Dana") ran the later
+    // rings ahead of the voice, as the voice pauses at each comma. A comma or dash counts as 6 characters, a full stop
+    // or colon as 12.
+    const pause = (i) => { const t = text.slice(0, i); return (t.match(/[,;—–]/g) || []).length * 6 + (t.match(/[.:!?](\s|$)/g) || []).length * 12; };
+    const span = text.length + pause(text.length);
     const d = L.dur(id); let t0 = 0;
     for (let k = 0; k < pairs.length; k++) {
-      if (k) { const wait = t0 + (d * at[k] / text.length - 0.25) * 1000 - Date.now(); if (wait > 0) await s.page.waitForTimeout(wait); }
+      if (k) { const wait = t0 + (d * (at[k] + pause(at[k])) / span - 0.25) * 1000 - Date.now(); if (wait > 0) await s.page.waitForTimeout(wait); }
       await R.spot(s, pairs[k][0]);
       if (!k) t0 = Date.now();
     }

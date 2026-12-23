@@ -154,8 +154,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await pub.waitFor({ state: 'visible', timeout: 10000 });
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.
-  // Take-2 review: the extra 1.2 s on top of the settle left 5 s of still menu; the settle alone holds it.
-  await P.settle(pat);
+  // Take-2/3 reviews: the menu sat still 5.1 s, then 4.2 s. The tap's own hold (P.tap rings the item 1.7 s before
+  // tapping) is the moment the menu stays; no settle on top.
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
@@ -207,7 +207,12 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   // Take-2 review: the app's own pop-up for the new notice flashed by as Sam's phone came on. Sam's phone is shown
   // once it has gone (it came while Pat's phone was on screen).
-  if (RECORD) await sp.locator('#app-toast').waitFor({ state: 'hidden', timeout: 12000 }).catch(() => {});
+  if (RECORD) {
+    await sp.locator('#app-toast').waitFor({ state: 'hidden', timeout: 12000 }).catch(() => {});
+    // Take-3 review: the pop-up is its own banner ("Harbor Street Band: Setlist updated…"), still fading for 4 frames.
+    await sp.getByText('Harbor Street Band: Setlist updated', { exact: false }).first().waitFor({ state: 'hidden', timeout: 12000 }).catch(() => {});
+    await sp.waitForTimeout(400);
+  }
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 250);   // review (Dec 14): with Pat's toast held 2.3 s, 600 ms here left 3.6 s with no voice
   R.say(sam, 'sam');
@@ -216,8 +221,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await it.waitFor({ state: 'visible' });
   assert.match(flat(await it.innerText()), /Last Call moved to the opener/);
   R.say(sam, 'rev2');
-  // NO RE-WALK (Rich, request 75): Pat's phone already said what moved, so the notice is held about 3 s with no ring.
-  await P.hold(sam, 3000); await R.until(1, 0.2);   // the longer rev2 line is said in full
+  // NO RE-WALK (Rich, request 75): Pat's phone already said what moved, so its changes aren't pointed at one by one;
+  // take-3 review: one ring on the notice itself while the line names it.
+  await RR.along(sam, 'rev2', [[it, 'The notice']]);
   R.say(sam, 'opengig');
   assert.equal(flat(await it.locator('.ns-open').innerText()), 'Open the gig in Harbor Street Band');
   await P.quick(sam, it.locator('.ns-open'));
