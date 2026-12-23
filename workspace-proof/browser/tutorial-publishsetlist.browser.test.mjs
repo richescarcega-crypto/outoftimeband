@@ -26,7 +26,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { toastTap, keepCut } from './tutorial-recut.mjs';
+import { toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
 import { SET, SONGS, setlistBand, joinOrder, JOIN_ORDER } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -97,17 +97,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // Frame review (Dec 23, HARD RULE 1): the sheet is taller than the phone, so its last options (Delete setlist…) were
   // never seen. While the menu line is said, the sheet is scrolled down once and back (as a finger would: SHORTCUT,
   // the mouse wheel), so every option is on screen at some point; nothing is ringed.
-  {
-    const last = p.locator('button.songs-sheet-btn', { hasText: 'Delete setlist' }).last();
-    const bb = await pub.boundingBox();
-    await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
-    if (RECORD) await p.waitForTimeout(900);
-    for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, 40); await p.waitForTimeout(RECORD ? 60 : 10); }
-    if (RECORD) await p.waitForTimeout(1600);
-    const lb = await last.boundingBox(), vh = p.viewportSize().height;
-    assert.ok(lb && lb.y + lb.height <= vh + 1, 'the last option, Delete setlist, came into view');
-    for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -40); await p.waitForTimeout(RECORD ? 60 : 10); }
-  }
+  await scrollMenuThrough(p, pub, p.locator('button.songs-sheet-btn', { hasText: 'Delete setlist' }).last(), RECORD);
   await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));

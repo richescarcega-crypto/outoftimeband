@@ -30,7 +30,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { toastTap, keepCut } from './tutorial-recut.mjs';
+import { toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
 import { SET, SONGS, setlistBand, publishOff, gotItOff, joinOrder, JOIN_ORDER, fingerDrag } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
@@ -102,6 +102,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await ro.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   R.say(pat, 'menu');
+  // MENU-SEEN (frame review, Dec 23): the sheet is taller than the phone; it's scrolled once so every option is seen.
+  await scrollMenuThrough(p, ro, p.locator('button.songs-sheet-btn', { hasText: 'Delete setlist' }).last(), RECORD);
   await P.settle(pat);
   R.say(pat, 'reorder');
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
