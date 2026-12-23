@@ -206,6 +206,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await untilWord(L, R, 'form', ' and password');
   if (RECORD) await R.spot(sam, fld('password'));
   await R.type(sam, fld('password'), PW, 20);
+  await untilWord(L, R, 'form', ', then taps');   // take-7 review: Password stays ringed until "password" ends
   await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(sp, 'join');
   R.say(sam, 'join');
