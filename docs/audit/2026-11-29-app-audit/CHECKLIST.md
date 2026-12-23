@@ -4415,3 +4415,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **IMPORT-LIST-FLASH** (import take-5 review, Dec 23): after Add 4 songs, the full Songs list shows for ~0.3 s
   before Find missing details opens over it. Polish: open the details sheet straight from the import sheet. Proof: a
   frame strip of that moment with no bright list between the two sheets.
+- [ ] **INVITE-PHONE-CLOCK** (invite lesson, Dec 23): an invitation's expiry is stamped from the inviter's phone clock and
+  checked against the server's. If the inviter's phone clock is a week or more behind, the musician's Join band fails
+  with "That wasn't allowed…" instead of "This invitation has expired". Rare (phones set their own clocks), but the
+  message misleads. Fix: on a refused join, re-read the invitation and show the expired screen when the server time is
+  past its expiry. Proof: an emulator test with a skewed inviter clock showing the expired screen.

@@ -12,7 +12,9 @@
 //   - the link is read from the sheet and handed to Sam's phone by the test (Pat would text it);
 //   - Pat's profile photo is added before the lesson, off camera (myPhoto: the picture handed to the picker); the band's logo
 //     and photo are handed to the app's pickers (setInputFiles), off camera;
-//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too; the
+//     invitation's expiry is then moved to the real clock by an admin write to the emulator (freshenInvites), as the
+//     database checks the real date;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - a stand-in share menu (navigator.share) on Pat's phone in the plain run too, as the footage helpers add one: a test
 //     browser has none, and Share… shows only where the phone has one;
@@ -27,7 +29,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, BAND, CAST, CTX2, clockScript, CLOCK, myPhoto, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, BAND, CAST, CTX2, clockScript, CLOCK, myPhoto, flat, freshenInvites } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 
@@ -187,6 +189,9 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(sp, 'join');
   R.say(sam, 'join');
+  // INVITE-CLOCK (kit): the phones' clock is Dec 10, so the link "expires Dec 17" by it; the database checks the real
+  // date. Only this invitation's expiry is moved to the real clock (SHORTCUT: an admin write to the emulator).
+  await freshenInvites(link);
   await toastTap(R, P, sam, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band\.$/);   // the toast is said while it's up
   await J.waitOnb(sp, 'none');
   await homeHasArt(sp);
