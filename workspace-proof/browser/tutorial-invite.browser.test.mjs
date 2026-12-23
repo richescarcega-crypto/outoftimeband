@@ -91,7 +91,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   // ringed to the line's end.
   if (RECORD) await R.spot(pat, p.locator('#oot-invite .inv-for'));
   await untilWord(L, R, 'forwho', ', type');
-  await p.locator('#oot-invite .inv-for').click();
+  // Take-6 review: the click lifted the dim for 0.5–3.5 s; typing focuses the box itself, under the ring.
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)', 40);
   await R.until(1, 0.2); await R.unspot(pat);   // the longer "Under Who is it for…" line ends before the next starts (NO-OVERLAP)
   // Rich (request 75/Video 21): name both choices, in order, each ringed; Musician stays picked (nothing tapped).
@@ -157,7 +157,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'newlink');   // the form comes back empty: Sam's name is typed again, as the lesson advised
   if (RECORD) await R.spot(pat, p.locator('#oot-invite .inv-for'));   // take-5 review: ringed before the tap and typing
   await untilWord(L, R, 'newlink', ', type');   // take-4 review: typed as "type" is said
-  await p.locator('#oot-invite .inv-for').click();
+  // Take-6 review: the click lifted the dim for 0.5–3.5 s; typing focuses the box itself, under the ring.
   await R.type(pat, '#oot-invite .inv-for', 'Sam (bass)', 30);
   await held(R, pat, '#oot-invite .inv-for', 900);
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');

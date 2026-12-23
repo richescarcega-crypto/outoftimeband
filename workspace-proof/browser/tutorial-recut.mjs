@@ -138,15 +138,15 @@ export async function toastLine(R, P, s, id, re) {
   // Propose-rehearsal film (Dec 23): timed from the clip's length, its quiet tail counted as speech and the check failed
   // on a note that was still up when the words ended. The words' measured end is what counts.
   await R.untilWords();
+  // Invite take-6 review: the note starts sliding away as its words end; the ring comes off at that moment, then the
+  // note is checked still up 0.3 s later.
+  await R.unspot(s);
   await s.page.waitForTimeout(300);
   if (!(await t.isVisible())) {
     // Say what replaced it, so a failed take shows the cause (another note, or the note hidden).
     const now = await s.page.evaluate(() => { const e = document.getElementById('app-toast'); return e ? [e.innerText, e.style.display, getComputedStyle(e).opacity].join(' | ') : 'no toast'; });
     assert.fail(`TOAST-HELD: the toast is still up 0.3 s after "${id}" ends (now: ${now})`);
   }
-  // Invite take-5 review: the ring stayed while the note slid away (a ring round nothing). It comes off as soon as the
-  // check passes, while the note is still up; the clip's quiet tail is waited out after.
-  await R.unspot(s);
   await R.until(1, 0);
   await P.settle(s);
 }
