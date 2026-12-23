@@ -285,8 +285,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) R.afterNextTap(async () => { await patBadge.waitFor({ state: 'visible', timeout: 15000 }); await sp.waitForTimeout(300); });
   await R.quick(sam, sp.locator('#tb-chat'));
   await patBadge.waitFor({ state: 'visible', timeout: 15000 });
-  await R.showEach(sam, [patBadge], 700);   // DEAD-AIR (take 3: 4.2 s): the line has named it; a 0.7 s ring
+  // Language review: the red 1 is named once it's on screen (sam6), ringed while said, then tapped on the line's end.
   R.say(sam, 'sam6');
+  await R.showEach(sam, [patBadge], 1500);
   if (RECORD) R.afterNextTap(() => has(sp, REPLY));
   await R.quick(sam, patRow2.locator('.chat-thread-open'));
   await has(sp, REPLY);

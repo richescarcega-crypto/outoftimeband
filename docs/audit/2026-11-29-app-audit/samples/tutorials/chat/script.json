@@ -16,7 +16,7 @@
   {
    "id": "hook2",
    "who": "pat",
-   "text": "Tap Chat at the bottom."
+   "text": "Band messages are kept in Chat. At the bottom, tap Chat."
   },
   {
    "id": "rows",
@@ -36,12 +36,12 @@
   {
    "id": "send2",
    "who": "pat",
-   "text": "Then tap Send."
+   "text": "To send it to the band, tap the send button."
   },
   {
    "id": "update",
    "who": "pat",
-   "text": "It mentions a time, so Update gig can change the gig to match."
+   "text": "Your message mentions a time, so Update gig can change the gig to match."
   },
   {
    "id": "react",
@@ -56,7 +56,7 @@
   {
    "id": "react2",
    "who": "sam",
-   "text": "Sam taps Chat."
+   "text": "To read it, Sam taps Chat."
   },
   {
    "id": "bandnew",
@@ -66,12 +66,12 @@
   {
    "id": "react3",
    "who": "sam",
-   "text": "Sam taps Band Chat."
+   "text": "To open it, Sam taps Band Chat."
   },
   {
    "id": "there",
    "who": "sam",
-   "text": "The message is there."
+   "text": "Here's Pat's message about load-in."
   },
   {
    "id": "press",
@@ -81,7 +81,7 @@
   {
    "id": "thumb",
    "who": "sam",
-   "text": "Sam taps a thumbs up. It acknowledges the message without a reply."
+   "text": "To answer without typing a reply, Sam taps a thumbs up."
   },
   {
    "id": "seen",
@@ -91,22 +91,22 @@
   {
    "id": "who",
    "who": "pat",
-   "text": "The green eye shows who has seen it. Tap it to see their names."
+   "text": "The green eye shows who has seen it. To see their names, tap the eye."
   },
   {
    "id": "ok",
    "who": "pat",
-   "text": "It says Seen by: Sam Okafor. Tap OK to close it."
+   "text": "The box says Seen by: Sam Okafor. To close it, tap OK."
   },
   {
    "id": "go3",
    "who": "sam",
-   "text": "Now, a direct message to one person."
+   "text": "Now, on Sam's phone, a direct message to just one person."
   },
   {
    "id": "dm",
    "who": "sam",
-   "text": "Sam taps Chats at the top left to go back to the list."
+   "text": "To go back to the list, Sam taps Chats."
   },
   {
    "id": "dmname",
@@ -121,12 +121,12 @@
   {
    "id": "dmsend2",
    "who": "sam",
-   "text": "Sam taps Send. Only the two of you can see it."
+   "text": "Only the two of you will see it. Sam taps the send button."
   },
   {
    "id": "reply",
    "who": "pat",
-   "text": "Back on your phone, tap Chats at the top left to see your chats."
+   "text": "Back on your phone, to see your chats, tap Chats."
   },
   {
    "id": "replyopen",
@@ -136,7 +136,7 @@
   {
    "id": "replyopen2",
    "who": "pat",
-   "text": "To read it, tap it."
+   "text": "To read Sam's message, tap Sam Okafor."
   },
   {
    "id": "replysend",
@@ -146,12 +146,12 @@
   {
    "id": "replysend2",
    "who": "pat",
-   "text": "Then tap Send."
+   "text": "To send your reply, tap the send button."
   },
   {
    "id": "sam3",
    "who": "sam",
-   "text": "Here's Sam's phone."
+   "text": "Here's Sam's phone again, back on Home."
   },
   {
    "id": "sam4",
@@ -161,12 +161,12 @@
   {
    "id": "sam5",
    "who": "sam",
-   "text": "Sam taps Chat. Your name, Pat Rivera, has a red 1."
+   "text": "To read the reply, Sam taps Chat."
   },
   {
    "id": "sam6",
    "who": "sam",
-   "text": "Sam taps it, and your reply is there."
+   "text": "Your name, Pat Rivera, has a red 1. Sam taps it."
   },
   {
    "id": "next",

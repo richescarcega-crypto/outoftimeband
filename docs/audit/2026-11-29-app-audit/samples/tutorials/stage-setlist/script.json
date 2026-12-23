@@ -11,17 +11,17 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Here are a few ways to share and use a setlist. Tap Setlists."
+   "text": "Print your setlist for the stage, or share it other ways. Tap Setlists."
   },
   {
    "id": "open",
    "who": "pat",
-   "text": "Tap the setlist to open it."
+   "text": "Pier Street Set is already open, with its four songs."
   },
   {
    "id": "dots",
    "who": "pat",
-   "text": "Tap the three dots for this setlist."
+   "text": "To print or share it, tap its three dots."
   },
   {
    "id": "more",
@@ -31,7 +31,7 @@
   {
    "id": "stage",
    "who": "pat",
-   "text": "Tap Stage setlist.",
+   "text": "For pages to play from on stage, tap Stage setlist.",
    "taps": [
     "Stage setlist"
    ]
@@ -44,7 +44,7 @@
   {
    "id": "layout",
    "who": "pat",
-   "text": "The layout is Print (Letter)."
+   "text": "Under Layout, Print (Letter) is chosen, sized for a sheet of paper."
   },
   {
    "id": "include",
@@ -64,7 +64,7 @@
   {
    "id": "save",
    "who": "pat",
-   "text": "Or save the pages as pictures, plain text or a spreadsheet."
+   "text": "Or download the pages: Save as pictures, Text, or Spreadsheet."
   },
   {
    "id": "phone",
@@ -77,7 +77,7 @@
   {
    "id": "close",
    "who": "pat",
-   "text": "Tap the X to close this screen."
+   "text": "To close this screen, tap the X."
   },
   {
    "id": "dots2",

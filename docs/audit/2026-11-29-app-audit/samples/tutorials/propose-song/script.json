@@ -16,7 +16,7 @@
   {
    "id": "tab",
    "who": "sam",
-   "text": "Suggestions start in Songs. Tap Songs at the bottom."
+   "text": "Suggestions start in Songs. At the bottom, tap Songs."
   },
   {
    "id": "dots",
@@ -31,7 +31,7 @@
   {
    "id": "open",
    "who": "sam",
-   "text": "Tap Suggest a song.",
+   "text": "From the menu, tap Suggest a song.",
    "taps": [
     "Suggest a song"
    ]
@@ -44,7 +44,7 @@
   {
    "id": "go",
    "who": "sam",
-   "text": "Then tap Find.",
+   "text": "To look it up, tap Find.",
    "taps": [
     "Find"
    ]
@@ -67,7 +67,7 @@
   {
    "who": "sam",
    "id": "more",
-   "text": "None of these? Tap More results for three more.",
+   "text": "If none of these is right, tap More results.",
    "taps": [
     "More results"
    ]
@@ -95,7 +95,7 @@
   {
    "id": "later",
    "who": "sam",
-   "text": "Anything it can't find, add later with Find missing details in Songs."
+   "text": "If a detail isn't found, add it later with Find missing details in Songs."
   },
   {
    "id": "note",
@@ -110,7 +110,7 @@
   {
    "id": "tapsend",
    "who": "sam",
-   "text": "Tap Suggest song.",
+   "text": "When it's ready, tap Suggest song.",
    "taps": [
     "Suggest song"
    ]
@@ -118,12 +118,12 @@
   {
    "id": "sent",
    "who": "sam",
-   "text": "A green note says it's sent, so your bandmates can listen and vote."
+   "text": "A green note says your bandmates can now listen and vote."
   },
   {
    "id": "see",
    "who": "pat",
-   "text": "Everyone gets a banner. Here it is on your bandleader Pat's phone. Pat taps it."
+   "text": "On Pat's phone, a banner on Home asks for a vote. Pat taps the banner."
   },
   {
    "id": "see3",
@@ -133,12 +133,12 @@
   {
    "id": "listen",
    "who": "pat",
-   "text": "To hear it, tap the album art. It plays Sam's version on YouTube."
+   "text": "Tapping the album art plays Sam's version on YouTube."
   },
   {
    "id": "vote",
    "who": "pat",
-   "text": "Then Pat taps thumbs up."
+   "text": "To vote for it, Pat taps thumbs up."
   },
   {
    "id": "votes",
@@ -161,12 +161,12 @@
   {
    "id": "page",
    "who": "pat",
-   "text": "Its page opens, with the length, beats per minute and recording Sam found."
+   "text": "The song's page opens, with the length, beats per minute and recording Sam found."
   },
   {
    "id": "close",
    "who": "pat",
-   "text": "Pat taps the X to close this screen."
+   "text": "To go back to Songs, Pat taps the X."
   },
   {
    "id": "insongs",

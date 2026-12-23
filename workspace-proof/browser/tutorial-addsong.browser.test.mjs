@@ -238,7 +238,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await tt.scrollIntoViewIfNeeded();
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
-  await RR.along(pat, 'tempo', [[tt, 'Tap tempo']]);
+  await RR.along(pat, 'tempo', [[p.locator('#si-bpm'), 'beats per minute box'], [tt, 'Tap tempo']]);   // language review: the empty box, then Tap tempo
   // NO DEAD AIR (lead, Dec 13): the eight taps (4 s) have their own line, said while they run.
   R.say(pat, 'tapping');
   // Eight taps on the beat, 625 ms apart (96 BPM, not the box's own 120 placeholder: calsongs review, Dec 14), said

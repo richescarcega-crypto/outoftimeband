@@ -11,12 +11,12 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Forgot a song? Add it one at a time, with its recording, length and tempo."
+   "text": "Add a song one at a time, with its recording, length and tempo."
   },
   {
    "id": "tab",
    "who": "pat",
-   "text": "Your band's songs are kept in Songs. Tap Songs at the bottom."
+   "text": "Your band's songs are kept in Songs. At the bottom, tap Songs."
   },
   {
    "id": "add",
@@ -31,7 +31,7 @@
   {
    "id": "tapadd",
    "who": "pat",
-   "text": "Tap Add new song.",
+   "text": "From the menu, tap Add new song.",
    "taps": [
     "Add new song"
    ]
@@ -59,7 +59,7 @@
   {
    "id": "tapplay",
    "who": "pat",
-   "text": "Tap the first play button to listen."
+   "text": "To listen to the first one, tap its play button."
   },
   {
    "id": "yt",
@@ -89,7 +89,7 @@
   {
    "id": "sources",
    "who": "pat",
-   "text": "Each one says where it came from."
+   "text": "Each detail says where it came from."
   },
   {
    "id": "runtime",
@@ -114,12 +114,12 @@
   {
    "id": "tempo",
    "who": "pat",
-   "text": "No beats per minute found? Use Tap tempo and tap along with the beat."
+   "text": "The beats per minute box is empty too, so use Tap tempo."
   },
   {
    "id": "tapping",
    "who": "pat",
-   "text": "Keep tapping in time with the song. The tempo updates with each tap."
+   "text": "Tap along on the beat. The tempo updates with each tap."
   },
   {
    "id": "bpm",
@@ -144,7 +144,7 @@
   {
    "id": "result",
    "who": "pat",
-   "text": "It's in Songs with its length, ready for a setlist."
+   "text": "Saltwater Shuffle is in Songs now, ready for a setlist."
   },
   {
    "id": "sam",

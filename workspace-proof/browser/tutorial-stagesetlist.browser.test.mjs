@@ -81,8 +81,9 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   const card = sp.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
   R.say(pat, 'open');
-  if (await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))) await P.show(pat, card);
-  else await P.quick(pat, card);
+  // Language review (request 410): the only setlist opens by itself, and the line says so (no tap is claimed).
+  assert.ok(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')), 'the only setlist is already open');
+  await P.show(pat, card);
   const kebab = sp.locator('.setlist-expanded-kebab').first();
   await kebab.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await sp.innerText('#sll')), /4 songs · 15:55/, 'every song has its length, and the card shows the total');
@@ -136,7 +137,8 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   await R.showEach(pat, [st('.stg-print')]);
   R.say(pat, 'save');
   // SHOW-EACH (rule 16): pictures, plain text, spreadsheet, in the order said (and on screen).
-  await R.showEach(pat, ['.stg-dl', '.stg-txt', '.stg-csv'].map((x) => st(x)), 1300);
+  // Language review: the buttons are named after "Or download the pages:", so each ring meets its own word.
+  await RR.along(pat, 'save', [[st('.stg-dl'), 'Save as pictures'], [st('.stg-txt'), 'Text'], [st('.stg-csv'), 'Spreadsheet']]);
   R.say(pat, 'phone');
   await P.tap(pat, st('.stg-fmt[data-v="phone"]'), 'Phone');
   await sp.waitForSelector('#oot-stage .stg-fmt[data-v="phone"][aria-pressed="true"]');
