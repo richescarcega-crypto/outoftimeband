@@ -45,7 +45,7 @@ const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.ge
 // Reviewed exceptions, each with its reason. Same form as DA1's KNOWN.
 const KNOWN = [
   // Home ⋮ open: the menu dims Home behind it on purpose (the twin pills' small labels); read once the menu closes.
-  { screen: 'home-menu', sel: /^span\.op-k/, text: /^(NEXT GIG|NEXT REHEARSAL|NO GIG YET|NO REHEARSAL)$/ },
+  { screen: 'home-menu', sel: /^span\.op-k/, text: /^(NEXT GIG|NEXT REHEARSAL|NO GIG YET|NO GIG BOOKED|NO REHEARSAL)$/ },
 ];
 const known = (s, it) => KNOWN.some((k) => (!k.mode || k.mode === s.mode) && k.screen === s.screen && k.sel.test(it.sel) && k.text.test(it.text));
 

@@ -88,6 +88,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await J.addGig(p, { months: 0, day: 5, name: GIG, venue: VENUE, settime: '8:00 PM' });
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
+  // HOME-NOGIG-PAST (request 413): the band played Pier Street Hall on Dec 5 and has no gig booked since, so Home says
+  // NO GIG BOOKED, not NO GIG YET (read-only check).
+  await p.waitForFunction(() => /^NO GIG BOOKED$/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).textContent || ''), null, { timeout: 15000 });
   await artShows(p);   // rule 7: the band's logo and photo on the filmed Home
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
 

@@ -38,7 +38,7 @@ const WATCH = `(() => {
     if (ph && ph.textContent.includes(${JSON.stringify(FALSE_NOTE)})) window.__homeSeen.note++;
     if (ps === 'empty') window.__homeSeen.photoEmpty++;
     const tw = document.getElementById('oot-twin');
-    if (tw && /NO GIG YET/.test(tw.textContent)) window.__homeSeen.noGig++;
+    if (tw && /NO GIG (YET|BOOKED)/.test(tw.textContent)) window.__homeSeen.noGig++;
     if (tw && /NO REHEARSAL/.test(tw.textContent)) window.__homeSeen.noReh++;
     if (ls === 'empty' || (lg && ls === 'none' && document.querySelector('#sc-home .hero:not(.oot-logo-loading):not(.oot-has-logo)'))) window.__homeSeen.logoEmpty++;
   };

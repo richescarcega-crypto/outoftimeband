@@ -5871,6 +5871,10 @@ function _ootTwinItem(e){
     arrive: arrive, startMin: _ootTimeMin(startT), canceled: !!(e.canceled || d.canceled), over: !!(end && Date.now() > end.getTime()) };
 }
 /** The next date with an active event of this type (today counts until a rehearsal's known end time), and every event that date. */
+function _ootHasPastGig(){
+  var today = _ootTodayIso();
+  return (events || []).some(function(e){ return e && e.type === 'gig' && e.date && e.date < today && !_ootTwinItem(e).canceled; });
+}
 function _ootTwinGroup(type){
   var today = _ootTodayIso();
   var all = (events || []).filter(function(e){ return e && e.type === type && e.date && e.date >= today; }).map(_ootTwinItem);
@@ -5970,7 +5974,9 @@ function _ootRenderTwin(){
     }
     if(!g){
       return '<button type="button" class="' + cls + ' oot-pill-empty" data-type="' + type + '" data-state="none">' +
-        '<span class="op-k">' + (gig ? 'NO GIG YET' : 'NO REHEARSAL') + '</span>' +
+        // HOME-NOGIG-PAST (pay review, Dec 23; request 413): "NO GIG YET" read wrong days after a gig the band played; a
+        // band with a past gig sees "NO GIG BOOKED". A new band still sees "NO GIG YET".
+        '<span class="op-k">' + (gig ? (_ootHasPastGig() ? 'NO GIG BOOKED' : 'NO GIG YET') : 'NO REHEARSAL') + '</span>' +
         '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : 'Nothing booked') + '</span>' +
         // BOOK-PILL-ROLE (lesson review, Dec 23): only owners and admins can book a gig (firestore.rules), and guests
         // can't propose rehearsals, so the others are told where the band's dates are instead of offered a dead end.
@@ -11534,7 +11540,9 @@ function _ootMyBandRole(){
   // (made by hand, or copied from r968) says nothing: then your own membership decides.
   if(me && me.role && me.roleSet !== false) return me.role;
   var s = null;
-  try { s = _ootSetlistStore().session(); } catch(e){}
+  // Only once band mode is on: _ootSetlistStore() caches the first store it makes, so asking before OOT_DATA_CONFIG is
+  // set (on the Join screen) would keep a personal store and the band would never open (sub-gig lesson, Dec 23).
+  if(_ootIsBandMode()){ try { s = _ootSetlistStore().session(); } catch(e){} }
   if(s && s.role) return s.role;
   return me && me.role ? me.role : null;
 }
