@@ -24,12 +24,12 @@
   {
    "id": "choices",
    "who": "sam",
-   "text": "Choose a photo, take a new one, or pick a recent one."
+   "text": "You can Choose a photo, Take a new photo, or use Recent photos."
   },
   {
    "id": "choose",
    "who": "sam",
-   "text": "Tap Choose a photo.",
+   "text": "To use a photo already on your phone, tap Choose a photo.",
    "taps": [
     "Choose a photo"
    ]
@@ -60,7 +60,7 @@
   {
    "id": "saved",
    "who": "sam",
-   "text": "Your new photo is saved."
+   "text": "A green note says Profile photo saved."
   },
   {
    "id": "preview",
@@ -70,7 +70,7 @@
   {
    "id": "donetap",
    "who": "sam",
-   "text": "Tap Done to close the preview.",
+   "text": "To close this card, tap Done.",
    "taps": [
     "Done"
    ]
@@ -83,12 +83,12 @@
   {
    "id": "later",
    "who": "sam",
-   "text": "To change it later, use the three dots here, then My profile photo."
+   "text": "To change it later, use the three dots at the top, then My profile photo."
   },
   {
    "id": "pat",
    "who": "pat",
-   "text": "Every bandmate sees your new photo. Here it is on your bandleader Pat's phone."
+   "text": "Every bandmate sees your new photo. Here it is on Pat's phone."
   },
   {
    "id": "next",

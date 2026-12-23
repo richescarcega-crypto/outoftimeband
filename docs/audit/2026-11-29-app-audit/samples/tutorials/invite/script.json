@@ -29,7 +29,7 @@
   {
    "id": "forwho",
    "who": "pat",
-   "text": "Under Who is it for, type Sam's name, so you can keep track."
+   "text": "Under Who is it for, type Sam's name and instrument, so you can keep track."
   },
   {
    "id": "musician",
@@ -82,7 +82,7 @@
   {
    "id": "wrong",
    "who": "pat",
-   "text": "Sent it to the wrong person? Tap Cancel invitation right here.",
+   "text": "If it went to the wrong person, tap Cancel invitation.",
    "taps": [
     "Cancel invitation"
    ]
@@ -98,12 +98,12 @@
   {
    "id": "wrongdone",
    "who": "pat",
-   "text": "Invitation canceled. Nobody can join with that invite link now."
+   "text": "A green note says Invitation canceled. That link no longer works."
   },
   {
    "id": "newlink",
    "who": "pat",
-   "text": "Type Sam's name again, then tap Create invitation link.",
+   "text": "To make a new link, type Sam's name again, then tap Create invitation link.",
    "taps": [
     "Create invitation link"
    ]
@@ -116,12 +116,12 @@
   {
    "id": "sees",
    "who": "sam",
-   "text": "Here's what your new bandmate, Sam, sees after tapping the invite link."
+   "text": "On Sam's phone, here's what a new bandmate sees after tapping the invite link."
   },
   {
    "id": "check",
    "who": "sam",
-   "text": "It shows the band's name and who invited Sam."
+   "text": "The page shows the band's name and who invited Sam."
   },
   {
    "id": "create",
@@ -129,7 +129,7 @@
    "taps": [
     "Create an account and join"
    ],
-   "text": "New to the app? Sam taps Create an account and join."
+   "text": "Sam is new to the app, so Sam taps Create an account and join."
   },
   {
    "id": "form",
@@ -150,7 +150,7 @@
   {
    "id": "joined",
    "who": "sam",
-   "text": "Sam has joined Harbor Street Band."
+   "text": "A green note says You joined Harbor Street Band."
   },
   {
    "id": "home",
@@ -165,7 +165,7 @@
   {
    "id": "expired",
    "who": "pat",
-   "text": "If a bandmate's invite link has expired, send a new one from the three dots."
+   "text": "If an invite link expires, send a new one: three dots, then Invite a musician."
   },
   {
    "id": "next",

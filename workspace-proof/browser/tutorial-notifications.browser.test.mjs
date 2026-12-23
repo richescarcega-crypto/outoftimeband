@@ -138,7 +138,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await R.until(1, 0.3);
   // Review r1-B: each tab ringed as its word comes (the Calendar badge alone was too small to see the ring).
   R.say(sam, 'marks');
-  await RR.along(sam, 'marks', [[sp.locator('#tb-cal'), 'Calendar tab'], [sp.locator('#tb-chat'), 'chat message']]);
+  await RR.along(sam, 'marks', [[sp.locator('#tb-cal'), 'Calendar tab'], [sp.locator('#tb-chat'), 'Chat']]);
   await P.settle(sam);
 
   // ── The rehearsal reminder: two days on, the app's reminder check runs (on Pat's phone, off camera). ──
@@ -209,7 +209,11 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await P.show(pat, patRem);
   await R.settle();
   R.say(pat, 'lead2');
-  await R.until(1, 0.4);
+  // Language review (Dec 23): the two buttons are named in their own words and ringed as they're said.
+  { const card = p.locator('#oot-sugg .sg-row', { hasText: SONG }).first();
+    const accept = card.locator('.sg-accept'), decline = card.locator('.sg-decline');
+    await R.sameLabel(pat, accept, 'Accept into Songs'); await R.sameLabel(pat, decline, 'Decline');
+    await RR.along(pat, 'lead2', [[accept, 'Accept into Songs'], [decline, 'Decline']]); }
   R.seg.end(g, pat);
 
   // ── Sam: My notifications. ──

@@ -16,7 +16,7 @@
   {
    "id": "marks",
    "who": "sam",
-   "text": "Red marks show a rehearsal vote on the Calendar tab and a chat message."
+   "text": "Red marks show a rehearsal vote on the Calendar tab, and a message in Chat."
   },
   {
    "id": "reh",
@@ -26,12 +26,12 @@
   {
    "id": "rehtap",
    "who": "sam",
-   "text": "Here's a reminder about it. Tap it to open the proposal."
+   "text": "A reminder banner shows up on Home. To open the proposal, tap the banner."
   },
   {
    "id": "rehopen",
    "who": "sam",
-   "text": "The proposal opens on the Calendar tab, waiting for your answer."
+   "text": "The proposal opens on the Calendar tab, with Vote ready for your answer."
   },
   {
    "id": "rehwhen",
@@ -51,17 +51,17 @@
   {
    "id": "sugtap",
    "who": "sam",
-   "text": "Here's that reminder. Tap it to open the suggestion."
+   "text": "Here's that reminder. To open the suggestion, tap the banner."
   },
   {
    "id": "sugcard",
    "who": "sam",
-   "text": "It shows who still has to vote, and when the next reminder comes."
+   "text": "The song's card shows who's still to vote, and when the next reminder comes."
   },
   {
    "id": "suglisten",
    "who": "sam",
-   "text": "To hear the song before you vote, tap its YouTube picture."
+   "text": "To hear the song before you vote, you can tap its YouTube picture."
   },
   {
    "id": "sugwhen",
@@ -76,22 +76,22 @@
   {
    "id": "lead",
    "who": "pat",
-   "text": "On Pat's phone, the card shows when Pat must decide: Wed, Dec 16."
+   "text": "On Pat's phone, the same card shows when it's Pat's call: Wednesday, December 16."
   },
   {
    "id": "lead2",
    "who": "pat",
-   "text": "After a week, or once everyone votes, Pat accepts or declines the song."
+   "text": "After a week, or once everyone votes, Pat chooses Accept into Songs or Decline."
   },
   {
    "id": "home",
    "who": "sam",
-   "text": "Back on your phone, to set notification preferences, tap Home."
+   "text": "Back on your phone, to choose which notifications you get, tap Home."
   },
   {
    "id": "dots",
    "who": "sam",
-   "text": "Tap the three dots at the top left."
+   "text": "At the top left, tap the three dots."
   },
   {
    "id": "more",
@@ -104,7 +104,7 @@
    "taps": [
     "My notifications"
    ],
-   "text": "Tap My notifications."
+   "text": "From the menu, tap My notifications."
   },
   {
    "id": "rows",
@@ -124,7 +124,7 @@
   {
    "id": "close",
    "who": "sam",
-   "text": "Tap the X to go back to Home."
+   "text": "To go back to Home, tap the X."
   },
   {
    "id": "next",

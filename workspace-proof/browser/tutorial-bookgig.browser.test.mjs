@@ -73,7 +73,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.say(pat, 'empty');
   const bookPill = p.locator('#oot-twin .oot-pill-gig.oot-pill-empty');
   assert.match(flat(await bookPill.innerText()), /^NO GIG YET .* \+ Book a gig$/);
-  await R.quick(pat, bookPill);   // rule 18: the button the opening line names, ringed, then tapped
+  await R.tap(pat, bookPill, 'Book a gig', undefined, bookPill.locator('.op-s'));   // language review: the label is checked   // rule 18: the button the opening line names, ringed, then tapped
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   R.say(pat, 'book');

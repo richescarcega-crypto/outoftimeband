@@ -16,12 +16,15 @@
   {
    "id": "empty",
    "who": "pat",
-   "text": "With no gig booked yet, there's a Book a gig button on Home. Tap it."
+   "text": "With no gig booked yet, start from Home: tap Book a gig.",
+   "taps": [
+    "Book a gig"
+   ]
   },
   {
    "id": "book",
    "who": "pat",
-   "text": "To set the day, tap the show's date, here December 19."
+   "text": "Book a gig opens the Calendar tab. To set the day, tap December 19."
   },
   {
    "id": "book2",
@@ -36,7 +39,7 @@
   {
    "id": "times",
    "who": "pat",
-   "text": "Add the times. Load-in is just for the band; set time is the show time."
+   "text": "Add the times: load-in is when the band arrives, set time is when you play."
   },
   {
    "id": "add",
@@ -54,7 +57,7 @@
   {
    "id": "sees",
    "who": "sam",
-   "text": "Every bandmate gets the new gig. Here it is on your bandmate Sam's phone."
+   "text": "Everyone in the band gets the new gig. Here it is on Sam's phone."
   },
   {
    "id": "sees2",
@@ -69,7 +72,7 @@
   {
    "id": "more",
    "who": "sam",
-   "text": "To book more gigs, use Calendar at the bottom and pick the date."
+   "text": "To book more gigs, Pat uses the Calendar tab and picks the date."
   },
   {
    "id": "next",

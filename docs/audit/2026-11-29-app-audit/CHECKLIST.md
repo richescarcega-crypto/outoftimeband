@@ -4346,3 +4346,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   0.7 s before the new setlist's editor opens. Fixed: the editor opens at once when the new setlist is in the list (the old fixed 650 ms wait is kept only as a fallback). Proof: the build-setlist re-film frames after Create setlist.
 - [ ] **FINDTIMES-POPUP-JUMP** (build lesson review, Dec 23): Find missing lengths shows its "Checking…" popup
   mid-screen for a moment, then the results popup higher up. Fix: one position for both; prove with frames.
+- [x] **BOOK-PILL-ROLE** (found by the book-gig lesson review, Dec 23): every musician's Home offered "+ Book a gig",
+  but only owners and admins can book one (firestore.rules), so a musician landed on a Calendar where booking fails.
+  Fixed: a musician's empty gig pill reads "See the Calendar" (guests' rehearsal pill too); owners and admins still see
+  "+ Book a gig". Proven by HR2 in homereminders.browser.test.mjs (Dana, a musician, and Rich, the bandleader).
+- [ ] **NOTIF-NEEDS-YOU-UNSAID** (notifications lesson review, Dec 23): Sam's Home shows "NEEDS YOU 2" during the
+  lesson and no line names it. A later take could add one line; proven by a frame review.

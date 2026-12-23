@@ -5972,7 +5972,9 @@ function _ootRenderTwin(){
       return '<button type="button" class="' + cls + ' oot-pill-empty" data-type="' + type + '" data-state="none">' +
         '<span class="op-k">' + (gig ? 'NO GIG YET' : 'NO REHEARSAL') + '</span>' +
         '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : 'Nothing booked') + '</span>' +
-        '<span class="op-s">' + (gig ? '+ Book a gig' : '+ Plan a rehearsal') + '</span></button>';
+        // BOOK-PILL-ROLE (lesson review, Dec 23): only owners and admins can book a gig (firestore.rules), and guests
+        // can't propose rehearsals, so the others are told where the band's dates are instead of offered a dead end.
+        '<span class="op-s">' + (gig ? (_ootCanBookGig() ? '+ Book a gig' : 'See the Calendar') : (_ootCanProposeRehearsal() ? '+ Plan a rehearsal' : 'See the Calendar')) + '</span></button>';
     }
     var when = _ootTwinWhen(g.date, type);
     var n = g.items.length, cx = n - g.active.length;
@@ -12178,6 +12180,8 @@ function _ootInviteSetupStage(){
 function _ootInviteSmsHref(link){
   return 'sms:?&body=' + encodeURIComponent((myName ? myName + ' invited you' : 'You\'re invited') + ' to join ' + _ootBandName() + '. Tap to join: ' + link);
 }
+/** BOOK-PILL-ROLE: who can book a gig (firestore.rules: events other than blackouts are owner/admin). */
+function _ootCanBookGig(){ try { if(!_ootIsBandMode()) return true; var r = _ootMyBandRole(); return !r || r === 'owner' || r === 'admin'; } catch(e){ return true; } }
 function _ootCanInvite(){ var r = _ootMyBandRole(); return r === 'owner' || r === 'admin'; }
 function _ootOpenInviteSheet(tries){
   if(!_ootIsBandMode()){ toast('Send invite coming soon', {tone:'info'}); return; }

@@ -191,9 +191,12 @@ test('HR2 a private band through every state while a bandmate keeps Home open: e
   };
   const pillIs = (type, st) => `(() => { const b = document.querySelector('#oot-twin .oot-pill-${type === 'rehearsal' ? 'reh' : type}'); return !!b && b.getAttribute('data-state') === '${st}'; })()`;
 
-  // 1) Nothing booked: both pills say so; the gold one carries the rotating encouragement and + Book a gig.
+  // 1) Nothing booked: both pills say so; the gold one carries the rotating encouragement. BOOK-PILL-ROLE (Dec 23):
+  // only owners and admins can book a gig (firestore.rules), so Dana, a musician, is pointed at the Calendar instead
+  // of offered + Book a gig; Rich, who leads the band, is offered it.
   let T = await state(`${pillIs('gig', 'none')} && ${pillIs('rehearsal', 'none')}`, 'empty');
-  assert.match(T.gig.text, /^NO GIG YET .+ \+ Book a gig$/);
+  assert.match(T.gig.text, /^NO GIG YET .+ See the Calendar$/);
+  assert.match((await twin(rich.page)).gig.text, /^NO GIG YET .+ \+ Book a gig$/);
   assert.equal(T.reh.text, 'NO REHEARSAL Nothing booked + Plan a rehearsal');
   assertTwinClean(T, 'empty');
   await shot(dana.page, 'band-1-empty');
