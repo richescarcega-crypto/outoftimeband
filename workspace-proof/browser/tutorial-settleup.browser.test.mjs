@@ -297,10 +297,12 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(pat, 'pot');
   await R.show(pat, chg);
   await R.settle();
-  R.say(pat, 'why');
+  // Take-2 film: the scroll's 0.6 s came out of the typing's time and the words ran 0.12 s past the line, so the box
+  // is brought up before the line starts.
   const why = p.locator('#pe-why');
   await why.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' }));   // SHORTCUT: a finger scroll
   if (RECORD) await p.waitForTimeout(600);
+  R.say(pat, 'why');
   if (RECORD) await R.spot(pat, why);
   await typeInLine(R, L, pat, why, 'Two shares for the PA, as agreed');
   await RR.done(pat, why);
