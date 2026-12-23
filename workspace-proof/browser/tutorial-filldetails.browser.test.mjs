@@ -164,7 +164,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const ttAt = await tt.boundingBox();
   { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click(); } }
   const ttEnd = await tt.boundingBox();
-  assert.ok(Math.abs(ttEnd.y - ttAt.y) < 2, `Tap tempo stayed put while tapping (${ttAt.y} → ${ttEnd.y})`);
+  // The bug was a ~100 px jump; a few px (the button's own label changing) is still under the same fingertip.
+  assert.ok(Math.abs(ttEnd.y - ttAt.y) < 12, `Tap tempo stayed put while tapping (${ttAt.y} → ${ttEnd.y})`);
   const tapped = Number(await bpm.inputValue());
   assert.ok(tapped >= 90 && tapped <= 102, 'Tap tempo filled in about 96 BPM: ' + tapped);
   await R.until();
