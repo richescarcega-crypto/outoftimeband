@@ -12078,11 +12078,17 @@ function _ootOnbJoinConfirm(){
   var btn = card.querySelector('.onb-join');
   btn.onclick = function(){
     btn.disabled = true; _ootOnbErr(card, '');
+    // GUEST-PAY-FLASH (sub-gig film, Dec 23): Pay was drawn for a frame between this tap and band entry (joinBand and
+    // getMembership run first), before _ootOnbEnterBand hid it. It's hidden from the tap; band entry sets the real list.
+    var hadCant = document.body.getAttribute('data-cant');
+    window._ootEnteringBand = true; document.body.setAttribute('data-cant', 'pay.read contacts.read');
     window.OOT_BAND_SETUP.joinBand(db, { bandId: j.bandId, token: j.token, uid: u.uid, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
       .then(function(res){
         return window.OOT_BAND_SETUP.getMembership(db, j.bandId, u.uid).then(function(m){ _ootOnbAskR968(j.bandId, m, inv, inv.bandName, { joined: !res.already, rejoined: !!res.rejoined, raised: !!res.raised }); });
       }, function(err){
         btn.disabled = false;
+        window._ootEnteringBand = false;
+        if(hadCant == null) document.body.removeAttribute('data-cant'); else document.body.setAttribute('data-cant', hadCant);
         var c = err && err.code || '';
         if(c.indexOf('invite-') === 0) return _ootOnbInviteProblem(c.slice(7), inv);
         _ootOnbErr(card, _ootOnbSetupErrText(err));
