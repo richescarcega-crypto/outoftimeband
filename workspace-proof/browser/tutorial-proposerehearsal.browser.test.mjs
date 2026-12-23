@@ -126,6 +126,10 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.match(flat(await rehPill.innerText()), /NO REHEARSAL\s+Nothing booked\s+\+ Plan a rehearsal/);
   R.say(pat, 'hook');   // review r3-2: nothing is ringed until the line that says to tap it
   await P.settle(pat);
+  // Film run (Dec 23): Home redrew the twin pills as the band's data finished loading, and the tap found a detached
+  // pill. Wait until the pill has stayed the same for 1 s (read-only check of the page).
+  await p.waitForFunction(() => { const e = document.querySelector('#oot-twin .oot-pill-reh'); const h = e ? e.outerHTML : '';
+    const w = window.__pillWatch || (window.__pillWatch = { h: '', t: 0 }); if (h !== w.h) { w.h = h; w.t = Date.now(); return false; } return !!e && Date.now() - w.t > 1000; }, null, { timeout: 15000, polling: 100 });
   R.say(pat, 'tab');
   await R.sameLabel(pat, rehPill.locator('.op-s'), 'Plan a rehearsal');
   await P.quick(pat, rehPill);

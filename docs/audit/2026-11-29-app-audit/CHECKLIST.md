@@ -4424,3 +4424,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   focused, which put the keyboard over the form and switched on the keyboard layout; the first Tap tempo tap then
   dropped the whole sheet 12 px under the finger. BPM now opens unfocused (artist, length and lyrics still focus,
   as they're typed). Proven by TUT-FILL: the BPM box isn't focused and the sheet holds still through eight taps.
+- [ ] **HOME-PILL-REDRAW** (propose-rehearsal film run, Dec 23): Home's twin pills are rebuilt (not updated) as the band's
+  data finishes loading, so a tap in that moment can land on a pill that's being replaced. A musician tapping "Plan a
+  rehearsal" right after opening the app may see nothing happen. Fix: update the pills in place when their content
+  is unchanged. Proof: a test that taps the pill during load and always opens the Calendar.
