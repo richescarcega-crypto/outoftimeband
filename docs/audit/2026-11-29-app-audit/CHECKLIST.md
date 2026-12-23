@@ -4355,7 +4355,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **NOTICE-HELP-ALERTS-CLAIM** (change-gig lesson review, Dec 23): the "Needs my attention" help said "Phone
   notifications aren't on yet" even for musicians who had turned alerts on (the same flow's note says "phone alert
   sent to 4"). Now: "Phone alerts come only if you've turned them on (Home ⋮ → My notifications); changes always show
-  here." True either way; checked by reading the help text in the browser story that opens it.
+  here." True either way. Not yet covered by a test: a browser check that opens the help and reads it would prove it.
 - [ ] **SUB-JOIN-ROLE-UNSAID** (sub-gig lesson review, Dec 23): the join screen for a sub's invitation ("Join Harbor
   Street Band?") never says Rosa joins as a sub; only the green note afterwards does. Fix: say "as a sub" on the join
   screen for a guest invitation; proven by a join test reading that screen.
