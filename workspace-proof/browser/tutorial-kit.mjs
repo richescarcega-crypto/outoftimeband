@@ -502,7 +502,7 @@ window.__clearToasts = function () { var t = document.getElementById('app-toast'
  *  personally, Rich's phrase for Personal events) names it too. Lowercase "calendar" alone fails. */
 export function calendarUnqualified(text) {
   if (/band app|band's|native|iPhone|Google|calendar file/i.test(text)) return false;
-  const rest = text.replace(/\bTap Calendar\b/g, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
+  const rest = text.replace(/\btap Calendar\b/gi, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
   return /calendar/i.test(rest);
 }
 /** Does a "Tap the X" sentence say what the X does? Tapping it closes the screen, so it must say "close", "go back" or (An announcement's X tucks it away instead: "tuck"/"hide" say so.)

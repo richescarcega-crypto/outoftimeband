@@ -307,7 +307,7 @@ test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Hom
     const Q = await step();
     assert.notEqual(Q.gig.line, seen[seen.length - 1], 'the line changes after 10 s (' + Q.gig.line + ')');
     assert.ok(await fits(), 'the whole line shows inside the pill: ' + Q.gig.line);
-    assert.match(Q.gig.text, /^NO GIG YET .+ \+ Book a gig$/, 'the kicker and + Book a gig stay');
+    assert.match(Q.gig.text, /^NO GIG YET .+ See the Calendar$/, 'the kicker and See the Calendar stay (Dana is a musician: BOOK-PILL-ROLE)');
     assert.deepEqual([Q.gig.box, Q.reh.box, Q.photo], [P.gig.box, P.reh.box, P.photo], 'the pills and photo hold their places');
     seen.push(Q.gig.line);
     if (i === 0) await shot(dana.page, 'rotate-1');

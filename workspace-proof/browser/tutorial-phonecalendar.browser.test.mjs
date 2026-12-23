@@ -214,9 +214,9 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   await sheet.locator('.ss-chat').waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#oot-schedshare', 'schedshare');
   R.say(sam, 'sendto');
-  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text'], [sheet.locator('.ss-email'), 'email']]);
+  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text message'], [sheet.locator('.ss-email'), 'email']]);
   R.say(sam, 'files');
-  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'share'], [sheet.locator('.ss-icsdl'), 'download']]);
+  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'Share calendar file'], [sheet.locator('.ss-icsdl'), 'Download calendar file']]);
   const once = sheet.locator('.ss-ics-note');
   assert.equal(flat(await once.innerText()), 'Calendar files: one-time copy. Future changes won’t update automatically.');
   R.say(sam, 'onetime');

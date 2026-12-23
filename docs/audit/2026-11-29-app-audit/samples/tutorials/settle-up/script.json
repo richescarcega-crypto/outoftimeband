@@ -1,203 +1,213 @@
 {
- "title": "Mark people paid, or report a mistake",
- "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
- "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
- "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional guitarist)",
- "note": "One story with Split the gig pay and How to pay me (Dec 14): last Saturday's gig at Pier Street Hall, $1,200 less $150 expenses, Rosa $150 flat and $1,050 to five, Sam $300 (1.5 shares); Sam saved Venmo @sam-okafor-bass. Pat: Pay → Who’s owed ($1,050 to five) → Sam → Settle up → Pay $300.00 with Venmo (opens Venmo; the app never moves money) → How is Venmo already → Mark paid. Sam: the Pat marked you paid banner and the red dot on Pay → Pay log → the gig: Sam's line says Paid → Something’s wrong with this payout? → the app's own example (I played all three sets, not two) → Send to the bandleader. Pat: the bell → Review it → Edit payout / Not a mistake. The last lesson in Help: ends \"That's Pay. Find every lesson in Help & tutorials.\"",
- "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
- "lines": [
-  {
-   "id": "hook",
-   "who": "pat",
-   "text": "After a gig, record who you've paid so everyone's balance stays straight."
-  },
-  {
-   "id": "hook2",
-   "who": "pat",
-   "text": "Tap Pay at the bottom."
-  },
-  {
-   "id": "logged0",
-   "who": "pat",
-   "text": "Five people are still owed $1,050 from last Saturday's gig at Pier Street Hall."
-  },
-  {
-   "id": "owed",
-   "who": "pat",
-   "text": "Tap Who’s owed to see each one.",
-   "taps": [
-    "Who’s owed"
-   ]
-  },
-  {
-   "id": "name",
-   "who": "pat",
-   "text": "To settle up with your bandmate Sam, tap Sam's name."
-  },
-  {
-   "id": "settle",
-   "who": "pat",
-   "text": "Sam is owed $300. Tap Settle up.",
-   "taps": [
-    "Settle up"
-   ]
-  },
-  {
-   "id": "venmo",
-   "who": "pat",
-   "text": "Sam saved a Venmo username, so there's a Pay $300.00 with Venmo button."
-  },
-  {
-   "id": "venmo2",
-   "who": "pat",
-   "text": "It opens Venmo with everything filled in. GigLine never moves money."
-  },
-  {
-   "id": "how",
-   "who": "pat",
-   "text": "How is already set to Venmo, the way Sam prefers."
-  },
-  {
-   "id": "sum",
-   "who": "pat",
-   "text": "It records $300 to Sam, by Venmo, dated today."
-  },
-  {
-   "id": "mark",
-   "who": "pat",
-   "text": "Once you've paid Sam, tap Mark paid to record it.",
-   "taps": [
-    "Mark paid"
-   ]
-  },
-  {
-   "id": "paid",
-   "who": "pat",
-   "text": "It's marked paid, and Sam is all square now."
-  },
-  {
-   "id": "samhome",
-   "who": "sam",
-   "text": "On Sam's phone, a banner shows up on Home: Pat marked Sam paid."
-  },
-  {
-   "id": "samdot",
-   "who": "sam",
-   "text": "And the red dot on Pay means there's something new."
-  },
-  {
-   "id": "samlog",
-   "who": "sam",
-   "text": "Sam taps Pay at the bottom."
-  },
-  {
-   "id": "samlog2",
-   "who": "sam",
-   "text": "To find the payment, Sam taps Pay log."
-  },
-  {
-   "id": "sam",
-   "who": "sam",
-   "text": "Sam taps the gig to see the payment."
-  },
-  {
-   "id": "sam2",
-   "who": "sam",
-   "text": "Sam's line now says Paid."
-  },
-  {
-   "id": "wrong",
-   "who": "sam",
-   "text": "If something's wrong, Sam taps Something’s wrong with this payout."
-  },
-  {
-   "id": "send",
-   "who": "sam",
-   "text": "Sam writes: I played all three sets, not two. Then taps Send to the bandleader.",
-   "taps": [
-    "Send to the bandleader"
-   ]
-  },
-  {
-   "id": "sent",
-   "who": "sam",
-   "text": "Sam's report is sent to you."
-  },
-  {
-   "id": "waiting",
-   "who": "sam",
-   "text": "Sam's report now reads Waiting for the bandleader."
-  },
-  {
-   "id": "bell",
-   "who": "pat",
-   "text": "Back on your phone, the bell shows Sam's report. Tap the bell."
-  },
-  {
-   "id": "review",
-   "who": "pat",
-   "text": "To read Sam's report, tap Review it.",
-   "taps": [
-    "Review it"
-   ]
-  },
-  {
-   "id": "fix",
-   "who": "pat",
-   "text": "Sam's note is on top. Not a mistake lets you reply, saying why it stands."
-  },
-  {
-   "id": "edit",
-   "who": "pat",
-   "text": "Here Sam is right, so tap Edit payout.",
-   "taps": [
-    "Edit payout"
-   ]
-  },
-  {
-   "id": "editopen",
-   "who": "pat",
-   "text": "The payout opens, with Sam's note at the top."
-  },
-  {
-   "id": "shares",
-   "who": "pat",
-   "text": "Type Sam's new shares: two, for playing all three sets."
-  },
-  {
-   "id": "pot",
-   "who": "pat",
-   "text": "Same pot, so everyone else's share drops to $180."
-  },
-  {
-   "id": "why",
-   "who": "pat",
-   "text": "Then say what changed. Your bandmates see it."
-  },
-  {
-   "id": "save",
-   "who": "pat",
-   "text": "Tap Save changes.",
-   "taps": [
-    "Save changes"
-   ]
-  },
-  {
-   "id": "saved",
-   "who": "pat",
-   "text": "A green note says it's updated, and everyone whose pay changed is told."
-  },
-  {
-   "id": "samfixed",
-   "who": "sam",
-   "text": "On Sam's phone, the report now says Fixed: the payout was edited."
-  },
-  {
-   "id": "last",
-   "who": "sam",
-   "text": "Next: Start or join a second band, and switch between them."
-  }
- ]
+  "title": "Mark people paid, or report a mistake",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional guitarist)",
+  "note": "One story with Split the gig pay and How to pay me (Dec 14): last Saturday's gig at Pier Street Hall, $1,200 less $150 expenses, Rosa $150 flat and $1,050 to five, Sam $300 (1.5 shares); Sam saved Venmo @sam-okafor-bass. Pat: Pay → Who’s owed ($1,050 to five) → Sam → Settle up → Pay $300.00 with Venmo (opens Venmo; the app never moves money) → How is Venmo already → Mark paid. Sam: the Pat marked you paid banner and the red dot on Pay → Pay log → the gig: Sam's line says Paid → Something’s wrong with this payout? → the app's own example (I played all three sets, not two) → Send to the bandleader. Pat: the bell → Review it → Edit payout / Not a mistake. The last lesson in Help: ends \"That's Pay. Find every lesson in Help & tutorials.\"",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "After a gig, record who you've paid so everyone's balance stays straight."
+    },
+    {
+      "id": "hook2",
+      "who": "pat",
+      "text": "At the bottom, tap Pay."
+    },
+    {
+      "id": "logged0",
+      "who": "pat",
+      "text": "Five people are still owed $1,050 from last Saturday's gig at Pier Street Hall."
+    },
+    {
+      "id": "owed",
+      "who": "pat",
+      "text": "To see each one, tap Who’s owed.",
+      "taps": [
+        "Who’s owed"
+      ]
+    },
+    {
+      "id": "name",
+      "who": "pat",
+      "text": "To settle up with your bandmate Sam, tap Sam's name."
+    },
+    {
+      "id": "settle",
+      "who": "pat",
+      "text": "Sam is owed $300. Tap Settle up.",
+      "taps": [
+        "Settle up"
+      ]
+    },
+    {
+      "id": "venmo",
+      "who": "pat",
+      "text": "Sam saved a Venmo username, so there's a Pay $300.00 with Venmo button."
+    },
+    {
+      "id": "venmo2",
+      "who": "pat",
+      "text": "It opens Venmo with everything filled in. GigLine never moves money."
+    },
+    {
+      "id": "how",
+      "who": "pat",
+      "text": "Under How, Venmo is already picked, the way Sam prefers."
+    },
+    {
+      "id": "sum",
+      "who": "pat",
+      "text": "It records $300 to Sam, by Venmo, dated today, Thursday, December 10."
+    },
+    {
+      "id": "mark",
+      "who": "pat",
+      "text": "Once you've paid Sam in Venmo, tap Mark paid.",
+      "taps": [
+        "Mark paid"
+      ]
+    },
+    {
+      "id": "paid",
+      "who": "pat",
+      "text": "A green note says Paid: Sam Okafor, $300, Venmo."
+    },
+    {
+      "id": "samhome",
+      "who": "sam",
+      "text": "On Sam's phone, a banner shows up on Home: Pat marked you paid $300.00."
+    },
+    {
+      "id": "samdot",
+      "who": "sam",
+      "text": "And the red dot on Pay means there's something new."
+    },
+    {
+      "id": "samlog",
+      "who": "sam",
+      "text": "At the bottom, Sam taps Pay."
+    },
+    {
+      "id": "samlog2",
+      "who": "sam",
+      "text": "To find the payment, Sam taps Pay log."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "To see the payment, Sam taps Pier Street Hall."
+    },
+    {
+      "id": "sam2",
+      "who": "sam",
+      "text": "Sam's line now says Paid."
+    },
+    {
+      "id": "wrong",
+      "who": "sam",
+      "text": "If something's wrong, Sam taps Something’s wrong with this payout."
+    },
+    {
+      "id": "send",
+      "who": "sam",
+      "text": "Sam writes: I played all three sets, not two. Then taps Send to the bandleader.",
+      "taps": [
+        "Send to the bandleader"
+      ]
+    },
+    {
+      "id": "sent",
+      "who": "sam",
+      "text": "A green note says Sent to the bandleader."
+    },
+    {
+      "id": "waiting",
+      "who": "sam",
+      "text": "Sam's report now reads Waiting for the bandleader."
+    },
+    {
+      "id": "bell",
+      "who": "pat",
+      "text": "Back on your phone, the bell shows Sam's report. Tap the bell."
+    },
+    {
+      "id": "review",
+      "who": "pat",
+      "text": "To read Sam's report, tap Review it.",
+      "taps": [
+        "Review it"
+      ]
+    },
+    {
+      "id": "fix",
+      "who": "pat",
+      "text": "Sam's note is on top, with two buttons below it."
+    },
+    {
+      "id": "fixb",
+      "who": "pat",
+      "text": "Edit payout fixes the pay. Not a mistake replies, saying why it stands."
+    },
+    {
+      "id": "edit",
+      "who": "pat",
+      "text": "Here Sam is right, so tap Edit payout.",
+      "taps": [
+        "Edit payout"
+      ]
+    },
+    {
+      "id": "editopen",
+      "who": "pat",
+      "text": "The payout opens, with Sam's note at the top."
+    },
+    {
+      "id": "shares",
+      "who": "pat",
+      "text": "Type Sam's new shares: two, for playing all three sets."
+    },
+    {
+      "id": "pot",
+      "who": "pat",
+      "text": "Same total, so Pat, Dana and Jo drop to $180 each."
+    },
+    {
+      "id": "why",
+      "who": "pat",
+      "text": "Then say what changed. Your bandmates see it."
+    },
+    {
+      "id": "save",
+      "who": "pat",
+      "text": "To send the fix, tap Save changes.",
+      "taps": [
+        "Save changes"
+      ]
+    },
+    {
+      "id": "saved",
+      "who": "pat",
+      "text": "A green note says Pier Street Hall updated, 3 bandmates told."
+    },
+    {
+      "id": "samfixed",
+      "who": "sam",
+      "text": "On Sam's phone, the report now says Fixed: the payout was edited."
+    },
+    {
+      "id": "samowed",
+      "who": "sam",
+      "text": "Sam's pay is now $360. With $300 paid, $60 is still owed."
+    },
+    {
+      "id": "last",
+      "who": "sam",
+      "text": "Next: Start or join a second band, and switch between them."
+    }
+  ]
 }

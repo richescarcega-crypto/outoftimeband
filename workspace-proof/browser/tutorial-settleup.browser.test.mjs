@@ -261,7 +261,10 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // Review r1-D: the lesson said "Tap Edit payout, or Not a mistake" and stopped. Now Not a mistake is explained, and
   // Edit payout is shown through to what Sam sees.
   R.say(pat, 'fix');
-  await RR.along(pat, 'fix', [[corr.locator('.pe-quote'), 'note'], [corr.locator('.pe-dec-no'), 'Not a mistake']]);
+  await RR.along(pat, 'fix', [[corr.locator('.pe-quote'), 'note']]);
+  // Language review (Dec 23): both buttons, in screen order, each ringed as it's named.
+  R.say(pat, 'fixb');
+  await RR.along(pat, 'fixb', [[corr.locator('.pe-dec-edit'), 'Edit payout'], [corr.locator('.pe-dec-no'), 'Not a mistake']]);
   R.say(pat, 'edit');
   await P.tap(pat, corr.locator('.pe-dec-edit'), 'Edit payout');
   const top = p.locator('#pf #pe-top');
@@ -306,6 +309,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await P.hold(sam, 1200);
   R.say(sam, 'samfixed');
   await R.showEach(sam, [st], 1500);
+  // Language review (Dec 23): the fix's payoff, said: Sam's new pay and what's still owed.
+  const samNow = sp.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' }).first();
+  assert.match(flat(await samNow.innerText()), /\$360\.00[\s\S]*\$60\.00 still owed/, 'Sam is now $360, $60 still owed');
+  R.say(sam, 'samowed');
+  await R.showEach(sam, [samNow], 1500);
   await R.settle();
   // The last lesson in Help's order before second-band: its Next line, on Sam's phone (what the bandmate sees).
   await R.closing(sam, 'last');

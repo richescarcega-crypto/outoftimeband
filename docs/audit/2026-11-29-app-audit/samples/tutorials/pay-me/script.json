@@ -16,7 +16,7 @@
     {
       "id": "hook2",
       "who": "sam",
-      "text": "Tap Pay at the bottom."
+      "text": "At the bottom, tap Pay."
     },
     {
       "id": "dots",
@@ -51,7 +51,7 @@
     {
       "id": "save",
       "who": "sam",
-      "text": "Tap Save. Only you and the band's owners and admins see it.",
+      "text": "Only you and the band's owners and admins can see this. Tap Save.",
       "taps": [
         "Save"
       ]
@@ -59,7 +59,7 @@
     {
       "id": "saved",
       "who": "sam",
-      "text": "It's saved. Here's where your bandleader Pat sees it."
+      "text": "A green note says Saved: how to pay you. Here's where Pat sees it."
     },
     {
       "id": "pat",
@@ -71,12 +71,12 @@
     },
     {
       "id": "patsam",
-      "text": "Pat taps Sam.",
+      "text": "To pay Sam, Pat taps Sam Okafor.",
       "who": "pat"
     },
     {
       "id": "patsettle",
-      "text": "Pat taps Settle up.",
+      "text": "Sam is owed $300. Pat taps Settle up.",
       "who": "pat"
     },
     {
