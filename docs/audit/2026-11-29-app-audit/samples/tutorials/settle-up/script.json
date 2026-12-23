@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
-  "note": "One story with Split the gig pay and How to pay me (Dec 14): last Saturday's gig at Pier Street Hall, $1,200 less $150 expenses, Rosa $150 flat and $1,050 to five, Sam $300 (1.5 shares); Sam saved Venmo @sam-okafor-bass. Pat: Pay → Who’s owed ($1,050 to five) → Sam → Settle up → Pay $300.00 with Venmo (opens Venmo; the app never moves money) → How is Venmo already → Mark paid. Sam: the Pat marked you paid banner and the red dot on Pay → Pay log → the gig: Sam's line says Paid → Something’s wrong with this payout? → the app's own example (I played all three sets, not two) → Send to the bandleader. Pat: the bell → Review it → Edit payout / Not a mistake. The last lesson in Help: ends \"That's Pay. Find every lesson in Help & tutorials.\"",
+  "note": "One story with Split the gig pay and How to pay me (Dec 14): last Saturday's gig at Pier Street Hall, $1,200 less $150 expenses, Rosa $150 flat and $1,050 to five, Sam $300 (1.5 shares); Sam saved Venmo @sam-okafor-bass. Pat: Pay → Who’s owed ($1,050 to five) → Sam → Settle up → Pay $300.00 with Venmo (opens Venmo; the app never moves money) → How is Venmo already → Mark paid. Sam: the Pat marked you paid banner and the red dot on Pay → Pay log → the gig: Sam's line says Paid → Something’s wrong with this payout? → Sam's note (We agreed two shares for bringing the PA) → Send to the bandleader. Pat: the bell → Review it → Edit payout / Not a mistake. The last lesson in Help: ends \"That's Pay. Find every lesson in Help & tutorials.\"",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
   "lines": [
     {
@@ -21,7 +21,7 @@
     {
       "id": "logged0",
       "who": "pat",
-      "text": "Five people are still owed $1,050 from last Saturday's gig at Pier Street Hall."
+      "text": "Five people are still owed $1,050."
     },
     {
       "id": "owed",
@@ -115,7 +115,12 @@
     {
       "id": "send",
       "who": "sam",
-      "text": "Sam writes: I played all three sets, not two. Then taps Send to the bandleader.",
+      "text": "Sam writes: We agreed two shares for bringing the PA."
+    },
+    {
+      "id": "send2",
+      "who": "sam",
+      "text": "Then Sam taps Send to the bandleader.",
       "taps": [
         "Send to the bandleader"
       ]
@@ -133,7 +138,7 @@
     {
       "id": "bell",
       "who": "pat",
-      "text": "Back on your phone, the bell shows Sam's report. Tap the bell."
+      "text": "Back on your phone, the bell has a red 1: Sam's report. Tap the bell."
     },
     {
       "id": "review",
@@ -169,7 +174,7 @@
     {
       "id": "shares",
       "who": "pat",
-      "text": "Type Sam's new shares: two, for playing all three sets."
+      "text": "Type Sam's new shares: two, as agreed."
     },
     {
       "id": "pot",
@@ -195,14 +200,19 @@
       "text": "A green note says Pier Street Hall updated, 3 bandmates told."
     },
     {
+      "id": "samnote",
+      "who": "sam",
+      "text": "On Sam's phone, a note says the payout changed: $300 to $360."
+    },
+    {
       "id": "samfixed",
       "who": "sam",
-      "text": "On Sam's phone, the report now says Fixed: the payout was edited."
+      "text": "The report now says Fixed: the payout was edited."
     },
     {
       "id": "samowed",
       "who": "sam",
-      "text": "Sam's pay is now $360. With $300 paid, $60 is still owed."
+      "text": "Sam's pay is now $360, so $60 is still owed."
     },
     {
       "id": "last",

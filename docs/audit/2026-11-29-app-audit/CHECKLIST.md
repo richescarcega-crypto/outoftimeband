@@ -4455,3 +4455,6 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **PHONE-FORMAT-FLIP** (contacts take-1 review, Dec 23): typing a 7-digit local number shows "(555) 014-2" part way,
   then "555-0142". Anyone typing a number sees it jump. Fix: don't group as an area code until 10 digits. Proof: a
   formatter unit test over each partial input.
+- [ ] **SUB-GUEST-WORD** (settle-up take-1 review, Dec 23): the same sub reads "Rosa Diaz (guest)" in Edit payout but
+  "Rosa Diaz (sub)" on the gig sheet. A bandleader settling pay sees two words for one role. Fix: one word (sub) in
+  every pay screen. Proof: a pay test asserts "(sub)" in Edit payout, Who's owed and the gig sheet.

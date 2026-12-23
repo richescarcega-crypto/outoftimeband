@@ -33,6 +33,7 @@ import { richRules } from './tutorial-richrules.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const BRAND = require('../../js/oot-brand.js');   // the product's name (PRODUCT-NAME): tests read it, never type it
@@ -47,7 +48,8 @@ const toastFaded = (pg) => (RECORD ? pg.waitForFunction(() => { const t = docume
 
 const VENUE = 'Pier Street Hall';
 // The app's own example (the box's placeholder): a mistake in the payout, not an expense (review, Dec 14).
-const NOTE = 'I played all three sets, not two';
+// Settle-up review (Dec 23): the note agrees with the PA story (Sam's 1.5 shares were for bringing the PA).
+const NOTE = 'We agreed two shares for bringing the PA';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -149,8 +151,8 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
   // No jumps: the pay logged off camera is said before its result is shown.
-  R.say(pat, 'logged0');
-  await R.showEach(pat, [p.locator('#pay-balances .pb-owed .pb-sum')], 1500);   // request 164: the total ringed
+  R.say(pat, 'logged0');   // review: no venue here (it isn't on this screen); the people and the total, each ringed
+  await RR.along(pat, 'logged0', [[p.locator('#pay-balances .pb-owed'), 'Five people'], [p.locator('#pay-balances .pb-owed .pb-sum'), '$1,050']]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'owed');
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
@@ -227,10 +229,12 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   assert.equal(flat(await sp.innerText('#oot-pay-split .pe-report-open')), 'Something’s wrong with this payout?');
   await P.quick(sam, sp.locator('#oot-pay-split .pe-report-open'));
   await sp.waitForSelector('#oot-pay-problem #pe-rep-note');
-  assert.equal(await sp.getAttribute('#pe-rep-note', 'placeholder'), 'e.g. ' + NOTE);
+  assert.match(await sp.getAttribute('#pe-rep-note', 'placeholder'), /^e\.g\. /);   // the app's example; Sam writes Sam's own
   R.say(sam, 'send');
   await typeInLine(R, L, sam, '#pe-rep-note', NOTE, 0.5);
   await R.showEach(sam, [sp.locator('#pe-rep-note')], 900);   // what was typed, held and ringed, before Send
+  // Review (Dec 23): Send was tapped 2.6 s after its words, in silence; its own line now, tapped as it ends.
+  R.say(sam, 'send2');
   await tapToast(R, sam, '#oot-pay-problem .pe-rep-send', 'Send to the bandleader', 'sent', /^Sent to the bandleader$/, Pend);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForFunction(() => /You reported/.test((document.querySelector('#oot-pay-split .pe-report') || {}).innerText || ''), null, { timeout: 10000 });
   // Review r1-D: the toast lay over the status under it; once it has faded, the status is said and ringed.
@@ -261,7 +265,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // Review r1-D: the lesson said "Tap Edit payout, or Not a mistake" and stopped. Now Not a mistake is explained, and
   // Edit payout is shown through to what Sam sees.
   R.say(pat, 'fix');
-  await RR.along(pat, 'fix', [[corr.locator('.pe-quote'), 'note']]);
+  await RR.along(pat, 'fix', [[corr.locator('.pe-quote'), 'note'], [[corr.locator('.pe-dec-edit'), corr.locator('.pe-dec-no')], 'two buttons']]);
   // Language review (Dec 23): both buttons, in screen order, each ringed as it's named.
   R.say(pat, 'fixb');
   await RR.along(pat, 'fixb', [[corr.locator('.pe-dec-edit'), 'Edit payout'], [corr.locator('.pe-dec-no'), 'Not a mistake']]);
@@ -275,8 +279,10 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   const shares = p.locator('#pay-split .psx-p', { hasText: 'Sam Okafor' }).locator('.psx-shares');
   await shares.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await shares.inputValue(), '1.5');
+  // Review: the form snapped to Sam's row with 2 already in; now it glides there showing 1.5, then 2 is typed.
+  await shares.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' }));   // SHORTCUT: a finger scroll
+  if (RECORD) await p.waitForTimeout(700);
   R.say(pat, 'shares');
-  await shares.scrollIntoViewIfNeeded();
   if (RECORD) await R.spot(pat, shares);
   await shares.fill('');
   await typeInLine(R, L, pat, shares, '2');
@@ -293,9 +299,10 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.settle();
   R.say(pat, 'why');
   const why = p.locator('#pe-why');
-  await why.scrollIntoViewIfNeeded();
+  await why.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' }));   // SHORTCUT: a finger scroll
+  if (RECORD) await p.waitForTimeout(600);
   if (RECORD) await R.spot(pat, why);
-  await typeInLine(R, L, pat, why, 'Sam played all three sets');
+  await typeInLine(R, L, pat, why, 'Two shares for the PA, as agreed');
   await RR.done(pat, why);
   R.say(pat, 'save');
   await tapToast(R, pat, p.locator('#pf .r2 button').first(), 'Save changes', 'saved', new RegExp('^' + VENUE + ' updated · \\d+ bandmates? told'), Pend);
@@ -304,9 +311,12 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // ── Sam: the report says Fixed. ──
   const st = sp.locator('#oot-pay-split .pe-rep-st');
   await sp.waitForFunction(() => /Fixed: the payout was edited/.test((document.querySelector('#oot-pay-split .pe-rep-st') || {}).innerText || ''), null, { timeout: 20000 });
-  await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
+  // Review (Dec 23): Sam's "payout changed" note flashed by in the switch; now the switch waits for it and it is said.
+  const chgNote = sp.locator('#app-toast').filter({ hasText: /payout changed/ });
+  await chgNote.waitFor({ state: 'visible', timeout: 20000 });
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);
+  await toastLine(R, P, sam, 'samnote', /payout changed/);
+  await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
   R.say(sam, 'samfixed');
   await R.showEach(sam, [st], 1500);
   // Language review (Dec 23): the fix's payoff, said: Sam's new pay and what's still owed.
