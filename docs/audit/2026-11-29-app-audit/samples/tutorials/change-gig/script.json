@@ -126,7 +126,29 @@
     {
       "id": "cancel",
       "who": "pat",
-      "text": "To cancel a gig instead, use Cancel gig in the same three dots menu."
+      "text": "To cancel a gig instead, tap the three dots again.",
+      "menuAgain": true,
+      "taps": [
+        "three dots"
+      ]
+    },
+    {
+      "id": "cancel2",
+      "who": "pat",
+      "text": "Then tap Cancel gig.",
+      "taps": [
+        "Cancel gig"
+      ]
+    },
+    {
+      "id": "cancel3",
+      "who": "pat",
+      "text": "It would stay on the band's calendar, marked Canceled, and the band would be told."
+    },
+    {
+      "id": "cancel4",
+      "who": "pat",
+      "text": "We're keeping this gig, so tap the X to close this screen."
     },
     {
       "id": "next",

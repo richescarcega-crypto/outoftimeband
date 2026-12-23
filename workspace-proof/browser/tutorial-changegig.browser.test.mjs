@@ -89,6 +89,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.tap(pat, p.locator('#tb-cal'), 'Calendar');
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
+  if (RECORD) await p.waitForTimeout(900);   // take-3 review: Calendar came up late and the next line started over Home
   // BOTH-WAYS (Rich via the coordinator, Dec 13; replaces CG-CUT's one way): the gig's date, then the gig, both ringed; the
   // header's Next-gig shortcut ringed while the day is open (ringed only, never tapped); then the gig is tapped. No calendar
   // key (Book a gig shows the ticket). The gig is the band's next gig (asserted), so the shortcut is honest.
@@ -183,7 +184,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // Take-2 review: the change stayed ringed through "Sam taps Got it" and the tap came 3 s late; now the ring moves to
   // Got it as "To tell Pat" starts, and the tap lands as the line ends.
   if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-line').first());
-  await RR.untilWord(sam, 'ack', ' To tell Pat');
+  await RR.untilWord(sam, 'ack', '. To tell Pat');   // take-3 review: the ring moves as the first sentence ends, so the tap's hold ends with the line
   if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-ack'));
   await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForSelector('#oot-gc-box .gc-acked');
@@ -209,9 +210,21 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   // Cancel gig, named once the menu is closed (the lesson is "Change or cancel a gig"); review r2-B: the ⋮ it's in is
   // ringed while it's said (the menu stays closed: MENU-RULE).
+  // Take-3 review: "Cancel gig" was named but never on screen. The menu opens again (menuAgain: no menu line), Cancel
+  // gig is tapped, its sheet is read, and the X keeps the gig.
   R.say(pat, 'cancel');
-  await R.show(pat, kebab);
-  await R.settle();
+  await R.quick(pat, kebab);
+  await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
+  R.say(pat, 'cancel2');
+  await R.quick(pat, opt('Cancel gig'));
+  const cbox = p.locator('#oot-gc .onb-muted', { hasText: 'The gig stays on the calendar marked' }).first();
+  await cbox.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await cbox.innerText()), 'The gig stays on the calendar marked Canceled, with its history. It leaves Home’s next-gig card. The people below get a notice.');
+  R.say(pat, 'cancel3');
+  await RR.along(pat, 'cancel3', [[cbox, 'marked Canceled']]);
+  R.say(pat, 'cancel4');
+  await R.quick(pat, p.locator('#oot-gc').getByRole('button', { name: /close/i }).first());
+  await p.waitForFunction(() => { const o = document.getElementById('oot-gc'); return !o || !o.offsetParent; }, null, { timeout: 10000 });
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();
