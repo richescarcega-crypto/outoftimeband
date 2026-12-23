@@ -68,7 +68,7 @@
   {
    "id": "pick2",
    "who": "pat",
-   "text": "Tap Choose a photo.",
+   "text": "Tap Choose a photo to open the phone's files.",
    "taps": [
     "Choose a photo"
    ]

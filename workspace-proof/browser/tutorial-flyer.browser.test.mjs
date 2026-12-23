@@ -175,13 +175,16 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) { await R.spot(pat, choose); await R.until(1, 0.2); await R.unspot(pat); }   // review r3/r5: the on-screen note, said in full
   R.say(pat, 'pick2');
   let chooser = p.waitForEvent('filechooser');
+  // Review r12: the hint hides itself 5 s after the tap, so its line starts as soon as it shows (no 2 s hold first).
+  R.afterNextTap(() => p.locator('#oot-flyer-import .pc-hint').first().waitFor({ state: 'visible', timeout: 5000 }));
   await R.tap(pat, choose, 'Choose a photo', 0.95, choose.locator('.med-pick-t'));
   const firstPick = await chooser;   // SHORTCUT: the file is handed over after the hint is explained (a person picks it in Gallery)
   const hint = p.locator('#oot-flyer-import .pc-hint').first();
   await hint.waitFor({ state: 'visible', timeout: 5000 });
   assert.match(flat(await hint.innerText()), /Files → ☰ → Gallery/);
+  await R.until(1, 0);   // the tap line's clip ends first (no two voices), still well inside the hint's 5 s
   R.say(pat, 'fit');   // review r5: the yellow note the tap shows is said and ringed
-  if (RECORD) { await R.spot(pat, hint); await R.until(1, 0.2); await R.unspot(pat); }
+  if (RECORD) { await R.spot(pat, hint); await R.until(1, 0); assert.ok(await hint.isVisible(), 'HINT-HELD: the hint is still up when its line ends'); await R.unspot(pat); }
   R.say(pat, 'picked');
   await firstPick.setFiles(path.join(FIX, 'flyer-stage-crowd-busy.jpg'));
   const stage = p.locator('#oot-flyer-import .fim-stage');
@@ -241,6 +244,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     await p.mouse.move(x - b.width * 0.3, y, { steps: RECORD ? 16 : 4 }); await p.mouse.up(); }
   assert.notEqual(await pix(), before, 'the drag moved the picture');
   await R.until(0.55, 0);   // "or use Zoom": the slider is brought up (SHORTCUT: a finger scroll) and ringed on its words
+  await R.unspot(pat);   // review r12: the picture's ring was left behind where the picture had been
   await sheetToEnd(p); await clearOfFoot(p, '#oot-flyer-import .fim-zoom-wrap');
   await flyShot(p, '2b-zoom');
   { const [lb, sl] = await Promise.all([zoom.boundingBox(), p.locator('#oot-flyer-import .fim-zoom').boundingBox()]);
@@ -300,10 +304,12 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'size');   // "Pinch to resize it.": the logo, ringed
   if (RECORD) { await R.spot(pat, logoPiece); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'size2');   // "Or tap A minus or A plus. Here, A plus.": each ringed on its words, then A+ tapped
-  if (RECORD) { await R.until(0.25, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.until(0.6, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
+  // Review r12: A− is ringed as "A minus" starts, A+ at the pause before "or A plus".
+  if (RECORD) { await R.until(0.13, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.untilPause(0, 0.42); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'size2b');   // review r9: its own short line, so the press lands on "A plus"
+  // Review r12: the warning note shows ~0.4 s after the logo grows; its line starts then (it sat 1.5 s unexplained).
+  R.afterNextTap(() => p.locator('#oot-flyer .fly-face').waitFor({ state: 'visible', timeout: 5000 }));
   await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
-  await R.until(1, 0.2);
   // Review r6: the "logo may cover someone" note is said while up, both its buttons named, and Fix it tapped: the app
   // moves the logo to the quietest free corner at the page's margin.
   const face = p.locator('#oot-flyer .fly-face');
