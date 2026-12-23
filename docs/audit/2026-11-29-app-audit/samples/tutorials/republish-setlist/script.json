@@ -57,7 +57,7 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "A green note says the new order is saved."
+   "text": "A green note says Setlist order saved."
   },
   {
    "id": "draft2",
@@ -97,7 +97,7 @@
   {
    "id": "who",
    "who": "pat",
-   "text": "Choose who gets a notice. Sam, Ed, Jo and Dana start checked."
+   "text": "Under Who needs to know, Sam, Ed, Jo and Dana start checked."
   },
   {
    "id": "untick",
@@ -140,12 +140,12 @@
   {
    "id": "gotit",
    "who": "sam",
-   "text": "So you know it arrived, Sam taps Got it."
+   "text": "To tell Pat it arrived, Sam taps Got it."
   },
   {
    "id": "acked",
    "who": "sam",
-   "text": "A green note tells Sam that you can see it arrived."
+   "text": "A green note says Acknowledged: Pat Rivera can see you got it."
   },
   {
    "id": "view",

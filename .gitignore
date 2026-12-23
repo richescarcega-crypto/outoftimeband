@@ -6,3 +6,4 @@ oot-private/
 
 # Short-lived credentials created by google-github-actions/auth during CI.
 gha-creds-*.json
+workspace-proof/browser/zz-dbg-*

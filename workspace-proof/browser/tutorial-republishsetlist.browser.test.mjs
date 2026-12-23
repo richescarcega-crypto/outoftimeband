@@ -5,7 +5,7 @@
 // by Sam (all off camera: tutorial-setlistband.mjs).
 // Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig →
 // "Last Call moved to the opener" → Who needs to know (all 4 ticked; Dana unticked: 3 of 4) → Publish revision 2. Sam: Home → the notice says what moved → Open the gig → Got it.
-// Ends: Sam taps View setlist and sees Last Call open the set; "Next: Stage setlist and other ways to share."
+// Ends: Sam taps View setlist and sees Last Call open the set; "Next: It's gig day: what do I open?"
 //
 // It also proves what it shows: the second published version opens with Last Call, and Sam's Got it is stored.
 //
@@ -154,14 +154,15 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await pub.waitFor({ state: 'visible', timeout: 10000 });
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.
-  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
+  // Take-2 review: the extra 1.2 s on top of the settle left 5 s of still menu; the settle alone holds it.
   await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /Last Call moved to the opener/);
   R.say(pat, 'changed');
-  await P.show(pat, p.locator('#oot-pub .pub-summary'));
+  // Take-2 review: the box's ring ran through the "What changed" label; the label, then the box's own line.
+  await RR.along(pat, 'changed', [[p.locator('#oot-pub .onb-label', { hasText: 'What changed' }).first(), 'What changed'], [p.locator('#oot-pub .pub-summary .ns-line').first(), 'Last Call moved']]);
   await P.settle(pat);
   // Who needs to know (Rich, Dec 13): everyone's ticked to start; a leader can untick someone and send to only some.
   const box = p.locator('#oot-pub .pub-who-box');
@@ -172,16 +173,26 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   const rows = box.locator('.ow-row');
   assert.deepEqual((await rows.allInnerTexts()).map((t) => flat(t).split(' ')[0]), JOIN_ORDER, 'the bandmates, in the order said');
   R.say(pat, 'who');
-  await R.showEach(pat, [cnt, ...[0, 1, 2, 3].map((i) => rows.nth(i))], 900);   // ON-SCREEN ORDER (Rich, Dec 13)
+  // ON-SCREEN ORDER (Rich, Dec 13). Take-2 review: each ring as its name is said (they fell a name behind).
+  await RR.along(pat, 'who', [[p.locator('#oot-pub .onb-label', { hasText: 'Who needs to know' }).first(), 'Who needs to know'], ...JOIN_ORDER.map((n, i) => [rows.nth(i), n])]);
   const dana = box.locator('.ow-row', { hasText: 'Dana' }).first();
   R.say(pat, 'untick');
   // NO DEAD AIR (4.6 s after a tap at the line's end): Dana's box is rung and cleared as she's named, then the
   // count is rung as "3 of 4" is said.
   const danaBox = dana.locator('input');
-  await R.spot(pat, danaBox); await P.hold(pat, 1500); await danaBox.click(); await P.hold(pat, 500); await R.unspot(pat);
+  // Take-2 review: the box was cleared 1.2 s before "check mark" was said. Now it's cleared as those words end, and
+  // the count is rung as "3 of 4" starts (times by the line's characters, as RR.along does).
+  {
+    const text = L.LINE.untick.text, d = L.dur('untick'), t0 = Date.now();
+    const atEnd = (w) => t0 + d * 1000 * (text.indexOf(w) + w.length) / text.length, atStart = (w) => t0 + (d * text.indexOf(w) / text.length - 0.25) * 1000;
+    if (RECORD) await R.spot(pat, danaBox);
+    if (RECORD) { const w = atEnd('check mark') - Date.now(); if (w > 0) await p.waitForTimeout(w); }
+    await danaBox.click();
+    if (RECORD) { const w = atStart('3 of 4') - Date.now(); if (w > 0) await p.waitForTimeout(w); }
+  }
   assert.equal(await danaBox.isChecked(), false);
   assert.equal(flat(await cnt.innerText()), '3 of 4');
-  await R.spot(pat, cnt); await R.until(); await P.hold(pat, 500); await R.unspot(pat);   // the new count is seen
+  if (RECORD) { await R.spot(pat, cnt); await R.until(); await P.hold(pat, 500); await R.unspot(pat); }   // the new count is seen
   R.say(pat, 'still');
   await R.showEach(pat, [box.locator('.ow-list')]);
   // Rich (Dec 13, no option read-outs): Select all / Select none are not narrated.
@@ -194,6 +205,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // ── Sam: what moved, Got it. ──
   await sp.waitForFunction(() => /Setlist updated: Pier Street Set \(revision 2\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
+  // Take-2 review: the app's own pop-up for the new notice flashed by as Sam's phone came on. Sam's phone is shown
+  // once it has gone (it came while Pat's phone was on screen).
+  if (RECORD) await sp.locator('#app-toast').waitFor({ state: 'hidden', timeout: 12000 }).catch(() => {});
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 250);   // review (Dec 14): with Pat's toast held 2.3 s, 600 ms here left 3.6 s with no voice
   R.say(sam, 'sam');
@@ -227,7 +241,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Salt Road']);
   R.say(sam, 'opener');
   await R.showEach(sam, [rowsS.nth(0)]);
-  await R.closing(sam, 'next', sp.locator('#sll .slc', { hasText: SET }).first());
+  await R.closing(sam, 'next');   // take-2 review: nothing named, so nothing ringed
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-REPUB taps]', JSON.stringify(P.taps()));
