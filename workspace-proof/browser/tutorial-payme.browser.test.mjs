@@ -142,6 +142,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-bass');
   await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
+  if (RECORD) await R.unspot(sam);   // take-2 review: the field's ring was left on through the next line
   // Request 163: "Pick your preferred way to be paid. In this example, tap Venmo." (the row isn't read out).
   const pref = sp.locator('#oot-pay-handles .hp-prefer button');
   assert.deepEqual(await pref.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Venmo', 'Cash App', 'PayPal', 'Zelle', 'Cash', 'Check']);
@@ -156,7 +157,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(sam, 'save');
   // Take-1 review: the sentence the line quotes is ringed while it's said, then Save for the tap.
   if (RECORD) await R.spot(sam, sp.locator('#oot-pay-handles .onb-muted', { hasText: 'Only you and the band' }).first());
-  await RR.untilWord(sam, 'save', ' and admins');
+  await RR.untilWord(sam, 'save', ' Tap Save');   // take-2 review: held until the sentence ends
   await tapToast(R, sam, '#oot-pay-handles .hp-save', 'Save', 'saved', /^Saved: how to pay you$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, sam);   // take-1 review: no extra hold here (4 s went by with no words)
 
@@ -174,6 +175,9 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await p.waitForSelector('#oot-pay-person .pp-settle');
   assert.equal(flat(await p.innerText('#oot-pay-person .pp-settle')), 'Settle up $300.00');
   R.say(pat, 'patsettle');   // the button reads "Settle up $300.00" (asserted above)
+  // Take-2 review: "Sam is owed $300" rings what says so, then Settle up for the tap.
+  if (RECORD) await R.spot(pat, p.locator('#oot-pay-person').getByText(/^Band owes Sam Okafor/).first());
+  await RR.untilWord(pat, 'patsettle', ' Pat taps');
   await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));
   const link = p.locator('#oot-pay-mark .pm-link[data-m="venmo"]');
   await link.waitFor({ state: 'visible', timeout: 15000 });
