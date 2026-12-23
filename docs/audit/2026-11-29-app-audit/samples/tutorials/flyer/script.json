@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 21, trimmed for request 269 (Dec 15, the bandleader's outline). Pat: Calendar → the gig's date → the gig card's Make flyer (ringed) → the gig's details → Make flyer → the photo button → Choose a photo → a busy photo, swapped with Choose a different photo → Fill & reposition → Use this image → the line on moving pieces (the hint by Save is ringed) → Save. Sharing is described, not tapped: Share (sizes) and Send to band chat are ringed. One line says the app asks for an updated flyer when the gig changes. The last line names the next lesson.",
+ "note": "Re-scripted Dec 23 after the independent frame review: every piece named is ringed as it's said; the logo is really moved and resized on camera; Share and the update-later line are left to their own lessons; the save note is said while it's up.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -31,7 +31,7 @@
   {
    "id": "ways2",
    "who": "pat",
-   "text": "Tap the gig to open them."
+   "text": "Tap the gig to open its details."
   },
   {
    "id": "details",
@@ -44,7 +44,7 @@
   {
    "id": "start",
    "who": "pat",
-   "text": "The flyer is filled in from the gig: band, date, show time and venue."
+   "text": "It's filled in from the gig: the band's name, then the date, time and venue."
   },
   {
    "id": "photo",
@@ -52,7 +52,7 @@
    "taps": [
     "photo button"
    ],
-   "text": "To add a photo, tap the photo button at the bottom."
+   "text": "It starts with the band photo. For another, tap the photo button at the bottom."
   },
   {
    "id": "pick",
@@ -60,7 +60,7 @@
    "taps": [
     "Choose a photo"
    ],
-   "text": "Tap Choose a photo."
+   "text": "The note here says where your phone keeps photos. Tap Choose a photo."
   },
   {
    "id": "fit",
@@ -70,12 +70,12 @@
   {
    "id": "rej",
    "who": "pat",
-   "text": "This photo is too busy behind the words."
+   "text": "This close-up is too busy behind the band name."
   },
   {
    "id": "swap",
    "who": "pat",
-   "text": "Not quite right? Tap Choose a different photo.",
+   "text": "For a calmer one, tap Choose a different photo.",
    "taps": [
     "Choose a different photo"
    ]
@@ -86,9 +86,13 @@
    "text": "This calmer photo leaves room for the words."
   },
   {
+   "id": "fit0",
+   "text": "Fit whole image shows all of the photo. Fill & reposition fills the frame."
+  },
+  {
    "id": "fit1",
    "who": "pat",
-   "text": "Tap Fill & reposition, so the photo fills the frame.",
+   "text": "Tap Fill & reposition.",
    "taps": [
     "Fill & reposition"
    ]
@@ -96,7 +100,7 @@
   {
    "id": "zoom",
    "who": "pat",
-   "text": "Drag the picture, or use Zoom, to frame it."
+   "text": "Drag the picture to frame it, or use Zoom."
   },
   {
    "id": "use",
@@ -114,12 +118,16 @@
   {
    "id": "look",
    "who": "pat",
-   "text": "The gig's details sit on top. Check how it looks."
+   "text": "Check how the words sit on the photo."
   },
   {
    "id": "move",
    "who": "pat",
-   "text": "Tap the logo, name or details to move them. Pinch to resize."
+   "text": "To move the logo, tap it and drag it."
+  },
+  {
+   "id": "size",
+   "text": "Pinch, or tap A minus or A plus, to resize it."
   },
   {
    "id": "save",
@@ -132,12 +140,11 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "It's saved. The top now reads Saved, by Pat Rivera."
+   "text": "A note says Flyer saved, and the gig's flyer page opens."
   },
   {
-   "id": "share",
-   "who": "pat",
-   "text": "Share sizes it for a social post, a story or a poster."
+   "id": "status",
+   "text": "The top reads Saved, by Pat Rivera. Below is the image bandmates get."
   },
   {
    "id": "send",
@@ -153,11 +160,6 @@
    "text": "A green note says the flyer is posted to band chat."
   },
   {
-   "id": "update",
-   "who": "pat",
-   "text": "If the gig changes later, the app asks you to update the flyer."
-  },
-  {
    "id": "sam1",
    "who": "sam",
    "text": "Here's Sam's phone. Sam taps Chat."
@@ -165,7 +167,7 @@
   {
    "id": "sam2",
    "who": "sam",
-   "text": "Then Sam opens Band Chat."
+   "text": "Then Sam opens the band's chat."
   },
   {
    "id": "sam3",

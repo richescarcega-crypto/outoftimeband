@@ -173,6 +173,7 @@
     // FLYER-B-STORY-TOP (Dec 23): a Story starts below the top 250 px, where Instagram and Facebook lay their name bar
     // over every story (and where the editor's Undo and ⋮ float). Post and Print are unchanged.
     var top = m + Math.round(model.format === 'print' ? 40 * k : (feed ? 30 * k : 180 * k));
+    var safeTop = top;   // (top moves down as the words are laid out; the QR card uses the page's own top edge)
     var bot = short ? m : m + Math.round(100 * k);   // and its words end above the bottom 170 px (the reply bar), without pushing a photo's logo up over faces
     var logoBox = null, imageBox = null, marqueeBox = null, panelBox = null, artBox = null, neonBox = null, floorY = null, textTop;
     var bottomKeys = ['message', 'details', 'address', 'venue', 'time', 'date'];
@@ -272,7 +273,23 @@
     Object.keys(fitted).forEach(function (key) { if (fitted[key].truncated && items.some(function (i) { return i.key === key; })) warnings.push(key + ' was shortened to fit — edit it to say it in fewer words'); });
     items.sort(function (a, b) { return a.y - b.y; });
     var lay = { W: W, H: H, margin: m, design: design, poster: poster, items: items, logoBox: logoBox, logoRound: logoRound, imageBox: imageBox, marqueeBox: marqueeBox,
-      panelBox: panelBox, artBox: artBox, neonBox: neonBox, floorY: floorY, textTop: textTop, warnings: warnings };
+      panelBox: panelBox, artBox: artBox, neonBox: neonBox, floorY: floorY, textTop: textTop, warnings: warnings, qrBox: null };
+    // FLYER-B-QR: the ticket link as a QR code on a white card ("Scan for tickets" under it), in the first corner no other
+    // piece uses, inside the Story's safe area. It is a piece like the logo: it can be dragged and resized.
+    if (model.qr && model.qr.n) {
+      var qs = Math.round(Math.min(W, H) * (model.format === 'print' ? 0.2 : 0.22)), qh = qs + Math.round(qs * 0.12);
+      var taken = pieceBoxes(lay), free = function (b) { return Object.keys(taken).every(function (p) { var o = taken[p]; return b.x + b.w <= o.x || o.x + o.w <= b.x || b.y + b.h <= o.y || o.y + o.h <= b.y; }); };
+      var spots = [[W - m - qs, safeTop], [m, safeTop], [W - m - qs, H - bot - qh], [m, H - bot - qh]].map(function (c) { return { x: c[0], y: c[1], w: qs, h: qh }; });
+      var spot = spots.filter(free)[0];
+      if (!spot) {   // words fill the corners (the type design): centre it in the tallest gap between pieces
+        var ys = Object.keys(taken).map(function (p) { return taken[p]; }).sort(function (a, b) { return a.y - b.y; }), prev = safeTop, best = null;
+        ys.concat([{ y: H - bot, h: 0 }]).forEach(function (o) { var g = o.y - prev; if (g >= qh + 2 * Math.round(12 * k) && (!best || g > best.g)) best = { g: g, y: prev }; prev = Math.max(prev, o.y + o.h); });
+        if (best) spot = { x: Math.round((W - qs) / 2), y: Math.round(best.y + (best.g - qh) / 2), w: qs, h: qh };
+        if (spot && !free(spot)) spot = null;
+      }
+      if (!spot) { spot = spots[2]; warnings.push('No free corner for the ticket QR code — drag a piece, or turn the code off in ⋮'); }
+      lay.qrBox = spot;
+    }
     return movePieces(lay, (model.pieces || {})[model.format in FORMATS ? model.format : 'phone']);
   }
 
@@ -281,8 +298,9 @@
   // details (date, time, venue, address, doors/cover/tickets) and the special message. Each format keeps its own
   // placement (model.pieces[format][piece] = { dx, dy, s }: a move as a share of the page's width and height, and a size
   // from 0.5 to 2). A flyer with no placement saved is laid out exactly as before.
-  var PIECES = { logo: [], name: ['band', 'catch', 'kicker'], details: ['date', 'time', 'venue', 'address', 'details'], message: ['message'] };
-  var PIECE_ORDER = ['logo', 'name', 'details', 'message'];
+  var PIECES = { logo: [], name: ['band', 'catch', 'kicker'], details: ['date', 'time', 'venue', 'address', 'details'], message: ['message'], qr: [] };
+  var PIECE_ORDER = ['logo', 'name', 'details', 'message', 'qr'];
+  var QR_MIN = 0.85;
   function pieceOf(key) { for (var p in PIECES) if (PIECES[p].indexOf(key) >= 0) return p; return null; }
   function clampNum(v, lo, hi, dflt) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt; }
   /** A saved placement, cleaned: unknown pieces and bad numbers are dropped (it comes from the band's saved flyer). */
@@ -299,6 +317,7 @@
   function pieceBoxes(lay) {
     var boxes = {};
     if (lay.logoBox) boxes.logo = { x: lay.logoBox.x, y: lay.logoBox.y, w: lay.logoBox.w, h: lay.logoBox.h };
+    if (lay.qrBox) boxes.qr = { x: lay.qrBox.x, y: lay.qrBox.y, w: lay.qrBox.w, h: lay.qrBox.h };
     lay.items.forEach(function (it) {
       var p = pieceOf(it.key); if (!p) return;
       var cx = it.cx != null ? it.cx : lay.W / 2, wMax = it.tw || it.w;
@@ -316,13 +335,15 @@
     if (!Object.keys(pl).length) return lay;
     Object.keys(pl).forEach(function (p) {
       var b = before[p]; if (!b) return;
-      var v = pl[p], s = v.s;
+      // The ticket QR code never goes below QR_MIN of its size: smaller, it stops scanning from across a room.
+      var v = pl[p], s = p === 'qr' ? Math.max(QR_MIN, v.s) : v.s;
       // Scale about the piece's centre, then move; keep it on the page.
       var cx0 = b.x + b.w / 2, cy0 = b.y + b.h / 2;
       var w = b.w * s, h = b.h * s;
       var cx = Math.max(w / 2, Math.min(lay.W - w / 2, cx0 + v.dx * lay.W)), cy = Math.max(h / 2, Math.min(lay.H - h / 2, cy0 + v.dy * lay.H));
       var map = function (x, y) { return { x: cx + (x - cx0) * s, y: cy + (y - cy0) * s }; };
       if (p === 'logo' && lay.logoBox) { var o = map(b.x, b.y); lay.logoBox = { x: o.x, y: o.y, w: w, h: h }; }
+      if (p === 'qr' && lay.qrBox) { var oq = map(b.x, b.y); lay.qrBox = { x: oq.x, y: oq.y, w: w, h: h }; }
       lay.items.forEach(function (it) {
         if (pieceOf(it.key) !== p) return;
         var c = map(it.cx != null ? it.cx : lay.W / 2, it.y);
@@ -393,8 +414,11 @@
       corner: function () {
         if (!L) return null;
         var s = clampS(Math.min(1, (W * 0.24) / L.w, (W * 0.24) / L.h));
-        // opts.corner: 'right' when the photo is quieter there (the editor measures it); left otherwise.
-        return { logo: put(L, opts.corner === 'right' ? W - m - L.w * s : m, top, s) };
+        // opts.corner: 'right' when the photo is quieter there (the editor measures it); left otherwise. If a piece (the
+        // ticket QR code) already has that corner, the other top corner.
+        var xs = opts.corner === 'right' ? [W - m - L.w * s, m] : [m, W - m - L.w * s];
+        var tries = xs.map(function (x) { return { logo: put(L, x, top, s) }; });
+        return tries.filter(fits)[0] || tries[0];
       },
       foot: function () {
         if (!L || !N) return null;
@@ -539,6 +563,20 @@
     return { round: false, aspect: (art.w * iw) / (art.h * ih), art: art, shape: 'trim' };
   }
   /** The logo in its box: a disc cut cleanly from its square (ring and shadow); a wordmark trimmed of its plain margin. */
+  /** The ticket QR code on its white card: black modules with a quiet zone, and "Scan for tickets" under it. */
+  function drawQr(ctx, qr, box) {
+    var n = qr.n, pad = Math.round(box.w * 0.07);
+    var cell = Math.floor((box.w - 2 * pad) / n), side = cell * n, ox = Math.round(box.x + (box.w - side) / 2), oy = Math.round(box.y + pad);
+    ctx.save();
+    ctx.fillStyle = '#ffffff'; roundRect(ctx, box.x, box.y, box.w, box.h, Math.round(box.w * 0.06)); ctx.fill();
+    ctx.fillStyle = '#000000';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.dark.charAt(r * n + c) === '1') ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+    ctx.fillStyle = '#111111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var fs = Math.round(box.w * 0.105); ctx.font = '700 ' + fs + 'px ' + BODY;
+    while (fs > 8 && ctx.measureText('Scan for tickets').width > box.w - 2 * pad) { fs--; ctx.font = '700 ' + fs + 'px ' + BODY; }
+    ctx.fillText('Scan for tickets', box.x + box.w / 2, oy + side + (box.y + box.h - oy - side) / 2);
+    ctx.restore();
+  }
   function drawLogo(ctx, img, box, info, accent, k) {
     var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     info = info || { round: false };
@@ -790,6 +828,7 @@
       }
     }
     if (lay.logoBox && imgs.logo) drawnLogo = drawLogo(ctx, imgs.logo, lay.logoBox, info, accent, k);
+    if (lay.qrBox && model.qr && model.qr.n) drawQr(ctx, model.qr, lay.qrBox);
     // Text.
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     // A text piece moved off the shaded foot gets a soft dark panel, so it stays readable on any photo.
@@ -856,9 +895,10 @@
     };
   }
   /** Public details line: "Doors 7 PM · $10 cover · Tickets at lanternroom.example". */
-  function detailsLine(x) {
+  /** qrOn: the ticket link is on the poster as a QR code, so the line points to it instead of printing the address. */
+  function detailsLine(x, qrOn) {
     x = x || {};
-    return [x.doors ? 'Doors ' + str(x.doors) : '', x.cover ? str(x.cover) : '', x.tickets ? 'Tickets: ' + str(x.tickets) : ''].filter(Boolean).join(' · ');
+    return [x.doors ? 'Doors ' + str(x.doors) : '', x.cover ? str(x.cover) : '', x.tickets ? 'Tickets: ' + (qrOn ? 'scan the code' : str(x.tickets)) : ''].filter(Boolean).join(' · ');
   }
   /** A caption to post with the image: public show details only. */
   function caption(text, extras) {
@@ -874,5 +914,5 @@
   }
 
   return { FORMATS: FORMATS, FORMAT_ORDER: FORMAT_ORDER, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage,
-    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, PIECES: PIECES, PIECE_ORDER: PIECE_ORDER, cleanPlacement: cleanPlacement, pieceBoxes: pieceBoxes, LAYOUTS: LAYOUTS, layoutPresets: layoutPresets, initials: initials, fontFor: fontFor };
+    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, PIECES: PIECES, PIECE_ORDER: PIECE_ORDER, QR_MIN: QR_MIN, cleanPlacement: cleanPlacement, pieceBoxes: pieceBoxes, LAYOUTS: LAYOUTS, layoutPresets: layoutPresets, initials: initials, fontFor: fontFor };
 });

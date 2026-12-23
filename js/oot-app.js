@@ -16192,7 +16192,7 @@ function _ootOpenBandFlyer(ev, opts){
       _ootFly = Object.assign(base, {
         saved: saved, design: window.OOT_BAND_FLYER.designOf(saved.design), text: Object.assign({}, text, saved.text), crops: Object.assign({}, saved.crops || {}),
         bg: saved.backgroundAssetId || null, poster: saved.posterArt || null, logo: saved.logoAssetId || null, venueArt: saved.venueArtAssetId || (venue && venue.artworkApproved ? venue.artworkAssetId : null),
-        hideBand: !!saved.hideBand, logoShape: saved.logoShape === 'original' ? 'original' : null, extras: Object.assign({}, saved.extras || {}), view: opts.edit ? 'edit' : 'saved',
+        hideBand: !!saved.hideBand, qrOff: !!saved.qrOff, logoShape: saved.logoShape === 'original' ? 'original' : null, extras: Object.assign({}, saved.extras || {}), view: opts.edit ? 'edit' : 'saved',
         pieces: _ootFlyerCleanPieces(saved.pieces), msgOff: typeof saved.messageOff === 'string' ? saved.messageOff.slice(0, 300) : ''
       });
       if(window.OOT_GIG_CHANGE){
@@ -16243,6 +16243,25 @@ function _ootFlyerEarlier(){
 /** FLYER-B-LAYOUTS: ready-made placements of the logo, name, details and message for this size, each drawn as a small
     poster from this flyer's own photo and words. Only layouts that fit (nothing off the page or overlapping) are shown;
     a tap applies one (Undo takes it back) and any piece can still be dragged after. */
+/** FLYER-B-QR: the Tickets field as a web address ('' when it isn't one, e.g. "At the door"). */
+function _ootFlyerQrUrl(){
+  var F = _ootFly, t = String(((F && F.extras) || {}).tickets || '').trim();
+  if(!/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(t)) return '';
+  return /^https?:\/\//i.test(t) ? t : 'https://' + t;
+}
+/** The QR code for the ticket link, as { n, dark: '0101…' } for the renderer; null when off or no link. */
+function _ootFlyerQr(){
+  var F = _ootFly, url = _ootFlyerQrUrl();
+  if(!F || F.qrOff || !url || typeof window.qrcode !== 'function') return null;
+  if(F._qr && F._qr.url === url) return F._qr.m;
+  try {
+    var q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    var n = q.getModuleCount(), d = '';
+    for(var r = 0; r < n; r++) for(var c = 0; c < n; c++) d += q.isDark(r, c) ? '1' : '0';
+    F._qr = { url: url, m: { n: n, dark: d } };
+    return F._qr.m;
+  } catch(e){ return null; }
+}
 function _ootFlyerLayoutCount(){
   var F = _ootFly, FL = window.OOT_BAND_FLYER, lay = F && F.lastLayout;
   if(!lay || !lay.base || F.design === 'finished') return 0;
@@ -16360,19 +16379,19 @@ function _ootFlyerModel(fmt, design){
     var missing = [];
     if(art){
       if(!r[0]) missing.push('Out of Time\'s poster art couldn\'t be loaded — check the connection, or pick a band photo under Photo.');
-      var tx = Object.assign({}, F.text, { details: window.OOT_BAND_FLYER.detailsLine(F.extras) });
-      return { format: fmt, design: design, text: tx, hideBand: !!F.hideBand, logoShape: F.logoShape === 'original' ? 'original' : null, crop: null, pieces: F.pieces || {},
+      var tx = Object.assign({}, F.text, { details: window.OOT_BAND_FLYER.detailsLine(F.extras, !!_ootFlyerQr()) });
+      return { format: fmt, design: design, text: tx, hideBand: !!F.hideBand, qr: _ootFlyerQr(), logoShape: F.logoShape === 'original' ? 'original' : null, crop: null, pieces: F.pieces || {},
         art: r[0] ? { poster: true, panelTop: artFmt.panelTop, ruleAt: artFmt.ruleAt || 0 } : null,
         images: { background: r[0], logo: r[1], venueArt: null }, missing: missing };
     }
     if(design === 'band-photo' && F.bg && !r[0]) missing.push('The chosen photo is no longer available — choose another under Photo.');
     if(design === 'finished' && !r[0]) missing.push('The finished poster couldn\'t be loaded — tap Use a finished poster to choose it again.');
     // Venue marquee with no artwork and no photo draws an unbranded club front, so nothing is missing.
-    var text = Object.assign({}, F.text, { details: window.OOT_BAND_FLYER.detailsLine(F.extras) });
+    var text = Object.assign({}, F.text, { details: window.OOT_BAND_FLYER.detailsLine(F.extras, !!_ootFlyerQr()) });
     var crop = null;
     if(r[0] && F.crops[fmt] && F.crops[fmt].zoom){ var keep = F.format; F.format = fmt; crop = _ootFlyerCropFor(F.crops[fmt]); F.format = keep; }
     if(r[0] && F.crops[fmt] && F.crops[fmt].fit) crop = Object.assign({}, crop || {}, { fit: true });
-    return { format: fmt, design: design, text: text, hideBand: !!F.hideBand, logoShape: F.logoShape === 'original' ? 'original' : null, crop: crop, pieces: F.pieces || {}, images: { background: r[0], logo: r[1], venueArt: r[2] }, missing: missing };
+    return { format: fmt, design: design, text: text, hideBand: !!F.hideBand, qr: _ootFlyerQr(), logoShape: F.logoShape === 'original' ? 'original' : null, crop: crop, pieces: F.pieces || {}, images: { background: r[0], logo: r[1], venueArt: r[2] }, missing: missing };
   });
 }
 function _ootFlyerHead(title, sub, closeCls, actions){
@@ -16491,7 +16510,7 @@ function _ootFlyerDraw(){
   _ootFlyerPreview();
 }
 // ── FLYER-B: the poster's pieces, Size ▾, ⋮ Flyer options, Undo and the "logo may cover someone" helper ──
-var OOT_FLY_PIECE_NAMES = { logo: 'Logo', name: 'Band name', details: 'Gig details', message: 'Special message' };
+var OOT_FLY_PIECE_NAMES = { logo: 'Logo', name: 'Band name', details: 'Gig details', message: 'Special message', qr: 'Ticket QR code' };
 /** The short name of a size, as the Size ▾ button shows it. */
 function _ootFlyerSizeName(fmt){ return ({ feed: 'Post', phone: 'Story', print: 'Print' })[fmt] || 'Story'; }
 /** The status line and the hint under it, next to Save. */
@@ -16529,10 +16548,11 @@ function _ootFlyerOptions(btn){
   _ootPopMenu(btn, 'flyer-editor', [
     { label: '🖼 Change photo', sub: 'Your photo, a new one, or a band photo', cls: 'fly-opt-photo fly-start', attrs: { 'data-start': 'photo', 'aria-pressed': String(start === 'photo') }, fn: function(){ _ootFlyerImport('photo'); } },
     { label: '🎨 Change the look', sub: 'Designs made from the gig, logo shape, catchphrase', cls: 'fly-opt-look fly-start', attrs: { 'data-start': 'design', 'aria-pressed': String(start === 'design') }, fn: function(){ _ootFlyerStart('design'); } },
-    { label: '✎ Edit words', sub: 'Date, show time, venue, doors, cover', cls: 'fly-opt-words', fn: function(){ _ootFlyerPanel('details'); } },
+    { label: '✎ Edit words', sub: 'Date, show time, venue, doors, cover, tickets', cls: 'fly-opt-words', fn: function(){ _ootFlyerPanel('details'); } },
     F.design === 'finished' ? null : { label: '✦ Special message', sub: msg || F.msgOff || 'e.g. Bring a can for the food drive', cls: 'fly-opt-message', value: msg ? 'On' : 'Off', fn: _ootFlyerMessageToggle },
     F.reuse && !F.reused ? { label: '⟲ Use last flyer for this venue', sub: 'Same style, photo and framing as ' + ((F.reuse.text || {}).date || 'last time') + ', with this gig\'s date and show time', cls: 'fly-opt-reuse fly-reuse', fn: _ootFlyerReuse } : null,
     (F.past || []).length ? { label: '📚 Start from a past flyer', sub: 'Copy the look of any flyer you\'ve made — this gig\'s date, time and place stay', cls: 'fly-opt-past', value: String(F.past.length), fn: _ootFlyerPast } : null,
+    _ootFlyerQrUrl() && F.design !== 'finished' ? { label: '🎟 Ticket QR code', sub: 'Scan to buy: ' + _ootFlyerQrUrl().replace(/^https:\/\//, ''), cls: 'fly-opt-qr', value: F.qrOff ? 'Off' : 'On', fn: function(){ _ootFlyerPushUndo(); F.qrOff = !F.qrOff; F.touched = true; if(F.sel === 'qr') F.sel = null; toast('Ticket QR code ' + (F.qrOff ? 'off' : 'on'), {tone:'success'}); _ootFlyerSoon(); } } : null,
     _ootFlyerLayoutCount() > 1 ? { label: '▦ Layouts', sub: 'Big logo, logo in the corner, everything at the foot…', cls: 'fly-opt-layouts', fn: _ootFlyerLayouts } : null,
     placed ? { label: '↺ Put pieces back', sub: 'Undo every move on the ' + _ootFlyerSizeName(F.format) + ' size', cls: 'fly-opt-reset', fn: _ootFlyerPutBack } : null,
     { label: '▣ Use a finished poster', sub: 'A poster you already made, kept just as it is', cls: 'fly-opt-finished fly-start', attrs: { 'data-start': 'finished', 'aria-pressed': String(start === 'finished') }, fn: function(){ _ootFlyerImport('finished'); } },
@@ -16624,7 +16644,7 @@ function _ootFlyerOverlay(){
     var top = spots.filter(clear)[0];
     if(top == null) top = spots.length ? spots[0] : Math.max(62, Math.min(fh - bh - 6, b.y * k + 8));
     html += '<div class="fly-pbar" role="toolbar" aria-label="' + _ootE(OOT_FLY_PIECE_NAMES[F.sel]) + '" style="left:' + Math.round(left) + 'px;top:' + Math.round(top) + 'px">' +
-      '<button type="button" class="fly-pa fly-pa-smaller" aria-label="Smaller"' + (_ootFlyerPl(F.sel).s <= 0.5 ? ' disabled' : '') + '>A−</button>' +
+      '<button type="button" class="fly-pa fly-pa-smaller" aria-label="Smaller"' + (_ootFlyerPl(F.sel).s <= (F.sel === 'qr' ? window.OOT_BAND_FLYER.QR_MIN : 0.5) ? ' disabled' : '') + '>A−</button>' +
       '<button type="button" class="fly-pa fly-pa-bigger" aria-label="Bigger"' + (_ootFlyerPl(F.sel).s >= 2 ? ' disabled' : '') + '>A+</button>' +
       '<span class="fly-pa-sep" aria-hidden="true"></span>' +
       '<button type="button" class="fly-pa fly-pa-reset" aria-label="Put it back"' + (P[F.sel] && L.moved && L.moved[F.sel] ? '' : ' disabled') + '>Reset</button></div>';
@@ -16836,7 +16856,7 @@ function _ootFlyerReuse(from){
   var F = _ootFly, p = (from && from.export) ? from : F.reuse; if(!p) return;
   F.design = window.OOT_BAND_FLYER.designOf(p.design); F.bg = p.backgroundAssetId || F.bg; F.poster = _ootPosterArt(p.posterArt) ? p.posterArt : null; F.logo = p.logoAssetId || F.logo;
   if(p.venueArtAssetId) F.venueArt = p.venueArtAssetId;
-  F.crops = JSON.parse(JSON.stringify(p.crops || {})); F.hideBand = !!p.hideBand; F.logoShape = p.logoShape === 'original' ? 'original' : null;
+  F.crops = JSON.parse(JSON.stringify(p.crops || {})); F.hideBand = !!p.hideBand; F.qrOff = !!p.qrOff; F.logoShape = p.logoShape === 'original' ? 'original' : null;
   _ootFlyerPushUndo(); F.pieces = _ootFlyerCleanPieces(p.pieces); F.sel = null;
   if(p.text && p.text.catch != null) F.text.catch = p.text.catch;
   var px = p.extras || {};
@@ -16948,6 +16968,7 @@ function _ootFlyerPanel(tab){
     }).join('') +
       '<div class="onb-label">Optional public details</div>' +
       [['doors', 'Doors (e.g. 7 PM)'], ['cover', 'Cover (e.g. $10 cover · Free admission)'], ['tickets', 'Tickets (link or where to buy)']].map(function(f){ return '<input class="onb-input fly-extra" data-key="' + f[0] + '" placeholder="' + _ootE(f[1]) + '" aria-label="' + _ootE(f[1]) + '" value="' + _ootE((F.extras || {})[f[0]] || '') + '">'; }).join('') +
+      '<div class="onb-muted fly-qr-note">A ticket web link also goes on the flyer as a QR code to scan (turn it off in ⋮).</div>' +
       '<input class="onb-input fly-text" data-key="message" placeholder="Message (optional), e.g. Dance floor opens at 9" aria-label="Message (optional)" value="' + _ootE(F.text.message || '') + '">' +
       '<div class="onb-muted">Load-in, sound check, the booking contact and private notes never go on the flyer or its caption.</div>' +
       '<div class="onb-label">Venue</div><div class="fly-venue">' + (v ? '<b>' + _ootE(v.name) + '</b><br>' + _ootE([v.street, v.city].filter(Boolean).join(', ')) + (v.artworkApproved ? '<br><span class="onb-muted">Approved venue artwork saved</span>' : '') : '<span class="onb-muted">No saved venue details yet.</span>') + '</div>' +
@@ -17013,7 +17034,7 @@ function _ootFlyerSave(){
     window.OOT_BAND_FLYER.render(c, model);
     var jpg = c.toDataURL('image/jpeg', 0.85);
     if(jpg.length > 950000) jpg = c.toDataURL('image/jpeg', 0.7);
-    var doc = { gigId: String(F.ev.id), design: F.design, text: Object.assign({}, F.text), extras: Object.assign({}, F.extras || {}), hideBand: !!F.hideBand, logoShape: F.logoShape === 'original' ? 'original' : 'auto', crops: JSON.parse(JSON.stringify(F.crops)),
+    var doc = { gigId: String(F.ev.id), design: F.design, qrOff: !!F.qrOff, text: Object.assign({}, F.text), extras: Object.assign({}, F.extras || {}), hideBand: !!F.hideBand, logoShape: F.logoShape === 'original' ? 'original' : 'auto', crops: JSON.parse(JSON.stringify(F.crops)),
       backgroundAssetId: F.design === 'type' || (F.design === 'band-photo' && F.poster) ? null : (F.bg || null), posterArt: F.design === 'band-photo' && F.poster ? F.poster : null, logoAssetId: F.logo || null, venueArtAssetId: (F.design === 'venue-art' || F.design === 'club') ? (F.venueArt || null) : null,
       venueId: F.venue ? F.venue.id : null, export: jpg, exportFormat: 'phone', approvedBy: String(ME), approvedAt: Date.now(), updatedBy: String(ME), updatedAt: Date.now(),
       // What the gig and venue said at this save (compared later for Update flyer), apart from what was printed.
@@ -17141,7 +17162,7 @@ function _ootFlyerImport(kind){
     } else pr.style.display = 'none';
     var go = function(logo){
       var model = finished ? { format: st.fmt, design: 'finished', text: {}, crop: crop(), images: { background: st.img } }
-        : { format: st.fmt, design: 'band-photo', text: Object.assign({}, F.text, { details: window.OOT_BAND_FLYER.detailsLine(F.extras) }), hideBand: !!F.hideBand, logoShape: F.logoShape === 'original' ? 'original' : null, crop: crop(), images: { background: st.img, logo: logo, venueArt: null } };
+        : { format: st.fmt, design: 'band-photo', text: Object.assign({}, F.text, { details: window.OOT_BAND_FLYER.detailsLine(F.extras, !!_ootFlyerQr()) }), hideBand: !!F.hideBand, qr: _ootFlyerQr(), logoShape: F.logoShape === 'original' ? 'original' : null, crop: crop(), images: { background: st.img, logo: logo, venueArt: null } };
       window.OOT_BAND_FLYER.render(q('.fim-canvas'), model);
       q('.fim-canvas').setAttribute('data-format', st.fmt); q('.fim-canvas').setAttribute('data-fit', st.fill ? 'fill' : 'fit');
     };

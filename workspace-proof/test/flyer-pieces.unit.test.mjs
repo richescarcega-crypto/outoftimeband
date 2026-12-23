@@ -76,3 +76,30 @@ test('FP-LAYOUTS every offered layout keeps each piece on the page, clear of a S
   const nl = F.layoutFlyer({ ...base, design: 'type', hasLogo: false, logo: null }, measure);
   assert.ok(F.layoutPresets(nl.base, nl.W, nl.H).every((p) => ['standard', 'name-top'].includes(p.id)));
 });
+
+test('FP-QR the ticket QR code takes a free corner on every design and size, and moves like a piece', () => {
+  const Q = createRequire(import.meta.url)(path.join(__dirname, '../../js/vendor/qrcode-generator.js'));
+  const q = Q(0, 'M'); q.addData('https://tickets.example.com/harbor-lights'); q.make();
+  const n = q.getModuleCount(); let dark = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) dark += q.isDark(r, c) ? '1' : '0';
+  const qr = { n, dark };
+  const overlap = (a, b) => !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+  for (const format of ['phone', 'feed', 'print']) for (const design of ['band-photo', 'club', 'type', 'venue-art']) {
+    const L = F.layoutFlyer({ ...base, design, format, qr }, measure);
+    const B = F.pieceBoxes(L), at = `${design}/${format}`;
+    assert.ok(B.qr, 'QR card placed: ' + at);
+    assert.ok(B.qr.x >= 0 && B.qr.y >= 0 && B.qr.x + B.qr.w <= L.W && B.qr.y + B.qr.h <= L.H, 'inside the page: ' + at);
+    assert.ok(B.qr.w >= Math.min(L.W, L.H) * 0.19, 'big enough to scan from a phone: ' + at);
+    for (const p of Object.keys(B)) if (p !== 'qr') assert.ok(!overlap(B.qr, B[p]), `QR clear of ${p}: ${at}`);
+    assert.ok(!L.warnings.some((w) => /QR/.test(w)), 'no warning: ' + at);
+  }
+  // No link → no card, and the layout is the same as before.
+  assert.equal(strip(F.layoutFlyer({ ...base, qr: null }, measure)), strip(F.layoutFlyer(base, measure)));
+  // It can be moved and resized like any piece.
+  const a = F.pieceBoxes(F.layoutFlyer({ ...base, qr }, measure)).qr;
+  const b = F.pieceBoxes(F.layoutFlyer({ ...base, qr, pieces: { phone: { qr: { dx: -0.2, dy: 0.1, s: 1.3 } } } }, measure)).qr;
+  assert.ok(b.x < a.x && b.w > a.w, 'moved left and grew');
+  // Pinched to half size, it stays at the minimum, so it still scans from across a room.
+  const c = F.pieceBoxes(F.layoutFlyer({ ...base, qr, pieces: { phone: { qr: { s: 0.5 } } } }, measure)).qr;
+  assert.ok(Math.abs(c.w - a.w * F.QR_MIN) < 1, 'never below ' + F.QR_MIN + ' of its size: ' + c.w + ' vs ' + a.w);
+});

@@ -4278,8 +4278,27 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   shortcut): two past flyers, newest first, each with its picture; the tap carries the design and photo, and the date,
   show time and venue are the new gig's. Shortcut named: the copied design is read from the editor with page.evaluate
   (check only).
-- [ ] **FLYER-B-QR** A ticket QR code on the poster is not built. **Proof:** a test turns it on and the saved image
-  decodes to the ticket link.
+- [x] **FLYER-B-QR** (Dec 23) A ticket web link typed in Edit words → Tickets now goes on the poster as a QR code on a
+  white card ("Scan for tickets"). It sits in the first free corner, or centred in the biggest gap when words fill the
+  corners. It is a piece (drag, pinch) and turns off in ⋮ → Ticket QR code. With the code on, the poster's details line
+  says "Tickets: scan the code" instead of printing the address; the post caption keeps the full link. "At the door" and
+  other words that aren't a web address make no code. Encoder: qrcode-generator 2.0.4 (MIT), vendored in js/vendor/,
+  no network use. **Proof:** unit FP-QR (4 designs × 3 sizes: placed, inside the page, clear of every piece, ≥ 19% of
+  the width, movable); browser FQ1 (no link → no code or option; type link → card; off/on; save; the bandmate's saved
+  image is decoded by jsQR, a test-only decoder, to the exact link). Shortcut named in FQ1: the image's pixels are read
+  with page.evaluate for the decoder (a check, not an action).
+  - [x] **FLYER-B-QR-MIN** (Dec 23) The code never goes below 85% of its size (QR_MIN), however far it's pinched; A−
+    greys out there. Who it helps: a fan scanning a printed poster on a wall. **Proof:** unit FP-QR pinches it to 0.5
+    and it stays at 0.85.
+- [ ] **FLYER-PHOTO-SHEET-LAYOUT** (independent lesson review, Dec 23) On the flyer's photo sheet: (a) the sticky
+  Discard / Use this image bar covers the last line of the help text until the sheet is scrolled to its end; (b) the
+  gold "Zoom" label sits under the slider's thumb and the slider uses half the row; (c) once Fill & reposition is
+  chosen it turns pale and reads as disabled, while the unchosen Fit whole image looks active. Who gets stuck: a
+  bandleader framing a photo, who can't tell which fitting is on. **Proof:** before/after pictures in dark and light,
+  then a test that the chosen button has the gold "on" style and the help text is clear of the bar without scrolling.
+- [ ] **FLYER-SAVED-HEAD** (same review) On the saved Flyer page, the subtitle "Pier Street Social · Sat, …" is cut by
+  the Share button, and the page shifts down about 60 px when "Sent to band chat" appears. **Proof:** a test that the
+  subtitle isn't clipped at 390 px and the saved image keeps its position after Send to band chat.
 - [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. It can warn about a busy background
   and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
   answer is known.

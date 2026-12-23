@@ -778,3 +778,5 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - The answer to: should new Story flyers start lower, so the logo clears the editor's floating buttons?
 - Decision: yes. A Story's words and logo now start below the top 250 px, where Instagram and Facebook lay their name bar over every story. They also end above the bottom 170 px (the reply bar), without pushing a photo's logo up over faces. Post and Print are unchanged.
 - Then keep building the flyer and Help plan in priority order.
+- Repeated Dec 23 (same words). Built next: FLYER-B-QR, the ticket QR code. Fixing the flyer lesson after the
+  independent frame review (verdict: fix first).

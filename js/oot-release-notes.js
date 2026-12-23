@@ -28,6 +28,7 @@
       'A new Help & tutorials: pick I play in a band or I run a band and Up next shows the next lesson to watch, with your progress. Lessons you\'ve watched get a tick, and new ones say New. There\'s a row of what the app does best, and a new Gig night section for the night itself.',
       'New lesson: Change or cancel a gig.',
       'Flyers: the poster fills the screen. Tap the logo, band name or gig details to move them or change their size, and each size (post, story, print) keeps its own layout.',
+      'Flyers: a ticket link in Edit words now goes on the poster as a QR code fans can scan. Turn it off in ⋮.',
       'Flyers: ⋮ → Layouts sets up the whole poster in one tap, like Logo in the corner or Everything at the foot, and ⋮ → Start from a past flyer copies the look of any flyer you\'ve made.',
       'Story flyers keep the logo and words clear of the top and bottom of the screen, where Instagram and Facebook put their own buttons.',
       'Song titles with an old capital after an apostrophe, like Don\'T, are fixed by themselves now, in Songs and in setlists. Pasted song lists are fixed too.',

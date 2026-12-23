@@ -17,6 +17,7 @@
     "@firebase/rules-unit-testing": "^5.0.0",
     "firebase": "^12.0.0",
     "firebase-10-7-1": "npm:firebase@10.7.1",
-    "firebase-tools": "^15.0.0"
+    "firebase-tools": "^15.0.0",
+    "jsqr": "1.4.0"
   }
 }
