@@ -803,3 +803,11 @@ it in other places too: sentence structure and word choice.
 - Doing: three independent copy editors (voice-over editor, UX writer, plain-language specialist) each review every
   line of the flyer lesson. Compared side by side; one recommended version goes to Rich before any line changes.
 - Then the same review for the other lessons' scripts, lesson by lesson, before each is refilmed.
+
+## 408 — Dec 23: Rich: "Use the new wording" (the flyer lesson language review). Applied all 30 changes.
+
+## 409 — Dec 23: Rich: "if you need a photo, create a prompt for chat and we'll have chat create what you need."
+- Gave Rich an image prompt: the same harbour at dusk with one fictional singer at the mic, face centred a third of the
+  way down (where the enlarged logo lands), warm-lit, bottom 45% calm for the gig details, no text or logos.
+- On arrival: check FF1-style that the warning shows over the singer and the details read, then restore the lesson's
+  three warning lines (FLYER-LESSON-FACE) and refilm.

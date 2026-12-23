@@ -11,27 +11,27 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Make a flyer for a gig, right from the gig's details."
+   "text": "Make a flyer for a gig, then post it in Band Chat for everyone."
   },
   {
    "id": "hook2",
    "who": "pat",
-   "text": "Start from Home's Next gig shortcut, or from Calendar at the bottom. Tap Calendar."
+   "text": "Start from the Next gig shortcut on Home, or Calendar at the bottom. Tap Calendar."
   },
   {
    "id": "date",
    "who": "pat",
-   "text": "Tap the gig's date."
+   "text": "To see the gig, tap its date."
   },
   {
    "id": "ways",
    "who": "pat",
-   "text": "Make flyer is right here on the gig card."
+   "text": "There are two ways in. Make flyer is right here, on the gig card."
   },
   {
    "id": "ways2",
    "who": "pat",
-   "text": "Tap the gig to open its details."
+   "text": "To open its details page, tap the gig."
   },
   {
    "id": "details",
@@ -44,7 +44,7 @@
   {
    "id": "start",
    "who": "pat",
-   "text": "It's filled in from the gig: the band's name, then the date, time and venue."
+   "text": "The flyer comes filled in: the band's name, then the date, time and venue."
   },
   {
    "id": "photo",
@@ -63,12 +63,12 @@
   {
    "id": "pick",
    "who": "pat",
-   "text": "The note says tap Files, then the menu at the top left, then Gallery."
+   "text": "To reach your photos, the tip says: tap Files, then the top-left menu, then Gallery."
   },
   {
    "id": "pick2",
    "who": "pat",
-   "text": "Tap Choose a photo to open the phone's files.",
+   "text": "To open your phone's files, tap Choose a photo.",
    "taps": [
     "Choose a photo"
    ]
@@ -76,22 +76,22 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "This new hint shows the way to Gallery, and how to leave without picking."
+   "text": "A yellow tip repeats the way to Gallery, and how to leave without picking."
   },
   {
    "id": "picked",
    "who": "pat",
-   "text": "Once you pick a photo, it shows here."
+   "text": "Pat picks a photo in Gallery, and it shows here."
   },
   {
    "id": "rej",
    "who": "pat",
-   "text": "On this busy photo, the gig details are hard to read."
+   "text": "The crowd and lights in this busy photo make the band's name hard to read."
   },
   {
    "id": "swap",
    "who": "pat",
-   "text": "For a calmer one, tap Choose a different photo.",
+   "text": "To try a calmer photo, tap Choose a different photo.",
    "taps": [
     "Choose a different photo"
    ]
@@ -99,17 +99,17 @@
   {
    "id": "calm",
    "who": "pat",
-   "text": "This calmer photo leaves room for the words."
+   "text": "This calmer photo leaves clear space for the band's name and gig details."
   },
   {
    "id": "fit0",
-   "text": "Fit whole image shows all of the photo. Fill & reposition fills the frame.",
+   "text": "Fit whole image shows all of the photo. Fill & reposition covers the whole flyer.",
    "who": "pat"
   },
   {
    "id": "fit1",
    "who": "pat",
-   "text": "Tap Fill & reposition.",
+   "text": "To fill the flyer edge to edge, tap Fill & reposition.",
    "taps": [
     "Fill & reposition"
    ]
@@ -122,17 +122,17 @@
   {
    "id": "zoom",
    "who": "pat",
-   "text": "Drag the picture to frame it, or use Zoom."
+   "text": "Drag the photo to frame it, or use Zoom to move in closer."
   },
   {
    "id": "use",
    "who": "pat",
-   "text": "Discard drops the photo."
+   "text": "Discard drops this photo and leaves the flyer as it was."
   },
   {
    "id": "use2",
    "who": "pat",
-   "text": "Tap Use this image.",
+   "text": "To put this photo on the flyer, tap Use this image.",
    "taps": [
     "Use this image"
    ]
@@ -140,32 +140,32 @@
   {
    "id": "fit2",
    "who": "pat",
-   "text": "A green note says the photo is added. Save to keep it."
+   "text": "A green note says the photo is added. Nothing is kept until you Save."
   },
   {
    "id": "look",
    "who": "pat",
-   "text": "Check how the words sit on the photo."
+   "text": "Check that the band's name and gig details are easy to read."
   },
   {
    "id": "move",
    "who": "pat",
-   "text": "Tap the logo."
+   "text": "The logo can move too. Tap the logo."
   },
   {
    "id": "move2",
    "who": "pat",
-   "text": "Drag it where you want it. An outline shows where it was."
+   "text": "Drag the logo into place. An outline shows where it started."
   },
   {
    "id": "size",
-   "text": "You can also pinch the logo to resize it.",
+   "text": "Pinch the logo with two fingers to make it bigger or smaller.",
    "who": "pat"
   },
   {
    "id": "size2",
    "who": "pat",
-   "text": "Or tap A minus or A plus to resize it."
+   "text": "Or tap A minus to shrink it, or A plus to grow it."
   },
   {
    "id": "size2b",
@@ -178,7 +178,7 @@
   {
    "id": "size3",
    "who": "pat",
-   "text": "Reset puts it back where it started."
+   "text": "Reset puts the logo back the way it was."
   },
   {
    "id": "save",
@@ -191,17 +191,17 @@
   {
    "id": "saved",
    "who": "pat",
-   "text": "A note says Flyer saved, and the gig's flyer page opens."
+   "text": "A green note says Flyer saved, and the gig's flyer page opens."
   },
   {
    "id": "status",
-   "text": "The top reads Saved, by Pat Rivera. Below is the image bandmates get.",
+   "text": "At the top: Saved, by Pat Rivera. Below it is the image bandmates get.",
    "who": "pat"
   },
   {
    "id": "send",
    "who": "pat",
-   "text": "To post it for the whole band, tap Send to band chat.",
+   "text": "To post the flyer for the whole band, tap Send to band chat.",
    "taps": [
     "Send to band chat"
    ]
@@ -214,12 +214,12 @@
   {
    "id": "sam1",
    "who": "sam",
-   "text": "Here's Sam's phone. Sam taps Chat."
+   "text": "Now on Sam's phone. To see the flyer, Sam taps Chat."
   },
   {
    "id": "sam2",
    "who": "sam",
-   "text": "Then Sam taps Band Chat."
+   "text": "For the whole band's conversation, Sam taps Band Chat."
   },
   {
    "id": "sam3",
