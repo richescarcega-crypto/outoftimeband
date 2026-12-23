@@ -14080,7 +14080,7 @@ function _ootOpenNoticeSheet(refresh){
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' + payRows +
     (open.length || payRows ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
     (done.length ? '<div class="onb-label">Acknowledged</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
-    _ootOnbHelp('Read vs. Got it', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone notifications aren\'t on yet; changes always show here.') + '</div>';
+    _ootOnbHelp('Read vs. Got it', 'Opening a notice tells the bandleader you\'ve <b>seen</b> it. <b>Got it</b> (on the gig) tells them you\'ve <b>acknowledged</b> the change. If the gig changes again, they\'ll ask again. Phone alerts come only if you\'ve turned them on (Home ⋮ → My notifications); changes always show here.') + '</div>';
   ov.querySelector('.ns-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.ns-open').forEach(function(b){ b.onclick = function(){ var it = b.closest('.ns-item'); _ootOpenNotice(it.getAttribute('data-band'), it.getAttribute('data-notice')); }; });
   try { if(window.OOT_PAY_UI) window.OOT_PAY_UI.wireAttention(ov); } catch(e){}
