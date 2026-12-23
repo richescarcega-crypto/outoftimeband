@@ -173,8 +173,10 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   const rows = box.locator('.ow-row');
   assert.deepEqual((await rows.allInnerTexts()).map((t) => flat(t).split(' ')[0]), JOIN_ORDER, 'the bandmates, in the order said');
   R.say(pat, 'who');
-  // ON-SCREEN ORDER (Rich, Dec 13). Take-2 review: each ring as its name is said (they fell a name behind).
-  await RR.along(pat, 'who', [[p.locator('#oot-pub .onb-label', { hasText: 'Who needs to know' }).first(), 'Who needs to know'], ...JOIN_ORDER.map((n, i) => [rows.nth(i), n])]);
+  // ON-SCREEN ORDER (Rich, Dec 13): the names are said in the list's order.
+  // Take-4 review: a ring per name was a 0.3 s flash on short names ("Jo"), off the voice; the four names are said
+  // in about 1.7 s, so the list is ringed once, as a whole, as they're said.
+  await RR.along(pat, 'who', [[p.locator('#oot-pub .onb-label', { hasText: 'Who needs to know' }).first(), 'Who needs to know'], [box.locator('.ow-list'), 'Sam']]);
   const dana = box.locator('.ow-row', { hasText: 'Dana' }).first();
   R.say(pat, 'untick');
   // NO DEAD AIR (4.6 s after a tap at the line's end): Dana's box is rung and cleared as she's named, then the
