@@ -147,7 +147,9 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   }
   await sp.locator('#oot-pay-handles .hp-venmo').click();
   await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-bass');
-  await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
+  // What was typed, held and ringed. Take-8 review: showEach takes its ring down at the end, and the dim lifted for 0.6 s
+  // before the I prefer row's ring; the ring now stays up until that one replaces it.
+  if (RECORD) await R.spot(sam, sp.locator('#oot-pay-handles .hp-venmo'));
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   // Take-7 review: unspotting here lifted the dim for 0.6 s; the I prefer row's ring (next line) replaces it instead.
   // Request 163: "Pick your preferred way to be paid. In this example, tap Venmo." (the row isn't read out).
