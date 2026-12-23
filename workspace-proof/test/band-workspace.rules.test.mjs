@@ -1536,7 +1536,9 @@ describe('R14 create a band, invite and join through the rules', () => {
       notes: (await read(`${B}/members/${m}/songNotes/s1`)) != null,
       alerts: (await read(`${B}/members/${m}/settings/notifications`)) != null,
       busy: (await read(`${B}/busy/${m}__d1`)) != null,
-      contact: Object.values(await read(`${B}/memberContacts/${m}`)).filter((v) => /555|@|Main|03-04/.test(String(v))).length,
+      // Only the four contact fields: forgetMe also stamps updatedAt (Date.now() in ms), and any stamp with 555 in it
+      // matched /555/ (the likely cause of CI's contact: 1 on the second run, Dec 23 20:38:58 UTC).
+      contact: ((c) => ['ph', 'em', 'addr', 'bday'].filter((k) => /555|@|Main|03-04/.test(String(c[k] ?? ''))).length)((await read(`${B}/memberContacts/${m}`)) || {}),
       photo: !!((await read(`${B}/members/${m}`)) || {}).portraitAssetId
     });
     const all = { pay: true, notes: true, alerts: true, busy: true, contact: 4, photo: true };
