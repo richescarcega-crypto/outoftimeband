@@ -142,6 +142,7 @@ export function recorder(L) {
   // settle, hold, type, the next say, a segment's end), which keeps the old time, the moment say() was called. A ring
   // that comes more than RING_WAIT_MAX after say() also keeps the old time (something else is wrong; don't hide it).
   const RING_LEAD = 0, RING_WAIT_MAX = 15;
+  const TAP_AT = 0.86;   // how far into a line its tap lands (the press itself takes about 0.2 s more)
   const commit = (ring = false) => {
     if (!cur || cur.c.t != null) return;
     const now = at(cur.s);
@@ -189,13 +190,14 @@ export function recorder(L) {
       return r;
     };
     const rung = () => commit(true);
-    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(1, 0), settleFn, rung));
+    // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
+    if (!L.v2) return t(await performLessonTap(s.page, el, () => until(TAP_AT, 0), settleFn, rung));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, () => until(1, 0), settleFn, rung));
+    t(await performLessonTap(s.page, el, () => until(TAP_AT, 0), settleFn, rung));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).

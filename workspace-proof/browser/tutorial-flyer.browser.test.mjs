@@ -114,7 +114,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.until(1, 0.3);
   R.say(pat, 'hook2');   // both routes to the gig, each ringed as it's named; Calendar is the one tapped
   assert.match(flat(await p.locator('#oot-twin .oot-pill-gig').innerText()), /next gig/i, 'Home has the Next gig shortcut it names');
-  if (RECORD) { await R.spot(pat, p.locator('#oot-twin .oot-pill-gig')); await p.waitForTimeout(1500); await R.unspot(pat); }
+  if (RECORD) { await R.spot(pat, p.locator('#oot-twin .oot-pill-gig')); await R.until(0.5, 0); await R.unspot(pat); }   // review r7: Calendar's ring waits for its words
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
@@ -139,7 +139,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'details');   // "This page has all the gig's details. Tap Make flyer." (Rich's review, Dec 14: one line)
-  if (RECORD) { await R.spot(pat, p.locator('#gig-detail-modal.on #gd-body')); await p.waitForTimeout(1000); await R.unspot(pat); }
+  if (RECORD) { await R.spot(pat, p.locator('#gig-detail-modal.on #gd-body')); await R.until(0.55, 0); await R.unspot(pat); }   // review r7: the page ringed through its own words
   await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
@@ -231,11 +231,12 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await fc.evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT (a finger scroll), before the line: the picture clear of the sticky bar
   if (RECORD) await p.waitForTimeout(400);
   R.say(pat, 'zoom');   // review r3/r6: the picture ringed and really dragged (a mouse drag stands in for a finger), then Zoom ringed
-  const before = await fc.screenshot();
+  const pix = () => fc.evaluate((c) => c.toDataURL());   // SHORTCUT (a check only): the canvas's pixels; an element screenshot flashed the frame
+  const before = await pix();
   if (RECORD) await R.spot(pat, fc);
   { const b = await fc.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
     await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x - b.width * 0.3, y, { steps: RECORD ? 16 : 4 }); await p.mouse.up(); }
-  assert.ok(!before.equals(await fc.screenshot()), 'the drag moved the picture');
+  assert.notEqual(await pix(), before, 'the drag moved the picture');
   await R.until(0.55, 0);   // "or use Zoom": the slider is brought up (SHORTCUT: a finger scroll) and ringed on its words
   await sheetToEnd(p); await clearOfFoot(p, '#oot-flyer-import .fim-zoom-wrap');
   await flyShot(p, '2b-zoom');
@@ -252,7 +253,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // is its own line, once the toast has faded.
   await toastFaded(p);
   R.say(pat, 'look');   // review r6: the words themselves ringed (the whole canvas ring sat off screen)
-  await R.showEach(pat, [p.locator('#oot-flyer .fly-piece[data-piece="name"]'), p.locator('#oot-flyer .fly-piece[data-piece="details"]')], 1300);
+  await R.showEach(pat, [p.locator('#oot-flyer .fly-piece[data-piece="name"]'), p.locator('#oot-flyer .fly-piece[data-piece="details"]')], 650);   // review r7: both inside the voice
   // FLYER-B (review r3): the logo is really tapped and dragged on camera, then the A− A+ bar is ringed as it's named.
   assert.match(flat(await p.innerText('#oot-flyer .fly-hint')), /Tap a piece to move it · pinch to resize/);
   const logoPiece = p.locator('#oot-flyer .fly-piece[data-piece="logo"]');
@@ -291,7 +292,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await face.waitFor({ state: 'visible', timeout: 5000 });
   assert.match(flat(await face.innerText()), /The logo may cover someone/);
   R.say(pat, 'face');
-  if (RECORD) { await R.spot(pat, face.locator('.fly-face-t')); await R.until(0.45, 0); await R.spot(pat, face.locator('.fly-face-keep')); await R.until(0.7, 0); }
+  if (RECORD) { await R.spot(pat, face.locator('.fly-face-t')); await R.until(0.55, 0); await R.spot(pat, face.locator('.fly-face-fix')); await R.until(0.78, 0); await R.spot(pat, face.locator('.fly-face-keep')); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'face2');   // review r7: its own short line, so the tap lands on the words
   // TOAST LINE: "Logo moved to the corner — Undo puts it back" is said while it is up.
   await tapToast(R, pat, face.locator('.fly-face-fix'), 'Fix it', 'fixed', /^Logo moved to the corner/, P);
   await face.waitFor({ state: 'hidden', timeout: 5000 });

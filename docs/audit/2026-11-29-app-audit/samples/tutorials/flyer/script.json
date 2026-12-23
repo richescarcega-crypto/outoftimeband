@@ -26,7 +26,7 @@
   {
    "id": "ways",
    "who": "pat",
-   "text": "Make flyer is on the gig card, and in the gig's details."
+   "text": "Make flyer is right here on the gig card."
   },
   {
    "id": "ways2",
@@ -39,7 +39,7 @@
    "taps": [
     "Make flyer"
    ],
-   "text": "This page has all the gig's details. Tap Make flyer."
+   "text": "The gig's details page has Make flyer too. Tap it."
   },
   {
    "id": "start",
@@ -165,7 +165,12 @@
   {
    "id": "face",
    "who": "pat",
-   "text": "A note warns the logo may cover someone. Keep it here, or tap Fix it.",
+   "text": "A note warns the logo may cover someone, with Fix it and Keep it here."
+  },
+  {
+   "id": "face2",
+   "who": "pat",
+   "text": "Tap Fix it to move it to a corner.",
    "taps": [
     "Fix it"
    ]
@@ -173,7 +178,7 @@
   {
    "id": "fixed",
    "who": "pat",
-   "text": "A note says the logo moved to the corner. Undo puts it back."
+   "text": "A note says Fix it moved the logo to the corner."
   },
   {
    "id": "size3",
