@@ -141,7 +141,7 @@
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:21', rev: 'e74af4d9', burned: false },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
-        { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:45', rev: '78cb538a', burned: false }
+        { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:40', rev: '54372bf3', burned: false }
       ] },
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
         { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:53', rev: '36d60155', burned: false },
