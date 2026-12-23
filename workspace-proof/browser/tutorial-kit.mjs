@@ -111,7 +111,9 @@ export function lesson(slug, opts = {}) {
   for (const v of VOICES) { const f = path.join(NARR, v, 'words.json'); if (fs.existsSync(f)) Object.assign(WORDS, JSON.parse(fs.readFileSync(f, 'utf8'))); }
   /** Seconds into line `id` at which the word ending at or after character `i` is finished being said, or null. */
   const wordEnd = (id, i) => { const w = WORDS[id]; if (!w) return null; const e = w.find(([c]) => c >= i); return e ? e[1] : null; };
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, pauses, wordEnd, VID, VCTX, INIT, INIT_NEWHERE };
+  /** When the word starting at character i begins: the end of the word before it (0 for the first word). */
+  const wordStart = (id, i) => { const w = WORDS[id]; if (!w) return null; const e = w.filter(([c]) => c < i).pop(); return e ? e[1] : 0; };
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, pauses, wordEnd, wordStart, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `${tapRipple('rgba(255,255,255,.35)', '3px solid rgba(255,215,94,.95)')}

@@ -111,6 +111,14 @@ export function richRules(R, L) {
     const pause = (i) => { const t = text.slice(0, i); return (t.match(/[,;—–]/g) || []).length * 6 + (t.match(/[.:!?](\s|$)/g) || []).length * 12; };
     const span = text.length + pause(text.length);
     const d = L.dur(id); let t0 = 0;
+    // Change-gig take-2 review (Dec 23): rings handed on at the end of the last thing's word ran early ("Here are the
+    // gig's details: its flyer…" had Flyer ringed 1.8 s before "flyer") and dropped mid-phrase ("booking contact, for
+    // leaders only"). With measured word times each ring starts as its own word starts and stays until the next one's.
+    if (L.wordStart && L.wordStart(id, at[0]) != null) {
+      for (let k = 0; k < pairs.length; k++) { await R.until(Math.max(0, L.wordStart(id, at[k]) - 0.05) / d); await ring(pairs[k][0]); }
+      await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);
+      return;
+    }
     for (let k = 0; k < pairs.length; k++) {
       // Take-1 reviews (share-rehearsal, change-gig, Dec 23): when the clip's word times are measured, the ring stays on
       // each thing until its word has been said, then moves on (0.05 s after); by characters otherwise.

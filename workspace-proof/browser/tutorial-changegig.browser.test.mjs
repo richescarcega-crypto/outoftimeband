@@ -168,9 +168,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'notice');
+  // Take-2 review: 3.6 s of still sheet after this tap; the sheet holds 0.8 s once it's up, then the next line.
+  if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-notice-sheet .ns-open', { state: 'visible' }); await sp.waitForTimeout(800); });
   await R.quick(sam, sp.locator('#oot-home-notices'));
   await sp.waitForSelector('#oot-notice-sheet .ns-open', { state: 'visible' });
-  await R.settle();
   R.say(sam, 'notice2');
   assert.equal(flat(await sp.innerText('#oot-notice-sheet .ns-open')), 'Open the gig in Harbor Street Band');
   if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-gc-box .gc-ack', { state: 'visible' }); await sp.waitForTimeout(1500); });   // no dead air: was 3.2 s
@@ -179,7 +180,11 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(sam, 'ack');
   assert.equal(flat(await sp.innerText('#oot-gc-box')), 'GIG CHANGED · FROM PAT RIVERA Load-in: 6:00 PM → 5:30 PM Got it');
   // Change-gig review (Dec 23): "The new load-in is at the top" rings the change itself, then Got it for the tap.
-  await R.showEach(sam, [sp.locator('#oot-gc-box .gc-line').first()], 1800);
+  // Take-2 review: the change stayed ringed through "Sam taps Got it" and the tap came 3 s late; now the ring moves to
+  // Got it as "To tell Pat" starts, and the tap lands as the line ends.
+  if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-line').first());
+  await RR.untilWord(sam, 'ack', ' To tell Pat');
+  if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-ack'));
   await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await sp.waitForSelector('#oot-gc-box .gc-acked');
   // Change-gig review (Dec 23): 5 s went by with no words here; Sam's part ends as the note leaves.

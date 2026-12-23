@@ -4458,3 +4458,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **SUB-GUEST-WORD** (settle-up take-1 review, Dec 23): the same sub reads "Rosa Diaz (guest)" in Edit payout but
   "Rosa Diaz (sub)" on the gig sheet. A bandleader settling pay sees two words for one role. Fix: one word (sub) in
   every pay screen. Proof: a pay test asserts "(sub)" in Edit payout, Who's owed and the gig sheet.
+- [ ] **GIGCHANGE-SHEET-FLASH** (change-gig take-2 review, Dec 23): after Gig options → Send a gig change, Gig details
+  shows for about 0.6 s before Change the gig opens, and after Save and notify the new "Latest change" box pops in and
+  pushes the details down. A bandleader sees the screen jump twice. Fix: open the sheet over the menu's close, and slide
+  the status box in. Proof: frames at 30 fps show no bare Gig details between menu and sheet.
