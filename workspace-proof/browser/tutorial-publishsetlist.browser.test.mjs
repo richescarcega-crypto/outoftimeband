@@ -97,7 +97,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   // Frame review (Dec 23, HARD RULE 1): the sheet is taller than the phone, so its last options (Delete setlist…) were
   // never seen. While the menu line is said, the sheet is scrolled down once and back (as a finger would: SHORTCUT,
   // the mouse wheel), so every option is on screen at some point; nothing is ringed.
-  await scrollMenuThrough(p, pub, p.locator('button.songs-sheet-btn', { hasText: 'Delete setlist' }).last(), RECORD);
+  await scrollMenuThrough(p, pub, null, RECORD);
   await P.settle(pat);
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));

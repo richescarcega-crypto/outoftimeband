@@ -103,7 +103,7 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   R.say(pat, 'menu');
   // MENU-SEEN (frame review, Dec 23): the sheet is taller than the phone; it's scrolled once so every option is seen.
-  await scrollMenuThrough(p, ro, p.locator('button.songs-sheet-btn', { hasText: 'Delete setlist' }).last(), RECORD);
+  await scrollMenuThrough(p, ro, null, RECORD);
   await P.settle(pat);
   R.say(pat, 'reorder');
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');

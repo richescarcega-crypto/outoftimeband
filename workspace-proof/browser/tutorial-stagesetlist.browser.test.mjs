@@ -22,7 +22,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { keepCut } from './tutorial-recut.mjs';
+import { keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CTX2 } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -94,6 +94,7 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   await stage.waitFor({ state: 'visible', timeout: 10000 });
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   R.say(pat, 'more');
+  await scrollMenuThrough(sp, stage, null, RECORD);   // MENU-SEEN (Dec 23)
   await R.settle();
   R.say(pat, 'stage');
   await P.tap(pat, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));

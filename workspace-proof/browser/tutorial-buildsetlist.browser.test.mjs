@@ -26,7 +26,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { toastLine, toastTap, keepCut } from './tutorial-recut.mjs';
+import { toastLine, toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2, PIER } from './tutorial-kit.mjs';
@@ -207,7 +207,9 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   const sb = p.locator('button.songs-sheet-btn', { hasText: 'Add set break' });
   await sb.waitFor({ state: 'visible', timeout: 10000 });
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
-  R.say(pat, 'menu'); await R.until(1, 0); await P.hold(pat, 600);
+  R.say(pat, 'menu');
+  await scrollMenuThrough(p, sb, null, RECORD);   // MENU-SEEN (Dec 23)
+  await R.until(1, 0); await P.hold(pat, 600);
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
   const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Midnight Ferry' });

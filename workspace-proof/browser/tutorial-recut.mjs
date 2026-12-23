@@ -146,6 +146,9 @@ export async function toastLine(R, P, s, id, re) {
  *  line is said, scroll it down once and back (as a finger would: SHORTCUT, the mouse wheel) so every option is seen;
  *  nothing is ringed. `anyItem` is a visible option to put the pointer on; `lastItem` must come into view. */
 export async function scrollMenuThrough(p, anyItem, lastItem, record) {
+  lastItem = lastItem || anyItem.locator('xpath=../*[contains(@class,"songs-sheet-btn")][last()]');
+  const vh0 = p.viewportSize().height, lb0 = await lastItem.boundingBox();
+  if (lb0 && lb0.y + lb0.height <= vh0 + 1) { if (record) await p.waitForTimeout(400); return false; }   // it fits: nothing to do
   const bb = await anyItem.boundingBox();
   await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
   if (record) await p.waitForTimeout(900);
@@ -154,4 +157,5 @@ export async function scrollMenuThrough(p, anyItem, lastItem, record) {
   const lb = await lastItem.boundingBox(), vh = p.viewportSize().height;
   if (!(lb && lb.y + lb.height <= vh + 1)) throw new Error('the menu\'s last option did not come into view');
   for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -40); await p.waitForTimeout(record ? 60 : 10); }
+  return true;
 }
