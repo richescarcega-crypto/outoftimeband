@@ -75,8 +75,11 @@ export function lesson(slug, opts = {}) {
       const f = path.join(NARR, v, id + '.wav');
       if (!fs.existsSync(f)) continue;
       const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'silencedetect=n=-40dB:d=0.15', '-f', 'null', '-'], { encoding: 'utf8' });
-      const m = [...String(r.stderr || '').matchAll(/silence_start: ([0-9.]+)/g)].map((x) => +x[1]).filter((t) => t > 0.3);
-      const last = m.length ? m[m.length - 1] : null;
+      // Only the quiet that runs to the clip's end counts (review r9: a pause mid-sentence was taken for the end).
+      const err = String(r.stderr || ''), starts = [...err.matchAll(/silence_start: ([0-9.]+)/g)].map((x) => +x[1]);
+      const ends = [...err.matchAll(/silence_end: ([0-9.]+)/g)].map((x) => +x[1]);
+      const k = starts.length - 1, total = dur(id);
+      const last = k >= 0 && starts[k] > 0.3 && (ends.length <= k || ends[k] >= total - 0.05) ? starts[k] : null;
       if (last != null && last < end) end = last;
     }
     return (SPOKEN[id] = end);

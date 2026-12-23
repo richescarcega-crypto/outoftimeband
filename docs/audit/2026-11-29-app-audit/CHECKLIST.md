@@ -4302,6 +4302,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   place at its height with a line under it, so the image doesn't move. FQ1 checks both at 390 px] On the saved
   Flyer page, the subtitle "Pier Street Social · Sat, …" was cut by the Share button, and the page shifts down about 60 px when "Sent to band chat" appears. **Proof:** a test that the
   subtitle isn't clipped at 390 px and the saved image keeps its position after Send to band chat.
+- [ ] **TUT-RING-FLICKER** (sixth flyer lesson review, Dec 23) When one ring hands over to the next, the dimming behind it drops for 1–5 frames, so the whole screen flashes bright and back (worst: 5 frames between Discard and Use this image). Who: every lesson viewer; it reads as a glitch. Fix in the lesson kit: keep the dim layer up when a ring replaces another (move the hole instead of removing and re-adding it). Proof: a brightness trace over a filmed lesson shows no 1–5 frame jumps at ring handovers.
 - [ ] **FLYER-TOAST-OVER-WORDS** (third lesson review, Dec 23) The green notes ("Photo added to this flyer", "Flyer
   saved", "Flyer posted to band chat") sit over the flyer's own address, date and venue lines while they're up. Who
   gets stuck: a bandleader checking the words right after an action. **Proof:** a test that the note's box doesn't

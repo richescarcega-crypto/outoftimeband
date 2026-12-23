@@ -16658,6 +16658,11 @@ function _ootFlyerOverlay(){
       '<button type="button" class="fly-pa fly-pa-reset" aria-label="Put it back"' + (P[F.sel] && L.moved && L.moved[F.sel] ? '' : ' disabled') + '>Reset</button></div>';
   }
   layer.innerHTML = html;
+  // Lesson review r9: the bar's real width can exceed the 168 px estimate; nudge it back inside the screen once drawn.
+  var pbar = layer.querySelector('.fly-pbar');
+  if(pbar){ var pr = pbar.getBoundingClientRect(), vw2 = window.innerWidth || document.documentElement.clientWidth;
+    if(pr.width && pr.right > vw2 - 10) pbar.style.left = Math.round(parseFloat(pbar.style.left) - (pr.right - (vw2 - 10))) + 'px';
+    else if(pr.width && pr.left < 10) pbar.style.left = Math.round(parseFloat(pbar.style.left) + (10 - pr.left)) + 'px'; }
   var size = function(f){ return function(e){ e.stopPropagation(); var p = F.sel; if(!p) return; var v = _ootFlyerPl(p); _ootFlyerPushUndo(); v.s = Math.max(0.5, Math.min(2, Math.round(v.s * f * 100) / 100)); _ootFlyerSetPl(p, v); }; };
   var sm = layer.querySelector('.fly-pa-smaller'), bg = layer.querySelector('.fly-pa-bigger'), rs = layer.querySelector('.fly-pa-reset');
   if(sm) sm.onclick = size(1 / 1.15); if(bg) bg.onclick = size(1.15);

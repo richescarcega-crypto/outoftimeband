@@ -117,7 +117,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) { await R.spot(pat, p.locator('#oot-twin .oot-pill-gig')); await R.until(0.5, 0); await R.unspot(pat); }   // review r7: Calendar's ring waits for its words
   await R.quick(pat, p.locator('#tb-cal'));   // rule 18: the button the opening line names
   await p.waitForSelector('#sc-cal.on .dc');
-  await R.settle();
+  // Review r9: no separate hold here; the Calendar settles under the end of the opening line and the date's ring (which
+  // starts a beat before its short line). Holding as well left 3.9 s of still Calendar.
   await R.until(1, 0.3);   // review r5: the date's ring starts with its own line, not in the gap before it
   R.say(pat, 'date');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' }); await p.waitForTimeout(600); });
@@ -139,7 +140,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'details');   // "This page has all the gig's details. Tap Make flyer." (Rich's review, Dec 14: one line)
-  if (RECORD) { await R.spot(pat, p.locator('#gig-detail-modal.on #gd-body')); await R.until(0.55, 0); await R.unspot(pat); }   // review r7: the page ringed through its own words
+  // Review r9: Make flyer is ringed from the line's start (the page is the whole screen), so its press lands on "Tap it".
   await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
@@ -244,7 +245,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     assert.ok(sl.width >= lb.width * 0.7, 'the Zoom slider fills its row: ' + sl.width + ' of ' + lb.width); }
   await R.show(pat, zoom);
   R.say(pat, 'use');   // review r6: both buttons of the foot named: Discard ringed, then Use this image tapped
-  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer-import .fim-foot button').first()); await p.waitForTimeout(1100); await R.unspot(pat); }
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer-import .fim-foot button').first()); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'use2');   // review r9: its own short line, so the press lands on its words
   // TOAST LINE: "Photo added to this flyer — Save flyer to keep it" is said while it is up.
   await tapToast(R, pat, '#oot-flyer-import .fim-use', 'Use this image', 'fit2', /^Photo added to this flyer/, P);
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
@@ -285,7 +287,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'size');   // "Pinch to resize it.": the logo, ringed
   if (RECORD) { await R.spot(pat, logoPiece); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'size2');   // "Or tap A minus or A plus. Here, A plus.": each ringed on its words, then A+ tapped
-  if (RECORD) { await R.until(0.2, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.until(0.45, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(0.62, 0); }
+  if (RECORD) { await R.until(0.25, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.until(0.6, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'size2b');   // review r9: its own short line, so the press lands on "A plus"
   await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
   await R.until(1, 0.2);
   // Review r6: the "logo may cover someone" note is said while up, both its buttons named, and Fix it tapped: the app
@@ -326,14 +329,14 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'send');
   await tapToast(R, pat, sendNow, 'Send to band chat', 'sent', /^Flyer posted to band chat$/, P);
   await p.locator('#oot-flyer .fly-send-done').waitFor({ state: 'visible', timeout: 10000 });
-  await Pend.settle(pat);
+  if (!RECORD) await Pend.settle(pat);   // review r9: the toast line's own hold already shows Sent; a second hold was dead air
   R.seg.end(g, pat);
 
   // ── Sam: the flyer in Band Chat. ──
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
   if (await sp.locator('#app-banner:visible').count()) await sp.click('#app-banner-close').catch(() => {});
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 500);   // review r8: 4 s of still page before the handoff
+  await P.hold(sam, 1200);   // the kit needs ~1.2 s on the new phone before its first line (VIDEO-DRIFT)
   R.say(sam, 'sam1');
   await P.quick(sam, sp.locator('#tb-chat'));
   const bandRow = sp.locator('#chat-threads .chat-band-row');
