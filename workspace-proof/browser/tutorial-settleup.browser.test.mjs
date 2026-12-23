@@ -300,7 +300,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // line is ringed on "Sam's share", then the three others together on their names.
   const chRow = (n) => chg.locator('.pe-ch[data-person]', { hasText: n }).first();
   R.say(pat, 'pot');
-  await RR.along(pat, 'pot', [[chRow('Sam'), "Sam's share"], [[chRow('Pat'), chRow('Dana'), chRow('Jo')], 'Pat, Dana and Jo']]);
+  await RR.along(pat, 'pot', [[chRow('Sam'), "Sam's share"], [[chRow('Pat'), chRow('Jo'), chRow('Dana')], 'Pat, Jo and Dana']]);
   // Take-2 film: the scroll's 0.6 s came out of the typing's time and the words ran 0.12 s past the line, so the box
   // is brought up before the line starts.
   const why = p.locator('#pe-why');
@@ -327,7 +327,8 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await chgNote.waitFor({ state: 'visible', timeout: 20000 });
   // Take-6 review: Sam's part opened on the old amounts, then the sheet re-drew; it now opens once Sam's row is new.
   await sp.waitForFunction(() => /\$360\.00/.test([...document.querySelectorAll('#oot-pay-split .ps-row')].map((e) => e.innerText).join(' ')), null, { timeout: 20000 });
-  if (RECORD) await sp.waitForTimeout(300);
+  // Take-7 review: 0.2 s of the old amounts still made the cut (the picture runs a beat behind the page): 700 ms now.
+  if (RECORD) await sp.waitForTimeout(700);
   g = R.seg.start(sam, 'sam');
   await toastLine(R, P, sam, 'samnote', /payout changed/);
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
