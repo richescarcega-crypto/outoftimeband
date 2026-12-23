@@ -1955,3 +1955,5 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 /* FLYER-SAVED-HEAD (Dec 23 review): the gig name and date under "Flyer" wrap to a second line instead of being cut
    off by Share. */
 #oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
+/* FLYER-SAVED-HEAD: "Sent to band chat" takes the Send button's place at its height, so the image below doesn't jump. */
+#oot-flyer .fly-send-offer .fly-send-done{ box-sizing:border-box; min-height:var(--fly-send-h, 48px); display:flex; align-items:center; justify-content:center; }

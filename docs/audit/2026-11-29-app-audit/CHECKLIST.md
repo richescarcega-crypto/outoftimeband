@@ -4298,7 +4298,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   sheet, so changing it is a proposal: pictures of every screen it touches, then Rich's yes. Who gets stuck: a
   bandleader framing a photo, who can't tell which fitting is on. **Proof:** before/after pictures in dark and light,
   then a test that the chosen button has the gold "on" style and the help text is clear of the bar without scrolling.
-- [ ] **FLYER-SAVED-HEAD** (same review) [subtitle fixed Dec 23: it wraps; FQ1 checks it isn't cut] On the saved
+- [x] **FLYER-SAVED-HEAD** (same review) [fixed Dec 23: the subtitle wraps; "Sent to band chat" takes the Send block's
+  place at its height with a line under it, so the image doesn't move. FQ1 checks both at 390 px] On the saved
   Flyer page, the subtitle "Pier Street Social · Sat, …" was cut by the Share button, and the page shifts down about 60 px when "Sent to band chat" appears. **Proof:** a test that the
   subtitle isn't clipped at 390 px and the saved image keeps its position after Send to band chat.
 - [ ] **FLYER-TOAST-OVER-WORDS** (third lesson review, Dec 23) The green notes ("Photo added to this flyer", "Flyer
