@@ -170,7 +170,10 @@
       if (h > d) { h = d; w = h * a; }
       return { x: W / 2 - w / 2, y: y, w: w, h: h };
     };
-    var top = m + Math.round(model.format === 'print' ? 40 * k : (feed ? 30 * k : 60 * k));
+    // FLYER-B-STORY-TOP (Dec 23): a Story starts below the top 250 px, where Instagram and Facebook lay their name bar
+    // over every story (and where the editor's Undo and ⋮ float). Post and Print are unchanged.
+    var top = m + Math.round(model.format === 'print' ? 40 * k : (feed ? 30 * k : 180 * k));
+    var bot = short ? m : m + Math.round(100 * k);   // and its words end above the bottom 170 px (the reply bar), without pushing a photo's logo up over faces
     var logoBox = null, imageBox = null, marqueeBox = null, panelBox = null, artBox = null, neonBox = null, floorY = null, textTop;
     var bottomKeys = ['message', 'details', 'address', 'venue', 'time', 'date'];
 
@@ -218,7 +221,7 @@
         if (model.hasLogo) { logoBox = logoBoxOf(Math.round(W * (feed ? 0.22 : 0.3) * s2), cur); cur += logoBox.h + Math.round(14 * k); }
         cur = add('band', cur);
         if (fitted.catch && fitted.catch.lines.length) cur = add('catch', cur + Math.round(6 * k));
-        textTop = stackUp(['message', 'details', 'address', 'time', 'date'], H - m);
+        textTop = stackUp(['message', 'details', 'address', 'time', 'date'], H - bot);
         done = textTop >= cur;
       }
       imageBox = { x: 0, y: 0, w: W, h: imgH };
@@ -237,7 +240,7 @@
         neonBox = { x: m - Math.round(6 * k), y: nb0, w: maxW + Math.round(12 * k), h: c - nb0 + Math.round(26 * k) };
         if (!fitted.band.lines.length && !(fitted.catch && fitted.catch.lines.length)) neonBox = null;
         c = (neonBox ? neonBox.y + neonBox.h : c) + Math.round(20 * k);
-        textTop = stackUp(bottomKeys, H - m);
+        textTop = stackUp(bottomKeys, H - bot);
         floorY = Math.round(textTop - Math.round((feed ? 40 : 70) * k));
         ok = floorY - Math.round(60 * k) >= c;
       }
@@ -246,7 +249,7 @@
       // Band spotlight over a full-bleed photo: faces sit in the upper and middle of a group photo, so the logo and name
       // join the details at the foot instead of covering anyone.
       fit(1);
-      textTop = stackUp(['catch', 'band'], stackUp(bottomKeys, H - m) - Math.round(8 * k));
+      textTop = stackUp(['catch', 'band'], stackUp(bottomKeys, H - bot) - Math.round(8 * k));
       if (model.hasLogo) {
         var ld = logoRound ? Math.round(W * (feed ? 0.17 : 0.22)) : Math.round(H * (feed ? 0.075 : 0.085));
         logoBox = logoRound ? logoBoxOf(ld, 0) : logoBoxOf(ld, 0, W * 0.5);
@@ -263,7 +266,7 @@
       }
       top = add('band', top);
       top = add('catch', top + (fitted.catch && fitted.catch.lines.length ? Math.round(10 * k) : 0));
-      textTop = stackUp(bottomKeys, H - m);
+      textTop = stackUp(bottomKeys, H - bot);
       if (textTop < top) warnings.push('The text overlaps the band name — shorten the message');
     }
     Object.keys(fitted).forEach(function (key) { if (fitted[key].truncated && items.some(function (i) { return i.key === key; })) warnings.push(key + ' was shortened to fit — edit it to say it in fewer words'); });
@@ -332,6 +335,95 @@
     lay.items.sort(function (a, b) { return a.y - b.y; });
     lay.pieces = pieceBoxes(lay);
     return lay;
+  }
+
+  // ── Layouts (FLYER-B-LAYOUTS) ──
+  // Ready-made placements of the pieces, worked out from where this flyer's own pieces sit unmoved (lay.base). A layout
+  // is offered only when, with these words and this logo, every piece stays on the page (below a Story's top 250 px and
+  // above its bottom 170 px) and no two pieces overlap. Over a band photo, the layouts that would put lettering or a big
+  // logo across the middle of the picture (where faces are) aren't offered.
+  var LAYOUTS = [
+    { id: 'standard', label: 'As designed' },
+    { id: 'big-logo', label: 'Big logo' },
+    { id: 'corner', label: 'Logo in the corner' },
+    { id: 'foot', label: 'Everything at the foot' },
+    { id: 'name-top', label: 'Name on top' }
+  ];
+  function layoutPresets(base, W, H, opts) {
+    opts = opts || {};
+    base = base || {};
+    var k = W / 1080, tall = H / W > 1.4;
+    var m = Math.round(70 * k), gap = Math.round(28 * k);
+    var top = Math.round((tall ? 250 : 70) * k), bot = H - Math.round((tall ? 170 : 70) * k);
+    var L = base.logo, N = base.name, D = base.details, Mg = base.message;
+    var clampS = function (s) { return Math.max(0.5, Math.min(2, s)); };
+    var put = function (b, x, y, s) {
+      return { dx: Math.max(-1, Math.min(1, ((x + b.w * s / 2) - (b.x + b.w / 2)) / W)), dy: Math.max(-1, Math.min(1, ((y + b.h * s / 2) - (b.y + b.h / 2)) / H)), s: s };
+    };
+    var boxOf = function (b, v) {
+      if (!v) return b;
+      var w = b.w * v.s, h = b.h * v.s, cx = b.x + b.w / 2 + v.dx * W, cy = b.y + b.h / 2 + v.dy * H;
+      return { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+    };
+    var fits = function (pl) {
+      var boxes = [];
+      for (var p in base) {
+        var b = boxOf(base[p], pl[p]);
+        if (pl[p] && (b.x < m / 2 - 1 || b.x + b.w > W - m / 2 + 1 || b.y < top - 1 || b.y + b.h > bot + 1)) return false;
+        boxes.push(b);
+      }
+      for (var i = 0; i < boxes.length; i++) for (var j = i + 1; j < boxes.length; j++) {
+        var a = boxes[i], c = boxes[j];
+        if (a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h) return false;
+      }
+      return true;
+    };
+    // A layout that barely moves or resizes anything isn't a different layout (a band photo already keeps everything low).
+    var same = function (pl) { return Object.keys(pl).every(function (p) { var v = pl[p]; return Math.abs(v.dx) < 0.04 && Math.abs(v.dy) < 0.04 && Math.abs(v.s - 1) < 0.25; }); };
+    var textTop = [N, D, Mg].filter(Boolean).reduce(function (t, b) { return Math.min(t, b.y); }, bot);
+    var make = {
+      standard: function () { return {}; },
+      'big-logo': function () {
+        if (!L || opts.photo) return null;
+        var room = textTop - gap - top;
+        var s = clampS(Math.min(room / L.h, (W - 2 * m) / L.w, 2));
+        if (s * L.w < L.w * 1.15 && s * L.w < W * 0.6) return null;
+        return { logo: put(L, W / 2 - L.w * s / 2, top + Math.max(0, (room - L.h * s) / 2), s) };
+      },
+      corner: function () {
+        if (!L) return null;
+        var s = clampS(Math.min(1, (W * 0.24) / L.w, (W * 0.24) / L.h));
+        // opts.corner: 'right' when the photo is quieter there (the editor measures it); left otherwise.
+        return { logo: put(L, opts.corner === 'right' ? W - m - L.w * s : m, top, s) };
+      },
+      foot: function () {
+        if (!L || !N) return null;
+        var pl = {}, y = D ? D.y - gap - N.h : N.y;
+        if (Mg && Mg.y < (D ? D.y : bot) && Mg.y > N.y) y = Mg.y - gap - N.h;
+        pl.name = put(N, N.x, y, 1);
+        var s = clampS(Math.min(1, (W * 0.3) / L.w, (W * 0.3) / L.h));
+        pl.logo = put(L, W / 2 - L.w * s / 2, y - gap - L.h * s, s);
+        return pl;
+      },
+      'name-top': function () {
+        if (!N || opts.photo) return null;
+        var pl = { name: put(N, N.x, top, 1) };
+        if (L) {
+          var below = top + N.h + gap, room = (D ? D.y : (Mg ? Mg.y : bot)) - gap - below;
+          var s = clampS(Math.min(1.4, room / L.h, (W - 2 * m) / L.w));
+          pl.logo = put(L, W / 2 - L.w * s / 2, below + Math.max(0, (room - L.h * s) / 2), s);
+        }
+        return pl;
+      }
+    };
+    var out = [];
+    LAYOUTS.forEach(function (o) {
+      var pl = make[o.id]();
+      if (!pl) return;
+      if (o.id !== 'standard' && (same(pl) || !fits(pl))) return;
+      out.push({ id: o.id, label: o.label, placement: cleanPlacement(pl) });
+    });
+    return out;
   }
 
   function fontFor(item) {
@@ -782,5 +874,5 @@
   }
 
   return { FORMATS: FORMATS, FORMAT_ORDER: FORMAT_ORDER, DESIGNS: DESIGNS, designOf: designOf, wrap: wrap, fitText: fitText, layoutFlyer: layoutFlyer, render: render, drawImage: drawImage,
-    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, PIECES: PIECES, PIECE_ORDER: PIECE_ORDER, cleanPlacement: cleanPlacement, pieceBoxes: pieceBoxes, initials: initials, fontFor: fontFor };
+    logoArtwork: logoArtwork, logoInfo: logoInfo, drawLogo: drawLogo, drawClubScene: drawClubScene, drawVenueScene: drawVenueScene, gigText: gigText, detailsLine: detailsLine, caption: caption, PIECES: PIECES, PIECE_ORDER: PIECE_ORDER, cleanPlacement: cleanPlacement, pieceBoxes: pieceBoxes, LAYOUTS: LAYOUTS, layoutPresets: layoutPresets, initials: initials, fontFor: fontFor };
 });

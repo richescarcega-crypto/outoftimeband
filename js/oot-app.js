@@ -16216,6 +16216,9 @@ function _ootOpenBandFlyer(ev, opts){
         .sort(function(a, c){ return (c.updatedAt || 0) - (a.updatedAt || 0); })[0];
       if(prior) _ootFly.reuse = prior;
     }
+    // FLYER-B-PASTFLYER: any saved flyer of the band can start this one (newest first; old-app artwork can't be redrawn).
+    _ootFly.past = all.filter(function(f){ return f._id !== fid && f._id.indexOf('__v') < 0 && f.export && !_ootFlyerIsOriginal(f) && f.design !== 'finished'; })
+      .sort(function(a, c){ return (c.updatedAt || 0) - (a.updatedAt || 0); });
     _ootFlyerDraw();
   }, function(err){ _ootBandWriteFailed(err, 'flyer'); });
 }
@@ -16236,6 +16239,87 @@ function _ootFlyerEarlier(){
     ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
     ov.querySelectorAll('.fly-earlier').forEach(function(b){ b.onclick = function(){ var x = list[Number(b.getAttribute('data-i'))]; _ootFlyerOpenExport(x.export, 'Version ' + x._v + (_ootFlyerIsOriginal(x) ? ' · original artwork' : '')); }; });
   });
+}
+/** FLYER-B-LAYOUTS: ready-made placements of the logo, name, details and message for this size, each drawn as a small
+    poster from this flyer's own photo and words. Only layouts that fit (nothing off the page or overlapping) are shown;
+    a tap applies one (Undo takes it back) and any piece can still be dragged after. */
+function _ootFlyerLayoutCount(){
+  var F = _ootFly, FL = window.OOT_BAND_FLYER, lay = F && F.lastLayout;
+  if(!lay || !lay.base || F.design === 'finished') return 0;
+  try { return FL.layoutPresets(lay.base, lay.W, lay.H, { photo: F.design === 'band-photo' && !F.poster }).length; } catch(e){ return 0; }
+}
+function _ootFlyerLayouts(){
+  var F = _ootFly; if(!F || F.design === 'finished') return;
+  var FL = window.OOT_BAND_FLYER, fmt = F.format, fm = FL.FORMATS[fmt];
+  var lay = F.lastLayout; if(!lay || !lay.base) return;
+  var photo = F.design === 'band-photo' && !F.poster && !!F.bg;
+  // Over a band photo, Logo in the corner goes to the quieter top corner (the same busy-area measure as "Fix it").
+  (photo ? _ootFlyerBusyMap() : Promise.resolve(null)).then(function(map){
+    if(_ootFly !== F) return;
+    var corner = 'left', L0 = lay.base.logo;
+    if(map && L0){
+      var w = Math.min(L0.w, lay.W * 0.24), m = lay.margin, top = lay.H / lay.W > 1.4 ? Math.round(250 * lay.W / 1080) : m;
+      var left = _ootFlyerBusyOf(map, { x: m, y: top, w: w, h: w }), right = _ootFlyerBusyOf(map, { x: lay.W - m - w, y: top, w: w, h: w });
+      if(right < left) corner = 'right';
+    }
+    _ootFlyerLayoutsShow(F, lay, FL.layoutPresets(lay.base, lay.W || fm.w, lay.H || fm.h, { photo: photo || (F.design === 'band-photo' && !F.poster), corner: corner }));
+  });
+}
+function _ootFlyerLayoutsShow(F, lay, presets){
+  var FL = window.OOT_BAND_FLYER, fmt = F.format, fm = FL.FORMATS[fmt];
+  var now = JSON.stringify(FL.cleanPlacement((F.pieces || {})[fmt] || {}));
+  var old = document.getElementById('oot-flyer-layouts'); if(old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'oot-flyer-layouts'; ov.className = 'oot-sheet-ov';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card">' + _ootFlyerHead('Layouts', 'For the ' + _ootFlyerSizeName(fmt) + ' size · drag any piece after', 'fl-close') +
+    '<div class="fly-past-grid fly-layout-grid">' + presets.map(function(o, i){
+      var on = JSON.stringify(o.placement) === now;
+      return '<button type="button" class="fly-past fly-layout" data-i="' + i + '" data-layout="' + o.id + '" aria-pressed="' + on + '"><canvas class="fly-layout-c" style="aspect-ratio:' + fm.w + '/' + fm.h + '"></canvas><span class="fly-past-l">' + _escAttr(o.label) + (on ? ' ✓' : '') + '</span></button>';
+    }).join('') + '</div></div>';
+  document.body.appendChild(ov);
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.fl-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  // Each thumbnail is the real poster drawn with that layout, then scaled down.
+  _ootFlyerModel(fmt).then(function(model){
+    if(!document.body.contains(ov)) return;
+    var big = document.createElement('canvas');
+    ov.querySelectorAll('.fly-layout').forEach(function(b){
+      var o = presets[Number(b.getAttribute('data-i'))], pcs = Object.assign({}, model.pieces); pcs[fmt] = o.placement;
+      try {
+        FL.render(big, Object.assign({}, model, { pieces: pcs }));
+        var c = b.querySelector('canvas'); c.width = 216; c.height = Math.round(216 * fm.h / fm.w);
+        c.getContext('2d').drawImage(big, 0, 0, c.width, c.height);
+        b.setAttribute('data-drawn', '1');
+      } catch(e){}
+    });
+  });
+  ov.querySelectorAll('.fly-layout').forEach(function(b){ b.onclick = function(){
+    var o = presets[Number(b.getAttribute('data-i'))]; close();
+    if(_ootFly !== F) return;
+    _ootFlyerPushUndo();
+    if(Object.keys(o.placement).length) F.pieces[fmt] = JSON.parse(JSON.stringify(o.placement)); else delete F.pieces[fmt];
+    F.sel = null; F.touched = true;
+    toast('Layout: ' + o.label + ' — drag any piece to fine-tune', {tone:'success'});
+    _ootFlyerSoon();
+  }; });
+}
+/** FLYER-B-PASTFLYER: every saved flyer of the band as a picture; a tap copies its look (style, photo, framing, moved
+    pieces, catchphrase) onto this gig. This gig's date, time and place stay; its message, doors, cover and tickets are
+    offered unticked, as with the venue shortcut. */
+function _ootFlyerPast(){
+  var F = _ootFly; if(!F || !(F.past || []).length) return;
+  var old = document.getElementById('oot-flyer-past'); if(old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'oot-flyer-past'; ov.className = 'oot-sheet-ov';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card">' + _ootFlyerHead('Start from a past flyer', 'Its look, with this gig\'s date, time and place', 'fp-close') +
+    '<div class="fly-past-grid">' + F.past.map(function(f, i){
+      var t = f.text || {};
+      return '<button type="button" class="fly-past" data-i="' + i + '"><img alt="" src="' + _escAttr(f.export) + '"><span class="fly-past-l">' + _escAttr(t.date || '') + '</span><span class="fly-past-s">' + _escAttr(t.venue || '') + '</span></button>';
+    }).join('') + '</div></div>';
+  document.body.appendChild(ov);
+  var close = function(){ ov.remove(); };
+  ov.querySelector('.fp-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  ov.querySelectorAll('.fly-past').forEach(function(b){ b.onclick = function(){ var p = F.past[Number(b.getAttribute('data-i'))]; close(); if(_ootFly === F) _ootFlyerReuse(p); }; });
 }
 /** Replacing original artwork: only after the bandleader says so, and the original stays as an earlier version. */
 function _ootFlyerReplaceOriginal(){
@@ -16366,7 +16450,7 @@ function _ootFlyerDraw(){
         ((F.saved && F.saved.posts || []).length ? '<div class="fly-posted">Version ' + F.saved.posts[F.saved.posts.length - 1].version + ' was marked as posted on ' + _ootE(F.saved.posts[F.saved.posts.length - 1].platform) + '. A shared image won\'t update itself — post the revised one.</div>' : '') +
         _ootBtn('secondary', 'Use the new details', 'fly-revise') + '<div class="onb-muted">Your design, photo and framing stay. The saved version is kept.</div></div>' : '') +
       (F.revising ? '<div class="fly-review fly-revising"><b>Revised flyer</b><div>Updated from the gig: ' + _ootE(F.revising.join(', ')) + '.</div>' + (F.oldDate ? '<div class="fly-review-line">Was ' + _ootE(F.oldDate) + ' → now ' + _ootE(F.text.date) + '</div>' : '') + '</div>' : '') +
-      (F.carry && F.carry.length ? '<div class="fly-carry-box"><b>From the last flyer — check what still applies</b>' + F.carry.map(function(c, i){ return '<label class="med-check fly-carry-row"><input type="checkbox" class="fly-carry" data-i="' + i + '"' + (c.on ? ' checked' : '') + '> ' + _ootE(c.label) + ': “' + _ootE(c.value) + '”</label>'; }).join('') + '</div>' : '') +
+      (F.carry && F.carry.length ? '<div class="fly-carry-box"><b>' + (F.reusedPast ? 'From that flyer' : 'From the last flyer') + ' — check what still applies</b>' + F.carry.map(function(c, i){ return '<label class="med-check fly-carry-row"><input type="checkbox" class="fly-carry" data-i="' + i + '"' + (c.on ? ' checked' : '') + '> ' + _ootE(c.label) + ': “' + _ootE(c.value) + '”</label>'; }).join('') + '</div>' : '') +
       (F.remembered ? '<div class="fly-status">Using your saved details for <b>' + _ootE(F.venue.name) + '</b>.</div>' : '') +
       '<div class="fly-warn"></div>' +
       (booking ? '<div class="fly-private">🔒 Booking contact (private, never printed): ' + _ootE(booking) + '</div>' : '') +
@@ -16448,6 +16532,8 @@ function _ootFlyerOptions(btn){
     { label: '✎ Edit words', sub: 'Date, show time, venue, doors, cover', cls: 'fly-opt-words', fn: function(){ _ootFlyerPanel('details'); } },
     F.design === 'finished' ? null : { label: '✦ Special message', sub: msg || F.msgOff || 'e.g. Bring a can for the food drive', cls: 'fly-opt-message', value: msg ? 'On' : 'Off', fn: _ootFlyerMessageToggle },
     F.reuse && !F.reused ? { label: '⟲ Use last flyer for this venue', sub: 'Same style, photo and framing as ' + ((F.reuse.text || {}).date || 'last time') + ', with this gig\'s date and show time', cls: 'fly-opt-reuse fly-reuse', fn: _ootFlyerReuse } : null,
+    (F.past || []).length ? { label: '📚 Start from a past flyer', sub: 'Copy the look of any flyer you\'ve made — this gig\'s date, time and place stay', cls: 'fly-opt-past', value: String(F.past.length), fn: _ootFlyerPast } : null,
+    _ootFlyerLayoutCount() > 1 ? { label: '▦ Layouts', sub: 'Big logo, logo in the corner, everything at the foot…', cls: 'fly-opt-layouts', fn: _ootFlyerLayouts } : null,
     placed ? { label: '↺ Put pieces back', sub: 'Undo every move on the ' + _ootFlyerSizeName(F.format) + ' size', cls: 'fly-opt-reset', fn: _ootFlyerPutBack } : null,
     { label: '▣ Use a finished poster', sub: 'A poster you already made, kept just as it is', cls: 'fly-opt-finished fly-start', attrs: { 'data-start': 'finished', 'aria-pressed': String(start === 'finished') }, fn: function(){ _ootFlyerImport('finished'); } },
     F.saved && (F.saved.previous || []).length ? { label: '🕘 Earlier versions (' + F.saved.previous.length + ')', cls: 'fly-earlier-open', fn: _ootFlyerEarlier } : null,
@@ -16697,6 +16783,9 @@ function _ootFlyerFaceCheck(){
   // logo out of it, so this speaks up only when the logo has been moved there).
   var mid = { x: L.W * 0.15, y: L.H * 0.06, w: L.W * 0.7, h: L.H * 0.44 };
   if(_ootFlyerOverlap(logo, mid) < 0.4 * logo.w * logo.h) return hide();
+  // Already against a side, in a corner: that is where Fix it would put it, so offering to move it there makes no sense.
+  var edge = (L.margin || 0) + 6;
+  if(logo.x <= edge || logo.x + logo.w >= L.W - edge) return hide();
   _ootFlyerBusyMap().then(function(map){
     var now = _ootFly === F && !F.drag && F.lastLayout && F.lastLayout.pieces && F.lastLayout.pieces.logo;
     if(!map || !now) return hide();
@@ -16743,8 +16832,8 @@ function _ootFlyerClose(){
 }
 /** Reuse the last flyer for this venue: its style, artwork, framing and band lettering; this gig's date, time and place.
     Promotional lines (a message, cover, tickets, doors) are shown for review, unticked, before they carry forward. */
-function _ootFlyerReuse(){
-  var F = _ootFly, p = F.reuse; if(!p) return;
+function _ootFlyerReuse(from){
+  var F = _ootFly, p = (from && from.export) ? from : F.reuse; if(!p) return;
   F.design = window.OOT_BAND_FLYER.designOf(p.design); F.bg = p.backgroundAssetId || F.bg; F.poster = _ootPosterArt(p.posterArt) ? p.posterArt : null; F.logo = p.logoAssetId || F.logo;
   if(p.venueArtAssetId) F.venueArt = p.venueArtAssetId;
   F.crops = JSON.parse(JSON.stringify(p.crops || {})); F.hideBand = !!p.hideBand; F.logoShape = p.logoShape === 'original' ? 'original' : null;
@@ -16754,9 +16843,9 @@ function _ootFlyerReuse(){
   F.carry = [];
   if(p.text && p.text.message) F.carry.push({ key: 'message', label: 'Message', value: p.text.message, on: false });
   [['doors', 'Doors'], ['cover', 'Cover'], ['tickets', 'Tickets']].forEach(function(x){ if(px[x[0]]) F.carry.push({ key: x[0], label: x[1], value: px[x[0]], on: false }); });
-  F.reused = true; F.reusedFrom = p.gigId || null; F.touched = true;
+  F.reused = true; F.reusedFrom = p.gigId || null; F.reusedPast = p !== F.reuse; F.touched = true;
   _ootFlyerApplyCarry();
-  toast('Last flyer\'s design applied — this gig\'s date and show time', {tone:'success'});
+  toast((p === F.reuse ? 'Last flyer\'s design applied' : 'That flyer\'s design applied') + ' — this gig\'s date and show time', {tone:'success'});
   _ootFlyerDraw();
 }
 function _ootFlyerApplyCarry(){

@@ -17,7 +17,8 @@
 //   - a mouse drag stands in for a finger drag; the two-finger pinch is sent as raw touch points through the browser's
 //     input channel (CDP Input.dispatchTouchEvent) because Playwright has no two-finger gesture;
 //   - checks only (no action): the saved flyer document is read from the emulator (listDocs), and Sam's saved image is
-//     sampled for colour with page.evaluate to confirm the logo is drawn in the corner. Nothing is seeded, no sign-in
+//     sampled for colour with page.evaluate to confirm the logo is drawn in the corner. The light-mode picture of Layouts
+//     flips body.light with page.evaluate (a picture only; nothing is asserted from it). Nothing is seeded, no sign-in
 //     or config is injected, and no app function is called through page.evaluate.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,10 +126,33 @@ test('FB1 poster-first flyer: Size ▾, select and drag the logo, A+, per-size p
   // ⋮ → Flyer options: the app's standard ⋮ sheet with every other tool.
   await page.click('#oot-flyer .fly-more');
   await page.waitForSelector('.oot-action-backdrop .cal-ev-menu[data-for="flyer-editor"]');
-  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-editor"] .songs-sheet-btn-label', (l) => l.map((x) => x.textContent)), ['Change photo', 'Change the look', 'Edit words', 'Special message', 'Use a finished poster', 'Send feedback']);
+  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-editor"] .songs-sheet-btn-label', (l) => l.map((x) => x.textContent)), ['Change photo', 'Change the look', 'Edit words', 'Special message', 'Layouts', 'Use a finished poster', 'Send feedback']);
   assert.equal(flat(await page.innerText('.cal-ev-menu[data-for="flyer-editor"] .fly-opt-message .songs-sheet-btn-val')), 'Off');
   await shot(page, 'fb1-b-options');
-  await page.click('.cal-ev-menu[data-for="flyer-editor"] .songs-sheet-x');
+
+  // ⋮ → Layouts (FLYER-B-LAYOUTS): only layouts that fit this flyer, each drawn as a small poster; over a band photo
+  // nothing big goes across the middle. Logo in the corner moves the logo to the quieter top corner, under the Story's top
+  // bar; Undo puts it back.
+  await page.click('.cal-ev-menu[data-for="flyer-editor"] .fly-opt-layouts');
+  await page.waitForSelector('#oot-flyer-layouts .fly-layout[data-drawn="1"]');
+  assert.deepEqual(await page.$$eval('#oot-flyer-layouts .fly-layout', (b) => b.map((x) => [x.dataset.layout, x.getAttribute('aria-pressed')])),
+    [['standard', 'true'], ['corner', 'false']], 'a band photo already keeps everything at the foot, so that is not offered twice');
+  assert.equal(await page.$$eval('#oot-flyer-layouts .fly-layout', (b) => b.every((x) => x.dataset.drawn === '1')), true, 'every layout is drawn');
+  await shot(page, 'fb1-b2-layouts');
+  await page.evaluate(() => document.body.classList.add('light')); await shot(page, 'fb1-b2-layouts-light'); await page.evaluate(() => document.body.classList.remove('light'));   // picture only
+  let m1 = await page.evaluate(() => window.__toasts.length);
+  await page.click('#oot-flyer-layouts .fly-layout[data-layout="corner"]');
+  await page.waitForFunction((n) => window.__toasts.slice(n).some((t) => t.text === 'Layout: Logo in the corner — drag any piece to fine-tune'), m1);
+  await page.waitForFunction((was) => { const p = JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces') || '{}'); return p.logo && p.logo[1] !== was; }, storyLogo0[1]);
+  const corner = await logoNow(page);
+  assert.ok((corner[0] <= 70 || corner[0] + corner[2] >= 1010) && corner[1] >= 245 && corner[1] <= 300 && corner[2] <= 1080 * 0.25, 'logo in the quieter top corner, under the top bar: ' + corner);
+  assert.deepEqual((await pieces(page)).details, p0.details, 'the details stay where they were');
+  await page.waitForTimeout(900);   // the "may cover someone" check runs 350 ms after a change
+  assert.equal(await page.isHidden('#oot-flyer .fly-face'), true, 'no "move it to the corner?" for a logo already in the corner');
+  await shot(page, 'fb1-b3-corner');
+  await page.click('#oot-flyer .fly-undo');
+  await page.waitForFunction((was) => { const p = JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces') || '{}'); return p.logo && p.logo[1] === was; }, storyLogo0[1]);
+  assert.deepEqual(await pieces(page), p0, 'Undo puts the layout back');
 
   // ── 2. Size ▾ → Post. ──
   await flyerSize(page, 'feed');

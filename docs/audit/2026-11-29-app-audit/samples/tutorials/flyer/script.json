@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 21, trimmed for request 269 (Dec 15, the bandleader's outline). Pat: Calendar → the gig's date → the gig card's Make flyer (ringed) → the gig's details → Make flyer → Use a photo → Choose a photo → a busy photo, swapped with Choose a different photo → Fill & reposition → Use this image → Save flyer. Sharing is described, not tapped: Share (sizes) and Send to band chat are ringed. One line says the app asks for an updated flyer when the gig changes. The last line names the next lesson.",
+ "note": "TUT-RECUT 21, trimmed for request 269 (Dec 15, the bandleader's outline). Pat: Calendar → the gig's date → the gig card's Make flyer (ringed) → the gig's details → Make flyer → the photo button → Choose a photo → a busy photo, swapped with Choose a different photo → Fill & reposition → Use this image → the line on moving pieces (the hint by Save is ringed) → Save. Sharing is described, not tapped: Share (sizes) and Send to band chat are ringed. One line says the app asks for an updated flyer when the gig changes. The last line names the next lesson.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -50,9 +50,9 @@
    "id": "photo",
    "who": "pat",
    "taps": [
-    "Use a photo"
+    "photo button"
    ],
-   "text": "Tap Use a photo."
+   "text": "To add a photo, tap the photo button at the bottom."
   },
   {
    "id": "pick",
@@ -109,7 +109,7 @@
   {
    "id": "fit2",
    "who": "pat",
-   "text": "A green note says the photo is added. Save the flyer to keep it."
+   "text": "A green note says the photo is added. Save to keep it."
   },
   {
    "id": "look",
@@ -117,11 +117,16 @@
    "text": "The gig's details sit on top. Check how it looks."
   },
   {
+   "id": "move",
+   "who": "pat",
+   "text": "Tap the logo, name or details to move them. Pinch to resize."
+  },
+  {
    "id": "save",
    "who": "pat",
-   "text": "When it's ready, tap Save flyer.",
+   "text": "When it's ready, tap Save.",
    "taps": [
-    "Save flyer"
+    "Save"
    ]
   },
   {

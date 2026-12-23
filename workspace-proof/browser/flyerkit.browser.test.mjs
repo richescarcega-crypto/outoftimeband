@@ -15,7 +15,8 @@
 // Playwright; image files are handed to the picker with setInputFiles; "keyboard open" is a 412×470 viewport (the
 // visible area with Android's keyboard up); clipboard and downloads are read through the browser; checks read the
 // editor's state (window._ootFly), compare preview and export pixels with page.evaluate, and read Firestore with rules
-// disabled to prove what was written. Footage only: a tap marker is drawn where each tap lands.
+// disabled to prove what was written. Footage only: a tap marker is drawn where each tap lands. The light-mode picture
+// of Start from a past flyer flips body.light with page.evaluate (a picture only).
 //
 // Outputs: OOT_WRITE_FLYERKIT_SAMPLES=1 → docs/audit/2026-11-29-app-audit/samples/flyerkit/; OOT_RECORD_FLYERKIT_VIDEO=1
 // also records the tutorial (Calendar → gig → Make flyer → Photo → Save → Share → Dana opens it).
@@ -399,6 +400,33 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   m0 = await mark(page); await page.click('#oot-flyer .fly-save');
   await nextToast(page, m0, (t) => t.text === 'Flyer saved');
   await page.click('#oot-flyer .fly-close');
+
+  // ── 5b. FLYER-B-PASTFLYER: a gig at a venue they've never played starts from any past flyer: ⋮ → Start from a past
+  //    flyer shows the band's saved flyers as pictures, newest first; a tap copies that look and keeps this gig's details ──
+  await J.addGig(page, { months: 2, day: 14, name: 'Barn Social', venue: 'Fictional Barn', settime: '8p' });
+  await openGigFlyer(page, 2, 14);
+  await page.click('#oot-flyer .fly-more');
+  await page.waitForSelector('.cal-ev-menu[data-for="flyer-editor"] .fly-opt-past');
+  assert.equal(await page.$('.cal-ev-menu[data-for="flyer-editor"] .fly-reuse'), null, 'a new venue has no "last flyer for this venue"');
+  assert.match((await page.innerText('.cal-ev-menu[data-for="flyer-editor"] .fly-opt-past')).replace(/\s+/g, ' '), /Start from a past flyer.*2/);
+  await page.click('.cal-ev-menu[data-for="flyer-editor"] .fly-opt-past');
+  await page.waitForSelector('#oot-flyer-past .fly-past img');
+  const past = await page.$$eval('#oot-flyer-past .fly-past', (b) => b.map((x) => [x.querySelector('.fly-past-l').textContent, x.querySelector('.fly-past-s').textContent, x.querySelector('img').naturalWidth > 0]));
+  assert.deepEqual(past.map((x) => x[0]), [longDate(2, 9), longDate(1, 19)], 'newest first: ' + JSON.stringify(past));
+  assert.ok(past.every((x) => x[1] === VENUE && x[2]), 'each shows its venue and its saved picture: ' + JSON.stringify(past));
+  await shot(page, 'fk1-n2-past-flyers');
+  await page.evaluate(() => document.body.classList.add('light')); await shot(page, 'fk1-n2-past-flyers-light'); await page.evaluate(() => document.body.classList.remove('light'));   // picture only
+  await page.click('#oot-flyer-past .fly-past[data-i="0"]');
+  await page.waitForSelector('#oot-flyer-past', { state: 'detached' });
+  tx = await textNow(page);
+  assert.deepEqual([tx.date, tx.time, tx.venue], [longDate(2, 14), 'Show 8:00 PM', 'Fictional Barn'], 'this gig\'s details stay');
+  const fromPast = await page.evaluate(() => ({ design: _ootFly.design, bg: _ootFly.bg, hideBand: _ootFly.hideBand }));
+  assert.deepEqual(fromPast, { design: v3.design, bg: v3.backgroundAssetId, hideBand: true }, 'that flyer\'s style and photo carried');
+  assert.match(await page.innerText('#oot-flyer .fly-carry-box b'), /^From that flyer — check what still applies/, 'not "the last flyer": a past one was picked');
+  await shot(page, 'fk1-n3-from-past');
+  await page.click('#oot-flyer .fly-close');
+  await page.click('#app-confirm-ok');
+  await page.waitForSelector('#oot-flyer', { state: 'detached' });
 
   // ── 6. The poster-first editor (FLYER-B; the old ?flyerLayout=a|b trial is gone) on the same gig and artwork: first
   //    open, changing the photo, larger text, keyboard open ──

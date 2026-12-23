@@ -55,7 +55,6 @@ const J = journeys(() => server);
 const L = lesson('flyer', { v2: true });
 // FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
 // controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
-if (RECORD && !process.env.OOT_FLYER_B_RESCRIPTED) throw new Error('Re-script the flyer lines for the new flyer screen (FLYER-B) before filming this lesson');
 // Review r1-D: the kit's toastsGone treats a fixed toast (offsetParent null) as gone, so it never waits; this waits for
 // the app's toast to fade for real (display none or opacity 0). Recording only.
 // Review r2-D: scroll the photo sheet to its end (a finger scroll; scrollTop on the sheet's own scroller), and check
@@ -156,7 +155,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'photo');
   const usePhoto = p.locator('#oot-flyer .fly-photo');
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-flyer-import[data-kind="photo"] .pc-rows').waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
-  await R.tap(pat, usePhoto, null, 0.95);   // FLYER-B: the line still says "Tap Use a photo" (re-script before filming)
+  await R.tap(pat, usePhoto, null, 0.95);   // FLYER-B: an icon button (aria-label Change photo); the line calls it the photo button
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   R.say(pat, 'pick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
@@ -215,6 +214,10 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await toastFaded(p);
   R.say(pat, 'look');
   await R.show(pat, p.locator('#oot-flyer .fly-canvas'));
+  // FLYER-B: the pieces can be moved; the hint by Save says how, and is ringed as it's said.
+  assert.match(flat(await p.innerText('#oot-flyer .fly-hint')), /Tap a piece to move it · pinch to resize/);
+  R.say(pat, 'move');
+  await R.show(pat, p.locator('#oot-flyer .fly-hint'));
   R.say(pat, 'save');
   await P.tap(pat, '#oot-flyer .fly-save', 'Save');
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');

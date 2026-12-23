@@ -773,3 +773,8 @@ Dec 12 review so far (old cuts unless marked): 8 Suggest a song, 9 Add a song, 1
 - Then, in later steps: the new lessons (Stage mode first), the 90-second tour and overview re-cut, and "How this works" links on key screens.
 - Keep building flyer option B (approved earlier): step 2, the poster-first screen with a ⋮ Flyer options menu, a selection toolbar, drag and resize, and the "logo covers a face → Fix it" helper; then layouts and reuse of past flyers.
 - Status (Dec 22): the Help combination's step 1 is built and tested (HELP-REDESIGN in CHECKLIST). The flyer, republish-setlist and gig-day videos had their closing "Next:" line re-said for the new order. Flyer option B step 2 is being built alongside.
+
+## 403 — Dec 23: Rich: "do what's best for the app and achieving our goal"
+- The answer to: should new Story flyers start lower, so the logo clears the editor's floating buttons?
+- Decision: yes. A Story's words and logo now start below the top 250 px, where Instagram and Facebook lay their name bar over every story. They also end above the bottom 170 px (the reply bar), without pushing a photo's logo up over faces. Post and Print are unchanged.
+- Then keep building the flyer and Help plan in priority order.

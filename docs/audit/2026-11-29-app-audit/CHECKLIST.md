@@ -4255,19 +4255,35 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   - **Proof:** FB1 (flyerpieces). Jordan makes a band and a flyer; drags, pinches and resizes; switches sizes; uses
     Fix it; saves. Sam's phone shows the saved poster with the logo where Jordan put it. Shortcuts: setInputFiles for
     photos, a mouse drag for a finger, a CDP touch pinch, and the saved flyer read from the emulator.
-- [ ] **FLYER-B-LESSONS** The overview, flyer and gig-flyer lessons still name the old flyer buttons (Use a photo,
-  Style, Save flyer, the size buttons). A guard blocks re-filming them until they are re-scripted.
-  - **Who gets stuck:** a musician following the video. **Proof:** the scripts are rewritten for the new screen, and
-    the lessons are filmed with OOT_FLYER_B_RESCRIPTED set and every tap matching its line.
-- [ ] **FLYER-B-LAYOUTS** Layouts in ⋮ are not built, so a bandleader can only move pieces one at a time.
-  **Proof:** a test picks a layout and sees its saved positions.
-- [ ] **FLYER-B-PASTFLYER** Reuse any past flyer, not only the last one at this venue. **Proof:** a test opens a flyer
-  from another gig, uses it, and the new gig's details fill in.
+- [ ] **FLYER-B-LESSONS** Re-scripted Dec 23 (request 403) for the new flyer screen: the flyer lesson says "tap the
+  photo button at the bottom", adds "Tap the logo, name or details to move them. Pinch to resize." (the hint by Save
+  ringed) and "tap Save"; the overview's photo line says the same. The guards are gone from both. The gig-flyer lesson
+  is retired (not in Help), so its guard stays. **Still to do:** film the flyer lesson, review it frame by frame
+  (HARD RULE 9), and send it; the overview is filmed with its planned re-cut ("There's more" ending).
+  - **Who gets stuck:** a musician following the old video looks for Use a photo and Save flyer, which are gone.
+    **Proof:** the new cut, reviewed line by line, with every tap matching its line.
+- [x] **FLYER-B-LAYOUTS** ⋮ → Layouts: As designed, Big logo, Logo in the corner, Everything at the foot, Name on top,
+  each drawn as a small poster from this flyer's own photo and words, for the size on screen. A layout is offered only
+  when every piece stays on the page, clear of a Story's top and bottom bars, and no two pieces overlap. Over a band
+  photo, Big logo and Name on top aren't offered (they'd cross faces). The ⋮ entry is hidden when nothing but As designed
+  fits (venue artwork). A tap applies it, Undo takes it back, and pieces can still be dragged. **Proof:** unit
+  FP-LAYOUTS (every design, size and message: offered layouts fit, don't overlap and move something); FB1 (a band-photo
+  Story offers As designed ✓, corner and foot, all drawn; corner puts the logo top-left under the bar and leaves the
+  details; Undo restores every piece). Shortcut named: FB1 reads toasts and piece boxes the editor marks on the page
+  (checks only).
+- [x] **FLYER-B-PASTFLYER** ⋮ → Start from a past flyer (with a count) shows every saved flyer of the band as a picture
+  with its date and venue, newest first. A tap copies its style, photo, framing, moved pieces and catchphrase; this gig's
+  date, time and place stay, and its message, doors, cover and tickets are offered unticked. Old-app artwork and finished
+  posters aren't listed (they can't be redrawn). **Proof:** FK1 step 5b, at a venue the band has never played (no venue
+  shortcut): two past flyers, newest first, each with its picture; the tap carries the design and photo, and the date,
+  show time and venue are the new gig's. Shortcut named: the copied design is read from the editor with page.evaluate
+  (check only).
 - [ ] **FLYER-B-QR** A ticket QR code on the poster is not built. **Proof:** a test turns it on and the saved image
   decodes to the ticket link.
 - [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. It can warn about a busy background
   and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
   answer is known.
-- [ ] **FLYER-B-STORY-TOP** *(needs the bandleader's yes: it changes how new Story flyers look)* In Story, the default
-  logo's top edge sits under the floating Undo and ⋮ buttons. Proposal: start Story pieces 10% from the top; flyers
-  already saved keep their look. **Proof:** on the default layout at 390×844, the logo box clears the top button row.
+- [x] **FLYER-B-STORY-TOP** (request 403: "do what's best") A Story's logo and words start below the top 250 px, where
+  Instagram and Facebook lay their name bar over a story and where the editor's Undo and ⋮ float. They end above the
+  bottom 170 px (the reply bar). A full photo's logo stays in the lower half, clear of faces (BF-U8). Post and Print are
+  unchanged. Flyers already saved keep their image; only a re-save uses the new spacing.

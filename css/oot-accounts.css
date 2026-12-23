@@ -1931,3 +1931,18 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-warning{ color: #7a4b00; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-private{ color: #a3202f; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .onb-muted{ color: #4b5f84; }
+/* FLYER-B-PASTFLYER (request 402): ⋮ → Start from a past flyer — the band's saved flyers as a picture grid, newest first. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 62vh; overflow-y: auto; padding: 2px 2px 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past{ display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past img{ width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); display: block; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past:active img, :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past:focus-visible img{ outline: 3px solid var(--oot-gold, #f5c518); outline-offset: 1px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past-l{ font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past-s{ font-size: 13px; opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-flyer-past .fly-past img{ border-color: rgba(0,0,0,.18); }
+/* FLYER-B-LAYOUTS: the same picture grid, one small poster per layout; the one in use has a gold ring. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past-grid{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 62vh; overflow-y: auto; padding: 4px 4px 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past{ display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-layout-c{ width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-layout[aria-pressed="true"] .fly-layout-c{ outline: 3px solid var(--oot-gold, #f5c518); outline-offset: 1px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past-l{ font-size: 13px; font-weight: 700; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-flyer-layouts .fly-layout-c{ border-color: rgba(0,0,0,.18); background: rgba(0,0,0,.04); }

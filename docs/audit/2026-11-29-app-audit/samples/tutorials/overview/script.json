@@ -188,9 +188,9 @@
   {
    "id": "flyerphoto",
    "who": "pat",
-   "text": "To change the photo, tap Use a photo.",
+   "text": "To change the photo, tap the photo button at the bottom.",
    "taps": [
-    "Use a photo"
+    "photo button"
    ]
   },
   {

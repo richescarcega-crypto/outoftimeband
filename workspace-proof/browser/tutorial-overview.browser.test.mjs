@@ -74,7 +74,6 @@ const J = journeys(() => server);
 const L = lesson('overview', { v2: true });
 // FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
 // controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
-if (RECORD && !process.env.OOT_FLYER_B_RESCRIPTED) throw new Error('Re-script the flyer lines for the new flyer screen (FLYER-B) before filming this lesson');
 const GIG = 'Pier Street Social', DAY = 19, SET = 'Pier Street Set', SIDE = 'Night Shift Jazz Trio';
 async function p0CreateSide(pg) {
   await pg.click('#home-menu-btn');
@@ -429,7 +428,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(pat, 'flyerphoto');
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-flyer-import[data-kind="photo"] .pc-pick-choose').waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
-  await P.tap(pat, usePhoto, null);   // FLYER-B: the line still says "Use a photo" (re-script before filming)
+  await P.tap(pat, usePhoto, null);   // FLYER-B: an icon button (aria-label Change photo); the line calls it the photo button
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   R.say(pat, 'flyerpick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
