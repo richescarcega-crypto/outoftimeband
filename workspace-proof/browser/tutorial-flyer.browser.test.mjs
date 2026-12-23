@@ -153,9 +153,13 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // "In this example" (request 150): only the button tapped is ringed; the other choices aren't walked through.
   R.say(pat, 'photo');
   const usePhoto = p.locator('#oot-flyer .fly-photo');
+  if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-canvas')); await p.waitForTimeout(1500); await R.unspot(pat); }   // review r4: "the band photo", ringed
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-flyer-import[data-kind="photo"] .pc-rows').waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.tap(pat, usePhoto, null, 0.95);   // FLYER-B: an icon button (aria-label Change photo); the line calls it the photo button
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
+  await R.settle();
+  R.say(pat, 'more');   // HARD RULE 1: the photo sheet is a chooser; the menu line is said over it, once in this video
+  await R.until(1, 0.4);
   R.say(pat, 'pick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
   // The phone's own picker can't be filmed: Playwright takes the file chooser the tap opens (SHORTCUT: fileChooser.setFiles).
@@ -237,14 +241,25 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'move');
   await R.quick(pat, logoPiece);
   await p.waitForSelector('#oot-flyer .fly-pbar');
+  await R.until(1, 0.2);
+  // Review r4: the drag happens inside its own line, up and to the right, clear of the words (it was dragged down onto
+  // the band name); the "was here" outline it leaves is named.
+  R.say(pat, 'move2');
+  if (RECORD) await p.waitForTimeout(500);
   { const b = await logoPiece.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
-    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 70, { steps: RECORD ? 20 : 5 }); await p.mouse.up(); }
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 95, y - 25, { steps: RECORD ? 24 : 5 });
+    if (RECORD) await p.waitForTimeout(900);   // the outline of where it was, on screen while said
+    await p.mouse.up(); }
   await p.waitForFunction((w) => JSON.stringify(JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces')).logo) !== JSON.stringify(w), logo0);
-  if (RECORD) await p.waitForTimeout(700);
-  R.say(pat, 'size');
+  { const P1 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), o = (a, b) => !(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]);
+    for (const k of ['name', 'details']) assert.ok(!o(P1.logo, P1[k]), 'the moved logo is clear of the ' + k); }
+  await R.until(1, 0.3);
+  R.say(pat, 'size');   // each button of the row ringed as it's named; A+ tapped so the change shows
   assert.deepEqual(await p.$$eval('#oot-flyer .fly-pbar .fly-pa', (b) => b.map((x) => x.textContent)), ['A−', 'A+', 'Reset']);
-  await R.show(pat, p.locator('#oot-flyer .fly-pbar'));
+  if (RECORD) await p.waitForTimeout(1200);   // "Pinch to resize"
+  await R.showEach(pat, [p.locator('#oot-flyer .fly-pa-smaller')], 700);
   await P.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
+  await R.showEach(pat, [p.locator('#oot-flyer .fly-pa-reset')], 900);
   R.say(pat, 'save');
   // TOAST LINE (review r3): "Flyer saved" is said while it's up, with the flyer page it opens onto.
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save', 'saved', /^Flyer saved$/, P);

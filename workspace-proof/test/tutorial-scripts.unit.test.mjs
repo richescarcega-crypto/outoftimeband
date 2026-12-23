@@ -87,3 +87,11 @@ test('TS3 the close button is "the X at the top right", never "the cross" (video
   assert.ok(G && said.some(([k]) => k.startsWith('propose-song:')), 'the Show me guides were read');
   assert.deepEqual(said.filter(([, t]) => /\bcross\b/i.test(t)).map(([k, t]) => k + ' — ' + t), []);
 });
+
+// TS3 (Dec 23, flyer review r4): a line with no speaker ("who") was skipped by the kit: no voice, no caption, while its
+// rings still played in silence. Every line of every lesson in Help names who says it.
+test('TS3 every line of every lesson in Help names its speaker', () => {
+  const bad = [];
+  for (const l of lessons) { const s = scriptOf(l); if (!s) continue; for (const x of s.lines || []) if (!x.who) bad.push(l.file + ': ' + x.id); }
+  assert.deepEqual(bad, []);
+});

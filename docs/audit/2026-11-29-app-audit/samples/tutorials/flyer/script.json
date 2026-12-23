@@ -52,7 +52,13 @@
    "taps": [
     "photo button"
    ],
-   "text": "It starts with the band photo. For another, tap the photo button at the bottom."
+   "text": "It starts with the band photo. For another, tap the photo button at the bottom.",
+   "menu": true
+  },
+  {
+   "id": "more",
+   "who": "pat",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "pick",
@@ -60,12 +66,12 @@
    "taps": [
     "Choose a photo"
    ],
-   "text": "The note here says where your phone keeps photos. Tap Choose a photo."
+   "text": "The note says tap Files, then Gallery. Tap Choose a photo."
   },
   {
    "id": "fit",
    "who": "pat",
-   "text": "Your phone's photo library opens. Select a photo, and it appears here."
+   "text": "Pick one from your phone's photos, and it shows here."
   },
   {
    "id": "rej",
@@ -87,7 +93,8 @@
   },
   {
    "id": "fit0",
-   "text": "Fit whole image shows all of the photo. Fill & reposition fills the frame."
+   "text": "Fit whole image shows all of the photo. Fill & reposition fills the frame.",
+   "who": "pat"
   },
   {
    "id": "fit1",
@@ -123,11 +130,17 @@
   {
    "id": "move",
    "who": "pat",
-   "text": "To move the logo, tap it and drag it."
+   "text": "Tap the logo."
+  },
+  {
+   "id": "move2",
+   "who": "pat",
+   "text": "Drag it where you want it. An outline shows where it was."
   },
   {
    "id": "size",
-   "text": "Pinch, or tap A minus or A plus, to resize it."
+   "text": "Pinch to resize, or tap A minus or A plus. Reset puts it back.",
+   "who": "pat"
   },
   {
    "id": "save",
@@ -144,7 +157,8 @@
   },
   {
    "id": "status",
-   "text": "The top reads Saved, by Pat Rivera. Below is the image bandmates get."
+   "text": "The top reads Saved, by Pat Rivera. Below is the image bandmates get.",
+   "who": "pat"
   },
   {
    "id": "send",
