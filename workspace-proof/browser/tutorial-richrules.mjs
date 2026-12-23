@@ -90,7 +90,17 @@ export function richRules(R, L) {
    *  later ring goes up at its word's place in the line (by characters, a quarter second early), and the last stays
    *  until the line ends. */
   const along = async (s, id, pairs, tail = 400) => {
-    for (const [l] of pairs) await l.waitFor({ state: 'visible', timeout: 15000 });
+    // A pair's locator may be a list: one word that names several things ("times": load-in, sound check, set time)
+    // rings them together, one ring around all of them.
+    for (const [l] of pairs) for (const x of [].concat(l)) await x.waitFor({ state: 'visible', timeout: 15000 });
+    const ring = async (l) => {
+      if (!Array.isArray(l)) return R.spot(s, l);
+      await l[0].scrollIntoViewIfNeeded();
+      const bs = await Promise.all(l.map((x) => x.boundingBox()));
+      const x0 = Math.min(...bs.map((b) => b.x)), y0 = Math.min(...bs.map((b) => b.y));
+      const box = { x: x0, y: y0, width: Math.max(...bs.map((b) => b.x + b.width)) - x0, height: Math.max(...bs.map((b) => b.y + b.height)) - y0 };
+      await s.page.evaluate((b) => window.__spot(b), box); R.commit(true);
+    };
     const text = L.LINE[id].text;
     let from = 0;
     const at = pairs.map(([, w]) => { const i = text.indexOf(w, from); assert.ok(i >= 0, `"${id}" says "${w}" (after the last named word)`); from = i + w.length; return i; });
@@ -102,8 +112,11 @@ export function richRules(R, L) {
     const span = text.length + pause(text.length);
     const d = L.dur(id); let t0 = 0;
     for (let k = 0; k < pairs.length; k++) {
-      if (k) { const wait = t0 + (d * (at[k] + pause(at[k])) / span - 0.25) * 1000 - Date.now(); if (wait > 0) await s.page.waitForTimeout(wait); }
-      await R.spot(s, pairs[k][0]);
+      // Take-1 reviews (share-rehearsal, change-gig, Dec 23): when the clip's word times are measured, the ring stays on
+      // each thing until its word has been said, then moves on (0.05 s after); by characters otherwise.
+      const prevEnd = k && L.wordEnd ? L.wordEnd(id, at[k - 1] + pairs[k - 1][1].length) : null;
+      if (k) { const wait = t0 + (prevEnd != null ? prevEnd + 0.05 : d * (at[k] + pause(at[k])) / span - 0.25) * 1000 - Date.now(); if (wait > 0) await s.page.waitForTimeout(wait); }
+      await ring(pairs[k][0]);
       if (!k) t0 = Date.now();
     }
     await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);

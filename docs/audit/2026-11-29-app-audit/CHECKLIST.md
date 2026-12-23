@@ -4428,3 +4428,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   data finishes loading, so a tap in that moment can land on a pill that's being replaced. A musician tapping "Plan a
   rehearsal" right after opening the app may see nothing happen. Fix: update the pills in place when their content
   is unchanged. Proof: a test that taps the pill during load and always opens the Calendar.
+- [x] **GUEST-PAY-FLASH** (sub-gig frame review, Dec 23): right after Join band, Home drew before the new member's role
+  arrived, and for a frame the tab bar showed Pay to a sub (Guest). Now Pay and contacts stay hidden from the moment a
+  band opens until the role is known. Proof: the sub-gig lesson asserts no Pay tab from the first frame after Join band.
+- [ ] **INVITE-EXPIRY-TWICE** (sub-gig frame review, Dec 23): the invite sheet shows the expiry two ways ("Works until
+  12/17/2026" and "works until Dec 17"). A bandleader reads the same fact twice in two formats. Fix: one line, "Works
+  until Thu, Dec 17". Proof: the invite tests read one expiry line.

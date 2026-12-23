@@ -85,7 +85,12 @@ export async function gigDetails(R, s, names, groups, ms = 650, along = null) {
     // Change-gig review (Dec 23): a fixed pace ran ahead of a line that opens with words of its own ("Here are the
     // gig's details:"). With the spoken words given ([lineId, n, [word, …]]) and RR.along passed, each part is ringed
     // at its word.
-    if (words && along) await along(s, id, parts.slice(at, at + k).map(([, l], j) => [l, words[j]]));
+    if (words && along) {
+      // Parts named by one word ("times") are ringed together.
+      const pairs = [];
+      parts.slice(at, at + k).forEach(([, l], j) => { const p = pairs[pairs.length - 1]; if (p && p[1] === words[j]) p[0] = [].concat(p[0], l); else pairs.push([l, words[j]]); });
+      await along(s, id, pairs);
+    }
     else await R.showEach(s, parts.slice(at, at + k).map(([, l]) => l), ms);
     at += k;
   }

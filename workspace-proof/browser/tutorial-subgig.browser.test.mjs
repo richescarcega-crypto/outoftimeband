@@ -18,6 +18,9 @@
 //     Dana join on phones that are closed straight after (harborStreet); Rosa's link is read off Pat's sheet;
 //   - Rosa opens the link and makes her account off camera, through the app's own screens (J.createAccount);
 //   - the band's logo and photo and the profile photos are given to the app's pickers with setInputFiles, off camera;
+//   - INVITE-CLOCK: an admin write moves Rosa's invitation's expiry onto the real clock (freshenInvites), as the
+//     phones' clock is set back and the rules check the real time;
+//   - the band's songs, the gig and Pier Street Set are made, linked and published off camera (setlistBand, publishOff);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - a stand-in share menu (navigator.share) on Pat's phone by an init script, in the plain run too: a test browser has
 //     none, and Share… shows only where the phone has one;
@@ -39,7 +42,7 @@ import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { gigDetails, tapToast } from './tutorial-calfind.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { held } from './tutorial-recut.mjs';
+import { setlistBand, publishOff, SET } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -78,9 +81,12 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await rollCamera(rosa);
   const rp = rosa.page;
   const sam = await J.phone('TUTSUB-sam', [], init, CTX2);
-  await harborStreet(J, pat, sam, { init });
+  // Sub-gig review (Dec 23): the sub's run sheet showed "No setlist is linked to this gig yet", though the lesson says
+  // subs see setlists. The band, its songs, the gig and Pier Street Set, linked and published, off camera (as "Build a
+  // timed setlist" and "Send the setlist to the band" show).
+  await setlistBand(J, pat, sam, init);
+  await publishOff(J, p, 1);
   await sam.ctx.close();
-  await J.addGig(p, { months: 0, ...PIER });
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 10: every lesson starts on Home, with the band's logo and photo
@@ -145,7 +151,8 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // Language review (Dec 23): the line says the screen's own note, so that note is ringed.
   const once = p.locator('#oot-invite .onb-muted', { hasText: 'It works once, for one person' }).first();
   await once.waitFor({ state: 'visible' });
-  await held(R, pat, once);
+  // Review (Dec 23): the ring stays on the note until the line ends (it came off mid-line).
+  if (RECORD) { await R.spot(pat, once); await R.until(1, 0); await pat.page.waitForTimeout(300); await R.unspot(pat); }
   await P.settle(pat);
   // REQUEST 172 (Rich): a link sent to the wrong person is canceled on this same screen (as in Invite your musicians).
   const subPending = p.locator('#oot-invite .inv-row[data-status="pending"]').first();
@@ -168,6 +175,8 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
 
   // ── Rosa, the sub. ──
   g = R.seg.start(rosa, 'rosa');
+  // Review (Dec 23): the app's opening logo faded over the Join screen at the switch; the segment starts after it.
+  await rp.waitForSelector('#oot-splash', { state: 'hidden', timeout: 10000 }).catch(() => {});
   await P.hold(rosa, 1200);
   R.say(rosa, 'open');
   await P.show(rosa, rp.locator('#oot-onboard .onb-card').first());
@@ -177,12 +186,17 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(rosa, 'join');
   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end.
   await freshenInvites(link);   // INVITE-CLOCK (kit): only this invitation, not expired by the real clock
+  // GUEST-PAY-FLASH (review, Dec 23): from Join band on, the Pay tab is never drawn for the sub, not even for a frame.
+  // A read-only check of the page each frame (page.evaluate, named).
+  await rp.evaluate(() => { window.__paySeen = false; const f = () => { const ob = document.getElementById('oot-onboard'), t = document.getElementById('tb-pay');
+    if (!(ob && ob.offsetParent) && t && t.offsetParent) window.__paySeen = true; if (!window.__payStop) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await tapToast(R, rosa, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band as a sub \(Guest\)\.$/, P);
   await J.waitOnb(rp, 'none');
   await J.homeShows(rp, BAND);
   await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 10000 });
   const tabs = await rp.$$eval('#tabs .tb', (ts) => ts.filter((t) => t.offsetParent).map((t) => t.innerText.replace(/^\S+\s/, '').trim()));
   assert.deepEqual(tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'a guest has no Pay tab (GUEST-UI)');
+  assert.equal(await rp.evaluate(() => { window.__payStop = true; return window.__paySeen; }), false, 'GUEST-PAY-FLASH: Pay was never shown to the sub after Join band');
   // Review (Dec 14): checked against the app above: Home, Calendar, Songs, Setlists, Chat and Mates; no Pay.
   R.say(rosa, 'sees');   // the whole tab bar, ringed
   if (RECORD) {
@@ -222,7 +236,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await P.tap(rosa, card.locator('.cal-event-title'), PIER.name);
   await det.locator('.r366-gig-grid').waitFor({ state: 'visible', timeout: 10000 });
   // GIG-DETAILS: what Rosa's Gig details shows, in screen order, each ringed under "all the gig details".
-  await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['details', 8]], 550);   // the line names them (date, venue, address, times, notes) as they're ringed; 5.1 s of silence at 650 ms each with the short line
+  await gigDetails(R, rosa, ['Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Notes'], [['details', 8, ['date', 'venue', 'address', 'address', 'times', 'times', 'times', 'notes']]], 550, RR.along);   // the line names them (date, venue, address, times, notes) as they're ringed; 5.1 s of silence at 650 ms each with the short line
   R.say(rosa, 'dots2');
   await P.quick(rosa, det.locator('#r366-gig-menu-wrap .oot-detail-kebab'));
   const sheet = rp.locator('#detail-action-sheet');
@@ -235,8 +249,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.
-  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
-  await R.settle();
+  if (RECORD) await new Promise((r) => setTimeout(r, 1200));   // review (Dec 23): 4.4 s still was too long
   // Review r2-C (Dec 18): the one item a sub uses on the night, tapped (the menu is never just closed).
   R.say(rosa, 'showview');
   await P.tap(rosa, shown[1], 'Open show view', shown[1].locator('.songs-sheet-btn-label'));
@@ -245,13 +258,16 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   assert.match(flat(await sv.locator('.sv-title').innerText()), new RegExp('^' + GIG + '$'));
   const svWhere = sv.locator('.sv-sec', { hasText: VENUE }).first();
   const svNotes = sv.locator('.sv-sec', { hasText: PIER.notes }).first();
-  for (const l of [sv.locator('.sv-grid'), svWhere, sv.locator('.sv-maps'), svNotes]) await l.waitFor({ state: 'visible' });
+  const svSet = sv.locator('.sv-sec', { hasText: SET }).first();
+  for (const l of [sv.locator('.sv-grid'), svWhere, sv.locator('.sv-maps'), svNotes, svSet]) await l.waitFor({ state: 'visible' });
   R.say(rosa, 'showview2');   // "Times, place, directions and notes": each ringed as it is named, in screen order
-  await R.showEach(rosa, [sv.locator('.sv-grid'), svWhere.locator('b').first(), sv.locator('.sv-maps'), svNotes], 700);
+  await RR.along(rosa, 'showview2', [[sv.locator('.sv-grid'), 'Times'], [svWhere.locator('b').first(), 'place'], [sv.locator('.sv-maps'), 'directions'], [svNotes, 'notes'], [svSet, 'setlist']]);
   await R.settle();
   // A guest's show view has no ⋮ (a leader's has Edit / Send a gig change / Cancel gig: OOT_EVENT_CANCEL.decorateShow).
   assert.equal(await rp.locator('#oot-show .sv-kebab').count(), 0, 'no Gig options ⋮ for a guest');
-  R.say(rosa, 'never2');   // a guest's gig ⋮ has no Edit gig, Send a gig change… or Cancel gig… (asserted above)
+  // Review (Dec 23): "no three dots here" was true for everyone on the show view, so it proved nothing about subs. The
+  // line now says who can change a gig (only owners and admins have Edit gig in its ⋮, asserted above).
+  R.say(rosa, 'never2');
   await P.settle(rosa);
   R.say(rosa, 'pay');
   await P.settle(rosa);

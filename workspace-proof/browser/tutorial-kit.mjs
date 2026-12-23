@@ -106,7 +106,12 @@ export function lesson(slug, opts = {}) {
     }
     return (PAUSES[id] = out);
   };
-  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, pauses, VID, VCTX, INIT, INIT_NEWHERE };
+  // Lesson reviews (Dec 23): where each word of a line ends in its clip (tools/tutorials/wordtimes.py), when measured.
+  const WORDS = {};
+  for (const v of VOICES) { const f = path.join(NARR, v, 'words.json'); if (fs.existsSync(f)) Object.assign(WORDS, JSON.parse(fs.readFileSync(f, 'utf8'))); }
+  /** Seconds into line `id` at which the word ending at or after character `i` is finished being said, or null. */
+  const wordEnd = (id, i) => { const w = WORDS[id]; if (!w) return null; const e = w.find(([c]) => c >= i); return e ? e[1] : null; };
+  return { slug, v2, OUT, SCRIPT, NARR, VOICES, LINE, dur, spoken, pauses, wordEnd, VID, VCTX, INIT, INIT_NEWHERE };
 }
 
 export const FOOTAGE = `${tapRipple('rgba(255,255,255,.35)', '3px solid rgba(255,215,94,.95)')}

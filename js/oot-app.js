@@ -12329,6 +12329,9 @@ function _ootR968CopyLink(link, name){
 
 /** Private bands: neutral look (no Out of Time logo, photo, tagline, social links). */
 function _ootApplyBandChrome(){
+  // GUEST-PAY-FLASH (sub-gig review, Dec 23): until my role in this band has arrived, Pay and contacts stay hidden, so a
+  // new sub never sees the Pay tab for a moment after Join band. _ootApplyCan sets the real list when the role arrives.
+  try { if(!document.body.getAttribute('data-band-role')) document.body.setAttribute('data-cant', 'pay.read contacts.read'); } catch(e){}
   document.body.classList.add('oot-band-mode');
   try {
     // The calendar key: the same icons as Month, Agenda and day details; a band's words for each type.

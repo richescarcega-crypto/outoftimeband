@@ -86,7 +86,7 @@
     {
       "id": "joined",
       "who": "rosa",
-      "text": "A green note says Rosa joined Harbor Street Band as a sub."
+      "text": "A green note says: You joined Harbor Street Band as a sub (Guest)."
     },
     {
       "id": "sees",
@@ -134,13 +134,13 @@
     },
     {
       "id": "showview2",
-      "text": "Times, place, directions and notes for the night, all on one screen.",
+      "text": "Times, place, directions, notes and the setlist, all on one screen.",
       "who": "rosa"
     },
     {
       "id": "never2",
       "who": "rosa",
-      "text": "There are no three dots here: as a sub, Rosa can't change the gig."
+      "text": "Rosa can read all of this, but only owners and admins change a gig."
     },
     {
       "id": "pay",
