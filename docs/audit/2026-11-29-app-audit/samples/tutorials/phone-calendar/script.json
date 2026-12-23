@@ -54,12 +54,12 @@
     {
       "id": "ways",
       "who": "sam",
-      "text": "Open a gig from its date, or from the Next gig shortcut up top."
+      "text": "Find a gig from its date, or from the Next gig shortcut up top."
     },
     {
       "id": "date",
       "who": "sam",
-      "text": "To open the gig, tap its date, Saturday, December 19."
+      "text": "To find the gig, tap its date, Saturday, December 19."
     },
     {
       "id": "name",
@@ -82,11 +82,6 @@
       "text": "Tap the X to close that day."
     },
     {
-      "id": "persa",
-      "who": "sam",
-      "text": "GigLine gives each member a personal calendar, inside the band app's Calendar."
-    },
-    {
       "id": "persb",
       "who": "sam",
       "text": "You see the band's bookings and your personal plans together."
@@ -94,7 +89,7 @@
     {
       "id": "persc",
       "who": "sam",
-      "text": "Its details are never shared. You choose whether the band sees you're busy."
+      "text": "Their details are never shared. You choose whether the band sees you're busy."
     },
     {
       "id": "pers",
@@ -150,7 +145,7 @@
     {
       "id": "sendto",
       "who": "sam",
-      "text": "Send it to the band chat, a bandmate, or by text message or email."
+      "text": "Send it to Harbor Street Band chat, a bandmate, or by text message or email."
     },
     {
       "id": "files",
@@ -160,7 +155,7 @@
     {
       "id": "onetime",
       "who": "sam",
-      "text": "A calendar file is a one-time copy. Later changes won't update it."
+      "text": "A calendar file is a one-time copy. Future changes won't update automatically."
     },
     {
       "id": "nclose",

@@ -4444,3 +4444,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   visit, and the new one may wrap. Keep one tagline per visit. Proof: two redraws show the same tagline.
 - [ ] **INVITE-CANCEL-REDRAW** (invite take-4 review, Dec 23): after Cancel invitation, the old sheet shows for about
   5 frames, then jumps to the empty form. Draw the sheet once. Proof: frames after the confirm show one layout.
+- [ ] **LESSON-CAL-BANDMATE-BUSY** (phone-calendar take-1 review, Dec 23): the lesson says "Harbor Street Band sees only that
+  you're busy" but only Sam's phone is filmed, so the bandmates' "Sam Okafor · Busy" row is said, not shown (a named
+  shortcut). A musician can't see what the band sees before trusting it. Fix: a short switch to Pat's phone on Dec 17.
+  Proof: the lesson rings the Busy row on Pat's phone.

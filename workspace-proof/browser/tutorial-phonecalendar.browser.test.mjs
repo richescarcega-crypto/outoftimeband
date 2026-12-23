@@ -1,9 +1,10 @@
-// Browser story TUT-CAL (TUT-RECUT lesson 17, re-made Dec 13 for Rich): "Your band calendar", about 1:30, live in
-// template 2, paced by tutorial-paced.mjs. The id stays phone-calendar so Help links survive. Sam (a musician) tours the
-// band app's Calendar: the key first (Gig, Rehearsal, Blackout, Custom, Personal, Holiday, Birthday: on-screen order), then the
-// gig on Dec 19 (its time, place and setlist), the rehearsal on Dec 15, Sam's own personal event (Dentist, Dec 17: opened, its
-// Show me as unavailable box pointed at) and Pat's blackout date (Dec 22) on the month. Ends on one line ringing the Calendar's ⋮, where the native-calendar
-// option lives (not opened), then "Next: Find a rehearsal date everyone can make."
+// Browser story TUT-CAL (TUT-RECUT lesson 17, re-made Dec 13 for Rich; header brought up to date Dec 23): "Your band
+// calendar", live in template 2, paced by tutorial-paced.mjs. The id stays phone-calendar so Help links survive. Sam (a
+// musician) tours the band app's Calendar: the key (Gig, Rehearsal, Blackout, Custom, Personal, Holiday, Birthday, in
+// on-screen order); the gig on Dec 19 found from its date (its setlist, venue, address and load-in); Sam's own personal
+// event (Dentist, Dec 17), opened, Harbor Street Band checked and saved so the band sees only that Sam is busy; then the
+// Calendar's ⋮ → Share band schedule (who to send it to, the calendar files, the one-time-copy note), closed, and
+// "Next: Find a rehearsal date everyone can make."
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
@@ -14,7 +15,7 @@
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - what bandmates see of a personal event shared as busy (a "Sam Okafor · Busy" row in their List view) is said, not
-//     shown: only Sam's phone is filmed, and Sam's box is pointed at, not ticked;
+//     shown: only Sam's phone is filmed (Sam's box is checked and saved on camera);
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut; a toast is waited out, never
 //     hidden.
 import { test, before, after } from 'node:test';
@@ -163,12 +164,12 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   assert.ok(await dayOf(17).evaluate((el) => /personal/.test(el.className + el.innerHTML)), 'Dec 17 shows the personal event');
   // REQUEST 222 (Rich, Dec 14): say what the personal calendar is (inside the band calendar, both seen together) and
   // that its details are never shared, before the dentist visit is opened.
-  R.say(sam, 'persa');
-  await P.settle(sam);
+  // Take-1 review (Dec 23): the abstract "personal calendar" line (nothing to look at for 9 s) is cut; the two that
+  // stay ring what they name.
   R.say(sam, 'persb');
   await RR.along(sam, 'persb', [[dayOf(19), "band's bookings"], [dayOf(17), 'personal plans']]);
   R.say(sam, 'persc');
-  await P.settle(sam);
+  await RR.along(sam, 'persc', [[dayOf(17), 'Their details']]);
   R.say(sam, 'pers');
   await P.quick(sam, dayOf(17));
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Dentist' }).first();
