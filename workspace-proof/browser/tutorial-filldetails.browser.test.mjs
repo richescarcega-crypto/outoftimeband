@@ -136,8 +136,10 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // FILL-SCROLL-CLEAN (take-4 review, Dec 23): the app opens the song at its BPM box with no box cut in half under the
   // header (the test's mouse-wheel nudge, which made the form hop 40 px in a silent gap, is gone). Read-only check.
   if (RECORD) await p.waitForTimeout(300);
-  assert.equal(await p.evaluate(() => { const mo = document.querySelector('#song-info-modal .mo'), hb = mo.querySelector('.moh').getBoundingClientRect().bottom;
-    return [...mo.querySelectorAll('input, textarea, select')].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < hb && r.bottom > hb; }).length; }), 0, 'no box is cut in half under the header');
+  const cut = await p.evaluate(() => { const mo = document.querySelector('#song-info-modal .mo'), hb = mo.querySelector('.moh').getBoundingClientRect().bottom;
+    return [...mo.querySelectorAll('input, textarea, select')].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < hb && r.bottom > hb; })
+      .map((x) => { const r = x.getBoundingClientRect(); return `${x.id || x.className}@${Math.round(r.top)}-${Math.round(r.bottom)} hb ${Math.round(hb)} st ${mo.scrollTop} vis ${getComputedStyle(x).visibility}`; }); });
+  assert.deepEqual(cut, [], 'no box is cut in half under the header');
   // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
   // the BPM box holds still through the line.
   await P.hold(pat, 500);
