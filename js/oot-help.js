@@ -102,7 +102,7 @@
     'sub-gig': 'A sub sees the gig, not the band\'s pay or contacts.',
     pay: 'Shares, flat amounts and the reasons, for all to see.',
     'pay-me': 'Tell the band how you\'d like to be paid.',
-    'settle-up': 'Mark people paid, or flag a pay mistake.',
+    'settle-up': 'Mark people paid, or report a pay mistake and fix it.',
     contacts: 'Call, text or email from the band\'s contact list.',
     'second-band': 'Join or start another band, and switch between them.',
     feedback: 'Tell us what works and what doesn\'t.'

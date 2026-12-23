@@ -1,5 +1,5 @@
 {
-  "title": "Mark people paid, or report a mistake",
+  "title": "Mark people paid, or report a pay mistake",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (voice two)",
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
@@ -179,7 +179,7 @@
     {
       "id": "pot",
       "who": "pat",
-      "text": "Same total, so Pat, Dana and Jo drop to $180 each."
+      "text": "Sam's share goes up, so Pat, Dana and Jo drop to $180 each."
     },
     {
       "id": "why",
@@ -202,7 +202,7 @@
     {
       "id": "samnote",
       "who": "sam",
-      "text": "On Sam's phone, a note says the payout changed: $300 to $360."
+      "text": "On Sam's phone, a note: the payout changed, $300 to $360."
     },
     {
       "id": "samfixed",

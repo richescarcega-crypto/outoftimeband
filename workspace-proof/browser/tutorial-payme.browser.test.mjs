@@ -141,15 +141,15 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // Request 88: the rings don't wait for the line's end (showEach does), so the typing that follows lands inside the line.
   // Take-4 review: fixed 0.6 s steps ran ahead of the words; each field is now ringed on its own word.
   if (RECORD) {
-    const steps = [['.hp-venmo', ' Cash App'], ['.hp-cashapp', ' PayPal'], ['.hp-paypal', ' Zelle'], ['.hp-zelle', '. Here']];
+    const steps = [['.hp-venmo', ' Cash App'], ['.hp-cashapp', ' PayPal'], ['.hp-paypal', ' Zelle'], ['.hp-zelle', ' a Venmo']];
     for (const [c, nextWord] of steps) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await RR.untilWord(sam, 'type', nextWord); }
-    await R.unspot(sam);
+    await R.unspot(sam);   // take-7 review: Zelle is held through the pause; Venmo is tapped as "a Venmo" is said
   }
   await sp.locator('#oot-pay-handles .hp-venmo').click();
   await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-bass');
   await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
-  if (RECORD) await R.unspot(sam);   // take-2 review: the field's ring was left on through the next line
+  // Take-7 review: unspotting here lifted the dim for 0.6 s; the I prefer row's ring (next line) replaces it instead.
   // Request 163: "Pick your preferred way to be paid. In this example, tap Venmo." (the row isn't read out).
   const pref = sp.locator('#oot-pay-handles .hp-prefer button');
   assert.deepEqual(await pref.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Venmo', 'Cash App', 'PayPal', 'Zelle', 'Cash', 'Check']);
@@ -167,7 +167,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(sam, 'save');
   // Take-1 review: the sentence the line quotes is ringed while it's said, then Save for the tap.
   if (RECORD) await R.spot(sam, sp.locator('#oot-pay-handles .onb-muted', { hasText: 'Only you and the band' }).first());
-  await RR.untilWord(sam, 'save', ' this.');   // take-6 review: Save ringed as "this." is said, so its 1 s ring ends with "Tap Save"
+  await RR.untilWord(sam, 'save', ' see this');   // take-6/7 reviews: Save ringed from "see this", so its 1 s ring ends with "Tap Save"
   await tapToast(R, sam, '#oot-pay-handles .hp-save', 'Save', 'saved', /^Saved: how to pay you$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   R.seg.end(g, sam);   // take-1 review: no extra hold here (4 s went by with no words)
 
@@ -178,6 +178,8 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   const g2 = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the kit's VIDEO-DRIFT check needs ~1.2 s after a segment starts (600 failed take 3)
   R.say(pat, 'pat');
+  // Take-7 review: "in Pay" rings the Pay tab, then Who's owed for the tap.
+  if (RECORD) { await R.spot(pat, p.locator('#tb-pay')); await RR.untilWord(pat, 'pat', ' Pat taps'); }
   await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
   await p.waitForSelector('#oot-pay-owed .po-row');
   R.say(pat, 'patsam');

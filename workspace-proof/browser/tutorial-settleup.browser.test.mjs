@@ -5,7 +5,7 @@
 // Sam 1.5 shares, $300; Rosa $150 flat; $1,050 owed to five), and Sam's Venmo saved as "How to pay me" shows.
 // Pat: Pay → Who’s owed → Sam → Settle up → Pay $300.00 with Venmo (ringed, not tapped: it opens Venmo) → How: Venmo →
 // Mark paid. Sam: the "Pat marked you paid" banner and the red dot on Pay (request 167) → Pay log → the gig: Sam's line
-// says Paid → Something’s wrong with this payout? → the app's own example → Send to the bandleader. Pat: the bell →
+// says Paid → Something’s wrong with this payout? → Sam's reason → Send to the bandleader. Pat: the bell →
 // Review it → Not a mistake (said) → Edit payout → Sam's shares 2 → What changed → Save changes. Sam: the report says
 // Fixed. Ends on Sam's phone: "Next: Start or join a second band, and switch between them." 
 //
@@ -296,9 +296,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await p.waitForFunction(() => /Pat \$200\.00 → \$180\.00/.test((document.getElementById('pe-changes') || {}).innerText || ''), null, { timeout: 10000 });
   const chgText = flat(await chg.innerText());
   for (const n of ['Pat', 'Dana', 'Jo']) assert.match(chgText, new RegExp(n + ' \\$200\\.00 → \\$180\\.00'));
+  // Take-6 review: one ring on the whole box also took in Sam's line while only Pat, Dana and Jo were named. Sam's
+  // line is ringed on "Sam's share", then the three others together on their names.
+  const chRow = (n) => chg.locator('.pe-ch[data-person]', { hasText: n }).first();
   R.say(pat, 'pot');
-  await R.show(pat, chg);
-  await R.settle();
+  await RR.along(pat, 'pot', [[chRow('Sam'), "Sam's share"], [[chRow('Pat'), chRow('Dana'), chRow('Jo')], 'Pat, Dana and Jo']]);
   // Take-2 film: the scroll's 0.6 s came out of the typing's time and the words ran 0.12 s past the line, so the box
   // is brought up before the line starts.
   const why = p.locator('#pe-why');
@@ -323,6 +325,9 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // note shows ("Fixed" is checked on its own line below).
   const chgNote = sp.locator('#app-toast').filter({ hasText: /payout changed/ });
   await chgNote.waitFor({ state: 'visible', timeout: 20000 });
+  // Take-6 review: Sam's part opened on the old amounts, then the sheet re-drew; it now opens once Sam's row is new.
+  await sp.waitForFunction(() => /\$360\.00/.test([...document.querySelectorAll('#oot-pay-split .ps-row')].map((e) => e.innerText).join(' ')), null, { timeout: 20000 });
+  if (RECORD) await sp.waitForTimeout(300);
   g = R.seg.start(sam, 'sam');
   await toastLine(R, P, sam, 'samnote', /payout changed/);
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
