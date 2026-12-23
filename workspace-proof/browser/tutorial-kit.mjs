@@ -829,6 +829,16 @@ export function cut2(L, src, cues, plan, zooms = []) {
     const mix = parts.join(';') + ';' + timed.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${timed.length}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad[a]`;
     ff(['-i', silent, ...ins, '-filter_complex', mix, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', final]);
   } else ff(['-i', silent, '-c', 'copy', '-movflags', '+faststart', final]);
+  // HARD RULE (send under 20 MB, shown inline): a long lesson re-encodes its picture a step smaller until it fits
+  // (second-band, Dec 23: 23.0 MB at crf 22). The sound and timing are copied unchanged.
+  for (const crf of [25, 28, 31]) {
+    if (fs.statSync(final).size < 19.5e6) break;
+    const smaller = path.join(VID, 'smaller.mp4');
+    ff(['-i', final, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', String(crf), '-preset', 'slow', '-c:a', 'copy', '-movflags', '+faststart', smaller]);
+    fs.renameSync(smaller, final);
+    console.log(`[SIZE] ${slug}: re-encoded at crf ${crf} → ${(fs.statSync(final).size / 1e6).toFixed(1)} MB`);
+  }
+  assert.ok(fs.statSync(final).size < 20e6, `SIZE: ${slug}.mp4 is ${(fs.statSync(final).size / 1e6).toFixed(1)} MB; the limit is 20 MB`);
   // BADGE-EVERYWHERE (Rich, Dec 12): whose phone it is shows on every section, the closing screen included. Checked on
   // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.
   const lit = (t) => { const b = execFileSync('ffmpeg', ['-loglevel', 'error', '-ss', t.toFixed(2), '-i', final, '-frames:v', '1', '-vf', `crop=240:${T2.BAR - 30}:(iw-240)/2:15,scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); return (b[0] + b[1] + b[2]) / 3; };

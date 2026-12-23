@@ -109,7 +109,12 @@
     {
       "id": "logged",
       "who": "pat",
-      "text": "A green note says Pier Street Hall logged. Marking people paid has its own lesson."
+      "text": "A green note says Pier Street Hall logged."
+    },
+    {
+      "id": "logged2",
+      "who": "pat",
+      "text": "Marking people paid has its own lesson."
     },
     {
       "id": "log",
