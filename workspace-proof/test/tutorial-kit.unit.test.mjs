@@ -91,3 +91,43 @@ test('TK-ALL every lesson in Help has a script.json that passes checkScript', as
   }
   assert.deepEqual(bad, []);
 });
+
+// SLOW-LINE (pay review, Dec 23): a short line said slowly must not lose its last words' caption at the 6 s cue cap.
+import { captionCues, checkCaptions, T2 } from '../browser/tutorial-kit.mjs';
+test('captionCues re-cuts a short but slowly said line by its measured word ends', () => {
+  const text = 'Each share comes to $200. Sam gets $300, and Rosa gets $150 flat.';   // pay "sum": 66 characters
+  // Measured word ends (pay af_bella words.json): "$150 flat" is said at 6.87–7.24 s.
+  const ends = [0.33, 0.634, 0.892, 1.024, 1.809, 2.614, 2.839, 4.139, 4.495, 4.954, 5.269, 6.873, 7.24];
+  const at = 10, end = at + 8.1;
+  // Without word times: one cue, which the cut's cap ends at 6 s, before "$150 flat" is said.
+  assert.equal(captionCues(text, at, end).length, 1);
+  const cues = captionCues(text, at, end, ends);
+  for (const c of cues) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // as cut2 does
+  checkCaptions(cues);   // at most 2 rows of 42 characters, 1.5–6 s each
+  assert.deepEqual(cues.map((c) => c.text), ['Each share comes to $200. Sam gets $300,', 'and Rosa gets $150 flat.']);
+  assert.equal(cues[0].at, at); assert.equal(cues[1].at, cues[0].end);   // back to back, no gap
+  // Every word is on screen while it is said: each word ends inside the cue that shows it.
+  const words = text.split(' '); let k = 0;
+  for (const c of cues) for (const w of c.text.split(/\s+/)) { assert.equal(w, words[k]); const t = at + ends[k++]; assert.ok(t > c.at && t <= c.end + 1e-9, `"${w}" said at ${t} s, cue ${c.at}–${c.end} s`); }
+  assert.equal(k, words.length);
+});
+test('captionCues cuts a very slow line at word boundaries, every cue within the cap', () => {
+  // A very slow line: no two consecutive rows fit in 6 s, so cues fall back to word boundaries inside a row.
+  const text = 'Tap the gold plus, then wait for the whole band to answer.';
+  const words = text.split(' '), ends = words.map((_, i) => 1.4 * (i + 1));   // 1.4 s a word, 15.4 s in all
+  const cues = captionCues(text, 0, 16, ends);
+  for (const c of cues) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;
+  checkCaptions(cues);
+  assert.equal(cues.map((c) => c.text.replace(/\n/g, ' ')).join(' '), text);
+  let k = 0;
+  for (const c of cues) for (const _ of c.text.split(/\s+/)) { const t = ends[k++]; assert.ok(t > c.at && t <= c.end + 1e-9); }
+});
+test('captionCues leaves a line that fits exactly as before', () => {
+  const text = 'Each share comes to $200. Sam gets $300, and Rosa gets $150 flat.';
+  const fast = [0.2, 0.4, 0.6, 0.7, 1.2, 1.6, 1.8, 2.6, 2.8, 3.1, 3.3, 4.2, 4.6];   // all said within 6 s
+  assert.deepEqual(captionCues(text, 3, 10, fast), captionCues(text, 3, 10));
+  // A long pause after the words (cue capped at 6 s) is not a lost word either.
+  assert.deepEqual(captionCues(text, 3, 12, fast), captionCues(text, 3, 12));
+  // Missing or mismatched word times: unchanged.
+  assert.deepEqual(captionCues(text, 3, 12, [1, 2]), captionCues(text, 3, 12));
+});

@@ -578,8 +578,10 @@ export function checkScript(SCRIPT) {
   assert.deepEqual(bad, [], 'the script follows template 2');
 }
 
-/** A line's words as caption cues: lines of at most 42 characters, two lines a cue, the line's time shared by length. */
-export function captionCues(text, at, end) {
+/** A line's words as caption cues: lines of at most 42 characters, two lines a cue, the line's time shared by length.
+ *  `ends` (optional): when each whitespace-separated word of `text` is finished being said, in seconds from `at`
+ *  (words.json, via L.wordEnd). See SLOW-LINE below. */
+export function captionCues(text, at, end, ends) {
   const wrap = (max) => text.split(/\s+/).reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= max) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
   let lines = wrap(T2.CAP_CHARS);
   // An odd count leaves the last cue one short line (a lone "feedback." flashed for 0.6 s, Dec 16): wrap narrower so the
@@ -587,7 +589,50 @@ export function captionCues(text, at, end) {
   if (lines.length > 2 && lines.length % 2) for (let m = T2.CAP_CHARS - 1; m >= 16; m--) { const ls = wrap(m); if (ls.length === lines.length + 1) { lines = ls; break; } if (ls.length > lines.length + 1) break; }
   const groups = []; for (let i = 0; i < lines.length; i += T2.CAP_LINES) groups.push(lines.slice(i, i + T2.CAP_LINES).join('\n'));
   const total = groups.reduce((n, g) => n + g.length, 0); let t = at;
-  return groups.map((g, i) => { const e = i === groups.length - 1 ? end : t + (end - at) * g.length / total; const c = { at: t, end: e, text: g }; t = e; return c; });
+  const cues = groups.map((g, i) => { const e = i === groups.length - 1 ? end : t + (end - at) * g.length / total; const c = { at: t, end: e, text: g }; t = e; return c; });
+  // SLOW-LINE (pay review, Dec 23): a cue leaves after CUE_MAX (6 s), and the split above goes by length only, so a short
+  // but slowly said line ("Each share comes to $200. Sam gets $300, and Rosa gets $150 flat.": 66 characters, 7.24 s)
+  // lost its last words' caption ("$150 flat" is said at 6.87–7.24 s). When the measured word ends show a word said
+  // after its cue would be cut off, the line is re-cut at word boundaries, timed by those ends; lines that fit keep
+  // their cues exactly.
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!Array.isArray(ends) || ends.length !== words.length || ends.some((e) => typeof e !== 'number')) return cues;
+  let k = 0;
+  const loses = cues.some((c) => { k += c.text.split(/\s+/).filter(Boolean).length; return c.end - c.at > T2.CUE_MAX + 1e-6 && at + ends[k - 1] > c.at + T2.CUE_MAX + 1e-6; });
+  return loses ? slowCues(words, ends.map((e) => at + e), at, end) : cues;
+}
+/** SLOW-LINE: cues of whole words, each at most 2 lines of 42 characters and CUE_MAX on screen, each shown from the end of
+ *  the word before it until its own last word is said (the last until the line's end, capped). Prefers whole wrapped
+ *  rows (one-row cues are fine), then the fewest words moved, so every cue is at least CUE_MIN where the speech allows. */
+function slowCues(words, endAt, at, end) {
+  const rows = (ws) => ws.reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= T2.CAP_CHARS) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []);
+  const n = words.length, eps = 1e-6;
+  // Cut points: index of the first word of each cue. Greedy: each cue takes as many words as fit its rows and the cap,
+  // ending where possible at a row break of the line's own wrap.
+  const lineRows = rows(words), rowEnd = new Set(); let w = 0; for (const r of lineRows) { w += r.split(' ').length; rowEnd.add(w); }
+  const starts = [0];
+  for (let i = 0; i < n;) {
+    const s = i ? endAt[i - 1] : at; let j = i;
+    while (j < n && rows(words.slice(i, j + 1)).length <= T2.CAP_LINES && endAt[j] - s <= T2.CUE_MAX + eps) j++;
+    if (j === i) j = i + 1;   // one word said for longer than CUE_MAX: shown alone (the cap below ends it)
+    if (j < n) { for (let b = j; b > i; b--) if (rowEnd.has(b)) { j = b; break; } starts.push(j); }
+    i = j;
+  }
+  const build = () => starts.map((a, c) => {
+    const b = c + 1 < starts.length ? starts[c + 1] : n, s = a ? endAt[a - 1] : at;
+    const e = c + 1 < starts.length ? endAt[b - 1] : Math.max(endAt[n - 1], Math.min(end, s + T2.CUE_MAX));
+    return { at: s, end: e, text: rows(words.slice(a, b)).join('\n') };
+  });
+  // A cue under CUE_MIN takes words from the cue before it, while that one stays at least CUE_MIN.
+  for (let c = starts.length - 1; c >= 1; c--) {
+    let cs = build();
+    while (cs[c].end - cs[c].at < T2.CUE_MIN - eps && starts[c] - 1 > starts[c - 1]) {
+      starts[c]--; const t = build();
+      if (t[c - 1].end - t[c - 1].at < T2.CUE_MIN - eps || t[c].end - t[c].at > T2.CUE_MAX + eps || t[c].text.split('\n').length > T2.CAP_LINES) { starts[c]++; break; }
+      cs = t;
+    }
+  }
+  return build();
 }
 /** Every cue: at most 2 lines of at most 42 characters, on screen 1.5–6 s. */
 export function checkCaptions(cues) {
@@ -826,7 +871,9 @@ export function cut2(L, src, cues, plan, zooms = []) {
       '-r', String(T2.FPS), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '22', withNext]);
     fs.renameSync(withNext, silent);
   }
-  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end));
+  // SLOW-LINE: each word's measured end (words.json), so a slowly said line's caption is cut by when its words are said.
+  const endsOf = (id) => { if (!L.wordEnd) return null; const t = LINE[id].text, r = []; for (const m of t.matchAll(/\S+/g)) r.push(L.wordEnd(id, m.index + m[0].length)); return r.every((e) => typeof e === 'number') ? r : null; };
+  const caps = timed.flatMap((c) => captionCues(LINE[c.id].text, c.at, c.end, endsOf(c.id)));
   for (const c of caps) if (c.end - c.at > T2.CUE_MAX) c.end = c.at + T2.CUE_MAX;   // a long pause: the cue leaves after 6 s
   checkCaptions(caps);
   fs.writeFileSync(path.join(OUT, slug + '.vtt'), 'WEBVTT\n\n' + caps.map((c) => `${vtt(c.at)} --> ${vtt(c.end)}\n${c.text}\n`).join('\n'));
