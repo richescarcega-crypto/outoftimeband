@@ -65,9 +65,14 @@
       "text": "A green note says Marco added to band contacts."
     },
     {
+      "id": "everyone",
+      "who": "pat",
+      "text": "Everyone in the band sees Marco now."
+    },
+    {
       "id": "sam",
       "who": "sam",
-      "text": "Everyone in the band sees Marco. On Sam's phone, Sam taps Mates."
+      "text": "On Sam's phone, Sam taps Mates."
     },
     {
       "id": "sam2",

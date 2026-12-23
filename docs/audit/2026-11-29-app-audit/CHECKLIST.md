@@ -4452,7 +4452,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   5 s, so anyone who glances at their phone a moment late never sees it (and a lesson can't show it after the adder's
   green note). Fix: keep contact banners until tapped or closed, or leave a Home notice. Proof: a two-phone test where
   Sam's phone is looked at 10 s after Pat saves still shows the notice.
-- [ ] **PHONE-FORMAT-FLIP** (contacts take-1 review, Dec 23): typing a 7-digit local number shows "(555) 014-2" part way,
+- [x] **PHONE-FORMAT-FLIP** (fixed Dec 23: no "(555)" until a 4th digit; a typed "555-" stays a local number; CF-U2 proves each step) (contacts take-1 review, Dec 23): typing a 7-digit local number shows "(555) 014-2" part way,
   then "555-0142". Anyone typing a number sees it jump. Fix: don't group as an area code until 10 digits. Proof: a
   formatter unit test over each partial input.
 - [ ] **SUB-GUEST-WORD** (settle-up take-1 review, Dec 23): the same sub reads "Rosa Diaz (guest)" in Edit payout but

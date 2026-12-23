@@ -26,7 +26,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band as harbor, homeHasArt, keepCut, held, toastTap, toastLine } from './tutorial-recut.mjs';
+import { band as harbor, homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -92,21 +92,25 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(pat, 'fill');
   await RR.untilWord(pat, 'fill', ' Marco Ruiz');
   await R.type(pat, '#ct-name', CONTACT, 30);
-  if (RECORD) await R.spot(pat, p.locator('#ct-name'));
-  await RR.untilWord(pat, 'fill', ' sound engineer');
+  // Take-2 review: the chip's tap landed 1.4 s after "engineer" (the kit rings a tap 1.8 s first) and the name box's
+  // own focus outline read as a second ring. The chip's ring now starts as the name is typed, and the box lets go.
+  await p.locator('#ct-name').blur();
   await P.quick(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
   assert.equal(await p.inputValue('#ct-role'), 'Sound engineer');
   if (RECORD) await R.spot(pat, p.locator('#contact-modal .ct-chip[data-role="Sound engineer"]'));
   await R.until(1, 0.2);
   if (RECORD) await R.unspot(pat);
   R.say(pat, 'fill2');
+  // Take-2 review: the dim lifted and fell between fields; the ring now moves from field to field without letting go.
+  const ringOn = async (sel) => { if (RECORD) { await R.spot(pat, p.locator(sel)); await p.waitForTimeout(450); } };
   await R.type(pat, '#ct-org', VENUE, 25);
-  await held(R, pat, '#ct-org', 450);
-  await R.type(pat, '#ct-ph', '555-0142', 25);
-  await held(R, pat, '#ct-ph', 450);
+  await ringOn('#ct-org');
+  await R.type(pat, '#ct-ph', '555-0142', 25);   // PHONE-FORMAT-FLIP fixed: "555-0142" never shows as "(555) 014-2"
+  await ringOn('#ct-ph');
   await p.locator('#ct-em').focus();   // review: a click left a ripple no line names
   await R.type(pat, '#ct-em', 'marco@example.test', 25);
-  await held(R, pat, '#ct-em', 450);
+  await ringOn('#ct-em');
+  if (RECORD) await R.unspot(pat);
   await P.settle(pat);
   // REQUEST 203 (Rich, Dec 14): their preferred way if you know it, any way until you find out; then the pick.
   await p.locator('#ct-pref').focus();   // review: Email's focus outline read as a second ring
@@ -123,11 +127,14 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await RR.untilWord(pat, 'pref2', ' Text here');   // review: it changed on "so", before "Text"
   await prefSel.selectOption('text');   // SHORTCUT: selectOption
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
+  await prefSel.blur();   // take-2 review: its focus outline showed under the next ring
   await R.until(1, 0.6);
   await R.unspot(pat);
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
-  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await R.until(0.7); await R.unspot(pat); }
+  // Take-2 review: still 1.6 s late. The kit rings a tap at least 1.8 s, so the sheet's ring gives way once "To save
+  // Marco" is said and the button's ring carries the rest of the line.
+  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await RR.untilWord(pat, 'save', ' for the whole band'); }
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
   await toastTap(R, P, pat, '#contact-save-btn', 'Add contact', 'added', /^Marco added to band contacts\.$/);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
@@ -135,6 +142,11 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await toastsGone(p);
   // CONTACT-SELF: Pat isn't told about the contact Pat just added (Sam is).
   assert.equal(await p.locator('#app-banner:visible', { hasText: 'New contact added' }).count(), 0);
+  // Take-2 review: "Everyone in the band sees Marco" played over Sam's Home, where no Marco is. It's said here, over
+  // Marco's new row on Pat's list, and the phone changes on "On Sam's phone".
+  R.say(pat, 'everyone');
+  const patRow = p.locator('#contacts-list [data-contact-id]', { hasText: CONTACT }).first();
+  if (RECORD) { await R.spot(pat, patRow); await R.until(1, 0.2); await R.unspot(pat); }
   R.seg.end(g, pat);
 
   // ── Sam has it. ──
@@ -210,8 +222,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.equal(flat(await emLine.locator('.ct-copy-em').innerText()), 'Copy');
   // Review: Copy is tapped and its green note quoted, not just described.
   R.say(sam, 'cardem');
-  if (RECORD) await R.spot(sam, emLine.locator('a'));
-  await RR.untilWord(sam, 'cardem', ', Sam taps');
+  // Take-2 review: Copy landed 0.8 s late; its ring now carries the whole line (Copy sits beside the address).
   await toastTap(R, P, sam, '#contacts-list .ct-copy-em', 'Copy', 'copied', /^Email address copied$/);
   assert.equal(await sp.evaluate(() => navigator.clipboard.readText()), 'marco@example.test', 'the address is on the clipboard (page.evaluate: a check only)');
   assert.equal(flat(await orgLine.innerText()).replace(/^\S+\s*/, ''), VENUE);
@@ -238,7 +249,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.equal(flat(await sp.textContent('#contact-modal-title')), 'Edit contact');
   assert.equal(await sp.inputValue('#contact-modal #ct-name'), CONTACT);
   R.say(sam, 'cardform');
-  await RR.along(sam, 'cardform', [[sp.locator('#contact-modal #ct-name'), "Marco's details"]]);
+  // Take-2 review: ringing only Name dimmed the other filled-in details the line is about; the whole form is ringed.
+  if (RECORD) { await R.spot(sam, sp.locator('#contact-modal #ct-name').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await R.until(1, 0.2); await R.unspot(sam); }
   R.say(sam, 'cardx');
   await P.quick(sam, sp.locator('#contact-modal.on .inv-close'));
   await sp.waitForFunction(() => !document.querySelector('#contact-modal.on'), null, { timeout: 10000 });

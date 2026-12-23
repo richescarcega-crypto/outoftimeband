@@ -24,8 +24,11 @@ test('CF-U2 formatting as you type, and the cursor after the same digit', () => 
   const steps = [];
   let v = '';
   for (const ch of typed) { v = F.phoneAsYouType(v + ch); steps.push(v); }
-  assert.deepEqual(steps, ['5', '55', '(555)', '(555) 5', '(555) 55', '(555) 555', '(555) 555-0', '(555) 555-01', '(555) 555-014', '(555) 555-0142']);
+  assert.deepEqual(steps, ['5', '55', '555', '(555) 5', '(555) 55', '(555) 555', '(555) 555-0', '(555) 555-01', '(555) 555-014', '(555) 555-0142']);
   assert.equal(F.phoneAsYouType('15555550142'), '1 (555) 555-0142');
+  // PHONE-FORMAT-FLIP (contacts take-2 review): a 7-digit local number typed with its dash never shows as an area code.
+  { let v = ''; const seen = []; for (const ch of '555-0142') { v = F.phoneAsYouType(v + ch); seen.push(v); }
+    assert.deepEqual(seen, ['5', '55', '555', '555-', '555-0', '555-01', '555-014', '555-0142']); }
   assert.equal(F.phoneAsYouType('1'), '1');
   assert.equal(F.phoneAsYouType('+4420'), '+4420');
   assert.equal(F.phoneAsYouType('(555) 555-01421'), '55555501421', 'more than 10 digits without a leading 1: no US format');

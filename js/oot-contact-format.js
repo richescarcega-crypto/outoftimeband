@@ -49,11 +49,14 @@
   function phoneAsYouType(s) {
     var t = String(s == null ? '' : s);
     if (!t.trim() || !formattable(t.trim())) return t;
+    // PHONE-FORMAT-FLIP: someone typing "555-01" is writing a 7-digit local number; leave it as they write it rather
+    // than flash "(555) 01" as if it were an area code. A second separator ("555-555-") means a 10-digit number.
+    if (/^\d{3}[-.]\d{0,4}$/.test(t.trim())) return t.trim();
     var d = digitsOf(t), lead = '';
     if (d.charAt(0) === '1' && d.length > 1) { lead = '1 '; d = d.slice(1); if (d.length > 10) return digitsOf(t); }
     else if (d.length > 10) return d;
     if (!d.length) return lead ? '1' : t;
-    if (d.length <= 3) return lead + (d.length === 3 ? '(' + d + ')' : d);
+    if (d.length <= 3) return lead + d;   // no "(555)" yet: the next key says whether it's an area code (PHONE-FORMAT-FLIP)
     if (d.length <= 6) return lead + '(' + d.slice(0, 3) + ') ' + d.slice(3);
     return lead + '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
   }
