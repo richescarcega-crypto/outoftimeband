@@ -4480,3 +4480,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   back before Home. Fix: keep the dialog up (OK busy) until the save finishes, or close the picker with the dialog and
   reopen it only if the save fails. Proof: a browser test that confirms a date and, from the OK tap on, never finds
   `#reh-sheet .reh-confirm-option` visible once `#app-confirm` is hidden.
+- [ ] **TAP-TEMPO-END-SHIFT** (fill-details take-9 frame review, Dec 23): 2.5 s after the last Tap tempo tap, the button
+  goes back from "Tap · 94" to "Tap tempo" and the song editor's Find missing details button hides (TAP-TEMPO-JUMP keeps
+  it only while tapping), so the form moves up ~40 px. When Save is tapped in that window, both happen in the moment
+  between Save and the editor closing. Anyone filling a BPM with Tap tempo sees the number's label revert and the form
+  jump as they save. Fix: keep the tapped value's label until the editor closes or the next tap, and keep the Find
+  button's space (or hide it once the editor closes) so nothing above BPM moves. Proof: a browser test that taps eight
+  beats, waits 3 s, and finds Tap tempo and the BPM box at the same place and "Tap · N" still showing until Save closes
+  the editor.
