@@ -73,9 +73,11 @@ test('CLOSE1 closing the original app\'s database: an open phone keeps only what
   await shot(amy, 'close-1-before-home');
   const homeBefore = flat(await amy.innerText('body'));
 
-  // Rich deploys the closed rules. (The count is taken here: opening r968 itself saves a usage record.)
-  const before = await exportRootCollections(admin, R968_LIVE_COLLECTIONS);
+  // Rich deploys the closed rules. The count is taken the moment they're in: opening r968 itself saves notiflog records
+  // (its push-log writes land whenever the push call answers), so a count taken just before the deploy could miss one
+  // that lands in between. From here on the rules refuse every write, so any later change is a real leak.
   await loadRules(buildRules('closed'));
+  const before = await exportRootCollections(admin, R968_LIVE_COLLECTIONS);
   await amy.waitForTimeout(4000);
   await shot(amy, 'close-2-open-phone-after');
   const homeAfter = flat(await amy.innerText('body'));

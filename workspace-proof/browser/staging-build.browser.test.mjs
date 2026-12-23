@@ -176,6 +176,9 @@ test('SB2 on the staging build: create a band, tap Mates at once (stays), invite
   await rich.page.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await rich.page.fill('#r636-setlist-name', 'Saturday Set');
   await rich.page.click('#r636-create-save');
+  // The new setlist opens straight away in its editor (CREATE-SETLIST-FLASH, 3a6637a); its × returns to the list.
+  await rich.page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 15000 });
+  await rich.page.click('.setlist-edit-x-r886');
   await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
   const card = rich.page.locator('#sll .slc').first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();

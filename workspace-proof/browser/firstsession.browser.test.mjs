@@ -175,6 +175,9 @@ test('FS1 a first-time bandleader finds every first action on screen: logo, invi
   await rich.page.click('#sll .oot-first-setlist');
   await rich.page.fill('#r636-setlist-name', 'First Set');
   await rich.page.click('#r636-create-save');
+  // The new setlist opens straight away in its editor (CREATE-SETLIST-FLASH, 3a6637a); its × returns to the list.
+  await rich.page.waitForSelector('.setlist-edit-x-r886', { state: 'visible', timeout: 15000 });
+  await rich.page.click('.setlist-edit-x-r886');
   await rich.page.waitForSelector('#sll .slc', { timeout: 15000 });
   assert.equal(await rich.page.locator('#sll [data-setlists-state="empty"]').count(), 0);
 
