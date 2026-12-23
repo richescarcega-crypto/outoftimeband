@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording (Rich, Dec 13: re-made; no native-calendar demo). Off camera: Pat books the rehearsal Run-through for Pier Street (Tue Dec 15, 7:00–9:00 PM, The Garage) and opens the band chat. Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal → what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note. Pat's phone: the rehearsal in the band chat. The two calendar-file buttons are named and ringed, not tapped (Dec 13: every option named; no native-calendar demo). Ends: \"Next: Book or change a gig.\" Dec 14 re-take (calsongs review): statement opener; the preview, the one-time-copy note and the green note rung as they're named; the chat message held before the Up next card. Home's Next rehearsal shortcut isn't named as another route: Share rehearsal lives only in the Calendar day card's ⋮.",
+  "note": "A live recording (Rich, Dec 13: re-made; no native-calendar demo). Off camera: Pat books the rehearsal Run-through for Pier Street (Tue Dec 15, 7:00–9:00 PM, The Garage) and opens the band chat. Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal → what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note. Pat's phone: the rehearsal in the band chat. The two calendar-file buttons are named and ringed, not tapped (Dec 13: every option named; no native-calendar demo). Ends: \"Next: Book a gig.\" Dec 14 re-take (calsongs review): statement opener; the preview, the one-time-copy note and the green note rung as they're named; the chat message held before the Up next card. Home's Next rehearsal shortcut isn't named as another route: Share rehearsal lives only in the Calendar day card's ⋮.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -17,6 +17,11 @@
       "id": "cal",
       "who": "sam",
       "text": "Your band's rehearsals are kept in Calendar. At the bottom, tap Calendar."
+    },
+    {
+      "id": "route",
+      "who": "sam",
+      "text": "Next rehearsal, at the top, opens it too."
     },
     {
       "id": "date",
@@ -47,7 +52,7 @@
     {
       "id": "files",
       "who": "sam",
-      "text": "Share calendar file and Download calendar file are for your phone's native calendar."
+      "text": "Share calendar file sends it to someone. Download calendar file saves it on this phone."
     },
     {
       "id": "onetime",
@@ -65,9 +70,14 @@
       "text": "A green note says Rehearsal sent to Harbor Street Band chat."
     },
     {
+      "id": "topat",
+      "who": "sam",
+      "text": "Everyone in the band gets it. Let's look at Pat's phone."
+    },
+    {
       "id": "pat",
       "who": "pat",
-      "text": "Everyone sees it in the band chat. Here it is on Pat's phone."
+      "text": "Here it is in Harbor Street Band chat."
     },
     {
       "id": "next",

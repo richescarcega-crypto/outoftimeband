@@ -3,7 +3,7 @@
 // Harbor Street Band has its five people, its logo and band photo, and the rehearsal Run-through for Pier Street on
 // Tuesday Dec 15 (7:00–9:00 PM, The Garage). Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal →
 // what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note.
-// Pat: the rehearsal in the band chat. Ends: "Next: Book or change a gig." The two calendar-file buttons are named and ringed, not
+// Pat: the rehearsal in the band chat. Ends: "Next: Book a gig." The two calendar-file buttons are named and ringed, not
 // tapped (every option is named, Dec 13; no native-calendar demo).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -80,6 +80,12 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   await sp.waitForSelector('#sc-cal .dc');
   if (await sp.locator('#cal-drawer').isVisible()) await J.closeOverlays(sp);
   const day = sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: /^15$/ }) }).first();
+  // Take-3 review: the header's Next rehearsal shortcut opens the same card, so it's named and ringed as the other route.
+  const nextReh = sp.locator('#cal-next-rehearsal');
+  await nextReh.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(await nextReh.getAttribute('aria-label'), /^Next rehearsal: /);
+  R.say(sam, 'route');
+  await P.show(sam, nextReh);
   R.say(sam, 'date');
   await P.quick(sam, day);
   const card = sp.locator('#cal-drawer .cal-event-detail-card', { hasText: REH }).first();
@@ -108,9 +114,12 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   // Calsongs review (Dec 14): the sheet's own note, said and rung: a calendar file doesn't follow later changes.
   assert.equal(flat(await ss('.ss-ics-note').innerText()), 'Calendar files: one-time copy. Future changes won\u2019t update automatically.');
   R.say(sam, 'onetime');
-  await RR.along(sam, 'onetime', [[ss('.ss-ics-note'), 'one-time copy']]);
+  await RR.along(sam, 'onetime', [[ss('.ss-ics-note'), 'A calendar file']]);   // take-3 review: ringed from the line's start
   R.say(sam, 'chat');
   await toastTap(R, P, sam, '#oot-schedshare .ss-chat', BAND + ' chat', 'sent', new RegExp('^Rehearsal sent to ' + BAND + ' chat$'));
+  // Take-3 review: Pat's phone showed 3.5 s before it was named; it's named on Sam's phone, then the cut.
+  R.say(sam, 'topat');
+  await R.until(1, 0.1);
   R.seg.end(g, sam);
 
   // ── Pat's phone: the rehearsal in the band chat. ──
@@ -120,7 +129,7 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'pat');
-  await RR.along(pat, 'pat', [[msg, 'band chat']]);
+  await RR.along(pat, 'pat', [[msg, 'Harbor Street Band chat']]);
   if (RECORD) await p.waitForTimeout(1500);   // calsongs review: the message is seen a moment before the Up next card
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
