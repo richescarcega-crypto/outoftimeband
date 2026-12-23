@@ -156,7 +156,7 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   assert.equal(await sp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
   // Take-9 review: the app's own "Cleaned up for you…" note scrolled away just before this line. The note and Circle are
   // both kept in view; the note is ringed on "a round badge", Circle on "picks Circle", and Original shape is named.
-  const logoNote = sp.locator('#oot-media .med-note');
+  const logoNote = sp.locator('#oot-media .med-note', { hasText: 'Cleaned up for you' });
   assert.match(await logoNote.innerText(), /so the app cut it to a circle[\s\S]*Want the square back\? Choose Original shape\./);
   await logoNote.evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT: a finger scroll, off the line
   if (RECORD) await sp.waitForTimeout(400);
