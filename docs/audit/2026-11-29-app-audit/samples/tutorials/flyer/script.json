@@ -76,7 +76,7 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "The yellow note shows the way to Gallery, and how to leave without picking."
+   "text": "This new hint shows the way to Gallery, and how to leave without picking."
   },
   {
    "id": "picked",
@@ -115,6 +115,11 @@
    ]
   },
   {
+   "id": "sizes",
+   "who": "pat",
+   "text": "Pick a size: Social post, Full-screen story or Print poster."
+  },
+  {
    "id": "zoom",
    "who": "pat",
    "text": "Drag the picture to frame it, or use Zoom."
@@ -122,7 +127,7 @@
   {
    "id": "use",
    "who": "pat",
-   "text": "Then tap Use this image.",
+   "text": "Discard drops it. Tap Use this image.",
    "taps": [
     "Use this image"
    ]
@@ -149,13 +154,26 @@
   },
   {
    "id": "size",
-   "text": "Pinch the logo to make it bigger or smaller.",
+   "text": "You can also pinch the logo to resize it.",
    "who": "pat"
   },
   {
    "id": "size2",
    "who": "pat",
-   "text": "Or tap A minus or A plus."
+   "text": "Or tap A minus or A plus. Here, A plus."
+  },
+  {
+   "id": "face",
+   "who": "pat",
+   "text": "A note warns the logo may cover someone. Keep it here, or tap Fix it.",
+   "taps": [
+    "Fix it"
+   ]
+  },
+  {
+   "id": "fixed",
+   "who": "pat",
+   "text": "A note says the logo moved to the corner. Undo puts it back."
   },
   {
    "id": "size3",

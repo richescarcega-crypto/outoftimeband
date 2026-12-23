@@ -4306,7 +4306,8 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   saved", "Flyer posted to band chat") sit over the flyer's own address, date and venue lines while they're up. Who
   gets stuck: a bandleader checking the words right after an action. **Proof:** a test that the note's box doesn't
   overlap the poster's details piece on the editor and the saved page, at 390 px.
-- [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. It can warn about a busy background
+- [ ] **FLYER-B-FACE** The face helper is a guess based on how busy the photo is. (Dec 23 lesson review: it
+  fired for a logo enlarged over harbour sky, with no one under it — a false alarm.) It can warn about a busy background
   and miss a face on a plain one. **Proof:** tap-to-keep-clear or on-device face detection, tested with photos whose
   answer is known.
 - [x] **FLYER-B-STORY-TOP** (request 403: "do what's best") A Story's logo and words start below the top 250 px, where
