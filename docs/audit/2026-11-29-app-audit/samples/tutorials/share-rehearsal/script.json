@@ -42,7 +42,7 @@
     {
       "id": "ways",
       "who": "sam",
-      "text": "Send it to the band chat, a bandmate, or by text message or email."
+      "text": "Send it to Harbor Street Band chat, a bandmate, or by text message or email."
     },
     {
       "id": "files",
@@ -52,7 +52,7 @@
     {
       "id": "onetime",
       "who": "sam",
-      "text": "A calendar file is a one-time copy. Later changes won't update it."
+      "text": "A calendar file is a one-time copy. Future changes won't update automatically."
     },
     {
       "id": "chat",

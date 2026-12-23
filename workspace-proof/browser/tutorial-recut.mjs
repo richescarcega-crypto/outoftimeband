@@ -139,7 +139,11 @@ export async function toastLine(R, P, s, id, re) {
   // on a note that was still up when the words ended. The words' measured end is what counts.
   await R.untilWords();
   await s.page.waitForTimeout(300);
-  assert.ok(await t.isVisible(), `TOAST-HELD: the toast is still up 0.3 s after "${id}" ends`);
+  if (!(await t.isVisible())) {
+    // Say what replaced it, so a failed take shows the cause (another note, or the note hidden).
+    const now = await s.page.evaluate(() => { const e = document.getElementById('app-toast'); return e ? [e.innerText, e.style.display, getComputedStyle(e).opacity].join(' | ') : 'no toast'; });
+    assert.fail(`TOAST-HELD: the toast is still up 0.3 s after "${id}" ends (now: ${now})`);
+  }
   await R.until(1, 0);
   await R.unspot(s);
   await P.settle(s);

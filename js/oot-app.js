@@ -12377,6 +12377,8 @@ function _ootCan(action, resource){
 function _ootApplyCan(){
   var A = window.OOT_BAND_ACCESS; if(!A || !A.PERMISSIONS) return;
   var cant = _ootIsBandMode() ? Object.keys(A.PERMISSIONS).filter(function(a){ return !_ootCan(a); }) : [];
+  // GUEST-PAY-FLASH: before my role in this band has arrived, Pay and contacts stay hidden (not shown, then taken away).
+  if(_ootIsBandMode() && !((typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null)) cant = ['pay.read', 'contacts.read'];
   if(cant.length) document.body.setAttribute('data-cant', cant.join(' ')); else document.body.removeAttribute('data-cant');
   var sp = document.getElementById('sc-pay');
   if(sp && sp.classList.contains('on') && !_ootCan('pay.read')) go('home', document.getElementById('tb-home'));
