@@ -207,7 +207,8 @@ test('TUT-2BAND A second band: Sam starts The Low Tide Trio, gives it a look, in
   await chPhoto.waitFor({ state: 'visible' });
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
   // open a moment so the viewer sees it, then the next line taps the item.
-  if (RECORD) await new Promise((r) => setTimeout(r, 500));   // take-8/10 reviews: 4.2 s, then 3.5 s of still menu
+  // Take-8/10/11 reviews: 4.2, 3.5, then 2.7 s of still menu. No extra wait now: the kit keeps a tap's result on screen
+  // 1.9 s before the next ring (TIMING), and that is the moment the menu is seen.
   R.say(sam, 'changephoto');
   await P.tap(sam, chPhoto, 'Change band photo', '#home-menu-popup .hm-change-photo .songs-sheet-btn-label');
   await sp.waitForSelector('#oot-media[data-slot="home"]');
