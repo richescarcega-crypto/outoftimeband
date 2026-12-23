@@ -1,5 +1,5 @@
 {
- "title": "Stage setlist and other ways to share",
+ "title": "Print or share a setlist",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
@@ -11,7 +11,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Print your setlist for the stage, or share it other ways. Tap Setlists."
+   "text": "Print a setlist for the stage, or share it. At the bottom, tap Setlists."
   },
   {
    "id": "open",
@@ -77,7 +77,7 @@
   {
    "id": "close",
    "who": "pat",
-   "text": "To close this screen, tap the X."
+   "text": "Now the page fits a phone. To close this screen, tap the X."
   },
   {
    "id": "dots2",
@@ -101,7 +101,7 @@
   {
    "id": "ways2",
    "who": "pat",
-   "text": "Text message, Email, Other apps for your phone's share menu, and Copy text."
+   "text": "Send as a message: Text message, Email, Other apps on your phone, or Copy text."
   },
   {
    "id": "ways",

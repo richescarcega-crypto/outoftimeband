@@ -91,7 +91,7 @@
     'build-setlist': 'Put songs in order and see the running time.',
     'publish-setlist': 'Everyone gets the same setlist on their phone.',
     'republish-setlist': 'Swap a song; the band sees what changed.',
-    'stage-setlist': 'Print it, save a PDF, or send it as a message.',
+    'stage-setlist': 'Print it, save it as pictures or a file, or send it as a message.',
     chat: 'Band chat and one-to-one messages, in the app.',
     flyer: 'A poster made from the gig, ready for socials.',
     announcement: 'A notice at the top of everyone\'s Home.',

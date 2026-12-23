@@ -1,4 +1,4 @@
-// Browser story TUT-STAGE (TUT-RECUT lesson 15, Dec 12; re-taken Dec 14): "Stage setlist and other ways to share", in
+// Browser story TUT-STAGE (TUT-RECUT lesson 15, Dec 12; re-taken Dec 14): "Print or share a setlist" (Help's title), in
 // template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, logo and band photo, four songs, the
 // gig Pier Street Social on Saturday Dec 19 and its setlist Pier Street Set with its set break, sent to the band, then
 // reordered (Last Call first) and sent again as revision 2 (all off camera: tutorial-setlistband.mjs).
@@ -48,7 +48,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setlist of revision 2, its choices top to bottom, the phone layout, then the share sheet and its nine buttons', { timeout: 480000 }, async () => {
+test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revision 2, its choices top to bottom, the phone layout, then the share sheet and its nine buttons', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
@@ -144,7 +144,10 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   await P.tap(pat, st('.stg-fmt[data-v="phone"]'), 'Phone');
   await sp.waitForSelector('#oot-stage .stg-fmt[data-v="phone"][aria-pressed="true"]');
   // The tap already holds the phone layout 2 s; a settle on top left 4.5 s of silence (review, Dec 14).
+  // Wording review (Dec 23): "Now the page fits a phone" rings the phone page; the ring moves to the X as "To close" starts.
   R.say(pat, 'close');
+  await st('.stg-pages').waitFor({ state: 'visible', timeout: 10000 });
+  if (RECORD) { await R.spot(pat, st('.stg-pages')); await RR.untilWord(pat, 'close', ' To close'); }
   await P.quick(pat, st('.stg-close').first());
   await sp.waitForSelector('#oot-stage', { state: 'detached' });
   R.say(pat, 'dots2');
@@ -172,8 +175,10 @@ test('TUT-STAGE Stage setlist and other ways to share: Pat opens the stage setli
   assert.deepEqual([await label('.spv-sms'), await label('.spv-email'), await label('.spv-other'), await label('.spv-copy')], ['Text message', 'Email', 'Other apps', 'Copy text']);
   assert.deepEqual([await label('.spv-chat'), await label('.spv-dm')], ['Send to Harbor Street Band chat', 'Send to a member']);
   assert.deepEqual((await pv('.spv-file').allInnerTexts()).map((t) => flat(t).replace(/ \(.*$/, '')), ['Spreadsheet', 'Word document', 'Text file']);
+  assert.equal(await sp.locator('#oot-share-pv .onb-label', { hasText: /^Send as a message$/ }).count(), 1, 'the group is headed Send as a message');
   R.say(pat, 'ways2');
-  await R.showEach(pat, [pv('.spv-sms'), pv('.spv-email'), pv('.spv-other'), pv('.spv-copy')], 1100);
+  // Wording review (Dec 23): each button is ringed as its own name is said (measured word starts), in on-screen order.
+  await RR.along(pat, 'ways2', [[pv('.spv-sms'), 'Text message'], [pv('.spv-email'), 'Email'], [pv('.spv-other'), 'Other apps'], [pv('.spv-copy'), 'Copy text']]);
   R.say(pat, 'ways');
   await R.showEach(pat, [pv('.spv-chat'), pv('.spv-dm')], 1500);
   R.say(pat, 'ways3');
