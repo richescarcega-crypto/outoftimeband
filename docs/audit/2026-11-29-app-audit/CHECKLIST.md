@@ -4376,10 +4376,13 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   them. Needs a database-rules change, so it needs the bandleader's yes. Proof: a guest sees only their own payout lines.
 - [ ] **SHARE-FROM-HOME-REHEARSAL** (proposal, Dec 23): Share rehearsal lives only in the Calendar day card's ⋮; the
   rehearsal opened from Home has none (one place by design). A proposal for the bandleader.
-- [ ] **SETLIST-ACTIONS-OFFSCREEN** (publish-setlist frame review, Dec 23): the Setlist actions sheet is taller than a
+- [x] **SETLIST-ACTIONS-OFFSCREEN** (publish-setlist frame review, Dec 23): the Setlist actions sheet is taller than a
   phone; "Delete setlist…" sits below the fold with no sign the sheet scrolls. A bandleader may not find it. Fix (a look
   change, needs the bandleader's yes): fit the sheet or show a bottom fade; proven by a phone-size test that the last
   option is visible or the fade is shown. The lesson now scrolls the sheet once during the menu line.
+  Done: every ⋮ sheet (.oot-action-sheet) with rows below its edge shows a soft fade in the sheet's own colour and a
+  small chevron on its bottom edge (js/oot-fixed-heads.js; no height, no taps, gone at the end or when the sheet fits);
+  proven by workspace-proof/browser/sheetfade.browser.test.mjs (390×844, dark and light) and before/after screenshots.
 - [ ] **ACK-NOTE-WRAP** (publish-setlist frame review, Dec 23): the green note "Acknowledged — Pat Rivera can see you
   got it" wraps with a lone last word on a phone. Polish; proven by a screenshot check at 390 px.
 - [x] **CAL-KEY-MARK** (phone-calendar review, Dec 23): the Calendar key's subtitle said "What each mark on the
