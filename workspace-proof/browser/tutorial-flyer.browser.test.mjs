@@ -170,7 +170,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // SHORTCUT (a finger scroll): the preview in the middle of the sheet, so its ring clears the sticky Discard / Use this
   // image buttons (review r1-D: the ring ran through them).
   await p.locator('#oot-flyer-import .fim-canvas').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  if (RECORD) await p.waitForTimeout(800);   // the first photo, held (request 151: the swap must read)
+  await R.until(1, 0.8);   // the photo-library line ends, then the first photo is held (request 151: the swap must read)
   R.say(pat, 'rej');
   await R.show(pat, p.locator('#oot-flyer-import .fim-canvas'));   // review r3: ringed while it's called too busy
   await R.settle();
