@@ -14,7 +14,12 @@ export async function performLessonTap(page, target, finishLine, settle = null, 
   if (onRing) onRing();
   let tapAt;
   try {
-    await Promise.all([finishLine(), page.waitForTimeout(HOLD_MS - 180)]);
+    // Contacts/pay-me reviews (Dec 23): a target ringed at its own word near the line's end was still held the full
+    // HOLD_MS, so the tap came 1–1.6 s after the words. The line is waited for; after it, the ring holds only until it
+    // has been up 1 s (a viewer still finds it), and never more than 0.15 s past the words.
+    await finishLine();
+    const up = Date.now() - ringAt;
+    await page.waitForTimeout(Math.max(0, Math.min(HOLD_MS - 180 - up, Math.max(1000 - up, 150))));
     await pointAtTarget();
     await page.waitForTimeout(60);
     // The mark goes down on the named button ~0.12 s before the press, so it's seen there before the screen reacts.

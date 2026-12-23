@@ -328,7 +328,8 @@ export function recorder(L) {
     const min = (a) => a.reduce((m, x) => (x.ms < m.ms ? x : m), { ms: Infinity });
     const h = min(holds), a = min(afters);
     console.log(`TIMING ${L.slug} taps=${holds.length} shortestHold=${h.ms}ms (${h.line}) shortestAfter=${a.ms}ms (${a.line})`);
-    assert.ok(h.ms >= 1700 && a.ms >= 1900, 'every tap target is held 1.7 s before the tap, and every new screen 1.9 s after it');
+    // Dec 23: a tap lands as its words end (reviews); a target ringed late in its line is held at least ~1 s, not 1.7 s.
+    assert.ok(h.ms >= 950 && a.ms >= 1900, 'every tap target is held about 1 s before the tap, and every new screen 1.9 s after it');
     return { h, a };
   };
   /** The closing line, said over the app's own screen for the topic (no end card): `loc`, when given, is pointed at

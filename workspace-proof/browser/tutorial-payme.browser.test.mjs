@@ -137,7 +137,12 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   R.say(sam, 'type');
   // Rich's rule: the four fields the line names, ringed in order, before typing in the first.
   // Request 88: the rings don't wait for the line's end (showEach does), so the typing that follows lands inside the line.
-  if (RECORD) { for (const c of ['.hp-venmo', '.hp-cashapp', '.hp-paypal', '.hp-zelle']) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await sp.waitForTimeout(600); } await R.unspot(sam); }
+  // Take-4 review: fixed 0.6 s steps ran ahead of the words; each field is now ringed on its own word.
+  if (RECORD) {
+    const steps = [['.hp-venmo', ' Cash App'], ['.hp-cashapp', ' PayPal'], ['.hp-paypal', ' or Zelle'], ['.hp-zelle', '. Here']];
+    for (const [c, nextWord] of steps) { await R.spot(sam, sp.locator('#oot-pay-handles ' + c)); await RR.untilWord(sam, 'type', nextWord); }
+    await R.unspot(sam);
+  }
   await sp.locator('#oot-pay-handles .hp-venmo').click();
   await typeInLine(R, L, sam, '#oot-pay-handles .hp-venmo', '@sam-okafor-bass');
   await R.showEach(sam, [sp.locator('#oot-pay-handles .hp-venmo')], 900);   // what was typed, held and ringed
@@ -146,7 +151,10 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // Request 163: "Pick your preferred way to be paid. In this example, tap Venmo." (the row isn't read out).
   const pref = sp.locator('#oot-pay-handles .hp-prefer button');
   assert.deepEqual(await pref.evaluateAll((bs) => bs.map((b) => b.innerText.trim())), ['Venmo', 'Cash App', 'PayPal', 'Zelle', 'Cash', 'Check']);
+  await sp.locator('#oot-pay-handles .hp-venmo').blur();   // take-4 review: its focus outline read as a second ring
   R.say(sam, 'prefer');
+  // Take-4 review: the I prefer row is ringed while it's named, then Venmo for the tap.
+  if (RECORD) { await R.spot(sam, sp.locator('#oot-pay-handles .hp-prefer')); await RR.untilWord(sam, 'prefer', ' In this example'); }
   await P.quick(sam, sp.locator('#oot-pay-handles .hp-prefer button[data-m="venmo"]'));
   assert.equal(await sp.getAttribute('#oot-pay-handles .hp-prefer button[data-m="venmo"]', 'aria-pressed'), 'true');
   // SILENCE (pay-me takes, Dec 13: 5.5 s between "Tap Venmo." and "Tap Save."): the change is said while the pick is ringed.
