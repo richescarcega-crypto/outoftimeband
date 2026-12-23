@@ -243,7 +243,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     await p.mouse.move(x, y); await p.mouse.down(); if (RECORD) await R.spot(pat, fc);
     await p.mouse.move(x - b.width * 0.3, y, { steps: RECORD ? 16 : 4 }); await p.mouse.up(); }
   assert.notEqual(await pix(), before, 'the drag moved the picture');
-  await R.until(0.55, 0);   // "or use Zoom": the slider is brought up (SHORTCUT: a finger scroll) and ringed on its words
+  await R.untilPause(0, 0.5);   // review r13: the scroll happens in the pause after "frame it," so Zoom is ringed as it's said; "or use Zoom": the slider is brought up (SHORTCUT: a finger scroll) and ringed on its words
   await R.unspot(pat);   // review r12: the picture's ring was left behind where the picture had been
   await sheetToEnd(p); await clearOfFoot(p, '#oot-flyer-import .fim-zoom-wrap');
   await flyShot(p, '2b-zoom');
@@ -299,23 +299,13 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await p.waitForFunction((w) => JSON.stringify(JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces')).logo) !== JSON.stringify(w), logo0);
   { const P1 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), o = (a, b) => !(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]);
     for (const k of ['name', 'details']) assert.ok(!o(P1.logo, P1[k]), 'the moved logo is clear of the ' + k); }
-  await R.until(1, 0.3);
-  // Review r5: one phrase per line, so each ring starts with its own words (a line starts with its first ring).
-  assert.deepEqual(await p.$$eval('#oot-flyer .fly-pbar .fly-pa', (b) => b.map((x) => x.textContent)), ['A−', 'A+', 'Reset']);
-  R.say(pat, 'size');   // "Pinch to resize it.": the logo, ringed
-  if (RECORD) { await R.spot(pat, logoPiece); await R.until(1, 0.2); await R.unspot(pat); }
-  R.say(pat, 'size2');   // "Or tap A minus or A plus. Here, A plus.": each ringed on its words, then A+ tapped
-  // Review r12: A− is ringed as "A minus" starts, A+ at the pause before "or A plus".
-  if (RECORD) { await R.until(0.13, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.untilPause(0, 0.42); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
-  R.say(pat, 'size2b');   // review r9: its own short line, so the press lands on "A plus"
-  // Review r12: the warning note shows ~0.4 s after the logo grows; its line starts then (it sat 1.5 s unexplained).
-  R.afterNextTap(() => p.locator('#oot-flyer .fly-face').waitFor({ state: 'visible', timeout: 5000 }));
-  await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
+  // Review r13: the drag drops the logo on the singer's face; the warning shows ~0.4 s later and is said at once.
   // Review r6: the "logo may cover someone" note is said while up, both its buttons named, and Fix it tapped: the app
   // moves the logo to the quietest free corner at the page's margin.
   const face = p.locator('#oot-flyer .fly-face');
   await face.waitFor({ state: 'visible', timeout: 5000 });
   assert.match(flat(await face.innerText()), /The logo may cover someone/);
+  await R.until(1, 0.1);   // move2's last words, then the warning's line
   R.say(pat, 'face');
   if (RECORD) { await R.spot(pat, face.locator('.fly-face-t')); await R.until(0.55, 0); await R.spot(pat, face.locator('.fly-face-fix')); await R.until(0.78, 0); await R.spot(pat, face.locator('.fly-face-keep')); await R.until(1, 0.2); await R.unspot(pat); }
   R.say(pat, 'face2');   // review r7: its own short line, so the tap lands on the words
@@ -336,6 +326,16 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   { const P2 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), W = await p.$eval('#oot-flyer .fly-canvas', (c) => c.width);
     assert.ok(P2.logo[0] < W * 0.12 || P2.logo[0] + P2.logo[2] > W * 0.88, 'Fix it put the logo in a corner: ' + P2.logo); }
 
+  await R.until(1, 0.3);
+  // Review r5: one phrase per line, so each ring starts with its own words (a line starts with its first ring).
+  assert.deepEqual(await p.$$eval('#oot-flyer .fly-pbar .fly-pa', (b) => b.map((x) => x.textContent)), ['A−', 'A+', 'Reset']);
+  R.say(pat, 'size');   // "Pinch to resize it.": the logo, ringed
+  if (RECORD) { await R.spot(pat, logoPiece); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'size2');   // "Or tap A minus or A plus. Here, A plus.": each ringed on its words, then A+ tapped
+  // Review r12: A− is ringed as "A minus" starts, A+ at the pause before "or A plus".
+  if (RECORD) { await R.until(0.13, 0); await R.spot(pat, p.locator('#oot-flyer .fly-pa-smaller')); await R.untilPause(0, 0.42); await R.spot(pat, p.locator('#oot-flyer .fly-pa-bigger')); await R.until(1, 0.2); await R.unspot(pat); }
+  R.say(pat, 'size2b');   // review r9: its own short line, so the press lands on "A plus"
+  await R.quick(pat, p.locator('#oot-flyer .fly-pa-bigger'));
   await p.waitForTimeout(RECORD ? 0 : 900);   // the note's own check runs 350 ms after a change (filming: the toast's hold already covers it; review r8 dead air)
   assert.ok(!(await p.locator('#oot-flyer .fly-face').isVisible()), 'no "logo may cover someone" note is left up unexplained');
   R.say(pat, 'size3');   // "Reset puts it back.": Reset ringed

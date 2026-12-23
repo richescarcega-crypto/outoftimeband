@@ -76,7 +76,7 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "A yellow tip repeats the way to Gallery, and how to leave without picking."
+   "text": "A new tip repeats the way to Gallery, and how to leave without picking."
   },
   {
    "id": "picked",
@@ -86,7 +86,7 @@
   {
    "id": "rej",
    "who": "pat",
-   "text": "The crowd and lights in this busy photo make the band's name hard to read."
+   "text": "The players and stage lights behind the band's name make it hard to read."
   },
   {
    "id": "swap",
@@ -99,7 +99,7 @@
   {
    "id": "calm",
    "who": "pat",
-   "text": "This calmer photo leaves clear space for the band's name and gig details."
+   "text": "This calmer photo shows one singer by a quiet harbour."
   },
   {
    "id": "fit0",
@@ -155,7 +155,25 @@
   {
    "id": "move2",
    "who": "pat",
-   "text": "Drag the logo into place. An outline shows where it started."
+   "text": "Drag the logo anywhere. An outline shows where it started."
+  },
+  {
+   "who": "pat",
+   "id": "face",
+   "text": "A warning says the logo may cover someone, with Fix it and Keep it here."
+  },
+  {
+   "who": "pat",
+   "id": "face2",
+   "text": "To move the logo to a corner, tap Fix it.",
+   "taps": [
+    "Fix it"
+   ]
+  },
+  {
+   "who": "pat",
+   "id": "fixed",
+   "text": "A green note says the logo moved, and Undo puts it back."
   },
   {
    "id": "size",
@@ -174,22 +192,6 @@
    "taps": [
     "A plus"
    ]
-  },
-  {
-   "who": "pat",
-   "id": "face",
-   "text": "A warning says the logo may cover someone, with Fix it and Keep it here."
-  },
-  {
-   "who": "pat",
-   "id": "face2",
-   "text": "To move the logo to a corner, tap Fix it.",
-   "taps": ["Fix it"]
-  },
-  {
-   "who": "pat",
-   "id": "fixed",
-   "text": "A green note says the logo moved, and Undo puts it back."
   },
   {
    "id": "size3",
