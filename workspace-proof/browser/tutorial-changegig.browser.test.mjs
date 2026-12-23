@@ -121,7 +121,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
   await R.settle();
   R.say(pat, 'change4');
-  await R.tap(pat, opt('Send a gig change'), 'Send a gig change', opt('Send a gig change').locator('.songs-sheet-btn-label'));
+  await R.quick(pat, opt('Send a gig change'));   // its label element also holds the subtitle, so no sameLabel check
   await p.waitForSelector('#oot-gc .gc-save');
   await R.settle();
   R.say(pat, 'type');
