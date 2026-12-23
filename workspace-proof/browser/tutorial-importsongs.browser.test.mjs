@@ -193,7 +193,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await RR.along(pat, 'missing1', [[p.locator('#lib-count'), '1 needs details'], [p.locator('#songs-find-missing'), 'Find missing details']]);
   R.say(pat, 'missing2');
   // Review (import r1): See what's left is ringed on "right here", not over the lesson's title (it sits by Find missing details).
-  if (RECORD) { await R.until(0.62, 0); await R.spot(pat, fm.locator('.smn-review')); await R.until(1, 0.3); await R.unspot(pat); }   // review r1: See what's left is rung (fill-details starts from it)
+  if (RECORD) { await R.until(0.55, 0); await R.spot(pat, fm.locator('.smn-review')); await R.until(1, 0.3); await R.unspot(pat); }   // review r1: See what's left is rung (fill-details starts from it)
   await P.settle(pat);
 
   R.seg.end(g, pat);

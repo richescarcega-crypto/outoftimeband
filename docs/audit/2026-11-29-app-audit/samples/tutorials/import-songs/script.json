@@ -61,7 +61,7 @@
   {
    "id": "yt",
    "who": "pat",
-   "text": "With this option, the app finds each song's recording, length, beats per minute and lyrics."
+   "text": "With this option, the app finds each song's recording, length, beats per minute and lyrics page."
   },
   {
    "id": "add",
@@ -76,7 +76,7 @@
   {
    "id": "found",
    "who": "pat",
-   "text": "A green note says all four songs are added, and their recordings found."
+   "text": "A green note says: Added 4 songs, found 4 recordings. Now their details."
   },
   {
    "id": "checks",
