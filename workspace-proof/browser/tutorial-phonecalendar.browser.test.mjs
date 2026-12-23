@@ -1,4 +1,4 @@
-// Browser story TUT-CAL (TUT-RECUT lesson 17, re-made Dec 13 for Rich; header brought up to date Dec 23): "Your band
+// Browser story TUT-CAL (TUT-RECUT lesson 17, re-made Dec 13 for Rich; header brought up to date Dec 23): "Your band's
 // calendar", live in template 2, paced by tutorial-paced.mjs. The id stays phone-calendar so Help links survive. Sam (a
 // musician) tours the band app's Calendar: the key (Gig, Rehearsal, Blackout, Custom, Personal, Holiday, Birthday, in
 // on-screen order); the gig on Dec 19 found from its date (its setlist, venue, address and load-in); Sam's own personal
@@ -55,7 +55,7 @@ after(async () => {
 const EXPLORE = !!process.env.OOT_CAL_EXPLORE;
 const dump = async (page, sel, tag) => { if (EXPLORE) console.log('[EXPLORE ' + tag + ']', await page.evaluate((q) => { const el = document.querySelector(q); if (!el) return 'none'; return Array.from(el.querySelectorAll('*')).filter((e) => e.children.length === 0 && e.textContent.trim()).map((e) => (e.id ? '#' + e.id : '') + '.' + String(e.className).trim().replace(/\s+/g, '.') + ' = ' + e.textContent.trim().slice(0, 60)).join('\n'); }, sel)); };
 
-test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event and a blackout date; the native option is pointed at', { timeout: 480000 }, async () => {
+test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as busy, and Share band schedule', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
@@ -199,8 +199,8 @@ test('TUT-CAL Your band calendar: the key, a gig, a rehearsal, a personal event 
   R.say(sam, 'pdayclose');
   await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
   await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // The export (calsongs review, Dec 14): the Calendar ⋮, toured in full (the first lesson in Help that opens it),
-  // Share band schedule tapped, its sheet shown, and the one-time-copy note rung while it's said.
+  // The export (calsongs review, Dec 14): the Calendar ⋮ is opened and seen whole while one line says it once, nothing
+  // listed or ringed (HARD RULE 1); Share band schedule tapped, its sheet shown, and the one-time-copy note rung while it's said.
   const more = sp.locator('#cal-viewbar .cal-more');
   await more.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'native');

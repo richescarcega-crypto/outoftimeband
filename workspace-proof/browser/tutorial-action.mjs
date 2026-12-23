@@ -19,10 +19,18 @@ export async function performLessonTap(page, target, finishLine, settle = null, 
     await page.waitForTimeout(60);
     // The mark goes down on the named button ~0.12 s before the press, so it's seen there before the screen reacts.
     const b = await target.boundingBox();
-    if (b) await page.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]);
+    // Phone-calendar take-2 review: a full-width row or label was tapped in its middle, on blank space beside its words.
+    // When the words fill well under the box, the finger (and its mark) goes on the words; the ring stays on the box.
+    const words = await target.evaluate((el) => {
+      const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(), o = el.getBoundingClientRect();
+      if (!t.width || !t.height || t.width > o.width * 0.7) return null;
+      return { x: t.left - o.left + t.width / 2, y: t.top - o.top + t.height / 2 };
+    }).catch(() => null);
+    const at = words && b ? { x: b.x + words.x, y: b.y + words.y } : b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+    if (at) await page.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [at.x, at.y]);
     await page.waitForTimeout(120);
     tapAt = Date.now();
-    await target.click();
+    await target.click(words ? { position: words } : undefined);
   } finally {
     await page.evaluate(() => window.__spot(null));
   }

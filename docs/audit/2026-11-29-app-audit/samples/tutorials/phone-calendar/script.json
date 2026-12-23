@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording, about 2:00 (Rich, Dec 13: a tour of the band app's Calendar; re-taken Dec 14 for the calsongs review). Off camera: Pat adds four songs, the gig Pier Street Social (Dec 19, every detail filled) and its setlist Pier Street Set, the rehearsal (Dec 15) and an Unavailable date (Dec 22); Sam adds a personal event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar → the key (each icon ringed as it's named) → X → the two ways to a gig (its date, the Next gig shortcut) ringed → Dec 19 → the gig (setlist, venue, address, load-in ringed) → X → the day's X → Dec 17 → the dentist visit → Harbor Street Band checked → Save (it lights up) → the green note → the day's X → Calendar ⋮ (its three items toured: the first lesson in Help that opens it) → Share band schedule → its sheet: send-to buttons and the two calendar-file buttons ringed, the one-time-copy note ringed → X. Ends: \"Next: Find a rehearsal date everyone can make.\"",
+  "note": "A live recording, about 2:00 (Rich, Dec 13: a tour of the band app's Calendar; re-taken Dec 14 for the calsongs review). Off camera: Pat adds four songs, the gig Pier Street Social (Dec 19, every detail filled) and its setlist Pier Street Set, the rehearsal (Dec 15) and an Unavailable date (Dec 22); Sam adds a personal event (Dec 17, Dentist) through the app's own Personal sheet. Sam: Home → Calendar → the key (each icon ringed as it's named) → X → the two ways to a gig (its date, the Next gig shortcut) ringed → Dec 19 → the gig (setlist, venue, address, load-in ringed) → X → the day's X → Dec 17 → the dentist visit → Harbor Street Band checked → Save (it lights up) → the green note → the day's X → Calendar ⋮ (seen whole while one line says it once; nothing listed or ringed) → Share band schedule → its sheet: send-to buttons and the two calendar-file buttons ringed, the one-time-copy note ringed → X. Ends: \"Next: Find a rehearsal date everyone can make.\"",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -44,7 +44,7 @@
     {
       "id": "khol",
       "who": "sam",
-      "text": "Holidays and bandmates' birthdays also appear here."
+      "text": "Holidays and bandmates' birthdays also show on the band's calendar."
     },
     {
       "id": "keyclose",
@@ -109,7 +109,7 @@
     {
       "id": "psave",
       "who": "sam",
-      "text": "Save lights up once something changes. Tap Save.",
+      "text": "Save is lit now that something changed. Tap Save.",
       "taps": [
         "Save"
       ]
