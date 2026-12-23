@@ -57,7 +57,7 @@
   {
    "who": "sam",
    "id": "listen1",
-   "text": "To hear one first, tap its play button. It plays on YouTube."
+   "text": "To hear a version first, its play button opens it on YouTube."
   },
   {
    "who": "sam",
@@ -67,7 +67,7 @@
   {
    "who": "sam",
    "id": "more",
-   "text": "If none of these is right, tap More results.",
+   "text": "To see more versions, tap More results.",
    "taps": [
     "More results"
    ]
@@ -80,7 +80,7 @@
   {
    "id": "pick",
    "who": "sam",
-   "text": "Back up top, tap the version you mean."
+   "text": "The one you want is back up top, at 4:14. Tap it."
   },
   {
    "id": "lookup",
@@ -95,12 +95,12 @@
   {
    "id": "later",
    "who": "sam",
-   "text": "If a detail isn't found, add it later with Find missing details in Songs."
+   "text": "In our example, everything was found. A missing detail can be added later in Songs."
   },
   {
    "id": "note",
    "who": "sam",
-   "text": "You can add a note for the band, saying why you like it."
+   "text": "Under Why this song?, add a note: Great closer for the second set."
   },
   {
    "id": "send",
@@ -118,7 +118,7 @@
   {
    "id": "sent",
    "who": "sam",
-   "text": "A green note says your bandmates can now listen and vote."
+   "text": "A green note says Suggested: your bandmates can listen and vote."
   },
   {
    "id": "see",
@@ -138,7 +138,7 @@
   {
    "id": "vote",
    "who": "pat",
-   "text": "To vote for it, Pat taps thumbs up."
+   "text": "To vote for it, Pat taps the thumbs up."
   },
   {
    "id": "votes",

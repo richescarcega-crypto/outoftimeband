@@ -156,7 +156,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // The red ▶ beside each version plays it on YouTube. Ringed, not tapped: the recording stays on the app (a tap
   // leaves for YouTube, which the fake search can't show).
   const play = sp.locator('#oot-sugg .sg-rlisten').nth(1);
-  R.say(sam, 'listen1'); await R.spot(sam, play); await R.until(1, 0); await P.hold(sam, 400); await R.unspot(sam);   // a breath (take 2: 0 s)
+  // Wording review (Dec 23): "its play button opens it on YouTube" is said, not done; the button is ringed as it's named.
+  R.say(sam, 'listen1'); await RR.along(sam, 'listen1', [[play, 'play button']]); await P.hold(sam, 400);   // a breath (take 2: 0 s)
   // Review r1-D: the ring no longer sits on the play button through the next line (8 s with nothing playing).
   R.say(sam, 'listen2'); await R.until(1, 0); await P.hold(sam, 300);
   R.say(sam, 'more');
@@ -166,6 +167,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'more2');
   await R.showEach(sam, [3, 4, 5].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)), 900);
   await R.until(1, 0);
+  // Wording review (Dec 23): "at 4:14" is said, so the version tapped shows 4:14.
+  assert.equal(flat(await sp.locator('#oot-sugg .sg-result').nth(1).locator('.af-rlen').innerText()), '4:14', 'the version picked runs 4:14');
   R.say(sam, 'pick');
   await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14 (the tap scrolls back to it)
   // NO DEAD AIR (first take, Dec 14: 4.2 s here): a short line while the look-up runs, as in Add a song.
@@ -177,12 +180,23 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'filled');
   await RR.along(sam, 'filled', [[sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="bpm"]'), 'beats per minute'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page'], [sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art'), 'album art']]);
   // A detail the look-up can't find (not every recording has a tempo) is added later (the bandleader, Dec 14).
-  R.say(sam, 'later'); await R.until(1, 0); await P.hold(sam, 400);   // a breath (take 2: 0.08 s)
+  // Wording review (Dec 23): "everything was found" rings the look-up panel, which says so; the hidden Find missing
+  // details button is not named or ringed, only where a missing detail is added (Songs).
+  assert.match(flat(await sp.innerText('#oot-sugg .lk-panel .fr-h')), /^Found it/, 'the panel says everything was found');
+  R.say(sam, 'later');
+  if (RECORD) { await R.spot(sam, sp.locator('#oot-sugg .lk-panel')); await RR.untilWord(sam, 'later', ' A missing'); await R.unspot(sam); }
+  await R.until(1, 0); await P.hold(sam, 400);   // a breath (take 2: 0.08 s)
+  // Wording review (Dec 23): the field is named by its label (Why this song?), ringed from the line's start, and the
+  // note is typed as its words are said.
+  const noteBox = sp.locator('#oot-sugg label.onb-label', { has: sp.locator('.sg-note') });
+  assert.match(flat(await noteBox.innerText()), /^Why this song\?/, 'the note box is labelled Why this song?');
   R.say(sam, 'note');
   await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
-  if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-note'));
+  if (RECORD) await R.spot(sam, noteBox);
+  await RR.untilWord(sam, 'note', ' Great');
   // TYPING-PACE (Rich, request 88): typing never trails its words.
   await sp.locator('#oot-sugg .sg-note').pressSequentially('Great closer for the second set', { delay: RECORD ? 35 : 0 });
+  assert.equal(await sp.inputValue('#oot-sugg .sg-note'), 'Great closer for the second set', 'the note typed is the note said');
   await RR.done(sam, '#oot-sugg .sg-note');
   await P.settle(sam);
   R.say(sam, 'send');
