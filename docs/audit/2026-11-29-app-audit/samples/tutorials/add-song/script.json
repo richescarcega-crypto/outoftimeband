@@ -5,13 +5,13 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs (the band's four songs, added off camera) → the three dots, every option named → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times → the first play button opens that version on YouTube (a neutral stand-in page, filmed on Pat's phone) → back in the band app, the version the band will cover → title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → the key typed in → Tap tempo on the beat (96 BPM) → Save. Sam: the song is in their Songs. Ends: \"Next: Fill in missing song details (autofill and Tap tempo).\" The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+ "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs (the band's four songs, added off camera) → the three dots (the menu seen, its options neither listed nor ringed: HARD RULE 1) → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times → the first play button opens that version on YouTube (a neutral stand-in page, filmed on Pat's phone) → back in the band app, the version the band will cover → title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → the key typed in → Tap tempo on the beat (96 BPM) → Save. Sam: the song is in their Songs. Ends: \"Next: Fill in missing song details (autofill and Tap tempo).\" The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Add a song one at a time, with its recording, length and tempo."
+   "text": "Add a song with its recording, lyrics page, length and tempo, all in one place."
   },
   {
    "id": "tab",
@@ -84,7 +84,7 @@
   {
    "id": "details",
    "who": "pat",
-   "text": "It fills in the length and lyrics page, then the title and artist."
+   "text": "It fills in the length, lyrics page, title and artist."
   },
   {
    "id": "sources",
@@ -94,12 +94,12 @@
   {
    "id": "runtime",
    "who": "pat",
-   "text": "The video's running time is shown separately, as videos often have an intro."
+   "text": "The video runs 3:41 on YouTube, but videos can add intros, so it isn't used."
   },
   {
    "id": "length",
    "who": "pat",
-   "text": "Length comes from the studio recording. Change it if yours runs longer or shorter."
+   "text": "Length is 3:29, the recording's. Change it if your band plays it longer or shorter."
   },
   {
    "id": "miss",
@@ -109,7 +109,7 @@
   {
    "id": "typein",
    "who": "pat",
-   "text": "You can always type it in yourself: tap the box and type the key."
+   "text": "Type it in yourself: tap the Key box and type A."
   },
   {
    "id": "tempo",
@@ -139,7 +139,7 @@
   {
    "id": "added",
    "who": "pat",
-   "text": "A green note says Saltwater Shuffle is added."
+   "text": "A green note says Saltwater Shuffle added."
   },
   {
    "id": "result",

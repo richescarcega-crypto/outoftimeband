@@ -1,7 +1,7 @@
 // Browser story TUT-ADD (TUT-RECUT lesson 9, Dec 12): "Add a song with its recording and lyrics", in template 2,
 // paced by tutorial-paced.mjs. Made from the first half of the old find-recording lesson (that test stays for now).
 // Harbor Street Band has its five people, its logo and band photo, and its four songs (set off camera).
-// Pat: Songs → ⋮ (every option named) → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
+// Pat: Songs → ⋮ (the menu seen, not listed: HARD RULE 1) → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
 // times → the first play button opens that version on YouTube (filmed) → back in the app, the official video → title,
 // artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart →
 // the key typed in → Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details (autofill and Tap tempo)."
@@ -212,8 +212,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await R.showEach(pat, Array.from({ length: Math.min(2, await srcs.count()) }, (_, i) => srcs.nth(i)), 1100);   // no dead air (Dec 13)
   R.say(pat, 'runtime');
   assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length \(videos can add intros\)/);
-  await RR.along(pat, 'runtime', [[p.locator('#si-find .lk-runtime'), 'running time']]);
+  await RR.along(pat, 'runtime', [[p.locator('#si-find .lk-runtime'), 'The video runs 3:41']]);
   R.say(pat, 'length');
+  assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
   await RR.along(pat, 'length', [[p.locator('#si-dur'), 'Length']]);
   // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
   // (no key is looked up); the BPM lines after it show an empty box being filled.
@@ -225,10 +226,13 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // REQUEST 139 (Rich): an empty box can be typed in. The Key box is tapped, "A" is typed inside the line
   // (TYPE-IN-LINE) and the box is rung with what's in it; the saved song carries key A (asserted below).
   // The kit's tap presses at the end of its line, which put the typing after the words (4.4 s of dead air); here the
-  // box is rung, tapped and typed in while the line is said.
+  // box is rung from the line's start, tapped as "tap the Key box" ends (THE SHORT TAP) and A typed as "A" is said.
+  assert.equal(await p.locator('#song-info-modal .si-flabel', { hasText: /^Key$/ }).count(), 1, 'the box is labelled Key');
   R.say(pat, 'typein');
-  if (RECORD) { await R.spot(pat, key); await p.waitForTimeout(1200); }
+  if (RECORD) await R.spot(pat, key);
+  await RR.untilWord(pat, 'typein', ' and type');
   await key.click();
+  await RR.untilWord(pat, 'typein', ' A.');
   await R.type(pat, key, 'A', 120);
   assert.equal(await key.inputValue(), 'A', 'the Key box now says A');
   await R.until();
