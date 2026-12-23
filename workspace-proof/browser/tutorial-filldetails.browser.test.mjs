@@ -2,10 +2,10 @@
 // by tutorial-paced.mjs. One video from the old find-recording (its second half) and import-songs (its second half).
 // Harbor Street Band has its five people, its logo and band photo, and four songs imported off camera through Import
 // or paste songs, as that lesson ends (REQUEST 214): every detail found except Harbor Lights' tempo.
-// Pat: Songs → "✓ Lookup done · 15 of 16 details filled · See what's left" (FIND-COUNT, Dec 17), explained → See
-// what's left → BPM on Harbor Lights' row opens the song at its empty BPM box → Tap tempo → Save → back in What's left
-// to add, nothing left → Done → the line is gone. Sam: every song has its details.
-// Ends: "Next: Build a timed setlist."
+// Pat: Songs → "· 1 needs details" at the top, "Find missing details (1)" and "See what's left" (FIND-COUNT, ONE-COUNT),
+// explained → See what's left → BPM on Harbor Lights' row opens the song at its empty BPM box → Tap tempo → Save → back
+// in What's left to add, nothing left → Done → the count and the button are gone. Sam: Harbor Lights has the tapped BPM.
+// Ends: "Next: Suggest a song."
 //
 // It also proves what it shows: the four songs are stored with the recording, length, BPM and lyrics page the lookup
 // found, and nothing is left blank.
@@ -94,7 +94,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#tb-songs'));   // rule 18: the opening rings the button the next line taps
+  // Take-8 review: the hook doesn't name the Songs tab, so nothing is ringed under it; the tab's own line rings it.
   await P.settle(pat);
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));
@@ -140,33 +140,57 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
     return [...mo.querySelectorAll('input, textarea, select')].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < hb && r.bottom > hb; })
       .map((x) => { const r = x.getBoundingClientRect(); return `${x.id || x.className}@${Math.round(r.top)}-${Math.round(r.bottom)} hb ${Math.round(hb)} st ${mo.scrollTop}/${mo.parentElement.scrollTop} vis ${getComputedStyle(x).visibility}`; }); });
   assert.deepEqual(cut, [], 'no box is cut in half under the header');
-  // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
-  // the BPM box holds still through the line.
-  await P.hold(pat, 500);
-  const bpmAt = await bpm.boundingBox();
-  R.say(pat, 'empty');
-  await RR.along(pat, 'empty', [[bpm, 'beats per minute box']]);
-  assert.ok(Math.abs((await bpm.boundingBox()).y - bpmAt.y) < 2, 'the BPM box held still while its line was said');
   // Rich's request 13 (Tap tempo, "and fill-details if BPM appears"): the empty BPM is filled with Tap tempo.
   const tt = p.locator('#song-info-modal #si-tap-tempo');
   await tt.scrollIntoViewIfNeeded();
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button named in the line
+  // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
+  // the BPM box holds still through the line.
+  await P.hold(pat, 500);
+  const bpmAt = await bpm.boundingBox();
+  // Take-8 review: the BPM box is ringed from its words and the ring stays up into the next line, which names it first
+  // ("Type it in"): it used to drop for 4 frames between the two lines and come back on the same box.
+  R.say(pat, 'empty');
+  await RR.untilWord(pat, 'empty', ' beats per minute box');
+  if (RECORD) await R.spot(pat, bpm);
+  await R.until(1, 0); await P.hold(pat, 400);
+  assert.ok(Math.abs((await bpm.boundingBox()).y - bpmAt.y) < 2, 'the BPM box held still while its line was said');
   R.say(pat, 'type');
-  await RR.along(pat, 'type', [[bpm, 'Type it in'], [tt, 'Tap tempo']]);
-  R.say(pat, 'tapping');
-  // Eight taps on the beat, 625 ms apart (96 BPM, Harbor Lights' tempo), said over as the line goes on, Tap tempo rung.
-  // Each tap is timed from the first, so a slow click under the recorder doesn't stretch the beat.
-  if (RECORD) await R.spot(pat, tt);
+  if (RECORD) await R.spot(pat, bpm);   // the same box, already ringed: the voice starts now
   // Review (Dec 23): the button must stay put under the finger for all eight taps (the form used to jump up after tap 2).
   const ttAt = await tt.boundingBox();
   const sheet = p.locator('#song-info-modal .mo').first(), sheetAt = await sheet.boundingBox();
   // BPM-OPEN-NO-KEYBOARD (take-3 review): the BPM box isn't focused, so the first tap doesn't switch off a keyboard layout.
   assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'si-bpm', 'the BPM box opens without the keyboard');
+  // Take-8 review (the short tap): the ring moves straight to Tap tempo as it's named (no gap), and the first tap lands
+  // as "…tap along with the beat." ends, not 0.77 s into the next line.
+  await RR.untilWord(pat, 'type', ' Tap tempo');
+  if (RECORD) await R.spot(pat, tt);
+  const ttRingAt = Date.now();
+  // Take-8 review: the dim dropped for 1–3 frames on every tap (the footage's tap mark takes the ring away on each
+  // press). Through the eight taps the ring is kept out of its reach (footage only, page.evaluate) and moved in place.
+  const keep = (on) => (RECORD ? p.evaluate((on) => { const s = document.getElementById(on ? '__spot' : '__spotKeep'); if (s) s.id = on ? '__spotKeep' : '__spot'; }, on) : null);
+  const moveKept = async (loc) => { if (!RECORD) return; const b = await loc.boundingBox();
+    await p.evaluate((b) => { const k = document.getElementById('__spotKeep'); if (k) k.id = '__spot'; window.__spot(b); const s = document.getElementById('__spot'); if (s) s.id = '__spotKeep'; }, b); };
+  await keep(true);
+  await R.untilWords(-0.05);
+  // Eight taps on the beat, 625 ms apart (96 BPM, Harbor Lights' tempo): the first ends "type", the rest go on under
+  // "tapping". Each tap is timed from the first, so a slow click under the recorder doesn't stretch the beat.
   // Take-4 review: "The number updates with each tap" rings the BPM box (the number) from those words on.
   const tapLine = L.LINE.tapping.text, numAt = L.wordEnd ? L.wordEnd('tapping', tapLine.indexOf('. The number')) : null;
-  const lineT = Date.now(), numMs = (numAt != null ? numAt : L.dur('tapping') * tapLine.indexOf('. The number') / tapLine.length) * 1000;
-  { const t0 = Date.now(); for (let i = 0; i < 8; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await tt.click();
-    if (RECORD && Date.now() - lineT >= numMs) await R.spot(pat, bpm); } }
+  const numMs = (numAt != null ? numAt : L.dur('tapping') * tapLine.indexOf('. The number') / tapLine.length) * 1000;
+  let lineT = 0, moved = !RECORD, firstHold = 0;
+  { const t0 = Date.now();
+    for (let i = 0; i < 8; i++) {
+      const due = t0 + i * 625;
+      if (i && !moved && lineT + numMs < due) { const w = lineT + numMs - Date.now(); if (w > 0) await p.waitForTimeout(w); await moveKept(bpm); moved = true; }
+      const left = due - Date.now(); if (left > 0) await p.waitForTimeout(left);
+      if (!i) firstHold = Date.now() - ttRingAt;
+      await tt.click();
+      if (!i) { await R.untilWords(0.3); R.say(pat, 'tapping'); R.commit(); lineT = Date.now(); }
+    } }
+  if (!moved) await moveKept(bpm);
+  if (RECORD) assert.ok(firstHold >= 950, `Tap tempo was ringed about 1 s before its first tap (${firstHold} ms)`);
   const ttEnd = await tt.boundingBox();
   const sheetEnd = await sheet.boundingBox();
   assert.ok(Math.abs(sheetEnd.y - sheetAt.y) < 2, `the song sheet held still through all eight taps (${sheetAt.y} → ${sheetEnd.y})`);
@@ -178,7 +202,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const tapped = Number(await bpm.inputValue());
   assert.ok(tapped >= 90 && tapped <= 102, 'Tap tempo filled in about 96 BPM: ' + tapped);
   await R.until();
-  if (RECORD) await R.unspot(pat);
+  await keep(false);   // the ring stays on the BPM box until Save's own ring takes it over (no gap)
   R.say(pat, 'save');
   await P.tap(pat, '#si-save-btn', 'Save');
   await p.waitForSelector('#song-info-modal.on', { state: 'hidden' });
@@ -187,7 +211,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await smDone.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Every song has its details\.$/);
   R.say(pat, 'back');
-  await RR.along(pat, 'back', [[p.locator('#oot-still .sm-head'), 'the list'], [smDone, 'every song']]);
+  // Take-8 review: the headline "Every song has its details." is ringed while those words are said; "the list" rings
+  // the sheet's title.
+  await RR.along(pat, 'back', [[p.locator('#oot-still-title'), 'the list'], [p.locator('#oot-still .sm-head'), 'every song has its details']]);
   R.say(pat, 'done');
   await P.tap(pat, '#oot-still .sm-ok', 'Done');
   await p.waitForSelector('#oot-still', { state: 'detached' }).catch(() => {});

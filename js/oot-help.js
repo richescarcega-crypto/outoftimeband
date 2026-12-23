@@ -87,7 +87,7 @@
     'propose-song': 'Suggest a song and the band votes on it.',
     'add-song': 'The recording, lyrics, key and tempo in one place.',
     'import-songs': 'Paste a whole song list at once.',
-    'fill-details': 'Let the app find tempos, lengths and lyrics.',
+    'fill-details': 'Add a detail the app couldn\'t find, like a tempo with Tap tempo.',
     'build-setlist': 'Put songs in order and see the running time.',
     'publish-setlist': 'Everyone gets the same setlist on their phone.',
     'republish-setlist': 'Swap a song; the band sees what changed.',

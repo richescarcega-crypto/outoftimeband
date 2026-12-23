@@ -328,12 +328,32 @@
       return true;
     };
     var FIELD_EL = { artist: 'si-artist-edit', dur: 'si-dur', bpm: 'si-bpm', lyrics: 'si-lyrics', title: 'si-title-edit' };
+    /** FILL-SCROLL-CLEAN: a box cut in half under Song details' header is scrolled fully under it. */
+    function cleanUnder(el) {
+      try {
+        var mo = el.closest('.mo'), hd = mo && mo.querySelector('.moh');
+        if (!mo || !hd) return;
+        // Fill-details take 7: the sheet scrolled was not .mo itself (its scrollTop stayed 0) but the box around it;
+        // the nearest ancestor that actually scrolls is moved.
+        var sc = el.parentElement;
+        while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(W.getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        if (!sc) return;
+        var hb = hd.getBoundingClientRect().bottom, ins = mo.querySelectorAll('input, textarea, select');
+        for (var i = 0; i < ins.length; i++) { var r = ins[i].getBoundingClientRect(); if (r.height && r.top < hb && r.bottom > hb) { sc.scrollTop += Math.ceil(r.bottom - hb) + 6; break; } }
+      } catch (e) {}
+    }
     /** Opens the song at one blank's box (field), or (online) with its own Find missing details started. */
     function fillIn(id, field, online) {
       var s = lib().find(function (x) { return String(x.id) === String(id); }); if (!s) { render(); return; }
       var ov = D.getElementById('oot-still'); if (ov) ov.style.display = 'none';
       SM.hidden = true; SM.waiting = true;
       try { if (fn('_ootOpenSong')) W._ootOpenSong(s.id, 'songs'); else W.showSongInfo(s.id); } catch (e) {}
+      // FILL-OPEN-PLACED (fill-details frame review, Dec 23): the song used to paint one frame at its top before the
+      // 60 ms step below scrolled it to the box. The box is brought into view now, in the same task that opened the
+      // song (before its first paint); the step below runs as before and, with the layout unchanged, keeps it there.
+      // Opening a song any other way is untouched.
+      // The header check (FILL-SCROLL-CLEAN) runs in the same step, so that first frame has no box cut under it either.
+      if (!online) { var el0 = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (el0) { try { el0.scrollIntoView({ block: 'center' }); } catch (e) {} cleanUnder(el0); } }
       setTimeout(function () {
         if (online) { var fm = D.querySelector('#song-info-modal.on .sd-findmissing'); if (fm && !fm.hidden) { try { fm.scrollIntoView({ block: 'center' }); } catch (e) {} fm.click(); } return; }
         var el = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (!el) return;
@@ -342,19 +362,7 @@
         // BPM is centred) is scrolled fully under it in the same step, so the form never shows a sliver or hops later.
         // Fill-details take 5: checked once at 60 ms, the sheet was still settling and a box ended up cut later; the
         // check now runs each frame while the sheet opens (about 0.4 s), so whatever settles last is still kept clean.
-        var clean = function () {
-          try {
-            var mo = el.closest('.mo'), hd = mo && mo.querySelector('.moh');
-            if (!mo || !hd) return;
-            // Fill-details take 7: the sheet scrolled was not .mo itself (its scrollTop stayed 0) but the box around it;
-            // the nearest ancestor that actually scrolls is moved.
-            var sc = el.parentElement;
-            while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(W.getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-            if (!sc) return;
-            var hb = hd.getBoundingClientRect().bottom, ins = mo.querySelectorAll('input, textarea, select');
-            for (var i = 0; i < ins.length; i++) { var r = ins[i].getBoundingClientRect(); if (r.height && r.top < hb && r.bottom > hb) { sc.scrollTop += Math.ceil(r.bottom - hb) + 6; break; } }
-          } catch (e) {}
-        };
+        var clean = function () { cleanUnder(el); };
         clean();
         var until = Date.now() + 450, tick = function () { clean(); if (Date.now() < until) W.requestAnimationFrame(tick); };
         try { W.requestAnimationFrame(tick); } catch (e) {}
