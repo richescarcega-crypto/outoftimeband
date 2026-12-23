@@ -190,14 +190,14 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // GUEST-PAY-FLASH (review, Dec 23): from Join band on, the Pay tab is never drawn for the sub, not even for a frame.
   // A read-only check of the page each frame (page.evaluate, named).
   await rp.evaluate(() => { window.__paySeen = false; const f = () => { const ob = document.getElementById('oot-onboard'), t = document.getElementById('tb-pay');
-    if (!(ob && ob.offsetParent) && t && t.offsetParent) window.__paySeen = true; if (!window.__payStop) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    if (!(ob && ob.offsetParent) && t && t.offsetParent && !window.__paySeen) { window.__paySeen = true; window.__payWhy = JSON.stringify({cant: document.body.getAttribute('data-cant'), role: document.body.getAttribute('data-band-role'), band: typeof _ootIsBandMode==='function' && _ootIsBandMode(), entering: window._ootEnteringBand, my: typeof _ootMyBandRole==='function' && _ootMyBandRole(), disp: getComputedStyle(t).display, inl: t.style.cssText}); } if (!window.__payStop) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await tapToast(R, rosa, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band as a sub \(Guest\)\.$/, P);
   await J.waitOnb(rp, 'none');
   await J.homeShows(rp, BAND);
   await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 10000 });
   const tabs = await rp.$$eval('#tabs .tb', (ts) => ts.filter((t) => t.offsetParent).map((t) => t.innerText.replace(/^\S+\s/, '').trim()));
   assert.deepEqual(tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'a guest has no Pay tab (GUEST-UI)');
-  assert.equal(await rp.evaluate(() => { window.__payStop = true; return window.__paySeen; }), false, 'GUEST-PAY-FLASH: Pay was never shown to the sub after Join band');
+  assert.equal(await rp.evaluate(() => { window.__payStop = true; return window.__paySeen; }), false, 'GUEST-PAY-FLASH: Pay was never shown to the sub after Join band ' + await rp.evaluate(() => window.__payWhy));
   // Review (Dec 14): checked against the app above: Home, Calendar, Songs, Setlists, Chat and Mates; no Pay.
   R.say(rosa, 'sees');   // the whole tab bar, ringed
   if (RECORD) {
