@@ -47,6 +47,27 @@ bandleader lists each gate's result.
 17. Does it teach the task the way a real band would do it, from their own starting point, and end where the
     bandmates see the result?
 
+## Gate F: Does it work where the band watches it? (added Dec 24, second pass)
+18. **Live vs branch.** A lesson never reaches the band's live Help before the app features it shows are live; a
+    lesson filmed on staging work is held until that work is published, and re-checked against live after.
+19. **Sound and captions.** Narration pronounced right (band, venue and app names), even volume, no clipped words;
+    captions match the spoken words exactly and appear in time.
+20. **Plays on real phones.** Opens and plays from Help on iPhone Safari and Android Chrome, captions toggle, poster
+    and title correct, sensible on a slow connection.
+21. **Who can do it.** Leader-only steps are said to be leader-only; a member following the lesson isn't sent to a
+    button they don't have.
+22. **Other phone sizes and light theme.** The steps still read right on a smaller phone and in light theme (same
+    labels, nothing the lesson relies on hidden below the fold).
+23. **Coverage.** Help has no lesson for a removed or renamed feature, and the list of core tasks with no lesson
+    is kept current.
+24. **Starting point.** Each lesson works from what a viewer of the lessons before it would have, or says what's
+    needed first.
+25. **Privacy.** No real member names, emails, numbers or photos anywhere on screen.
+
+## What this plan can't promise
+No checklist catches everything. Each time the bandleader finds something no gate covered, the gate list gets a new
+item and a check, the same day, and every lesson already sent is re-checked for it.
+
 ## Who checks what
 - Gates A, B, C and E: an independent reviewer who did not build the lesson, watching every 0.5 s and every
   caption boundary, with side-by-side frames against the current app.
