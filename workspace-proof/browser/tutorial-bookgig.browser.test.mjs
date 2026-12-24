@@ -141,8 +141,9 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (!RECORD) await holdDimProof(p, '#gd-name', 'Gig', 'TUT-G');
   await p.waitForSelector('#gd-name');
   // GIG-TIME-HINT: every empty box's hint reads in full (its drawn width fits inside the box; measured with
-  // page.evaluate, a check only), and the shorthand is the one line under the time boxes.
-  const cut = await p.evaluate(() => [...document.querySelectorAll('#gig-detail-modal.on input[placeholder]')].filter((el) => el.placeholder && !el.value).map((el) => {
+  // page.evaluate, a check only), and the shorthand is the one line under the time boxes. Only boxes on screen count
+  // (the payment terms' amount boxes stay hidden until a kind of pay is chosen).
+  const cut = await p.evaluate(() => [...document.querySelectorAll('#gig-detail-modal.on input[placeholder]')].filter((el) => el.placeholder && !el.value && el.offsetParent && el.clientWidth > 0).map((el) => {
     const cs = getComputedStyle(el), ph = getComputedStyle(el, '::placeholder'), c = document.createElement('canvas').getContext('2d');
     c.font = [ph.fontStyle, ph.fontWeight, ph.fontSize, ph.fontFamily].join(' ');
     return { id: el.id, ph: el.placeholder, w: Math.ceil(c.measureText(el.placeholder).width), room: Math.floor(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) };
