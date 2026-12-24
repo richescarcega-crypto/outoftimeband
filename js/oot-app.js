@@ -29136,7 +29136,9 @@ function _ootChatDaysAgo(m){
 /** The Chats list: "6:20 PM" today, "Yesterday", the weekday within the last 6 days, else "Dec 3" ("Dec 3, 2025" another year). */
 function _ootChatListWhen(m){
   var ago = _ootChatDaysAgo(m);
-  if(ago === null || ago <= 0) return ago === null ? String(m.time || '').replace(/^0(\d)/, '$1') : new Date(_ootChatMsgMs(m)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  // CHAT-LIST-TIME (chat take-40 review): today's row says the time the message itself shows (its bubble's "6:20 PM"),
+  // not a second clock: a phone a few minutes off, or another time zone, read "10:40 AM" beside a "6:20 PM" bubble.
+  if(ago === null || ago <= 0) return m.time ? String(m.time).replace(/^0(\d)/, '$1') : (ago === null ? '' : new Date(_ootChatMsgMs(m)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
   if(ago === 1) return 'Yesterday';
   var d = new Date(_ootChatMsgMs(m));
   if(ago <= 6) return d.toLocaleDateString('en-US', { weekday: 'long' });

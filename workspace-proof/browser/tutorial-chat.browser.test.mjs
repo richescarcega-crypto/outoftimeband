@@ -455,6 +455,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 });
   assert.equal(flat(await samRow.innerText()).replace(/^(SO )?1 Sam Okafor \d{1,2}:\d\d [AP]M /, ''), DM, 'one unread, from Sam, with its first words');
   assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor /);
+  // CHAT-LIST-TIME (take-40 review): the list read "10:40 AM" (the emulator's own clock) beside bubbles that say 6:20 PM.
+  // Today's rows say the time their message shows.
+  assert.match(await listWhen('Sam Okafor'), /^6:2\d PM$/, 'CHAT-LIST-TIME: Sam\'s row says the DM\'s own time');
+  assert.match(await bandRow.locator('.chat-thread-time').innerText(), /^6:2\d PM$/, 'CHAT-LIST-TIME: Band Chat says its message\'s time');
   // (Chats are listed in roster order, not by the newest message: the line says where the new one is by its red 1.)
   await R.settle();
   // Request 162: the red 1 on Sam's chat ringed, then tapped.
