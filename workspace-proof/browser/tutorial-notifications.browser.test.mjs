@@ -24,7 +24,9 @@
 //     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
 //   - YouTube is not reached: the pasted link's oEmbed answer and its thumbnail are fixtures (page.route);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
+//     a plain dim held from the My notifications tap until its sheet is open, and the sheet glided to a row below the
+//     fold (tutorial-holddim.mjs; a person would swipe).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -32,10 +34,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { glide, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -154,8 +157,12 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   const rehCard = sp.locator('#proposals-list .reh-card').first();
   await rehCard.waitFor({ state: 'visible', timeout: 15000 });
   await sp.waitForTimeout(600);   // the card has scrolled into view
+  // Language pass (Dec 24): the proposal, the Calendar tab and Vote each ringed on their own words (Vote was ringed from
+  // the line's start, and the Calendar tab not at all).
+  const vote = rehCard.locator('[data-reh-action="vote"]').first();
   R.say(sam, 'rehopen');
-  await P.show(sam, rehCard.locator('[data-reh-action="vote"]').first());
+  await R.sameLabel(sam, vote, 'Vote');
+  await RR.along(sam, 'rehopen', [[rehCard, 'The proposal'], [sp.locator('#tb-cal'), 'Calendar tab'], [vote, 'Vote']]);
   await P.settle(sam);
   const remLine = rehCard.locator('.reh-reminders');
   assert.match(flat(await remLine.innerText()), /^Automatic reminders \(24 h after proposing, then every 10 h\): next to /);
@@ -180,8 +187,10 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   assert.match(flat(await owed.innerText()), /^Still to vote: .*Sam Okafor/);
   assert.match(flat(await next.innerText()), /^Automatic reminder next to /);
   await sp.waitForTimeout(600);
+  // Language pass (Dec 24): the card, Still to vote and the next reminder each ringed on their own words (a 1.5 s
+  // clock ran the second ring ahead of "the next reminder").
   R.say(sam, 'sugcard');
-  await R.showEach(sam, [owed, next], 1500);
+  await RR.along(sam, 'sugcard', [[sgRow, "The song's card"], [owed, "who's still to vote"], [next, 'the next reminder']]);
   await R.settle();
   // The bandleader's note (Dec 14): say that the YouTube picture plays the song. Shown, not tapped (it leaves the app).
   const listen = sgRow.locator('.sg-listen');
@@ -229,21 +238,35 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
   await P.settle(sam);
   const item = sp.locator('#home-menu-popup .hm-notif');
+  const SCHED = '#oot-prefs .np-row[data-cat="schedule"]';
   R.say(sam, 'mine');
+  // Language pass (Dec 24, the stage-setlist take-21 pattern): the dim is held from the My notifications tap, through
+  // the sheet's opening, until the next line rings the rows as it starts (no bright frame of Home between the menu and
+  // the sheet, and no ring before its line); that line starts 0.3 s after the sheet has stopped.
+  if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(sp, item); }
+  await holdDim(sp, SCHED, '#oot-prefs');
+  if (RECORD) R.afterNextTap(async () => { await sp.waitForFunction(() => window.__holdLog && window.__holdLog.sheetUp, null, { timeout: 15000 }); await sp.waitForTimeout(300); });
   await P.tap(sam, item, 'My notifications', item.locator('.songs-sheet-btn-label'));
+  if (!RECORD) await holdDimProof(sp, SCHED, 'My notifications', 'TUT-NOTIF');
   await sp.waitForSelector('#oot-prefs .np-save');
   const row = (cat) => sp.locator(`#oot-prefs .np-row[data-cat="${cat}"]`);
   assert.match(flat(await row('schedule').locator('b').innerText()), /^Schedule changes and cancellations$/);
   assert.match(flat(await row('chatter').locator('b').innerText()), /^Band chat \(routine\)$/);
+  // Language pass (Dec 24): each row ringed on its own words (a 1.5 s clock ran them off the voice); the sheet glides to
+  // a row below the fold before its line (no one-frame jump; footage only, a person would swipe).
+  const gl = async (loc, what) => console.log('[TUT-NOTIF glide ' + what + ' px]', await glide(sp, loc, { ms: RECORD ? 600 : 100 }));
+  await gl(row('chatter'), 'band chat');   // under the held dim
   R.say(sam, 'rows');
-  await R.showEach(sam, [row('schedule'), row('chatter')], 1500);
+  await RR.along(sam, 'rows', [[['schedule', 'setlist', 'direct', 'chatter'].map(row), 'Each kind of message'], [row('schedule'), 'schedule changes'], [row('chatter'), 'band chat']]);
   await R.settle();
   const quietRow = sp.locator('#oot-prefs .np-row', { has: sp.locator('.np-quiet') });
   const stageRow = sp.locator('#oot-prefs .np-row', { has: sp.locator('.np-stage-state') });
   assert.match(flat(await quietRow.innerText()), /Only schedule changes interrupt between/);
+  await gl(stageRow, 'on stage');
   R.say(sam, 'quiet');
-  await R.showEach(sam, [quietRow, stageRow], 2000);   // review r2-B: Quiet hours ringed while it's said, then On stage
+  await RR.along(sam, 'quiet', [[quietRow, 'Quiet hours'], [stageRow, 'On stage']]);   // review r2-B: Quiet hours ringed while it's said, then On stage
   await R.settle();
+  await gl(row('schedule'), 'schedule');
   R.say(sam, 'quiet2');   // the Quiet hours row's own words: only schedule changes interrupt
   await P.show(sam, row('schedule'));   // review r1-B: the Schedule changes row, ringed while it's said
   await R.settle();

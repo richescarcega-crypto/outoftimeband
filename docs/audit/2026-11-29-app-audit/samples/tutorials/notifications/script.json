@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Request 147, from js/oot-asks.js and the app: rehearsal proposals remind whoever hasn't answered 24 h after proposing, then every 10 h, until they answer or a date is confirmed; song suggestions remind whoever hasn't voted 1 day after posting, then 1 day later, no more; the bandleader decides after a week, or once everyone has voted. Sam (Thursday): the red count on Calendar and the red dot on Chat; the rehearsal reminder banner → tap → the proposal on Calendar, with its reminder line; the suggestion reminder banner → tap → Song suggestions on that song, Still to vote and the next reminder; Pat: the same card with Your call; Sam: Home ⋮ → My notifications, the rows and Quiet hours / On stage, then the X. Lock-screen alerts are not claimed: the live app has no phone alerts yet (NOTIFICATIONS.md).",
+ "note": "Request 147, from js/oot-asks.js and the app: rehearsal proposals remind whoever hasn't answered 24 h after proposing, then every 10 h, until they answer or a date is confirmed; song suggestions remind whoever hasn't voted 1 day after posting, then 1 day later, no more; the bandleader decides after a week, or once everyone has voted. Sam (Thursday): the red count on Calendar and the red dot on Chat; the rehearsal reminder banner → tap → the proposal on Calendar, with its reminder line; the suggestion reminder banner → tap → Song suggestions on that song, Still to vote and the next reminder; Pat: the same card with Your call; Sam: Home ⋮ → My notifications, the rows and Quiet hours / On stage, then the X. Lock-screen alerts are not claimed: the live app has no phone alerts yet (NOTIFICATIONS.md). Dec 24 language pass: the rehearsal line no longer says \"two days ago\" (the reminder lines say the first comes 24 hours after proposing, so two days of silence contradicted them); the proposal, Calendar tab and Vote, the card, Still to vote and the next reminder, and each settings row are ringed on their own words. No phone or lock-screen alert is claimed (the app's own row reads \"Not set up in this version yet\" on production builds; on iPhone it would need the Home Screen app, iOS 16.4 or later), so nothing about iPhone or Android is said.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Purpose first; no option or menu list read out; no repeated confirm line. The last line names the next lesson in Help, said over the app.",
  "lines": [
   {
@@ -21,7 +21,7 @@
   {
    "id": "reh",
    "who": "sam",
-   "text": "Your bandleader Pat proposed a rehearsal two days ago. You haven't answered yet."
+   "text": "Your bandleader Pat proposed a rehearsal, and you haven't answered yet."
   },
   {
    "id": "rehtap",

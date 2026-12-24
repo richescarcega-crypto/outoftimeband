@@ -73,7 +73,7 @@
   var DESC = {
     overview: 'An app for the whole band: plan it once, everyone knows what\'s next.',
     alerts: 'Add ' + NAME + ' to your Home Screen and turn on alerts.',
-    notifications: 'Choose what buzzes your phone, and go quiet On stage.',
+    notifications: 'What reminders and red marks mean, and how to choose which alerts you get.',
     'quick-start': 'Your first songs, first gig and invites, in order.',
     'profile-photo': 'So bandmates know who\'s who in Chat and Mates.',
     invite: 'Send a link by text, email or any app, and see what your bandmate sees when they join.',
