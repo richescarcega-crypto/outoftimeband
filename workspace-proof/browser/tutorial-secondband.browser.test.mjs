@@ -46,6 +46,7 @@ import { RECORD, lesson, recorder, cut2, flat, BAND, CAST, freshenInvites } from
 import { paced, ART, HARBOR_ART } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import { lessonBand, myPhoto, setInstruments, CAST as LB_CAST } from './lesson-band.mjs';
 
 const require = createRequire(import.meta.url);
@@ -124,9 +125,10 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   // Take-10 review: the swipe inside "create" put the ring up late (tap 0.69 s after its words), and the lower half of
   // the menu showed only 0.8 s. The thumb swipe now comes in a quiet beat after the menu line, the whole menu is seen,
   // then "create" is said with the ring up from its start.
-  await dp.locator('#home-action-sheet').hover();
-  for (let k = 0; k < 16; k++) { await dp.mouse.wheel(0, 90); if (RECORD) await dp.waitForTimeout(45); }
-  if (RECORD) await dp.waitForTimeout(1200);
+  // Take-40 review: the stepped wheel swipe still moved the menu 180-300 px a frame on film (a snap); it glides to
+  // the menu's end instead (eased, ~2 ms a px), as a thumb would. SHORTCUT: a finger swipe.
+  if (RECORD) { await glide(dp, mk, { to: 1e6, ms: 900 }); await dp.waitForTimeout(1200); }
+  else await mk.evaluate((e) => e.scrollIntoView({ block: 'end' }));
   R.say(dana, 'create');
   await P.tap(dana, mk, 'Create another band', mk.locator('.songs-sheet-btn-label'));
   await J.waitOnb(dp, 'create-band');
@@ -155,7 +157,9 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await chooser.setFiles(art.logo);   // SHORTCUT: the phone's file picker answered by the test (setFiles)
   await dp.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await dp.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
-  await P.settle(dana);
+  // Take-40 review: 5.3 s without words while the logo was read and cleaned up; the line has already been said, so
+  // the 2 s settle after it only added dead air. A short hold instead.
+  await P.hold(dana, 300);
   // Take-8 review: Circle was already on (the app picks it for a round logo), so tapping it changed nothing on screen.
   // The line says what the app did, with Circle ringed.
   assert.equal(await dp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
@@ -165,14 +169,19 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   assert.match(await logoNote.innerText(), /so the app cut it to a circle[\s\S]*Want the square back\? Choose Original shape\./);
   // Take-10 review: an instant scroll here and the kit's own jumps to Circle and Save read as hard cuts; the sheet now
   // glides to the note (top), with Circle and Original shape below it in view.
-  await logoNote.evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'smooth' }));   // SHORTCUT: a finger scroll, off the line
-  if (RECORD) await dp.waitForTimeout(700);
+  // Take-40 review: the browser's smooth scroll still stepped ~100 px a frame; the note glides to the top instead.
+  const toTop = (e) => { let sc = e.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+    const hb = [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky').reduce((m, c) => Math.max(m, c.getBoundingClientRect().bottom), sc.getBoundingClientRect().top);
+    return Math.round(e.getBoundingClientRect().top - hb - 8); };
+  if (RECORD) { await glide(dp, logoNote, { by: await logoNote.evaluate(toTop), ms: 800 }); await dp.waitForTimeout(300); }   // SHORTCUT: a finger scroll, off the line
+  else await logoNote.evaluate((e) => e.scrollIntoView({ block: 'start' }));
   R.say(dana, 'logocircle');
   await RR.along(dana, 'logocircle', [[logoNote, 'spots a round badge'], [dp.locator('#oot-media .med-shape[data-v="circle"]'), 'picks Circle']]);
   R.say(dana, 'logoorig');
   await RR.along(dana, 'logoorig', [[dp.locator('#oot-media .med-shape[data-v="original"]'), 'Original shape']]);
-  await dp.locator('#oot-media .med-save').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' }));   // SHORTCUT: a finger scroll
-  if (RECORD) await dp.waitForTimeout(500);
+  // Take-40 review: the jump to Save was 280 px in a frame (66.9 s); it glides there (SHORTCUT: a finger scroll).
+  if (RECORD) await glide(dp, dp.locator('#oot-media .med-save'), { margin: 60, ms: 700 });
+  else await dp.locator('#oot-media .med-save').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   R.say(dana, 'logosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await dp.waitForSelector('#oot-media', { state: 'detached' });
@@ -187,7 +196,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   [chooser] = await Promise.all([dp.waitForEvent('filechooser'), P.quick(dana, choose)]);
   await chooser.setFiles(art.photo);   // SHORTCUT: the phone's file picker answered by the test (setFiles)
   await dp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await P.settle(dana);
+  await P.hold(dana, 600);   // take-40 review: 4.5 s without words here (the settle's 2 s came after the photo loaded)
   R.say(dana, 'photowhole');   // Rich's photo is wide, with a musician at each edge: Fill the frame would crop them
   await P.tap(dana, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
   // Rich (requests 156, 158): the editor's own hint says what this choice does; ringed briefly, not read out.
@@ -196,6 +205,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   // Take-9 review: the hint was ringed in silence; it is now said.
   R.say(dana, 'photowhole2');
   await RR.along(dana, 'photowhole2', [[fitHint, 'The whole photo shows']]);
+  if (RECORD) await glide(dp, dp.locator('#oot-media .med-save'), { margin: 60, ms: 700 });   // take-40 review: Save's ring jumped the sheet 121 px
   R.say(dana, 'photosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await dp.waitForSelector('#oot-media', { state: 'detached' });
@@ -274,7 +284,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   assert.match(await pp.innerText('#oot-onboard'), new RegExp('Invited by ' + CAST.dana.name + '\\. You.re signed in as ' + LB_CAST.pat.email));
   if (RECORD) await pp.waitForTimeout(2200);   // take-8 review: the launch splash was still fading at the cut
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 2000);   // take-9 review: Pat's phone up ~2 s before it's named
+  await P.hold(pat, 1300);   // take-9 review: Pat's phone up before it's named; take-40: 2 s here made 3.6 s without words
   R.say(pat, 'jophone');
   await P.show(pat, pp.locator('#oot-onboard .onb-card'));
   await P.settle(pat);
@@ -305,7 +315,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   assert.match(await mp.innerText('#oot-onboard'), new RegExp(CAST.dana.name + ' invited you to ' + TRIO));
   if (RECORD) await mp.waitForTimeout(2200);   // take-8 review: the launch splash was still up at the cut
   g = R.seg.start(maya, 'maya');
-  await P.hold(maya, 2000);   // take-9 review: Maya's phone up ~2 s before it's named
+  await P.hold(maya, 1300);   // take-9 review: Maya's phone up before it's named; take-40: 2 s here made 4.0 s without words
   R.say(maya, 'maya');
   await P.show(maya, mp.locator('#oot-onboard .onb-card'));
   await P.settle(maya);
