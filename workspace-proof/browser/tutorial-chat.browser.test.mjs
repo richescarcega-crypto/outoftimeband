@@ -1,8 +1,10 @@
 // Browser story TUT-H (VID-4f; recut TUT-RECUT 23): the lesson "Text the band, or one bandmate", on two phones, in
 // template 2. Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos
 // (their faces show in Chat). Announcements left this lesson for their own ("Post an announcement").
-// Pat: Chat → Band Chat and a person's row ringed → the band's chat → a message → send. Sam: the red dot on Chat → Chat →
-// Band Chat's red 1 → the band chat → tap the message → 👍. Pat: the eye under the message turns green → tap → Seen by Sam.
+// Pat: Chat → Band Chat and a person's row ringed → the band's chat → a message → send → Update gig → Save and notify 4
+// (the gig's load-in becomes 5:30 PM, as the message says; the change posts a "📌 Gig updated" card). Sam: the change
+// notice and the gig's new load-in on Home → the red dot on Chat → Chat → Band Chat's red 2 → the band chat → tap the
+// message → 👍. Pat: the eye under the message turns green → tap → Seen by Sam.
 // Sam: Chat → Pat's name → a direct message. Pat: Chat, Sam's red 1 → open → reply. Sam: the red dot on Chat → Pat's red 1
 // → the reply (requests 160–162).
 // The last line names the next lesson (finding an old text is its own lesson).
@@ -17,6 +19,9 @@
 //     them), off camera; Ed, Jo and Dana join on phones that are closed straight after;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
+//   - phone alerts go through the test's alert sender (push-sender.mjs: the real worker code, OneSignal stood in), pointed
+//     at by an injected window.OOT_BAND_PUSH as a live build sets it, so the "Change saved" note reads as on a band's
+//     phone (as in change-gig);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), and the badges and
 //     zoom added in the cut (tutorial-kit.mjs).
 import { test, before, after } from 'node:test';
@@ -32,10 +37,11 @@ import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { walkMenu } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { startPushSender } from './push-sender.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-let testEnv, server, browser;
+let testEnv, server, browser, sender;
 const J = journeys(() => server);
 const L = lesson('chat', { v2: true });
 // One story (Dec 14): the gig and the announcement say Saturday. Chat take-21 review: the phones read Thursday Dec 10
@@ -43,6 +49,15 @@ const L = lesson('chat', { v2: true });
 const MSG = 'Load-in is 5:30 next Saturday. Bring the long cables!';
 const DM = 'Can I borrow your tuner next Saturday?';
 const REPLY = 'Sure, it\'s in my gig bag.';
+// CHAT-LESSON-LOADIN-TRUTH (the bandleader, Dec 24): the message's time is the gig's load-in once Pat taps Update gig.
+const MSG_LOADIN = MSG.match(/\b(\d{1,2}:\d\d)\b/)[1] + ' PM';   // "5:30 PM" (the app reads a bare evening hour as PM)
+/** The load-in on Home's next-gig card ("Load-in 5:30 PM" → "5:30 PM"), or null. */
+const homeLoadin = (page) => page.evaluate(() => { const m = /Load-in\s+(\d{1,2}:\d\d\s*[AP]M)/.exec((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || ''); return m ? m[1] : null; });
+/** Kit guard: the Home card a viewer sees agrees with the time in Pat's message (it said 6:00 PM all through, Dec 24). */
+async function homeAgrees(page, who) {
+  await page.waitForFunction((t) => new RegExp('Load-in\\s+' + t).test((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || ''), MSG_LOADIN, { timeout: 15000 }).catch(() => {});
+  assert.equal(await homeLoadin(page), MSG_LOADIN, `LOADIN-TRUTH: ${who}'s Home card shows the load-in Pat's message gives`);
+}
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -52,6 +67,7 @@ before(async () => {
   configureHarness({ browser, origin: server.origin });
 });
 after(async () => {
+  if (sender) await sender.close?.();   // a failed take must still end (an open sender keeps node --test alive)
   if (browser) await browser.close();
   if (server) await server.close();
   if (testEnv) await testEnv.cleanup();
@@ -116,8 +132,11 @@ const has = (page, text) => page.waitForFunction((t) => (document.getElementById
 test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pat sees who read it; Sam sends Pat a direct message and Pat replies', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
+  const clockOff = Date.parse(CLOCK) - Date.now();   // the sender keeps the phones' clock, so the change isn't "old" to it
+  sender = await startPushSender({ origin: server.origin, now: () => Date.now() + clockOff });
   // Off camera: Harbor Street Band and its four musicians, through the app's own screens.
   const pat = await J.phone('TUTH-pat', [], L.INIT, L.VCTX);
+  await pat.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);   // shortcut (named above)
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
@@ -185,20 +204,60 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, MSG);
   await R.settle();
-  // Review (Dec 14): the Update gig button under the message is explained (ringed, not tapped).
+  // CHAT-LESSON-LOADIN-TRUTH (the bandleader, Dec 24): Update gig was ringed and never tapped, so Home said 6:00 PM on
+  // both phones after a message about 5:30. Now Pat taps it, the sheet takes 5:30 PM from the message, and Pat saves.
   const upd = bubble(p, MSG).locator('.gc-chat-update');
   await upd.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await upd.innerText()), 'Update gig');
   R.say(pat, 'update');
-  // Wording review (Dec 23): the message is ringed as "Your message" is said, then Update gig as it's named.
-  await RR.along(pat, 'update', [[bubble(p, MSG), 'Your message'], [upd, 'Update gig']]);
+  // "Your message" rings the message; the ring moves to Update gig as "To change" starts, and the tap lands on "gig".
+  if (RECORD) await R.spot(pat, bubble(p, MSG));
+  await untilWordAt(R, 'update', ' To change');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-gc .gc-save', { state: 'visible' }); await p.waitForTimeout(600); });
+  await R.tap(pat, upd, 'Update gig');
+  await p.waitForSelector('#oot-gc .gc-save', { state: 'visible' });
+  const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]'), save = p.locator('#oot-gc .gc-save');
+  assert.equal(await lf.inputValue(), MSG_LOADIN, 'the sheet takes the new load-in from the message');
+  assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /^Harbor Street Band Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM “Bring the long cables!” Goes to 4: /);
+  assert.equal(await p.locator('#oot-gc .gc-who-box input:checked').count(), 4, 'all four bandmates ticked');
+  assert.equal(flat(await save.innerText()), 'Save and notify 4');
+  await R.settle();
+  R.say(pat, 'saveit');
+  // "Load-in now reads 5:30 PM" rings the field; Save and notify 4 is ringed from "To tell" and tapped on "4".
+  if (RECORD) await R.spot(pat, lf);
+  await untilWordAt(R, 'saveit', ' To tell');
+  const saved = p.locator('#app-toast').filter({ hasText: /^Change saved — notice sent to 4/ });
+  if (RECORD) R.afterNextTap(() => saved.waitFor({ state: 'visible', timeout: 10000 }));   // a toast tap: its line starts as it's up
+  await R.tap(pat, save, 'Save and notify 4');
+  await saved.waitFor({ state: 'visible', timeout: 10000 });
+  // The change posts its own card to Band Chat ("📌 Gig updated"): named in the next line, never left unexplained.
+  const card = p.locator('#cmsgs [id^="msg-"]', { hasText: '📌 Gig updated' }).last();
+  await card.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await card.innerText()), /📌 Gig updated — Pier Street Social \(Sat, Dec 19\): Load-in: 6:00 PM → 5:30 PM/);
+  R.say(pat, 'saved');
+  // The green note is ringed while "A green note says Change saved, notice sent to 4" is said; then the card.
+  if (RECORD) await R.spot(pat, saved);
+  await untilWordAt(R, 'saved', ' The chat');
+  if (RECORD) { assert.ok(await saved.isVisible(), 'TOAST-HELD: the green note is up while it is named'); await R.spot(pat, card); }
+  await R.until(1, 0);
+  if (RECORD) { await p.waitForTimeout(400); await R.unspot(pat); }
   await R.settle();
   R.seg.end(g, pat);
 
   // ── Sam reacts. ──
+  // CHAT-LESSON-LOADIN-TRUTH: Sam's Home has the change notice and the gig's new load-in before Sam's part starts.
+  const samNotice = sp.locator('#oot-home-notices');
+  await sp.waitForFunction(() => /Load-in changed/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
+  assert.match(flat(await samNotice.innerText()), /^NEEDS MY ATTENTION 1 Harbor Street Band: Load-in changed: 6:00 PM → 5:30 PM Pier Street Social/);
+  await homeAgrees(sp, 'Sam');
+  // The notice's and the message's in-app banners have gone before Sam's phone is shown (the notice they leave is named).
+  if (RECORD) await bannerSettled(sp);
+  // Sam's in-app note of the change ("Harbor Street Band: Load-in changed…") has gone too: never hidden, waited for.
+  if (RECORD) await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 15000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): the kit's splice needs ~1.2 s after a segment's start, so this stays 1.2 s
-  R.say(sam, 'react'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
+  R.say(sam, 'react');   // Sam's phone, then the notice and the gig card's "Load-in 5:30 PM", each ringed on its words
+  await RR.along(sam, 'react', [[samNotice, 'the change notice'], [sp.locator('#oot-twin .oot-pill-gig'), 'the new load-in']]);
   // Request 161: the red dot on Chat, ringed about 1.5 s.
   const samDot = sp.locator('#tb-chat .tact-dot');
   await samDot.waitFor({ state: 'visible', timeout: 15000 });
@@ -206,7 +265,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // Take-24 review: the Chat tab's ring blinked off and on between this line and the next (which taps it); kept up.
   if (RECORD) { await R.spot(sam, sp.locator('#tb-chat')); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(400); }
   R.say(sam, 'react2');
-  if (RECORD) R.afterNextTap(async () => { await sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^1$/ }).waitFor({ state: 'visible', timeout: 15000 }); await sp.waitForTimeout(600); });
+  if (RECORD) R.afterNextTap(async () => { await sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^2$/ }).waitFor({ state: 'visible', timeout: 15000 }); await sp.waitForTimeout(600); });
   await R.quick(sam, sp.locator('#tb-chat'));
   await sp.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
   // Take-24 review: the photos are there on the first frame of Chat (no initials that turn into photos later).
@@ -214,7 +273,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
     const first = await noPhoto(); await sp.waitForTimeout(RECORD ? 0 : 2500); const later = await noPhoto();
     console.log('[TUT-H chat rows without a photo, first and later]', first, later);
     assert.equal(first, later, 'TAKE-24: every photo Sam\'s Chat will show is there when it opens'); }
-  const samBandBadge = sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^1$/ });
+  // LOADIN-TRUTH: two new messages for Sam: Pat's and the change's own "📌 Gig updated" card.
+  const samBandBadge = sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^2$/ });
   await samBandBadge.waitFor({ state: 'visible', timeout: 15000 });
   R.say(sam, 'bandnew');
   await R.showEach(sam, [samBandBadge], 1500);
@@ -379,6 +439,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // NO-SPLASH (take 5, Dec 14): with the shorter holds, Pat's reply's 5 s in-app banner was still over Sam's phone at
   // the phone change. Off camera, it has gone before Sam's part starts (the red dot it leaves is the point).
   if (RECORD) await bannerSettled(sp);
+  await homeAgrees(sp, 'Sam');   // LOADIN-TRUTH: back on Home, the card still reads the message's 5:30 PM
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   // Take-27 review: "…back on Home." rings the Home tab as it's said; the next line's Chat ring takes over from it.
@@ -429,6 +490,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
   const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   const closedAt = Date.now();
+  await sender.close?.(); sender = null;
   await Promise.all([pat.ctx.close(), sam.ctx.close()]);   // together: a phone closed second would keep filming while the first one saves
   // CHAT-ROLL (coordinator, Dec 13; this lesson only): three takes ran Sam's file 8.4-8.7 s past its clock at loads from
   // 2 to 6, parked or not, while Pat's ran 2.2 s. The kept take's VIDEO-DRIFT markers agreed (Sam's three within 0.02 s,

@@ -1517,7 +1517,34 @@ Phone push and email need the live notification services, which are not configur
   - When Rich shares busy time with Fictional Fridays only: Dana sees "Rich · Busy, 2:00 PM–3:00 PM"; Second Set sees nothing, and Sam gets no conflict.
   - When Rich adds Second Set: Sam's conflict names Rich and the time, never the appointment.
 - [ ] **AG-1:** Rich approves the Agenda layout before it replaces the default.
-- [ ] **PRIV-1:** the busy interval isn't drawn on the month grid yet; it shows in Agenda and conflicts only.
+- [ ] **PRIV-1:** the busy interval isn't drawn on the month grid yet; it shows in Agenda and conflicts only. Built as BUSY-MARK below (preview); closes when the bandleader approves its pictures.
+
+## Bandmate busy on everyone's calendar (BUSY-MARK, 2026-12-24, preview behind `&busymark=1`)
+
+The bandleader (Dec 24): when a member has a personal event, the others' calendars shouldn't be blank. They should see
+who (and their part, so whoever books that day knows to line up a sub) and the time if it was shared, never the details.
+
+- **Who's helped:** the owner or admin booking a gig, and a musician proposing a rehearsal, on a day a bandmate already
+  said they're busy; until now only Agenda and the booking conflict said so, and the Month grid was blank (PRIV-1).
+- **Built, behind `&busymark=1` (`a`, `b` or `c` compares the Month markers), in `js/oot-busy-mark.js`:**
+  - Month: a silver/slate marker on days where any bandmate shared busy time (not violet, red, gold, blue or teal),
+    labelled "Sam (bass) busy". Three options: **a** a silver person in the marker row; **b** a dashed silver outline in
+    the tile; **c** a small silver person in the top-right corner.
+  - Day view (the day's details and + Event): "Sam Okafor (bass) · busy 2:00–5:00 PM" (or "· busy all day"), with
+    "Only the time is shared. Line up a sub if you book this day." No title, note or place.
+  - Agenda: "Sam Okafor (bass) · Busy" with a silver Busy chip (was a red Blackout chip, "Rich · Busy").
+  - Booking or moving a gig, or proposing a rehearsal, that day: "Sam is busy that day" / "Sam (bass) is busy 2–5 PM that
+    day. Book anyway, or line up a sub." (proposals: "Propose anyway, or choose another day."). Proposals had no check before.
+  - The member's sheet: under the band ticks, "Bandmates see only that you're busy and when, never what it is."
+    Sharing stays off by default; one constant (`SHARE_BY_DEFAULT`) flips it.
+  - The part is the member's instrument in that band's roster (Mates → Edit name & instrument).
+- **Proof:** `browser/busymark.browser.test.mjs` (BM1: two fictional bands, three musicians) and
+  `test/busy-mark.unit.test.mjs` (BUSY-U1–4). No database rules changed (the busy documents were already allowed).
+- [ ] **BUSY-MARK-1:** the bandleader approves the pictures and picks a Month marker (a, b or c); then the switch is
+  removed and PRIV-1 closes.
+- [ ] **BUSY-MARK-2:** the bandleader decides whether "Show me as unavailable" should start ticked for the current band.
+- [ ] **BUSY-MARK-3:** Agenda's filter has no "Busy" type yet; bandmates' busy rows always show. Decide with BUSY-MARK-1.
+- [ ] **BUSY-MARK-P1 (Galaxy):** the marker on Rich's real phone, dark and light.
 
 ## Calendar: Month | Agenda as one calendar (CV-*, 2026-12-01, approved on Rich's Galaxy)
 
@@ -4618,3 +4645,20 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   lesson's path (×, 📣, its text, Hidden for me → Take down): Home moves at most 16 px in any 33 ms or one frame
   (measured peaks 5–9 px), never shows a spacer unless the notice's copy is flying, never shows the notice's room
   without the notice fully drawn; with reduced motion on Sam's phone, Home takes exactly two positions (at once).
+
+- [x] **CHAT-LESSON-LOADIN-TRUTH** (the bandleader caught it himself, Dec 24). In "Text the band, or one bandmate", Pat
+  told the band "Load-in is 5:30 next Saturday", the narration said Update gig appears "to change the gig to match", and
+  nobody tapped it: the gig card on Home read "Load-in 6:00 PM" on both phones for the whole video, including Sam's Home
+  after the message. A first-time viewer would be left unsure which time is right, and a bandmate copying the lesson
+  would think the app changes the gig by itself. *Fix:* the lesson now uses the feature. Pat taps Update gig ("Your
+  message mentions a time. To change the gig to match, tap Update gig."); the app's "Change the gig" sheet opens with
+  the load-in filled in from the message ("Load-in now reads 5:30 PM. To tell the band, tap Save and notify 4."); the
+  green note and the change's own "📌 Gig updated" card in Band Chat are named ("A green note says Change saved, notice
+  sent to 4. The chat shows Gig updated."); Sam's Home is introduced with the change notice and the card's new load-in,
+  each ringed ("Here's your bandmate Sam's phone, with the change notice and the new load-in: 5:30 PM."); and Band
+  Chat's count is the true one ("Band Chat has a red 2: two new messages."). *Proof:* tutorial-chat.browser.test.mjs
+  asserts the sheet's load-in is 5:30 PM, its preview "Load-in changed: 6:00 PM → 5:30 PM … Goes to 4", the toast and
+  the card, Sam's "NEEDS MY ATTENTION 1 … Load-in changed: 6:00 PM → 5:30 PM", Band Chat's red 2, and a guard
+  (LOADIN-TRUTH, `homeAgrees`) that Sam's Home card reads the time in Pat's message at both of Sam's Home views; the
+  guard fails on the old lesson (6:00 PM). Shortcut named in the test: phone alerts go through the test's alert sender
+  (as in change-gig), so the green note reads as on a band's phone.

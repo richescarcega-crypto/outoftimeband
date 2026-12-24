@@ -41,12 +41,22 @@
   {
    "id": "update",
    "who": "pat",
-   "text": "Your message mentions a time, so Update gig appears, to change the gig to match."
+   "text": "Your message mentions a time. To change the gig to match, tap Update gig."
+  },
+  {
+   "id": "saveit",
+   "who": "pat",
+   "text": "Load-in now reads 5:30 PM. To tell the band, tap Save and notify 4."
+  },
+  {
+   "id": "saved",
+   "who": "pat",
+   "text": "A green note says Change saved, notice sent to 4. The chat shows Gig updated."
   },
   {
    "id": "react",
    "who": "sam",
-   "text": "Every bandmate gets it. Here's your bandmate Sam's phone."
+   "text": "Here's your bandmate Sam's phone, with the change notice and the new load-in: 5:30 PM."
   },
   {
    "id": "dot",
@@ -61,7 +71,7 @@
   {
    "id": "bandnew",
    "who": "sam",
-   "text": "Band Chat has a red 1: one new message."
+   "text": "Band Chat has a red 2: two new messages."
   },
   {
    "id": "react3",
