@@ -33579,6 +33579,7 @@ function rPay(){
     el.onclick = function(){ var id = el.getAttribute('data-pay-id'); var r = po.entries.find(function(x){ return String(x.entry.id) === id; }); if(r) _ootPayBreakdown(r, roster); };
   });
   try { if(window.OOT_PAY_UI) window.OOT_PAY_UI.afterRender(po, roster); } catch(e){ try { console.warn('[pay] afterRender', e); } catch(_){} }
+  try { if(window.OOT_PAY_TERMS) OOT_PAY_TERMS.renderCollect(); } catch(e){}   // PAY-TERMS: To collect (leaders)
   if(typeof rGigHistory === 'function') rGigHistory();
 }
 

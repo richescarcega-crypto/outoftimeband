@@ -110,11 +110,12 @@ What it changes: `gigdetails` (every bandmate reads it) refuses a `terms` field;
 `contact` (each optional) with a shallow shape check; the new `gigPay` collection lets a player read only the lines
 made out to them. Tests: workspace-proof/test/rules-hardening.rules.test.mjs H7.1–H7.3, and R14.8 still passes.
 
-## 5. Still to build
+## 5. Pay → "To collect" (phase 2, built Dec 24) and what's still to build
 
-- **Pay → "To collect"** (phase 2, after PAY-PRIVATE lands): a leaders-only card at the top of Pay listing past,
-  not-canceled gigs with terms and no payout with that gigId: "Waiting on venue · due …" [Mark received] or
-  "Received $X" [Split gig pay ›], which opens pre-filled from `OOT_PAY_TERMS.prefill` (gigId, venue, gross received
-  or agreed) with "From the gig's payment terms", and warns on a second payout for the same gig. "To collect" keeps it
-  apart from "Who's owed" (money the band owes its players).
+- **Built:** a leaders-only card at the top of Pay listing gigs up to today, not canceled, with terms and no payout
+  logged for that gig id: Overdue or "Waiting on venue" → [Mark received], or Ready · Received → [Split gig pay ›],
+  which opens the existing form with the gig, venue and gross filled in from `OOT_PAY_TERMS.prefill` (received, else
+  agreed) and "✓ From the gig's payment terms · $X received". Once the payout is logged the gig leaves the list.
+  "To collect" keeps it apart from "Who's owed" (money the band owes its players). Players never see it.
+- **Still to build:** a warning on a second payout for the same gig.
 - Phone alerts for overdue payments need a scheduled job (Blaze plan); today it is in-app only.

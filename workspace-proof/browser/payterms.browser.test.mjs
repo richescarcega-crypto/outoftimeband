@@ -10,15 +10,20 @@
 //   3. Pat's Gig details: the Payment card reads Agreed; Edit → Deposit ✓ Received → Save changes; it reads Deposit in.
 //   4. The date moves past the gig (two days after it).
 //   5. Pat's Home: Needs my attention, "The Anchor hasn't paid — $700, due <gig day>"; the card reads Overdue.
+//      Pay → To collect lists it: Overdue · Waiting on venue · $700 · Mark received.
 //   6. Pat taps the notice, then Mark payment received: $700 (pre-filled), cash, "That's everything" → the card reads
 //      Received, the booking pill reads Paid, and the notice is gone.
+//   7. Pay → To collect reads Ready · Received · $900 → Split gig pay opens with the gig, The Anchor and $900 filled
+//      in ("From the gig's payment terms · $900 received") → Add: the gig leaves To collect; the Pay log has 1 entry.
+//      Sam's Pay has no To collect.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - accounts, the band and the gig are made through the app's own screens in the local emulator, with fill();
 //   - step 4 moves this phone's clock with Playwright's page.clock.install and reloads the app (a person waits
 //     two days); the dates are worked out in the test from the computer's clock;
 //   - light-mode pictures (OOT_PAYTERMS_SHOTS only) call the app's toggleDarkMode (a person uses the menu's Light mode switch);
-//   - text and the pill's status are read with innerText / getAttribute.
+//   - text and the pill's status are read with innerText / getAttribute; the picked gig's id is read from the app's
+//     events list with page.evaluate, to compare with the form's choice.
 // OOT_PAYTERMS_SHOTS=<dir> saves 412 px wide pictures of each new screen, <name>-dark.png and <name>-light.png.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -161,6 +166,17 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   assert.ok(notice.includes('The Anchor hasn\u2019t paid \u2014 $700, due ' + GIG.short), 'Home: ' + notice);
   await shot(p, '6-home-needs-attention');
 
+  // 5b. Pay → To collect (leaders): the gig, Overdue, $700 still to come, Mark received.
+  await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+  await p.waitForSelector('#pay-balances .pt-collect .pt-crow');
+  const crow = p.locator('#pay-balances .pt-collect .pt-crow');
+  assert.equal(await crow.count(), 1);
+  assert.equal(await crow.getAttribute('data-status'), 'overdue');
+  assert.match(await crow.innerText(), /The Anchor · \w{3} \d+\s+\$700[\s\S]*Overdue[\s\S]*Waiting on venue[\s\S]*Mark received/);
+  assert.match(await p.locator('#pay-balances .pt-collect .pt-ch').innerText(), /To collect\s*1/);
+  await shot(p, '4-pay-to-collect');
+  await J.openTab(p, 'home', '#oot-home-needs, #oot-home-notices');
+
   // 6. Tap it → the gig → Mark payment received.
   await p.locator('#oot-home-needs:visible, #oot-home-notices:visible').first().click();
   if (await p.locator('#oot-needs-sheet .nd-item').count()) await p.locator('#oot-needs-sheet .nd-item', { hasText: 'hasn' }).first().click();
@@ -179,6 +195,28 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   assert.equal(await card(p).locator('.pt-mark').count(), 0);
   await p.waitForFunction(() => !/hasn.t paid/.test(document.body.innerText), null, { timeout: 15000 });
   await scrollTo(p, '#gd-body .oot-pt-card'); await shot(p, '2b-gig-details-received');
+
+  // 7. Pay → To collect: Ready · Received → Split gig pay, the gig and the $900 received filled in → Add: it leaves.
+  await J.closeOverlays(p);
+  await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+  await p.waitForSelector('#pay-balances .pt-crow[data-status="received"] .pt-csplit');
+  assert.match(await crow.innerText(), /\$900[\s\S]*Ready[\s\S]*Received[\s\S]*Split gig pay/);
+  await shot(p, '4b-pay-to-collect-ready');
+  await crow.locator('.pt-csplit').click();
+  await p.waitForSelector('#pf .pt-from');
+  assert.equal(await p.inputValue('#pgig'), await p.evaluate(() => String(events.find((e) => e.type === 'gig').id)), 'the gig picked');
+  assert.equal(await p.inputValue('#pv'), 'The Anchor');
+  assert.equal(await p.inputValue('#pg'), '900', 'gross: the $900 received');
+  assert.match(await p.locator('#pf .pt-from').innerText(), /From the gig.s payment terms · \$900 received/);
+  await shot(p, '5-split-gig-pay-prefilled');
+  await p.click('#pf button.sb');
+  await p.waitForFunction(() => !document.querySelector('#pay-balances .pt-collect'), null, { timeout: 15000 });
+  await p.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
+
+  // Sam's Pay: his own pay only; no To collect.
+  await J.openTab(sam.page, 'pay', '#pay-balances');
+  await sam.page.waitForTimeout(1500);
+  assert.equal(await sam.page.locator('#pay-balances .pt-collect').count(), 0, 'a player has no To collect');
 
   // Every member's own phone, start to end: nothing secret ever appeared.
   for (const s of [sam, eli]) assert.deepEqual(await s.page.evaluate(() => window.__forbiddenSeen), [], 'a player never saw the fee or another\'s pay');

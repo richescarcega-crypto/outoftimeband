@@ -238,7 +238,8 @@
   function termsOf(id) { var t = details(id).terms; return t && typeof t === 'object' ? normalize(t) : null; }
   function paidOut(id) {
     var list = (typeof pay !== 'undefined' && pay) ? pay : [];
-    return list.some(function (e) { return e && !e.kind && e.gigId != null && String(e.gigId) === String(id); });
+    var isGig = W.OOT_MONEY && OOT_MONEY.isGig ? OOT_MONEY.isGig : function (e) { return !e.kind || e.kind === 'gig'; };
+    return list.some(function (e) { return e && isGig(e) && e.gigId != null && String(e.gigId) === String(id); });
   }
   function gigOf(ev) { var d = details(ev.id); return { id: String(ev.id), title: ev.title || 'Gig', venue: d.venue || ev.note || '', date: ev.date || '', canceled: !!(ev.canceled || d.canceled) }; }
   function seg(cls, list, cur, extra) {
@@ -298,7 +299,28 @@
     '#oot-pt-recv .fly-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}',
     '#oot-pt-recv .fly-seg button{min-height:40px;margin:0 !important;}',
     '#oot-gc .pt-cx .fly-seg{flex-wrap:wrap;} #oot-gc .pt-cx .fly-seg button{flex:1 1 0;min-height:40px;}',
-    '#oot-gc .pt-cx .pt-cxfee{display:none;} #oot-gc .pt-cx[data-dep="fee"] .pt-cxfee{display:block;}'
+    '#oot-gc .pt-cx .pt-cxfee{display:none;} #oot-gc .pt-cx[data-dep="fee"] .pt-cxfee{display:block;}',
+    // Pay → To collect (leaders): one card in Pay's card style, a row per gig.
+    '#pay-balances .pt-collect{padding-bottom:6px;}',
+    '#pay-balances .pt-collect .pt-ch{display:flex;align-items:center;gap:8px;padding:12px 0 4px;font:600 15px "Exo 2",sans-serif;color:#fff;}',
+    'body.light #pay-balances .pt-collect .pt-ch{color:#0b1830;}',
+    '#pay-balances .pt-collect .pt-ch .pb-pill-t{color:inherit;font-weight:700;}',
+    '#pay-balances .pt-collect .pt-n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font:700 12px/22px "Exo 2",sans-serif;text-align:center;box-sizing:border-box;}',
+    '#pay-balances .pt-crow{padding:10px 0;border-top:1px solid rgba(255,255,255,.08);}',
+    'body.light #pay-balances .pt-crow{border-top-color:#e1e9f5;}',
+    '#pay-balances .pt-crow .pt-ct{display:flex;align-items:baseline;gap:10px;font:700 15px "Exo 2",sans-serif;color:#fff;}',
+    'body.light #pay-balances .pt-crow .pt-ct{color:#0b1830;}',
+    '#pay-balances .pt-crow .pt-ct span:first-child{flex:1;min-width:0;}',
+    '#pay-balances .pt-crow .pt-camt{color:#f5c518;white-space:nowrap;}',
+    'body.light #pay-balances .pt-crow .pt-camt{color:#8a6100;}',
+    '#pay-balances .pt-crow .pt-cs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}',
+    '#pay-balances .pt-crow .pt-cs .pt-cw{flex:1;min-width:0;font-size:13px;color:#c3d3ec;}',
+    'body.light #pay-balances .pt-crow .pt-cs .pt-cw{color:#4a5d7e;}',
+    '#pay-balances .pt-crow .pt-cgo{min-height:40px;padding:0 14px;border-radius:12px;font:700 14px "Exo 2",sans-serif;cursor:pointer;border:1px solid rgba(169,201,242,.55);background:transparent;color:#fff;}',
+    'body.light #pay-balances .pt-crow .pt-cgo{border-color:#7b93b8;color:#0b1830;background:#fff;}',
+    ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) #pay-balances .pt-crow .pt-csplit{background:var(--sh-primary-bg,#f5c518) !important;border-color:transparent !important;color:var(--sh-primary-ink,#0d2050) !important;-webkit-text-fill-color:var(--sh-primary-ink,#0d2050) !important;}',
+    '#pf .pt-from{display:flex;align-items:center;gap:6px;margin:6px 2px 0;font-size:13px;color:#c3d3ec;}',
+    'body.light #pf .pt-from{color:#4a5d7e;}'
   ].join('\n');
   function inject() {
     if (document.getElementById('oot-pt-style')) return;
@@ -535,6 +557,7 @@
     return Promise.all(ws).then(function () {
       try { var m = document.getElementById('gig-detail-modal'); if (m && m.classList.contains('on') && document.querySelector('#gd-body .oot-pt-card[data-gig="' + id + '"]')) call('_r366OpenGigReadOnly', ev); } catch (e) {}
       try { call('_ootRenderNoticeBadges'); } catch (e) {}
+      try { renderCollect(); } catch (e) {}
     });
   }
 
@@ -605,7 +628,72 @@
     });
   }
 
+  // ── Pay → To collect (leaders) ──
+  // Gigs on or before today with payment terms and no payout logged yet: money the band is still collecting from a
+  // venue ("Who's owed" is money the band owes its members). Waiting or overdue → Mark received; everything in →
+  // Split gig pay, the gig and the amount received filled in. Once the payout is logged the gig leaves the list.
+  function collectRows() {
+    if (!leader()) return [];
+    var today = todayKey(), out = [];
+    ((typeof events !== 'undefined' && events) || []).forEach(function (ev) {
+      if (!ev || ev.type !== 'gig' || !isDay(ev.date) || ev.date > today) return;
+      var gig = gigOf(ev); if (gig.canceled) return;
+      var t = termsOf(ev.id); if (!t || t.fee === 'none' || t.cancel) return;
+      if (paidOut(ev.id)) return;
+      var st = status(t, { gigDay: ev.date, today: today });
+      out.push({ ev: ev, gig: gig, t: t, st: st, amt: t.done ? received(t) : (balance(t) || agreed(t)) });
+    });
+    return out.sort(function (a, b) { return a.gig.date < b.gig.date ? 1 : a.gig.date > b.gig.date ? -1 : 0; });
+  }
+  function collectHtml(rows) {
+    return '<div class="pb-card pt-collect" role="group" aria-label="To collect"><div class="pt-ch"><span class="pb-pill-t">To collect</span><span class="pt-n" aria-label="' + rows.length + ' gigs">' + rows.length + '</span></div>' +
+      rows.map(function (r) {
+        var ready = r.st.key === 'received';
+        var pill = ready ? 'Ready' : r.st.label;
+        var due = dueDay(r.t, r.gig.date);
+        var sub = ready ? 'Received' : r.st.key === 'overdue' ? STATUS.waiting : r.st.key === 'waiting' ? (due ? 'Due ' + shortDay(due) : whenText(r.t)) : whenText(r.t);
+        return '<div class="pt-crow" data-gig="' + esc(r.ev.id) + '" data-status="' + esc(r.st.key) + '">' +
+          '<div class="pt-ct"><span>' + esc(r.gig.venue || r.gig.title) + ' · ' + esc(shortDay(r.gig.date)) + '</span><span class="pt-camt">' + (r.amt ? esc(money(r.amt)) : '') + '</span></div>' +
+          '<div class="pt-cs"><span class="oot-booking-pill pt-pill" data-v="' + (ready ? 'paid' : esc(r.st.key)) + '">' + esc(pill) + '</span><span class="pt-cw">' + esc(sub) + '</span>' +
+          (ready ? '<button type="button" class="pt-cgo pt-csplit">Split gig pay ›</button>' : '<button type="button" class="pt-cgo pt-cmark">Mark received</button>') + '</div></div>';
+      }).join('') + '</div>';
+  }
+  function renderCollect() {
+    var host = document.getElementById('pay-balances');
+    var old = document.querySelector('#pay-balances .pt-collect'); if (old) old.remove();
+    if (!host || !on()) return;
+    var rows = collectRows(); if (!rows.length) return;
+    inject();
+    var wrap = document.createElement('div'); wrap.innerHTML = collectHtml(rows);
+    var card = wrap.firstChild;
+    host.insertBefore(card, host.firstChild);
+    rows.forEach(function (r) {
+      var row = card.querySelector('.pt-crow[data-gig="' + String(r.ev.id).replace(/["\\]/g, '') + '"]'); if (!row) return;
+      var m = row.querySelector('.pt-cmark'); if (m) m.onclick = function () { receivedSheet(r.ev); };
+      var sp = row.querySelector('.pt-csplit'); if (sp) sp.onclick = function () { splitFor(r.ev); };
+    });
+  }
+  /** Split gig pay for this gig: the existing Pay form, its gig picked and gross filled from the terms. */
+  function splitFor(ev) {
+    var t = termsOf(ev.id); if (!t || typeof W._ootPayOpenForm !== 'function') return;
+    W._ootPayOpenForm();
+    var sel = document.getElementById('pgig');
+    if (sel && Array.prototype.some.call(sel.options, function (o) { return o.value === String(ev.id); })) { sel.value = String(ev.id); call('_ootPayPickGig'); }
+    var pf = prefill(t, gigOf(ev)), g = document.getElementById('pg');
+    if (g && pf.grossCents) { g.value = inputText(pf.grossCents); changed(g); }
+    var old = document.querySelector('#pf .pt-from'); if (old) old.remove();
+    if (g && pf.grossCents) {
+      var n = document.createElement('div'); n.className = 'pt-from'; n.setAttribute('role', 'status');
+      n.textContent = '\u2713 From the gig\u2019s payment terms \u00b7 ' + money(pf.grossCents) + (pf.from === 'received' ? ' received' : ' agreed');
+      var lab = g.closest ? (g.closest('label') || g) : g;
+      lab.parentNode.insertBefore(n, lab.nextSibling);
+      var drop = function () { n.remove(); g.removeEventListener('input', drop); if (sel) sel.removeEventListener('change', drop); };
+      setTimeout(function () { g.addEventListener('input', drop); if (sel) sel.addEventListener('change', drop); }, 0);
+    }
+  }
+
   root.OOT_PAY_TERMS = Object.assign(api, {
+    renderCollect: renderCollect, collectRows: collectRows, splitFor: splitFor,
     formHtml: formHtml, wireForm: wireForm, readForm: readForm, writeTerms: writeTerms, syncLines: syncLines, termsOf: termsOf, paidOut: paidOut,
     ownFieldHtml: ownFieldHtml, cardHtml: cardHtml, wireCard: wireCard, receivedSheet: receivedSheet, markReceived: markReceived,
     attention: attentionItems, attentionHtml: attentionHtml, wireAttention: wireAttention,

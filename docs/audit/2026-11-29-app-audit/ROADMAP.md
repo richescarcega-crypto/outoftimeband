@@ -1508,8 +1508,8 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
   Mark payment received, each player's own optional pay line, Needs my attention for overdue and deposit due, and
   cancel / delete / date-move handling. Stored leader-only in `gigPrivate.terms`, player lines in `gigPay`.
   Details and the rules diff: [PAY-TERMS.md](PAY-TERMS.md); checklist item PAY-TERMS.
-- **Phase 2, next, after PAY-PRIVATE lands:** Pay → "To collect" (leaders): past gigs with terms and no payout,
-  Mark received, and Split gig pay pre-filled by gig id. About 1–1.5 days.
+- **Phase 2, built on the branch (Dec 24, after PAY-PRIVATE landed):** Pay → "To collect" (leaders): gigs up to today
+  with terms and no payout, Mark received, and Split gig pay pre-filled by gig id.
 - **Then GIG-OFFER** (request 426), which reuses the terms form for an offer's fee.
 - **Needs Rich's yes:** the rules change, with the next publish.
 
