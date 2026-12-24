@@ -918,3 +918,9 @@ it in other places too: sentence structure and word choice.
   - (2) An optional per-gig line shows each member their OWN pay ("Your pay: $240 · paid night of"). It is off by
     default, and it never shows the fee or other members' pay.
 - Build order: payment terms on the gig side now; Pay's "To be paid" after PAY-PRIVATE lands; then GIG-OFFER.
+
+## 429 — Dec 24: Rich: the AI assistant across the app, not just gigs
+- Rich wants the assistant for proposing rehearsals, proposing songs, flyers ("at least some" of the settings), and
+  "whatever else I haven't mentioned but would be a meaningful addition". Design team review (three reviewers, each
+  covering all areas): action catalogue, entry points, flyer limits, safety, architecture, the no-AI groundwork that
+  can be built now, cost, effort, and a recommendation.
