@@ -3,8 +3,8 @@
 // account yet. The bandleader runs band-images-private.mjs (dry run, then apply) as he would on his PC, with fictional
 // stand-in pictures. Then, on Sam's phone: Mates shows Ed's original portrait, it opens large, and Chat shows it beside
 // Ed's message; no screen asks the site for any of the 42 old picture files. On Pat's phone: Home ⋮ → Change band photo
-// → Choose from band images lists the 36 original band pictures; he picks one and Sam's Home shows it. Dana, signed in
-// with her own band, can't read Lantern Street's pictures.
+// → Choose from band images lists the 36 original band pictures (after he adds a Home photo of his own); he picks one
+// and Sam's Home shows it. Dana, signed in with her own band, can't read Lantern Street's pictures.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - SEEDED: Ed's roster entry (from the original app) is written straight into the band (rules off), and Ed's message;
@@ -99,21 +99,30 @@ test('PHOTOS-PRIVATE a bandmate sees the original portraits and band pictures fr
   await J.openBandChat(sp);
   await sp.waitForFunction(() => [...document.querySelectorAll('#cmsgs img')].some((i) => i.src.startsWith('data:image') && i.closest('.chat-pv-tap')), null, { timeout: 30000 });
 
-  // Pat: Home ⋮ → Change band photo → Choose from band images lists the band's 36 original pictures (Home 20, group 15,
-  // band chat 1; portraits are not band photos). He picks one; Sam's Home shows it.
+  // Pat: he adds a Home photo of his own first (Choose from band images is offered once the band has a Home photo;
+  // the live band already has one from the switch-over, see CHECKLIST BAND-IMAGES-NO-HOME). Then Home ⋮ → Change band
+  // photo → Choose from band images lists his photo and the band's 36 original pictures (Home 20, group 15, band chat 1;
+  // portraits are not band photos). He picks one; Sam's Home shows it.
   const pp = pat.page;
   await pp.reload(); await J.homeShows(pp, 'Lantern Street');
+  await J.openTab(pp, 'home', '#oot-home-photo');
+  await pp.click('#oot-home-photo .oot-home-photo-add');
+  await pp.setInputFiles('#oot-media .med-file-any', path.join(HERE, 'fixtures', 'media', 'group-six-landscape.jpg'));
+  await pp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await pp.click('#oot-media .med-save');
+  await pp.waitForSelector('#oot-home-photo img.oot-home-photo-img[src^="data:image"]', { timeout: 30000 });
+  const own = await pp.getAttribute('#oot-home-photo img.oot-home-photo-img', 'src');
   await homeMenuImage(pp, 'home');
   await pp.waitForSelector('#oot-media .med-library', { state: 'visible' });
   await pp.click('#oot-media .med-library');
   await pp.waitForSelector('#oot-media .med-lib .med-asset', { timeout: 30000 });
-  assert.equal(await pp.locator('#oot-media .med-lib .med-asset').count(), 36);
+  assert.equal(await pp.locator('#oot-media .med-lib .med-asset').count(), 37, 'his photo and the 36 original band pictures');
   assert.match(await pp.innerText('#oot-media .med-lib'), /Band photo · From the original app/);
   await pp.locator('#oot-media .med-lib .med-asset').nth(8).click();
   await pp.waitForSelector('#oot-media .med-stage', { state: 'visible', timeout: 30000 });
   await pp.click('#oot-media .med-save');
   await pp.waitForSelector('#oot-media', { state: 'detached', timeout: 30000 });
-  await pp.waitForSelector('#oot-home-photo img.oot-home-photo-img[src^="data:image"]', { timeout: 30000 });
+  await pp.waitForFunction((o) => { const i = document.querySelector('#oot-home-photo img.oot-home-photo-img'); return i && i.src.startsWith('data:image') && i.src !== o; }, own, { timeout: 30000 });
   await J.openTab(sp, 'home', '#oot-home-photo');
   await sp.waitForSelector('#oot-home-photo img.oot-home-photo-img[src^="data:image"]', { timeout: 30000 });
   assert.equal(await sp.locator('#home-social-row .home-band-backdrop').count(), 0, 'no bundled picture behind the band\'s photo');
