@@ -95,6 +95,9 @@ async function bannerSettled(page) {
   await page.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && getComputedStyle(b).display !== 'none' && getComputedStyle(b).opacity !== '0'; }, null, { timeout: 2500 }).catch(() => {});
   await page.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || (getComputedStyle(b).display === 'none' && !b.getAnimations().some((a) => a.playState === 'running')); }, null, { timeout: 15000 });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // Take-25 review: the kit starts each segment's footage 0.5 s before R.seg.start, so a banner gone only just before
+  // it still showed in the segment's first 6–7 frames. Stay clear of that pre-roll.
+  await page.waitForTimeout(700);
 }
 /** Footage only (page code): keep the kit's ring on `loc` every frame while it changes size (take-24 review: the
  *  message box grew to two lines and the ring blinked as it was put back). `follow(p, null)` stops it. */
@@ -394,12 +397,14 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // 0.3 s before the words end (__premark, footage only) and the press follows 0.12 s later.
   // Take-24 review: "Your name, Pat Rivera" was said with only the badge ringed. Now the row is ringed from the line's
   // start ("Your name, Pat Rivera"), the badge as "a" ends ("red 1"), and the row again as "1." ends, into the tap.
+  // Take-25 review: the row was up only 0.77 s before the tap (0.13 s early). The mark now goes down 0.1 s before
+  // the words end, so the press lands on "it" and the row is up about 1 s first.
   const patOpen = patRow2.locator('.chat-thread-open');
   if (RECORD) await R.spot(sam, patRow2);
   await untilWordAt(R, 'sam6', ' red 1', 0.02);
   if (RECORD) await R.spot(sam, patBadge);
   await untilWordAt(R, 'sam6', ' Sam taps');
-  if (RECORD) { await R.spot(sam, patRow2); await R.untilWords(-0.3); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
+  if (RECORD) { await R.spot(sam, patRow2); await R.untilWords(-0.1); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
   await patOpen.click();
   await has(sp, REPLY);
   if (RECORD) await R.unspot(sam);
