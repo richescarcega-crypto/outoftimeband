@@ -5186,3 +5186,50 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   - **Done:** the line and its Change link use the same hues, lighter (#e6eefb, #e3f0ff), at least 4.6:1 on both
     blues. Light mode is unchanged.
   - **Proof:** phone audit PA1.
+
+## Stage lyrics, phase 1 (approved Dec 24; see [STAGE-LYRICS.md](STAGE-LYRICS.md))
+
+- [~] **STAGE-LYRICS-P1** *(B)* The band's own lyrics in Stage mode, with tap-along timing, the click, a count-in and
+  a line that follows the song. Built phone first, and equally for pedal and touch.
+  - **Who was stuck:** singers reading lyrics from another app (Rich uses Songbook). With no highlight, a look away
+    loses your place. A fixed scroll delay runs too early or too late, and a missing line on stage is scary.
+  - **Built:** lyrics per song in `bands/{b}/lyrics/{songId}` (pasted, split into parts, x2 written out, solos,
+    renamed labels). Tap-along timing from the song's start, kept in beats. The click (two boxes, optional sound,
+    per-device settings). Start, then get ready (whole bars at the song's tempo, 2 s or more; 0–4 bars per device or per
+    song), a cue bar (READY · SET · 3 · 4, by meter), and the count-in counting up (1 · 2 · 3 · 4; 1 or 2 bars). A
+    per-song time signature (2/4–12/8 and Other); compound meters count the big pulse or every eighth. False starts
+    cancel. Songs with no tempo: a quiet setlist line with Fix (Find tempos, Tap tempo, BPM), Set the timing asks for
+    the tempo, and Stage mode's Tap tempo for tonight (this device only). The line follows the click's clock, with catch-up and
+    a guessing outline. The current line and the next 2 always on screen. 56 px touch controls, swipes move lines
+    mid-song, End song needs a hold, and the pedal changes songs only when no song is running.
+  - **Proof:** browser LYR1–LYR3 (from nothing; LYR2 all keyboard on a tablet, LYR3 all touch on a phone, each cue
+    and count word checked on its beat in 4/4, 3/4 and 6/8) and TMP1–TMP4 (no-tempo notices), unit
+    `stage-lyrics.unit`, rules LYR-R1–R6.
+  - **Waiting on Rich:** publishing the new `lyrics` rule (diff in STAGE-LYRICS.md). Until then, saving lyrics on
+    staging or live is refused.
+- [x] **STAGE-LYRICS-OFFLINE** — done by SHOW-1: the gig-ready save (`_ootOfflinePrepare`) loads the setlist's
+  lyrics through `_ootStageLyricsLoad`.
+- [ ] **STAGE-LYRICS-CHORDPRO** — ChordPro import and formatting (Rich's item 6): .cho/.chopro/.pro/.txt with title,
+  artist, key, tempo, `{time:}` (into the new time signature), sections and `{comment:}` notes; bold and highlighted lines; chords kept but hidden. This is the
+  next slice.
+  - **Who gets stuck:** Songbook users moving their library.
+  - **Proof:** import a fictional .cho, then see its sections as parts and its comments as notes in Stage mode.
+- [ ] **STAGE-LYRICS-LESSONS** — Song details now shows a lyrics card ("Add lyrics for Stage mode") below the song's
+  facts, so the filmed lessons that show Song details need a frame re-check before they're re-filmed: fill-details
+  (guide and tutorial), add song, propose song, overview, share setlist. The song editor also has a new Time
+  signature row under BPM, and a setlist with lyric songs missing a tempo shows the quiet no-tempo line.
+  - **Proof:** the five-gate review on those lessons.
+- [ ] **STAGE-LYRICS-PEDAL-READY** *(question for Rich)* — at Ready, a pedal press starts the song (with the
+  count-in) and a hold goes to the next song. Rule 5 asked for "next song before Start". If Rich prefers that, Start
+  needs the screen button or a second pedal key; it is a one-line change.
+- [ ] **STAGE-LYRICS-TEMPO-GUEST** — the Fix sheet for a member without the song-edit permission ("Ask your
+  bandleader…", no Save) and the gig show view's no-tempo line aren't covered by a browser test yet.
+  - **Who gets stuck:** nobody yet; it's a proof gap. The test journeys can't invite a guest-role member, and the
+    show view needs a gig within 48 hours.
+  - **Proof:** a guest opens Fix and sees no Save; a gig tomorrow shows the line under "Saved for tonight".
+- [ ] **STAGE-LYRICS-OPENED-BAND** *(question for Rich)* — "a setlist opened in Stage mode" is remembered per device,
+  so a bandmate who hasn't been on stage with it sees only lyric songs counted. Sharing it would need a band field
+  (and a rule).
+- [ ] **STAGE-LYRICS-METER-GROUPS** — odd meters count every beat; groupings such as 7/8 as 2+2+3 (with accents) are
+  for later.
+- [ ] **STAGE-LYRICS-AI** — the AI first draft of the timing from the recording (phase 3, as agreed).

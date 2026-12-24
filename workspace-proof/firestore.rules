@@ -1006,6 +1006,33 @@ service cloud.firestore {
           && textCap('notes', 10000);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
+      // STAGE-LYRICS (approved Dec 24; this rule needs Rich's yes at publish): the band's own words for a song, their
+      // timing (from the song's start, in beats and seconds), its get-ready bars and count-in (js/oot-lyrics.js
+      // record). Read only when needed, so they're kept apart from songdetails. Every member reads them, a sub too (subs see the
+      // setlist). Whoever edits songs (owners, admins, musicians) saves them, for a song in the band's library, as
+      // themselves, at the server's time. Owners and admins delete them (with the song).
+      match /lyrics/{songId} {
+        allow read: if activeMember(bandId);
+        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
+          && request.resource.data.keys().hasOnly(['songId', 'text', 'parts', 'timing', 'countBars', 'countBy', 'countSec', 'settleBars', 'updatedBy', 'updatedAt'])
+          && request.resource.data.songId == songId
+          && request.resource.data.text is string && request.resource.data.text.size() <= 20000
+          && request.resource.data.parts is list && request.resource.data.parts.size() <= 80
+          && request.resource.data.get('countBars', 1) in [1, 2]
+          && request.resource.data.get('countBy', 'pulse') in ['pulse', 'each']
+          && (request.resource.data.get('countSec', 3) is number && request.resource.data.get('countSec', 3) >= 0 && request.resource.data.get('countSec', 3) <= 15)
+          && (request.resource.data.get('settleBars', 0) is int && request.resource.data.get('settleBars', 0) >= 0 && request.resource.data.get('settleBars', 0) <= 4)
+          && (request.resource.data.get('timing', null) == null
+              || (request.resource.data.timing is map
+                  && request.resource.data.timing.keys().hasOnly(['t', 'b', 'bpm', 'n', 'start', 'src', 'yt', 'by', 'at'])
+                  && request.resource.data.timing.t is list && request.resource.data.timing.t.size() <= 600
+                  && (request.resource.data.timing.by == myMemberId(bandId)
+                      || (resource != null && resource.data.get('timing', null) == request.resource.data.timing))))
+          && request.resource.data.updatedBy == myMemberId(bandId)
+          && request.resource.data.updatedAt == request.time
+          && exists(/databases/$(database)/documents/bands/$(bandId)/library/$(songId));
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
 
       // ── Pay log and contacts (r968 shapes). PROVISIONAL roles, pending a decision
       //    (see docs/audit/.../CHECKLIST.md): owners, admins and members can see and

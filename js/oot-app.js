@@ -15278,6 +15278,7 @@ function _ootRenderShow(){
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     (savedLine ? '<div class="sv-saved">' + _ootE(savedLine) + '</div>' : '') +
+    (sl && window.OOT_STAGE_TEMPO ? '<div class="sv-notempo" hidden></div>' : '') +   // STAGE-LYRICS: songs with no tempo
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     _ootAnnForShow(ev) +
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
@@ -15300,6 +15301,7 @@ function _ootRenderShow(){
     }).join('') + '</ol>' : '<div class="onb-muted">No setlist is linked to this gig yet.</div>') + '</div>' +
     _ootOnbHelp('Who sees what here?', 'Song notes and this show\'s notes are the band\'s. Lines marked <b>Only you</b> are your private cues — nobody else sees them, and they\'re never in flyers, chat or band exports. Offline, this shows what your phone last loaded.') + '</div>';
   ov.innerHTML = html;
+  try { var _nt = ov.querySelector('.sv-notempo'); if(_nt) OOT_STAGE_TEMPO.showLine(_nt, pub ? pub.songs : _ootPlaySongs(slSongs), sl && sl.id); } catch(e){}
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
   try { OOT_EVENT_CANCEL.decorateShow(ov, ev); } catch(e){}   // leaders: ⋮ Edit / Send a gig change / Cancel gig / Share
@@ -15553,6 +15555,13 @@ function _ootOpenPublish(s){
     };
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
+/** STAGE-LYRICS: the lyrics of a setlist's songs, for Stage mode (js/oot-lyrics-ui.js many). */
+var _ootStageLyr = {};
+function _ootStageLyricsLoad(songs){
+  var ids = (songs || []).map(function(x){ return x && x.libId != null && !x.divider ? String(x.libId) : ''; }).filter(Boolean);
+  if(!window.OOT_LYRICS || !OOT_LYRICS.many || !ids.length) return Promise.resolve(_ootStageLyr = {});
+  return OOT_LYRICS.many(ids, 3000).then(function(m){ _ootStageLyr = m || {}; return _ootStageLyr; }, function(){ return (_ootStageLyr = {}); });
+}
 /** STAGE-MODE: the setlist one song at a time in big type (js/oot-stage-mode.js). The same version the Stage setlist
  *  uses: the published one when there is one (a musician only ever gets that, or the draft before the first send),
  *  otherwise the working draft, labelled. Artist, key, BPM, length, the band's song note and my own cue come from Songs. */
@@ -15561,6 +15570,10 @@ function _ootOpenStageMode(s){
   var editor = _ootSeesSetlistDraft(s);
   var load = _ootLoadPubs(s.id);
   if(!editor) load = load.catch(function(){ return _ootPubs[String(s.id)] || []; });
+  // STAGE-LYRICS: each song's lyrics come along (at most 3 s; what's on the device answers with no signal). Its songs now
+  // matter for the no-tempo line (js/oot-stage-tempo.js).
+  try { if(window.OOT_STAGE_TEMPO) OOT_STAGE_TEMPO.markOpened(s.id); } catch(e){}
+  load = load.then(function(pubs){ return _ootStageLyricsLoad((pubs && pubs[0]) ? pubs[0].songs : _ootPlaySongs(s.songs)).then(function(){ return pubs; }); });
   return load.then(function(pubs){
     var pub = pubs[0] || null;
     var ev = s.linkedGigId ? (events || []).find(function(e){ return String(e.id) === String(s.linkedGigId); }) : null;
@@ -15569,9 +15582,10 @@ function _ootOpenStageMode(s){
       revLabel: pub ? _ootPubLabel(pub) : 'Working draft: not published yet',
       songs: pub ? pub.songs : _ootPlaySongs(s.songs), isDivider: SP().isDivider,
       status: function(){ return _ootOfflineStatus(s.linkedGigId); },   // SHOW-1: "Saved for tonight · no signal needed"
+      onClose: function(){ try { var sc = document.getElementById('sc-sets'); if(sc && sc.classList.contains('on') && setsViewState !== 'edit') rSets(); } catch(e){} },   // STAGE-LYRICS: the no-tempo line
       lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {};
         var l = lid ? (library || []).find(function(e){ return String(e.id) === lid; }) : null;
-        return { artist: l ? l.artist : '', key: d.key || (l && l.key) || '', bpm: d.bpm || (l && l.bpm) || '', dur: d.dur || (l && l.dur) || '', bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; }
+        return { artist: l ? l.artist : '', key: d.key || (l && l.key) || '', bpm: d.bpm || (l && l.bpm) || '', dur: d.dur || (l && l.dur) || '', bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '', ts: d.ts || '', libId: lid, lyrics: (lid && _ootStageLyr[lid]) || null }; }
     });
     if(!ok) toast('This setlist has no songs yet', {tone:'info'});
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
@@ -27017,6 +27031,8 @@ function rSets() {
         if(_untimedN && _ootCanAddSetlist()) html = '<div class="sl-findtimes-bar"><span>' + _untimedN + (_untimedN === 1 ? ' song needs' : ' songs need') + ' a length</span><button type="button" class="sl-findtimes">⏱ Find missing lengths</button></div>' + html;
         panel.innerHTML = html;
         var _ft = panel.querySelector('.sl-findtimes'); if(_ft) _ft.onclick = function(e){ e.stopPropagation(); _ootFindMissingTimes(s); };
+        // STAGE-LYRICS: songs that matter on stage with no tempo, one quiet line (js/oot-stage-tempo.js).
+        if(_ootIsBandMode() && _shown.length && window.OOT_STAGE_TEMPO){ try { OOT_STAGE_TEMPO.setlistLine(panel, s, _shown); } catch(e){} }
         Array.prototype.slice.call(panel.querySelectorAll('.setlist-expanded-song')).forEach(function(row){
           row.style.cursor = 'pointer';
           row.onclick = function(e){
@@ -32262,7 +32278,24 @@ function _ootBulkApply(){
     else if(extra.length) toast(extra.join(' · '), { tone:failed ? 'error' : 'info', duration:5000 });
   });
 }
+// STAGE-LYRICS: the song's time signature (songdetails.ts, "4/4" when not set): Stage mode's click accents beat 1 of
+// each bar and the cue bar and count-in follow it. Common ones in the list; Other… takes any n/d.
+var _OOT_TS_LIST = ['4/4', '2/4', '3/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
+function _ootSiTsSet(ts){
+  var sel = document.getElementById('si-ts'), oth = document.getElementById('si-ts-other'); if(!sel || !oth) return;
+  ts = String(ts || '').replace(/\s+/g, '') || '4/4';
+  var known = _OOT_TS_LIST.indexOf(ts) >= 0;
+  sel.value = known ? ts : 'other'; oth.value = known ? '' : ts; oth.style.display = known ? 'none' : '';
+  if(!sel._ootTs){ sel._ootTs = 1; sel.addEventListener('change', function(){ var o = sel.value === 'other'; oth.style.display = o ? '' : 'none'; if(o){ try { oth.focus(); } catch(e){} } }); }
+}
+function _ootSiTsVal(){
+  var sel = document.getElementById('si-ts'), oth = document.getElementById('si-ts-other'); if(!sel) return '4/4';
+  if(sel.value !== 'other') return sel.value;
+  var v = String(oth && oth.value || '').replace(/\s+/g, '');
+  return /^(1[0-6]|[1-9])\/(1|2|4|8|16)$/.test(v) ? v : '4/4';
+}
 function _ootSiMetaReset(det){
+  try { _ootSiTsSet(det && det.ts); } catch(e){}
   _ootSiMeta = { ytLen: String((det && det.ytLen) || ''), sources: Object.assign({}, (det && det.sources) || {}) };
   _ootSiOne = null; var w = document.getElementById('si-lkone'); if(w) w.remove();
   // A value typed by the musician is theirs: it no longer carries where a lookup found it.
@@ -32274,6 +32307,7 @@ function _ootSiMetaReset(det){
 /** What the editor saves besides the fields: the video's runtime and where values came from (only those still found). */
 function _ootSiMetaOut(){
   var o = {}; if(_ootSiMeta.ytLen) o.ytLen = _ootSiMeta.ytLen;
+  if(document.getElementById('si-ts')) o.ts = _ootSiTsVal();   // STAGE-LYRICS: the time signature
   var src = {}; Object.keys(_ootSiMeta.sources || {}).forEach(function(k){ if(_ootSiMeta.sources[k]) src[k] = _ootSiMeta.sources[k]; });
   if(Object.keys(src).length) o.sources = src;
   return o;
@@ -32340,7 +32374,7 @@ function cnfDel(id){
 }
 // Removes the song from the library only. Setlists keep their own copy of the song
 // (title, key, length as added), so they are not changed. Returns the delete promise.
-function dlLib(id){library=library.filter(function(s){return s.id!==id;});var p=_deleteLibrarySong(id);rLib();return p;}
+function dlLib(id){library=library.filter(function(s){return s.id!==id;});var p=_deleteLibrarySong(id);rLib();try { if(window.OOT_LYRICS && OOT_LYRICS.removeFor) OOT_LYRICS.removeFor(id); } catch(e){} /* STAGE-LYRICS: its lyrics go with it */return p;}
 function _ootConfirmSongDeleted(pending){
   Promise.resolve(pending).then(function(){
     toast('Song deleted from library', {tone:'success'});
@@ -33755,6 +33789,8 @@ function showSongInfo(id) {
     var blank = true; try { blank = OOT_SONG_FIXES.blanks(_ootBulkCur(s)).length > 0; } catch(e){}
     var fm = document.createElement('button'); fm.type = 'button'; fm.className = 'sd-findmissing'; fm.textContent = '🔎 Find missing details'; fm.hidden = !blank;
     fm.onclick = function(){ _ootSiFindMissing(); }; b.appendChild(fm);
+    // STAGE-LYRICS: the band's own lyrics for Stage mode (js/oot-lyrics-ui.js), read only when a song is opened.
+    try { if(window.OOT_LYRICS && OOT_LYRICS.card) b.appendChild(OOT_LYRICS.card(s)); } catch(e){}
   }   // what the band plays, then the editable fields below
   rows.forEach(function(r){
     var row=document.createElement('div');

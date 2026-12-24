@@ -27,7 +27,8 @@
       n++;
       var l = (lookup ? lookup(s) : null) || {};
       out.push({ kind: 'song', num: n, set: set || (hasBreaks ? 'Set 1' : ''), title: str(s.t), artist: str(l.artist),
-        key: str(s.k || l.key), bpm: l.bpm ? String(l.bpm) : '', dur: str(l.dur || s.d), note: str(l.bandNote), cue: str(l.myCue) });
+        key: str(s.k || l.key), bpm: l.bpm ? String(l.bpm) : '', dur: str(l.dur || s.d), note: str(l.bandNote), cue: str(l.myCue),
+        ts: str(l.ts), libId: str(l.libId), lyrics: l.lyrics && (l.lyrics.parts || []).length ? l.lyrics : null });   // STAGE-LYRICS: js/oot-stage-lyrics.js
     });
     var total = n;
     out.forEach(function (it, i) {
@@ -125,11 +126,40 @@
     if (!st) return;
     var i = Math.max(0, Math.min(st.items.length - 1, st.i + d));
     if (i === st.i) return;
-    st.i = i; store(st.posKey, String(i)); paint();
+    st.i = i; store(st.posKey, String(i)); lyrFresh(i); paint();
+  }
+  /** STAGE-LYRICS: arriving at a song starts its lyrics at Ready (A−/A+ and reopening keep the place). */
+  function lyrFresh(i) {
+    if (root.OOT_STAGE_LYRICS) root.OOT_STAGE_LYRICS.reset(st.posKey + '#' + i);
+    Object.keys(st.clocks).forEach(function (c) { st.clocks[c].stop(); });   // each song starts its own click
+  }
+  /** STAGE-LYRICS: the song's beat clock (the metronome, and the lyrics' count-in and timing run on it). */
+  /** The song's tempo: its saved BPM, or one tapped for tonight on this device (js/oot-stage-tempo.js). */
+  function bpmFor(it) {
+    if (Number(it.bpm) > 0) return Number(it.bpm);
+    var T = root.OOT_STAGE_TEMPO;
+    return T && it.libId ? T.tonight.get(it.libId) : 0;
+  }
+  function clockFor(it) {
+    if (!it || it.kind !== 'song' || !root.OOT_STAGE_CLICK) return null;
+    var bpm = bpmFor(it); if (!(bpm > 0)) return null;
+    var C = root.OOT_STAGE_CLICK, c = st.clocks[st.i];   // the song's meter: beat 1 of each bar accented (a compound meter can count every eighth)
+    if (c && c.bpm === bpm) return c;
+    if (c) c.stop();
+    return (st.clocks[st.i] = C.create({ bpm: bpm, meter: C.meter(it.ts, it.lyrics && it.lyrics.countBy) }));
+  }
+  /** No saved tempo: the quiet line, with Tap tempo for tonight (never blocks Start). */
+  function tempoLine(it) {
+    var T = root.OOT_STAGE_TEMPO;
+    if (!T || it.kind !== 'song' || Number(it.bpm) > 0) return null;
+    return T.stageLine(it, function () { if (root.OOT_STAGE_LYRICS) root.OOT_STAGE_LYRICS.reset(st.posKey + '#' + st.i); paint(); });
   }
   function onKey(e) {
     if (!st) return;
     var k = e.key;
+    // STAGE-LYRICS: on a song with lyrics the pedal moves the line, never the song (Next song stays a button).
+    if (st.lyr && k !== 'Escape') { st.lyr.key(e); return; }
+    if (e.repeat && k !== 'Escape') { e.preventDefault(); return; }   // a held pedal moves one song, not several
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); go(1); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); go(-1); }
     else if (k === 'Escape') { e.preventDefault(); close(); }
@@ -141,7 +171,12 @@
     var where = it.kind === 'song' ? (it.set ? '<b>' + esc(it.set) + '</b> · ' : '') + 'Song ' + it.num + ' of ' + it.total : '<b>' + esc(it.title) + '</b>';
     ov.querySelector('.sm-where').innerHTML = where;
     var body = ov.querySelector('.sm-body');
-    if (it.kind === 'break') {
+    if (st.lyr) { st.lyr.destroy(); st.lyr = null; }
+    if (st.cbar) { st.cbar.destroy(); st.cbar = null; }
+    if (it.kind === 'song' && it.lyrics && root.OOT_STAGE_LYRICS) {
+      st.lyr = root.OOT_STAGE_LYRICS.mount(body, it, { memKey: st.posKey + '#' + st.i, ov: ov, clock: clockFor(it), bpm: bpmFor(it), tempoLine: tempoLine(it),
+        nextSong: function () { if (st.i < st.items.length - 1) go(1); }, prevSong: function () { go(-1); } });
+    } else if (it.kind === 'break') {
       body.className = 'sm-body sm-break';
       body.innerHTML = '<div class="sm-num">SET BREAK</div><div class="sm-title">' + esc(it.title) + '</div>';
     } else {
@@ -156,12 +191,16 @@
         (it.note ? '<div class="sm-note"><small>Band note</small>' + esc(it.note) + '</div>' : '') +
         (it.cue ? '<div class="sm-note sm-cue"><small>My cue (only on my phone)</small>' + esc(it.cue) + '</div>' : '');
     }
+    // STAGE-LYRICS: the click (two flashing boxes, an optional sound) on every song with a BPM.
+    if (!st.lyr && it.kind === 'song') { var tl = tempoLine(it); if (tl) body.appendChild(tl); }
+    if (!st.lyr && clockFor(it)) { st.cbar = root.OOT_STAGE_CLICK.bar(clockFor(it)); body.appendChild(st.cbar.el); }
     body.scrollTop = 0;
     ov.querySelector('.sm-next').innerHTML = it.next ? 'Next: <b>' + esc(it.next) + '</b>' : 'Last song of the night';
     ov.querySelector('.sm-back').disabled = st.i === 0;
     var fwd = ov.querySelector('.sm-fwd');
-    fwd.textContent = last ? 'Back to the start' : 'Next ›';
-    fwd.setAttribute('aria-label', last ? 'Back to the first song' : 'Next');
+    fwd.textContent = last ? 'Back to the start' : st.lyr ? 'Next song ›' : 'Next ›';
+    fwd.setAttribute('aria-label', last ? 'Back to the first song' : st.lyr ? 'Next song' : 'Next');
+    ov.querySelector('.sm-back').textContent = st.lyr ? '‹ Song' : '‹ Back';
   }
 
   function open(opts) {
@@ -178,10 +217,10 @@
     document.body.appendChild(ov);
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
     var scale = Number(store('oot_stage_scale')) || 1;
-    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: scale, awake: '', status: opts.status };
+    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: scale, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose };
     ov.querySelector('.sm-x').onclick = close;
     ov.querySelector('.sm-back').onclick = function () { go(-1); };
-    ov.querySelector('.sm-fwd').onclick = function () { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); paint(); } else go(1); };
+    ov.querySelector('.sm-fwd').onclick = function () { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); lyrFresh(0); paint(); } else go(1); };
     var size = function (d) { st.scale = Math.max(0.8, Math.min(1.6, Math.round((st.scale + d) * 10) / 10)); store('oot_stage_scale', String(st.scale)); paint(); };
     ov.querySelector('.sm-smaller').onclick = function () { size(-0.1); };
     ov.querySelector('.sm-bigger').onclick = function () { size(0.1); };
@@ -190,7 +229,10 @@
     ov.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; });
     ov.addEventListener('pointerup', function (e) {
       if (x0 == null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
-      if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        if (st.lyr && st.lyr.running()) st.lyr.swipe(dx < 0 ? 1 : -1);   // STAGE-LYRICS: mid-song a swipe moves lines
+        else go(dx < 0 ? 1 : -1);
+      }
     });
     ov.addEventListener('pointercancel', function () { x0 = null; });
     document.addEventListener('keydown', onKey, true);
@@ -202,6 +244,11 @@
   function close() {
     if (!st) return;
     try { if (st.lock) st.lock.release(); } catch (e) {}
+    if (st.lyr) { st.lyr.destroy(); st.lyr = null; }
+    if (st.cbar) { st.cbar.destroy(); st.cbar = null; }
+    Object.keys(st.clocks || {}).forEach(function (c) { st.clocks[c].stop(); });
+    var after = st.onClose;   // STAGE-LYRICS: the setlist redraws (its no-tempo line counts what was on stage)
+    setTimeout(function () { try { if (after) after(); } catch (e) {} }, 0);
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onVis);
     root.removeEventListener('online', paintSaved); root.removeEventListener('offline', paintSaved);

@@ -887,6 +887,17 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
       <span class="si-flabel" style="color:#aaa;font-size:13px;">BPM</span>
       <input id="si-bpm" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 120" type="number">
     </div>
+    <div id="si-ts-row" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
+      <span class="si-flabel" style="color:#aaa;font-size:13px;">Time signature</span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <input id="si-ts-other" class="mi" style="display:none;width:64px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 7/4" maxlength="5" aria-label="Time signature, for example 7/4">
+        <select id="si-ts" aria-label="Time signature" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
+          <option value="4/4">4/4</option><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="5/4">5/4</option>
+          <option value="6/8">6/8</option><option value="7/8">7/8</option><option value="9/8">9/8</option><option value="12/8">12/8</option>
+          <option value="other">Other…</option>
+        </select>
+      </span>
+    </div>
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
       <span class="si-flabel" style="color:#aaa;font-size:13px;">Lead vocal</span>
       <select id="si-vocal" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
@@ -1229,6 +1240,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="js/oot-ics.js"></script>
 <script src="js/oot-setlist-publish.js"></script>
   <script src="js/oot-stage-mode.js"></script><!-- Setlist ⋮ → Stage mode: one song at a time, big text, screen stays on (STAGE-MODE) -->
+  <script src="js/oot-lyrics.js"></script><script src="js/oot-lyrics-ui.js"></script><script src="js/oot-stage-click.js"></script><script src="js/oot-stage-tempo.js"></script><script src="js/oot-stage-lyrics.js"></script><!-- The band's lyrics: paste in Song details, line by line in Stage mode, Set the timing, the click (STAGE-LYRICS) -->
 <script src="js/oot-availability.js"></script>
 <script src="js/oot-asks.js"></script>
 <script src="js/oot-rehearsal.js"></script>

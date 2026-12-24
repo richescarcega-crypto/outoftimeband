@@ -1,0 +1,231 @@
+// STAGE-LYRICS, songs with no tempo (Rich, Dec 24: "notification letting members know that songs don't have bpm and
+// therefore the lyric scroll is compromised… some might not care and chose to ignore"). Kit leads Lamp Lane.
+//   TMP1: the setlist's quiet line counts only songs that matter (Quiet Pier has lyrics; Lamp Street has none and the
+//         setlist hasn't been on stage); "Don't remind me for this setlist" hides it; after the setlist is opened in
+//         Stage mode, Lamp Street matters too and the line comes back.
+//   TMP2: Stage mode, before Start: the no-tempo line; Tap tempo for tonight gives this phone a click and is never saved
+//         to the band; Start is never blocked.
+//   TMP3: Fix: Find tempos (the app's own tempo lookup) suggests one, says "Not found" for the other; Tap tempo and the
+//         BPM field are the fallback; Save tempos; the line goes.
+//   TMP4: Set the timing asks for the tempo first; Skip keeps the timing in seconds; Use this tempo fills the BPM.
+// Shortcuts a musician can't take: emulator accounts; the tempo service is a stand-in (page.route on api.getsong.co) and
+// its key is set by an init script, because the test machine can't reach it; Playwright's fake clock times the taps;
+// the check that tonight's tempo wasn't saved reads the band's database directly (rules-unit-testing, rules off).
+// Not covered here: a member without the song-edit permission (the test journeys can't invite one yet; the sheet then
+// says "Ask your bandleader…" with no Save), and the show view's line (it needs a gig within 48 hours). Invented songs.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
+import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser, kit;
+const J = journeys(() => server);
+const SHOTS = process.env.OOT_LYRICS_SHOTS || '';
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (kit) await kit.ctx.close().catch(() => {});
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+const TEMPO_KEY = () => { window.OOT_BPM_KEY = 'demo-bpm-key-00000000'; };   // shortcut (named above)
+async function tempoService(ctx) {
+  await ctx.route('https://api.getsong.co/**', (route) => {
+    const look = new URL(route.request().url()).searchParams.get('lookup') || '';
+    if (/quiet pier/i.test(look)) return route.fulfill({ json: { search: [{ title: 'Quiet Pier', tempo: '84', uri: 'https://getsongbpm.com/song/quiet-pier/demo1', artist: { name: 'The Fictionals' } }] } });
+    route.fulfill({ json: { search: { error: 'no result' } } });
+  });
+}
+async function addSong(page, title, artist, bpm) {
+  await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
+  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
+  await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
+  await page.fill('#si-title-edit', title);
+  await page.fill('#si-artist-edit', artist);
+  if (bpm) await page.fill('#si-bpm', String(bpm));
+  await page.click('#si-save-btn');
+  await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
+}
+async function openSong(page, title) {
+  await J.openTab(page, 'songs', '#library-list');
+  await page.locator('#library-list .song-lib-card', { hasText: title }).first().click();
+  await page.waitForSelector('#song-info-modal.on');
+}
+async function addLyrics(page, title, words) {
+  await openSong(page, title);
+  await page.click('#si-body .sd-lyr-add');
+  await page.fill('#oot-lyred .lyr-text', words);
+  await page.click('#oot-lyred .lyr-save');
+  await waitForToast(page, (t) => t.text === 'Lyrics saved for ' + title);
+  await page.click('#song-info-modal [aria-label="Close song details"]');
+}
+async function openSetlist(page, name) {
+  await J.openTab(page, 'sets', '#sll .slc');
+  const card = page.locator('#sll .slc', { hasText: name }).first();
+  if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  await page.waitForSelector('.setlist-expanded-kebab');
+}
+async function setlistMenu(page, name, label) {
+  await openSetlist(page, name);
+  await page.locator('.setlist-expanded-kebab').first().click();
+  await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
+}
+async function shot(page, name, themes = ['dark', 'light']) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const mode of themes) {
+    await page.evaluate((m) => { if (document.body.classList.contains('light') !== (m === 'light')) window.toggleDarkMode(); }, mode);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOTS, name + '-' + mode + '.png') });
+  }
+  await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); });
+}
+const BAR = '.sl-tempo-bar';
+const SM = '#oot-stagemode';
+
+test('TMP1 the setlist line counts only songs that matter; dismiss; it comes back when a new song without a tempo matters', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  kit = await J.phone('TMP-kit', [], TEMPO_KEY, { viewport: { width: 412, height: 915 } });
+  await tempoService(kit.ctx);
+  await J.startBand(kit, 'Kit Lane', 'kit@lamplane.example.test', 'Lamp Lane');
+  const k = kit.page;
+  await J.openTab(k, 'songs', '#library-list');
+  await addSong(k, 'Quiet Pier', 'The Fictionals');
+  await addSong(k, 'Lamp Street', 'The Fictionals');
+  await addSong(k, 'Copper Road', 'The Fictionals', 100);
+  await addSong(k, 'Night Ferry', 'The Fictionals');
+  await addLyrics(k, 'Quiet Pier', 'Boats asleep along the pier\nLanterns low and the water clear');
+  await addLyrics(k, 'Copper Road', 'Down the copper road we go\nSlow and easy, nice and slow');
+  await addLyrics(k, 'Night Ferry', 'The night ferry hums across the bay');
+  await J.addGig(k, { months: 1, day: 12, name: 'Lamp Lane at the Mill', venue: 'The Mill', loadin: '6', settime: '8' });
+  await J.openTab(k, 'sets', '#setlists-menu-btn');
+  await k.click('#setlists-menu-btn');
+  await k.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await k.fill('#r636-setlist-name', 'Mill Set');
+  const opt = await k.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Lamp Lane at the Mill/.test(x[1])));
+  await k.selectOption('#r636-setlist-gig', opt[0]);
+  await k.click('#r636-create-save');
+  await waitForToast(k, (t) => t.text === 'Linked setlist created');
+  await k.click('#r639-empty-add-songs');
+  await k.waitForSelector('#song-picker', { state: 'visible' });
+  for (const t of ['Quiet Pier', 'Lamp Street', 'Copper Road']) await k.locator('#picker-list > div', { hasText: t }).first().click();
+  await k.click('#song-picker button[onclick="addPickedSongs()"]');
+  await k.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 3, null, { timeout: 15000 });
+  await k.click('.setlist-edit-x-r886');
+
+  await openSetlist(k, 'Mill Set');
+  await k.waitForSelector(BAR);
+  assert.equal(await k.innerText(BAR + ' .st-say'), '1 song has no tempo · the click and moving lyrics won\'t work for it', 'Quiet Pier has lyrics; Lamp Street has none and hasn\'t been on stage');
+  await shot(k, 'phone-tempo-1-setlist-line');
+  await k.click(BAR + ' .st-quiet');
+  assert.equal(await k.locator(BAR).count(), 0, 'dismissed');
+  await J.openTab(k, 'songs', '#library-list');
+  await openSetlist(k, 'Mill Set');
+  await k.waitForTimeout(800);
+  assert.equal(await k.locator(BAR).count(), 0, 'stays dismissed for this setlist');
+
+  // The setlist goes on stage: now every song in it matters, so Lamp Street is new and the line comes back.
+  await setlistMenu(k, 'Mill Set', 'Stage mode');
+  await k.waitForSelector(SM);
+  await k.click(SM + ' .sm-x');
+  await openSetlist(k, 'Mill Set');
+  await k.waitForSelector(BAR);
+  assert.equal(await k.innerText(BAR + ' .st-say'), '2 songs have no tempo · the click and moving lyrics won\'t work for them');
+});
+
+test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight gives this phone a click and is never saved to the band', async () => {
+  const k = kit.page;
+  await setlistMenu(k, 'Mill Set', 'Stage mode');
+  await k.waitForSelector(SM + ' .sl');
+  assert.equal(await k.innerText(SM + ' .sl-title'), 'Quiet Pier');
+  assert.match(await k.innerText(SM + ' .st-notempo'), /No tempo saved: no click or count-in; the lyrics move only when you tap\./);
+  assert.equal(await k.locator(SM + ' .sc-bar').count(), 0, 'no click without a tempo');
+  assert.ok(await k.isVisible(SM + ' .sl-start'), 'Start is never blocked');
+  await shot(k, 'phone-tempo-2-stage-line');
+  await k.click(SM + ' .sm-fwd');
+  await k.waitForSelector(SM + ' .sm-title');
+  assert.equal(await k.innerText(SM + ' .sm-title'), 'Lamp Street');
+  assert.match(await k.innerText(SM + ' .st-notempo'), /No tempo saved: no click for this song\./);
+  await k.clock.install(); await k.clock.pauseAt((await k.evaluate(() => Date.now())) + 1000);
+  for (let i = 0; i < 5; i++) { await k.click(SM + ' .st-tap'); await k.clock.runFor(500); }
+  await k.clock.runFor(2000);   // a pause after the taps: tonight's tempo is set
+  await k.waitForSelector(SM + ' .sc-bar');
+  assert.match(await k.innerText(SM + ' .sc-bpm'), /^120 BPM/);
+  assert.match(await k.innerText(SM + ' .st-notempo'), /Tonight's tempo: 120 BPM, on this phone only\./);
+  await k.clock.resume();
+  await shot(k, 'phone-tempo-3-tonight', ['dark']);
+  // Nothing was saved to the band (shortcut: read straight from the database).
+  const bandId = await k.evaluate(() => String(window._ootBandIdNow()));
+  const libId = await k.evaluate(() => String((window.library || []).find((s) => s.title === 'Lamp Street').id));
+  await testEnv.withSecurityRulesDisabled(async (c) => {
+    const d = await c.firestore().doc('bands/' + bandId + '/songdetails/' + libId).get();
+    assert.ok(!(d.exists && Number(d.data().bpm) > 0), 'no BPM saved for Lamp Street');
+    const l = await c.firestore().doc('bands/' + bandId + '/library/' + libId).get();
+    assert.ok(!(l.exists && Number(l.data().bpm) > 0), 'nor on the library row');
+  });
+  await k.click(SM + ' .st-clear');
+  assert.equal(await k.locator(SM + ' .sc-bar').count(), 0, 'cleared');
+  await k.click(SM + ' .sm-x');
+});
+
+test('TMP3 Fix: Find tempos suggests one and says Not found for the other; Tap tempo and the BPM field; Save tempos; the line goes', async () => {
+  const k = kit.page;
+  await openSetlist(k, 'Mill Set');
+  await k.waitForSelector(BAR);
+  await k.click(BAR + ' .st-fix');
+  await k.waitForSelector('#oot-tempofix .tf-row');
+  assert.deepEqual(await k.$$eval('#oot-tempofix .tf-t', (e) => e.map((x) => x.textContent)), ['Quiet Pier', 'Lamp Street']);
+  assert.ok(await k.isDisabled('#oot-tempofix .tf-save'), 'nothing to save yet');
+  await k.click('#oot-tempofix .tf-find');
+  const row = (t) => k.locator('#oot-tempofix .tf-row', { hasText: t });
+  await k.waitForFunction(() => document.querySelectorAll('#oot-tempofix .tf-sug[data-state="found"], #oot-tempofix .tf-sug[data-state="none"]').length === 2, null, { timeout: 20000 });
+  assert.match(await row('Quiet Pier').locator('.tf-sug').innerText(), /^Found 84 BPM · GetSongBPM/);
+  assert.match(await row('Lamp Street').locator('.tf-sug').innerText(), /^Not found/);
+  await shot(k, 'phone-tempo-4-fix-list');
+  await row('Quiet Pier').locator('.tf-use').click();
+  assert.equal(await row('Quiet Pier').locator('.tf-bpm').inputValue(), '84');
+  await row('Lamp Street').locator('.tf-bpm').fill('96');
+  await k.click('#oot-tempofix .tf-save');
+  await waitForToast(k, (t) => t.text === 'Saved 2 tempos');
+  await k.waitForFunction(() => !document.querySelector('.sl-tempo-bar'), null, { timeout: 10000 });
+  const bpms = await k.evaluate(() => ['Quiet Pier', 'Lamp Street'].map((t) => { const s = (window.library || []).find((x) => x.title === t); return Number((window.songDetails[String(s.id)] || {}).bpm); }));
+  assert.deepEqual(bpms, [84, 96]);
+});
+
+test('TMP4 Set the timing asks for the tempo first; Skip keeps seconds; Use this tempo fills the BPM', async () => {
+  const k = kit.page;
+  await openSong(k, 'Night Ferry');
+  await k.click('#si-body .sd-lyr-time');
+  await k.waitForSelector('#oot-lyrtime .lt-ask');
+  assert.equal(await k.innerText('#oot-lyrtime .lt-ask-h'), 'First, the song\'s tempo');
+  await shot(k, 'phone-tempo-5-timing-asks', ['dark']);
+  await k.click('#oot-lyrtime .lt-ask-skip');
+  assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0);
+  assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '', 'no BPM: the timing is kept in seconds');
+  await k.click('#oot-lyrtime .lt-x');
+  await k.click('#si-body .sd-lyr-time');
+  await k.waitForSelector('#oot-lyrtime .lt-ask');
+  await k.fill('#oot-lyrtime .lt-ask-bpm', '88');
+  await k.click('#oot-lyrtime .lt-ask-use');
+  assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0);
+  assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '88');
+  await k.click('#oot-lyrtime .lt-x');
+  await k.click('#app-confirm-ok');   // Discard the timing? (it sits above the full-screen timing view)
+  await k.waitForSelector('#oot-lyrtime', { state: 'detached' });
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});
