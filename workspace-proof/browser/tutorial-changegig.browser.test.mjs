@@ -1,6 +1,7 @@
 // Browser story TUT-CHG (TUT-RECUT 19, from book-gig 5–15): the lesson "Change or cancel a gig", on two phones, in
-// template 2. Harbor Street Band has its five people, its art and profile photos, and a gig on Saturday Dec 19 (booked
-// off camera: the lesson "Book a gig" shows that).
+// template 2. It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pier Street
+// Social on Saturday Dec 19 as it was booked (load-in 6:00 PM; the lesson "Book a gig" shows the booking), with its
+// Pier Street Set. Pat is also an Admin in The Low Tide Trio.
 // Pat: Calendar → the date (Next gig ringed) → the gig card ⋮ (seen, not read out: MENU-RULE) → Send a gig change… → load-in 6:00 → 5:30 PM → Save and notify 4. Sam: Home →
 // NEEDS MY ATTENTION → Open the gig in Harbor Street Band → Got it. Pat: the gig shows Acknowledged (1) · Sam Okafor, and
 // the three still waiting; then the ⋮ again → Cancel gig, its sheet read, closed with the X (the gig is kept).
@@ -8,9 +9,11 @@
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/change-gig/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
-//   - the gig is added off camera through Calendar;
+//   - SEEDED DATA: the bands' history (songs, gigs, Pier Street Social booked at 6:00 PM with its booking contact,
+//     setlists, pay, chat, contacts) is written straight to the emulator database with admin access (lesson-band.mjs
+//     seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - phone alerts go through the test's alert sender (push-sender.mjs: the real worker code, OneSignal stood in, every
@@ -26,7 +29,9 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, PIER } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { lessonBand, CLOCK, PIER, BANDS } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -67,11 +72,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   const sam = await J.phone('TUTCHG-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
-  // The demo gig with every detail the lines name filled (address, sound check, the booking contact, notes), booked
-  // with its 6:00 load-in: this lesson moves it to 5:30 (PIER's load-in from here on).
-  await J.addGig(p, { months: 0, ...PIER, loadin: '6:00', settime: '8:00', contact: 'Jordan Vale, Pier Street Hall bookings · 555-0142' });
-  await J.closeOverlays(p);
+  // Off camera: the lesson band, Pier Street Social as booked (6:00 PM): this lesson moves it to 5:30, as every later
+  // lesson has it. Every detail the lines name is filled (address, sound check, the booking contact, notes).
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { gigs: { pier: { loadin: PIER.bookedLoadin } } });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -137,7 +140,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   // Before Save: ring and say what the preview shows, then who gets it (Rich, Dec 13).
   R.say(pat, 'preview');
-  assert.match(flat(await p.innerText('#oot-gc .gc-preview')), new RegExp('^' + BAND + ' Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM Goes to 4: '));
+  assert.match(flat(await p.innerText('#oot-gc .gc-preview')), new RegExp('^' + BAND + ' Load-in changed: 6:00 PM → 5:30 PM Goes to 4: '));
   assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
   await R.showEach(pat, [p.locator('#oot-gc .gc-preview')]);   // review r1-B: the whole preview box (a ring on its one line overlapped the lines around it)
   await R.settle();
@@ -231,10 +234,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.allQuotedChecked();
 
   // What it left behind: the gig with its new load-in, one change, acknowledged by Sam.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  const gd = Object.values(await listDocs(testEnv, `bands/${B}/gigdetails`));
-  assert.deepEqual(gd.map((x) => x.loadin), ['5:30 PM']);
-  assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/gigChanges`)).length, 1);
+  const B = bands.harbor;
+  const gd = Object.values(await listDocs(testEnv, `bands/${B}/gigdetails`)).filter((x) => x.venue === PIER.venue);
+  assert.deepEqual(gd.map((x) => x.loadin), [PIER.loadin], 'Pier Street Social now loads in at 5:30 PM, as every later lesson has it');
+  assert.equal(Object.values(await listDocs(testEnv, `bands/${B}/gigChanges`)).filter((c) => c.kind !== 'setlist').length, 1);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
