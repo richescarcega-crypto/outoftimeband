@@ -181,6 +181,12 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
 
   // …opens ⋮ → Send feedback from the Add Song screen. It shows exactly what will be sent with it.
   await feedbackFromSongEditor(page);
+  // FB-CTX-TUCKED (content audit, Dec 24): what's sent is one tap away (closed), so the build stamp isn't on every tester's form.
+  assert.equal(await page.evaluate(() => document.querySelector('#oot-fb .fb-ctx').tagName + ':' + document.querySelector('#oot-fb .fb-ctx').open), 'DETAILS:false');   // read-only probe
+  assert.equal(await page.isVisible('#oot-fb .fb-ctx-build'), false, 'the build number is not on the form');
+  assert.equal(flat(await page.innerText('#oot-fb .fb-ctx > summary')), 'What’s sent with your report');
+  // One tap opens it, as a tester checking would.
+  await page.click('#oot-fb .fb-ctx > summary');
   assert.equal(flat(await page.innerText('#oot-fb .fb-ctx-where')), 'Songs → Add Song');
   const build = flat(await page.innerText('#oot-fb .fb-ctx-build'));
   assert.ok(build && build !== 'unknown', 'the app build');
@@ -204,7 +210,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   const pic = path.join(OUT, 'fb-0-add-song-draft.png');   // the picture of the song screen taken earlier
   await page.setInputFiles('#oot-fb .fb-shot-in', pic);
   await page.waitForSelector('#oot-fb .fb-shot-img');
-  assert.equal(flat(await page.innerText('#oot-fb .fb-ctx-screenshot')), 'The one you chose');
+  assert.equal(flat(await page.textContent('#oot-fb .fb-ctx-screenshot')), 'The one you chose');
   await shot(page, 'fb-1-form-from-add-song');
 
   // ── The connection drops: Send waits on the phone and says so, with the words kept. ──
@@ -270,7 +276,7 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await flyerSize(pat.page, 'feed');
   await pat.page.click('#oot-flyer .fly-more');
   await pat.page.locator('.cal-ev-menu[data-for="flyer-editor"] .oot-fb-entry').click();
-  assert.equal(flat(await pat.page.innerText('#oot-fb .fb-ctx-where')), 'Calendar → Make flyer');
+  assert.equal(flat(await pat.page.textContent('#oot-fb .fb-ctx-where')), 'Calendar → Make flyer');
   await pat.page.click('#oot-fb .fb-cancel');
   assert.equal(await pat.page.getAttribute('#oot-flyer .fly-canvas', 'data-format'), 'feed', 'the flyer is as Pat left it');
   await J.closeOverlays(pat.page);

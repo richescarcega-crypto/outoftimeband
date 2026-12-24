@@ -19,6 +19,11 @@
 .onb-help div{margin-top:6px;}
 .onb-band{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:15px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 .onb-band span{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+/* ONB-BAND-LOGOS (content audit, Dec 24): each band's mark on Choose a band, its logo or its initials (like the band bar). */
+#oot-onboard .onb-band.has-mark{overflow:hidden;}
+#oot-onboard .onb-band-mark{float:left;width:38px;height:38px;margin:0 12px 0 0;border-radius:10px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:rgba(245,197,24,.16);border:1.5px solid #f5c518;font:normal 13px/1 'Russo One',sans-serif;font-style:normal;overflow:hidden;}
+#oot-onboard .onb-band-mark.has-logo{background:transparent;border-color:transparent;}
+#oot-onboard .onb-band-mark img{width:100%;height:100%;object-fit:contain;display:block;}
 #oot-invite{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-invite .inv-card{max-height:86vh;overflow-y:auto;}
 #oot-invite .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
@@ -1567,6 +1572,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 #oot-fb .fb-shot-rm{background:none;border:1px solid #2b4f94;color:#dbe7ff;border-radius:8px;padding:8px 12px;min-height:40px;font:inherit;cursor:pointer;}
 #oot-fb .fb-hint{color:#b9cbef;font-size:13px;margin-top:4px;}
 #oot-fb .fb-ctx{background:#0e2149;border:1px solid #23447f;border-radius:10px;padding:10px 12px;margin:6px 0 10px;}
+#oot-fb .fb-ctx summary{cursor:pointer;font-size:14px;}   /* FB-CTX-TUCKED: closed by default, one tap to check */
 #oot-fb .fb-ctx dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 4px;font-size:14px;}
 #oot-fb .fb-ctx dt{color:#b9cbef;}
 #oot-fb .fb-ctx dd{margin:0;color:#fff;overflow-wrap:anywhere;}

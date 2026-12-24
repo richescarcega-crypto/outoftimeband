@@ -146,3 +146,14 @@ test('C8 a DM thread that never answers cannot hold chat back past the wait; it 
   assert.ok(store.isFirstLoad('d1'), 'a thread that loads after the wait is still history');
   assert.equal(typeof CHAT.DM_WAIT_MS, 'number');
 });
+
+// CHAT-TIME-ZERO (content audit, Dec 24): phones stamp "06:21 PM"; the band's messages read "6:21 PM", like the rest of the app.
+test('CS-TIME a message stamped with a leading zero reads without it', () => {
+  assert.equal(CHAT.cleanTime('06:21 PM'), '6:21 PM');
+  assert.equal(CHAT.cleanTime('09:05 AM'), '9:05 AM');
+  assert.equal(CHAT.cleanTime('10:21 PM'), '10:21 PM');
+  assert.equal(CHAT.cleanTime('6:21 PM'), '6:21 PM');
+  assert.equal(CHAT.cleanTime('18:21'), '18:21');
+  assert.equal(CHAT.cleanTime('06:21'), '6:21');
+  assert.equal(CHAT.cleanTime(undefined), undefined);
+});

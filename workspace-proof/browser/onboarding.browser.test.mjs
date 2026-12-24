@@ -350,7 +350,7 @@ test('OB3 canceled and expired invitations show what to do next; reopening a val
   for (const s of [rich, pat]) await s.ctx.close();
 });
 
-test('OB4 someone in two bands gets a chooser, can switch bands from the menu, and signing out returns to the welcome screen', async () => {
+test('OB4 someone in two bands reopens into the band last opened, gets a chooser from Switch, can switch bands from the menu, and signing out returns to the welcome screen', async () => {
   await resetEmulators();
   const rich = await phone('OB4-rich');
   await startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time');
@@ -362,14 +362,30 @@ test('OB4 someone in two bands gets a chooser, can switch bands from the menu, a
   await waitOnb(rich.page, 'join');
   await rich.page.click('#oot-onboard .onb-join');
   await rich.page.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Mary and the Mavericks', null, { timeout: 15000 });
-  // Reopen: two bands → chooser.
+  // REOPEN-LAST-BAND (Dec 24): reopening in two bands goes straight back into the band last opened (Mary's), no chooser.
   const p2 = await rich.ctx.newPage();
   await p2.goto(appUrl());
+  await p2.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Mary and the Mavericks', null, { timeout: 20000 });
+  assert.equal(await p2.evaluate(() => { const o = document.getElementById('oot-onboard'); return !!o && o.style.display !== 'none'; }), false, 'no "Choose a band" on reopening');
+  // The Switch pill still opens the chooser.
+  await p2.click('#oot-band-bar .bb-switch');
   await waitOnb(p2, 'choose-band');
   assert.match(await cardText(p2), /Choose a band You're in 2 bands\. Mary and the Mavericks Musician · last opened Out of Time Owner/);
   await shot(p2, 'ob4-chooser');
   await p2.locator('#oot-onboard .onb-band', { hasText: 'Out of Time' }).click();
   await p2.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });
+  // Reopen again: now Out of Time, the band just picked.
+  const p3 = await rich.ctx.newPage();
+  await p3.goto(appUrl());
+  await p3.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 20000 });
+  // A last band this account no longer has (e.g. removed from it on another phone) → Choose a band.
+  // SHORTCUT (named): the phone's remembered band is set to one Rich isn't in through page.evaluate, standing in for a removal.
+  await p3.evaluate(() => localStorage.setItem('oot_last_band', 'a-band-rich-left-xxxx'));
+  await p3.goto(appUrl());
+  await waitOnb(p3, 'choose-band');
+  await p3.locator('#oot-onboard .onb-band', { hasText: 'Out of Time' }).click();
+  await p3.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });
+  await p3.close();
   // Home ⋮ → Switch band → Mary's band; Out of Time's setlists/roster leave the screen.
   await p2.click('#home-menu-btn');
   await p2.locator('button', { hasText: 'Switch band' }).click();

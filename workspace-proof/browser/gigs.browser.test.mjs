@@ -31,6 +31,9 @@ function localDate(daysFromNow) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 const SHOW_DATE = localDate(30);      // both bands' gig-100 are on this date
+// GIG-DATE-WORDS (content audit, Dec 24): gig pickers and the Needs-a-setlist banner say "Sat, Dec 19", not 2026-12-19.
+const words = (iso) => new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const isoToWords = (t) => String(t).replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (m) => words(m));
 const A_SECOND = localDate(45);
 const A_THIRD = localDate(60);
 const B_SECOND = localDate(50);
@@ -167,14 +170,14 @@ async function linkAndVerify({ user, bandId, setName, show, ownMarkers, otherMar
   // One compact row: "Dec 7 · <show> · Needs setlist · Add setlist" (venue and city in its long label).
   const shortDate = await s.page.evaluate((d) => _ootShortDate(d), SHOW_DATE);
   assert.ok(banner.startsWith(`${shortDate} · ${show.title} · Needs setlist Add setlist`), 'banner: ' + banner);
-  assert.equal(await s.page.getAttribute('#sll .oot-needsl .nsl-row .nsl-txt', 'title'), `${SHOW_DATE} · ${show.title} · ${show.venue} · ${show.city}`);
+  assert.equal(await s.page.getAttribute('#sll .oot-needsl .nsl-row .nsl-txt', 'title'), `${words(SHOW_DATE)} · ${show.title} · ${show.venue} · ${show.city}`);
   assertNone(banner + (await screenText(s.page)), [...otherMarkers, ...SHARED_MARKERS, 'Rehearsal'], 'banner/screen before linking');
 
   // 2) Picker (Link to Gig): only this band's gigs; same id as the other band.
   await openLinkGig(s.page, setName);
   const opts = await pickerOptions(s.page);
   const gigOpt = opts.find((o) => o.value === GIG);
-  assert.equal(gigOpt.text, `${SHOW_DATE} · ${show.title} · ${show.venue}`);
+  assert.equal(gigOpt.text, `${words(SHOW_DATE)} · ${show.title} · ${show.venue}`);
   assertNone(opts.map((o) => o.text).join('|'), [...otherMarkers, ...SHARED_MARKERS, 'Rehearsal'], 'picker');
   await s.page.selectOption('#sl-linked-gig', GIG);
   await waitForToast(s.page, (t) => isSuccess(t) && t.text === 'Setlist linked to gig');
@@ -197,7 +200,7 @@ async function linkAndVerify({ user, bandId, setName, show, ownMarkers, otherMar
   await openLinkGig(r.page, setName);
   const sel = (await pickerOptions(r.page)).find((o) => o.selected);
   assert.equal(sel.value, GIG);
-  assert.equal(sel.text, `${SHOW_DATE} · ${show.title} · ${show.venue}`);
+  assert.equal(sel.text, `${words(SHOW_DATE)} · ${show.title} · ${show.venue}`);
   assertNone(await screenText(r.page), [...otherMarkers, ...SHARED_MARKERS], 'reopened screen');
   await r.ctx.close();
   return expectedLabel;
@@ -252,7 +255,9 @@ test('GL1 legacy mode: label, picker, banner and create dialog match the origina
   assert.ok(gigShow && current.createName === gigShow.text.split(' · ')[1], 'named after the chosen gig');
   const unmark = (opts) => opts.map((o) => ({ ...o, text: o.text.replace(/ · has a setlist$/, '') }));
   // CAPS-LEFT (Dec 10): button and caption copy is sentence case ("No gig linked · open to link", the banner's Create).
-  const sentence = { cards: original.cards.map((c) => c.replace('NO GIG LINKED · OPEN TO LINK', 'No gig linked · open to link')), banner: original.banner.replace(/ CREATE$/, ' Create') };
+  // GIG-DATE-WORDS (Dec 24): the gig pickers and the banner name the date in words (r968 showed 2026-12-19).
+  const sentence = { cards: original.cards.map((c) => c.replace('NO GIG LINKED · OPEN TO LINK', 'No gig linked · open to link')), banner: isoToWords(original.banner.replace(/ CREATE$/, ' Create')),
+    createOptions: original.createOptions.map((o) => ({ ...o, text: isoToWords(o.text) })), picker: original.picker.map((o) => ({ ...o, text: isoToWords(o.text) })) };
   assert.deepEqual({ ...current, createName: undefined, createOptions: unmark(current.createOptions), picker: unmark(current.picker) }, { ...original, ...sentence, createName: undefined });
   assert.ok(original.cards.some((c) => c.includes('Shared List Show · Shared Hall · Sharedville')), JSON.stringify(original.cards));
   assert.ok(original.cards.some((c) => c.startsWith('Shared Missing Gig Set') && c.includes('Linked gig not found')));

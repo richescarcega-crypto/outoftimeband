@@ -35,6 +35,26 @@
     { k: 'camera', title: '📷 Take a new photo', sub: 'Use the camera now.' },
     { k: 'recent', title: '⚡ Recent photos', sub: 'Quick list of your latest photos. Swipe back to close.' }
   ];
+  // PICKER-PLATFORM (content audit, Dec 24): the steps above are Android's (Chrome → Files → ☰ → Gallery). An iPhone
+  // offers Photo Library / Take Photo / Choose File, and a computer opens its file window, so each gets its own words
+  // (and the Files → ☰ hint only shows on Android).
+  var SUBS = {
+    ios: { choose: 'Tap Photo Library, or Choose File for iCloud Drive and Dropbox.', recent: 'Your photo library.' },
+    other: { choose: 'Pick one from your photos or files.', recent: 'Pick from your pictures.' }
+  };
+  /** 'android' | 'ios' | 'other', from the browser (an iPad says Macintosh but has touch). */
+  function platform(nav) {
+    nav = nav || (typeof navigator !== 'undefined' ? navigator : {});
+    var ua = String(nav.userAgent || '');
+    var touch = Number(nav.maxTouchPoints || 0) > 0;
+    if (/Android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && touch)) return 'ios';
+    // A touch screen on Linux that isn't a Chromebook is, in practice, an Android phone in desktop mode (and the
+    // emulated phones the lessons are filmed on); a computer without touch gets the neutral words.
+    if (touch && /Linux/.test(ua) && !/CrOS/.test(ua)) return 'android';
+    return 'other';
+  }
+  function rowSub(r, plat) { return ((SUBS[plat] || {})[r.k]) || r.sub; }
   var CSS = '.pc-rows{display:flex;flex-direction:column;gap:8px;margin-top:10px;}' +
     '.pc-rows > label{margin:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px 14px;min-height:56px;cursor:pointer;}' +
     '.pc-rows .pc-hint{margin:-2px 0 0;padding:6px 10px;border-radius:8px;background:rgba(245,197,24,.16);border:1px solid rgba(245,197,24,.6);font:700 14px/1.3 "Exo 2",system-ui,sans-serif;}' +
@@ -57,14 +77,15 @@
    */
   function html(opts) {
     opts = opts || {};
+    var plat = opts.platform || platform();
     return '<div class="pc-rows ' + esc(opts.rowClass || '') + '">' + ROWS.map(function (r) {
       var cls = 'pc-file pc-file-' + r.k + (r.k === 'choose' && opts.chooseClass ? ' ' + opts.chooseClass : '');
       var accept = r.k === 'choose' ? ACCEPT_CHOOSE : ACCEPT_PHOTO;
       var cap = r.k === 'camera' ? ' capture="' + esc(opts.capture || 'environment') + '"' : '';
       var title = r.k === 'choose' && opts.chooseTitle ? opts.chooseTitle : r.title;
       return '<label class="' + esc(opts.labelClass || 'onb-secondary') + ' med-pick pc-pick pc-pick-' + r.k + '"><span class="med-pick-t">' + esc(title) + '</span>' +
-        '<span class="med-pick-s">' + esc(r.sub) + '</span><input type="file" class="' + cls + '" accept="' + accept + '"' + cap + ' style="display:none"></label>' +
-        (r.k === 'choose' ? '<div class="pc-hint" role="status" hidden><span class="pc-hint-1">' + esc(HINT) + '</span><span class="pc-hint-2">' + esc(HINT_LEAVE) + '</span></div>' : '');
+        '<span class="med-pick-s">' + esc(rowSub(r, plat)) + '</span><input type="file" class="' + cls + '" accept="' + accept + '"' + cap + ' style="display:none"></label>' +
+        (r.k === 'choose' && plat === 'android' ? '<div class="pc-hint" role="status" hidden><span class="pc-hint-1">' + esc(HINT) + '</span><span class="pc-hint-2">' + esc(HINT_LEAVE) + '</span></div>' : '');
     }).join('') + '</div>';
   }
 
@@ -125,5 +146,5 @@
     return { hideHint: hideHint, stop: stop };
   }
 
-  return { ROWS: ROWS, HINT: HINT, HINT_LEAVE: HINT_LEAVE, RETURN_MS: RETURN_MS, HINT_MS: HINT_MS, SHOW_MS: SHOW_MS, NOT_PHOTO: NOT_PHOTO, ACCEPT_CHOOSE: ACCEPT_CHOOSE, notPhoto: notPhoto, html: html, wire: wire };
+  return { ROWS: ROWS, SUBS: SUBS, platform: platform, rowSub: rowSub, HINT: HINT, HINT_LEAVE: HINT_LEAVE, RETURN_MS: RETURN_MS, HINT_MS: HINT_MS, SHOW_MS: SHOW_MS, NOT_PHOTO: NOT_PHOTO, ACCEPT_CHOOSE: ACCEPT_CHOOSE, notPhoto: notPhoto, html: html, wire: wire };
 });

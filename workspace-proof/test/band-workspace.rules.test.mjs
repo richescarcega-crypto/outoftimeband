@@ -1066,13 +1066,16 @@ describe('R11 backend rehearsal reminder sweep (functions/src/bandProposalRemind
       const p = Object.assign({}, (await ref.get()).data(), { id: 'p-1' });
       await ref.update(REH.votePatch(p, 'nl3', REH.cantAnswers(p), T0 + 23.5 * H).patch);
     });
-    r = await sweep(24);
+    // REMINDER-AWAKE (Dec 24): never overnight, so the hours are where 24 h and then 10 h land in waking hours.
+    const AWAKE = require('../../js/oot-asks.js').awake;
+    const h1 = (AWAKE(T0 + 24 * H) - T0) / H;
+    r = await sweep(h1);
     assert.deepEqual(r.sent.map((x) => [x.bandId, x.memberId, x.notificationId, x.push]).sort(),
       [[NEON, 'nl2', 'reh-p-1-nl2-r1', 'disabled'], [VELVET, 'vs2', 'reh-p-1-vs2-r1', 'disabled']]);
     assert.match(r.sent[0].idempotencyUuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-    // A retry an hour later sends nothing; at 34 h the second reminder goes out.
-    assert.equal((await sweep(25)).sent.length, 0);
-    r = await sweep(34);
+    // A retry an hour later sends nothing; 10 h on (or 9 AM after a night) the second reminder goes out.
+    assert.equal((await sweep(h1 + 1)).sent.length, 0);
+    r = await sweep((AWAKE(T0 + (h1 + 10) * H) - T0) / H);
     assert.deepEqual(r.sent.map((x) => x.notificationId).sort(), ['reh-p-1-nl2-r2', 'reh-p-1-vs2-r2']);
     const neonOutbox = await listOutbox(NEON);
     assert.deepEqual(neonOutbox.map((d) => [d.id, d.to, d.reminderNumber, d.createdBy, d.push]),
@@ -1240,6 +1243,25 @@ describe('R14 create a band, invite and join through the rules', () => {
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set({ uid: MARY, memberId: MARY, role: 'owner', status: 'active', displayName: 'Mary', joinedAt: 1 }));
     await assertFails(as(MARY).doc(`bands/${bandId}/memberships/${MARY}`).set({ uid: MARY, memberId: MARY, role: 'member', status: 'active', displayName: 'Mary', joinedAt: 1, inviteToken: 'x'.repeat(24) }));
     await assertFails(as(MARY).doc(`bands/${bandId}`).get());
+  });
+
+  // MEMBER-COLOR-DISTINCT (Dec 24): the colour came from the clock, so two bandmates could share one (Dana and Jo, both
+  // blue, in the chat lesson). Five musicians join one after another at the same moment (the clock alone would give them
+  // all the same colour): every one gets a colour of their own, through the real rules (no rule change).
+  test('R14.15 five musicians join one after another: six people, six different colours', async () => {
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
+    const now = Date.now(), who = ['uid-c1', 'uid-c2', 'uid-c3', 'uid-c4', 'uid-c5'];
+    for (const uid of who) {
+      const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Out of Time', inviterName: 'Rich', memberId: RICH, href: HREF });
+      assert.equal((await SETUP.joinBand(as(uid), { bandId, token: inv.token, uid, displayName: 'Musician ' + uid.slice(-1), now })).already, false);
+    }
+    const colors = [];
+    for (const uid of [RICH, ...who]) colors.push((await read(`bands/${bandId}/members/${uid}`)).color);
+    assert.equal(new Set(colors).size, 6, 'all different: ' + colors.join(' '));
+    assert.equal(SETUP.joinColor(now), SETUP.joinColor(now), 'the clock alone gives one colour to everyone joining at once');
+    // All 8 taken: the clock's pick again.
+    assert.equal(SETUP.distinctColor(['#4a9eff', '#06d6a0', '#f5c518', '#c47dff', '#ff8a5c', '#ff6b9a', '#5ce1e6', '#a3e635'], now), SETUP.joinColor(now));
+    assert.equal(SETUP.distinctColor(['#4A9EFF'], now), '#06d6a0', 'case does not matter');
   });
 
   test('R14.2 invitations: owner creates; the link holder sees the band name; join once; expired/revoked refused', async () => {

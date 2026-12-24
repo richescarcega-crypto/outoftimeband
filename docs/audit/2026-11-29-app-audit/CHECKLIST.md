@@ -4671,3 +4671,106 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   (LOADIN-TRUTH, `homeAgrees`) that Sam's Home card reads the time in Pat's message at both of Sam's Home views; the
   guard fails on the old lesson (6:00 PM). Shortcut named in the test: phone alerts go through the test's alert sender
   (as in change-gig), so the green note reads as on a band's phone.
+
+### Content audit of the lesson videos: app-side fixes (Dec 24)
+
+The frame-by-frame content audit of the tutorial videos found screens that were wrong or unfinished in the app itself,
+not only in the videos. Each fix below is the smallest change in the existing style. Proof for all of them, unless
+named: `workspace-proof/browser/auditfix.browser.test.mjs` (AUDIT-FIX: Pat starts Harbor Street Band on a 412-px phone,
+Sam joins it, then starts The Low Tide Trio), with pictures before and after, dark and light. Shortcuts it names:
+setInputFiles for the photo pickers, page.evaluate to read the no-gig lines and measure each in the pill, and to switch
+light mode for the pictures; the Calendar key's label is read with getAttribute.
+
+- [x] **NOGIG-TRUE** (propose-rehearsal 112.25 s, second-band 107.75 s). The NO GIG pill on Home rotated "Your setlist is
+  ready to play" for a band with no setlist, and "The drum kit is getting bored" (and "The calendar is wide open")
+  wrapped to two lines in the half-width pill. Who sees it: every bandleader and musician of a band with no gig booked,
+  on Home. **Done:** js/oot-app.js: each line has a condition where one is needed (OOT_NO_GIG_WHEN: "YOUR SETLIST IS
+  READY" needs a setlist with songs; "THE CALENDAR IS OPEN" needs nothing at all coming up); the drum-kit line is gone (a
+  trio may have no drummer), and every line is short enough for one line at 360 px and up. Proof: AUDIT-FIX reads the
+  lines true for a new band (no setlist line; the calendar line) and measures every line in the pill at 412 and 360 px.
+- [x] **ONB-BRANDED** (cancel-invite 54.04 s; remove-member, Choose a band). The canceled-invitation page and "Choose a
+  band" were bare cards with no app logo, and the canceled page's button said "Continue" without saying where to.
+  Who sees it: anyone opening a used, expired or canceled link; every musician in two bands, at each switch. **Done:**
+  js/oot-app.js and css/oot-accounts.css: both carry the app's logo (its name from OOT_BRAND, never typed), like the
+  sign-in pages; each band on Choose a band shows its own mark (its logo, else its initials, as on the band bar); the
+  button reads "Sign in or create an account" (signed in: "Go to my bands", as before). Proof: AUDIT-FIX opens a canceled
+  link on a new phone (logo alt = OOT_BRAND.name, the button's words) and Choose a band on Sam's phone (the app logo,
+  Harbor Street's logo, the trio's initials).
+- [x] **PICKER-PLATFORM** (profile-photo 14.41 s). "Tap Files, then ☰ at the top left, then Gallery. Dropbox shows with
+  its blue icon." is how Chrome on Android picks a file, but it showed on iPhones and computers too. Who gets stuck: an
+  iPhone user looking for "Files" and "☰". **Done:** js/oot-photo-choices.js: Android keeps those steps and the
+  Files → ☰ hint; an iPhone reads "Tap Photo Library, or Choose File for iCloud Drive and Dropbox."; a computer "Pick
+  one from your photos or files." (a touch screen on Linux, not a Chromebook, counts as Android, which keeps the lessons'
+  emulated phones true). Proof: test/photo-choices.unit.test.mjs PC-U9 (each platform's words; the hint is Android-only);
+  AUDIT-FIX checks the Android words on the phone.
+- [x] **BAND-ID-SUPPORT** (band-look 21.17 s). "This band's ID: harbor-street-band-rvff" sat in monospace at the bottom of
+  the band logo sheet. It's there because the bandleader reads it to name his band in a staging set-up (and tests read
+  it); nobody else needs it. **Done:** js/oot-app.js: it's closed under "Support details" ("Band ID, if support asks for
+  it: …"). Proof: AUDIT-FIX (not visible until Support details is opened); the eight tests that read the ID wait for it
+  attached, not visible.
+- [x] **GIG-DATE-WORDS** (build-setlist 29.84 s). The New setlist gig picker read "2026-12-19 · Pier Street Social · …";
+  so did Link to gig and the Needs-a-setlist banner. **Done:** js/oot-gig-store.js takes the app's date words;
+  js/oot-app.js passes them: "Sat, Dec 19 · Pier Street Social · Pier Street Hall". Proof: AUDIT-FIX (New setlist);
+  gigs.browser.test.mjs GB1 and GL1 (Link to gig, the banner's title, and the comparison with the original app, which
+  showed the ISO date).
+- [x] **PAY-EXPENSES-LABEL** (settle-up 89.78 s, "Expenses: Expenses $150.00"). Already fixed before this audit (commit
+  f4aec0f, js/oot-pay.js; proof in payshares.browser.test.mjs); the video frame predates it.
+- [x] **HERO-COUNT-DASH**. Mates' header read "— 5 members" (and Setlists "— 2 setlists"); Songs reads "12 songs".
+  **Done:** js/oot-app.js: "5 members", "2 setlists". Proof: AUDIT-FIX ("1 member"); upgrade.browser.test.mjs.
+- [x] **CHAT-TIME-ZERO** (remove-member 113.53 s, chat 29.75 s). Chat messages and their share cards read "06:21 PM"
+  (phones stamp messages with a 2-digit hour); everywhere else the app says "6:21 PM". **Done:** js/oot-chat-store.js
+  reads a stored stamp without the leading zero (old messages too). The stamp a phone writes is unchanged, so the
+  original app's messages stay as they were. Proof: test/chat-store.unit.test.mjs CS-TIME; AUDIT-FIX (every time on
+  Harbor Street's thread).
+- [x] **ANN-UNTIL-GIG**. "Show until: A week" was the default even when the announcement was about a gig nine days out,
+  so it came down before the gig. Who gets stuck: the bandleader who posts "Black shirts Saturday" and doesn't open the
+  menu. **Done:** js/oot-app.js: with a gig in the next two weeks, the default is "The day of <gig>, <date>" (it comes
+  down the day after, as that option always did); a week, a date or no end are still offered. Proof: AUDIT-FIX (a gig 5
+  days out is the default); tutorial-announcement.browser.test.mjs still picks the gig.
+- [x] **REMINDER-AWAKE** (notifications 24.05 s, "next to Ed Brooks · Fri, Dec 11, 4:20 AM"). Automatic rehearsal
+  reminders ran 24 h after proposing, then every 10 h, around the clock, so one landed at 4:20 AM; and "next to Ed Brooks"
+  read like a place. **Done:** js/oot-asks.js: an automatic reminder (rehearsals and song suggestions) never goes out
+  overnight: before 9 AM it waits until 9 AM, at 9 PM or later until 9 AM the next day, on the phone's own clock;
+  functions/src/bandProposalReminderSweep.js keeps the same rule (parity test RH5). The line reads "Automatic reminders
+  (24 h after proposing, then every 10 h, never overnight): next one goes to Ed Brooks · …", and a suggestion's "Next
+  automatic reminder goes to …". Proof: test/suggestions.unit.test.mjs ASK-U9 (4:20 AM → 9 AM; 9 PM → next day; the
+  6:20 PM proposal's chain), rehearsal.unit.test.mjs RH4/RH5; rehearsals.browser.test.mjs and
+  tutorial-notifications.browser.test.mjs read the new line. *Still open:* the backend scheduler (not switched on) reads
+  the server's clock zone; before it is, the band's own time zone has to be stored and used there.
+- [x] **PROFILE-ONE-FACE** (second-band 222.75 s). In his second band Sam showed as initials with "+ Add your
+  instrument" and an "Add a profile photo" card, though he has a photo and plays bass in Harbor Street. Why: each band's
+  images are private to it (bands/{band}/media), and the member profile is per band. A person has one face, so the photo
+  is meant to follow the account; the instrument is per band on purpose (a bassist in one band can sing in another; the
+  Edit sheet says "Their account and other bands are unchanged"). **Done:** js/oot-app.js: opening Mates in a band where
+  I have no photo copies mine from my other band (once per band on this phone; if it can't, the card asks as before), and
+  a new photo I save goes to all my bands (not a guest's band: guests can't add images). My own card offers "+ Use Bass
+  from Harbor Street Band?" (one tap sets it; Edit still changes it). Proof: AUDIT-FIX (Sam's photo shows in the trio with
+  no card; the offer; one tap sets Bass).
+- [x] **FB-CTX-TUCKED**. The feedback form showed a "Sent with your report" box with the build stamp and "Feedback is sent
+  whether or not you take part in the beta study" to every tester. Both are there for honesty about what is sent (the
+  build tells the team which version broke). **Done:** js/oot-app.js: the box is closed under "What's sent with your
+  report" (one tap to check), and the beta-study sentence shows only in a band that is in the beta. Proof:
+  feedback.browser.test.mjs (closed; build not visible; every line still sent and readable).
+- [x] **SHARE-ONE-NAMED**. One rehearsal shared to band chat from its ⋮ read "Schedule · Dec 15, 2026 · 1 event".
+  **Done:** js/oot-app.js: one event is named: "Rehearsal" (or its title), then "Tue, Dec 15 · 7:00 PM–9:00 PM", then
+  where; email reads "<band> — rehearsal". Proof: AUDIT-FIX (the chat message).
+- [x] **CAL-KEY-LABEL** (phone-calendar 41.25 s). The gold key in the Calendar header is the Calendar key (it opens the
+  sheet titled "Calendar key" that explains the icons). Its spoken label now says so: "Calendar key: what the icons
+  mean" (index.html). No visible caption was added (the look is frozen; a caption is a proposal for after beta).
+  Proof: AUDIT-FIX reads the label.
+- [x] **MEMBER-COLOR-DISTINCT** (chat lesson: Dana and Jo both blue). A joining musician's colour came from the clock
+  (joinColor), so two bandmates could share one, and Chat and Mates read flatter than the live band, where every colour
+  differs. Who sees it: every band with more than two members. A joiner can't read the roster before the join commits,
+  but the rules already let a member change their own colour. **Done:** js/oot-band-setup.js: right after the join
+  commits, the new member reads the roster and, if their colour is taken, takes the first colour in COLORS that no other
+  active member uses (the clock's pick only when all 8 are taken). No rule change. Existing members keep their colours.
+  Proof: test/band-workspace.rules.test.mjs R14.15: five musicians join one after another at the same moment (the
+  clock alone would give them one colour) and the six members have six different colours; all 8 taken falls back to
+  the clock.
+- [x] **REOPEN-LAST-BAND** An account in two or more bands landed on "Choose a band" every time it reopened the app,
+  one extra tap every day for anyone playing in two bands (and the lesson musicians in two bands). **Done:**
+  `_ootOnbLoadBandsAndGo` opens the band last opened on this phone (`oot_last_band`) when the account is still in it;
+  "Choose a band" shows only when there's no last band or it's no longer among the account's bands. The Switch pill and
+  Home ⋮ → Switch band still open the chooser. Proof: browser/onboarding.browser.test.mjs OB4: Rich (in two bands)
+  reopens into Mary's band (last opened), no chooser; Switch opens it; after picking Out of Time a reopen lands there;
+  with a remembered band he's not in (SHORTCUT, named: set through page.evaluate) he gets "Choose a band".

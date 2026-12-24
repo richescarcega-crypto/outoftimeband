@@ -134,7 +134,7 @@ async function checkHome(page, where, { logo = false, photo = false, wholeHeight
 }
 async function designateAndOriginalLogo(page) {
   await page.click('#oot-home-logo .oot-logo-add');
-  await page.waitForSelector('#oot-media .med-band-id code');
+  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
   const id = await page.innerText('#oot-media .med-band-id code');
   await page.click('#oot-media .med-close');
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);

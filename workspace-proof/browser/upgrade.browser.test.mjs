@@ -358,7 +358,7 @@ test('UPG3 invite and confirm (INVITE-ONCE): Amy says "that\'s me"; Rachel openi
     await J.openTab(pg, 'band', '#ml .mc');
     await once(pg, '#ml .mc', 'Amy'); await once(pg, '#ml .mc', 'Zach');
   }
-  assert.equal(await rich.innerText('#ml-count'), '— ' + (await rich.locator('#ml .mc').count()) + ' members', 'the count matches the cards shown');
+  assert.equal(await rich.innerText('#ml-count'), (await rich.locator('#ml .mc').count()) + ' members', 'the count matches the cards shown (no stray dash: HERO-COUNT-DASH)');
   await shot(rich, 'link-3b-mates-once');
   await J.openTab(rich, 'chat', '#chat-threads .chat-band-row');
   await once(rich, '#chat-threads .chat-member-row', 'Amy');

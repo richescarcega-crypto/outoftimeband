@@ -103,7 +103,7 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   // The band's ID, as a bandleader finds it (Home logo → the band ID line); then designate it as the builds do.
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');
-  await page.waitForSelector('#oot-media .med-band-id code');
+  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
   const bandId = await page.innerText('#oot-media .med-band-id code');
   await page.click('#oot-media .med-close');
 

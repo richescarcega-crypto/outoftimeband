@@ -157,7 +157,7 @@ test('TL1 the band logo on all seven tabs matches Songs: no white edge (Out of T
   // Out of Time's original logo (offered once the band is designated as Out of Time's).
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-band-id code');
+  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
   const id = await page.innerText('#oot-media .med-band-id code');
   await page.click('#oot-media .med-close');
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);

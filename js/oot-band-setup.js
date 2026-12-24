@@ -25,6 +25,37 @@
   // A joining musician's colour. (Was COLORS[(now >> 3) % 8]: `>>` makes the time a signed 32-bit number, negative
   // for ~25 of every ~50 days, so the colour was undefined and every join failed in those weeks.)
   function joinColor(now) { var n = Math.floor(Math.abs(Number(now) || 0) / 8); return COLORS[n % COLORS.length]; }
+  /**
+   * MEMBER-COLOR-DISTINCT (Dec 24): the first colour in COLORS that no other active member of the band uses; the clock's
+   * pick (joinColor) only when all 8 are taken. (Two bandmates both blue made Chat and Mates read flat.)
+   */
+  function distinctColor(usedColors, now) {
+    var used = {};
+    (usedColors || []).forEach(function (c) { used[str(c).toLowerCase()] = true; });
+    for (var i = 0; i < COLORS.length; i++) if (!used[COLORS[i]]) return COLORS[i];
+    return joinColor(now);
+  }
+  /**
+   * After joining (now a member, so the roster can be read): if my colour is already someone else's, take the first
+   * free one. A joiner can't read the roster before the join commits, and the rules let a member change their own
+   * colour, so no rule changes. Best effort: a failure keeps the clock's colour.
+   */
+  function settleJoinColor(db, bandId, uid, now) {
+    return db.collection(bandPath(bandId) + '/members').get().then(function (qs) {
+      var mine = '', others = [];
+      qs.forEach(function (d) {
+        var m = d.data() || {};
+        if (d.id === uid) { mine = str(m.color).toLowerCase(); return; }
+        if (m.status === 'removed') return;
+        others.push(m.color);
+      });
+      var taken = others.map(function (c) { return str(c).toLowerCase(); });
+      if (mine && taken.indexOf(mine) < 0) return mine;
+      var pick = distinctColor(others, now);
+      if (pick === mine) return mine;
+      return db.doc(bandPath(bandId) + '/members/' + uid).update({ color: pick }).then(function () { return pick; });
+    }).catch(function () { return null; });
+  }
 
   function setupError(code, message, cause) {
     var e = new Error(message || code);
@@ -214,7 +245,7 @@
         }
         // INVITE-ONCE (Rich, Dec 13): the same batch marks the link used, so nobody else can join with it.
         batch.update(db.doc(bandPath(opts.bandId) + '/invites/' + str(opts.token)), { status: 'accepted', acceptedBy: uid, acceptedAt: now });
-        return batch.commit().then(function () {
+        return batch.commit().then(function () { return back ? null : settleJoinColor(db, opts.bandId, uid, now); }).then(function () {
           var out = { already: false, bandId: opts.bandId, role: role, bandName: inv.bandName };
           if (back) out[active ? 'raised' : 'rejoined'] = true;
           return out;
@@ -313,6 +344,6 @@
     claimR968: claimR968, myR968Link: myR968Link, listR968Links: listR968Links, confirmR968Link: confirmR968Link, dropR968Link: dropR968Link, r968LinkReport: r968LinkReport,
     INVITE_DAYS: INVITE_DAYS, BAND_START_CAP: BAND_START_CAP, newBandId: newBandId, parseJoin: parseJoin, inviteLink: inviteLink, inviteState: inviteState, INVITE_ENDED: INVITE_ENDED,
     createBand: createBand, createInvite: createInvite, inviteRole: inviteRole, revokeInvite: revokeInvite, listInvites: listInvites, listInvitesWithJoins: listInvitesWithJoins, invitationStatus: invitationStatus,
-    readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, myBands: myBands, randomToken: randomToken
+    readInvite: readInvite, getMembership: getMembership, joinBand: joinBand, joinColor: joinColor, distinctColor: distinctColor, settleJoinColor: settleJoinColor, myBands: myBands, randomToken: randomToken
   };
 });
