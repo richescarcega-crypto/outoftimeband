@@ -82,6 +82,9 @@ export async function gigDetails(R, s, names, groups, ms = 650, along = null) {
   let at = 0;
   for (const [id, k, words] of groups) {
     R.say(s, id);
+    // Change-gig take-40 review: the kit's ring jumped the sheet 110-190 px in a frame to reach parts below the fold.
+    // On film the sheet glides first (footage only, page code; a person would swipe) so this line's parts are in view.
+    if (RECORD) await glide(s.page, parts[at + k - 1][1], { margin: 24, ms: 600 });
     // Change-gig review (Dec 23): a fixed pace ran ahead of a line that opens with words of its own ("Here are the
     // gig's details:"). With the spoken words given ([lineId, n, [word, …]]) and RR.along passed, each part is ringed
     // at its word.
@@ -110,6 +113,7 @@ export async function walkMenu(R, s, items, id) {
  *  ringed, and the take fails if it's gone 0.3 s after the line ends. `P` is the lesson's paced driver, if it has one. */
 import { toastTap } from './tutorial-recut.mjs';
 import { RECORD } from './tutorial-kit.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 export const tapToast = (R, s, sel, label, id, re, P = paced(R)) => toastTap(R, P, s, sel, label, id, re);
 

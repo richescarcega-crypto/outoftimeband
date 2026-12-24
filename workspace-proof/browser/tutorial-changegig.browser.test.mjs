@@ -34,6 +34,7 @@ import { lessonBand, CLOCK, PIER, BANDS } from './lesson-band.mjs';
 const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { calendarKey, bothWays, tapToast, gigDetails } from './tutorial-calfind.mjs';
+import { glide, holdDim } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { startPushSender } from './push-sender.mjs';
@@ -116,6 +117,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
   await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Payment · private', 'Notes'], [['det1', 4, ['flyer', 'setlist', 'date', 'venue']], ['det2', 5, ['street address', 'city', 'load-in', 'sound check', 'set time']], ['det3', 3, ['booking contact', 'payment terms', 'notes']]], 650, RR.along);
+  // Take-40 review: the ring on the three dots jumped the sheet back to its top (296 px in a frame). It glides there
+  // first, in the pause before the line (footage only, page code; a person would swipe).
+  if (RECORD) await glide(p, kebab, { to: 0, ms: 600 });
   R.say(pat, 'change3');
   await R.quick(pat, kebab);
   await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
@@ -128,6 +132,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
   await R.settle();
   R.say(pat, 'change4');
+  // Take-40 review: one bright frame of Gig details between the menu and Change the gig (52.4 s). A plain dim is held
+  // from the tap until the next line's ring (footage only: tutorial-holddim).
+  if (RECORD) await holdDim(p, '#oot-gc .gc-f[data-k="loadin"]', '#oot-gc');
   await R.quick(pat, opt('Send a gig change'));   // its label element also holds the subtitle, so no sameLabel check
   await p.waitForSelector('#oot-gc .gc-save');
   await R.settle();
@@ -139,6 +146,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.showEach(pat, [lf]);
   await R.settle();
   // Before Save: ring and say what the preview shows, then who gets it (Rich, Dec 13).
+  // Take-40 review: the ring on the preview jumped the form 187 px in a frame; it glides there first (footage only).
+  if (RECORD) await glide(p, p.locator('#oot-gc .gc-preview'), { margin: 24, ms: 600 });
   R.say(pat, 'preview');
   assert.match(flat(await p.innerText('#oot-gc .gc-preview')), new RegExp('^' + BAND + ' Load-in changed: 6:00 PM → 5:30 PM Goes to 4: '));
   assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
@@ -206,7 +215,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   assert.match(box, /Acknowledged \(1\) Sam Okafor/);
   assert.match(box, /Follow up with 3 still waiting$/);
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 600);   // the screen is up before its line is said; the switch is named at once (review, Dec 23)
+  // Take-40 review: 3.6 s without words from Sam's note to this line (Pat's screen held 1.5 s before it). The kit's
+  // 0.5 s pre-roll already shows the screen before its line; this adds only 0.15 s.
+  await P.hold(pat, 150);   // the screen is up before its line is said; the switch is named at once (review, Dec 23)
   R.say(pat, 'acked');
   await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="acknowledged"]')]);
   await R.settle();
