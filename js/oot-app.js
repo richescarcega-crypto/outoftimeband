@@ -13394,10 +13394,27 @@ function _ootRenderSuggestions(){
       // Back to the list, at the new suggestion.
       _ootBeta('suggestion.sent');
       if(made && made.id) _ootPushEvent('suggestion-posted', 'suggestionId', made.id);
-      _ootSugg.sending = false; _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = made && made.id ? made.id : '';
+      // SUGG-POST-GOLD (propose-song take-25 review): the card's gold "here it is" outline waits until the Suggested note
+      // has gone. Under the note it showed as a second, unexplained box round it; after, it points the eye at the card.
+      _ootSugg.sending = false; _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = '';
       _ootRenderSuggestions();
-      var fr = ov.querySelector('.sg-row.sg-focus'); if(fr) try { fr.scrollIntoView({ block: 'center' }); } catch(e){}
-      toast(solo ? 'Suggested. You\'re the only member, so it\'s ready for Accept into Songs.' : 'Suggested — your bandmates can listen and vote.', {tone:'success'});
+      var newId = made && made.id ? String(made.id) : '';
+      var rowOf = function(){ return newId ? Array.prototype.find.call(ov.querySelectorAll('.sg-row'), function(r){ return r.getAttribute('data-id') === newId; }) : null; };
+      var fr = rowOf(); if(fr) try { fr.scrollIntoView({ block: 'center' }); } catch(e){}
+      var sentMsg = solo ? 'Suggested. You\'re the only member, so it\'s ready for Accept into Songs.' : 'Suggested — your bandmates can listen and vote.';
+      toast(sentMsg, {tone:'success'});
+      if(newId){
+        var t0 = Date.now(), te = document.getElementById('app-toast');
+        var goldWait = setInterval(function(){
+          var up = te && te.textContent === sentMsg && te.style.display !== 'none' && te.style.opacity !== '0';
+          if(up && Date.now() - t0 < 20000) return;
+          clearInterval(goldWait);
+          var r = rowOf();
+          if(!r || _ootSugg.form || _ootSugg.view !== 'pending' || _ootSugg.focusId || !document.body.contains(r)) return;
+          _ootSugg.focusId = newId; _ootSugg.focusFor = newId; _ootSugg.focusAt = Date.now();
+          r.classList.add('sg-focus');
+        }, 150);
+      }
     }, function(err){ _ootSugg.sending = false; sv.disabled = false; toast('Not saved — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
   };
   if(ov.querySelector('.sg-art, .sg-pv-art')) try { _hydrateSongArtwork(); } catch(e){}   // SUGG-ART: album art, as on Songs

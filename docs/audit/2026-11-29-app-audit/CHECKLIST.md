@@ -4519,6 +4519,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   Still closing first, not yet checked: Songs ⋮ → Import or paste songs, Find missing details, Share library, Delete
   songs, Still missing / Fix capitals; setlist ⋮ → Publish for the gig, Stage mode. Each needs its sheet's selector
   passed to the helper and the same frame log.
+- [x] **SUGG-POST-GOLD** (done Dec 24; propose-song take-25 frame review): after Suggest song, the new card's gold
+  "here it is" outline showed under the green Suggested note, reading as a second, unexplained box round it. The
+  gold now starts once the note has gone (same 2.5 s + 1 s fade as REMINDER-HIGHLIGHT-STAYS). Who'd be stuck: anyone
+  posting a suggestion (it looked like a stray highlight). Proof: galaxyreview.browser.test.mjs (no gold while the
+  note is up; gold once it goes).
 - [x] **REMINDER-HIGHLIGHT-STAYS** (done Dec 24, Rich: "you decide": gold 2.5 s, then a 1 s fade; proof in pushlinks.browser.test.mjs) (notifications take-1 frame review, Dec 24): a song suggestion opened from its
   reminder banner keeps the app's gold "opened from a reminder" border for ~20 s (and Pat's card showed one for ~13 s), so
   anything pointed at inside the card sits in a second gold box. Who sees it: anyone opening a card from a reminder (and

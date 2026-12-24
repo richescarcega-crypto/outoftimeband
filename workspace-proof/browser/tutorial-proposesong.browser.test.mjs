@@ -325,7 +325,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const noteBox = sp.locator('#oot-sugg label.onb-label', { has: sp.locator('.sg-note') });
   assert.match(flat(await noteBox.innerText()), /^Why this song\?/, 'the note box is labelled Why this song?');
   // Take-24 review: this glide covered ~800 px in 0.47 s (168 px steps); now up to 1.6 s, ≤40 px a frame (asserted).
-  console.log('[TUT-P glide to Why this song? px]', await glide(sp, noteBox, { ms: RECORD ? 1200 : 100, maxMs: 1600, margin: 48 }));
+  // Take-25 review: ~690 px in 1.3 s peaked at 41-49 px a frame; now ~2.1 s (peak under ~28 px).
+  console.log('[TUT-P glide to Why this song? px]', await glide(sp, noteBox, { ms: RECORD ? 2100 : 100, maxMs: 2400, margin: 48 }));
   await glideStep(sp, RECORD, 'TUT-P', 'Why this song?');
   assert.ok(await shown(noteBox), 'Why this song? is in view before its line');
   R.say(sam, 'note');

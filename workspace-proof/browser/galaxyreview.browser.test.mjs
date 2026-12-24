@@ -337,7 +337,13 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   await page.fill('#oot-sugg .sg-title', 'Paper Moon Waltz (slow)');
   await page.fill('#oot-sugg .sg-artist', 'The Fictionals');
   await page.click('#oot-sugg .sg-save');
-  await page.waitForSelector('#oot-sugg .sg-card[data-view="pending"] .sg-row.sg-focus');
+  // SUGG-POST-GOLD (propose-song take-25 review): the new card isn't outlined in gold while the Suggested note is
+  // up (it read as a second box round the note); the gold comes once the note has gone.
+  await page.waitForSelector('#oot-sugg .sg-card[data-view="pending"] .sg-row');
+  await page.waitForFunction(() => /Suggested/.test((document.getElementById('app-toast') || {}).textContent || ''));
+  assert.equal(await page.locator('#oot-sugg .sg-row.sg-focus').count(), 0, 'no gold outline under the Suggested note');
+  await page.waitForSelector('#oot-sugg .sg-card[data-view="pending"] .sg-row.sg-focus', { timeout: 20000 });
+  assert.equal(await page.evaluate(() => document.getElementById('app-toast').style.opacity), '0', 'the gold comes once the note has started to go');
   assert.match(await page.innerText('#oot-sugg .sg-row.sg-focus .sg-auto'), /Your 👍 is counted\. You're the only member, so nobody else votes: tap Accept into Songs when you want it in Songs\./);
   await shot(page, 'gr1-g-suggestion-solo');
   await page.click('#oot-sugg .sg-close');
