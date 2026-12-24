@@ -79,6 +79,7 @@ async function signUp(page, name, email) {
   await page.fill('#oot-onboard .onb-name', name);
   await page.fill('#oot-onboard .onb-email', email);
   await page.fill('#oot-onboard .onb-password', PW);
+  await page.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await page.click('#oot-onboard .onb-submit');
 }
 const onTab = (page, id) => page.evaluate((i) => document.getElementById('sc-' + i).classList.contains('on'), id);

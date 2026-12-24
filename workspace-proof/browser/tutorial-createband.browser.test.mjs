@@ -84,6 +84,7 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   await R.type(pat, '#oot-onboard .onb-name', 'Pat Rivera', 45);
   await R.type(pat, '#oot-onboard .onb-email', 'pat@example.test', 35);
   await R.type(pat, '#oot-onboard .onb-password', PW, 35);
+  await p.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box (not narrated yet: the lesson gets its own line when it is re-filmed)
   await P.tap(pat, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(p, 'create-band');
   R.say(pat, 'band');

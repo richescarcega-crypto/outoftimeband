@@ -323,6 +323,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await mp.fill('#oot-onboard .onb-name', MAYA.name);
   await mp.fill('#oot-onboard .onb-email', MAYA.email);
   await mp.fill('#oot-onboard .onb-password', PW);
+  await mp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await mp.click('#oot-onboard .onb-submit');
   await J.waitOnb(mp, 'join');
   await freshenInvites(links.maya);

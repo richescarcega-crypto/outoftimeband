@@ -107,6 +107,7 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   await rich.page.fill('#oot-onboard .onb-name', 'Rich');
   await rich.page.fill('#oot-onboard .onb-email', 'rich@example.test');
   await rich.page.fill('#oot-onboard .onb-password', 'band-pass-123');
+  await rich.page.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await rich.page.click('#oot-onboard .onb-submit');
   await onb(rich.page, 'create-band');
   await rich.page.fill('#oot-onboard .onb-band-name', 'Fictional Fridays');

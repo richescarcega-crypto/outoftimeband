@@ -135,6 +135,7 @@ async function joinAndClaim(s, link, name, email) {
   await s.page.fill('#oot-onboard .onb-name', name);
   await s.page.fill('#oot-onboard .onb-email', email);
   await s.page.fill('#oot-onboard .onb-password', PW);
+  await s.page.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await s.page.click('#oot-onboard .onb-submit');
   await onbIs(s.page, 'join');
   await s.page.click('#oot-onboard .onb-join');

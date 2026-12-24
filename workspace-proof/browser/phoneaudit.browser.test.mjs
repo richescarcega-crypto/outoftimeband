@@ -158,6 +158,7 @@ test('PA1 phone audit: a member on iPhone, small iPhone and Galaxy screens, dark
       await sp.fill('#oot-onboard .onb-email', `sam-${device}-${mode}@example.test`);
       await sp.fill('#oot-onboard .onb-password', 'fictional-pass-123');
       await snap('create-account-filled');
+      await sp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
       await sp.click('#oot-onboard .onb-submit');
       await J.waitOnb(sp, 'join');
       await snap('join');

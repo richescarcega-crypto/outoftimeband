@@ -46,12 +46,19 @@ export function journeys(getServer) {
     return s;
   }
   async function waitOnb(page, state, timeout = 15000) {
-    await page.waitForFunction((st) => { const o = document.getElementById('oot-onboard'); return st === 'none' ? (!o || o.style.display === 'none') : (o && o.style.display !== 'none' && o.getAttribute('data-onb') === st); }, state, { timeout });
+    // TERMS-AT-SIGNUP: an account made outside the sign-up form (seeded, or before the Terms existed) is asked once
+    // to agree before its bands open; a person taps Agree, so this does too, unless the test waits for that card.
+    const reached = await page.waitForFunction((st) => { const o = document.getElementById('oot-onboard'); const on = o && o.style.display !== 'none' ? o.getAttribute('data-onb') : null;
+      if (st !== 'terms' && on === 'terms') { const b = o.querySelector('.onb-terms-agree'); return b && !b.disabled ? 'terms' : false; }   // saving: wait
+      return (st === 'none' ? !on : on === st) ? 'ok' : false; }, state, { timeout });
+    if ((await reached.jsonValue()) === 'terms') { await page.click('#oot-onboard .onb-terms-agree'); return waitOnb(page, state, timeout); }
   }
   async function createAccount(page, name, email) {
     await page.fill('#oot-onboard .onb-name', name);
     await page.fill('#oot-onboard .onb-email', email);
     await page.fill('#oot-onboard .onb-password', PW);
+    // TERMS-AT-SIGNUP: the one agreement box (older builds some regression tests run don't have it).
+    if (await page.locator('#oot-onboard .onb-terms').count()) await page.check('#oot-onboard .onb-terms');
     await page.click('#oot-onboard .onb-submit');
   }
   async function homeShows(page, bandName) {

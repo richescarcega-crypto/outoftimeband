@@ -94,6 +94,7 @@ test('TUT-J Got an invite? Join your band: Ed opens an ordinary invitation link,
   await R.type(ed, '#oot-onboard .onb-name', 'Ed Brooks');
   await R.type(ed, '#oot-onboard .onb-email', 'ed@example.test');
   await R.type(ed, '#oot-onboard .onb-password', PW);
+  await p.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box (not narrated yet: the lesson gets its own line when it is re-filmed)
   await R.tap(ed, '#oot-onboard .onb-submit', 'Create account', 0.95);
   await J.waitOnb(p, 'join');
   await R.settle();

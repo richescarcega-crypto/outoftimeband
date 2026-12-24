@@ -76,6 +76,7 @@ test('GOOGLE1 Pat starts a band with Google; Jo joins with Google from the invit
   assert.equal(await p.locator('#oot-onboard .onb-google').innerText(), 'Continue with Google');
   assert.match(await p.locator('#oot-onboard .onb-or').innerText(), /or use email/i);
   await shoot(p, 'create-account');
+  await p.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: Google makes the account at once, so the box comes first
 
   // Changing their mind: closing Google's window leaves the screen as it was, with no error.
   {
@@ -103,6 +104,7 @@ test('GOOGLE1 Pat starts a band with Google; Jo joins with Google from the invit
   await jp.click('#oot-onboard .onb-go-create');
   await J.waitOnb(jp, 'create-account');
   assert.match(await jp.innerText('#oot-onboard'), new RegExp('To join ' + BAND));
+  await jp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP
   await google(jp, { email: 'jo.gg@example.test', name: 'Jo Park' });
   await J.waitOnb(jp, 'join');
   await jp.click('#oot-onboard .onb-join');

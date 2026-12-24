@@ -1979,3 +1979,35 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 /* SETLIST-SUB-CUT (Dec 24): the open setlist's gig line ("Pier Street Social · Pier Street Hall · Har…") may take two
    lines, split evenly, instead of being cut. Closed cards keep one line. */
 body.oot-band-mode #sll .expanded-setlist-header .sl-gig-line{white-space:normal !important;display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;line-height:1.35;}
+
+/* TERMS-AT-SIGNUP (Dec 24): the Terms and Privacy policy page (js/oot-legal.js), a full-height sheet over whatever is
+   open (the sign-up form keeps what was typed underneath), and the one agreement checkbox on Create your account. */
+#oot-legal.oot-legal-ov{z-index:20500;align-items:stretch;padding:10px 8px calc(10px + env(safe-area-inset-bottom));}
+#oot-legal .oot-legal-card{max-height:none;height:100%;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 18px;}
+#oot-legal .lg-head{position:sticky;top:-16px;z-index:1;background:var(--sh-bg);margin-top:-16px !important;padding-top:16px !important;}
+#oot-legal .lg-head .onb-brand{font-size:20px;letter-spacing:.01em;}
+#oot-legal .lg-tabs{display:flex;gap:8px;margin:0 0 10px;}
+#oot-legal .lg-tab{flex:1 1 0;min-height:44px;border-radius:12px;border:1.5px solid var(--sh-secondary-line);background:transparent;color:var(--sh-secondary-ink);font:600 15px/1.2 'Exo 2',sans-serif;cursor:pointer;touch-action:manipulation;}
+#oot-legal .lg-tab[aria-selected="true"]{background:var(--sh-icon);border-color:var(--sh-icon);color:var(--sh-bg);font-weight:700;}
+#oot-legal .lg-body{color:var(--sh-value);font:400 15.5px/1.55 'Exo 2',system-ui,sans-serif;}
+#oot-legal .lg-updated{margin:2px 0 10px;color:var(--sh-muted);font-size:14px;}
+#oot-legal .lg-h{margin:18px 0 6px;color:var(--sh-label);font:700 15px/1.3 'Exo 2',sans-serif;letter-spacing:.01em;}
+#oot-legal .lg-p{margin:0 0 10px;}
+#oot-legal .lg-ul{margin:0 0 10px;padding-left:20px;}
+#oot-legal .lg-ul li{margin:0 0 6px;}
+#oot-legal .lg-rows{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px;}
+#oot-legal .lg-row{background:var(--sh-card);border:1px solid var(--sh-card-edge);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;}
+#oot-legal .lg-row span{color:var(--sh-muted);font-size:14.5px;}
+#oot-legal .lg-row i{font-style:normal;font-weight:700;color:var(--sh-value);}
+#oot-legal .lg-mail{color:var(--sh-value);text-decoration:underline;}
+#oot-legal .lg-other{margin-top:6px;}
+#oot-legal .lg-back{margin-top:10px;min-height:48px;flex:0 0 auto;}
+.onb-agree{margin:16px 0 0;}
+.onb-agree .lg-agree-row{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.45);background:rgba(10,22,40,.55);color:#e8f0ff;font:400 15px/1.45 'Exo 2',sans-serif;cursor:pointer;box-sizing:border-box;}
+.onb-agree input.onb-terms{flex:0 0 auto;width:24px;height:24px;margin:1px 0 0;accent-color:#f5c518;cursor:pointer;}
+.onb-agree .lg-link{display:inline;background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:#ffd75a;text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation;}
+.onb-legal-links{display:flex;justify-content:center;gap:18px;margin:16px 0 0;}
+.onb-legal-links .onb-link{margin:0;padding:12px 4px;min-height:44px;font-size:14px;}
+#oot-onboard .onb-google:disabled{opacity:.45;}
+.onb-agree.is-needed .lg-agree-row{border-color:#f5c518;box-shadow:0 0 0 2px rgba(245,197,24,.45);}
+#privacy-modal .oot-legal-links .ol-row + .ol-row{margin-top:14px;}

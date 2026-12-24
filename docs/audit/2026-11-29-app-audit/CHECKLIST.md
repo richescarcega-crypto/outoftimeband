@@ -4157,7 +4157,25 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   - Left to finish: (1) Rich turns on Google in the Firebase console (Authentication → Sign-in method → Google; free) for the live project, and for staging; (2) set window.OOT_GOOGLE_SIGNIN = true in index.html; (3) on staging, a person checks the real Google window on an iPhone (Safari and installed to Home Screen) and an Android phone. Who gets stuck if (3) fails: a musician on an installed iPhone app whose Google window doesn't return; they still have email.
 - [x] **CHANGE-LOGIN** — change email (verify before update) and password in Settings, with a fresh sign-in first. Proof: browser test changes both and signs in with the new ones.
   - Built Dec 21: Privacy & data → Sign-in shows the email with Change (sends a link to the new address; the email changes when it's tapped) and Password → Change (current password first). Wrong current password, mismatched or short new password and same-email are caught in plain words. Accounts without a password are told where to change it. The non-destructive buttons (Change, Hand over) are now a quiet outline like Restore all; only Leave and Delete stay red. Proof: LOGIN1 (browser/changelogin.browser.test.mjs) changes the password, then the email, opens the emailed link, and on fresh phones the old email fails and the new one reaches Home. Shortcuts named in the test: emulator accounts; the emailed link is read from the emulator's mailbox; the theme for pictures is set by page.evaluate. Forgot password is already covered by SB2.
-- [ ] **TERMS-AT-SIGNUP** — checkbox with Terms and Privacy links; blocked by the privacy page (5 blanks). Proof: sign-up can't finish unticked; acceptance time stored on the user.
+- [x] **TERMS-AT-SIGNUP** — checkbox with Terms and Privacy links; blocked by the privacy page (5 blanks). Proof: sign-up can't finish unticked; acceptance time stored on the user.
+  Built Dec 24 (request 434; details and the rules diff in [TERMS-AT-SIGNUP.md](TERMS-AT-SIGNUP.md)). The Terms and
+  Privacy policy read in the app as a full-height sheet (welcome and Sign in "Terms · Privacy policy", the sign-up
+  checkbox's links, Home ⋮ → Privacy & data, and `?legal=terms|privacy`, which beta.html's footer links to); the text
+  is the drafts word for word, the app name from OOT_BRAND, "Last updated" and the version from `js/oot-legal.js`
+  CONFIG. Create your account has one box, "I'm 18 or older and agree to the Terms and Privacy policy"; Create account
+  stays disabled and Continue with Google won't open until it's ticked; a new Google account from Sign in gets "One more
+  step". The agreement (version + server time) is stored on `users/{uid}`. Accounts from before the Terms get one card
+  (Agree / Read first) before their band opens, and again only when CONFIG.version changes.
+  Proof: `browser/terms.browser.test.mjs` TERMS1–3 (from nothing; shortcuts named in its header: the previous build
+  served to make a "before the Terms" account, a bumped version file, the stand-in Google window, read-only checks of
+  the stored record); `test/legal.unit.test.mjs` LEGAL1–5 (every draft sentence on the pages); `test/terms.rules.test.mjs`
+  TERMS-R1–3. Pictures at 412 px, dark and light: `samples/terms-at-signup/`.
+  **Waiting on Rich:** the privacy email (`CONFIG.privacyEmail`; until then the pages say "Send feedback in the app"),
+  and a yes for the production rules block in TERMS-AT-SIGNUP.md (nothing is stored or asked live without it).
+- [ ] **TERMS-IN-LESSONS** — the sign-up lessons (Create a band, Join, Invite, Beta invite) tick the new agreement box
+  without a narrated line. Who gets stuck: a viewer copying the lesson wonders why Create account is grey. Fix: a line
+  ("Tick that you're 18 or older and agree…") and its own tap when each is re-filmed. Proof: the lesson's
+  taps-per-line check passes with the box tapped on camera.
 - [ ] **WELCOME-EMAIL** — one email after sign-up with the app link and install help. Needs a sending path on the free plan; design first.
 - [ ] **APPLE-SIGNIN** — needs Rich's yes ($99/yr Apple Developer account).
 - [ ] **OWN-EMAIL-SENDER** — auth emails from our own address; needs Rich's yes for domain settings.

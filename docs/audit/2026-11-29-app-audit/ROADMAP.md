@@ -1451,7 +1451,7 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Confirm your email (EMAIL-VERIFY).
 - Sign in with Google (GOOGLE-SIGNIN).
 - Change email or password (CHANGE-LOGIN).
-- Agree to terms at sign-up (TERMS-AT-SIGNUP). Waits on the privacy-policy blanks.
+- Agree to terms at sign-up (TERMS-AT-SIGNUP). Built Dec 24; going live needs the privacy email and a yes for its rules block.
 - Gig status: hold, confirmed, paid (GIG-STATUS).
 
 **2. During beta**

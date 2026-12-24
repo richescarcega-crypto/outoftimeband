@@ -744,6 +744,17 @@ function renderPrivacySettings(){
   row.appendChild(lbl);
   row.appendChild(btn);
   host.appendChild(row);
+  // TERMS-AT-SIGNUP: the Privacy policy and Terms, readable here any time (js/oot-legal.js).
+  if(window.OOT_LEGAL){
+    var lg = document.createElement('div');
+    lg.className = 'oot-leave oot-legal-links';
+    lg.innerHTML = '<div class="ol-h">Privacy policy and Terms</div>' +
+      '<div class="ol-row"><div class="ol-txt"><b>Privacy policy</b><span>What ' + _ootE(OOT_BRAND.name) + ' keeps about you, who can see it, and how to get it deleted.</span></div><button type="button" class="ol-btn ol-quiet pl-privacy">Read</button></div>' +
+      '<div class="ol-row"><div class="ol-txt"><b>Terms</b><span>The terms you agreed to when you started using ' + _ootE(OOT_BRAND.name) + '.</span></div><button type="button" class="ol-btn ol-quiet pl-terms">Read</button></div>';
+    lg.querySelector('.pl-privacy').onclick = function(){ window.OOT_LEGAL.open('privacy'); };
+    lg.querySelector('.pl-terms').onclick = function(){ window.OOT_LEGAL.open('terms'); };
+    host.appendChild(lg);
+  }
   // LEAVE-BAND-SELF: This band → Leave (js/oot-leave-band.js). The person who runs it hands it over first (OWNER-HANDOVER).
   if(_ootIsBandMode() && window.OOT_LEAVE_BAND && typeof OOT_ONB !== 'undefined' && OOT_ONB.user){
     window.OOT_LEAVE_BAND.render(host, { bandId: _ootBandIdNow(), bandName: _ootBandName(), isOwner: _ootCan('band.update'), uid: OOT_ONB.user.uid, db: db,
@@ -11865,7 +11876,13 @@ function _ootOnbScreen(state, title, html){
   // ONB-BRANDED (content audit, Dec 24): "Choose a band" and the invitation problem pages carry it too (they were bare).
   var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
   ov.innerHTML = '<div class="onb-card">' + (logo ? '<img class="onb-logo ' + logo + '" src="brand/GigLine-stacked-gold-480.png" alt="' + _ootOnbEsc(OOT_BRAND.name) + '" width="480" height="480" decoding="async">' : '') + '<div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
+  // TERMS-AT-SIGNUP: "Terms · Privacy policy" under the first screens open the pages over the screen.
+  Array.prototype.forEach.call(ov.querySelectorAll('.onb-legal'), function(b){ b.onclick = function(){ if(window.OOT_LEGAL) window.OOT_LEGAL.open(b.getAttribute('data-k')); }; });
   return ov.querySelector('.onb-card');
+}
+/** TERMS-AT-SIGNUP: the quiet "Terms · Privacy policy" links at the foot of the welcome and sign-in screens. */
+function _ootOnbLegalLinks(){
+  return window.OOT_LEGAL ? '<div class="onb-legal-links"><button class="onb-link onb-legal" data-k="terms" type="button">Terms</button><button class="onb-link onb-legal" data-k="privacy" type="button">Privacy policy</button></div>' : '';
 }
 function _ootOnbHelp(summary, text){
   return '<details class="onb-help"><summary>' + _ootOnbEsc(summary) + '</summary><div>' + text + '</div></details>';
@@ -11930,6 +11947,8 @@ function _ootPendingJoin(op, value){
 /** Decides the next screen from: invitation in the link, signed-in account, its bands. */
 function _ootOnbRoute(){
   var S = window.OOT_BAND_SETUP;
+  // TERMS-AT-SIGNUP: a signed-in account that hasn't agreed to this version of the Terms and Privacy policy is asked first.
+  if(OOT_ONB.user && window.OOT_LEGAL && OOT_ONB.termsOk !== OOT_ONB.user.uid) return _ootTermsGate(_ootOnbRoute);
   if(OOT_ONB.joinParamBad) return _ootOnbInviteProblem('not-found', null);
   if(OOT_ONB.join){
     var j = OOT_ONB.join;
@@ -11988,7 +12007,8 @@ function _ootOnbWelcome(){
       '<p class="onb-muted">The Out of Time app is now ' + OOT_BRAND.name + ', with accounts, so your messages and notes are yours alone. <b>Open the invitation link your bandleader sent you</b> — it brings you to the band and your history.</p>' +
       '<button class="onb-primary onb-go-signin" type="button">I already made my account — sign in</button>' +
       '<button class="onb-secondary onb-go-create" type="button">Create my account</button>' +
-      _ootOnbHelp('No invitation link yet?', 'Ask your bandleader to send you one from Mates. You can create your account now; the link then adds you to the band. Not ' + _ootOnbEsc(first) + '? Create your own account — this phone\'s old name choice isn\'t used.'));
+      _ootOnbHelp('No invitation link yet?', 'Ask your bandleader to send you one from Mates. You can create your account now; the link then adds you to the band. Not ' + _ootOnbEsc(first) + '? Create your own account — this phone\'s old name choice isn\'t used.') +
+      _ootOnbLegalLinks());
     rc.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
     rc.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
     return;
@@ -11997,7 +12017,8 @@ function _ootOnbWelcome(){
     '<p class="onb-muted">Plan gigs and rehearsals, share setlists, and see who can make it — on every bandmate\'s phone.</p>' +
     '<button class="onb-primary onb-go-create" type="button">Create an account</button>' +
     '<button class="onb-secondary onb-go-signin" type="button">I already have an account</button>' +
-    _ootOnbHelp('Joining a band someone else set up?', 'Open the invitation link your bandleader sent you. It brings you straight to their band after you sign in.'));
+    _ootOnbHelp('Joining a band someone else set up?', 'Open the invitation link your bandleader sent you. It brings you straight to their band after you sign in.') +
+    _ootOnbLegalLinks());
   card.querySelector('.onb-go-create').onclick = function(){ _ootOnbAuth('create'); };
   card.querySelector('.onb-go-signin').onclick = function(){ _ootOnbAuth('signin'); };
 }
@@ -12011,13 +12032,26 @@ function _ootOnbAuth(mode, then){
     (create ? '<label class="onb-label">Your name<input class="onb-input onb-name" autocomplete="name" placeholder="How bandmates will see you"></label>' : '') +
     '<label class="onb-label">Email<input class="onb-input onb-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></label>' +
     '<label class="onb-label">Password<input class="onb-input onb-password" type="password" autocomplete="' + (create ? 'new-password' : 'current-password') + '" placeholder="' + (create ? 'At least 6 characters' : '') + '"></label>' +
+    // TERMS-AT-SIGNUP: one checkbox; Create account waits for it, and so does Continue with Google on this screen.
+    (create && window.OOT_LEGAL ? window.OOT_LEGAL.agreeHtml() : '') +
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-submit" type="button">' + (create ? 'Create account' : 'Sign in') + '</button>' +
     '<button class="onb-link onb-switch" type="button">' + (create ? 'I already have an account' : 'New here? Create an account') + '</button>' +
-    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>'));
+    (create ? '' : '<button class="onb-link onb-forgot" type="button">Forgot your password?</button>' + _ootOnbLegalLinks()));
   card.querySelector('.onb-switch').onclick = function(){ _ootOnbAuth(create ? 'signin' : 'create', then); };
+  var agree = create && window.OOT_LEGAL ? window.OOT_LEGAL.wireAgree(card, [card.querySelector('.onb-submit')]) : null;
   var gBtn = card.querySelector('.onb-google');
-  if(gBtn) gBtn.onclick = function(){ _ootOnbGoogle(card, gBtn, then); };
+  if(gBtn) gBtn.onclick = function(){
+    if(agree && !agree.ticked()){
+      // Google would make the account at once: the agreement comes first. Point at the box (it's under the form).
+      _ootOnbErr(card, 'Tick the box first: you\'re 18 or older and agree to the Terms and Privacy policy.');
+      var row = card.querySelector('.onb-agree'); if(row){ row.classList.add('is-needed'); try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e){} }
+      return;
+    }
+    _ootOnbGoogle(card, gBtn, then, !!agree);
+  };
+  var termsBox = card.querySelector('.onb-terms');
+  if(termsBox) termsBox.addEventListener('change', function(){ if(termsBox.checked){ _ootOnbErr(card, ''); var row = card.querySelector('.onb-agree'); if(row) row.classList.remove('is-needed'); } });
   var forgot = card.querySelector('.onb-forgot');
   if(forgot) forgot.onclick = function(){
     var email = card.querySelector('.onb-email').value.trim();
@@ -12033,10 +12067,12 @@ function _ootOnbAuth(mode, then){
     if(create && !name){ _ootOnbErr(card, 'Enter your name.'); return; }
     btn.disabled = true; _ootOnbErr(card, '');
     var auth = firebase.auth();
+    if(create && agree && !agree.ticked()){ btn.disabled = true; return; }
     var p = create
-      ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
+      ? auth.createUserWithEmailAndPassword(email, pw).then(function(c){ OOT_ONB.newAccount = true; return c.user.updateProfile({ displayName: name }).then(function(){ _ootVerifySend(c.user, true); return c.user; }); })
       : auth.signInWithEmailAndPassword(email, pw).then(function(c){ return c.user; });
-    p.then(function(u){ OOT_ONB.user = u; (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
+    p.then(function(u){ OOT_ONB.user = u; return create ? _ootTermsRecord(u) : null; })
+     .then(function(){ (then || _ootOnbRoute)(); }, function(err){ btn.disabled = false; _ootOnbErr(card, _ootOnbAuthErrText(err)); });
   };
 }
 /** GOOGLE-SIGNIN: one button above the email form, on both Sign in and Create your account. Google's own colours and
@@ -12049,11 +12085,16 @@ function _ootOnbGoogleBtn(){
     '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
     '</svg><span>Continue with Google</span></button><div class="onb-or"><span>or use email</span></div>';
 }
-function _ootOnbGoogle(card, gBtn, then){
+function _ootOnbGoogle(card, gBtn, then, agreed){
   gBtn.disabled = true; _ootOnbErr(card, '');
   var prov = new firebase.auth.GoogleAuthProvider();
   prov.setCustomParameters({ prompt: 'select_account' });   // a shared or family phone: always ask which Google account
-  firebase.auth().signInWithPopup(prov).then(function(c){ OOT_ONB.user = c.user; (then || _ootOnbRoute)(); }, function(err){
+  firebase.auth().signInWithPopup(prov).then(function(c){
+    OOT_ONB.user = c.user;
+    // TERMS-AT-SIGNUP: ticked on Create your account → stored now. From Sign in, a brand-new Google account is asked next.
+    if(c.additionalUserInfo && c.additionalUserInfo.isNewUser) OOT_ONB.newAccount = true;
+    return (agreed ? _ootTermsRecord(c.user) : Promise.resolve()).then(function(){ (then || _ootOnbRoute)(); });
+  }, function(err){
     gBtn.disabled = false;
     var code = err && err.code || '';
     if(code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;   // they changed their mind
@@ -12066,6 +12107,47 @@ function _ootOnbGoogleErrText(err){
   if(c === 'auth/account-exists-with-different-credential') return 'This email already has an account here. Sign in with your email and password below.';
   if(c === 'auth/operation-not-allowed' || c === 'auth/unauthorized-domain' || c === 'auth/operation-not-supported-in-this-environment') return 'Google sign-in isn\'t available here yet. Use your email below.';
   return _ootOnbAuthErrText(err);
+}
+/** TERMS-AT-SIGNUP: stores this account's agreement (version + server time on users/{uid}). Never blocks: if it can't
+    be saved now, the account is asked again before its bands open (_ootTermsGate). */
+function _ootTermsRecord(u){
+  if(!window.OOT_LEGAL || !u) return Promise.resolve();
+  return window.OOT_LEGAL.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(function(){ OOT_ONB.termsOk = u.uid; }, function(){});
+}
+/** TERMS-AT-SIGNUP: before a signed-in account's bands open, it has agreed to this version, or it's asked once. If the
+    record can't be read (offline), the band opens and the question waits for a later open: nobody is locked out. */
+function _ootTermsGate(next){
+  var u = OOT_ONB.user;
+  return window.OOT_LEGAL.agreed(db, u.uid).then(function(ok){
+    if(ok){ OOT_ONB.termsOk = u.uid; return next(); }
+    _ootTermsScreen(next);
+  }, function(){ OOT_ONB.termsOk = u.uid; next(); });
+}
+/** The card. Someone who had an account before the Terms existed: Agree / Read first. A brand-new account that didn't
+    tick the sign-up box (Continue with Google from Sign in): the same checkbox as sign-up. */
+function _ootTermsScreen(next){
+  var L = window.OOT_LEGAL, u = OOT_ONB.user;
+  var fresh = !!OOT_ONB.newAccount;
+  var out = '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>';
+  var card = fresh
+    ? _ootOnbScreen('terms-new', 'One more step',
+        '<p class="onb-muted">Before you start, please read the Terms and the Privacy policy.</p>' + L.agreeHtml() +
+        '<div class="onb-error" style="display:none"></div><button class="onb-primary onb-terms-agree" type="button">Continue</button>' + out)
+    : _ootOnbScreen('terms', 'Terms and Privacy policy',
+        '<p class="onb-muted">We\'ve added Terms and a Privacy policy. Please read and agree to keep using the app.</p>' +
+        '<p class="onb-muted">Your band\'s information stays as it is.</p>' +
+        '<div class="onb-error" style="display:none"></div>' +
+        '<button class="onb-primary onb-terms-agree" type="button">Agree</button>' +
+        '<button class="onb-secondary onb-terms-read" type="button">Read first</button>' + out);
+  var ok = card.querySelector('.onb-terms-agree');
+  if(fresh) L.wireAgree(card, [ok]);
+  var read = card.querySelector('.onb-terms-read'); if(read) read.onclick = function(){ L.open('terms'); };
+  card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
+  ok.onclick = function(){
+    ok.disabled = true; _ootOnbErr(card, '');
+    L.record(db, u.uid, firebase.firestore.FieldValue.serverTimestamp()).then(function(){ OOT_ONB.termsOk = u.uid; OOT_ONB.newAccount = false; next(); },
+      function(){ ok.disabled = false; _ootOnbErr(card, 'Not saved — check your connection and try again.'); });
+  };
 }
 /** A returning r968 musician signed in with no band yet: open the link, don't start a second Out of Time. */
 function _ootOnbAwaitInvite(){
@@ -34030,6 +34112,8 @@ window.history.pushState(null, '', window.location.href);
 window.addEventListener('popstate', function(e){
   // Always push back immediately
   window.history.pushState(null, '', window.location.href);
+  // TERMS-AT-SIGNUP: the Terms or Privacy page goes first, over any screen (the sign-up form under it keeps what was typed).
+  try { if(window.OOT_LEGAL && window.OOT_LEGAL.close()){ window.__ootLastBack = 'legal'; return; } } catch(err){}
   // Private bands: the phone's Back dismisses one level (sheet, dialog, details, then back along the trail).
   try { if(_ootTrailOn()) window.__ootLastBack = _ootBackOne(); } catch(err){}
 });

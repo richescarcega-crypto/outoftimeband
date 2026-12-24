@@ -62,6 +62,7 @@ async function createAccount(page, name, email) {
   await page.fill('#oot-onboard .onb-name', name);
   await page.fill('#oot-onboard .onb-email', email);
   await page.fill('#oot-onboard .onb-password', PW);
+  await page.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await page.click('#oot-onboard .onb-submit');
 }
 async function signIn(page, email) {

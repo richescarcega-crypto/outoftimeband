@@ -94,6 +94,7 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   await slowType(page, '#oot-onboard .onb-email', 'pat@example.test');
   await slowType(page, '#oot-onboard .onb-password', PW);
   await cap(page, '');
+  await page.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await beat(page, 700); await page.click('#oot-onboard .onb-submit'); await beat(page);
   await J.waitOnb(page, 'create-band');
   await cap(page, '2 · Name your band');
@@ -140,6 +141,7 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   await slowType(sp, '#oot-onboard .onb-name', 'Sam Okafor');
   await slowType(sp, '#oot-onboard .onb-email', 'sam@example.test');
   await slowType(sp, '#oot-onboard .onb-password', PW);
+  await sp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box
   await beat(sp, 700); await sp.click('#oot-onboard .onb-submit'); await beat(sp);
   await J.waitOnb(sp, 'join');
   await beat(sp, 700); await sp.click('#oot-onboard .onb-join'); await beat(sp);

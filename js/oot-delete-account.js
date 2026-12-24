@@ -9,7 +9,8 @@
  *   1. In each band: their own details are removed (OOT_BAND_ACCESS forgetMe: phone, email, address, birthday,
  *      payment handles, private song notes, photo, busy times, alert settings), then they leave the band
  *      (leaveBand). Messages, votes and setlists stay with the band, marked "(left the band)", as when leaving.
- *   2. Their Only-me calendar entries and their beta activity log are deleted; a beta answer becomes "out".
+ *   2. Their Only-me calendar entries, their beta activity log and their account record (users/{uid}: the Terms
+ *      agreement) are deleted; a beta answer becomes "out".
  *   3. The sign-in itself is deleted. Firebase asks for a recent sign-in; if it is too old the person is asked
  *      to sign in again and repeat (steps 1–2 are safe to repeat).
  */
@@ -95,6 +96,7 @@
     });
     return chain.then(function () { return deleteAll(db.collection('users/' + uid + '/personal')); })
       .then(function () { return deleteAll(db.collection('betaActivity/' + uid + '/log')).catch(function () {}); })
+      .then(function () { return db.doc('users/' + uid).delete().catch(function () {}); })   // TERMS-AT-SIGNUP: the agreement record
       .then(function () {
         var ref = db.doc('betaParticipants/' + uid);
         return ref.get().then(function (s) {

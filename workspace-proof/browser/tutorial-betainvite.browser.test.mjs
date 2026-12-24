@@ -134,6 +134,7 @@ test('TUT-BETAINVITE an outside band joins the beta: Jordan starts it and sends 
   await R.type(jordan, '#oot-onboard .onb-name', CAST.jordan.name, 35);
   await R.type(jordan, '#oot-onboard .onb-email', CAST.jordan.email, 30);
   await R.type(jordan, '#oot-onboard .onb-password', PW, 30);
+  await jp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box (not narrated yet: the lesson gets its own line when it is re-filmed)
   await P.tap(jordan, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(jp, 'create-band');
   R.say(jordan, 'j-band');
@@ -255,6 +256,7 @@ test('TUT-BETAINVITE an outside band joins the beta: Jordan starts it and sends 
   await R.type(casey, '#oot-onboard .onb-name', CAST.casey.name, 35);
   await R.type(casey, '#oot-onboard .onb-email', CAST.casey.email, 30);
   await R.type(casey, '#oot-onboard .onb-password', PW, 30);
+  await cp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box (not narrated yet: the lesson gets its own line when it is re-filmed)
   await P.tap(casey, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(cp, 'join');
   R.say(casey, 'c-join');
