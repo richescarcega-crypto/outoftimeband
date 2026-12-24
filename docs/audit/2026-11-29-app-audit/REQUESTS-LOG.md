@@ -991,3 +991,16 @@ it in other places too: sentence structure and word choice.
   the timing... the next time... the correct line was highlighted... pretty good." Changed the build: one phone-first
   screen that grows on tablets (no separate tablet layout); tap-along timing with the song's recording and the
   self-moving highlight (with one-tap catch-up) moved into the first build. The AI first draft stays a later step.
+
+## 437 — Dec 24: Rich: how a live start really works (count-in, click, stomp)
+- "i can't do this during a live gig... i won't be able to tell the app when the song starts... maybe 3 or 4
+  seconds?... a button stomp... we need a metronome... two boxes flashing the bpm and an option for audio click...
+  i need to tap, stomp or swipe to next song, start click... tap the button to start scroll... a timing delay...
+  3 to 5 second... sometimes... the lyrics might be too late or too soon... the lyric was not on the page. can be
+  scary... songbook by linkesoft... chordpro format... highlight line... bold... notes... we want new, slick, fast,
+  accurate."
+- Built into the stage lyrics work: Start by tap, stomp or Space before the song; a count-in in beats at the song's
+  BPM (so the wait matches the click exactly, seconds as fallback) with a 4-3-2-1 countdown; a metronome with two
+  flashing boxes and an optional audio click for headphones (also for songs without lyrics); the timing map runs on
+  the same clock as the metronome; the current line and the next ones are never off the screen; the pedal changes
+  songs only between songs; ChordPro import with bold, highlighted lines and performer notes (chords kept for later).
