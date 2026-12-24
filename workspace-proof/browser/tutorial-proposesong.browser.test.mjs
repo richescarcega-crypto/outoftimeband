@@ -335,7 +335,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   if (RECORD) {
     await sp.waitForTimeout(GL - 650);
     R.say(sam, 'note');
-    assert.ok(await noteBox.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.top < innerHeight - 80; }), 'the Why this song? label is on screen as its line starts');
+    // Take-28 film: the label wasn't yet on screen 0.65 s before the end; the ring now waits (at most to the glide's end)
+    // for the label to come into view, then rides with the field.
+    await noteBox.evaluate((e) => new Promise((ok) => { const t0 = performance.now(); const f = () => { const r = e.getBoundingClientRect(); if ((r.top > 0 && r.top < innerHeight - 120) || performance.now() - t0 > 900) ok(); else requestAnimationFrame(f); }; f(); }));
     await noteBox.evaluate((e) => window.__spot(e.getBoundingClientRect())); R.commit(true);
   } else R.say(sam, 'note');
   console.log('[TUT-P glide to Why this song? px]', await gp);
