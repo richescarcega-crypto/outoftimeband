@@ -169,13 +169,24 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await RR.along(sam, 'reh', [[voteTile, 'proposed a rehearsal']]);
   await p.evaluate(clockScript(THU1));   // SHORTCUT: time passes on Pat's phone
   await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now instead of on its timer
-  { const rem = Object.values(await listDocs(testEnv, `bands/${B}/reminders`));
-    assert.equal(rem.filter((r) => r.suggestionId).length, 0, 'the suggestion is not due at the rehearsal reminder'); }
   const banner = sp.locator('#app-banner');
+  // Take-2 filming (aborted): the app's banner goes after 5 s (showAppBanner), and the suggestion's had gone before its
+  // tap line ended. Each banner's tap line starts as the banner comes in, and must end (with the tap) inside its 5 s:
+  // checked from the narration's measured word ends (every run), and on film from when the banner was seen.
+  const BANNER_MS = 5000;
+  const bannerFits = (id, upAt) => {
+    const need = L.spoken(id) * 1000 + 400;   // the line's words, then the kit's tap (≤ 0.15 s after them) and a margin
+    assert.ok(need < BANNER_MS, `"${id}" (${L.spoken(id).toFixed(2)} s) fits inside the banner's 5 s`);
+    if (RECORD) assert.ok(Date.now() - upAt + need < BANNER_MS, `the banner is still up when "${id}" ends: up ${Date.now() - upAt} ms before its line`);
+  };
   await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /^Reminder: /.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
+  let upAt = Date.now();
   assert.match(flat(await sp.innerText('#app-banner-title')), /^Reminder: /);
+  bannerFits('rehtap', upAt);
   R.say(sam, 'rehtap');
   await P.quick(sam, banner);
+  { const rem = Object.values(await listDocs(testEnv, `bands/${B}/reminders`));
+    assert.equal(rem.filter((r) => r.suggestionId).length, 0, 'the suggestion was not due at the rehearsal reminder'); }
   const rehCard = sp.locator('#proposals-list .reh-card').first();
   await rehCard.waitFor({ state: 'visible', timeout: 15000 });
   await sp.waitForTimeout(600);   // the card has scrolled into view
@@ -199,12 +210,15 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await RR.along(sam, 'rehstop', [[[mine, vote], 'once you answer']]);
 
   // ── The song-suggestion reminder: a day after Pat posted it. ──
+  // Take-1 review: the banner comes in right after "Pat suggested a song yesterday." (take 2: brought in mid-line, it
+  // had gone before its tap line ended).
   R.say(sam, 'sug');
-  await RR.untilWord(sam, 'sug', ' Pat suggested');
+  await R.untilWords(0);
   await p.evaluate(clockScript(THU2));   // SHORTCUT: time passes on Pat's phone
   await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now
   await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /Song suggestion/.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
-  await R.until(1, 0);
+  upAt = Date.now();
+  bannerFits('sugtap', upAt);
   R.say(sam, 'sugtap');
   await P.quick(sam, banner);
   const sgRow = sp.locator('#oot-sugg .sg-row.sg-focus');
