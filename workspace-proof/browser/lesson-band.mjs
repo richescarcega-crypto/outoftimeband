@@ -330,7 +330,7 @@ export const CHAT = [
   ['trio', 'maya', -4, '1:50 PM', 'Best brunch yet!'],
   ['trio', 'dana', -3, '7:15 PM', 'Rehearsal Wednesday the 16th at my place, 7 to 9?'],
   ['trio', 'maya', -3, '7:30 PM', "I'll be there."],
-  ['trio', 'pat', -1, '8:10 PM', 'Me too. Heads up: Harbor Street plays Pier Street Hall at 8 on the 19th. The market ends at 3, so I’m good.']
+  ['trio', 'pat', -1, '8:10 PM', 'Me too. Heads up: Harbor Street plays Pier Street Social at 8 on the 19th. The market ends at 3, so I’m good.']
 ];
 // Direct messages: [band, from, to, n, time, text]. All read, so a lesson's new message still counts from zero. Jo keeps
 // to Band Chat, so her rows (and only hers) read "No messages yet" on Pat's and Sam's phones, as on a real band.
