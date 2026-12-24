@@ -198,8 +198,9 @@ fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
   background_color: '#060e1c', theme_color: '#ff7a00',
   icons: [{ src: 'icon-staging-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-staging.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
 }, null, 2));
-// The OneSignal service worker file is only shipped when staging push is set up (staging/push.json).
-if (!PUSH_CFG) fs.rmSync(path.join(OUT, 'OneSignalSDKWorker.js'), { force: true });
+// The service worker's OneSignal part is only shipped when staging push is set up (staging/push.json). Without it the
+// worker keeps only the app's own files for opening with no signal (SHOW-1).
+if (!PUSH_CFG) fs.writeFileSync(path.join(OUT, 'OneSignalSDKWorker.js'), '// Staging: the app\'s own files for opening with no signal (SHOW-1); no push.\nimportScripts("oot-offline-sw.js");\n');
 
 // 7. Rules and index for the staging project (the tested private-band rules).
 fs.copyFileSync(path.join(ROOT, 'workspace-proof', 'firestore.rules'), path.join(__dirname, 'firestore.rules'));

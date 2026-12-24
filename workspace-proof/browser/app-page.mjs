@@ -26,7 +26,9 @@ export function configureHarness(opts) { harness = opts; }
 
 /** New isolated browser profile (own storage) with the app's first-run prompts already seen. */
 export async function newMusicianPage(label, origin, contextOptions) {
-  const ctx = await harness.browser.newContext(Object.assign({ viewport: { width: 430, height: 900 } }, contextOptions || {}));
+  // serviceWorkers 'block': the app's service worker (SHOW-1: its own files kept for opening with no signal) is left out
+  // so every test sees the network as before; the offline-show test turns it on (serviceWorkers: 'allow').
+  const ctx = await harness.browser.newContext(Object.assign({ viewport: { width: 430, height: 900 }, serviceWorkers: 'block' }, contextOptions || {}));
   await ctx.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();

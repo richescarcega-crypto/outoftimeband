@@ -12434,6 +12434,8 @@ function _ootAccountSignOut(){
   try { _ootTrailClear(); _clearExternalReturnContext('sign-out'); } catch(e){}
   // This account's unfinished messages stay with it: removed from this phone on sign-out.
   try { _ootComposer = null; var _ci = document.getElementById('cin'); if(_ci) _ci.value = ''; window.OOT_DRAFTS.clearAccount(_ootDraftStorage(), _ootDraftUid()); } catch(e){}
+  // SHOW-1: the band data kept on this device for the gig with no signal is cleared as the app starts again.
+  try { if(window.OOT_OFFLINE) window.OOT_OFFLINE.forgetOnNextStart(); } catch(e){}
   // PUSH-SIGNOUT: this phone stops getting this account's alerts (the next person on a shared phone doesn't get them).
   _ootPhoneAlertsSignOut().then(function(){ return firebase.auth().signOut(); }).then(function(){ _ootOnbStripParams(); window.location.reload(); });
 }
@@ -15090,7 +15092,44 @@ function _ootGigChangeFromChat(m, sug){
 //   next time here     venues/{venueId}.instructions   the band        (saved deliberately)
 // None of these are printed on flyers or put in band exports or chat by this view.
 var _ootSync = { at: {}, pending: 0, since: null, shown: false };   // since: when the oldest change still waiting was made; shown: its note is up (TONIGHT-SYNC-JUMP)
-function _ootMarkSynced(){ try { _ootSync.at[_ootBandIdNow()] = Date.now(); } catch(e){} }
+function _ootMarkSynced(){ try { _ootSync.at[_ootBandIdNow()] = Date.now(); if(window.OOT_OFFLINE) window.OOT_OFFLINE.markSynced(_ootBandIdNow()); } catch(e){} try { _ootOfflinePrepare(); } catch(e){} }
+// ── SHOW-1: READY FOR THE GIG WITH NO SIGNAL ──
+// Everything the app has loaded is kept on this device (js/oot-offline.js). For a gig in the next 48 hours this also
+// loads what's only read on demand (the sent setlist versions, the venue's saved notes) while there's a signal, then
+// records it, so Stage mode and the show view can say "Saved for tonight · no signal needed".
+var _ootOfflinePrepared = {};   // bandId|gigId → true (once per session)
+function _ootOfflineNextGig(){
+  var now = Date.now();
+  return (events || []).filter(function(e){
+    if(e.type !== 'gig' || e.canceled || !e.date) return false;
+    var day = new Date(e.date + 'T00:00:00').getTime();
+    return day + 86400000 > now && day - now <= 48 * 3600 * 1000;   // not over yet, and starts within 48 hours
+  }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); })[0] || null;
+}
+function _ootOfflineWhen(ev){ if(!ev) return ''; if(ev.date === _ootTodayIso()) return 'tonight'; var d = new Date(); d.setDate(d.getDate() + 1); var tm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if(ev.date === tm) return 'tomorrow'; try { return new Date(ev.date + 'T12:00:00').toLocaleDateString([], { weekday: 'long' }); } catch(e){ return 'the gig'; } }
+function _ootOfflinePrepare(){
+  if(!window.OOT_OFFLINE || !_ootIsBandMode() || navigator.onLine === false) return;
+  var ev = _ootOfflineNextGig(); if(!ev) return;
+  var bandId = String(_ootBandIdNow()), key = bandId + '|' + ev.id;
+  if(_ootOfflinePrepared[key]) return;
+  var sl = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
+  if(!sl) return;   // no setlist yet: tried again when the band's data next changes
+  _ootOfflinePrepared[key] = true;
+  Promise.all([_ootLoadPubs(sl.id).then(function(pubs){
+    // STAGE-LYRICS (when that module is in the build): the sent songs' lyrics come along too.
+    if(typeof _ootStageLyricsLoad === 'function') return _ootStageLyricsLoad(pubs && pubs[0] ? pubs[0].songs : _ootPlaySongs(sl.songs)).catch(function(){});
+  }), _ootVenuesCached().catch(function(){ return []; })]).then(function(){
+    if(String(_ootBandIdNow()) !== bandId || navigator.onLine === false) { delete _ootOfflinePrepared[key]; return; }
+    window.OOT_OFFLINE.markReady({ uid: OOT_ONB.user ? OOT_ONB.user.uid : '', bandId: bandId, gigId: String(ev.id) });
+    try { _ootRenderShow(); } catch(e){}
+  }, function(){ delete _ootOfflinePrepared[key]; });
+}
+/** The plain line for a gig: "Saved for tonight · no signal needed", or "No signal · showing what's saved…". */
+function _ootOfflineStatus(gigId){
+  if(!window.OOT_OFFLINE || !_ootIsBandMode()) return null;
+  var ev = gigId ? (events || []).find(function(e){ return String(e.id) === String(gigId); }) : null;
+  return window.OOT_OFFLINE.status({ uid: OOT_ONB.user ? OOT_ONB.user.uid : '', bandId: String(_ootBandIdNow()), gigId: gigId ? String(gigId) : '', when: _ootOfflineWhen(ev) });
+}
 window.addEventListener('online', function(){ try { _ootRenderTonight(); _ootRenderShow(); } catch(e){} });
 window.addEventListener('offline', function(){ try { _ootRenderShow(); } catch(e){} });
 function _ootTodayIso(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -15222,7 +15261,8 @@ function _ootRenderShow(){
   var det = gigDetails[String(ev.id)] || {};
   var bandId = _ootBandIdNow();
   var online = navigator.onLine !== false;
-  var synced = _ootSync.at[bandId];
+  var synced = _ootSync.at[bandId] || (window.OOT_OFFLINE ? window.OOT_OFFLINE.syncedAt(bandId) : 0) || undefined;   // SHOW-1: kept across a reload
+  var savedLine = (function(){ var o = _ootOfflineStatus(ev.id); return o && o.online && o.saved ? o.text : ''; })();
   var when = function(ms){ return ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'; };
   var mine = (_ootNotices.byBand[bandId] || []).filter(function(n){ return String(n.gigId) === String(ev.id) && !n.supersededBy; }).sort(function(a, b){ return (b.at || 0) - (a.at || 0); })[0];
   var sl = (typeof _r633SetlistForGig === 'function') ? _r633SetlistForGig(ev.id) : null;
@@ -15237,6 +15277,7 @@ function _ootRenderShow(){
   var addr = (typeof _r366GigDet === 'function') ? (_r366GigDet(ev).address || '') : [det.street, det.city].filter(Boolean).join(', ');
   var html = '<div class="sv-card"><div class="sv-top"><div><div class="sv-band">' + _ootE(_ootBandName()) + '</div><div class="sv-title">' + _ootE(ev.title || 'Gig') + '</div><div class="sv-date">' + _ootE(_ootNoticeDate(ev.date)) + (ev.date === _ootTodayIso() ? ' · TONIGHT' : '') + ' ' + OOT_EVENT_CANCEL.statusChip(ev.canceled || det.canceled) + '</div></div>' + _ootCloseBtn('inv-close sv-close') + '</div>' +
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
+    (savedLine ? '<div class="sv-saved">' + _ootE(savedLine) + '</div>' : '') +
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     _ootAnnForShow(ev) +
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
@@ -15536,6 +15577,7 @@ function _ootOpenStageMode(s){
 }
 /** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
 function _ootOpenStage(s){
+      status: function(){ return _ootOfflineStatus(s.linkedGigId); },   // SHOW-1: "Saved for tonight · no signal needed"
   // SETLIST-DRAFT-VISIBLE: a musician gets the version that was sent, with no Working draft choice. Before the first
   // send (or when the sent versions can't load) it's the draft, labelled as one.
   var editor = _ootSeesSetlistDraft(s);

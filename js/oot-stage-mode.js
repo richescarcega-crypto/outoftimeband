@@ -7,7 +7,9 @@
  * version of the setlist, so reopening it after a call or a lock goes back to the same song.
  *
  * open(opts): { key, band, gig, date, revLabel, songs:[{t,k,d,libId,divider}], lookup(song) -> { artist, key, bpm, dur,
- *   bandNote, myCue }, isDivider(song) }
+ *   bandNote, myCue }, isDivider(song), status() -> { online, text } (SHOW-1: "Saved for tonight · no signal needed") }
+ * TABLETS (SHOW-1 phase 0): on a screen at least 700 x 600 the text and buttons grow with the screen (clamp on vmin), so
+ * an iPad or Android tablet on a mic stand uses its space, upright or sideways. Phones keep exactly the sizes they had.
  * items(songs, lookup, isDivider): the cards, pure (unit-tested).
  */
 (function (root) {
@@ -71,7 +73,29 @@
       '#oot-stagemode .sm-nav .sm-fwd{flex:2;background:#13254a;border-color:#4a9eff}',
       '#oot-stagemode .sm-nav button:disabled{opacity:.35}',
       '#oot-stagemode .sm-awake{font-size:12.5px;color:#9fb3d9;text-align:center;padding:0 12px 6px}',
-      '#oot-stagemode .sm-draft{background:#3a2a00;color:#ffe08a;text-align:center;font-size:14px;padding:4px}'
+      '#oot-stagemode .sm-draft{background:#3a2a00;color:#ffe08a;text-align:center;font-size:14px;padding:4px}',
+      // SHOW-1: what's saved for the gig, under the screen line; amber with no signal.
+      '#oot-stagemode .sm-saved{font-size:12.5px;color:#7fe3bd;text-align:center;padding:0 12px 6px}',
+      '#oot-stagemode .sm-saved[data-online="false"]{color:#ffe08a}',
+      // Tablets: everything grows with the screen's shorter side (820 x 1180 upright and 1180 x 820 sideways read the
+      // same). The phone sizes above are the floor, so nothing is ever smaller than on a phone.
+      '@media (min-width:700px) and (min-height:600px){',
+      '#oot-stagemode .sm-top{padding:clamp(6px,1.2vmin,12px) clamp(8px,2vmin,20px);gap:clamp(6px,1.2vmin,12px)}',
+      '#oot-stagemode .sm-top button{min-width:clamp(48px,7.4vmin,68px);min-height:clamp(48px,7.4vmin,68px);font-size:clamp(18px,2.9vmin,26px)}',
+      '#oot-stagemode .sm-x{font-size:clamp(22px,3.4vmin,30px)!important}',
+      '#oot-stagemode .sm-where{font-size:clamp(16px,2.7vmin,26px)}',
+      '#oot-stagemode .sm-body{padding:clamp(12px,2.4vmin,28px) max(5vw,18px)}',
+      '#oot-stagemode .sm-num{font-size:calc(clamp(20px,3.6vmin,38px)*var(--sm-scale,1))}',
+      '#oot-stagemode .sm-title{font-size:calc(clamp(46px,11.5vmin,120px)*var(--sm-scale,1))}',
+      '#oot-stagemode .sm-artist{font-size:calc(clamp(22px,4.6vmin,46px)*var(--sm-scale,1));margin-bottom:clamp(12px,2vmin,22px)}',
+      '#oot-stagemode .sm-facts{font-size:calc(clamp(26px,5.6vmin,58px)*var(--sm-scale,1));gap:clamp(8px,1.4vmin,16px) clamp(18px,3.4vmin,40px)}',
+      '#oot-stagemode .sm-note{margin-top:clamp(14px,2.4vmin,26px);font-size:calc(clamp(20px,4vmin,42px)*var(--sm-scale,1));border-left-width:clamp(4px,.7vmin,7px);padding-left:clamp(10px,1.8vmin,18px)}',
+      '#oot-stagemode .sm-break .sm-title{font-size:calc(clamp(60px,13.5vmin,150px)*var(--sm-scale,1))}',
+      '#oot-stagemode .sm-next{font-size:clamp(18px,3.1vmin,32px);padding:clamp(8px,1.4vmin,14px) max(5vw,18px)}',
+      '#oot-stagemode .sm-nav{gap:clamp(10px,1.8vmin,18px);padding:clamp(8px,1.4vmin,14px) max(5vw,18px) clamp(12px,2vmin,20px)}',
+      '#oot-stagemode .sm-nav button{min-height:clamp(64px,10vmin,96px);font-size:clamp(22px,3.7vmin,36px);border-radius:clamp(14px,2vmin,20px)}',
+      '#oot-stagemode .sm-awake,#oot-stagemode .sm-saved{font-size:clamp(12.5px,1.9vmin,17px)}',
+      '}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -86,7 +110,15 @@
   function onVis() { if (st && !document.hidden) wake(); }
   function paintAwake() {
     var el = st && st.ov.querySelector('.sm-awake'); if (!el) return;
-    el.textContent = st.awake === 'yes' ? 'Screen stays on while this is open.' : st.awake === 'no' ? 'This phone may dim: turn off Auto-Lock (or Screen timeout) for the show.' : '';
+    el.textContent = st.awake === 'yes' ? 'Screen stays on while this is open.' : st.awake === 'no' ? 'The screen may dim: turn off Auto-Lock (or Screen timeout) for the show.' : '';
+  }
+  /** SHOW-1: the saved-for-the-gig line, repainted when the signal comes and goes. */
+  function paintSaved() {
+    var el = st && st.ov.querySelector('.sm-saved'); if (!el) return;
+    var o = null; try { o = st.status ? st.status() : null; } catch (e) {}
+    el.textContent = o && o.text ? o.text : '';
+    el.setAttribute('data-online', o && o.online === false ? 'false' : 'true');
+    el.style.display = o && o.text ? '' : 'none';
   }
 
   function go(d) {
@@ -142,11 +174,11 @@
       '<div class="sm-top"><button type="button" class="sm-x" aria-label="Close stage mode">✕</button><div class="sm-where" aria-live="polite"></div>' +
       '<button type="button" class="sm-smaller" aria-label="Smaller text">A−</button><button type="button" class="sm-bigger" aria-label="Bigger text">A+</button></div>' +
       '<div class="sm-body"></div><div class="sm-next"></div>' +
-      '<div class="sm-nav"><button type="button" class="sm-back">‹ Back</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-awake"></div>';
+      '<div class="sm-nav"><button type="button" class="sm-back">‹ Back</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-awake"></div><div class="sm-saved" style="display:none"></div>';
     document.body.appendChild(ov);
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
     var scale = Number(store('oot_stage_scale')) || 1;
-    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: scale, awake: '' };
+    st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: scale, awake: '', status: opts.status };
     ov.querySelector('.sm-x').onclick = close;
     ov.querySelector('.sm-back').onclick = function () { go(-1); };
     ov.querySelector('.sm-fwd').onclick = function () { if (st.i === st.items.length - 1) { st.i = 0; store(st.posKey, '0'); paint(); } else go(1); };
@@ -163,7 +195,8 @@
     ov.addEventListener('pointercancel', function () { x0 = null; });
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('visibilitychange', onVis);
-    paint(); wake();
+    root.addEventListener('online', paintSaved); root.addEventListener('offline', paintSaved);
+    paint(); wake(); paintSaved();
     return true;
   }
   function close() {
@@ -171,6 +204,7 @@
     try { if (st.lock) st.lock.release(); } catch (e) {}
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onVis);
+    root.removeEventListener('online', paintSaved); root.removeEventListener('offline', paintSaved);
     if (st.ov) st.ov.remove();
     st = null;
   }

@@ -154,7 +154,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // Take-41 review: the ring on Pat's note jumped the page 132 px in a frame; it glides there first (footage only).
   if (RECORD) await glide(sp, sp.locator('#oot-show .sv-note'), { margin: 24, ms: 600 });
   R.say(sam, 'note');
-  await R.show(sam, sp.locator('#oot-show .sv-note'));
+  // Gig-day take-43 review: a ring round the note alone ran through its "For this show" label; the section is ringed.
+  await R.show(sam, sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-note') }));
   await R.settle();
   // Request 121 (Rich's note on Video 34): the weak-signal line in two cues, shown for real. Sam's phone loses its
   // signal as the first is said (SHORTCUT: Playwright's context.setOffline stands in for the venue's Wi-Fi or phone
@@ -177,7 +178,11 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await offline();   // everything Sam's phone last loaded is still on the screen with no signal
   // "Offline — showing what this phone last loaded at …", rung for the whole line (a ring round "this page" would be
   // the whole screen, which reads as no ring at all: first gig-day re-take, Dec 14).
-  await RR.along(sam, 'more', [[sync, 'signal']]);
+  // Gig-day take-43 review: at the page's end the note sits ~3 px under "Who sees what here?", and the ring (drawn 5 px
+  // outside what it rings) ran through that line. The ring's top is drawn on the note's own top edge instead.
+  const syncRing = { waitFor: (o) => sync.waitFor(o), scrollIntoViewIfNeeded: async () => {},
+    boundingBox: async () => { const b = await sync.boundingBox(); return { x: b.x, y: b.y + 6, width: b.width, height: b.height - 6 }; } };
+  await RR.along(sam, 'more', [[[syncRing], 'signal']]);
   await R.settle();
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

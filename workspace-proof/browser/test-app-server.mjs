@@ -135,6 +135,11 @@ export async function startTestAppServer(opts) {
       '<form id="f"><label>Email <input id="email-input" type="email"></label><label>Name <input id="display-name-input"></label>' +
       '<button id="sign-in" type="submit">Sign in with Google</button></form><script>document.getElementById("f").onsubmit=function(e){e.preventDefault();' +
       'window.opener.postMessage({fakeGoogle:1,email:document.getElementById("email-input").value,name:document.getElementById("display-name-input").value},"*");};</script>', TYPES['.html']);
+    // SHOW-1: the app's service worker without OneSignal's push part (cdn.onesignal.com can't load here). TEST BUILD ONLY.
+    if (p === '/OneSignalSDKWorker.js' && !Object.prototype.hasOwnProperty.call(overrides, p)) {
+      const sw = fs.readFileSync(path.join(REPO_ROOT, 'OneSignalSDKWorker.js'), 'utf8').replace(/^importScripts\("https:\/\/cdn\.onesignal\.com[^\n]*\n?/m, '// (test build: OneSignal push left out)\n');
+      return send(res, 200, sw, TYPES['.js'], cacheControl);
+    }
     if (Object.prototype.hasOwnProperty.call(overrides, p)) return send(res, 200, overrides[p], TYPES[path.extname(p).toLowerCase()] || 'application/octet-stream', cacheControl);
     if (p.startsWith(vendorPrefix)) {
       const name = p.slice(vendorPrefix.length);

@@ -132,7 +132,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   assert.match(await p.innerText('#oot-stagemode .sm-note'), /Band note\s*Kit counts in; tag the last chorus twice/);
   assert.equal(await p.innerText('#oot-stagemode .sm-next'), 'Next: Northbound Train');
   assert.ok(await p.isDisabled('#oot-stagemode .sm-back'), 'nothing before the first song');
-  assert.match(await p.innerText('#oot-stagemode .sm-awake'), /^(Screen stays on while this is open\.|This phone may dim: turn off Auto-Lock \(or Screen timeout\) for the show\.)$/);
+  assert.match(await p.innerText('#oot-stagemode .sm-awake'), /^(Screen stays on while this is open\.|The screen may dim: turn off Auto-Lock \(or Screen timeout\) for the show\.)$/);
   // Readable from a mic stand: the title is big, and nothing sticks out sideways.
   const big = await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize));
   assert.ok(big >= 44, 'title at least 44px: ' + big);
