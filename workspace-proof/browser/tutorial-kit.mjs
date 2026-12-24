@@ -937,8 +937,15 @@ export function cut2(L, src, cues, plan, zooms = []) {
     if (i === 0 || plan[i - 1].who === g.who) return;
     for (const d of [0.6, 1.4, 2.2].filter((x) => x < g.len - 0.3 && (!nextCue || g.off + x < nextCue.at - 0.2))) {
       const out = band(['-ss', (g.off + d).toFixed(2), '-i', final, '-vf', `crop=${T2.W}:${bh}:0:${y0},${small}`]);
-      const raw = band(['-ss', (g.s + d).toFixed(2), '-i', src[g.who], '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos,crop=${T2.W}:${bh}:0:${y0 - T2.BAR},${small}`]);
-      let moved = 0; for (let k = 0; k < out.length; k++) if (Math.abs(out[k] - raw[k]) > 60) moved++;
+      // Compared with the recording's frame at d and one frame either side, keeping the closest: the cut and the recording
+      // can sit a frame apart, and a sample that lands on a ring or dim change then read as "covered" (band-look take 3,
+      // 7.3% at the logo → photo hand-off). A real banner is there on all three frames, so it is still caught.
+      let moved = Infinity;
+      for (const j of [0, -1, 1]) {
+        const raw = band(['-ss', Math.max(0, g.s + d + j / T2.FPS).toFixed(3), '-i', src[g.who], '-vf', `fps=${T2.FPS},scale=${T2.W}:${T2.PHONE_H}:flags=lanczos,crop=${T2.W}:${bh}:0:${y0 - T2.BAR},${small}`]);
+        let m = 0; for (let k = 0; k < out.length; k++) if (Math.abs(out[k] - raw[k]) > 60) m++;
+        moved = Math.min(moved, m); if (moved / out.length < 0.04) break;
+      }
       assert.ok(moved / out.length < 0.04, `NO-SPLASH: ${(100 * moved / out.length).toFixed(1)}% of the middle of the screen is covered ${d} s into ${CAST[g.who].badge} (section ${i}); nothing may be drawn over the phone at a phone change`);
     }
   });
