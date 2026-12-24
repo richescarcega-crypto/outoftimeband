@@ -1,5 +1,6 @@
 // Browser story TUT-P (TUT-RECUT lesson 8, Dec 12): "Suggest a song", on two phones, in template 2, paced by
-// tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo (set off camera).
+// tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its history and its
+// 44 songs, and no song suggestions yet.
 // Sam: Songs ⋮ → Suggest a song → Find "neon tide tidewaters" → pick a version (length and lyrics
 // page fill in) → a note → Suggest song. Pat: Songs ⋮ → Song suggestions shows Sam's recording and details → 👍 →
 // Accept into Songs → the song is in Songs with its details. Ends: "Next: Build a timed setlist."
@@ -14,8 +15,10 @@
 //   - album art: the iTunes search and its picture are answered by the test with a made-up cover;
 //   - the band's lyrics helper is answered by the test too (its address injected the same way): the tempo comes from
 //     it, as Deezer's would on staging and live;
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
+//     database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the test holds the lookup's last MusicBrainz answer (the work's lyrics page) until "The app looks up that
 //     recording's details." has been said, so the "Looking it up online" card is seen, ringed, through its line (on a
@@ -41,7 +44,8 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastTap, toastLine, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, FOOTAGE2 } from './tutorial-kit.mjs';
+import { lessonBand, HARBOR_SONGS } from './lesson-band.mjs';
 import { glide, glideStep, holdDim, holdDimPrep, holdDimProof, inView } from './tutorial-holddim.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -150,9 +154,13 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   sam.t0 = Date.now();
   await fakeYouTube(sam.ctx, YT); await musicBrainz(sam.ctx); await tempoHelper(sam.ctx); await albumArt(sam.ctx);
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, pp);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  void init;
+  const { bands } = await lessonBand(J, testEnv, { pat, sam });
+  const B = bands.harbor;
+  // TRUTH: the band's 44 songs are there, and Neon Tide isn't one of them yet; nothing is suggested.
+  const lib0 = Object.values(await listDocs(testEnv, `bands/${B}/library`));
+  assert.equal(lib0.length, HARBOR_SONGS.length);
+  assert.ok(!lib0.some((x) => x.title === 'Neon Tide'), 'Neon Tide is new to the band');
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'home', '#home-menu-btn');

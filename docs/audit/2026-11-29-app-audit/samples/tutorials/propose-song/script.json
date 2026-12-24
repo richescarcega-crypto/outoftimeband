@@ -2,7 +2,7 @@
  "title": "Suggest a song",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
  "note": "Starts on Home (TUT-RECUT rule 10). Sam: Home → Songs ⋮ (toured: the first lesson in Help that opens it) → Suggest a song → type → Find → tap the version (length and lyrics page fill in) → a note → what goes (ringed) → Suggest song. Pat: the banner on Home → Song suggestions → Sam's suggestion → the picture (listen) → thumbs up → two votes → Accept into Songs → the song's page → X → Songs → Neon Tide in the list. Re-taken Dec 14 (calsongs review): statement opener, one tap per line with the ring on it, every named thing rung. The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
@@ -57,7 +57,7 @@
   {
    "who": "sam",
    "id": "listen1",
-   "text": "To hear a version first, its play button opens it on YouTube."
+   "text": "Each version has a play button linked to that exact recording."
   },
   {
    "who": "sam",
@@ -138,7 +138,7 @@
   {
    "id": "listen",
    "who": "pat",
-   "text": "Tapping the album art plays Sam's version on YouTube."
+   "text": "The album art links to the exact version Sam picked."
   },
   {
    "id": "vote",
