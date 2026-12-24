@@ -136,6 +136,8 @@ test('SD1 rehearsal notes and a venue note come back on gig night: Dana chooses 
   await dana.page.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || ''), null, { timeout: 20000 });
   await dana.page.click('#oot-twin .oot-pill-gig');
   await dana.page.waitForSelector('#oot-show .sv-card .sv-songs', { timeout: 20000 });
+  // SHOW-1: the show can now open from the phone's copy a moment before the band's names arrive; it redraws with them.
+  await dana.page.waitForFunction(() => /Latest change · from Avery Alpha/.test(document.querySelector('#oot-show .sv-card').innerText), null, { timeout: 15000 });
   const sv = await showText(dana.page);
   assert.match(sv, /ALPHA Crew\s+Harbor Night\s+.* · TONIGHT/);
   // Online and up to date: no sync box; "On" is a chip by the date (Dec 9).

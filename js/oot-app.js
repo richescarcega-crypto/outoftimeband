@@ -8532,6 +8532,7 @@ function _ootListenBandChat(){
     _ootApplyMemberContacts();
     try { if(window.OOT_BUSY_MARK && (_ootBusy || []).length && document.getElementById('sc-cal').classList.contains('on') && _ootCalView === 'month') rCal(); } catch(e){}   // BUSY-MARK: names and parts for markers drawn before the roster arrived
     _ootRefreshBandThreadSub();   // band chat opened from an alert before the roster loaded showed "0 members"
+    try { _ootRenderShow(); } catch(e){}   // SHOW-1: a show view drawn from the device's copy before the names arrived said "from <id>"
     try { if(_ootRehStoreInstance && members.length) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}   // reminders that waited for names
     try {
       var _role = _ootMyBandRole();
@@ -15287,7 +15288,7 @@ function _ootRenderShow(){
     // Booking contact is private: leaders see it here as in Calendar; musicians and subs never do.
     ((det.contact && _ootIsBandAdmin()) ? '<div class="sv-sec sv-booking"><span>Booking contact (leaders only)</span><b>' + _ootE(det.contact) + '</b></div>' : '') +
     (window.OOT_PAY_TERMS ? (function(){ try { return OOT_PAY_TERMS.showCardHtml(ev) + OOT_PAY_TERMS.showOwnHtml(ev); } catch(e){ return ''; } })() : '') +   // PAY-TERMS
-    (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">Latest change · from ' + _ootE(_ootRehName(mine.by)) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
+    (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">Latest change · from ' + _ootE((function(n){ return n === String(mine.by) ? 'a bandmate' : n; })(_ootRehName(mine.by))) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
     '<div class="sv-sec"><span>Setlist</span>' + (sl ? '<b>' + _ootE(sl.name || 'Setlist') + '</b><div class="sv-rev">' + _ootE(slLabel) + '</div><ol class="sv-songs">' + (function(){ var n = 0; return slSongs.map(function(s){ s = Object.assign({}, s); if(!s.divider) s._n = ++n; return s; }); })().map(function(s){
