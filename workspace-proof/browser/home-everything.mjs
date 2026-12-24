@@ -86,7 +86,7 @@ step('Jo joins Harbor Street and then leaves it (LEAVER-NOTICE: Pat sees "Jo Lan
   await J.openTab(jo.page, 'home', '#home-menu-btn');
   await jo.page.click('#home-menu-btn');
   await (await homeMenuItem(jo.page, 'Privacy & data')).click();
-  await jo.page.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login) .ol-btn');
+  await jo.page.click('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links) .ol-btn');
   await jo.page.click('#app-confirm-ok');
   await jo.page.waitForSelector('[data-onb="create-band"]', { timeout: 20000 });
   await p.waitForSelector('#home-leaver-notice', { state: 'visible', timeout: 20000 });
