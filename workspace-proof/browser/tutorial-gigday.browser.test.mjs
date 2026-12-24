@@ -1,9 +1,9 @@
 // Browser story TUT-D (VID-5; recut TUT-RECUT 22): the lesson "It's gig day: what do I open?", on Sam's phone, in
 // template 2. It starts from the lesson band (lesson-band.mjs) at Saturday Dec 19, 2:30 PM, the day of the gig: Harbor
 // Street Band with its history, Pier Street Social (load-in 5:30 PM, as changed in "Change or cancel a gig") and its
-// Pier Street Set, revision 2 (Last Call first), read and acknowledged by everyone. Off camera, Pat moves the show time
-// from 8:00 to 8:30 PM (content audit, Dec 24: a load-in change here contradicted change-gig's 6:00 → 5:30; the change
-// sheet has no sound-check field, so the show time is the change).
+// Pier Street Set, revision 2 (Last Call first), read and acknowledged by everyone. Off camera, Pat sends the change the
+// band already made in change-gig: load-in 6:00 → 5:30 PM (the gig starts as booked in book-gig, 6:00 PM), so every
+// lesson agrees: booked at 6:00, moved to 5:30 (coordinator, Dec 24).
 // Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it,
 // Pat's note for tonight, and the published setlist with keys.
 //
@@ -42,9 +42,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('gig-day', { v2: true });
 const GIG = PIER.name, DAY = PIER.day;
-// The change Pat makes on the gig's day (off camera): the show time moves from 8:00 to 8:30 PM. Load-in stays 5:30 PM.
-const SC_FROM = PIER.settime, SC_TO = '8:30 PM';
-const TIMES = new RegExp(`Load-in ${PIER.loadin} Sound check ${PIER.sc} Show ${SC_TO}`, 'i');
+// The change Pat sent (off camera, as in change-gig): load-in from 6:00 to 5:30 PM. Sound check and show as booked.
+const SC_FROM = PIER.bookedLoadin, SC_TO = PIER.loadin;
+const TIMES = new RegExp(`Load-in ${PIER.loadin} Sound check ${PIER.sc} Show ${PIER.settime}`, 'i');
 const WHERE = new RegExp(`Where ${PIER.venue} ${PIER.street}, ${CITY} Directions`, 'i');
 const GIGDAY = '2026-12-19T14:30:00-06:00';   // Saturday, the day of the gig
 // The published setlist as the show view lists it: four songs with their keys, Set 2 after Midnight Ferry.
@@ -83,14 +83,14 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   // Off camera: the lesson band on the gig's day (Pier Street Set at revision 2, read by everyone).
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { at: GIGDAY });
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { at: GIGDAY, gigs: { pier: { loadin: PIER.bookedLoadin } } });
   assert.match(await sp.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Saturday 2:3\d PM$/);
   const B = bands.harbor;
-  // The show time moves to 8:30 PM (Pat, through Send a gig change).
+  // Load-in moves to 5:30 PM (Pat, through Send a gig change, as in change-gig).
   await J.openGig(p, { months: 0, day: TODAY });
   await gigMenu(p, 'Send a gig change');
-  await p.fill('#oot-gc .gc-f[data-k="settime"]', '8:30');
-  await p.locator('#oot-gc .gc-f[data-k="settime"]').blur();
+  await p.fill('#oot-gc .gc-f[data-k="loadin"]', '5:30');
+  await p.locator('#oot-gc .gc-f[data-k="loadin"]').blur();
   await p.click('#oot-gc .gc-save');
   await waitForToast(p, (t) => /^Change saved — notice sent to 4/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
@@ -127,7 +127,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
   await R.settle();
   // No jumps (TUTORIAL-STYLE §5): the change Pat made off camera is said before its result is shown.
-  assert.match(sv, new RegExp(`Latest change · from Pat Rivera Show time: ${SC_FROM} → ${SC_TO}`), 'TRUTH: the change the line names');
+  assert.match(sv, new RegExp(`Latest change · from Pat Rivera Load-in: ${SC_FROM} → ${SC_TO}`), 'TRUTH: the change the line names');
   assert.ok(L.LINE.change0.text.includes(SC_FROM.replace(' PM', '')) && L.LINE.change0.text.includes(SC_TO.replace(' PM', '')), 'the line says the same times');
   R.say(sam, 'change0');
   await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
