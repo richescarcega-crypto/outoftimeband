@@ -325,11 +325,16 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const noteBox = sp.locator('#oot-sugg label.onb-label', { has: sp.locator('.sg-note') });
   assert.match(flat(await noteBox.innerText()), /^Why this song\?/, 'the note box is labelled Why this song?');
   // Take-24 review: this glide covered ~800 px in 0.47 s (168 px steps); now up to 1.6 s, ≤40 px a frame (asserted).
-  // Take-25 review: ~690 px in 1.3 s peaked at 41-49 px a frame; now ~2.1 s (peak under ~28 px).
-  console.log('[TUT-P glide to Why this song? px]', await glide(sp, noteBox, { ms: RECORD ? 2100 : 100, maxMs: 2400, margin: 48 }));
-  await glideStep(sp, RECORD, 'TUT-P', 'Why this song?');
-  assert.ok(await shown(noteBox), 'Why this song? is in view before its line');
+  // Take-26 review: ~686 px in 2.1 s still peaked at 40-44 film px a frame, and the field was ringed 1.7 s after its line
+  // began. Now 3.4 s (peak ~13 CSS px a frame), with the line starting 0.45 s before the glide ends ("Why" comes ~0.45 s
+  // in) and the field ringed as the glide lands, so the quiet before it stays short and the ring is up as it's named.
+  const GL = RECORD ? 3400 : 100;
+  const gp = glide(sp, noteBox, { ms: GL, maxMs: GL, margin: 48 });
+  if (RECORD) await sp.waitForTimeout(GL - 450);
   R.say(sam, 'note');
+  console.log('[TUT-P glide to Why this song? px]', await gp);
+  await glideStep(sp, RECORD, 'TUT-P', 'Why this song?');
+  assert.ok(await shown(noteBox), 'Why this song? is in view as its line starts');
   if (RECORD) await R.spot(sam, noteBox);
   await RR.untilWord(sam, 'note', ' Great');
   // TYPING-PACE (Rich, request 88): typing never trails its words.
@@ -389,10 +394,20 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
     assert.equal(fl.formTop, 0, 'TAKE-24: no frame of the form back at its top after Suggest song: ' + JSON.stringify(fl)); }
   // Take-24 review: the new card's own gold outline (2.5 s, then a 1 s fade) read as an unnamed ring beside the toast's.
   // The toast's line has to come first (the note is up 5 s); the card is named once its outline has gone, ringed.
-  await toastLine(R, P, sam, 'sent', SENT);
+  // Take-26 review: the card's gold (SUGG-POST-GOLD: it starts once the note has gone) came up 1.6 s before this line,
+  // with no ring and no words. The toast's line is played as toastLine does, but without waiting out the clip's quiet
+  // tail; the card's line then starts, ringed, the moment its gold comes on.
+  { const t = sp.locator('#app-toast').filter({ hasText: SENT });
+    await t.waitFor({ state: 'visible', timeout: 10000 });
+    R.say(sam, 'sent');
+    if (RECORD) {
+      await R.spot(sam, t); await R.untilWords(); await R.unspot(sam); await sp.waitForTimeout(300);
+      assert.ok(await t.isVisible(), 'TOAST-HELD: the Suggested note is still up 0.3 s after its words end');
+    } }
   if (RECORD) await sp.evaluate(() => window.__holdStop && window.__holdStop());
   const newCard = sp.locator('#oot-sugg .sg-row').first();
   assert.match(flat(await newCard.innerText()), /Neon Tide/, 'Sam\'s song is at the top of Song suggestions');
+  await sp.locator('#oot-sugg .sg-row.sg-focus').first().waitFor({ state: 'attached', timeout: 20000 });
   R.say(sam, 'sentrow');
   if (RECORD) await R.spot(sam, newCard);
   await R.until(1, 0);
