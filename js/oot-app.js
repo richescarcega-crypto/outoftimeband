@@ -20194,12 +20194,12 @@ function _ootBandName(){
       st.ready.then(function(){
         if(_ootBandName._loading !== forBand) return;
         try { if(_ootBandName._unsub) _ootBandName._unsub(); } catch(e){}
-        _ootBandName._unsub = db.doc('bands/' + forBand).onSnapshot(function(snap){
         try { if(window.OOT_ASKS && OOT_ASKS.setBandZone) OOT_ASKS.setBandZone(''); } catch(e){}   // BAND-TIMEZONE: until this band's record arrives
+        _ootBandName._unsub = db.doc('bands/' + forBand).onSnapshot(function(snap){
           if(_ootBandName._loading !== forBand) return;
           var d = snap && snap.exists ? snap.data() : null;
-          var name = (d && d.name) ? String(d.name) : forBand;
           try { _ootBandZoneSeen(forBand, d); } catch(e){}
+          var name = (d && d.name) ? String(d.name) : forBand;
           if(name === _ootBandNameCache) return;
           _ootBandNameCache = name;
           try { (OOT_ONB.bands || []).forEach(function(b){ if(b && String(b.bandId) === String(forBand)) b.name = name; }); } catch(e){}
@@ -20214,7 +20214,6 @@ function _ootBandName(){
     return known || 'your band';
   } catch(e){ return 'Band'; }
 }
-/** OV-4: the owner renames the band. bands/{band}.name is the one place the name lives; every bandmate's app follows it
 /**
  * BAND-TIMEZONE (Dec 24): automatic reminders keep to the band's waking hours (js/oot-asks.js awake), on the band's own
  * clock, bands/{b}.timeZone: every phone that sweeps, wherever it is, and the backend use the same zone. A band made
@@ -20239,6 +20238,7 @@ function _ootBandZoneSeen(bandId, d){
   _ootBandZoneFilled[bandId] = true;
   db.doc('bands/' + bandId).update({ timeZone: mine }).catch(function(){ _ootBandZoneFilled[bandId] = false; });
 }
+/** OV-4: the owner renames the band. bands/{band}.name is the one place the name lives; every bandmate's app follows it
  *  live (_ootBandName's listener). Files and flyers made from now on use the new name. */
 function _ootRenameBand(){
   var b = _ootBandIdNow(); if(!b || !_ootCan('band.update')) return;
@@ -28933,7 +28933,7 @@ function openThread(id){
     // CHAT-LOGO-CROP (Dec 24): a band's logo is shown whole, as on the tab headers (navy behind it, 3px inside the round
     // frame, contain); "cover" cut a wide wordmark to "ALP". The group photo (Out of Time) still fills the circle.
     var _bandLogo = _ootIsBandMode() && _ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc);
-    avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'logo.jpg')+'" alt=""' + (_bandLogo
+    avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'band1.png')+'" alt=""' + (_bandLogo
       ? ' class="oot-thread-logo" style="width:100%;height:100%;object-fit:contain;object-position:center;padding:3px;box-sizing:border-box;background:#06142e;border-radius:50%;">'
       : ' style="width:100%;height:100%;object-fit:cover;border-radius:50%;">');
     avEl.classList.add('chat-photo-avatar');
