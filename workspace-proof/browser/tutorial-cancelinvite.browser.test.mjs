@@ -1,7 +1,8 @@
 // Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles; new story in request 172):
 // "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. Harbor Street
 // Band has its five people, logo and band photo, set up off camera, and Pat invited Lee Park (keys); now Lee can't join.
-// Pat: Home (the question, the story) → Mates → Mates ⋮ → Invite a musician → Lee Park's Pending row → Cancel invitation
+// Pat: Home (what it's for) → Mates → Mates ⋮ → Invite a musician → Lee Park's row (the story, told with Lee's name on
+// screen: Dec 24 wording pass) → its Pending → Cancel invitation
 // → the dialog → Cancel invitation (the toast). Lee Park's phone: the link now says "This invitation was canceled".
 // Pat: X → Next.
 // It also proves the invitation is stored as revoked and that the link no longer lets anyone join.
@@ -15,7 +16,9 @@
 //   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up).
+//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
+//     the dim held from the Invite a musician tap until its sheet is open, and the sheet glided to Lee Park's row
+//     (tutorial-holddim.mjs; the plain run proves the held dim with the kit's ring put up by the test).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -23,7 +26,8 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CAST } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
+import { glide, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
@@ -85,8 +89,6 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.say(pat, 'hook2');   // review Dec 14: one line on Home, then straight to Mates (no 16 s on Home)
   await P.tap(pat, '#tb-band', 'Mates');
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
-  R.say(pat, 'lee');
-  await R.until(1, 0.3);
   R.say(pat, 'dots');
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
   const inv = p.locator('#band-roster-action-sheet .rm-invite');
@@ -96,12 +98,24 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.say(pat, 'more');
   await R.settle();
   R.say(pat, 'invite');
+  // Frame review pattern (stage-setlist): the dim is held from the tap until the Invite sheet is open, then the ring
+  // goes onto Lee Park's row (the next line's ring), so no bright frame of Mates shows between the menu and the sheet.
+  const PENDING = '#oot-invite .inv-row[data-status="pending"]';   // Lee Park's is the band's only pending invitation
+  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, inv); }
+  await holdDim(p, PENDING, '#oot-invite');
   await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
-  const lee = p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG });
+  if (!RECORD) await holdDimProof(p, PENDING, 'Invite a musician', 'TUT-CANCELINV');
+  assert.equal(await p.locator(PENDING).count(), 1, 'one pending invitation: Lee Park\'s');
+  const lee = p.locator(PENDING, { hasText: WRONG });
   await lee.waitFor({ timeout: 15000 });
   assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, keys/);
-  R.say(pat, 'pending');
+  // Dec 24 wording pass (say it = show it): the story is told over Lee Park's row, so the name is on screen as it's
+  // said. The sheet glides to the row first (no one-frame jump), the ring moving with it.
+  console.log('[TUT-CANCELINV glide px]', await glide(p, lee, { ring: lee, margin: 120, ms: RECORD ? 600 : 100 }));
+  R.say(pat, 'lee');
   await P.show(pat, lee);
+  R.say(pat, 'pending');
+  await P.show(pat, lee.locator('.inv-st-pending'));
   await P.settle(pat);
   R.say(pat, 'cancel');
   await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');

@@ -3,12 +3,12 @@
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
- "note": "Request 172 revised (Dec 13): a new story. After Pat invited the new keyboard player Lee Park, plans change and Lee can't join, so Pat cancels the invite link before it's used: Home → Mates → Mates ⋮ → Invite a musician → Cancel invitation → Cancel invitation. Lee Park's phone then opens the link: This invitation was canceled. (A link sent to the wrong person is now in Invite your musicians.)",
+ "note": "Request 172 revised (Dec 13): a new story. After Pat invited the new keyboard player Lee Park, plans change and Lee can't join, so Pat cancels the invite link before it's used: Home → Mates → Mates ⋮ → Invite a musician → Lee Park's Pending row (the story told over it, Dec 24 wording pass: say it = show it) → Cancel invitation → Cancel invitation. Lee Park's phone then opens the link: This invitation was canceled. (A link sent to the wrong person is now in Invite your musicians.)",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Here's how to cancel an invitation link before anyone uses it."
+   "text": "Cancel an invitation link before it's used, so nobody can join with it."
   },
   {
    "id": "hook2",
@@ -19,14 +19,9 @@
    ]
   },
   {
-   "id": "lee",
-   "who": "pat",
-   "text": "Say you invited Lee Park, but Lee isn't joining after all."
-  },
-  {
    "id": "dots",
    "who": "pat",
-   "text": "To find Lee's invitation, at the top right, tap the three dots."
+   "text": "To see them, at the top right, tap the three dots."
   },
   {
    "id": "more",
@@ -42,9 +37,14 @@
    ]
   },
   {
+   "id": "lee",
+   "who": "pat",
+   "text": "Say you invited Lee Park, but Lee isn't joining after all."
+  },
+  {
    "id": "pending",
    "who": "pat",
-   "text": "Lee Park's invitation says Pending: it hasn't been used yet."
+   "text": "It says Pending: nobody has used it yet."
   },
   {
    "id": "cancel",
