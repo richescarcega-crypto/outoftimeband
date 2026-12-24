@@ -66,6 +66,8 @@ original band is never asked. **Needs Rich's yes before it goes live** (database
      match /users/{uid}/personal/{entryId} {
 ```
 
+The same block is in the generated `production/firestore.r968-closed.rules` (commit afc57df), ready for review.
+
 `users/{uid}/personal/*` (Only-me calendar) is unchanged: a rule on `users/{uid}` doesn't reach its subcollections.
 
 ## Proof

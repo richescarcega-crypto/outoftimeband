@@ -4169,7 +4169,10 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   Proof: `browser/terms.browser.test.mjs` TERMS1–3 (from nothing; shortcuts named in its header: the previous build
   served to make a "before the Terms" account, a bumped version file, the stand-in Google window, read-only checks of
   the stored record); `test/legal.unit.test.mjs` LEGAL1–5 (every draft sentence on the pages); `test/terms.rules.test.mjs`
-  TERMS-R1–3. Pictures at 412 px, dark and light: `samples/terms-at-signup/`.
+  TERMS-R1–3. Pictures at 412 px, dark and light: `samples/terms-at-signup/`. Run on the committed version (Dec 24):
+  TERMS1–3, onboarding, auditfix, googlesignin, beta, betagate, inviteonce, r968dupes, staging-build, changelogin,
+  switchaccount, chat-former, multiband and privacy pass; upgrade can't run in this container (the band's private
+  pictures aren't here) but its new-band sign-up, UPG6, passes.
   **Waiting on Rich:** the privacy email (`CONFIG.privacyEmail`; until then the pages say "Send feedback in the app"),
   and a yes for the production rules block in TERMS-AT-SIGNUP.md (nothing is stored or asked live without it).
 - [ ] **TERMS-IN-LESSONS** — the sign-up lessons (Create a band, Join, Invite, Beta invite) tick the new agreement box
