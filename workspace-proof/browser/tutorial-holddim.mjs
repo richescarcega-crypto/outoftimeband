@@ -19,10 +19,10 @@ import assert from 'node:assert/strict';
  *  header; a ring moved with the content is cut off 9 px below that header; a long glide (`ms` ≥ 300, i.e. on film) is
  *  slowed to ~2 ms per px, up to 1.2 s, so no frame steps far (the recording drops frames). The largest one-frame step
  *  is kept in window.__glideStep (glideStep()). Returns the px moved. */
-export async function glide(p, loc, { ring = null, ms = 600, margin = 24, by = null, to = null } = {}) {
+export async function glide(p, loc, { ring = null, ms = 600, margin = 24, by = null, to = null, maxMs = 1200 } = {}) {
   const ringEl = ring ? await ring.elementHandle() : null;
   try {
-    return await loc.evaluate((el, [ringEl, ms, margin, by, to]) => {
+    return await loc.evaluate((el, [ringEl, ms, margin, by, to, maxMs]) => {
       window.__glideStep = 0;
       let sc = el.parentElement;
       for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
@@ -37,7 +37,7 @@ export async function glide(p, loc, { ring = null, ms = 600, margin = 24, by = n
       let dy = to != null ? to - s0 : by != null ? by : r.bottom > footTop - margin ? r.bottom - (footTop - margin) : r.top < top + margin ? r.top - (top + margin) : 0;
       dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
       if (Math.abs(dy) < 1) return 0;
-      if (ms >= 300) ms = Math.min(1200, Math.max(ms, 2 * Math.abs(dy)));
+      if (ms >= 300) ms = Math.min(maxMs, Math.max(ms, 2 * Math.abs(dy)));   // `maxMs`: a long glide may ask for more than 1.2 s
       // The ring is kept 9 px below the header (its outline sits 7 px outside the box).
       const clip = (b) => { const hb = headBottom() + 9; if (b.y >= hb || b.y + b.height - hb < 8) return b; return { x: b.x, y: hb, width: b.width, height: b.y + b.height - hb }; };
       const put = () => { if (ringEl && ringEl.isConnected && window.__spot && document.getElementById('__spot')) window.__spot(clip(ringEl.getBoundingClientRect())); };
@@ -53,7 +53,7 @@ export async function glide(p, loc, { ring = null, ms = 600, margin = 24, by = n
         };
         requestAnimationFrame(f);
       });
-    }, [ringEl, ms, margin, by, to]);
+    }, [ringEl, ms, margin, by, to, maxMs]);
   } finally { if (ringEl) await ringEl.dispose(); }
 }
 
@@ -174,4 +174,19 @@ export async function xStill(p, x, tapX, { ring = null, record = false, tag = ''
   const moved = await p.evaluate(() => window.__xMoved);
   console.log(`[${tag} X step sheet moved px]`, moved);
   assert.equal(moved, 0, 'TAKE-21: the sheet does not scroll while the X is ringed and tapped');
+}
+
+/** Waits until `loc` has not moved or resized for `ms` (measured each frame), so a ring goes onto a settled sheet
+ *  (band-look take-1 review: the sheet shrank, regrew and scrolled after a pick, and a ring went up mid-move). */
+export async function stillFor(p, loc, ms = 300, timeout = 8000) {
+  await loc.waitFor({ state: 'visible', timeout });
+  return loc.evaluate((el, [ms, timeout]) => new Promise((done) => {
+    const t0 = performance.now(); let last = null, since = t0;
+    const f = (now) => {
+      const r = el.getBoundingClientRect(), k = [r.x, r.y, r.width, r.height].map(Math.round).join();
+      if (k !== last) { last = k; since = now; }
+      if (now - since >= ms || now - t0 > timeout) done(Math.round(now - t0)); else requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }), [ms, timeout]);
 }

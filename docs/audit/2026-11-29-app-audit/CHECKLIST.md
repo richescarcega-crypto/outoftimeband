@@ -4525,3 +4525,20 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   every lesson ring inside it). No app change made (a visual change needs the bandleader's yes); the Notifications lesson
   says "The song opens, highlighted in gold." meanwhile. Proposed fix: let the highlight fade after ~2 s. Proof: a browser
   test opening a suggestion from its reminder finds no gold border on the card 3 s later, in light and dark.
+- [ ] **PICKER-HINT-BLIP** (band-look take-1 frame review, Dec 24): right after Choose a photo opens the phone's picker,
+  the editor shows its picker hint at once, then hides it and the sheet shrinks and regrows when the picker returns, so
+  a quick pick flashes the hint for 1–2 frames and the sheet jumps 120–150 px (once an A-B-A flash). Who sees it: anyone
+  adding a logo, band photo or profile photo, on every pick. The lessons hold a plain dim over it meanwhile. Fix: show
+  the hint only after the picker has been open ~0.5 s, and keep the sheet's size when the picker returns. Proof: a
+  browser test that taps Choose a photo and answers the picker at once, logging every frame: no frame with the hint, and
+  no frame-to-frame shift of the sheet over 40 px at 30 fps.
+- [ ] **HOME-IMAGE-SAVE-LAG** (band-look take-1 frame review, Dec 24): after Save in the logo or band photo editor, Home
+  shows the old "+ Add your logo" / "Add a band photo" state for 6–7 frames before the new image appears. Who sees it:
+  every bandleader saving their first logo or band photo. Fix: put the saved image (already in memory) on Home before the
+  editor closes, instead of waiting for the stored copy to load. Proof: a browser test that saves a logo and logs each
+  frame from Save until the editor is gone: no frame shows the Add button once the editor has started closing.
+- [ ] **EMPTY-GIG-QUIP-TRUTH** (band-look take-1 frame review, Dec 24): on a new band's Home, the empty-gig card's quip
+  changes while it's being read, and one of them says "YOUR SETLIST IS READY TO PLAY" on a band with no gig and no
+  setlist. Who sees it: every new band's leader and members on first open. Fix: hold one quip per visit, and offer only
+  quips that are true for the band's state (no setlist line without a setlist). Proof: a unit test of the quip choice
+  for a band with no gig and no setlist (no setlist claim), and a browser test that the quip doesn't change within 30 s.

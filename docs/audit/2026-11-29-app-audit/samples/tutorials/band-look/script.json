@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
- "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said.",
+ "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said. Take-1 review (Dec 24): the app now cleans up a round logo itself (Circle on, with its Cleaned up for you note), so the shape lines say that and Original shape is ringed, not tapped; Change band photo is ringed in the ⋮ menu as it's said (the old \"works the same way\" line was said over the logo sheet).",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
  "lines": [
   {
@@ -55,15 +55,12 @@
   {
    "id": "shape",
    "who": "pat",
-   "text": "Original shape keeps it as it is. A transparent PNG keeps its own shape."
+   "text": "Cleaned up for you: the app cut your round logo to a circle."
   },
   {
    "id": "circle",
    "who": "pat",
-   "taps": [
-    "Circle"
-   ],
-   "text": "To hide the corners of a round logo, tap Circle."
+   "text": "Circle is already on. Original shape keeps the square."
   },
   {
    "id": "preview",
@@ -148,7 +145,7 @@
   {
    "id": "changelogo",
    "who": "pat",
-   "text": "To replace or reframe your logo, tap Change logo.",
+   "text": "Change band photo works the same way. To reframe your logo, tap Change logo.",
    "taps": [
     "Change logo"
    ]
@@ -157,11 +154,6 @@
    "id": "changephoto",
    "who": "pat",
    "text": "Your logo opens ready to reframe. Use a different image picks a new one."
-  },
-  {
-   "id": "samephoto",
-   "who": "pat",
-   "text": "The band photo works the same way."
   },
   {
    "id": "closelogo",
