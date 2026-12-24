@@ -109,10 +109,12 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   assert.equal(flat(await row.innerText()), 'Sam Okafor (bass) · busy 6:00–9:00 PM', 'the busy line the narration reads');
   assert.equal(flat(await sub.innerText()), 'Only the time is shared. Line up a sub if you book this day.');
   assert.doesNotMatch(await p.innerText('body'), SECRET, 'Pat never sees what Sam\'s plan is');
+  // Take-1 review: a ring on the busy line alone (or on the line under it) covered half of the text next to it in the
+  // small card; the whole card is ringed for both lines (it holds the name, the time and the note).
   R.say(pat, 'who');
-  await RR.along(pat, 'who', [[row, 'Sam Okafor']]);
+  await RR.along(pat, 'who', [[card, 'Sam Okafor']]);
   R.say(pat, 'only');
-  await RR.along(pat, 'only', [[sub, 'Only the time']]);
+  await RR.along(pat, 'only', [[card, 'Only the time']]);
   await P.settle(pat);
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
@@ -148,8 +150,9 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   const busyRow = aday.locator('.ag-row', { has: p.locator('.oot-busy-chip') }).first();
   await busyRow.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await busyRow.innerText()), '6:00 PM to 9:00 PM Sam Okafor (bass) Busy', 'the row the narration reads');
+  // Take-1 review: the row's ring cut through its date bar ("Fri, Dec 18"); the day's whole block is ringed, date and row.
   R.say(pat, 'row');
-  await RR.along(pat, 'row', [[busyRow, 'Sam Okafor']]);
+  await RR.along(pat, 'row', [[aday, 'December 18']]);
   R.say(pat, 'chip');
   await RR.along(pat, 'chip', [[busyRow.locator('.oot-busy-chip'), 'silver Busy chip']]);
   await P.settle(pat);
