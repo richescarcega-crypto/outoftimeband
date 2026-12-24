@@ -5135,6 +5135,13 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
   is picked, the editor's own smooth scroll to the preview (PHOTO-INVIEW) moves ~870 px in about 0.2 s: on a phone it
   reads as a jump. Who: every bandleader adding a logo. Fix: a slower eased scroll (or open the editor at the preview).
   Proof: a 15 fps strip of the pick shows no step over ~60 px; needs a yes as a motion change.
+- [x] **EVM-ROWS** *(bandmate-busy take 2 review, Dec 24; fixed fa9787a)* In "What kind of event?" the Gig and Gig offer
+  names showed small and gold, while Rehearsal, Blackout, Custom and Personal showed the list's bold name style. Who gets
+  stuck: every owner and admin adding an event; the two choices looked like captions, not choices. Cause: the old pop-up
+  rule in css/oot-sheets.css that turns inline-gold text into labels; only Gig and Gig offer are inline gold. Fix: that
+  rule now skips `.evt-pick-l`. Proof: browser test evmrows EVM1 (Rich starts a fictional band, Calendar, a day, the
+  list; every name the same size, weight, font and colour, dark and light, with pictures). Lessons showing the list
+  (book-gig, bandmate-busy) are being refilmed.
 
 ### Release prep for the next live update (Dec 24)
 
