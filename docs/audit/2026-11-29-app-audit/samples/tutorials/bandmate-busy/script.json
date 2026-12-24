@@ -1,0 +1,27 @@
+{
+  "title": "See when a bandmate is busy",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Thu 6:20 PM, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "note": "BUSY-MARK lesson (coordinator's list, Dec 24). Off camera: the lesson band; Sam adds a personal event (Fri Dec 18, Cousin's birthday dinner, 6-9 PM) through the app's own Personal sheet, which starts shared as busy with the band (the same event the phone-calendar lesson opens). Pat: Home → Calendar → the silver mark on Dec 18 ringed → Dec 18 → the day's sheet: Sam's busy line and its explainer ringed → Gig (owners and admins only, said so) → the note \"Sam is busy that day\" (title, then the time and the advice ringed) → Choose different date → the X → Agenda → Sam's row on Dec 18 and its silver Busy chip ringed. Nothing is booked. Ends: \"Next: Find a rehearsal date everyone can make.\"",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "lines": [
+    { "id": "hook", "who": "pat", "text": "See when a bandmate is busy, before you book a gig that day." },
+    { "id": "cal", "who": "pat", "text": "At the bottom, tap Calendar.", "taps": ["Calendar"] },
+    { "id": "mark", "who": "pat", "text": "The silver mark on Friday, December 18 means a bandmate is busy." },
+    { "id": "day", "who": "pat", "text": "To see who, tap December 18." },
+    { "id": "who", "who": "pat", "text": "At the top: Sam Okafor, on bass, is busy from 6:00 to 9:00 PM." },
+    { "id": "only", "who": "pat", "text": "Only the time is shared. If you book this day, line up a sub." },
+    { "id": "gig", "who": "pat", "text": "Only owners and admins book gigs. To book one here, tap Gig.", "taps": ["Gig"] },
+    { "id": "warn", "who": "pat", "text": "Before the gig opens, a note says Sam is busy that day." },
+    { "id": "warn2", "who": "pat", "text": "Sam is busy 6 to 9 PM. Book anyway, or line up a sub." },
+    { "id": "choose", "who": "pat", "text": "To pick another day instead, tap Choose different date.", "taps": ["Choose different date"] },
+    { "id": "close", "who": "pat", "text": "Tap the X to close this screen." },
+    { "id": "agenda", "who": "pat", "text": "The Agenda list shows busy time too. Tap Agenda.", "taps": ["Agenda"] },
+    { "id": "row", "who": "pat", "text": "On December 18, Sam Okafor, on bass, from 6:00 to 9:00 PM." },
+    { "id": "chip", "who": "pat", "text": "The silver Busy chip marks a bandmate's busy time, never what it is." },
+    { "id": "next", "who": "pat", "text": "Next: Find a rehearsal date everyone can make." }
+  ]
+}
