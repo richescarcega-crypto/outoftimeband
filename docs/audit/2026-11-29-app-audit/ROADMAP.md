@@ -1561,3 +1561,14 @@ The three reviewers agreed independently.
   - **P1, now, no spend, optional:** a rules quick-fill for rehearsal, busy time, songs and simple gigs.
   - **P2–P4, after beta, need Rich's yes on privacy wording and the helper deploy:** the AI itself.
   - About 22–29 days in total, of which P0–P1 is about 8–10.
+- **Request 430: every assistant action finishes the whole job.** The confirm button is the feature's own send step,
+  and one tap sends to the band and starts the responses and reminders:
+  - gig offer: In/Out
+  - rehearsal proposal: votes and "Ready to confirm"
+  - gig booked or changed: notice plus acknowledgement
+  - setlist published: Got it
+  - song suggestion: votes
+  - announcement: posted
+  - pay split: each member's own pay notice
+
+  The assistant never sends before that tap.

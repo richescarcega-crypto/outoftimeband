@@ -924,3 +924,11 @@ it in other places too: sentence structure and word choice.
   "whatever else I haven't mentioned but would be a meaningful addition". Design team review (three reviewers, each
   covering all areas): action catalogue, entry points, flyer limits, safety, architecture, the no-AI groundwork that
   can be built now, cost, effort, and a recommendation.
+
+## 430 — Dec 24: Rich: an assistant-made item must go out to the band and start their responses
+- Example: a gig, or a rehearsal proposal, set up through the assistant. Once the leader finishes, it goes to every
+  band member and starts their response (In/Out, votes, Got it), the same as across every other feature.
+- Decided:
+  - Every assistant action ends on that feature's own send step. One tap ("Send to band", "Save and notify",
+    "Publish") sends the notice, opens the responses, and starts the usual reminders.
+  - There's no separate manual work after the assistant, and nothing goes out before that one tap.
