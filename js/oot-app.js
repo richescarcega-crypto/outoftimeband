@@ -11258,6 +11258,7 @@ function _ootRehOpenForm(id, opts){
     });
   }
   render();
+  if(!p && opts && opts.prefill && window.OOT_ASSIST) OOT_ASSIST.fillRehearsal(opts.prefill);   // ASSIST-P0
   // Editing a proposal: Save changes dims until something changes (the draft, its dates and your answers).
   if(p && window._ootSaveWatch) _ootSaveWatch(document.getElementById('reh-sheet'), { save: '.reh-save-proposal', what: 'proposal',
     snap: function(){ return JSON.stringify(_ootRehFormDraft); }, alive: function(){ return !!_ootRehFormDraft && String(_ootRehFormDraft.id) === String(p.id); } });
@@ -18131,8 +18132,9 @@ function _renderRehearsalForm(container, initial, opts){
 // Module-level handle: most recently rendered form's getValues function
 var _activeRehearsalForm = null;
 
-function openNewProposalModal(){
-  if(_ootIsBandMode()){ _ootRehOpenForm(null); return; }
+function openNewProposalModal(prefill){
+  // ASSIST-P0: a prefill (js/oot-assist.js) opens the sheet filled in; nothing is posted until Post proposal.
+  if(_ootIsBandMode()){ _ootRehOpenForm(null, window.OOT_ASSIST && OOT_ASSIST.isPrefill(prefill) ? { prefill: prefill } : undefined); return; }
   var title = document.getElementById('proposal-modal-title');
   if(title) title.textContent = 'Propose rehearsal';
   var d = new Date();
@@ -23436,7 +23438,7 @@ function _r366SaveGigEdit(ev){
   var beforeDet = Object.assign({}, existing);
   _confirmBlackoutConflictBeforeSave('gig', dateStr, function(){ _ootGigEditReview(ev, beforeDet, dateStr, name, det, commit); });
 }
-function openGigSheet(ev){
+function openGigSheet(ev, opts){
   var evId = ev ? ev.id : null;
   var det = evId ? (gigDetails[String(evId)] || {}) : {};
   var isNew = !evId;
@@ -23693,6 +23695,8 @@ function openGigSheet(ev){
   if(isNew) _ootMoreDatesSync();
 
   opM('gig-detail-modal');
+  // ASSIST-P0: New gig opened filled in (a message read later, or GIG-OFFER's Confirm); Add gig still saves it.
+  if(isNew && opts && opts.prefill && window.OOT_ASSIST) OOT_ASSIST.fillGig(opts.prefill);
 }
 
 // r170/r171: Blackout conflict warning for schedule saves.
@@ -25538,7 +25542,9 @@ function _setSongSuggestionsModalMode(mode){
     if(inlineBtn) inlineBtn.style.display = 'none';
   }
 }
-function openSongSuggestModal(){
+function openSongSuggestModal(prefill){
+  // ASSIST-P0: in a private band a prefill opens New suggestion filled in; nothing is sent until Suggest song.
+  if(_ootIsBandMode() && window.OOT_ASSIST && OOT_ASSIST.isPrefill(prefill)){ _ootOpenSuggestions({ form: true }); OOT_ASSIST.fillSuggestion(prefill); return; }
   try{ if(typeof rVotes === 'function') rVotes(); }catch(e){}
   _setSongSuggestionsModalMode('suggest');
   try{ if(typeof opM === 'function') opM('votes-modal'); else { var vm=document.getElementById('votes-modal'); if(vm) vm.classList.add('on'); } }catch(e){}
@@ -30544,8 +30550,10 @@ function rAnnouncements(){
   if(modal && modal.classList.contains('on')) renderAnnouncementsList();
 }
 
-function openAnnouncementsModal(){
-  if(_ootIsBandMode()){ _ootSharedFeatureUnavailable('Announcements'); return; }
+function openAnnouncementsModal(prefill){
+  // ASSIST-P0: in a private band a prefill opens the band's Announcements with the message filled in (posted only on
+  // Post to the band); without one, this shared-app sheet stays off there as before.
+  if(_ootIsBandMode()){ if(window.OOT_ASSIST && OOT_ASSIST.isPrefill(prefill)){ _ootOpenAnnouncements(); OOT_ASSIST.fillAnnouncement(prefill); } else _ootSharedFeatureUnavailable('Announcements'); return; }
   _annView = 'active';
   setAnnView('active'); // also calls renderAnnouncementsList
   opM('announce-modal');
