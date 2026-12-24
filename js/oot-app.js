@@ -29358,13 +29358,14 @@ function toggleBandRosterMenu(ev){
   sheet.onclick = function(e){ e.stopPropagation(); };
 
   function icon(txt){ return '<span class="songs-sheet-btn-icon">' + txt + '</span>'; }
-  function btn(label, sub, ico, action){
+  // `opens` (MENU-SHEET-GAP): the sheet the item opens; the menu stays up until it's in the page (_ootMenuHandOff).
+  function btn(label, sub, ico, action, opens){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'songs-sheet-btn';
     b.innerHTML = icon(ico) + '<span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span>' +
       (sub ? '<span class="songs-sheet-btn-sub">' + sub + '</span>' : '') + '</span>';
-    b.onclick = function(e){ e.stopPropagation(); closeBandRosterMenu(); setTimeout(action, 0); };
+    b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootMenuHandOff('band-roster-action-backdrop', closeBandRosterMenu, opens, action); return; } closeBandRosterMenu(); setTimeout(action, 0); };
     return b;
   }
 
@@ -29380,7 +29381,9 @@ function toggleBandRosterMenu(ev){
 
   // Private bands: bandmates join by invitation (Invite a musician, for owners and admins), so no Add member.
   if(_ootIsBandMode() && _ootCanInvite()){
-    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()) + ', or see pending invitations', '✉', function(){ _ootOpenInviteSheet(); }); ib.classList.add('rm-invite'); sheet.appendChild(ib);
+    // MENU-SHEET-GAP (cancel-invite take-2 frame review, Dec 24): Mates showed bright for a frame between the menu and
+    // the Invite sheet, whose card comes once the invitations load; the menu now stays up until that card is in.
+    var ib = btn('Invite a musician', 'Send a link by text or email to join ' + _ootE(_ootBandName()) + ', or see pending invitations', '✉', function(){ _ootOpenInviteSheet(); }, '#oot-invite .inv-card'); ib.classList.add('rm-invite'); sheet.appendChild(ib);
     if(_ootR968Roster().length){ var rb = btn('Musicians from the original app', 'Who is linked, who needs an invitation or your confirmation', '↺', function(){ _ootOpenR968Links(); }); rb.classList.add('rm-r968'); sheet.appendChild(rb); }
   }
   if(!_ootIsBandMode()) sheet.appendChild(btn('Add member', 'Create a new band member profile', '+', function(){ if(typeof opM === 'function') opM('mm'); }));

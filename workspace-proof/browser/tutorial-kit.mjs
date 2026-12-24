@@ -320,6 +320,9 @@ export function recorder(L) {
     start: (s, who) => {
       const g = { who, s: at(s) - 0.5 };
       if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
+      // SPLASH-PREROLL: is the app's opening screen still in the page, or did it leave less than the 0.5 s pre-roll ago?
+      // Read now, checked in the cut (splashProblems). Not awaited, so callers stay unchanged.
+      if (RECORD) s.page.evaluate(() => ({ up: !!document.getElementById('oot-splash'), ago: window.__splashGone == null ? null : Math.round(performance.now() - window.__splashGone) })).then((r) => { g.splash = r; }).catch(() => {});
       return g;
     },
     end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
@@ -496,6 +499,9 @@ if (!navigator.share) navigator.share = function () { return Promise.resolve(); 
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style'); st.textContent = '@keyframes __tick{from{transform:translateX(0)}to{transform:translateX(-2px)}}'; document.head.appendChild(st);
   var k = document.createElement('div'); k.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.02;z-index:2147483647;pointer-events:none;animation:__tick 1s steps(10) infinite'; document.body.appendChild(k);
+  // SPLASH-PREROLL: when the app's opening screen (#oot-splash) leaves the page (read by seg.start; see splashProblems).
+  var sp = document.getElementById('oot-splash');
+  if (sp) new MutationObserver(function (m, o) { if (!sp.isConnected) { window.__splashGone = performance.now(); o.disconnect(); } }).observe(document.body, { childList: true });
 });
 window.__spot = function (r) {
   var s = document.getElementById('__spot');
@@ -765,6 +771,22 @@ export function markerTimes(file) {
   }
   return runs;
 }
+/** SPLASH-PREROLL (cancel-invite take-2 frame review, Dec 24): the app's big gold opening screen showed at full strength
+ *  at the start of Lee's section, then faded over the page. NO-SPLASH compares the cut with the phone's own recording,
+ *  so it can't see something the app itself drew. Each segment's start reads the page (seg.start): the opening screen
+ *  must have left it (it goes 0.5 s after its fade starts) at least the 0.5 s pre-roll before. → the problems, or []. */
+export const SPLASH_PREROLL_MS = 500;
+export function splashProblems(plan) {
+  const out = [];
+  plan.forEach((g, i) => {
+    const r = g.splash;
+    if (!r) return;
+    // A phone's first segment starts in the cut only once its start marker has gone (cut2), so it has no pre-roll.
+    if (r.up) out.push(`section ${i} (${g.who}): the app's opening screen is still up as it starts`);
+    else if (!g.startMark && r.ago != null && r.ago < SPLASH_PREROLL_MS) out.push(`section ${i} (${g.who}): the app's opening screen left only ${r.ago} ms before it starts (its fade shows in the ${SPLASH_PREROLL_MS} ms pre-roll)`);
+  });
+  return out;
+}
 export function cut2(L, src, cues, plan, zooms = []) {
   // VIDEO-DRIFT (Dec 13): on a busy machine a phone's recording drops frames, and the raw .webm also gets a tail pad
   // while the phones close, so its length says nothing. The cut assumes webm time == phone-clock time; if they part,
@@ -816,6 +838,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
   zooms = [];
   const { OUT, LINE, dur, VID, VOICES, NARR, slug } = L; const spoken = L.spoken || dur;
   assert.ok(plan.every((g) => !g.card), 'template 2 has no cards');
+  assert.deepEqual(splashProblems(plan), [], `SPLASH-PREROLL ${slug}: wait for #oot-splash to be detached, and ~0.7 s more, before R.seg.start`);
   fs.mkdirSync(OUT, { recursive: true });
   let off = 0;
   plan.forEach((g, i) => {

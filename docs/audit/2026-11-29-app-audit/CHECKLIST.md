@@ -4546,6 +4546,13 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   setlist. Who sees it: every new band's leader and members on first open. Fix: hold one quip per visit, and offer only
   quips that are true for the band's state (no setlist line without a setlist). Proof: a unit test of the quip choice
   for a band with no gig and no setlist (no setlist claim), and a browser test that the quip doesn't change within 30 s.
+  Seen again in the cancel-invite take-2 frame review (Dec 24): Home's "No gig yet" quip changed 6.5 s into the lesson.
+- [ ] **CONFIRM-BACKDROP-CUT** (cancel-invite take-2 frame review, Dec 24): the shared confirm dialog (`#app-confirm`,
+  e.g. Cancel invitation) appears and goes in one frame over a near-black backdrop, where menus and sheets fade in over a
+  lighter dim. Who sees it: anyone confirming a delete, cancel or remove; on film it reads as a hard cut. Related:
+  TR-CONFIRM-DARK (the Confirm rehearsal dialog). Fix: the same dim as other sheets, faded in and out over ~200 ms.
+  Proof: a browser test that opens and closes the dialog, logging every frame: the backdrop's opacity steps through at
+  least 3 frames each way, and its colour matches the sheets' dim.
 - [ ] **ANNOUNCE-TUCK-JUMP** (announcement take-1 frame review, Dec 24): when a notice is tucked into the 📣 (its X),
   Home jumps up ~170 px in one frame as the card leaves; when it's brought back, Home jumps ~250 px back with one blank
   pale-blue card frame. Who sees it: every member, each time a notice is tucked or restored. Fix: animate the space

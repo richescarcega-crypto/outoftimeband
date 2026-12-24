@@ -1,7 +1,7 @@
 // The tutorial kit's script lint (checkScript): the rules a lesson's script.json must follow before it is filmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarUnqualified, checkScript, closeXWrong } from '../browser/tutorial-kit.mjs';
+import { calendarUnqualified, checkScript, closeXWrong, splashProblems, SPLASH_PREROLL_MS } from '../browser/tutorial-kit.mjs';
 
 const script = (...texts) => ({ lines: texts.map((text, i) => ({ id: 'l' + i, who: 'pat', text })) });
 
@@ -130,4 +130,15 @@ test('captionCues leaves a line that fits exactly as before', () => {
   assert.deepEqual(captionCues(text, 3, 12, fast), captionCues(text, 3, 12));
   // Missing or mismatched word times: unchanged.
   assert.deepEqual(captionCues(text, 3, 12, [1, 2]), captionCues(text, 3, 12));
+});
+
+test('TK-SPLASH a section may not start with the app\'s opening screen up, or with its fade inside the 0.5 s pre-roll', () => {
+  // Cancel-invite take-2 frame review (Dec 24): the gold opening screen showed at the start of Lee's section.
+  assert.deepEqual(splashProblems([{ who: 'pat' }, { who: 'lee', splash: { up: false, ago: null } }, { who: 'pat', splash: { up: false, ago: 30000 } }]), []);
+  assert.match(splashProblems([{ who: 'lee', splash: { up: true, ago: null } }])[0], /still up/);
+  assert.match(splashProblems([{ who: 'lee', splash: { up: false, ago: 120 } }])[0], /only 120 ms/);
+  assert.equal(splashProblems([{ who: 'lee', splash: { up: false, ago: SPLASH_PREROLL_MS } }]).length, 0);
+  // A phone's first segment has no pre-roll in the cut (it starts once its start marker has gone): only "still up" counts.
+  assert.deepEqual(splashProblems([{ who: 'lee', startMark: { kind: 'start' }, splash: { up: false, ago: 120 } }]), []);
+  assert.equal(splashProblems([{ who: 'lee', startMark: { kind: 'start' }, splash: { up: true, ago: null } }]).length, 1);
 });

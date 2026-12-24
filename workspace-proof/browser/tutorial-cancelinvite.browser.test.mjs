@@ -19,7 +19,10 @@
 //   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
 //     the dim held from the Invite a musician tap through its sheet's opening until Lee Park's row is ringed, the sheet
 //     glided (to Lee Park's row if needed, to its top before the X)
-//     (tutorial-holddim.mjs; the plain run proves the held dim with the kit's ring put up by the test).
+//     (tutorial-holddim.mjs; the plain run proves the held dim with the kit's ring put up by the test);
+//   - MENU-SHEET-GAP proof (page.evaluate, read-only, in both runs): every frame (requestAnimationFrame) from the Invite a
+//     musician tap until the sheet's card is in is logged, and a frame with neither the Band options menu nor the card
+//     fails the test (take-2 frame review: one bright frame of Mates between them).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -31,7 +34,7 @@ import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone } from
 import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -104,7 +107,24 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   const PENDING = '#oot-invite .inv-row[data-status="pending"]';   // Lee Park's is the band's only pending invitation
   if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, inv); }
   await holdDim(p, PENDING, '#oot-invite');
+  // Take-2 frame review (27.10 s: one bright frame of Mates between the menu and the sheet): the app now keeps the menu
+  // up until the sheet's card is in (_ootMenuHandOff). Proof, every frame from the tap until the card is in.
+  await p.evaluate(() => {
+    const w = window.__menuGap = { frames: 0, bare: [], menuFrames: 0, done: false };
+    const f = () => {
+      const menu = !!document.getElementById('band-roster-action-backdrop'), card = !!document.querySelector('#oot-invite .inv-card');
+      w.frames++; if (menu) w.menuFrames++;
+      if (!menu && !card) w.bare.push(w.frames);
+      if (card) { w.done = true; return; }
+      if (w.frames < 3000) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
   await P.tap(pat, inv, 'Invite a musician', inv.locator('.songs-sheet-btn-label'));
+  await p.waitForFunction(() => window.__menuGap.done, null, { timeout: 15000 });
+  const gap = await p.evaluate(() => window.__menuGap);
+  console.log('[TUT-CANCELINV menu → sheet frames]', JSON.stringify(gap));
+  assert.deepEqual(gap.bare, [], 'MENU-SHEET-GAP: every frame from the tap until the Invite sheet is in shows the menu or the sheet: ' + JSON.stringify(gap));
   if (!RECORD) await holdDimProof(p, PENDING, 'Invite a musician', 'TUT-CANCELINV');
   assert.equal(await p.locator(PENDING).count(), 1, 'one pending invitation: Lee Park\'s');
   const lee = p.locator(PENDING, { hasText: WRONG });
@@ -132,7 +152,9 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'confirm');
-  await held(R, pat, '#app-confirm-card');
+  // Take-2 frame review (44.80 s: the ring blinked off for 5 frames between the card and its button): the ring stays on
+  // the card and goes straight across to Cancel invitation as its tap rings it, with the dim held (held() unspotted).
+  if (RECORD) { await R.spot(pat, p.locator('#app-confirm-card')); await p.waitForTimeout(1800); }
   await toastTap(R, P, pat, '#app-confirm-ok', 'Cancel invitation', 'canceled', /^Invitation canceled$/);
   await p.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: WRONG }).waitFor({ state: 'detached', timeout: 15000 });
   R.seg.end(g, pat);
@@ -143,13 +165,20 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await title.waitFor({ state: 'visible', timeout: 20000 });
   await c.waitForFunction(() => /canceled/.test((document.querySelector('#oot-onboard .onb-title') || {}).textContent || ''), null, { timeout: 20000 });
   assert.equal(flat(await title.innerText()), 'This invitation was canceled');
+  // Take-2 frame review (53.67 s: the app's gold opening screen at full strength, then fading over the page): the
+  // section starts once it has left the page and ~0.8 s more (the kit back-dates a section 0.5 s; SPLASH-PREROLL).
+  await c.waitForSelector('#oot-splash', { state: 'detached', timeout: 15000 });
   if (RECORD) await c.waitForTimeout(800);
   g = R.seg.start(leeP, 'lee');
   await P.hold(leeP, 1200);
   R.say(leeP, 'leep');
-  await P.show(leeP, title);
+  // Take-2 frame review (59.07 s: the ring and dim dropped for the section's last frame): the title stays ringed until
+  // the section has ended; the ring comes off after, off camera (P.show took it down first).
+  await title.waitFor({ state: 'visible' });
+  if (RECORD) { await R.spot(leeP, title); await Promise.all([R.until(1, 0), c.waitForTimeout(1500)]); await c.waitForTimeout(300); }
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.0 s at the phone change)
   R.seg.end(g, leeP);
+  await R.unspot(leeP);
 
   // ── Pat: finish the job. ──
   // Take-1 film (NO-SPLASH, 4.8% of the middle changed 1.4 s into Pat's second section): nothing may move or be drawn
@@ -174,8 +203,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await p.waitForSelector('#oot-invite', { state: 'detached' });
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
   R.say(pat, 'next');
-  await P.settle(pat);
-  await P.hold(pat, 1500);
+  await R.untilWords(2.5);   // take-2 review: 3.66 s of silence on the Up Next card; ~2.5 s after the words (as contacts)
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-CANCELINV taps]', JSON.stringify(P.taps()));
