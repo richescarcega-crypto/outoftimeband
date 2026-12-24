@@ -166,7 +166,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   // Before Save: ring and say what the preview shows, then who gets it (Rich, Dec 13).
   // Take-40 review: the ring on the preview jumped the form 187 px in a frame; it glides there first (footage only).
-  if (RECORD) await glide(p, p.locator('#oot-gc .gc-preview'), { margin: 24, ms: 600 });
+  // Take-42 review: the glide stopped at the preview, so Save and notify 4's ring (line 15) jumped the form 40 px; it
+  // glides on to Save (just below the preview), so the preview, the list and Save are all in view.
+  if (RECORD) await glide(p, p.locator('#oot-gc .gc-save'), { margin: 16, ms: 600 });
   R.say(pat, 'preview');
   assert.match(flat(await p.innerText('#oot-gc .gc-preview')), new RegExp('^' + BAND + ' Load-in changed: 6:00 PM → 5:30 PM Goes to 4: '));
   assert.equal(flat(await p.innerText('#oot-gc .gc-preview .gc-pv > b')), 'Load-in changed: 6:00 PM → 5:30 PM');
