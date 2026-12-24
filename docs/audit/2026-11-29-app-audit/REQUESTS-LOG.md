@@ -1017,3 +1017,7 @@ it in other places too: sentence structure and word choice.
 - "don't need time, key, etc... unless the design team thinks there's real value... i don't use anymore, but maybe
   other musicians would like it." Default: key, BPM and time signature off the stage screen; the design team decides
   whether an optional "show song info" setting is worth offering.
+- Simpler stage screen picked (designer C base: lyrics and click only, no buttons mid-song). Rich: "ok… best to show
+  more lyrics per square inch of screen, maybe allow a pinch to increase or decrease size… have a save and apply to all
+  selection or apply to this one only." Denser default, two-finger pinch, then "Keep this size: All songs · This song
+  only" (per device); shown after the song if pinched mid-song.
