@@ -11,6 +11,8 @@
 //   - the band's logo and photo, and the profile photos, are given to the app's pickers with setInputFiles, off camera;
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
+//   - each New gig box lets go of focus with blur() from the test before the ring moves on (no tap on screen; a
+//     person would tap away or close the keyboard);
 //   - footage only: the gold ring and dim, tap ripples (they go once the tap opens or closes a screen: the kit's
 //     RING-STAYS-PUT, plus page.evaluate clears after the date tap and Add gig), a plain dim held from the Gig tap
 //     until the New gig sheet is open (tutorial-holddim.mjs), badges in the cut.
@@ -124,13 +126,13 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // Language pass (Dec 24, say it = show it): each box is ringed while it's typed in, inside its line, the venue from
   // "then the venue". Rich, Dec 13: what was typed, held and ringed.
   // Take-1 frame review: the app's gold focus border read as a second, unexplained ring (the venue kept it after its ring
-  // went, and two gold boxes showed as the ring moved). As a person does, each box is let go by a tap on the empty right
-  // of its own label (a label with no "for": it focuses nothing) before the ring moves on; the ring then stays up from
-  // box to box, and across the line breaks to Add gig, so the dim never drops between them.
+  // went, and two gold boxes showed as the ring moved). Each box lets go of focus before the ring moves on, with no tap
+  // on screen (SHORTCUT: blur() from the test; a tap on empty space showed an unnarrated tap mark, add-song and
+  // propose-song reviews); the ring then stays up from box to box, and across the line breaks to Add gig, so the dim
+  // never drops between them. A box's time is tidied ("6:00" → "6:00 PM") on blur, as when a person taps away.
   const letGo = async (id) => {
-    const lb = p.locator('#' + id).locator('xpath=preceding-sibling::label[1]'), bb = await lb.boundingBox();
     if (RECORD) await p.waitForTimeout(150);
-    await lb.click({ position: { x: Math.round(bb.width - 10), y: Math.round(bb.height / 2) } });
+    await p.locator('#' + id).evaluate((el) => el.blur());
     assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), id, `the ${id} box is let go before the ring moves`);
   };
   R.say(pat, 'details');
