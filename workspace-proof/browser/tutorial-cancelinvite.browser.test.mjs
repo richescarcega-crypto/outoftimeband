@@ -27,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone } from './tutorial-kit.mjs';
 import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -152,11 +152,24 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.seg.end(g, leeP);
 
   // ── Pat: finish the job. ──
+  // Take-1 film (NO-SPLASH, 4.8% of the middle changed 1.4 s into Pat's second section): nothing may move or be drawn
+  // over Pat's phone just after the change. Off camera, while Lee's phone is shown: the Invitation canceled note has
+  // gone, no ring or held dim is left, and the sheet is glided back to its top (it used to glide inside the section).
+  const x = p.locator('#oot-invite .inv-close');
+  await toastsGone(p);
+  // The plain run waits for the note too (toastsGone waits only on film), so the check below holds in both.
+  const noteUp = () => { const t = document.getElementById('app-toast'); const c = t && getComputedStyle(t); return !!t && t.isConnected && c.display !== 'none' && c.visibility !== 'hidden' && c.opacity !== '0'; };
+  await p.waitForFunction(`!(${noteUp.toString()})()`, null, { timeout: 12000 });
+  await R.unspot(pat);
+  await p.evaluate(() => { if (window.__holdStop) window.__holdStop(); });
+  console.log('[TUT-CANCELINV top glide px, off camera]', await glide(p, x, { to: 0, ms: RECORD ? 650 : 100 }));
+  if (RECORD) await p.waitForTimeout(300);
+  const over = await p.evaluate(`({ ring: !!document.getElementById('__spot') && document.getElementById('__spot').style.borderColor !== 'transparent', dim: !!document.getElementById('__holddim'), note: (${noteUp.toString()})() })`);
+  assert.deepEqual(over, { ring: false, dim: false, note: false }, 'nothing is drawn over Pat\'s phone at the change');
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 700);
+  await P.hold(pat, 1200);   // the kit's hold after a phone change, before its first line
   R.say(pat, 'close');
   // Take-21 pattern: the sheet is at its top before the X is ringed, and doesn't move while it's ringed and tapped.
-  const x = p.locator('#oot-invite .inv-close');
   await xStill(p, x, () => P.quick(pat, x), { record: RECORD, tag: 'TUT-CANCELINV' });
   await p.waitForSelector('#oot-invite', { state: 'detached' });
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
