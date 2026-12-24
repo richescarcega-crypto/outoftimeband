@@ -1513,7 +1513,7 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - **Then GIG-OFFER** (request 426), which reuses the terms form for an offer's fee.
 - **Needs Rich's yes:** the rules change, with the next publish.
 
-## AI helper ("describe it, we fill the form"): after beta (request 424, Dec 24)
+## AI helper ("describe it, we fill the form"): building on staging, the beta waits for it (requests 424, 432)
 Design team (product, AI engineering, business) agreed independently. Not approved to build; Rich decides.
 - **First:** "Gig from a message". A leader pastes or dictates a venue's text, and the normal gig sheet opens pre-filled,
   with AI-filled fields tinted. The app's own code runs the conflict check (including bandmates' busy time). Nothing is
@@ -1582,3 +1582,14 @@ The three reviewers agreed independently.
   - pay split: each member's own pay notice
 
   The assistant never sends before that tap.
+
+### Update (request 432, Dec 24): approved for staging; built, waiting on Rich's deploy
+Rich: "build the AI integration to staging… the beta is going to be delayed and that's fine until we get the AI".
+- **Built (staging only, behind the staging build's flag):** the rules quick-fill (ASSIST-P1), the assistant worker and the
+  Assistant box with "Fill from a message" (ASSIST-P2), the test set (tools/assist-eval, 197 messages) and five browser
+  stories on the emulators. Nothing is deployed to Cloudflare and nothing is in the live app.
+- **Rich's steps (staging/assist-worker/DEPLOY-GUIDE.md):** deploy the worker with `wrangler deploy` (free Workers AI
+  allowance, no provider key), set the GitHub variable `STAGING_ASSIST_URL`; optionally a Workers-AI-only token to
+  score the real model (ASSIST-P3).
+- **Still blocking the beta's assistant:** the real-model score (P3) and GIG-OFFER (In/Out answers; until then a gig
+  offer opens as a gig On hold). Before the live app: privacy wording, a live worker, spend (ASSIST-P4).

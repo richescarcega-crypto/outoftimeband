@@ -5,7 +5,7 @@
 //   node tools/assist-eval/run.mjs                      offline: the worker in stub mode (rules only; no network)
 //   CF_ACCOUNT_ID=… CF_API_TOKEN=… node tools/assist-eval/run.mjs --ai [--model @cf/meta/llama-4-scout-17b-16e-instruct]
 //                                                       the real Workers AI REST API, through the worker's own code
-//   options: --limit N (first N cases) · --only g01,o02 · --json out.json · --strict (exit 1 when the pass bar fails)
+//   options: --limit N (first N cases) · --skip N (start after N, for a second day) · --only g01,o02 · --json out.json · --strict (exit 1 when the pass bar fails)
 //            --verbose (every miss)
 //
 // Pass bar (request 431): a gig's date, time or money wrong at most 1 time in 20 (5%). A wrong field counts, and so
@@ -87,6 +87,7 @@ async function aiRest(model, input) {
 const env = { FIREBASE_PROJECT_ID: 'demo-oot-eval', ALLOWED_ORIGIN: '', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
 let cases = CASES.concat(HOLDOUT.map((c) => Object.assign({ holdout: true }, c)));
 if (opt('--only')) { const ids = opt('--only').split(','); cases = cases.filter((c) => ids.includes(c.id)); }
+if (opt('--skip')) cases = cases.slice(Number(opt('--skip')));
 if (opt('--limit')) cases = cases.slice(0, Number(opt('--limit')));
 
 const rows = [];

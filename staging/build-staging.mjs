@@ -66,6 +66,15 @@ const LYRICS_URL = (() => {
   const u = String(JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')).helperUrl || '').trim();
   return /^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(u) ? u : '';
 })();
+// Band assistant (optional, not secret): staging/assist.json { "url": "https://oot-staging-assist.<you>.workers.dev" }, the
+// Cloudflare worker in staging/assist-worker (DEPLOY-GUIDE.md). Without it, the Assistant still fills forms from the rules
+// quick-fill on the phone. The Assistant is on in every staging build (window.OOT_STAGING) and never in the live app.
+const ASSIST_URL = (() => {
+  const p = path.join(__dirname, 'assist.json');
+  if (!fs.existsSync(p)) return '';
+  const u = String(JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')).url || '').trim();
+  return /^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(u) ? u : '';
+})();
 function fail(msg) { console.error('staging build: ' + msg); process.exit(1); }
 function replaceOnce(html, search, replacement, label) {
   const n = html.split(search).length - 1;
@@ -114,6 +123,7 @@ html = replaceOnce(html, 'var db = firebase.firestore();', [
   YT_KEY ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(YT_KEY) + ';' : '',
   BPM_KEY ? 'window.OOT_BPM_KEY = ' + JSON.stringify(BPM_KEY) + ';' : '',
   LYRICS_URL ? 'window.OOT_LYRICS_URL = ' + JSON.stringify(LYRICS_URL) + ';' : '',
+  ASSIST_URL ? 'window.OOT_ASSIST_URL = ' + JSON.stringify(ASSIST_URL) + ';' : '',
   EMU ? `db.useEmulator('127.0.0.1', ${Number(opt('--firestore-port', 8085))}); firebase.auth().useEmulator('http://127.0.0.1:${Number(opt('--auth-port', 9099))}', { disableWarnings: true });` : ''
 ].join('\n'), 'Firestore init line');
 

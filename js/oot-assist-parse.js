@@ -494,7 +494,7 @@
   var NOT_VENUE = new RegExp('^(?:' + MONTHS.join('|') + '|' + DAYS.join('|') + '|' + MON3.join('|').toLowerCase() + '|i|we|the|a|an|this|that|night|noon|least|most|all|home|my|our|your|their|his|her|it|first|last|once|some|any|least|best|around|about|eight|nine|ten|seven|six|five|four|three|two|one|eleven|twelve|midnight|end|front|door|doors|load|sound|tbd|cash|check|venmo|zelle)\\b', 'i');
   /** "at the Blue Moon Saloon", "@ Elks Lodge", "gig at Maple Hall Social Club on…": capitalised words after at/@. */
   function venueFromWords(text) {
-    var re = /(?:\b(?:at|@)\s+(?:the\s+)?|\bplay(?:ing)?\s+(?:at\s+)?(?:the\s+)?|\bvenue(?:\s+is|:)?\s+(?:the\s+)?)((?:[A-Z][\w'’&.-]*|\d+[A-Za-z]*)(?:\s+(?:[A-Z][\w'’&.-]*|of|the|and|&|on|de|del|la|at)){0,6})/g, m, best = '';
+    var re = /(?:\b(?:at|@)\s+(?:the\s+)?|\bplay(?:ing)?\s+(?:at\s+)?(?:the\s+)?|\bvenue(?:\s+is|:)?\s+(?:the\s+)?|\b(?:confirming|confirmed|booked|booking)\s+(?:you\s+|us\s+|the band\s+)?(?:at\s+|for\s+)?(?:the\s+)?(?=[A-Z]))((?:[A-Z][\w'’&.-]*|\d+[A-Za-z]*)(?:\s+(?:[A-Z][\w'’&.-]*|of|the|and|&|on|de|del|la|at)){0,6})/g, m, best = '';
     while ((m = re.exec(text))) {
       // Trailing month/day names ("Elks Lodge Saturday") and joining words ("… Club on"): cut them.
       var v = m[1].replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/[.,]+$/, '').trim();
@@ -515,7 +515,7 @@
     // Lead-ins: "add these songs:", "we should learn", "suggest", "how about".
     var lead = body.match(/^[^\n]*?\b(?:songs?|tunes?)\b\s*(?:to (?:our|the) (?:songs|library|list))?\s*[:\-–]\s*/i) || body.match(/^[^\n]*?\b(?:add(?: these| this| the following)?(?: songs?| tunes?)?|we should (?:learn|play|do|cover)|should learn|(?:i )?suggest(?:ing)?|propose|how about(?: we learn| we play| we do)?|what about|learn|cover)\b\s*[:\-–]?\s+/i);
     if (lead && !/\bby\b/i.test(lead[0])) body = body.slice(lead[0].length);
-    var parts = /\n/.test(body.trim()) ? body.split(/\n/) : body.split(/;|,(?=\s*["“'‘]?[A-Z][^,]*\b(?:by|[-–—])\s)|\s+and\s+(?=["“'‘]?[A-Z][^,]*\bby\b)|\.\s+(?=[A-Z])/);
+    var parts = /\n/.test(body.trim()) ? body.split(/\n/) : body.split(/;|,(?=\s*["“'‘]?[A-Z][^,]*\b(?:by|[-–—])\s)|\s+and\s+(?=["“'‘]?[A-Z][^,]*\bby\b)|\.\s+(?=[A-Z])|\s+(?=\d{1,2}[.)]\s+["“'‘]?[A-Z])/);
     parts.forEach(function (p) {
       p = p.replace(/^\s*(?:\d+[.)]\s*|[-*•]\s*)/, '').trim();
       if (!p) return;
@@ -586,7 +586,7 @@
     if (/\b(?:my pay|my cut|what (?:do|did) i (?:get|make)|how much (?:do|did|am) i)\b/.test(lower)) return 'myPay';
     if (/\bnext (?:rehearsal|practice)\b|\bwhen(?:'s| is)\s+(?:our |the )?(?:next )?(?:rehearsal|practice)/.test(lower)) return 'nextRehearsal';
     if (/\b(?:load[\s-]?in|sound ?check|address|where(?:'s| is)|what time|parking|set time)\b/.test(lower) && /\b(?:gig|show|the \d|saturday|friday|sunday|tonight|tomorrow|[a-z]+day)\b/.test(lower)) return 'gigDetails';
-    if (/\bnext (?:gig|show)\b|\bwhen(?:'s| is| are)\s+(?:our |the )?(?:next )?(?:gig|show)|\bany gigs\b|\bupcoming gigs?\b/.test(lower)) return 'nextGig';
+    if (/\bnext (?:gig|show)\b|\bwhen(?:'s| is| are)\s+(?:our |the )?(?:next )?(?:gig|show)|\bany gigs\b|\bupcoming gigs?\b|\bwhen (?:do|are) we (?:play(?:ing)?|on|gigging) next\b|\bwhen(?:'s| is) our next\b|\bwhere (?:do|are) we play(?:ing)? next\b/.test(lower)) return 'nextGig';
     return '';
   }
 
@@ -610,6 +610,12 @@
       var opts = list.map(function (v) { return { label: /^\d{4}-/.test(v) ? dayLabel(v, today) : /^\d{2}:\d{2}$/.test(v) ? timeLabel(v) : /^\d+$/.test(v) ? money(+v) : v, value: v }; });
       unsure.push({ key: key, question: opts.map(function (o) { return o.label; }).join(' or ') + '?', options: opts });
     }
+    // Money is about a gig just played or coming up: "Nov 12" said on Dec 24 is last November, not next (more than two
+    // months ahead reads as the past).
+    function past(d) {
+      var back = function (k) { return k && k > addDays(today, 60) && !/\b20\d\d\b/.test(spoken) ? (Number(k.slice(0, 4)) - 1) + k.slice(4) : k; };
+      return { date: back(d.date), alt: d.alt ? back(d.alt) : d.alt };
+    }
     function setDate(key, d) {
       f[key] = d.date;
       if (d.alt && d.alt !== d.date) ask(key, [d.date, d.alt]);
@@ -620,6 +626,10 @@
     if (action === 'gig' || action === 'gigOffer') {
       if (dates[0]) setDate('date', dates[0]);
       if (dates.length > 1 && dates[1].date !== dates[0].date && !dates[0].alt) ask('date', [dates[0].date, dates[1].date]);
+      // "Maple Hall Social Club wants us …": the venue is who's asking, at the start of a sentence.
+      if (!venue) { var who = spoken.match(/(?:^|[.!?\n]\s*)((?:The\s+)?[A-Z][\w'’&.-]*(?:\s+(?:[A-Z][\w'’&.-]*|of|the|and|&)){0,5})\s+(?:wants|would (?:like|love)|asked|is asking|emailed|texted|offered|is offering|has (?:offered|asked))\b/);
+        var wn = who ? who[1].replace(/^The\s+/, '').trim() : '';
+        if (wn && !NOT_VENUE.test(wn) && !/^(?:guy|owner|manager|booker)\b/i.test(wn) && wn.split(/\s+/).length >= 2) venue = wn; }
       if (venue) { f.venue = venue; f.title = venue; }
       if (addr) { f.street = addr.street; if (addr.city) f.city = addr.city; }
       times.forEach(function (t) {
@@ -683,7 +693,7 @@
       if (dates[0]) setDate('gigDate', dates[0]);
       var nm2 = spoken.match(/\b(?:no|skip|without|leave out|not)\s+["“]?([A-Z][^,.;"”]{2,40})["”]?/); if (nm2) f.exclude = [nm2[1].trim()];
     } else if (action === 'paySplit') {
-      if (dates[0]) setDate('gigDate', dates[0]);
+      if (dates[0]) setDate('gigDate', past(dates[0]));
       var mon = findMoney(lower, true).filter(function (x) { return x.cents; });
       var exps = [];
       mon.forEach(function (o) {
@@ -701,7 +711,7 @@
       if (mo) f.cents = mo.cents;
       var lb = spoken.match(/\b(?:for|on|bought|got|picked up|grabbed)\s+(?:a |an |some |the |new )?([a-z][\w\s'’-]{2,40}?)(?=\s+(?:for|at|from|on|last|yesterday|today|\$)|[,.;!]|$)/i);
       if (lb && !/^\d/.test(lb[1])) f.label = lb[1].trim();
-      if (dates[0]) f.date = dates[0].date; else if (/\byesterday\b/.test(lower)) f.date = addDays(today, -1);
+      if (dates[0]) f.date = past(dates[0]).date; else if (/\byesterday\b/.test(lower)) f.date = addDays(today, -1);
     } else if (action === 'announcement') {
       var at2 = spoken.replace(/^[\s\S]*?\b(?:announce(?: that)?|announcement[:\s]+|tell (?:everyone|the band|all)(?: that)?|let (?:everyone|the band|all) know(?: that)?|post (?:to|for) the band(?: that)?|remind everyone(?: that)?)[:,]?\s*/i, '');
       at2 = at2.trim().replace(/^["“]|["”]$/g, '');

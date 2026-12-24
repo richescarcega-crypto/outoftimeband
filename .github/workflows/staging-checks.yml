@@ -177,6 +177,7 @@ jobs:
           BPM_KEY: ${{ secrets.STAGING_BPM_KEY }}
           OOT_BAND_ID: ${{ vars.STAGING_OOT_BAND_ID }}
           LYRICS_URL: ${{ vars.STAGING_LYRICS_URL }}
+          ASSIST_URL: ${{ vars.STAGING_ASSIST_URL }}
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -205,6 +206,13 @@ jobs:
           if (lyrics) {
             if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(lyrics)) throw new Error('STAGING_LYRICS_URL must be a https://….workers.dev address');
             fs.writeFileSync('staging/lyrics.json', JSON.stringify({ helperUrl: lyrics }, null, 2) + '\n');
+          }
+          // Band assistant worker (not secret; staging/assist-worker/DEPLOY-GUIDE.md). Rich deploys the worker himself; this
+          // only points the staging build at it. Without it, the Assistant fills forms from the rules on the phone.
+          const assist = String(process.env.ASSIST_URL || '').trim();
+          if (assist) {
+            if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/.test(assist)) throw new Error('STAGING_ASSIST_URL must be a https://….workers.dev address');
+            fs.writeFileSync('staging/assist.json', JSON.stringify({ url: assist }, null, 2) + '\n');
           }
           const band = String(process.env.OOT_BAND_ID || '').trim();
           if (band) {
