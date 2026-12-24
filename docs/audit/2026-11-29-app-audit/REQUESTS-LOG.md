@@ -983,3 +983,6 @@ it in other places too: sentence structure and word choice.
 - "run by design team… don't just build what i described… figure out the best way… using AI maybe?"
 - Sent to the design team (three designers, each covering every area independently): sync method, setup, the stage
   screen, tablets, where it lives in the app, cost and lyric rights. Recommendation comes back to Rich first.
+- Rich: "Build stage lyrics" — the recommended plan (STAGE-LYRICS-DESIGN.md), phases 1 to 3, approved. Phase 0
+  (opens with no signal, Stage mode sized for tablets) already started. Still needs his yes later: the lyrics database
+  rule at publish, letting the app turn sideways on tablets (pictures first), and the privacy wording for phase 3.
