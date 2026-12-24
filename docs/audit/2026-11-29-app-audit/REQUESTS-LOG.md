@@ -860,3 +860,12 @@ it in other places too: sentence structure and word choice.
   the run finished green (rules check, rules deploy, app publish). Live now: the work ready at 198e625 (new flyer
   screen and flyer lesson, earlier lessons and fixes). Next publish: SUB-OWN-PAY (approved, request 414), today's
   lessons and app fixes, after the full suite on the committed version.
+
+## 420 — Dec 24: Rich: freeze the look through beta; make the lesson band look full
+- "Once we do this I'll stop requesting the type of changes that change the look… any changes that I want to make
+  I'll create a log." Look freeze set up in LOOK-FREEZE-LOG.md (what's frozen, what isn't, the log table).
+- "If you were to use the screens from the live app it was better… more songs… past setlists… chat more filled…
+  the member screen on staging has a lot of faces… inconsistent." Recommendation: keep the fictional band (his
+  standing rule: no real members' records on film or in tests; members' names, faces and messages would be in
+  public videos) but make it look like a real working band: one cast everywhere, a full song library, past and
+  current setlists, past gigs, a lived-in chat. Built once as the shared lesson band before any re-filming.
