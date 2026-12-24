@@ -986,3 +986,8 @@ it in other places too: sentence structure and word choice.
 - Rich: "Build stage lyrics" — the recommended plan (STAGE-LYRICS-DESIGN.md), phases 1 to 3, approved. Phase 0
   (opens with no signal, Stage mode sized for tablets) already started. Still needs his yes later: the lyrics database
   rule at publish, letting the app turn sideways on tablets (pictures first), and the privacy wording for phase 3.
+- Then: "build phone first... don't split up the work between phone and tablet... build with tablet in mind going
+  forward." And the timing: "i listen to the song play and tapped the line as the song played... and THAT provided
+  the timing... the next time... the correct line was highlighted... pretty good." Changed the build: one phone-first
+  screen that grows on tablets (no separate tablet layout); tap-along timing with the song's recording and the
+  self-moving highlight (with one-tap catch-up) moved into the first build. The AI first draft stays a later step.
