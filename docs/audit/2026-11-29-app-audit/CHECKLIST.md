@@ -4258,8 +4258,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [ ] **FLYER-B-LESSONS** Re-scripted Dec 23 (request 403) for the new flyer screen: the flyer lesson says "tap the
   photo button at the bottom", adds "Tap the logo, name or details to move them. Pinch to resize." (the hint by Save
   ringed) and "tap Save"; the overview's photo line says the same. The guards are gone from both. The gig-flyer lesson
-  is retired (not in Help), so its guard stays. **Still to do:** film the flyer lesson, review it frame by frame
-  (HARD RULE 9), and send it; the overview is filmed with its planned re-cut ("There's more" ending).
+  is retired (not in Help), so its guard stays. **Flyer lesson: done** (b0a975a, Dec 23: passed its thirteenth
+  independent frame review, installed in Help, 3:17). **Still to do:** the overview, filmed last with its planned re-cut
+  ("There's more" ending).
   - **Who gets stuck:** a musician following the old video looks for Use a photo and Save flyer, which are gone.
     **Proof:** the new cut, reviewed line by line, with every tap matching its line.
 - [x] **FLYER-B-LAYOUTS** ⋮ → Layouts: As designed, Big logo, Logo in the corner, Everything at the foot, Name on top,
