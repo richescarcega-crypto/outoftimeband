@@ -2,10 +2,10 @@
   "title": "Bring in a sub for a gig",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
   "voice": "af_bella (voice two)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd); re-taken Dec 14 (review): Pat: Mates ⋮ → Invite a musician → Who is it for? Rosa (sax) → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); every tab but Pay; both ways to the gig (every detail filled); the gig ⋮ for a guest → Open show view (Dec 18, review r2-C: the menu rule); the pay pointer.",
+  "note": "Re-scripted Dec 13 (request 75, A's INVITE-SUB 4188dcd); re-taken Dec 14 (review): Pat: Mates ⋮ → Invite a musician → Who is it for? Rosa (drums) → Sub → Create invitation link; Rosa joins with it as a Guest (signing in off camera, as taught in Invite your musicians); every tab but Pay; both ways to the gig (every detail filled); the gig ⋮ for a guest → Open show view (Dec 18, review r2-C: the menu rule); the pay pointer.",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
   "lines": [
     {
@@ -36,7 +36,7 @@
     {
       "id": "for",
       "who": "pat",
-      "text": "Under Who is it for, type Rosa (sax)."
+      "text": "Under Who is it for, type Rosa (drums)."
     },
     {
       "id": "role",

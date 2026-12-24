@@ -1,7 +1,8 @@
 // Browser story TUT-SUB (Dec 13 re-script; request 75 with A's INVITE-SUB 4188dcd, GUEST-UI 487b76e): the lesson "Bring
-// in a sub for a gig", on two phones, in template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people,
-// its logo and band photo, Pat's, Sam's and Ed's profile photos, and a gig on Saturday Dec 19.
-// Pat: Mates → ⋮ → Invite a musician → Who is it for? Rosa (sax) → Musician | Sub, Sub → the note (a sub joins as a Guest) → Create invitation link →
+// in a sub for a gig", on two phones, in template 2, paced by tutorial-paced.mjs. It starts from the lesson band
+// (lesson-band.mjs): Harbor Street Band with its history, Pier Street Social on Saturday Dec 19 and its Pier Street Set
+// (revision 2). Eli, the drummer, is away that weekend (his DM to Pat in the fixture), so Rosa sits in on drums.
+// Pat: Mates → ⋮ → Invite a musician → Who is it for? Rosa (drums) → Musician | Sub, Sub → the note (a sub joins as a Guest) → Create invitation link →
 // Copy link, Text it, Share… (the link blurred). Rosa (the sub): her phone is on the invitation's Join screen (she opened
 // the link and made her account off camera, as taught in "Invite your musicians") → Join band → the toast "as a sub
 // (Guest)" → every tab but Pay → Calendar → the gig's date → the
@@ -14,18 +15,19 @@
 // on she can read the gig and can't read pay.
 //
 // Shortcuts a bandleader or sub can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test (a person would text them), off camera; Sam, Ed, Jo and
-//     Dana join on phones that are closed straight after (harborStreet); Rosa's link is read off Pat's sheet;
+//   - SEEDED DATA: the bands' history (songs, gigs, the Pier Street Set and its published revisions, pay, chat with Eli's
+//     DM about Rosa, contacts) is written straight to the emulator database with admin access (lesson-band.mjs
+//     seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Sam, Eli, Jo,
+//     Dana and Maya join on phones that are closed straight after; Rosa's link is read off Pat's sheet;
 //   - Rosa opens the link and makes her account off camera, through the app's own screens (J.createAccount);
 //   - the band's logo and photo and the profile photos are given to the app's pickers with setInputFiles, off camera;
 //   - INVITE-CLOCK: an admin write moves Rosa's invitation's expiry onto the real clock (freshenInvites), as the
 //     phones' clock is set back and the rules check the real time;
-//   - the band's songs, the gig and Pier Street Set are made, linked and published off camera (setlistBand, publishOff);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - a stand-in share menu (navigator.share) on Pat's phone by an init script, in the plain run too: a test browser has
 //     none, and Share… shows only where the phone has one;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - the gig is added off camera through Calendar;
 //   - the stored invitation and membership are read with the rules off (listDocs), and what a guest can't read is checked
 //     in the emulator as Rosa (testEnv.authenticatedContext), not through the app;
 //   - footage only: the invitation link blurred (a style added by an init script), the gold ring and dim, tap ripples,
@@ -37,12 +39,13 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, PIER, freshenInvites } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2, freshenInvites } from './tutorial-kit.mjs';
+import { lessonBand, CAST, BANDS, PIER, SETLISTS } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { gigDetails, tapToast } from './tutorial-calfind.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { setlistBand, publishOff, SET } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -51,7 +54,7 @@ const J = journeys(() => server);
 const L = lesson('sub-gig', { v2: true });
 // The band's demo gig (tutorial-kit.mjs PIER), every detail filled: Rosa's Gig details reads no "Not set" while
 // "all the gig details: date, venue, address, times and notes" is said (Dec 14; was Lighthouse Winter Dance with only a set time).
-const GIG = PIER.name, VENUE = PIER.venue;
+const GIG = PIER.name, VENUE = PIER.venue, SET = SETLISTS.find((s) => s.rid === 'set-pier').name;
 const SHARE = `if (!navigator.share) navigator.share = function () { return Promise.resolve(); };`;
 const BLUR = `document.addEventListener('DOMContentLoaded', function () { var s = document.createElement('style'); s.textContent = '#oot-invite .inv-link{filter:blur(7px)}'; document.head.appendChild(s); });`;
 const NOTE = 'Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.';
@@ -72,7 +75,6 @@ after(async () => {
 test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as a Guest and finds the gig', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = clockScript(CLOCK);
   const pat = await J.phone('TUTSUB-pat', [], L.INIT + '\n' + SHARE + (RECORD ? '\n' + BLUR : ''), L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -80,13 +82,10 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   const rosa = await J.phone('TUTSUB-rosa', [], L.INIT, L.VCTX);
   await rollCamera(rosa);
   const rp = rosa.page;
-  const sam = await J.phone('TUTSUB-sam', [], init, CTX2);
   // Sub-gig review (Dec 23): the sub's run sheet showed "No setlist is linked to this gig yet", though the lesson says
-  // subs see setlists. The band, its songs, the gig and Pier Street Set, linked and published, off camera (as "Build a
-  // timed setlist" and "Send the setlist to the band" show).
-  await setlistBand(J, pat, sam, init);
-  await publishOff(J, p, 1);
-  await sam.ctx.close();
+  // subs see setlists. The lesson band has Pier Street Set linked and published (revision 2).
+  void CTX2;
+  const { bands } = await lessonBand(J, testEnv, { pat });
   await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 10: every lesson starts on Home, with the band's logo and photo
@@ -119,8 +118,8 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // Take-8 review: the ring dropped as typing began and came back for 0.45 s. Now the box stays ringed through the
   // typing and holds the typed value 1.5 s (and to the line's end) before the role line.
   if (RECORD) { await R.spot(pat, forBox); await P.hold(pat, 600); }
-  await R.type(pat, forBox, 'Rosa (sax)', 60);
-  assert.equal(await forBox.inputValue(), 'Rosa (sax)');
+  await R.type(pat, forBox, 'Rosa (drums)', 60);
+  assert.equal(await forBox.inputValue(), 'Rosa (drums)');
   if (RECORD) await P.hold(pat, 1500);
   await R.until(1, 0.2);
   if (RECORD) await R.unspot(pat);
@@ -139,8 +138,12 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(pat, 'create');
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');
-  assert.equal(await p.locator('#oot-invite .inv-row').first().getAttribute('data-role'), 'guest', 'the invitation is a sub\'s');
-  assert.match(flat(await p.locator('#oot-invite .inv-row').first().innerText()), /Sub · for Rosa \(sax\)/);
+  // The lesson band has other open invitations listed too; Rosa's row is the one just made.
+  const rosaRow = p.locator('#oot-invite .inv-row', { hasText: 'for Rosa (drums)' });
+  assert.equal(await rosaRow.count(), 1, 'one invitation for Rosa');
+  console.log('[TUT-SUB invitation rows]', JSON.stringify(await p.locator('#oot-invite .inv-row').allInnerTexts()));
+  assert.equal(await rosaRow.getAttribute('data-role'), 'guest', 'the invitation is a sub\'s');
+  assert.match(flat(await rosaRow.innerText()), /Sub · for Rosa \(drums\)/);
   // The link's buttons, left to right, each ringed as it's named (Rich, Dec 13: every option, in screen order).
   const ways = ['.inv-copy', '.inv-text', '.inv-share'].map((s) => p.locator('#oot-invite ' + s));
   const xs = [];
@@ -159,7 +162,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await P.settle(pat);
   // REQUEST 172 (Rich): a link sent to the wrong person is canceled on this same screen (as in Invite your musicians).
   const subPending = p.locator('#oot-invite .inv-row[data-status="pending"]').first();
-  assert.match(await subPending.innerText(), /Pending · Sub · for Rosa \(sax\)/);
+  assert.match(await subPending.innerText(), /Pending · Sub · for Rosa \(drums\)/);
   assert.equal(flat(await subPending.locator('.inv-revoke').innerText()), 'Cancel invitation');
   R.say(pat, 'wrong');
   await R.showEach(pat, [subPending.locator('.inv-revoke')], 1200);
@@ -283,7 +286,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   console.log('[TUT-SUB taps]', JSON.stringify(P.taps()));
 
   // What it left behind: the invitation was a sub's; Rosa is a guest; with the rules on she reads the gig, not pay.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const B = bands.harbor;
   const ms = await listDocs(testEnv, `bands/${B}/memberships`);
   const rosaM = Object.entries(ms).find(([, m]) => m.displayName === CAST.rosa.name);
   assert.equal(rosaM[1].role, 'guest', 'Rosa joined as a guest, with no change of role afterwards');
