@@ -17,7 +17,8 @@
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
-//     the dim held from the Invite a musician tap until its sheet is open, and the sheet glided to Lee Park's row
+//     the dim held from the Invite a musician tap through its sheet's opening until Lee Park's row is ringed, the sheet
+//     glided (to Lee Park's row if needed, to its top before the X)
 //     (tutorial-holddim.mjs; the plain run proves the held dim with the kit's ring put up by the test).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +28,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
-import { glide, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { glide, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
@@ -98,8 +99,8 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   R.say(pat, 'more');
   await R.settle();
   R.say(pat, 'invite');
-  // Frame review pattern (stage-setlist): the dim is held from the tap until the Invite sheet is open, then the ring
-  // goes onto Lee Park's row (the next line's ring), so no bright frame of Mates shows between the menu and the sheet.
+  // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the Invite sheet's opening,
+  // until the next line rings Lee Park's row as it starts (no bright frame of Mates, and no ring before its line).
   const PENDING = '#oot-invite .inv-row[data-status="pending"]';   // Lee Park's is the band's only pending invitation
   if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, inv); }
   await holdDim(p, PENDING, '#oot-invite');
@@ -110,12 +111,15 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await lee.waitFor({ timeout: 15000 });
   assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, keys/);
   // Dec 24 wording pass (say it = show it): the story is told over Lee Park's row, so the name is on screen as it's
-  // said. The sheet glides to the row first (no one-frame jump), the ring moving with it.
-  console.log('[TUT-CANCELINV glide px]', await glide(p, lee, { ring: lee, margin: 120, ms: RECORD ? 600 : 100 }));
+  // said. The sheet glides to the row first if it must (no one-frame jump), under the held dim. The ring stays up from
+  // the row to its Pending to Cancel invitation, so the dim doesn't pulse between the lines (take-21 pattern).
+  console.log('[TUT-CANCELINV glide px]', await glide(p, lee, { margin: 120, ms: RECORD ? 600 : 100 }));
+  const badge = lee.locator('.inv-st-pending');
+  await badge.waitFor({ state: 'visible' });
   R.say(pat, 'lee');
-  await P.show(pat, lee);
+  if (RECORD) { await R.spot(pat, lee); await Promise.all([R.until(1, 0), p.waitForTimeout(1500)]); await p.waitForTimeout(300); }
   R.say(pat, 'pending');
-  await P.show(pat, lee.locator('.inv-st-pending'));
+  if (RECORD) await R.spot(pat, badge);
   await P.settle(pat);
   R.say(pat, 'cancel');
   await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');
@@ -146,7 +150,9 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 700);
   R.say(pat, 'close');
-  await P.quick(pat, p.locator('#oot-invite .inv-close'));
+  // Take-21 pattern: the sheet is at its top before the X is ringed, and doesn't move while it's ringed and tapped.
+  const x = p.locator('#oot-invite .inv-close');
+  await xStill(p, x, () => P.quick(pat, x), { record: RECORD, tag: 'TUT-CANCELINV' });
   await p.waitForSelector('#oot-invite', { state: 'detached' });
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
   R.say(pat, 'next');
