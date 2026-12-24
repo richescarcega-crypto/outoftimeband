@@ -904,3 +904,9 @@ it in other places too: sentence structure and word choice.
 - Asked whether a venue's offer ("Jan 15, Elks Lodge?") can go to the band as a proposal: the calendar shows who's
   free, members say yes/no, the leader confirms, then the gig is set up; and whether the AI helper could do it.
   Answer: not for gigs today (rehearsal proposals do it for rehearsals). Logged as GIG-OFFER.
+
+## 427 — Dec 24: Rich: "Members should only see their own pay"
+- Decision on request 425's open question. Members see only their own pay: not the gig's fee or gross, not other
+  members' cuts, in Pay, gig details, payout sheets, history, reports, shares or exports. Leaders (owners/admins) see
+  everything. Built on the branch with emulator rules. The production rules change and the live-data move still need
+  Rich's yes at publish.
