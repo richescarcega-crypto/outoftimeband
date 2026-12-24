@@ -880,3 +880,7 @@ it in other places too: sentence structure and word choice.
   Open decision for Rich: whether sharing busy time is on or off by default for a new personal event.
 - Lessons: redo the calendar/personal-event lesson, add a standalone "Personal events and bandmates' busy time"
   lesson and a short "Two bands, one account" lesson, filmed with the full lesson band.
+
+## 422 — Dec 24: Rich: "Yes make it default" (real cover song titles in the lesson band)
+- The shared lesson band's library uses real cover titles by default (invented list kept as fallback). No real
+  album art, no lyrics text, lookups shown only for the fictional songs.
