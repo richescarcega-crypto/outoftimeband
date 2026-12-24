@@ -1,6 +1,9 @@
 // Browser story TUT-D (VID-5; recut TUT-RECUT 22): the lesson "It's gig day: what do I open?", on Sam's phone, in
-// template 2. Harbor Street Band has its five people, its logo and band photo, and the profile photos; the phones' clock
-// reads Saturday Dec 19, 2:30 PM, the day of the gig.
+// template 2. It starts from the lesson band (lesson-band.mjs) at Saturday Dec 19, 2:30 PM, the day of the gig: Harbor
+// Street Band with its history, Pier Street Social (load-in 5:30 PM, as changed in "Change or cancel a gig") and its
+// Pier Street Set, revision 2 (Last Call first), read and acknowledged by everyone. Off camera, Pat moves the show time
+// from 8:00 to 8:30 PM (content audit, Dec 24: a load-in change here contradicted change-gig's 6:00 → 5:30; the change
+// sheet has no sound-check field, so the show time is the change).
 // Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it,
 // Pat's note for tonight, and the published setlist with keys.
 //
@@ -9,11 +12,12 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the phones' clock is set to Saturday Dec 19, 2:30 PM by init scripts (template 2's Thursday, moved on), in the
 //     plain run too;
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
-//   - off camera, through the app's own screens: Pat's songs, the gig, its setlist with its set break (published: the
-//     same as "Build a timed setlist" and "Send the setlist to the band", tutorial-setlistband.mjs), and a load-in change;
-//     Sam's Got it for the setlist (the setlist lessons show that);
+//   - SEEDED DATA: the bands' history up to the gig day (songs, gigs, the Pier Street Set's two published revisions with
+//     every notice acknowledged, pay, chat, contacts) is written straight to the emulator database with admin access
+//     (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
+//   - off camera, through the app's own screens: Pat's sound-check change (Send a gig change);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the venue's signal going down is Playwright's context.setOffline on Sam's phone (request 121), on camera; off camera,
 //     still offline, Sam closes Tonight and opens it again from Home, and the phone goes back online before the end;
@@ -25,21 +29,33 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, BAND } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, CTX2 } from './tutorial-kit.mjs';
+import { lessonBand, PIER, BANDS, CITY, setRows, catalogue, SETLISTS } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { setlistBand, publishOff } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('gig-day', { v2: true });
-const GIG = 'Pier Street Social', DAY = 19;
+const GIG = PIER.name, DAY = PIER.day;
+// The change Pat makes on the gig's day (off camera): the show time moves from 8:00 to 8:30 PM. Load-in stays 5:30 PM.
+const SC_FROM = PIER.settime, SC_TO = '8:30 PM';
+const TIMES = new RegExp(`Load-in ${PIER.loadin} Sound check ${PIER.sc} Show ${SC_TO}`, 'i');
+const WHERE = new RegExp(`Where ${PIER.venue} ${PIER.street}, ${CITY} Directions`, 'i');
 const GIGDAY = '2026-12-19T14:30:00-06:00';   // Saturday, the day of the gig
 // The published setlist as the show view lists it: four songs with their keys, Set 2 after Midnight Ferry.
-const SETRE = /Setlist Pier Street Set Published revision 1 .*1\. Harbor Lights G 2\. Midnight Ferry E .*Set 2.* 3\. Salt Road C 4\. Last Call D/i;
+// The published setlist at rest: revision 2 (Last Call first), each song with its number and key, and the break.
+const SETRE = (() => {
+  const sl = SETLISTS.find((x) => x.rid === 'set-pier'), cat = catalogue(), esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let n = 0;
+  const parts = sl.songs.map((x) => (x === '|' ? 'Set 2' : `${++n}\\. ${esc(cat[x].title)} ${esc(cat[x].key)}`));
+  return new RegExp('Setlist ' + sl.name + ' Published revision 2 .*' + parts.join('.*'), 'i');
+})();
+void setRows;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -58,7 +74,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const TODAY = DAY;
-  const day = clockScript(CLOCK) + '\n' + clockScript(GIGDAY);
+  const day = clockScript(GIGDAY);
   // Off camera, through the app's own screens. Pat's phone isn't filmed.
   const pat = await J.phone('TUTD-pat', [], day, CTX2);
   const p = pat.page;
@@ -66,29 +82,19 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const sam = await J.phone('TUTD-sam', [], L.INIT + '\n' + clockScript(GIGDAY), L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  // Review r1-D: one story with "Build a timed setlist" and "Send the setlist to the band": the same four songs with the
-  // set break after Midnight Ferry, published as revision 1 (tutorial-setlistband.mjs), on the PIER gig.
-  await setlistBand(J, pat, sam, day);
+  // Off camera: the lesson band on the gig's day (Pier Street Set at revision 2, read by everyone).
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { at: GIGDAY });
   assert.match(await sp.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Saturday 2:3\d PM$/);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  await publishOff(J, p, 1);
-  // Sam has the setlist (Got it), off camera.
-  await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.waitForFunction(() => /Pier Street Set \(revision 1\)/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 20000 });
-  await sp.click('#oot-home-notices');
-  await sp.locator('#oot-notice-sheet .ns-item', { hasText: '(revision 1)' }).locator('.ns-open').click();
-  await sp.waitForSelector('#oot-gc-box .gc-ack', { timeout: 20000 }); await sp.click('#oot-gc-box .gc-ack');
-  await sp.waitForSelector('#oot-gc-box .gc-acked');
-  await J.closeOverlays(sp);
-  // Load-in moves to 5:00.
+  const B = bands.harbor;
+  // The show time moves to 8:30 PM (Pat, through Send a gig change).
   await J.openGig(p, { months: 0, day: TODAY });
   await gigMenu(p, 'Send a gig change');
-  await p.fill('#oot-gc .gc-f[data-k="loadin"]', '5:00');
-  await p.locator('#oot-gc .gc-f[data-k="loadin"]').blur();
+  await p.fill('#oot-gc .gc-f[data-k="settime"]', '8:30');
+  await p.locator('#oot-gc .gc-f[data-k="settime"]').blur();
   await p.click('#oot-gc .gc-save');
   await waitForToast(p, (t) => /^Change saved — notice sent to 4/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.waitForFunction(() => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && /5:00 PM/.test(document.querySelector('#oot-twin .oot-pill-gig').innerText), null, { timeout: 20000 });
+  await sp.waitForFunction((li) => /^TONIGHT/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).innerText || '') && document.querySelector('#oot-twin .oot-pill-gig').innerText.includes(li), PIER.loadin, { timeout: 20000 });
 
   await artShows(sp);
   if (RECORD) await sp.waitForTimeout(6500);   // the "saved" toasts have gone
@@ -100,7 +106,7 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // the date on the gig's day (_ootTwinWhen compares the date), ringed in the order said; then the tap on its own line.
   R.say(sam, 'hook');
   const pill = sp.locator('#oot-twin .oot-pill-gig');
-  assert.equal(flat(await pill.innerText()), 'TONIGHT ' + GIG + ' Load-in 5:00 PM');
+  assert.equal(flat(await pill.innerText()), 'TONIGHT ' + GIG + ' Load-in ' + PIER.loadin, 'TRUTH: the load-in every other lesson has (5:30 PM)');
   await R.until(1, 0.3);
   R.say(sam, 'hook2');
   await R.showEach(sam, [pill, pill.locator('.op-k')], 1500);
@@ -112,8 +118,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   R.say(sam, 'where');
   const sv = flat(await sp.innerText('#oot-show'));
   assert.match(sv, new RegExp(BAND + ' ' + GIG + ' .* · TONIGHT'));
-  assert.match(sv, /Load-in 5:00 PM Sound check 6:30 PM Show 8:00 PM/i);
-  assert.match(sv, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
+  assert.match(sv, TIMES);
+  assert.match(sv, WHERE);
   // NAMED-RINGS (calsongs review, Dec 14): each part rung as its word is said (it was rung ahead of the words).
   await RR.along(sam, 'where', [[sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-loadin') }).first(), 'load-in'], [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-sc') }).first(), 'sound check'], [sp.locator('#oot-show .sv-grid > div', { has: sp.locator('.sv-settime') }).first(), 'show time'], [sp.locator('#oot-show .sv-sec', { has: sp.locator('.sv-songs') }).first(), 'setlist'], [sp.locator('#oot-show .sv-sec', { hasText: 'Where' }).first(), 'venue']]);
   await R.settle();
@@ -121,7 +127,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await R.show(sam, sp.locator('#oot-show .sv-maps'));
   await R.settle();
   // No jumps (TUTORIAL-STYLE §5): the change Pat made off camera is said before its result is shown.
-  assert.match(sv, /Latest change · from Pat Rivera Load-in: 5:30 PM → 5:00 PM/);
+  assert.match(sv, new RegExp(`Latest change · from Pat Rivera Show time: ${SC_FROM} → ${SC_TO}`), 'TRUTH: the change the line names');
+  assert.ok(L.LINE.change0.text.includes(SC_FROM.replace(' PM', '')) && L.LINE.change0.text.includes(SC_TO.replace(' PM', '')), 'the line says the same times');
   R.say(sam, 'change0');
   await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
   await R.settle();
@@ -151,8 +158,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await sp.waitForFunction(() => /Offline — showing what this phone last loaded at/.test((document.querySelector('#oot-show .sv-sync') || {}).innerText || ''), null, { timeout: 10000 });
   const offline = async () => {
     const t = flat(await sp.innerText('#oot-show'));
-    assert.match(t, /Load-in 5:00 PM Sound check 6:30 PM Show 8:00 PM/i);
-    assert.match(t, /Where Pier Street Hall 200 Pier Road, Port Fiction Directions/i);
+    assert.match(t, TIMES);
+    assert.match(t, WHERE);
     assert.match(t, /For this show Use the side door on Pier Road/i);
     assert.match(t, SETRE);
   };
@@ -175,9 +182,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // What it left behind: both of Sam's notices acknowledged.
   // The last Got it's write can still be on its way when the lesson ends: read again for up to 10 s.
   let notes = [];
-  for (let k = 0; k < 20; k++) { notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)); if (notes.filter((n) => n.ackAt).length >= 2) break; await new Promise((r) => setTimeout(r, 500)); }
-  assert.equal(notes.length, 8, 'two notices for each of the four musicians');
-  assert.equal(notes.filter((n) => n.ackAt).length, 2, 'Sam has both (the others weren\'t on camera)');
+  for (let k = 0; k < 20; k++) { notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind !== 'setlist'); if (notes.filter((n) => n.ackAt).length >= 1) break; await new Promise((r) => setTimeout(r, 500)); }
+  assert.equal(notes.length, 4, 'the sound-check change: one notice for each of the four musicians');
+  assert.equal(notes.filter((n) => n.ackAt).length, 1, 'Sam has it (the others weren\'t on camera)');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

@@ -2,7 +2,7 @@
  "title": "It's gig day: what do I open?",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
  "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
  "note": "TUT-RECUT 22, from gig-day (all). The phones' clock reads Saturday Dec 19, 2:30 PM, the day of the gig. Sam: Home → Tonight → the show screen: load-in and show time, where with Directions, the latest change → Got it, Pat's note for this show, and the published setlist with keys. Request 159: the purpose first; the Next gig shortcut and its Tonight label ringed while the line says it changes from the date on the gig's date; the tap on its own line; \"The gig details are all on this page\"; the setlist-key line cut. Dec 14 re-take (calsongs review): each item rung as it's named, the weak-signal line in one sentence, Next names Help's title.",
@@ -36,7 +36,7 @@
   {
    "id": "change0",
    "who": "sam",
-   "text": "Earlier, your bandleader Pat moved load-in from 5:30 to 5:00. It shows here."
+   "text": "Earlier, your bandleader Pat moved the show time from 8:00 to 8:30. It shows here."
   },
   {
    "id": "change",
