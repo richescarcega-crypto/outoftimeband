@@ -13308,6 +13308,11 @@ function _ootRenderSuggestions(){
   var all = S.sorted(_ootSugg.list);
   var pendingRows = all.filter(function(x){ return (x.status || 'open') === 'open'; }), histRows = all.filter(function(x){ return (x.status || 'open') !== 'open'; });
   if(_ootSugg.focusId){ var fx = all.find(function(x){ return x.id === _ootSugg.focusId; }); if(fx) _ootSugg.view = (fx.status || 'open') === 'open' ? 'pending' : 'history'; }
+  // A suggestion opened from a reminder (or a duplicate link) is outlined in gold for 2.5 s, then fades out over 1 s.
+  // Re-renders (votes arriving) keep the fade where it was instead of starting it again; once it's done the focus is let go.
+  if(_ootSugg.focusId !== _ootSugg.focusFor){ _ootSugg.focusFor = _ootSugg.focusId; _ootSugg.focusAt = Date.now(); }
+  var focusAge = _ootSugg.focusId ? Date.now() - (_ootSugg.focusAt || 0) : 0;
+  if(_ootSugg.focusId && focusAge > 3500){ _ootSugg.focusId = ''; _ootSugg.focusFor = ''; }
   var rows = _ootSugg.view === 'history' ? histRows : pendingRows;
   var voters = []; try { voters = _ootRehVoterIds(); } catch(e){}
   var solo = voters.length === 1;
@@ -13334,7 +13339,7 @@ function _ootRenderSuggestions(){
     (_ootSugg.form ? '' : rows.length ? rows.map(function(x){
       var t = S.tally(x, ME), st = x.status || 'open';
       var who = x.byName || nameOf(x.by) || 'A bandmate';
-      return '<div class="sg-row' + (x.ref ? ' sg-has-art' : '') + (_ootSugg.focusId === x.id ? ' sg-focus' : '') + '" data-id="' + _ootE(x.id) + '" data-status="' + st + '">' + _ootSuggArtHtml(x) + '<div class="sg-body"><div class="sg-head"><b class="sg-t">' + _ootE(x.title) + '</b>' + (x.artist || x.version ? ' <span class="onb-muted">· ' + _ootE([x.artist, x.version].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>' +
+      return '<div class="sg-row' + (x.ref ? ' sg-has-art' : '') + (_ootSugg.focusId === x.id ? ' sg-focus" style="animation-delay:-' + focusAge + 'ms' : '') + '" data-id="' + _ootE(x.id) + '" data-status="' + st + '">' + _ootSuggArtHtml(x) + '<div class="sg-body"><div class="sg-head"><b class="sg-t">' + _ootE(x.title) + '</b>' + (x.artist || x.version ? ' <span class="onb-muted">· ' + _ootE([x.artist, x.version].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>' +
         (x.refTitle ? '<div class="sg-rec">▶ ' + _ootE(x.refTitle) + (x.refChannel ? ' <span>· ' + _ootE(x.refChannel) + '</span>' : '') + '</div>' : '') + _ootSuggDetailsHtml(x) +
         '<div class="sg-by">Suggested by ' + _ootE(who) + (x.note ? ' — “' + _ootE(x.note) + '”' : '') + '</div>' +
         // The suggester's own 👍 is counted when they suggest it: say so, so it isn't mistaken for "accepted".
@@ -24559,15 +24564,19 @@ function closeExpandedSetlistMenu(){
 // before their sheet opens, so closing the ⋮ menu first left the bare Setlists page on screen for ~0.1-0.15 s between
 // the two. The menu now stays up (no longer tappable) until the sheet `sel` is in the page, and goes in the same frame
 // the sheet is first painted; if no sheet comes (an error toast instead), it goes after 1.5 s.
-function _ootSetlistMenuHandOff(sel, fn){
-  var bd = document.getElementById('setlist-expanded-action-backdrop');
-  if(!bd || typeof requestAnimationFrame !== 'function'){ closeExpandedSetlistMenu(); setTimeout(fn, 0); return; }
+function _ootSetlistMenuHandOff(sel, fn){ _ootMenuHandOff('setlist-expanded-action-backdrop', closeExpandedSetlistMenu, sel, fn); }
+// MENU-SHEET-GAP, general (propose-song take-23 frame review, Dec 24: Songs ⋮ → Suggest a song showed the bare Songs
+// page for a frame): a ⋮ menu (backdrop `bdId`, closed by `close`) whose item opens the sheet `sel` stays up, no longer
+// tappable, until that sheet is in the page, and goes in the same frame; after 1.5 s if no sheet comes.
+function _ootMenuHandOff(bdId, close, sel, fn){
+  var bd = document.getElementById(bdId);
+  if(!bd || typeof requestAnimationFrame !== 'function'){ close(); setTimeout(fn, 0); return; }
   bd.style.pointerEvents = 'none';
   var t0 = Date.now();
-  setTimeout(function(){ try { fn(); } catch(e){ closeExpandedSetlistMenu(); throw e; } }, 0);
+  setTimeout(function(){ try { fn(); } catch(e){ close(); throw e; } }, 0);
   (function wait(){
-    if(document.getElementById('setlist-expanded-action-backdrop') !== bd) return;
-    if(document.querySelector(sel) || Date.now() - t0 > 1500){ closeExpandedSetlistMenu(); return; }
+    if(document.getElementById(bdId) !== bd) return;
+    if(document.querySelector(sel) || Date.now() - t0 > 1500){ close(); return; }
     requestAnimationFrame(wait);
   })();
 }
@@ -24977,13 +24986,14 @@ function toggleSongsMenu(ev){
   sheet.onclick = function(e){ e.stopPropagation(); };
 
   function icon(txt){ return '<span class="songs-sheet-btn-icon">' + txt + '</span>'; }
-  function btn(label, sub, ico, action){
+  // `opens` (MENU-SHEET-GAP): the sheet the item opens; the menu stays up until it's in the page (_ootMenuHandOff).
+  function btn(label, sub, ico, action, opens){
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'songs-sheet-btn';
     b.innerHTML = icon(ico) + '<span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span>' +
       (sub ? '<span class="songs-sheet-btn-sub">' + sub + '</span>' : '') + '</span>';
-    b.onclick = function(e){ e.stopPropagation(); closeSongsMenu(); setTimeout(action, 0); };
+    b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootMenuHandOff('songs-action-backdrop', closeSongsMenu, opens, action); return; } closeSongsMenu(); setTimeout(action, 0); };
     return b;
   }
 
@@ -25002,7 +25012,7 @@ function toggleSongsMenu(ev){
     '</div>';
 
   if(_ootCan('library.create')){   // GUEST-UI: adding to the song list is for band members (the rules deny a guest)
-    var addb = btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }); addb.classList.add('ss-add'); sheet.appendChild(addb);
+    var addb = btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }, '#song-info-modal.on'); addb.classList.add('ss-add'); sheet.appendChild(addb);
     sheet.appendChild(btn('Import or paste songs', 'Paste a list, or choose a spreadsheet file (.csv)', '⌘', function(){
       try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
     }));
@@ -25010,11 +25020,11 @@ function toggleSongsMenu(ev){
   if(_ootIsBandMode()){
     // Two items (Rich, Dec 6): suggesting is something you do, so it opens the form; the list is where you see what happened.
     if(_ootMyBandRole() !== 'guest'){
-      var sn = btn('Suggest a song', 'Find a recording and send it to the band', '➤', function(){ _ootOpenSuggestions({ form: true }); });
+      var sn = btn('Suggest a song', 'Find a recording and send it to the band', '➤', function(){ _ootOpenSuggestions({ form: true }); }, '#oot-sugg');
       sn.classList.add('ss-suggest'); sheet.appendChild(sn);
     }
     var pend = _ootSuggToReview();
-    var sb = btn('Song suggestions' + (pend ? '<span class="oot-count" aria-label="' + pend + ' waiting for you">' + pend + '</span>' : ''), pend ? (_ootIsBandAdmin() ? pend + ' to review · Pending and History' : pend + ' waiting for your vote · Pending and History') : 'Pending and History', '♪', function(){ _ootOpenSuggestions({ list: true }); });
+    var sb = btn('Song suggestions' + (pend ? '<span class="oot-count" aria-label="' + pend + ' waiting for you">' + pend + '</span>' : ''), pend ? (_ootIsBandAdmin() ? pend + ' to review · Pending and History' : pend + ' waiting for your vote · Pending and History') : 'Pending and History', '♪', function(){ _ootOpenSuggestions({ list: true }); }, '#oot-sugg');
     sb.classList.add('ss-sugg'); sheet.appendChild(sb);
   }
   if(_ootIsBandMode() && _ootMyBandRole() !== 'guest'){

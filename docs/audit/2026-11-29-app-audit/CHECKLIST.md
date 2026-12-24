@@ -4512,6 +4512,13 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   sheet, frames with neither the menu nor the sheet (bare = 0) and the menu coming back (menuBack = 0), for both items.
   Other ⋮ items that open a sheet after loading (Publish for the gig, Stage mode) still close first; check them the same
   way.
+  Generalized (propose-song and add-song take-23 frame reviews, Dec 24: one bare Songs-page frame after Songs ⋮ →
+  Suggest a song and → Add new song): `_ootMenuHandOff(backdropId, close, sheetSel, fn)` in js/oot-app.js; the setlist
+  helper now calls it, and the Songs ⋮ menu's Add new song, Suggest a song and Song suggestions use it. Proof: the
+  propose-song and add-song plain runs log every frame from the tap until the sheet is up (bare = 0, menuBack = 0).
+  Still closing first, not yet checked: Songs ⋮ → Import or paste songs, Find missing details, Share library, Delete
+  songs, Still missing / Fix capitals; setlist ⋮ → Publish for the gig, Stage mode. Each needs its sheet's selector
+  passed to the helper and the same frame log.
 - [ ] **REMINDER-HIGHLIGHT-STAYS** (notifications take-1 frame review, Dec 24): a song suggestion opened from its
   reminder banner keeps the app's gold "opened from a reminder" border for ~20 s (and Pat's card showed one for ~13 s), so
   anything pointed at inside the card sits in a second gold box. Who sees it: anyone opening a card from a reminder (and

@@ -23,6 +23,8 @@
 //   - the suggestion sheet and the song's page are glided (their scroll position set each frame by page code; a person
 //     would swipe) to "Why this song?", to Suggest song and to Length..recording, so no ring jumps the screen (frame
 //     reviews, Dec 23 and take 21);
+//   - the search box and the note box are let go with blur() once typed in (take-23 review: a tap on the empty title
+//     row showed on camera; on a phone the keyboard's Done does this, unseen);
 //   - footage only (take-21 review): a plain dim is held from the Suggest a song and Suggest song taps until the new
 //     sheet's first ring (tutorial-holddim.mjs), and the ring follows the lookup card as Found it replaces it (a
 //     MutationObserver puts it on the new heading before the frame is painted); the plain run puts the kit's ring up
@@ -38,7 +40,7 @@ import { toastTap, toastLine, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
-import { glide, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { glide, holdDim, holdDimPrep, holdDimProof, inView } from './tutorial-holddim.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -213,21 +215,35 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // take-21 pattern, tutorial-holddim.mjs); the plain run proves no frame goes undimmed.
   if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(sp, sg); }
   await holdDim(sp, '#oot-sugg .sg-find', '#oot-sugg');
+  // Take-23 review (MENU-SHEET-GAP): one frame of the bare Songs page between the menu and the sheet, an app gap; the
+  // Songs ⋮ menu now stays up until the sheet is in (js/oot-app.js _ootMenuHandOff). Every frame from the tap until the
+  // sheet has been up 5 frames is logged: neither menu nor sheet (bare) and the menu coming back (menuBack) must be 0.
+  await sp.evaluate(() => {
+    const log = window.__gapLog = { frames: 0, bare: 0, menuBack: 0, done: false }; let gone = false, up = 0;
+    const tick = () => { log.frames++; const m = document.getElementById('songs-action-backdrop'), sh = document.getElementById('oot-sugg');
+      if (!m) gone = true; else if (gone) log.menuBack++;
+      if (!m && !sh) log.bare++;
+      if (sh && ++up >= 5) { log.done = true; return; }
+      if (log.frames < 600) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-sugg .sg-find');
+  await sp.waitForFunction(() => window.__gapLog && window.__gapLog.done, null, { timeout: 10000 });
+  { const gl = await sp.evaluate(() => window.__gapLog); console.log('[TUT-P menu to sheet frames]', JSON.stringify(gl));
+    assert.equal(gl.bare, 0, 'TAKE-23 (MENU-SHEET-GAP): no frame of the bare Songs page between the menu and the sheet: ' + JSON.stringify(gl));
+    assert.equal(gl.menuBack, 0, 'the menu does not come back once it has gone: ' + JSON.stringify(gl)); }
   if (!RECORD) await holdDimProof(sp, '#oot-sugg .sg-find', 'Suggest a song', 'TUT-P');
   R.say(sam, 'find');
   if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-find'));   // frame review (Dec 23): ringed from the line's start
   await R.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
-  // Take-22 review: the search box kept the app's gold focus border while Find was ringed (two rings). As a person
-  // does, the empty right of the sheet's "New suggestion" title row is tapped once the words are in, so the box lets go
-  // (keyboard closed); the box stays ringed with what's in it, and the ring moves straight on to Find (no dim lift).
-  const brand = sp.locator('#oot-sugg .sg-card .onb-brand').first(), bb = await brand.boundingBox();
-  if (RECORD) await sp.waitForTimeout(150);
-  await brand.click({ position: { x: Math.round(bb.width - 12), y: Math.round(bb.height / 2) } });
+  // Take-22 review: the search box kept the app's gold focus border while Find was ringed (two rings). Take-23 review:
+  // the tap on the title row that let it go showed on camera (a tap mark, the dim lifting). The box is let go with
+  // blur() (a phone's Done key, unseen; named in the shortcuts); the ring and dim stay steady and move on to Find.
+  await sp.locator('#oot-sugg .sg-find').blur();
   assert.notEqual(await sp.evaluate(() => document.activeElement && document.activeElement.id), 'sg-find-q', 'the search box is let go before Find is ringed');
   assert.equal(await sp.inputValue('#oot-sugg .sg-find'), 'neon tide tidewaters', 'the words typed are still in the box');
-  if (RECORD) { await R.spot(sam, sp.locator('#oot-sugg .sg-find')); await sp.waitForTimeout(1200); }
+  if (RECORD) await sp.waitForTimeout(1200);
   await R.until(1, 0);   // NO DEAD AIR (first take, Dec 14: 3.8 s here): the Find line follows the typing at once
   // Calsongs review (Dec 14): "Type…, then tap Find" was two actions in one line; Find now has its own line and ring.
   R.say(sam, 'go');
@@ -337,6 +353,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // TYPING-PACE (Rich, request 88): typing never trails its words.
   await sp.locator('#oot-sugg .sg-note').pressSequentially('Great closer for the second set', { delay: RECORD ? 35 : 0 });
   assert.equal(await sp.inputValue('#oot-sugg .sg-note'), 'Great closer for the second set', 'the note typed is the note said');
+  // Take-23 review: the note box's gold focus border read as a second ring while Song and Length were ringed; let go
+  // with blur() (unseen, as above).
+  await sp.locator('#oot-sugg .sg-note').blur();
+  assert.notEqual(await sp.evaluate(() => document.activeElement && document.activeElement.classList.contains('sg-note')), true, 'the note box is let go');
   await RR.done(sam, '#oot-sugg .sg-note');
   await P.settle(sam);
   R.say(sam, 'send');
@@ -402,7 +422,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await pp.waitForFunction(() => { const b = document.querySelector('#oot-sugg .sg-row .sg-yes'); return b && b.getAttribute('aria-pressed') === 'true'; }, null, { timeout: 10000 });
   assert.match(flat(await row.locator('.sg-yes').innerText()), /\b2$/, 'Sam\'s vote and Pat\'s');
   R.say(pat, 'votes');
-  await P.show(pat, row.locator('.sg-yes'));
+  // Take-23 review: the thumbs up's ring came off (dim, no ring 0.33 s, then 6 undimmed frames) before Accept was
+  // ringed. It stays up to the line's end and the tap's ring moves straight to Accept into Songs.
+  await row.locator('.sg-yes').waitFor({ state: 'visible' });
+  if (RECORD) { await R.spot(pat, row.locator('.sg-yes')); await Promise.all([R.until(1, 0), pp.waitForTimeout(1500)]); await pp.waitForTimeout(300); }
   R.say(pat, 'accept');
   // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
@@ -413,14 +436,22 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const pg = ['#si-dur', '#si-bpm', '#si-yt'].map((c) => pp.locator('#song-info-modal ' + c));
   R.say(pat, 'page');
   R.commit();   // the voice starts now; the glide runs under its first words
-  console.log('[TUT-P glide to the song page details px]', await glideSpan(pp, pg[1], pg[2], { ms: RECORD ? 360 : 0 }));
-  assert.deepEqual(await Promise.all(pg.map(shown)), [true, true, true], 'Length, BPM and the recording are in view as the line names them');
-  if (RECORD) await R.spot(pat, pg[0]);
+  // Take-23 review: the page still jumped 124 px as the ring moved from BPM to the YouTube link (the kit's ring scrolls
+  // what it rings into view its own way). The glide (tutorial-holddim, below the pinned header and above any pinned
+  // foot) brings the YouTube link up first, then the rings go up where the boxes are, with no scroll; the page's scroll
+  // position must not change through the line (asserted).
+  console.log('[TUT-P glide to the song page details px]', await glide(pp, pg[2], { ms: RECORD ? 400 : 100, margin: 64 }));
+  assert.deepEqual(await Promise.all(pg.map(inView)), [true, true, true], 'Length, BPM and the recording are in view as the line names them');
+  const pageTop = () => pg[0].evaluate((el) => { let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; } return Math.round((sc && sc !== document.body ? sc : document.scrollingElement).scrollTop); });
+  const top0 = await pageTop();
+  const ringHere = async (l) => { if (!RECORD) return; await l.evaluate((e) => window.__spot(e.getBoundingClientRect())); R.commit(true); };
+  await ringHere(pg[0]);
   await untilWordAt(R, 'page', ' beats per minute', 0.1);
-  if (RECORD) await R.spot(pat, pg[1]);
+  await ringHere(pg[1]);
   await untilWordAt(R, 'page', ' recording');
-  if (RECORD) await R.spot(pat, pg[2]);
+  await ringHere(pg[2]);
   await R.until(1, 0);
+  assert.equal(await pageTop(), top0, 'TAKE-23: the song page does not move while its details are ringed');
   if (RECORD) { await P.hold(pat, 400); await R.unspot(pat); }
   assert.equal(await pp.inputValue('#song-info-modal #si-bpm'), '118', 'the tempo from Sam’s look-up is on the song');
   // Calsongs review: "Neon Tide is in Songs now" was said over the song's page. Its page is closed, and the song is
