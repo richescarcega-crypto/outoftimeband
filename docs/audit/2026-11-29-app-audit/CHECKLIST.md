@@ -5130,6 +5130,10 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
   the card's height while it loads. Proof: a frame check of the open shows no shift.
 - [ ] **TONIGHT-OPEN-SHIFT** *(gig-day take 40, minor)* Tonight's page draws its first frame without the date line, then
   shifts the grid down about 20 px. Fix: render the date line with the first paint. Proof: a 15 fps strip of the open.
+- [ ] **MEDIA-PICK-JUMP** *(second-band takes 40-41, proposal: motion outside the asked area)* After a logo or band photo
+  is picked, the editor's own smooth scroll to the preview (PHOTO-INVIEW) moves ~870 px in about 0.2 s: on a phone it
+  reads as a jump. Who: every bandleader adding a logo. Fix: a slower eased scroll (or open the editor at the preview).
+  Proof: a 15 fps strip of the pick shows no step over ~60 px; needs a yes as a motion change.
 
 ### Release prep for the next live update (Dec 24)
 
