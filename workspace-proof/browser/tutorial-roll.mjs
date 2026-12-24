@@ -27,8 +27,11 @@ export function checkRoll(s, file, closedAt, { marked = false } = {}) {
   if (!RECORD) return;
   const got = Number(String(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file])).trim());
   const want = (closedAt - s.t0) / 1000;
-  console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s${marked && got <= want - 1.5 ? ' (short: the drift markers decide)' : ''}`);
-  assert.ok((marked || got > want - 1.5) && got < want + 8, `the phone's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
+  // Dec 24 (flyer take 40, overview take 40): a marked phone's file also ran 10.6 s and 178 s past its close (Playwright
+  // padding the tail while the machine was busy); its markers still decide, as cut2 checks each one right after this.
+  const note = marked && got <= want - 1.5 ? ' (short: the drift markers decide)' : marked && got >= want + 8 ? ' (long tail: the drift markers decide)' : '';
+  console.log(`ROLL video=${got.toFixed(1)}s clock=${want.toFixed(1)}s${note}`);
+  assert.ok(marked || (got > want - 1.5 && got < want + 8), `the phone's video (${got.toFixed(1)} s) starts with its clock (${want.toFixed(1)} s)`);
 }
 
 /** Keep the take: the phones' videos and the cues, scenes and zooms the cut is made from, in the lesson's own scratch
