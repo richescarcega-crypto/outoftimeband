@@ -884,3 +884,8 @@ it in other places too: sentence structure and word choice.
 ## 422 — Dec 24: Rich: "Yes make it default" (real cover song titles in the lesson band)
 - The shared lesson band's library uses real cover titles by default (invented list kept as fallback). No real
   album art, no lyrics text, lookups shown only for the fictional songs.
+
+## 423 — Dec 24: Rich: "I answered that question I said make it default"
+- His "Yes make it default" (422) also answered the busy-time question: sharing busy time is ON by default for a
+  new personal event (the member can turn it off per event; bandmates see only busy and when, never what or
+  where; saved events keep their setting). Real cover titles stay the lesson-band default.
