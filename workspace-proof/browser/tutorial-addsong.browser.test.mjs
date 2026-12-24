@@ -276,7 +276,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.match(pop.url(), /^https:\/\/www\.youtube\.com\/watch\?v=J0LZUAevhoh/, 'the play button opens that version on YouTube');
   R.seg.end(g, pat);
   g = R.seg.start(yt, 'patyt');
-  await P.hold(yt, 500);
+  // VIDEO-DRIFT (take 22 abort): the kit's splice needs ~1.2 s after a segment's start; the cut to YouTube comes sooner
+  // by the wait before it (the play-button tap's hold ends as soon as the page is up), not by this hold.
+  await P.hold(yt, 1200);
   R.say(yt, 'yt');
   await RR.along(yt, 'yt', [[pop.locator('#standin-player'), 'video']]);
   await R.until(1, 0);
@@ -285,10 +287,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   if (RECORD) await pop.waitForTimeout(1500);   // its end marker is painted before the page closes
   const vy = RECORD ? await pop.video().path() : null;
   await pop.close();
-  // Take-21 review: the cut back to the app came 0.6 s before "After listening, go back to the band app"; the line
-  // now starts with the cut (the YouTube page holds until then), and the results' ring stays up into the pick.
+  // Take-21 review asked for the line to start with the cut back to the app; the kit's VIDEO-DRIFT rule (take 22 abort)
+  // needs ~1.2 s after the segment's start, so the app shows 1.2 s before it. The results' ring stays up into the pick.
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 80);
+  await P.hold(pat, 1200);   // VIDEO-DRIFT (take 22 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(pat, 'back');
   await walk(R, pat, 'back', [[p.locator('#si-find .af-results'), 'right where']]);
   R.say(pat, 'pick');
