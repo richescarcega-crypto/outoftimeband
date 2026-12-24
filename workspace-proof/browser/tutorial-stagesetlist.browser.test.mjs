@@ -57,23 +57,32 @@ after(async () => {
  *  in the same frame, the gold ring is moved with the content: onto `ring` (an element) or onto `box` (a fixed box,
  *  e.g. the Include check marks' ring, shifted by the distance scrolled), so the ring never sits on the old spot and
  *  the dim never lifts. `to` (px) glides to that scroll position instead. Frame review (stage-setlist): five jumps of
- *  the sheet in one frame (the kit's scrollIntoViewIfNeeded), two leaving the ring on the old spot. Returns px moved. */
-async function glide(p, loc, { ring = null, box = null, ms = 650, margin = 24, to = null } = {}) {
+ *  the sheet in one frame (the kit's scrollIntoViewIfNeeded), two leaving the ring on the old spot. Returns px moved.
+ *  Take-22 review: the visible part starts below a sheet's pinned (sticky) header, and a ring moved with the content is
+ *  cut off just below that header (the Include ring rode up over the title and X); a long glide is slowed to ~2 ms per
+ *  px (up to 1.2 s) so no frame steps more than a few px (580 px in 0.6 s stepped 108–148 px); `short` stops a glide
+ *  that px before the end of the scroll area. */
+async function glide(p, loc, { ring = null, box = null, ms = 650, margin = 24, to = null, short = 0 } = {}) {
   const ringEl = ring ? await ring.elementHandle() : null;
   try {
-    return await loc.evaluate((el, [ringEl, box, ms, margin, to]) => {
+    return await loc.evaluate((el, [ringEl, box, ms, margin, to, short]) => {
       let sc = el.parentElement;
       for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
       if (!sc || sc === document.body) sc = document.scrollingElement;
       const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), r = el.getBoundingClientRect();
-      const s0 = sc.scrollTop;
-      let dy = to != null ? to - s0 : r.bottom > view.bottom - margin ? r.bottom - (view.bottom - margin) : r.top < view.top + margin ? r.top - (view.top + margin) : 0;
-      dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
+      // The pinned header's bottom (a sticky child of the scroll area), or the area's own top.
+      const headBottom = () => Math.max(view.top, ...[...sc.children].filter((c) => getComputedStyle(c).position === 'sticky').map((c) => c.getBoundingClientRect().bottom));
+      const top = headBottom(), s0 = sc.scrollTop;
+      let dy = to != null ? to - s0 : r.bottom > view.bottom - margin ? r.bottom - (view.bottom - margin) : r.top < top + margin ? r.top - (top + margin) : 0;
+      dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0 - (dy > 0 ? short : 0), dy));
       if (Math.abs(dy) < 1) return 0;
+      if (ms >= 300) ms = Math.min(1200, Math.max(ms, 2 * Math.abs(dy)));
+      // The ring is kept 9 px below the header (its outline sits 7 px outside the box).
+      const clip = (b) => { const hb = headBottom() + 9; if (b.y >= hb || b.y + b.height - hb < 8) return b; return { x: b.x, y: hb, width: b.width, height: b.y + b.height - hb }; };
       const put = () => {
         if (!window.__spot || !document.getElementById('__spot')) return;
-        if (ringEl && ringEl.isConnected) window.__spot(ringEl.getBoundingClientRect());
-        else if (box) window.__spot({ x: box.x, y: box.y - (sc.scrollTop - s0), width: box.width, height: box.height });
+        if (ringEl && ringEl.isConnected) window.__spot(clip(ringEl.getBoundingClientRect()));
+        else if (box) window.__spot(clip({ x: box.x, y: box.y - (sc.scrollTop - s0), width: box.width, height: box.height }));
       };
       return new Promise((done) => {
         let t0 = null;
@@ -86,17 +95,55 @@ async function glide(p, loc, { ring = null, box = null, ms = 650, margin = 24, t
         };
         requestAnimationFrame(f);
       });
-    }, [ringEl, box, ms, margin, to]);
+    }, [ringEl, box, ms, margin, to, short]);
   } finally { if (ringEl) await ringEl.dispose(); }
 }
 
-/** Is `loc` wholly inside its scroll area's visible part (so the kit's scrollIntoViewIfNeeded has nothing to do)? */
+/** Is `loc` wholly inside its scroll area's visible part (so the kit's scrollIntoViewIfNeeded has nothing to do)?
+ *  Take-22 review: the visible part starts below a pinned (sticky) header; `loc` inside that header counts as seen. */
 const inView = (loc) => loc.evaluate((el) => {
   let sc = el.parentElement;
   for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
   const v = !sc || sc === document.body ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), r = el.getBoundingClientRect();
-  return r.top >= v.top - 0.5 && r.bottom <= v.bottom + 0.5 && r.bottom <= innerHeight + 0.5;
+  const heads = sc && sc !== document.body ? [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky') : [];
+  const top = heads.some((h) => h.contains(el)) ? v.top : Math.max(v.top, ...heads.map((h) => h.getBoundingClientRect().bottom));
+  return r.top >= top - 0.5 && r.bottom <= v.bottom + 0.5 && r.bottom <= innerHeight + 0.5;
 });
+
+/** A ring's box with breathing room (take-22 review: the message ring touched "The message" above it, and the heading
+ *  rings touched the buttons under them): its top and bottom are pulled in so the ring's outline (7 px outside the box)
+ *  stays `gap` px clear of the elements just before and after it. → a function for ringAlong. */
+const padBox = (loc, gap = 3) => () => loc.first().evaluate((el, gap) => {
+  const r = el.getBoundingClientRect(), pr = el.previousElementSibling && el.previousElementSibling.getBoundingClientRect(), nx = el.nextElementSibling && el.nextElementSibling.getBoundingClientRect();
+  // Never pulled in past the words themselves: the ring's 3 px line (4–7 px outside the box) stays off the letters.
+  const rg = document.createRange(); rg.selectNodeContents(el); const tx = rg.getBoundingClientRect();
+  let t = r.top, b = r.bottom;
+  if (pr && pr.height) t = Math.max(t, pr.bottom + 7 + gap);
+  if (nx && nx.height) b = Math.min(b, nx.top - 7 - gap);
+  if (tx.height) { t = Math.min(t, tx.top + 4); b = Math.max(b, tx.bottom - 4); }
+  if (b - t < 8) { t = r.top; b = r.bottom; }
+  return { x: r.left, y: t, width: r.width, height: b - t, clearAbove: pr ? Math.round(t - 7 - pr.bottom) : null, clearBelow: nx ? Math.round(nx.top - b - 7) : null };
+}, gap);
+
+/** Footage only (page code): take the ring away and keep a plain dim (the ring's own 30 %) until the next ring goes up,
+ *  which takes it off in the same task (before anything is painted). Take-22 review: the Spreadsheet ring faded and the
+ *  screen sat bright 1.2 s while the sheet glided up to Phone. */
+const plainDim = (p) => p.evaluate(() => {
+  const s = document.getElementById('__spot'); if (s) s.remove();
+  const d = document.createElement('div'); d.id = '__plaindim'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483645;pointer-events:none;background:rgba(0,0,0,.3)'; document.body.appendChild(d);
+  const off = () => { mo.disconnect(); clearTimeout(t); d.remove(); };
+  const mo = new MutationObserver(() => { if (document.getElementById('__spot')) off(); }); mo.observe(document.body, { childList: true });
+  const t = setTimeout(off, 10000);
+});
+
+/** Footage check (page code): the largest move of `sel`'s element from one frame to the next, from now until it leaves
+ *  the page (a redraw) or stop is read. Take-22 review: a one-frame jump of 176 px at the Phone ring. */
+const frameWatch = (p, sel) => p.evaluate((sel) => {
+  const el = document.querySelector(sel), w = window.__fw = { max: 0, frames: 0, on: true };
+  let last = el.getBoundingClientRect().top;
+  const f = () => { if (!w.on || !el.isConnected) return; const y = el.getBoundingClientRect().top; w.max = Math.max(w.max, Math.abs(y - last)); last = y; w.frames++; requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}, sel);
 
 /** The box (viewport px) of the revision line the app draws on a stage page, under its title (js/oot-app.js
  *  _ootDrawStagePage: at y = m + 46k, 26k px "Exo 2"), measured with the page's own canvas and font. */
@@ -180,10 +227,18 @@ async function glideMenuThrough(p, anyItem, record) {
   const vh0 = p.viewportSize().height, lb0 = await lastItem.boundingBox();
   if (lb0 && lb0.y + lb0.height <= vh0 + 1) { if (record) await p.waitForTimeout(400); return false; }   // it fits
   if (record) await p.waitForTimeout(900);
-  const down = await glide(p, lastItem, { ms: record ? 750 : 120, margin: 16 });
+  // Take-22 review: at the very end of the scroll, clipped words of the first option ("Add song to setlist") showed
+  // above the sheet's rounded top (an app gap, CHECKLIST MENU-SCROLL-TOP-CLIP); the glide stops 11 px short of the end (the menu's 12 px bottom padding),
+  // with the last option still wholly in view.
+  const down = await glide(p, lastItem, { ms: record ? 750 : 120, margin: 0, short: 11 });
   if (record) await p.waitForTimeout(1600);
   const lb = await lastItem.boundingBox(), vh = p.viewportSize().height;
   if (!(lb && lb.y + lb.height <= vh + 1)) throw new Error('the menu\'s last option did not come into view');
+  const left = await lastItem.evaluate((el) => { let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; } return sc && sc !== document.body ? Math.round(sc.scrollHeight - sc.clientHeight - sc.scrollTop) : null; });
+  const fit = await lastItem.evaluate((el) => { let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; } const v = sc.getBoundingClientRect(), r = el.getBoundingClientRect(), cs = getComputedStyle(sc); return { itemBelow: Math.round(r.bottom - v.bottom), padBottom: cs.paddingBottom, sc: sc.id || sc.className, lastTop: Math.round(r.top - v.top), h: Math.round(r.height), first: Math.round(sc.firstElementChild.getBoundingClientRect().top - v.top), firstPos: getComputedStyle(sc.firstElementChild).position, firstTxt: sc.firstElementChild.innerText.slice(0, 40) }; });
+  console.log('[TUT-STAGE menu stops short of its end px]', left, JSON.stringify(fit));
+  assert.ok(await inView(lastItem), 'the menu\'s last option is wholly in view');
+  assert.ok(left == null || left >= 8, 'TAKE-22: the menu stops short of its very end: ' + left);
   const up = await glide(p, lastItem, { ms: record ? 750 : 120, to: 0 });
   console.log('[TUT-STAGE menu glide px]', down, up);
   return true;
@@ -293,7 +348,6 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
     await sp.evaluate((r) => window.__spot(r), box);
     R.commit(true);   // RING-THEN-SPEAK: the line starts with the ring
     await Promise.all([R.until(1, 0), sp.waitForTimeout(2000)]);
-    await sp.waitForTimeout(400);
     incBox = box;
   }
   assert.match(flat(await st('.stg-count').innerText()), /^1 page · Published revision 2 · /);
@@ -310,7 +364,6 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   console.log('[TUT-STAGE revision line box]', JSON.stringify(rb));
   assert.ok(rb.width > 40 && rb.height > 6, 'the revision line is found on the page: ' + JSON.stringify(rb));
   await ringAlong('page', [[st('.stg-pages'), 'Every page'], [revBox, 'its revision number']], true);
-  if (RECORD) await sp.waitForTimeout(300);
   await glide(sp, st('.oot-view-actions'), { box: RECORD ? await revBox() : null, ms: RECORD ? 600 : 100 });   // the ring on the revision line moves with the sheet
   assert.ok(await inView(st('.oot-view-actions')), 'Print and the download buttons are in view before their rings');
   // Printing is the main path (Rich, Dec 12); Print (STAGE-PRINT, Dec 13) opens the phone's own print screen, which a
@@ -324,11 +377,16 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   // SHOW-EACH (rule 16): pictures, plain text, spreadsheet, in the order said (and on screen).
   // Language review: the buttons are named after "Or download the pages:", so each ring meets its own word.
   // Take-21 review: the dim lifted 1.2 s through "Or download the pages:"; its heading is ringed on those words.
-  await ringAlong('save', [[sth('Print or download'), 'Or download the pages'], [st('.stg-dl'), 'Save as pictures'], [st('.stg-txt'), 'Text'], [st('.stg-csv'), 'Spreadsheet']]);
-  // Frame review: the sheet glides back up to Layout (no ring is up; the last one has faded) before Phone is ringed.
-  if (RECORD) await sp.waitForTimeout(300);
-  await glide(sp, st('.stg-fmt[data-v="phone"]'), { ms: RECORD ? 650 : 100 });
-  assert.ok(await inView(st('.stg-fmt[data-v="phone"]')), 'Phone is in view before its ring');
+  await ringAlong('save', [[sth('Print or download'), 'Or download the pages'], [st('.stg-dl'), 'Save as pictures'], [st('.stg-txt'), 'Text'], [st('.stg-csv'), 'Spreadsheet']], true);
+  // Frame review: the sheet glides back up before Phone is ringed. Take-22 review: the ring faded and the dim lifted
+  // 1.2 s, and the glide stopped with Phone under the pinned header, so the tap's scroll-into-view jumped 176 px in one
+  // frame. Now the Spreadsheet ring gives way to a plain dim, held until the Phone ring; the sheet glides to its top;
+  // and from the glide's end through the Phone tap no frame moves Phone more than 40 px.
+  if (RECORD) { await sp.waitForTimeout(150); await plainDim(sp); }
+  console.log('[TUT-STAGE up to Phone glide px]', await glide(sp, st('.stg-fmt[data-v="phone"]'), { to: 0, ms: RECORD ? 900 : 100 }));
+  assert.equal(await st('.oot-sheet-card').first().evaluate((c) => c.scrollTop), 0, 'the sheet is at its top before Phone is ringed');
+  assert.ok(await inView(st('.stg-fmt[data-v="phone"]')), 'Phone is in view (below the pinned header) before its ring');
+  await frameWatch(sp, '#oot-stage .stg-fmt[data-v="phone"]');
   R.say(pat, 'phone');
   // The phone layout redraws the sheet at its top; it holds a moment, then glides down to the phone page (no ring is up:
   // the tap took it away), in place of the kit's 2 s hold, so the next line's ring doesn't jump the sheet.
@@ -340,19 +398,24 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   };
   if (RECORD) R.afterNextTap(phonePage);
   await P.tap(pat, st('.stg-fmt[data-v="phone"]'), 'Phone');
+  const fw = await sp.evaluate(() => { window.__fw.on = false; return window.__fw; });
+  console.log('[TUT-STAGE Phone step largest frame move px]', JSON.stringify(fw));
+  assert.ok((!RECORD || fw.frames > 0) && fw.max <= 40, 'TAKE-22: Phone never jumps more than 40 px in a frame through its tap: ' + JSON.stringify(fw));
   if (!RECORD) await phonePage();
   // The tap already holds the phone layout 2 s; a settle on top left 4.5 s of silence (review, Dec 14).
   // Wording review (Dec 23): "Now the page fits a phone" rings the phone page; the ring moves to the X as "To close" starts.
   R.say(pat, 'close');
   await st('.stg-pages').waitFor({ state: 'visible', timeout: 10000 });
   assert.ok(await inView(st('.stg-pages')), 'the phone page is in view before its ring');
-  if (RECORD) { await R.spot(pat, st('.stg-pages')); await RR.untilWord(pat, 'close', ' To close'); }
+  // Take-22 review: the glide up (now ~1.2 s, so no frame steps far) starts on "fits", with the ring on the phone page
+  // moving with it, so the X is ringed early in "To close this screen".
+  if (RECORD) { await R.spot(pat, st('.stg-pages')); await RR.untilWord(pat, 'close', ' a phone'); }
   // Frame review: the sheet glides back up to its top with the ring on the phone page moving with it, then the X is
   // ringed. Take-21 review: the X's header stays in view while the sheet is scrolled, so a glide "to the X" moved
   // nothing and the tap's scrollIntoViewIfNeeded snapped the sheet to its top in one frame (the ring left 3 frames on
   // its old spot); it now glides to the top itself, and the sheet must not move again before the X is tapped.
   const stageCard = st('.oot-sheet-card').first();
-  console.log('[TUT-STAGE X glide px]', await glide(sp, st('.stg-close').first(), { ring: st('.stg-pages'), to: 0, ms: RECORD ? 650 : 100 }));
+  console.log('[TUT-STAGE X glide px]', await glide(sp, st('.stg-close').first(), { ring: st('.stg-pages'), to: 0, ms: RECORD ? 1200 : 100 }));
   assert.equal(await stageCard.evaluate((c) => c.scrollTop), 0, 'the sheet is at its top before the X is ringed');
   assert.ok(await inView(st('.stg-close').first()), 'the X is in view before its ring');
   await stageCard.evaluate((c) => { window.__xMoved = 0; const s0 = c.scrollTop; c.addEventListener('scroll', () => { window.__xMoved = Math.max(window.__xMoved, Math.abs(c.scrollTop - s0)); }); });
@@ -384,7 +447,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   assert.match(text, /1\. Last Call/, 'revision 2: Last Call opens the set');
   R.say(pat, 'message');
   // Take-21 review: the message stays ringed (no dim lift) until the next line rings its group's heading.
-  if (RECORD) { await R.spot(pat, sp.locator('#oot-share-pv .spv-text')); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(800); }
+  if (RECORD) { await sp.evaluate((b) => window.__spot(b), await padBox(sp.locator('#oot-share-pv .spv-text'))()); R.commit(true); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(800); }
   // BUTTON ROWS (request 65; lead, Dec 14): all nine buttons named briskly, in on-screen order, in three lines, each
   // ringed as it's named: the message group, the band app's, then the files.
   const pv = (x) => sp.locator('#oot-share-pv ' + x);
@@ -401,19 +464,25 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   // No ring below may jump the sheet: every button is already in view (the kit's ring scrolls only when one isn't).
   for (const x of ['.spv-sms', '.spv-email', '.spv-other', '.spv-copy', '.spv-chat', '.spv-dm']) assert.ok(await inView(pv(x)), x + ' is in view');
   for (let i = 0; i < 3; i++) assert.ok(await inView(pv('.spv-file').nth(i)), 'file button ' + i + ' is in view');
+  // Take-22 review: the padded rings keep clear of what's above and below them.
+  for (const [n, l] of [['message', sp.locator('#oot-share-pv .spv-text')], ['Send as a message', head('Send as a message')], ['In the band app', head('In the band app')], ['A file', fileHead]]) {
+    const b = await padBox(l)(), raw = await l.first().boundingBox();
+    console.log('[TUT-STAGE padded ring ' + n + ']', JSON.stringify({ top: Math.round(b.y - raw.y), bottom: Math.round(raw.y + raw.height - b.y - b.height), height: Math.round(b.height), clearAbove: b.clearAbove, clearBelow: b.clearBelow }));
+    assert.ok(b.height >= 8, n + ' keeps a ring box');
+  }
   R.say(pat, 'ways2');
   // Wording review (Dec 23): each button is ringed as its own name is said (measured word starts), in on-screen order.
   // Frame review: the group's heading is ringed on its own words first.
-  await ringAlong('ways2', [[head('Send as a message'), 'Send as a message'], [pv('.spv-sms'), 'Text message'], [pv('.spv-email'), 'Email'], [pv('.spv-other'), 'Other apps'], [pv('.spv-copy'), 'Copy text']], true);   // kept up until the next line's first ring (no dim lift between)
+  await ringAlong('ways2', [[padBox(head('Send as a message')), 'Send as a message'], [pv('.spv-sms'), 'Text message'], [pv('.spv-email'), 'Email'], [pv('.spv-other'), 'Other apps'], [pv('.spv-copy'), 'Copy text']], true);   // kept up until the next line's first ring (no dim lift between)
   R.say(pat, 'ways');
   // Frame review: word-timed (it was fixed 1.5 s holds): the heading on "In the band app", the chat button on its name,
   // the member button on "Send to a member".
-  await ringAlong('ways', [[head('In the band app'), 'In the band app'], [pv('.spv-chat'), 'Send to Harbor Street Band chat'], [pv('.spv-dm'), 'Send to a member']], true);
+  await ringAlong('ways', [[padBox(head('In the band app')), 'In the band app'], [pv('.spv-chat'), 'Send to Harbor Street Band chat'], [pv('.spv-dm'), 'Send to a member']], true);
   R.say(pat, 'ways3');
   // Frame review: the file rings ran ~0.5 s ahead of their words; word-timed now, and the Text file ring is dropped
   // as the line ends (no tail into the closing line). Take-21 review: "Or as a file" rings its group's heading (the dim
   // lifted 0.5 s there), then the ring moves straight to Spreadsheet.
-  await ringAlong('ways3', [[fileHead, 'Or as a file'], [pv('.spv-file').nth(0), 'Spreadsheet'], [pv('.spv-file').nth(1), 'Word document'], [pv('.spv-file').nth(2), 'Text file']]);
+  await ringAlong('ways3', [[padBox(fileHead), 'Or as a file'], [pv('.spv-file').nth(0), 'Spreadsheet'], [pv('.spv-file').nth(1), 'Word document'], [pv('.spv-file').nth(2), 'Text file']]);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();

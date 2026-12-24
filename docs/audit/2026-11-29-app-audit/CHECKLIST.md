@@ -4496,3 +4496,10 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   the bandleader's yes. Who sees it: a bandleader splitting pay for a full lineup on a phone, every time the list is
   scrolled. Proof: a browser test that scrolls the split sheet by a few pixels and finds the clipped text under a fade
   (or the body resting on a card's top edge), with the same check on light and dark.
+- [ ] **MENU-SCROLL-TOP-CLIP** (stage-setlist take-22 frame review, Dec 24): in the setlist's ⋮ menu (Setlist actions),
+  scrolled to its very end, the clipped words of the first option ("Add song to setlist") show above the sheet's rounded
+  top edge: the menu's scroll area isn't clipped under its header. Who sees it: anyone who swipes a long ⋮ menu to its
+  end on a phone. No app change made (a visual change across the action sheets needs the bandleader's yes); the lesson's
+  scroll-through stops 11 px short of the end meanwhile. Fix: clip the scroll area under the header (or end the header
+  with a solid band over the rounded corners). Proof: a browser test that scrolls the menu to its end and, in that frame,
+  finds no option text above the sheet's top edge or behind its header, in light and dark.
