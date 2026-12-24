@@ -4542,3 +4542,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   setlist. Who sees it: every new band's leader and members on first open. Fix: hold one quip per visit, and offer only
   quips that are true for the band's state (no setlist line without a setlist). Proof: a unit test of the quip choice
   for a band with no gig and no setlist (no setlist claim), and a browser test that the quip doesn't change within 30 s.
+- [ ] **ANNOUNCE-TUCK-JUMP** (announcement take-1 frame review, Dec 24): when a notice is tucked into the 📣 (its X),
+  Home jumps up ~170 px in one frame as the card leaves; when it's brought back, Home jumps ~250 px back with one blank
+  pale-blue card frame. Who sees it: every member, each time a notice is tucked or restored. Fix: animate the space
+  closing and opening over ~250 ms together with the card's flight, and draw the card's content in its first frame.
+  Proof: a browser test that tucks and restores a notice, logging every frame: no frame-to-frame shift of Home over
+  40 px at 30 fps and no blank card frame.

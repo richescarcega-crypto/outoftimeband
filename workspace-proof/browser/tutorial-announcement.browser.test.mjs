@@ -15,7 +15,8 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //     the dim held from the Announcements tap through its sheet's opening until New announcement is ringed; the sheet
-//     glided to its top before its X (tutorial-holddim.mjs; the plain run proves it
+//     glided to its top before its X; the Message box is blurred (page code, invisible) once its text has been ringed, so
+//     its focus border and caret don't read as a second ring (take-1 review). (tutorial-holddim.mjs; the plain run proves it
 //     with the kit's ring put up by the test).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,6 +105,12 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await p.waitForSelector('#oot-ann .ann-composer');
   if (!RECORD) await holdDimProof(p, '#oot-ann .ann-composer summary', 'Announcements', 'TUT-ANN');
   R.say(pat, 'new');
+  // Take-1 review: "Only owners and admins can post" rings Pat's Owner pill in the band bar, when the sheet leaves it
+  // in sight, then New announcement.
+  const ownerPill = p.locator('#oot-band-bar .bb-role');
+  const pillSeen = (await ownerPill.count()) > 0 && flat(await ownerPill.innerText()) === 'Owner' && await ownerPill.evaluate((el) => { const r = el.getBoundingClientRect(); if (!r.width) return false; const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && (h === el || el.contains(h)); });
+  console.log('[TUT-ANN Owner pill in sight under the sheet]', pillSeen);
+  if (pillSeen) { if (RECORD) await R.spot(pat, ownerPill); await RR.untilWord(pat, 'new', ' Tap New'); }
   await P.tap(pat, '#oot-ann .ann-composer summary', 'New announcement');
   R.say(pat, 'type');
   // Dec 24 wording pass (say it = show it): the message is quoted in the line, and typed as its words are said.
@@ -111,6 +118,10 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await RR.untilWord(pat, 'type', ' Saturday');
   await typeInLine(R, L, pat, '#oot-ann .ann-new', MSG);
   await R.showEach(pat, [p.locator('#oot-ann .ann-new')], 900);   // Rich, Dec 13: what was typed, held and ringed, before Post
+  // Take-1 review: the box kept its gold focus border and caret under the next rings, like a second ring. Footage-side
+  // blur (page code; a person would tap elsewhere), done while the box's own ring is still fading.
+  await p.locator('#oot-ann .ann-new').evaluate((el) => el.blur());
+  assert.equal(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('ann-new')), false, 'the Message box is no longer focused');
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   // ANN-END (REQUEST 241, Rich Dec 15): it's about Saturday's gig, so it ends by itself after Saturday.
   R.say(pat, 'until');
@@ -124,7 +135,16 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   assert.ok(want, 'the gig is offered: ' + gigOpt.join(' | '));
   assert.equal(gigOpt[0], gigOpt.find((t) => t.startsWith('A week, through')), 'a week is the default');
   assert.deepEqual(gigOpt.slice(-2), ['A date I pick', 'Until I take it down']);
-  await P.pick(pat, p.locator('#oot-ann .ann-until'), want);
+  // Take-1 review: the pick landed 0.17 s after "Social". The choice is ringed from "choose" and made 0.15 s before
+  // the line's last word ends (measured word times), then held as P.pick does.
+  const untilSel = p.locator('#oot-ann .ann-until');
+  if (RECORD) {
+    await R.spot(pat, untilSel);
+    const tx = L.LINE.until.text, we = L.wordEnd && L.wordEnd('until', tx.length);
+    await R.until(we != null ? Math.max(0, we - 0.15) / L.dur('until') : 0.95, 0);
+  }
+  await untilSel.selectOption(want);   // SHORTCUT: selectOption (a phone shows its own list)
+  if (RECORD) { await R.unspot(pat); await P.after(pat); }
   // Review r2-C (Dec 18): a phone's own option list can't be filmed, and the select cuts the chosen option short ("…Sat,
   // Dec": an app issue, listed). So the line claims only what shows: "that day" with the chosen value ringed, then the
   // note's "comes down by itself the day after", ringed as it is said.
@@ -155,6 +175,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sam');
+  const samBannerBox = await banner(sp).boundingBox();   // where the banner sits on Sam's Home ('gone' rings this place)
   await P.show(sam, banner(sp), 2000);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(sam, 'samx');
@@ -166,14 +187,20 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'patx');
+  // Take-1 review (blocker): the app's note "Tucked into 📣 at the top. The band still sees it until Sat, Dec 19." was
+  // up ~5.5 s with no line and gone before "strip" (6.1 s of quiet). The X tap returns as soon as the card has landed
+  // (the tapToast pattern), "strip" starts at once with the note ringed while it's up, then the megaphone.
+  const mega = p.locator('#oot-band-bar .bb-ann');
+  const tuckNote = p.locator('#app-toast').filter({ hasText: /^Tucked into 📣 at the top\. The band still sees it until Sat, Dec 19\.?$/ });
+  R.afterNextTap(async () => { await mega.waitFor({ timeout: 15000 }); await p.waitForFunction(() => !document.querySelector('.ann-ghost')); await tuckNote.waitFor({ state: 'visible', timeout: 10000 }); });
   await P.quick(pat, banner(p).locator('.ann-b-x'));
   // ANN-TUCK (request 257): the card flies up into the gold 📣 on the band bar; no strip on Home.
-  const mega = p.locator('#oot-band-bar .bb-ann');
   await mega.waitFor({ timeout: 15000 });
   await p.waitForFunction(() => !document.querySelector('.ann-ghost'));
   assert.equal(await p.locator('#announce-card .ann-b-card').count(), 0, 'tucked: not on Home');
+  await tuckNote.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'strip');
-  await P.show(pat, mega, 1500);
+  await RR.along(pat, 'strip', [[tuckNote, "It's tucked"], [mega, 'the gold megaphone']]);
   await R.settle();
   R.say(pat, 'strip2');
   await P.quick(pat, mega);
@@ -193,6 +220,9 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await P.tap(pat, row.locator('.ann-manage summary'), 'More actions');
   await frameStop(p, 'TUT-ANN', 'More actions');
   R.say(pat, 'down');
+  // Take-1 review: Take down for everyone was ringed 0.44 s before its line (the kit's lead for a short line). The line
+  // starts as the ring goes up.
+  R.commit();
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
   assert.equal(flat(await p.innerText('#app-confirm-message')), 'It will disappear for everyone in this band, not just you.');
@@ -206,7 +236,8 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'gone');
-  await P.show(sam, sp.locator('#oot-home-photo'), 2000);
+  // Take-1 review: the ring went on the stage photo; it now goes where the banner was, at the top of Sam's Home.
+  if (RECORD) { await sp.evaluate((b) => window.__spot(b), samBannerBox); R.commit(true); await Promise.all([R.until(1, 0), sp.waitForTimeout(2000)]); await sp.waitForTimeout(400); await R.unspot(sam); }
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
