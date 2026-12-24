@@ -485,7 +485,10 @@ export const CAST = {
   ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: "BANDMATE · Ed's phone", bg: '0x4a9eff', ink: '0xffffff' },
   jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
   dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' }
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' },
+  // The lesson band's names (lesson-band.mjs CAST): a script's "who" may be eli or maya, for the whose-phone badge.
+  eli: { name: 'Eli Brooks', email: 'eli@harborstreetband.com', badge: "BANDMATE · Eli's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  maya: { name: 'Maya Torres', email: 'maya@lowtidetrio.com', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' }
 };
 export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)'],
   // TUTORIAL-STYLE 8 (request 174): the voice reads "live"/"lives" as the adjective (rhymes with five), even where it's the verb.

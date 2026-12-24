@@ -240,9 +240,10 @@ export const SETLISTS = [
   { rid: 'set-wedding', band: 'harbor', gig: 'wedding', name: 'Riverside Wedding', made: [-29, '7:15 PM'], songs: ['wonderful', 'standbyme', 'september', 'signed', 'mountain', 'caroline', 'browneyed', 'respect', '|', 'shutup', 'uptown', 'celebration', 'twist', 'crazylittle', 'shout', 'dontstop', 'getlucky'] },
   { rid: 'set-blackfriday', band: 'harbor', gig: 'blackfriday', name: 'Black Friday Set', made: [-15, '9:00 PM'], songs: ['september', 'valerie', 'superstition', 'jessie', 'longtrain', 'rolling', 'tequila', '|', 'funky', 'locked', 'summer69', 'brightside', 'pieces', 'prayer', 'dontstop'] },
   { rid: 'set-harborfest', band: 'harbor', gig: 'harborfest', name: 'Harbor Fest Set', made: [-7, '8:30 PM'], songs: ['september', 'proudmary', 'valerie', 'tequila', 'superstition', 'browneyed', '|', 'uptown', 'mustang', 'africa', 'pieces', 'caroline', 'dontstop'] },
-  // Pier Street Set at rest is the republished revision 2: Last Call opens (rev 1 closed with it).
+  // Pier Street Set at rest is the republished revision 2: Last Call opens (rev 1 had it sixth, before Brown Eyed Girl:
+  // a drag a phone can make in one screen, since the app's reorder doesn't scroll the list during a drag).
   { rid: 'set-pier', band: 'harbor', gig: 'pier', name: 'Pier Street Set', made: [-1, '9:30 AM'],
-    rev1: ['september', 'harborlights', 'valerie', 'midnightferry', 'superstition', 'browneyed', '|', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop', 'lastcall'],
+    rev1: ['september', 'harborlights', 'valerie', 'midnightferry', 'superstition', 'lastcall', 'browneyed', '|', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop'],
     // Revision 2 is revision 1 with Last Call dragged to the top (republish-setlist does it on camera): the break stays
     // where it was, after Brown Eyed Girl, so Set 1 has 7 songs and Set 2 has 5.
     songs: ['lastcall', 'september', 'harborlights', 'valerie', 'midnightferry', 'superstition', 'browneyed', '|', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop'],
@@ -593,9 +594,13 @@ export async function setInstruments(J, page, bandKey) {
     await row.waitFor({ state: 'visible', timeout: 15000 });
     await row.locator('.oot-pop-kebab').click();
     await page.click('.cal-ev-menu .mbr-edit');
-    await page.fill('#oot-mbr-edit .me-inst', inst);
-    await page.click('#oot-mbr-edit .me-save');
-    await waitForToast(page, (t) => t.text.includes('· ' + inst));
+    // Already set (a second call, e.g. after a sub joins): Save stays dimmed, so the sheet is closed with its X.
+    if ((await page.inputValue('#oot-mbr-edit .me-inst')) === inst) { await page.click('#oot-mbr-edit .me-close'); }
+    else {
+      await page.fill('#oot-mbr-edit .me-inst', inst);
+      await page.click('#oot-mbr-edit .me-save');
+      await waitForToast(page, (t) => t.text.includes('· ' + inst));
+    }
     await page.waitForSelector('#oot-mbr-edit', { state: 'detached' }).catch(() => {});
   }
   await J.openTab(page, 'home', '#home-menu-btn');
@@ -632,7 +637,7 @@ async function uidsByName(testEnv, bandId) {
 /**
  * Both bands, ready to film. phones: { pat, sam?, dana? } (pat required; any phone passed in stays open, signed in,
  * on Harbor Street Band). opts: { trio = true, at (ISO clock of the lesson; default CLOCK), without: [rid…], mode,
- * gigs: { rid: { field: value } } }.
+ * gigs: { rid: { field: value } }, noPhoto: [castKey…] (who adds their profile photo on camera) }.
  * Returns { bands: { harbor, trio }, uid, written } (written: the paths seedHistory wrote).
  */
 export async function lessonBand(J, testEnv, phones, opts = {}) {
@@ -640,14 +645,15 @@ export async function lessonBand(J, testEnv, phones, opts = {}) {
   const pat = phones.pat, p = pat.page, H = BANDS.harbor, T = BANDS.trio;
   await J.startBand(pat, CAST.pat.name, CAST.pat.email, H.name);
   await art(J, p, H);
-  await myPhoto(J, p, 'pat');
+  const noPhoto = new Set(opts.noPhoto || []);
+  if (!noPhoto.has('pat')) await myPhoto(J, p, 'pat');
   const open = { pat };
   for (const k of ['sam', 'eli', 'jo', 'dana']) {
     const link = await J.inviteLink(p);
     const s = phones[k] || await J.phone('lb-' + k, [], init, CTX2);
     await freshenInvites();   // INVITE-CLOCK (tutorial-kit.mjs)
     await J.join(s, link, CAST[k].name, CAST[k].email, H.name);
-    await myPhoto(J, s.page, k);
+    if (!noPhoto.has(k)) await myPhoto(J, s.page, k);
     open[k] = s;
   }
   await setInstruments(J, p, 'harbor');

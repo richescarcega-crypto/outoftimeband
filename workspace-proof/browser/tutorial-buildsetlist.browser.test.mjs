@@ -1,10 +1,11 @@
 // Browser story TUT-S (TUT-RECUT lesson 12, Dec 12): "Build a timed setlist", in template 2, paced by
-// tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo, four songs (each with a
-// recording, no length yet) and a gig on Saturday Dec 19 that needs a setlist. On Pat's phone: Setlists → the gig's
-// Add setlist → name → Create setlist → Add songs → four songs in playing order → Add selected songs → Done → the card
-// says lengths are needed → Find missing lengths (from the songs' recordings) → the card shows songs and total playing
-// time → ⋮ (MENU-RULE line) → Add set break → After Midnight Ferry → SET 2 divider. One story (Dec 14): the setlist, songs and break
-// the next three lessons send, change and share (tutorial-setlistband.mjs). Ends: "Next: Send the setlist to the band."
+// tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs) without the NYE setlist: Harbor Street Band with
+// its 44 songs and history; the four newest songs (Harbor Lights, Paper Moon Waltz, Lighthouse Road, Saltwater Radio)
+// have recordings but no lengths yet; New Year's Eve at The Anchor (Dec 31) needs a setlist (Pier Street Social already
+// has its Pier Street Set). On Pat's phone: Setlists → the gig's Add setlist → name → Create setlist → Add songs → four
+// songs in playing order → Add selected songs → Done → the card says lengths are needed → Find missing lengths (from the
+// songs' recordings) → the card shows songs and total playing time → ⋮ (MENU-RULE line) → Add set break → After Paper
+// Moon Waltz → SET 2 divider. Ends: "Next: Send the setlist to the band."
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/build-setlist/ and tutorials/.
 //
@@ -12,12 +13,12 @@
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube is answered by the test (context.route) with made-up recordings and lengths; the search key is injected;
-//   - off camera, through the app's own screens: the songs (Import or paste songs with "Also find a YouTube recording for each";
-//     the list is filled in by the test) and the gig (Calendar);
-//   - the invitation links are handed between phones by the test, off camera; Sam, Ed, Jo and Dana join on phones that
-//     are closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
-//   - the details the import's check saved (lengths, BPM, lyrics pages) are cleared with the rules off, off camera, so the
-//     lesson's Find missing lengths has blanks (request 327 made that check save as it goes);
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
+//     database with admin access (lesson-band.mjs seedHistory), with the four newest songs' details blank, and each of
+//     those songs given its (made-up) recording link with the rules off, standing in for a band whose songs have
+//     recordings but no lengths yet; join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Sam, Eli, Jo, Dana and Maya join on
+//     phones that are closed straight after; the logos and photos are handed to the pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -29,8 +30,9 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastLine, toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CTX2, PIER } from './tutorial-kit.mjs';
-import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat } from './tutorial-kit.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
+import { lessonBand, reopened, GIGS, SETLISTS, NEW_BATCH, BANDS, catalogue } from './lesson-band.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
@@ -38,16 +40,15 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('build-setlist', { v2: true });
-const GIG = PIER.name;
-// The setlist's name, the same in every setlist lesson (publish-, republish-, stage-setlist: tutorial-setlistband.mjs).
-const SET = 'Pier Street Set';
-const ART = 'The Tidewaters';
-// Playing order, each with its made-up recording's length.
-// One story (Dec 14): the four songs the next three lessons send, change and share (tutorial-setlistband.mjs SONGS),
-// with the same lengths.
-const SONGS = [['Harbor Lights', 'PT4M12S', '4:12'], ['Midnight Ferry', 'PT3M48S', '3:48'], ['Salt Road', 'PT3M35S', '3:35'], ['Last Call', 'PT4M20S', '4:20']];
-const TOTAL = '15:55';
-const YT = SONGS.map(([t, len], i) => ({ match: t, list: [{ id: ['qT3vX8nLw2E', 'Rb7Kd1sYp0M', 'h5GzNw9cQaU', 'Vx2mPf6tJ4k'][i], yt: ART + ' - ' + t + ' (Official Audio)', channel: 'Tidewaters Official', len, hue: 40 + i * 60, label: t }] }));
+// The gig that needs a setlist (New Year's Eve at The Anchor, Dec 31) and the setlist the lesson makes for it.
+const GIG = GIGS.find((g) => g.rid === 'nye').name;
+const SET = SETLISTS.find((x) => x.rid === 'set-nye').name;   // NYE Countdown Set
+// Playing order: the band's four newest songs (the fixture's new batch), each with its made-up recording's length.
+const CAT = catalogue();
+const SONGS = NEW_BATCH.map((slug) => { const [m, ss] = CAT[slug].dur.split(':'); return [CAT[slug].title, `PT${Number(m)}M${Number(ss)}S`, CAT[slug].dur, CAT[slug].artist]; });
+const BREAK_AFTER = SONGS[1][0];   // Paper Moon Waltz
+const TOTAL = (() => { const t = SONGS.reduce((a, [, , d]) => { const [m, ss] = d.split(':').map(Number); return a + m * 60 + ss; }, 0); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); })();
+const YT = SONGS.map(([t, len, , art], i) => ({ match: t, list: [{ id: ['qT3vX8nLw2E', 'Rb7Kd1sYp0M', 'h5GzNw9cQaU', 'Vx2mPf6tJ4k'][i], yt: art + ' - ' + t + ' (Official Audio)', channel: art + ' Official', len, hue: 40 + i * 60, label: t }] }));
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -71,37 +72,25 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await fakeYouTube(pat.ctx, YT);   // SHORTCUT: YouTube answered by the test
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTS-sam', [], init, CTX2);
-  await harborStreet(J, pat, sam, { init });
-  await sam.ctx.close();
-  await bandArt(J, p);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  // Off camera: the songs (each with a recording) and the gig.
-  await J.openTab(p, 'songs', '#songs-menu-btn');
-  await p.click('#songs-menu-btn'); await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
-  await p.fill('#import-songs-textarea', SONGS.map(([t]) => t + ' - ' + ART).join('\n'));
-  await p.click('#import-songs-preview-btn'); await p.check('#import-songs-lookup'); await p.click('#import-songs-commit-btn');
-  await waitForToast(p, (t) => /found 4 recordings/.test(t.text), 30000);
-  // IMPORT-DETAILS: after an import, Find missing details opens on the new songs and (since request 327) saves each
-  // song's details as it checks it. Off camera, Pat lets it finish and closes it; then the details it saved are cleared
-  // (SHORTCUT: written with the rules off, standing in for a band whose songs have recordings but no lengths yet), so
-  // this lesson's Find missing lengths has blanks to fill.
-  if (await p.waitForSelector('#oot-bulk', { timeout: 8000 }).catch(() => null)) {
-    await p.waitForSelector('#oot-bulk .bk-fill, #oot-bulk .bk-still', { timeout: 60000 });
-    await p.click('#oot-bulk .bk-close');
-    await p.waitForSelector('#oot-bulk', { state: 'detached', timeout: 10000 });
-  }
+  void init;
+  // Off camera: the lesson band, without the NYE setlist, the four newest songs' details blank.
+  const { bands } = await lessonBand(J, testEnv, { pat }, { without: ['set-nye', ...NEW_BATCH.map((x) => 'details:' + x)] });
+  const B = bands.harbor;
+  // SHORTCUT (named above): each of the four songs has its recording linked (rules off).
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    const fs = ctx.firestore(), drop = (o, ks) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k)));
-    for (const col of ['library', 'songdetails']) {
-      const qs = await fs.collection('bands/' + B + '/' + col).get();
-      for (const d of qs.docs) await d.ref.set(drop(d.data(), ['dur', 'bpm', 'lyrics', 'ytLen', 'sources']));
+    const fs = ctx.firestore(), lib = await fs.collection('bands/' + B + '/library').get();
+    for (const d of lib.docs) {
+      const i = SONGS.findIndex(([t]) => t === d.data().title);
+      if (i < 0) continue;
+      const yt = 'https://www.youtube.com/watch?v=' + YT[i].list[0].id;
+      await d.ref.update({ yt, dur: '' });
+      await fs.doc('bands/' + B + '/songdetails/' + d.id).update({ yt, practice: yt, dur: '' });
     }
   });
-  await p.reload(); await J.openTab(p, 'songs', '#song-search');
-  await p.waitForFunction(() => (window.library || []).length === 4 && window.library.every((x) => !x.dur), null, { timeout: 15000 });
-  await J.addGig(p, { months: 0, ...PIER });   // the demo gig with every detail filled (tutorial-kit.mjs)
-  await J.closeOverlays(p);
+  await p.reload();
+  await reopened(J, p, BANDS.harbor.name);
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForFunction((ts) => ts.every((t) => (window.library || []).some((x) => x.title === t && !x.dur)), SONGS.map((x) => x[0]), { timeout: 15000 });
   await J.openTab(p, 'sets', '#sll');
   await p.waitForSelector('#sll .oot-needsl .nsl-row');
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -110,21 +99,20 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
 
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
-  R.say(pat, 'hook');
-  await P.show(pat, p.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
+  R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
+  await P.settle(pat);
+  R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
   await P.settle(pat);
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-sets'));
   const need = p.locator('#sll .oot-needsl .nsl-row', { hasText: GIG });
+  // TRUTH: the one gig that needs a setlist is New Year's Eve (Pier Street Social has its own).
+  assert.equal(await p.locator('#sll .oot-needsl .nsl-row').count(), 1, 'one gig needs a setlist');
   await need.waitFor({ state: 'visible', timeout: 15000 });
   assert.match(flat(await need.innerText()), new RegExp(GIG + ' · Needs setlist Add setlist'));
-  // REQUEST 133 pattern (Rich): the big yellow + Add setlist is named first; the gig row's Add setlist is the one
-  // tapped, because it links the gig for you.
-  const firstSet = p.locator('.oot-first-setlist');
-  assert.equal(flat(await firstSet.innerText()).replace(/^\W+/, ''), 'Add setlist');
-  R.say(pat, 'need');
-  await P.show(pat, firstSet);
-  await R.until();
+  // Lesson band (Dec 24): the band has setlists already, so the empty Setlists page's big yellow + Add setlist (REQUEST
+  // 133's first line) isn't there; the gig row's Add setlist is the way in, because it links the gig for you.
+  assert.equal(await p.locator('.oot-first-setlist').count(), 0, 'TRUTH: no empty-page Add setlist with setlists already made');
   R.say(pat, 'need2');
   // Review (build r2): the gig is ringed while "This gig needs a setlist" is said, then its Add setlist for the tap.
   if (RECORD) { await R.spot(pat, need); await R.untilPause(0, 0.4); await R.unspot(pat); }
@@ -165,7 +153,7 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   R.say(pat, 'addsel');
   // Review (Dec 14): the "Saved to Pier Street Set" note is said while it's up.
   await toastTap(R, P, pat, '#song-picker button.sb', 'Add selected songs', 'saved', new RegExp('^Saved to ' + SET + '$'));
-  await p.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 4, null, { timeout: 10000 });
+  await p.waitForFunction((n) => document.querySelectorAll('#ssl .sr').length === n, SONGS.length, { timeout: 10000 });
   const rows = await p.locator('#ssl .sr').allInnerTexts();
   SONGS.forEach(([t], i) => assert.ok(rows[i].includes(t), 'the playing order is the order tapped: ' + (i + 1) + '. ' + t));
   // Request 134 (Rich): the editor ends with a gold Done at the top right.
@@ -212,13 +200,13 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await R.until(1, 0); await P.hold(pat, 600);
   R.say(pat, 'brk2');
   await P.tap(pat, sb, 'Add set break', sb.locator('.songs-sheet-btn-label'));
-  const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After Midnight Ferry' });
+  const after = p.locator('#oot-breakpick .bp-song', { hasText: 'After ' + BREAK_AFTER });
   await after.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'brk3');
-  const brkNote = p.locator('#app-toast').filter({ hasText: /^Set 2 starts after Midnight Ferry$/ });
+  const brkNote = p.locator('#app-toast').filter({ hasText: new RegExp('^Set 2 starts after ' + BREAK_AFTER + '$') });
   R.afterNextTap(() => brkNote.waitFor({ state: 'visible', timeout: 10000 }));
   await P.quick(pat, after);
-  await toastLine(R, P, pat, 'brknote', /^Set 2 starts after Midnight Ferry$/);
+  await toastLine(R, P, pat, 'brknote', new RegExp('^Set 2 starts after ' + BREAK_AFTER + '$'));
   R.say(pat, 'done');
   const brk = p.locator('#sll').getByText(/^SET 2$/).first();
   await brk.waitFor({ timeout: 10000 });
@@ -230,11 +218,11 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   console.log('[TUT-S taps]', JSON.stringify(P.taps()));
 
   // What it left behind: one setlist linked to the gig, in playing order with a break, every song timed.
-  const sets = Object.values(await listDocs(testEnv, `bands/${B}/setlists`));
+  const sets = Object.values(await listDocs(testEnv, `bands/${B}/setlists`)).filter((x) => x.name === SET);
   assert.equal(sets.length, 1);
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const names = sets[0].songs.map((x) => x.divider ? x.t : (lib.find((l) => String(l.id) === String(x.libId)) || {}).title);
-  assert.deepEqual(names, ['Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road', 'Last Call']);
+  assert.deepEqual(names, [SONGS[0][0], SONGS[1][0], 'Set 2', SONGS[2][0], SONGS[3][0]]);
   assert.ok(sets[0].linkedGigId, 'linked to the gig');
   assert.deepEqual(SONGS.map(([t]) => lib.find((l) => l.title === t).dur), SONGS.map((s) => s[2]), 'every song has its length');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
