@@ -79,7 +79,7 @@
   {
    "id": "lookup",
    "who": "pat",
-   "text": "The app looks up its length, beats per minute and lyrics page."
+   "text": "The app looks the song up online."
   },
   {
    "id": "details",
@@ -139,7 +139,7 @@
   {
    "id": "added",
    "who": "pat",
-   "text": "A green note says Saltwater Shuffle added."
+   "text": "A green note says Saltwater Shuffle added, 3:29."
   },
   {
    "id": "result",

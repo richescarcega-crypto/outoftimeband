@@ -20,6 +20,12 @@
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
 //   - the band's four songs are added off camera through Songs ⋮ → Add new song;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the test holds the lookup's last MusicBrainz answer (the work's lyrics page) until "The app looks the song up
+//     online." has been said, so the "Looking it up online" card is seen and ringed while the line names it (on a phone
+//     the lookup takes its own few seconds);
+//   - the form is glided (its scroll position set each frame by page code; a person would swipe) to Length before its
+//     line and to Title..Length before the save line, so no ring jumps the form (frame review, Dec 23);
+//   - the Key box is left by tapping the empty middle of its row (a real tap; on a phone it closes the keyboard);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -61,10 +67,15 @@ const YT = [{ match: 'saltwater', list: [
   { id: 'J0LZUAevhoh', yt: 'The Tidewaters - Saltwater Shuffle (Official Video)', channel: 'Tidewaters Official', len: 'PT3M41S', hue: 195, label: 'Saltwater Shuffle' },
   { id: 'aUmAnIhQ9Gb', yt: 'Saltwater Shuffle', channel: 'The Tidewaters - Topic', len: 'PT3M29S', hue: 160, label: 'Saltwater Shuffle' },
   { id: 'Ydz9sWv7WqJ', yt: 'The Tidewaters - Saltwater Shuffle (Live at the Pier)', channel: 'Pier Street Sessions', len: 'PT4M18S', hue: 25, label: 'Live at the Pier' }] }];
+// Frame review (Dec 23): the "lookup" line rang nothing; the "Looking it up online" card had come and gone. While
+// `mbHold` is set, the work's answer (the lookup's last MusicBrainz call) waits for the test to open it.
+let mbHold = null;
+const gate = () => { let open; const promise = new Promise((r) => { open = r; }); return { promise, open }; };
 async function musicBrainz(ctx) {
-  await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
+  await ctx.route('https://musicbrainz.org/ws/2/**', async (route) => {
     const u = new URL(route.request().url());
     const m = u.pathname.match(/\/ws\/2\/(recording|work)(?:\/([^/]+))?$/);
+    if (m && m[1] === 'work' && mbHold) await mbHold.promise;
     if (m && m[1] === 'recording' && !m[2]) {
       const hit = (u.searchParams.get('query') || '').toLowerCase().includes('"saltwater shuffle"');
       return route.fulfill({ json: { recordings: hit ? [{ id: 'demo-rec-salt', score: 100, title: 'Saltwater Shuffle', length: 209000, 'artist-credit': [{ name: ART, artist: { name: ART } }], releases: [{ title: 'Low Tide Radio', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } }] }] : [] } });
@@ -85,6 +96,54 @@ async function videoStandIn(ctx) {
 .bar i{display:block;height:100%;width:0;background:#f5c518;animation:p 60s linear forwards}@keyframes p{to{width:100%}}h1{font-size:19px;font-weight:600;margin:14px 16px 4px}p{margin:0 16px;color:#aaa;font-size:14px}</style></head>
 <body><div id="standin-player"><img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt=""><div class="bar"><i></i></div></div><h1>${x.yt}</h1><p>${x.channel} · ${x.len.replace(/^PT(\d+)M(\d+)S$/, (m, a, b) => a + ':' + b.padStart(2, '0'))}</p></body></html>` });
   });
+}
+/** Footage only (page code; a person would swipe): glide the scroll area that holds `first` so `first`..`last` sit
+ *  inside its visible part, below the sheet's sticky header and `margin` px clear of either edge, eased over `ms`
+ *  (as tutorial-pay's glide). Frame review (Dec 23): the save line scrolled the form four times in 1.3 s, and Length
+ *  was jumped to; now each is one glide before its line, and the rings walk without scrolling. Returns the px moved. */
+async function glideSpan(p, first, last, { ms = 320, margin = 24 } = {}) {
+  const lastEl = await last.elementHandle();
+  try {
+    return await first.evaluate((el, [lastEl, ms, margin]) => {
+      let sc = el.parentElement;
+      for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+      if (!sc || sc === document.body) sc = document.scrollingElement;
+      const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+      const head = sc.querySelector('.moh'), hb = head && head.getBoundingClientRect();
+      const lo = Math.max(view.top, hb && hb.bottom > view.top && hb.top < view.bottom ? hb.bottom : view.top) + margin, hi = view.bottom - margin;
+      const a = el.getBoundingClientRect(), b = lastEl.getBoundingClientRect();
+      let dy = a.top < lo ? a.top - lo : b.bottom > hi ? Math.min(b.bottom - hi, a.top - lo) : 0;
+      const s0 = sc.scrollTop;
+      dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
+      if (Math.abs(dy) < 1) return 0;
+      return new Promise((done) => {
+        let t0 = null;
+        const f = (now) => {
+          if (t0 == null) t0 = now;
+          const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          sc.scrollTo({ top: s0 + dy * e, behavior: 'instant' });
+          if (k < 1) requestAnimationFrame(f); else done(Math.round(dy));
+        };
+        requestAnimationFrame(f);
+      });
+    }, [lastEl, ms, margin]);
+  } finally { await lastEl.dispose(); }
+}
+/** Is `loc` wholly in its scroll area's visible part, below the sticky header (so a ring needs no scroll)? */
+const shown = (loc) => loc.evaluate((el) => {
+  let sc = el.parentElement;
+  for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+  if (!sc || sc === document.body) sc = document.scrollingElement;
+  const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+  const head = sc.querySelector('.moh'), hb = head && head.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const top = Math.max(view.top, hb && hb.bottom > view.top && hb.top < view.bottom ? hb.bottom : view.top);
+  return r.top >= top - 1 && r.bottom <= Math.min(view.bottom, innerHeight) + 1;
+});
+/** Waits until the words before `before` in line `id` are said, plus `pad` s (negative: that much before). */
+async function untilWordAt(R, id, before, pad = 0) {
+  const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+  const t = L.wordEnd ? L.wordEnd(id, i) : null;
+  await R.until(Math.max(0, (t != null ? t : L.dur(id) * i / L.LINE[id].text.length) + pad) / L.dur(id), 0);
 }
 const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has: page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
 
@@ -131,7 +190,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');
-  await P.show(pat, p.locator('#tb-songs'));   // rule 18: the opening rings the button the next line taps
+  // Frame review (Dec 23): the hook doesn't name Songs, so nothing is ringed under it; the tab's own line rings it.
   await P.settle(pat);
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-songs'));
@@ -150,6 +209,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the Find tap has its own line, said as Find is ringed,
   // so the ring-hold before the tap is spoken over; the typing (28 keys at 50 ms) ends inside its line (request 88).
   R.say(pat, 'find');
+  // Frame review (Dec 23): the search box is ringed while the song is typed; the ring moves straight on to Find.
+  if (RECORD) await R.spot(pat, p.locator('#si-find .af-q'));
   await R.type(pat, p.locator('#si-find .af-q'), 'saltwater shuffle tidewaters', 50);
   await R.until();
   R.say(pat, 'go');
@@ -193,26 +254,50 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'back');
   await RR.along(pat, 'back', [[p.locator('#si-find .af-results'), 'right where']]);
   R.say(pat, 'pick');
+  // Frame review (Dec 23): the "lookup" line rang nothing (the "Looking it up online" card had gone by then). The
+  // lookup's last answer is held (mbHold, named in the shortcuts) and the line starts as soon as the card is up, so
+  // the card is ringed while "The app looks the song up online." is said; Found it is ringed as it comes.
+  mbHold = gate();
+  const busy = p.locator('#si-find .lk-panel[data-state="busy"]');
+  R.afterNextTap(() => busy.waitFor({ state: 'visible', timeout: 10000 }));
   await P.quick(pat, p.locator('#si-find .af-result').first());
-  // NO DEAD AIR (lead, Dec 13): a short line while the look-up runs; what it filled in is said once it's done,
-  // as each row is rung.
-  await R.until();
+  await busy.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await busy.locator('.fr-h').innerText()), 'Looking it up online', 'the card the line names');
   R.say(pat, 'lookup');
+  if (RECORD) await R.spot(pat, busy);
+  await untilWordAt(R, 'lookup', ' online');
+  const heldAt = Date.now(); mbHold.open(); mbHold = null;
   await p.waitForSelector('#si-find .lk-panel[data-state="done"]', { timeout: 20000 });
-  await R.until();
+  console.log("[TUT-ADD found it after the hold, ms]", Date.now() - heldAt);
+  if (RECORD) await R.spot(pat, p.locator('#si-find .lk-panel .fr-head'));
+  await R.until(1, 0); await P.hold(pat, 500);
   assert.deepEqual(await Promise.all(['#si-title-edit', '#si-artist-edit', '#si-dur', '#si-lyrics'].map((s) => p.inputValue(s))), ['Saltwater Shuffle', ART, '3:29', LYRICS]);
   assert.match(flat(await p.innerText('#si-find .lk-row[data-f="dur"]')), /^Length ✓ Added 3:29 from MusicBrainz ▶ Video runs 3:41 on YouTube/);
   assert.equal(flat(await p.innerText('#si-find .lk-panel .fr-h')), 'Found it 🙂');
-  R.say(pat, 'details');
-  // SHOW-EACH (rule 16): title, artist, length and lyrics page, rung in the order said.
+  // SHOW-EACH (rule 16): length, lyrics page, title and artist, rung in the order said.
+  // Frame review (Dec 23): Length was ringed 0.2 s (its ring waited for the word's start, then Lyrics came at the
+  // comma). Length is ringed from the line's start (the ring moves straight from Found it) and held to the end of
+  // "length," (over 0.6 s), then each ring moves as its own word comes: Lyrics, Title, Artist.
   const lkRow = (f) => p.locator(`#si-find .lk-panel .lk-row[data-f="${f}"]`);
-  await RR.along(pat, 'details', [[lkRow('dur'), 'length'], [lkRow('lyrics'), 'lyrics page'], [lkRow('title'), 'title'], [lkRow('artist'), 'artist']], 200);
+  for (const f of ['dur', 'lyrics', 'title', 'artist']) await lkRow(f).waitFor({ state: 'visible', timeout: 15000 });
+  R.say(pat, 'details');
+  if (RECORD) await R.spot(pat, lkRow('dur'));
+  const lenAt = Date.now();
+  await untilWordAt(R, 'details', ' lyrics page', 0.08);
+  if (RECORD) { const left = 650 - (Date.now() - lenAt); if (left > 0) await p.waitForTimeout(left); await R.spot(pat, lkRow('lyrics')); }
+  await untilWordAt(R, 'details', ' title', 0.05);
+  if (RECORD) await R.spot(pat, lkRow('title'));
+  await untilWordAt(R, 'details', ' artist', 0.05);
+  if (RECORD) await R.spot(pat, lkRow('artist'));
+  await R.until(1, 0); await P.hold(pat, 300);
   R.say(pat, 'sources');
   const srcs = p.locator('#si-find .lk-panel .fr-src');
   await R.showEach(pat, Array.from({ length: Math.min(2, await srcs.count()) }, (_, i) => srcs.nth(i)), 1100);   // no dead air (Dec 13)
   R.say(pat, 'runtime');
   assert.match(flat(await p.innerText('#si-find .lk-runtime')), /^▶ Video runs 3:41 on YouTube · not used as the length \(videos can add intros\)/);
   await RR.along(pat, 'runtime', [[p.locator('#si-find .lk-runtime'), 'The video runs 3:41']]);
+  // Frame review (Dec 23): Length was jumped to from the Found it panel; the form glides there first (footage only).
+  if (RECORD) { await P.hold(pat, 200); console.log('[TUT-ADD glide to Length px]', await glideSpan(p, p.locator('#si-dur'), p.locator('#si-dur'), { margin: 64 })); }
   R.say(pat, 'length');
   assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
   await RR.along(pat, 'length', [[p.locator('#si-dur'), 'Length']]);
@@ -230,11 +315,22 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(await p.locator('#song-info-modal .si-flabel', { hasText: /^Key$/ }).count(), 1, 'the box is labelled Key');
   R.say(pat, 'typein');
   if (RECORD) await R.spot(pat, key);
-  await RR.untilWord(pat, 'typein', ' and type');
+  // Frame review (Dec 23): the tap landed 0.20 s after "Key box" (the click lands ~0.3 s after it's issued under the
+  // recorder). As P.tap does (tutorial-action.mjs), the mark goes down on the box 0.3 s before "box" ends (__premark,
+  // footage only) and the press follows 0.12 s later.
+  await untilWordAt(R, 'typein', ' and type', -0.3);
+  if (RECORD) { const b = await key.boundingBox(); await p.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await p.waitForTimeout(120); }
   await key.click();
   await RR.untilWord(pat, 'typein', ' A.');
   await R.type(pat, key, 'A', 120);
   assert.equal(await key.inputValue(), 'A', 'the Key box now says A');
+  // Frame review (Dec 23): the app's gold focus outline stayed on the box through the tempo line (a second ring). As
+  // a person does, the empty middle of the Key row is tapped once A is in, so the box lets go (keyboard closed).
+  const keyRow = key.locator('xpath=..'), kb = await keyRow.boundingBox();
+  if (RECORD) await p.waitForTimeout(150);
+  await keyRow.click({ position: { x: Math.round(kb.width / 2), y: Math.round(kb.height / 2) } });
+  assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'si-key', 'the Key box is let go before the tempo line');
+  assert.equal(await key.inputValue(), 'A', 'the Key box still says A');
   await R.until();
   if (RECORD) { await p.waitForTimeout(500); await R.unspot(pat); }
   R.say(pat, 'tempo');
@@ -255,17 +351,24 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   if (RECORD) await R.unspot(pat);
   R.say(pat, 'bpm');
   await RR.along(pat, 'bpm', [[p.locator('#si-bpm'), 'beats per minute box']]);   // the BPM it filled in, ringed as it's said
+  // Frame review (Dec 23): the save line scrolled the form four times in 1.3 s under 0.3–0.5 s rings. The form glides
+  // once, before the line, to where Title..Length are all in view (asserted in the plain run too); then each ring
+  // moves on its word with nothing scrolling.
+  const saveRows = ['#si-title-edit', '#si-artist-edit', '#si-key', '#si-bpm', '#si-dur'].map((c) => p.locator(c));
+  console.log('[TUT-ADD glide to Title..Length px]', await glideSpan(p, saveRows[0], saveRows[4], { ms: RECORD ? 360 : 0 }));
+  await P.hold(pat, 150);
+  assert.deepEqual(await Promise.all(saveRows.map(shown)), [true, true, true, true, true], 'Title, artist, key, tempo and length are all in view before the save line');
   R.say(pat, 'save');
   // Rich, Dec 13: before the Save, what it saves is ringed as it's said.
   // Request 139 follow-up (Rich): the key just typed in is named and rung too; the Save tap has its own line.
-  await RR.along(pat, 'save', [['#si-title-edit', 'Title'], ['#si-artist-edit', 'artist'], ['#si-key', 'key'], ['#si-bpm', 'tempo'], ['#si-dur', 'length']].map(([c, w]) => [p.locator(c), w]), 200);
+  await RR.along(pat, 'save', [[saveRows[0], 'Title'], [saveRows[1], 'artist'], [saveRows[2], 'key'], [saveRows[3], 'tempo'], [saveRows[4], 'length']], 200);
   R.say(pat, 'tapsave');
   await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await card.waitFor({ state: 'visible', timeout: 10000 });
   R.say(pat, 'result');
-  await RR.along(pat, 'result', [[card, 'Songs']]);
+  await RR.along(pat, 'result', [[card, 'Saltwater Shuffle']]);   // frame review (Dec 23): ringed on its name
   await P.settle(pat);
   R.seg.end(g, pat);
 

@@ -85,7 +85,7 @@
     'phone-calendar': 'Every gig and rehearsal in your phone\'s own calendar.',
     'share-rehearsal': 'Send the rehearsal details by text or chat.',
     'propose-song': 'Suggest a song and the band votes on it.',
-    'add-song': 'The recording, lyrics, key and tempo in one place.',
+    'add-song': 'The recording, lyrics page, length and tempo in one place.',
     'import-songs': 'Paste a whole song list at once.',
     'fill-details': 'Add a detail the app couldn\'t find, like a tempo with Tap tempo.',
     'build-setlist': 'Put songs in order and see the running time.',
