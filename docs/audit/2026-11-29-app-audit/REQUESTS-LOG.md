@@ -869,3 +869,14 @@ it in other places too: sentence structure and word choice.
   standing rule: no real members' records on film or in tests; members' names, faces and messages would be in
   public videos) but make it look like a real working band: one cast everywhere, a full song library, past and
   current setlists, past gigs, a lived-in chat. Built once as the shared lesson band before any re-filming.
+
+## 421 — Dec 24: Rich: show two bands in the lessons; bandmates see that someone has a personal event
+- Two bands: Pat leads Harbor Street and is an admin in a second band led by Dana (a plain member in Harbor
+  Street). Lessons switch bands and do a quick tour: the other band's songs, chat, pay and calendar. Already
+  supported by the app (per-band roles, Switch band, band bar); added to the shared lesson-band plan.
+- Personal events: bandmates' calendars shouldn't be blank. A neutral marker (not violet) on the Month grid, the
+  member's name and part ("Sam (bass) · busy 2–5 PM"), never what or where, and booking conflicts that name the
+  part so a sub can be lined up. Builds on PV1 busy sharing; closes PRIV-1. Behind a flag until Rich sees pictures.
+  Open decision for Rich: whether sharing busy time is on or off by default for a new personal event.
+- Lessons: redo the calendar/personal-event lesson, add a standalone "Personal events and bandmates' busy time"
+  lesson and a short "Two bands, one account" lesson, filmed with the full lesson band.
