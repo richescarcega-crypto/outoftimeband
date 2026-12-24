@@ -168,7 +168,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Sam reacts. ──
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 500);   // the screen is up before its line is said (take-21 review: 0.5 s, not 1.2 s, before it's named)
+  await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): the kit's splice needs ~1.2 s after a segment's start, so this stays 1.2 s
   R.say(sam, 'react'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
   // Request 161: the red dot on Chat, ringed about 1.5 s.
   const samDot = sp.locator('#tb-chat .tact-dot');
@@ -232,7 +232,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await thumbChip.waitFor({ state: 'visible', timeout: 10000 });
   await eye.waitFor({ state: 'visible', timeout: 10000 });
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 500);   // the screen is up before its line is said (take-21 review: 0.5 s, not 1.2 s)
+  await P.hold(pat, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(pat, 'seen');
   await untilWordAt(R, 'seen', " Sam's thumbs", -0.05);
   if (RECORD) await R.spot(pat, thumbChip);
@@ -262,7 +262,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Sam sends Pat a direct message. ──
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 500);   // the screen is up before its line is said (take-21 review: 0.5 s, not 1.2 s)
+  await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(sam, 'go3'); await R.until(1, 0.3);   // Rich, request 84: the scene change's reason, on the new screen
   R.say(sam, 'dm');
   assert.match(flat(await sp.locator('#chat-thread-screen .chat-back-btn').first().innerText()), /^Chats$/);
@@ -305,7 +305,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText + ((document.getElementById('app-banner') || {}).innerText || '')), null, { timeout: 15000 }).catch(() => {});
   if (RECORD) { await bannerGone(p); await p.waitForTimeout(150); }
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 500);   // the screen is up before its line is said (take-21 review: 0.5 s, not 1.2 s)
+  await P.hold(pat, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(pat, 'reply');
   // Chat take-21 review: 2.8 s of still list after this tap; it holds 0.6 s once Sam's message shows, then the settle.
   if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 }); await p.waitForTimeout(600); });
@@ -343,7 +343,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // the phone change. Off camera, it has gone before Sam's part starts (the red dot it leaves is the point).
   if (RECORD) { await bannerGone(sp); await sp.waitForTimeout(150); }
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 500);   // DEAD-AIR (takes 3-4: 3.8 s after replysend2): 0.5 s, not 1.2 s
+  await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(sam, 'sam3'); await R.until(1, 0.5);   // its caption is up at least 1.5 s (1.40 s at 0.3, Dec 13)
   R.say(sam, 'sam4');
   await R.showEach(sam, [sp.locator('#tb-chat')], 1500);
