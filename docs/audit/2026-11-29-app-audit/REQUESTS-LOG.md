@@ -844,3 +844,7 @@ it in other places too: sentence structure and word choice.
 - Tried it: GitHub refuses the approval from this session ("Resource not accessible by integration"). The live-rules
   step only takes a person signed in to GitHub, which is the safeguard, so it stays that way.
 - Rich: "Keep working I'll approve it when I get home." Lesson work carries on; the publish finishes after his tap.
+
+## 417 — Dec 24: Rich: "You decide on the best place to put the pay" (a sub's own pay, SUB-OWN-PAY)
+- Decision: Mates ⋮ → "My pay", as built and tested. Subs have no Pay tab, and Mates is where their own details live,
+  so it's one tap from where they already look. Ships as its own update after today's publish (rules approval).
