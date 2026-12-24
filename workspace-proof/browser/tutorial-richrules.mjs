@@ -115,7 +115,13 @@ export function richRules(R, L) {
     // gig's details: its flyer…" had Flyer ringed 1.8 s before "flyer") and dropped mid-phrase ("booking contact, for
     // leaders only"). With measured word times each ring starts as its own word starts and stays until the next one's.
     if (L.wordStart && L.wordStart(id, at[0]) != null) {
-      for (let k = 0; k < pairs.length; k++) { await R.until(Math.max(0, L.wordStart(id, at[k]) - 0.05) / d); await ring(pairs[k][0]); }
+      // A pair's optional third item runs just before its word (e.g. a glide to a part below the fold, chat take-41
+      // review: the kit's ring jumped the sheet 272 px in a frame), so the ring still starts as the word starts.
+      for (let k = 0; k < pairs.length; k++) {
+        const ws = Math.max(0, L.wordStart(id, at[k]) - 0.05);
+        if (pairs[k][2]) { await R.until(Math.max(0, ws - (pairs[k][3] || 0.8)) / d); await pairs[k][2](); }
+        await R.until(ws / d); await ring(pairs[k][0]);
+      }
       await R.until(1, 0); await s.page.waitForTimeout(tail); await R.unspot(s);
       return;
     }
@@ -124,6 +130,7 @@ export function richRules(R, L) {
       // each thing until its word has been said, then moves on (0.05 s after); by characters otherwise.
       const prevEnd = k && L.wordEnd ? L.wordEnd(id, at[k - 1] + pairs[k - 1][1].length) : null;
       if (k) { const wait = t0 + (prevEnd != null ? prevEnd + 0.05 : d * (at[k] + pause(at[k])) / span - 0.25) * 1000 - Date.now(); if (wait > 0) await s.page.waitForTimeout(wait); }
+      if (pairs[k][2]) await pairs[k][2]();
       await ring(pairs[k][0]);
       if (!k) t0 = Date.now();
     }

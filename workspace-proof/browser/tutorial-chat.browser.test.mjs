@@ -40,6 +40,7 @@ import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
 import { lessonBand, CLOCK, PIER } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { walkMenu } from './tutorial-calfind.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { startPushSender } from './push-sender.mjs';
@@ -245,7 +246,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   R.say(pat, 'saveit');
   // "Load-in now reads 5:30 PM" rings the field; take-31 review: the preview is ringed and named before Save (it went by
   // unnamed). Then Save and notify 4 has its own line, ringed and tapped on "4".
-  await RR.along(pat, 'saveit', [[lf, 'Load-in'], [preview, 'The preview']]);
+  // Chat take-41 review: the ring on the preview jumped the sheet 272 px in a frame; the sheet glides there first, the
+  // load-in's ring moving with it (footage only, page code; a person would swipe).
+  await RR.along(pat, 'saveit', [[lf, 'Load-in'], [preview, 'The preview', () => glide(p, preview, { ring: lf, margin: 24, ms: 600 })]]);
   R.say(pat, 'savego');
   const saved = p.locator('#app-toast').filter({ hasText: /^Change saved — notice sent to 4/ });
   if (RECORD) R.afterNextTap(() => saved.waitFor({ state: 'visible', timeout: 10000 }));   // a toast tap: its line starts as it's up
