@@ -8,24 +8,25 @@
 // Mates (profiles, the Contact list, Marco held two seconds); Pay through the Pay log; Help & tutorials with every group
 // closed, then Start here opened, held two seconds and closed; then Send feedback. It ends on the GigLine logo with a
 // welcome, where the videos are and where to start (the bandleader, Dec 17): the overview stands alone (no Next).
-// Harbor Street Band has its five people, its logo and band photo, and their profile photos.
+// Dec 24 (lesson-band step 2): it starts from the shared lesson band (lesson-band.mjs), so the tour shows a working
+// band: 44 songs, the Pier Street Set (12 songs), seven contacts, the band's pay history, and Pat's second band, The Low
+// Tide Trio (its own art; Dana leads it, Maya sings). Pat's Dec 22 Personal entry starts shared as busy (BUSY-MARK), so
+// Sam's month shows a silver busy badge there, never what it is. No YouTube: the album art lines are gone (review rule 4).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/overview/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test (a person would text them), off camera; Ed, Jo and
-//     Dana join on phones that are closed straight after (harborStreet);
-//   - the band's logo and photo, and the profile photos, are given to the app's pickers with setInputFiles, off camera;
-//   - off camera, through the app's own screens: Pat's five songs (Songs ⋮ → Add new song), the two gigs and the
-//     rehearsal (Calendar), the setlist (Setlists ⋮ → Add setlist → Add songs), the announcement (Home ⋮ →
-//     Announcements), last Saturday's pay (Pay → New pay entry → Split gig pay), and Sam's earlier message in Band
-//     Chat (the red mark on Pat's Chat tab); Help & tutorials opened once with Start here closed (Home ⋮ → Help & tutorials);
-//     the setlist's gig is chosen with selectOption (a phone shows its own list);
+//   - SEEDED DATA: the bands' history (songs, gigs, rehearsals, setlists, chat, contacts, pay) is written straight to
+//     the emulator database by lessonBand's seedHistory (admin access); Harbor Fest's payout is logged but not yet paid
+//     out (without 'pay-harborfest:paid'), so Who's owed has people in it. joinOrder rewrites the join stamps;
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Eli, Jo, Dana
+//     and Maya join on phones that are closed straight after;
+//   - the bands' logos and photos, and the profile photos, are given to the app's pickers with setInputFiles, off camera;
+//   - off camera, through the app's own screens: the announcement (Home ⋮ → Announcements), Sam's message in Band Chat
+//     (the red mark on Pat's Chat tab), Sam's phone, email, address and birthday (Mates ⋮ → phone & email), Pat's
+//     Personal entry on Dec 22 (Calendar → the date → Personal), and Help & tutorials opened once with Start here closed;
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too, and
 //     Home's "New here?" banner starts dismissed (localStorage, as its ✕ leaves it);
-//   - off camera, Pat adds the band's sound engineer (Mates → Contact list → Add contact);
-//   - off camera, Pat starts a second band, Night Shift Jazz Trio (Home ⋮ → Create another band) and switches back
-//     (Switch → Harbor Street Band); on camera Pat opens Switch and taps Harbor Street Band to go back (request 292, r2-B);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the GigLine title card at the end is laid over the phone with page.evaluate (a filming device, not the app);
 //   - footage only: the gold ring and dim, tap ripples (cleared with page.evaluate once the screen under them is gone),
@@ -37,9 +38,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, clearTapRing, fakeYouTube, CAST } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clearTapRing } from './tutorial-kit.mjs';
+import { lessonBand, CAST, BANDS, PIER, HARBOR_SONGS, setTitles, catalogue } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced, FIX } from './tutorial-paced.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import path from 'node:path';
 
 // OVSHOTS=<dir> (plain runs only): screenshots of the setlist, profile and Contacts beats, dark and light.
@@ -74,24 +77,10 @@ const J = journeys(() => server);
 const L = lesson('overview', { v2: true });
 // FLYER-B (Dec 22): the flyer screen changed (poster first, tools in ⋮). This lesson's script still names the old
 // controls (Use a photo, Style, Save flyer, the size buttons), so it isn't filmed again until it is re-scripted.
-const GIG = 'Pier Street Social', DAY = 19, SET = 'Pier Street Set', SIDE = 'Night Shift Jazz Trio';
-async function p0CreateSide(pg) {
-  await pg.click('#home-menu-btn');
-  await pg.locator('#home-menu-popup .hm-new-band').click();
-  await J.waitOnb(pg, 'create-band');
-  await pg.fill('#oot-onboard .onb-band-name', SIDE);
-  await pg.click('#oot-onboard .onb-create-band');
-  await J.waitOnb(pg, 'none');
-  await J.homeShows(pg, SIDE);
-  await pg.click('#oot-band-bar .bb-switch');
-  await J.waitOnb(pg, 'choose-band');
-  await pg.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).click();
-  await J.waitOnb(pg, 'none');
-  await J.homeShows(pg, 'Harbor Street Band');
-}
-const SONGS = [['September', 'Earth, Wind & Fire', 'A', '3:35'], ['Superstition', 'Stevie Wonder', 'Eb', '4:26'], ['Valerie', 'Amy Winehouse', 'Eb', '3:39'], ['Proud Mary', 'Creedence Clearwater Revival', 'D', '3:07'], ['Mustang Sally', 'Wilson Pickett', 'C', '3:07']];
-const EARLY = 'Can we open with Mustang Sally on Wednesday?';   // off camera: the red mark on Pat's Chat tab
-const ANN = 'Pier Street Social is confirmed for Saturday. Load-in at 6.';
+const GIG = PIER.name, DAY = PIER.day, SET = 'Pier Street Set', SIDE = BANDS.trio.name, SALLY = catalogue().mustang.title;
+const NSET = setTitles('set-pier').length;   // 12
+const EARLY = 'Can we run ' + SALLY + " first at Tuesday's rehearsal?";   // off camera: the red mark on Pat's Chat tab
+const ANN = 'Pier Street Social is confirmed for Saturday the 19th. Load-in at 5:30, side door on Pier Road.';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -106,21 +95,6 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-async function addSong(page, [title, artist, key, dur]) {
-  await page.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-  await page.locator('.songs-sheet-btn', { hasText: 'Add new song' }).first().click();
-  await page.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
-  await page.fill('#si-title-edit', title);
-  await page.fill('#si-artist-edit', artist);
-  await page.fill('#si-key', key);
-  await page.fill('#si-dur', dur);
-  await page.fill('#si-yt', 'https://www.youtube.com/watch?v=' + ytId(title));   // request 298: the band's version, so the album art shows
-  await page.click('#si-save-btn');
-  await page.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
-}
-// Request 298: each song's chosen recording (a fictional YouTube video, answered by the test: fakeYouTube).
-const ytId = (title) => (title.replace(/[^A-Za-z]/g, '') + 'Vid0000000').slice(0, 11);
-const YT = SONGS.map(([title], k) => ({ match: '^$', list: [{ id: ytId(title), yt: title + ' (Harbor Street cover)', channel: 'Harbor Street Band', len: 'PT3M30S', hue: [25, 200, 280, 140, 330][k], label: title }] }));
 const PDAY = 22;   // Pat's Personal event (request 296): an empty date in December 2026
 const dateCell = (pg, d) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + d + '$') }) }).first();
 /** A person's swipe (mouse wheel over the sheet) until `el`'s bottom clears `cover`'s top (a sticky footer), if needed. */
@@ -133,7 +107,8 @@ async function swipeIntoView(pg, el, cover) {
     await pg.waitForTimeout(350);
   }
 }
-const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0' || !t.offsetParent; }, null, { timeout: 20000 }).catch(() => {});
+// Dec 24: no offsetParent test (the note is position: fixed, so offsetParent is always null and the wait passed at once).
+const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 }).catch(() => {});
 
 test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay in tab order; Sam\'s phone has the same plan', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -145,36 +120,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const sam = await J.phone('TUT0-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);
   const sp = sam.page;
-  await fakeYouTube(pat.ctx, YT); await fakeYouTube(sam.ctx, YT);   // SHORTCUT: YouTube answered by the test (fictional videos and art)
-  await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
-  // Request 292, off camera through the app's own screens: Pat also leads a second band (Home ⋮ → Create another band),
-  // then switches back to Harbor Street Band (Switch → Harbor Street Band), so Switch lists two bands on camera.
-  await p0CreateSide(pat.page);
+  // SEEDED DATA (lessonBand): both bands and their history. Harbor Fest's payout is logged, not yet paid out.
+  await lessonBand(J, testEnv, { pat, sam }, { without: ['pay-harborfest:paid'] });
 
   // ── Off camera, through the app's own screens. ──
-  await J.openTab(p, 'songs', '#library-list');
-  for (const s of SONGS) await addSong(p, s);
-  await J.addGig(p, { months: 0, day: 5, name: 'Harbor Fest', venue: 'Harbor Park', settime: '7:00 PM' });
-  await J.closeOverlays(p);
-  await J.addGig(p, { months: 0, day: DAY, name: GIG, venue: 'Pier Street Hall', loadin: '6:00 PM', settime: '8:00 PM' });
-  await J.closeOverlays(p);
-  await J.addRehearsal(p, { months: 0, day: 16, title: 'Run-through', loc: 'Harbor Rehearsal Room', start: '7:00 PM', end: '9:00 PM' });
-  await J.closeOverlays(p);
-  await J.openTab(p, 'sets', '#setlists-menu-btn');
-  await p.click('#setlists-menu-btn');
-  await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
-  await p.fill('#r636-setlist-name', SET);
-  const opt = await p.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Pier Street Social/.test(x[1])));
-  await p.selectOption('#r636-setlist-gig', opt[0]);   // SHORTCUT: selectOption
-  await p.click('#r636-create-save');
-  await waitForToast(p, (t) => t.text === 'Linked setlist created');
-  await p.click('#r639-empty-add-songs');
-  await p.waitForSelector('#song-picker', { state: 'visible' });
-  for (const [t] of SONGS) { await p.fill('#picker-search', t); await p.locator('#picker-list > div', { hasText: t }).first().click(); }
-  await p.click('#song-picker button[onclick="addPickedSongs()"]');
-  await p.waitForFunction((n) => document.querySelectorAll('#ssl .sr').length === n, SONGS.length, { timeout: 15000 });
-  if (await p.locator('.setlist-edit-x-r886').isVisible()) await p.click('.setlist-edit-x-r886');
-  await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first().click();
@@ -184,27 +133,6 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.click('#oot-ann .ann-post');
   await waitForToast(p, (t) => /^Posted to the band/.test(t.text));
   await p.click('#oot-ann .ann-close');
-  await J.openTab(p, 'pay', '#sc-pay button.ab');
-  await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
-  await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
-  assert.equal(await p.inputValue('#pv'), 'Harbor Park');
-  await p.fill('#pg', '600');
-  await p.click('#pf button.sb');
-  await waitForToast(p, (t) => /Harbor Park logged/.test(t.text));
-  await p.waitForSelector('#oot-pay-new', { state: 'detached' });
-  // The band's sound engineer in the Contact list (Mates → Contact list → Add contact), for the Mates beat.
-  await J.openTab(p, 'band', '#contacts-pill');
-  await p.click('#contacts-pill');
-  await p.click('#contacts-add-btn button');
-  await p.waitForSelector('#contact-modal.on #ct-name');
-  await p.fill('#ct-name', 'Marco Ruiz');
-  await p.fill('#ct-role', 'Sound engineer');
-  await p.fill('#ct-org', 'Pier Street Hall');
-  await p.fill('#ct-ph', '555-0142');
-  await p.click('#contact-save-btn');
-  await p.waitForFunction(() => (document.getElementById('contacts-list') || {}).innerText?.includes('Marco Ruiz'), null, { timeout: 15000 });
-  await p.click('#contacts-pill');   // closed again, as Mates opens
-  await p.waitForSelector('#contacts-add-btn button', { state: 'hidden' });
   await J.openBandChat(sp);
   await sp.fill('#cin', EARLY);   // Sam's earlier message (off camera); the one Pat reads on camera, Sam sends on camera
   await sp.click('#send-btn');
@@ -216,14 +144,15 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await sp.click('.cal-ev-menu .mbr-contact');
   await sp.waitForSelector('#oot-mbr-contact .mc-bday');
   await sp.fill('#oot-mbr-contact .mc-ph', '555-0187');
-  await sp.fill('#oot-mbr-contact .mc-em', 'sam.okafor@example.com');
+  await sp.fill('#oot-mbr-contact .mc-em', CAST.sam.email);
   await sp.fill('#oot-mbr-contact .mc-addr', 'Harbor City');
   await sp.fill('#oot-mbr-contact .mc-bday', '04-12');
   await sp.click('#oot-mbr-contact .mc-save');
   await waitForToast(sp, (t) => /Phone & email saved/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
   // Request 296: Pat's own Personal event (purple) on December 22, made off camera through Pat's own screens (Calendar →
-  // the date → Personal), so on camera Pat's month shows it and Sam's month doesn't.
+  // the date → Personal). BUSY-MARK (Dec 24): a new entry starts shared as busy, so Sam's month shows a silver busy badge
+  // on Dec 22, never the title.
   await J.openTab(p, 'cal', '#sc-cal.on .dc');
   await dateCell(p, PDAY).click();
   await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 });
@@ -234,7 +163,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.fill('#oot-personal .ps-start', '10:00 AM'); await p.fill('#oot-personal .ps-end', '11:00 AM');
   await p.click('#oot-personal .ps-save');
   await p.waitForSelector('#oot-personal', { state: 'detached' });
-  await waitForToast(p, (t) => /only you see it/.test(t.text));
+  await waitForToast(p, (t) => /only you see it/.test(t.text) && /Harbor Street Band/.test(t.text) && /only that you/.test(t.text));
   // The setlist card starts closed, as Setlists opens.
   await J.openTab(p, 'sets', '#sll .slc');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
@@ -253,8 +182,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await chatDot.waitFor({ state: 'visible', timeout: 20000 });   // Sam's message: a red mark on Pat's Chat tab
   await toastsOff(p); await toastsOff(sp);
   // Sam got the band's plan: the gig and the announcement on Home (checked here, off camera), then Calendar, where Sam's
-  // phone is filmed. The gig's ticket is on Dec 19 and the rehearsal's mark on Dec 16, as on Pat's.
-  assert.match(flat(await sp.locator('#oot-twin .oot-pill-gig').first().innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM$'));
+  // phone is filmed. The gig's ticket is on Dec 19 and the rehearsal's mark on Dec 15, as on Pat's.
+  assert.match(flat(await sp.locator('#oot-twin .oot-pill-gig').first().innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in ' + PIER.loadin + '$'));
   assert.equal(flat(await sp.locator('#announce-card .ann-b-card .ann-b-text').innerText()), ANN);
   await J.openTab(sp, 'cal', '#sc-cal.on .dc');
   await dateCell(sp, DAY).locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
@@ -312,8 +241,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await J.homeShows(p, 'Harbor Street Band');
   await R.settle();
   const reh = p.locator('#oot-twin .oot-pill-reh').first(), gigPill = p.locator('#oot-twin .oot-pill-gig').first();
-  assert.match(flat(await reh.innerText()), /^NEXT REHEARSAL Run-through Wed, Dec 16 · 7:00 PM$/);
-  assert.match(flat(await gigPill.innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in 6:00 PM$'));
+  assert.match(flat(await reh.innerText()), /^NEXT REHEARSAL Run-through for Pier Street Tue, Dec 15 · 7:00 PM$/);
+  assert.match(flat(await gigPill.innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in ' + PIER.loadin + '$'));
   R.say(pat, 'home');
   await R.settle();
   // Dec 15 review: each shortcut is ringed while its own words are said (the ring stayed on the rehearsal too briefly).
@@ -380,7 +309,13 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(sam, 'perssam');
   await ovShot(sp, 'sam-cal-no-personal');
-  assert.ok(!/Dentist/.test(await sp.innerText('body')), "Pat's Personal event is nowhere on Sam's phone");
+  assert.ok(!/Dentist/.test(await sp.innerText('body')), "Pat's Personal event's title is nowhere on Sam's phone");
+  // BUSY-MARK (Dec 24): Sam's Dec 22 has the silver busy badge for Pat (who, never what); the line says so.
+  const samBusy = dateCell(sp, PDAY).locator('.cal-pip-busy');
+  await samBusy.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(await samBusy.getAttribute('aria-label'), /^Pat \(guitar & vocals\) busy$/);
+  assert.equal(await dateCell(sp, PDAY).locator('.pips > *').count(), 1, "the busy badge is the only mark on Sam's Dec 22");
+  assert.match(L.LINE.perssam.text, /busy badge on December 22/);
   await R.show(sam, dateCell(sp, PDAY));
   await R.settle();
   R.seg.end(g, sam);
@@ -393,14 +328,15 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.quick(pat, dateCell(p, DAY));
   const dcard = p.locator('#cal-drawer .cal-event-detail-card').first();
   await dcard.waitFor({ state: 'visible' });
-  assert.match(flat(await dcard.innerText()), /Load-in 6:00 PM · Show 8:00 PM/);
+  assert.match(flat(await dcard.innerText()), new RegExp('Load-in ' + PIER.loadin + ' · Sound check ' + PIER.sc + ' · Show ' + PIER.settime));
   R.say(pat, 'detail');
   await R.show(pat, dcard);
   await R.settle();
   const parts = dcard.locator('.cal-ev-part');
-  assert.deepEqual((await parts.allInnerTexts()).map(flat), ['Load-in 6:00 PM', 'Show 8:00 PM']);
+  assert.deepEqual((await parts.allInnerTexts()).map(flat), ['Load-in ' + PIER.loadin, 'Sound check ' + PIER.sc, 'Show ' + PIER.settime]);
+  assert.match(L.LINE.times.text, /^Load-in, sound check and show times/);
   R.say(pat, 'times');
-  await R.show(pat, parts.nth(0).locator('..'));   // review r2-B: the whole line, load-in and show
+  await R.show(pat, parts.nth(0).locator('..'));   // review r2-B: the whole line, load-in, sound check and show
   await R.settle();
   // Request 322: the day's card is a summary; tapping it opens the full gig page (edit, share and more), and the flyer
   // is made from there.
@@ -469,6 +405,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.locator('#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]').first().click();
   await p.waitForSelector('#gig-detail-modal.on', { state: 'detached', timeout: 10000 }).catch(() => {});
   if (await p.locator('#cal-drawer .cal-drawer-head button.oot-close').isVisible().catch(() => false)) await p.click('#cal-drawer .cal-drawer-head button.oot-close');
+  // The finger lifts off the screen (a test's mouse stays put, and the app holds a note while the pointer rests on it).
+  await p.mouse.move(400, 700);
   await toastsOff(p); await clearTapRing(p);
   if (RECORD) await p.waitForTimeout(1200);
   g = R.seg.start(pat, 'pat');
@@ -479,7 +417,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-songs.on #library-list .song-lib-card'); await p.waitForTimeout(900); });
   await P.tap(pat, '#tb-songs', 'Songs');
   await p.waitForSelector('#sc-songs.on #library-list .song-lib-card');
-  assert.equal(await p.locator('#library-list .song-lib-card').count(), SONGS.length);
+  await p.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, HARBOR_SONGS.length, { timeout: 15000 });
   R.say(pat, 'songs2');
   await R.show(pat, p.locator('#library-list'));
   await R.settle();
@@ -492,12 +430,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'songs4');
   await R.show(pat, p.locator('#songs-menu-btn'));
   await R.settle();
-  // Request 298: the rehearsal moment. The album art plays the band's version (pointed out, not tapped: it leaves the
-  // app), then the song itself opens its details, then a pointer to the song lessons.
-  const sally = p.locator('#library-list .song-lib-card', { hasText: 'Mustang Sally' }).first();
-  const sallyArt = sally.locator('.song-cover-box').first();
-  await sallyArt.waitFor({ state: 'visible' });
-  await p.waitForFunction(() => { const b = [...document.querySelectorAll('#library-list .song-lib-card')].find((c) => /Mustang Sally/.test(c.innerText)); return !!(b && b.querySelector('.song-cover-box.has-art, .song-cover-box img')); }, null, { timeout: 15000 });
+  // Request 298: the rehearsal moment. Dec 24 (review rule 4): no YouTube claims; the song itself opens its details,
+  // then a pointer to the song lessons.
+  const sally = p.locator('#library-list .song-lib-card', { hasText: SALLY }).first();
+  await sally.waitFor({ state: 'attached' });
   R.say(pat, 'songs5');
   await R.settle();
   R.say(pat, 'songs5b');
@@ -505,13 +441,12 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'songs5c');
   await R.show(pat, p.locator('#library-list'));
   await R.settle();
-  R.say(pat, 'songs6');
-  await R.show(pat, sallyArt);
-  await R.settle();
   R.say(pat, 'songs7');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#song-info-modal.on'); await clearTapRing(p); await p.waitForTimeout(900); });
   const sallyTitle = sally.locator('.song-card-title').first();
-  await P.tap(pat, sallyTitle, 'Mustang Sally');
+  await sally.scrollIntoViewIfNeeded();   // SHORTCUT (a finger scroll)
+  assert.ok(L.LINE.songs7.text.includes(SALLY));
+  await P.tap(pat, sallyTitle, SALLY);
   await p.waitForSelector('#song-info-modal.on');
   await ovShot(p, 'song-details');
   if (RECORD) await p.waitForTimeout(1500);
@@ -534,8 +469,9 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await card.waitFor({ state: 'visible' }); await p.waitForTimeout(900); });
   await P.tap(pat, '#tb-sets', 'Setlists');
   await card.waitFor({ state: 'visible', timeout: 15000 });
-  assert.match(await card.getAttribute('data-strip') || '', /Dec 19 · Pier Street Hall/, 'the card strip names the gig');
-  assert.match(flat(await card.innerText()), /5 songs · 17:54 playing time/);
+  assert.match(await card.getAttribute('data-strip') || '', new RegExp('Dec ' + DAY + ' · ' + PIER.venue), 'the card strip names the gig');
+  assert.match(flat(await card.innerText()), new RegExp(NSET + ' songs · 45:32 playing time'));
+  assert.ok(L.LINE.sets3c.text.includes(NSET + ' songs') && /about 45 minutes/.test(L.LINE.sets3c.text));
   // The gig's name is the strip across the top of the card (drawn by CSS), so the ring is the strip's own band.
   const strip = await card.boundingBox();
   R.say(pat, 'sets3b');
@@ -551,9 +487,9 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.waitForSelector('#sll .slc.expanded-setlist-header');
   assert.ok((await p.locator('.setlist-expanded-song:visible').count()) >= 3, 'the open setlist shows its songs');
   await ovShot(p, 'setlist-open');
-  const firstArt = p.locator('.setlist-expanded-song .song-cover-box:visible').first();   // its art plays the song on YouTube
+  // Dec 24 (review rule 4): no YouTube claim; the songs in their order, ringed.
   R.say(pat, 'sets5');
-  await R.show(pat, firstArt);
+  await R.show(pat, p.locator('.setlist-expanded-song:visible').first().locator('..'));
   await R.settle();
   // Request 322 (an overview-only exception to the menu rule, asked for by the bandleader): the setlist ⋮ is opened
   // and what it holds is said over it.
@@ -618,7 +554,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.waitForSelector('#sc-band.on #ml [data-mid]');
   const mates = p.locator('#sc-band.on #ml [data-mid]:has(.oot-pop-kebab)');   // each person's whole row (the photo has a data-mid too)
   const roster = flat(await p.innerText('#sc-band.on #ml'));
-  for (const n of ['Pat Rivera', 'Sam Okafor', 'Ed Brooks', 'Jo Marsh', 'Dana Reyes']) assert.ok(roster.includes(n), n + ' is on Mates');
+  for (const n of BANDS.harbor.members.map((k) => CAST[k].name)) assert.ok(roster.includes(n), n + ' is on Mates');
   assert.match(flat(await mates.first().innerText()), /Pat Rivera .*Guitar & vocals/);
   R.say(pat, 'mates2');
   await R.show(pat, p.locator('#sc-band.on #ml'));   // review r2-B: "like these": every row and photo
@@ -627,7 +563,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const samRow = mates.filter({ hasText: 'Sam Okafor' }).first();
   R.say(pat, 'mates3');
   await P.tap(pat, samRow, 'Sam Okafor', samRow.locator('span', { hasText: /^Sam Okafor$/ }).first());
-  const samCard = p.locator('#ml', { hasText: 'sam.okafor@example.com' });
+  const samCard = p.locator('#ml', { hasText: CAST.sam.email });
   await samCard.waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(flat(await p.locator('#ml .mbr-bday').first().innerText()), 'April 12', 'BDAY-FORMAT: the birthday reads April 12');
   await ovShot(p, 'sam-profile');
@@ -650,6 +586,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await marco.waitFor({ state: 'visible' });
   assert.match(flat(await marco.innerText()), /Sound engineer/);
   // Request 270: Marco is named as he shows, and stays on screen a few seconds.
+  // Marco is the seventh contact, under the fold: the list glides up to him (rule 5) before he's named.
+  await glide(p, marco, { ms: RECORD ? 700 : 1 });
+  const mb = await marco.boundingBox(), vh = p.viewportSize().height;
+  assert.ok(mb && mb.y >= 0 && mb.y + mb.height <= vh - 60, 'Marco is whole on screen, above the tab bar');
   await ovShot(p, 'contacts-open');
   R.say(pat, 'contacts5');
   if (RECORD) { await R.spot(pat, marco); }
@@ -669,8 +609,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(900); });
   await P.tap(pat, '#tb-pay', 'Pay');
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$600\.00 ›$/);
-  assert.match(flat(await p.locator('#bt').locator('..').innerText()), /^Band total \$600(\.00)? all gigs$/);
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$900\.00 ›$/);
+  assert.match(flat(await p.locator('#bt').locator('..').innerText()), /^Band total \$4,850(\.00)? all gigs$/);
   await ovShot(p, 'pay-top');
   R.say(pat, 'paytop');
   await R.show(pat, p.locator('#bt').locator('..'));   // the whole card, so the ring clears its small print

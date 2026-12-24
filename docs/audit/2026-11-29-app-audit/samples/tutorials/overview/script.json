@@ -2,10 +2,10 @@
  "title": "Watch the overview",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
  "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional; the shared lesson band, lesson-band.mjs): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes. Pat is also an Admin in The Low Tide Trio.",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Dec 17 rewrite (request 291): set the stage first (two phones, Pat the bandleader and Sam a member; the whose-phone label; the band's name; the role pill, Owner or Musician; the bell; then, request 292, \"Multiple music projects\": Pat is in two bands, so the button reads Switch; it opens on both bands, held without a word, then a cut to Home), then Home (next rehearsal, next gig, then announcements in one line), then the tabs in their order: Calendar (the key, Dec 19's ticket, shared events; Sam's phone) → the gig's details and the flyer maker → Songs → Setlists → Chat (the tab and its red mark) → Mates → Pay → Help & tutorials → Send feedback. Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone. Dec 19 (request 322): no \"Tap the X\" lines; screens close silently. The setlist ⋮ and New pay entry are shown with what they hold (menuTour), an overview-only exception the bandleader asked for.",
+ "note": "Dec 17 rewrite (request 291): set the stage first (two phones, Pat the bandleader and Sam a member; the whose-phone label; the band's name; the role pill, Owner or Musician; the bell; then, request 292, \"Multiple music projects\": Pat is in two bands, so the button reads Switch; it opens on both bands, held without a word, then a cut to Home), then Home (next rehearsal, next gig, then announcements in one line), then the tabs in their order: Calendar (the key, Dec 19's ticket, shared events; Sam's phone) → the gig's details and the flyer maker → Songs → Setlists → Chat (the tab and its red mark) → Mates → Pay → Help & tutorials → Send feedback. Dec 15 rewrite (the bandleader's overview notes): Home (next rehearsal, then next gig, each ringed as it's named; announcements) → Chat (the tab and its red mark only; messaging is its own lesson) → Calendar (the key, Dec 19's yellow ticket, shared events; Sam's phone, the gig only) → the gig's details (load-in, show time) → the flyer maker (what it does, no options) → Songs (two ways to fill it) → Setlists (tab only; the setlist lessons go deeper) → Mates (profiles, Contact list, Marco) → Pay (through the Pay log) → Help & tutorials, categories closed, then Start here opened and closed. Ends on Help & tutorials, not Next: the overview stands alone. Dec 19 (request 322): no \"Tap the X\" lines; screens close silently. The setlist ⋮ and New pay entry are shown with what they hold (menuTour), an overview-only exception the bandleader asked for. Dec 24 (lesson-band step 2): the tour starts from the shared lesson band (44 songs, the 12-song Pier Street Set, seven contacts, the pay history). No YouTube lines (review rule 4): songs6 is gone, songs5c and sets5 say what's on screen. Pat's Dec 22 Personal entry starts shared as busy, so Sam's month shows a silver busy badge there (perssam).",
  "rules": "Purpose first; one tap per line, every tap has its own line, at most 15 words and one caption cue a line, the button named as it reads on screen, no option read-outs, no banned words (tutorial-kit.mjs checkScript). Unlike the other lessons, the overview names no next lesson: it ends on Help & tutorials, where every lesson is.",
  "lines": [
   {
@@ -140,7 +140,7 @@
   {
    "id": "perssam",
    "who": "sam",
-   "text": "But not Pat's personal event. Only Pat sees it."
+   "text": "Sam sees only a busy badge on December 22, not what it is."
   },
   {
    "id": "day",
@@ -155,7 +155,7 @@
   {
    "id": "times",
    "who": "pat",
-   "text": "Load-in and show times are shown here."
+   "text": "Load-in, sound check and show times are shown here."
   },
   {
    "id": "detailtap",
@@ -259,13 +259,8 @@
   },
   {
    "id": "songs5c",
-   "text": "With GigLine, any song in your list or setlists is one tap away.",
+   "text": "With GigLine, every song's details are one tap away.",
    "who": "pat"
-  },
-  {
-   "id": "songs6",
-   "who": "pat",
-   "text": "Tap a song's album art, and GigLine plays it on YouTube."
   },
   {
    "id": "songs7",
@@ -305,7 +300,7 @@
   },
   {
    "id": "sets3c",
-   "text": "It has 5 songs, with a playing time of just under 18 minutes.",
+   "text": "It has 12 songs, with a playing time of about 45 minutes.",
    "who": "pat"
   },
   {
@@ -316,7 +311,7 @@
   {
    "id": "sets5",
    "who": "pat",
-   "text": "Each song shows its album art, one tap away from YouTube."
+   "text": "Here are its songs, in the order the band will play them."
   },
   {
    "id": "sets6",
