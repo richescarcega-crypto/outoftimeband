@@ -39,6 +39,14 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
+12. **The screen tells the truth (Rich, Dec 24: the chat lesson's message said load-in 5:30 while the gig card said
+   6:00 PM the whole way through; "these are things that I shouldn't be having to point out").** Before any lesson is
+   sent, a second independent reviewer watches it as a musician would and checks only what the screen says and shows:
+   every time, date, count, name and status agrees with the narration and with every other screen in the lesson;
+   nothing untrue or contradictory is on camera (a rotating line that doesn't fit the band, a "No gig yet" beside a gig,
+   a count that doesn't match its list, a promised result that never happens); no test-looking or broken text. A known
+   app problem that shows on camera is fixed in the app or kept out of the shot; "already logged" is never a reason to
+   send. The timing review (rule 9) and this truth review both say "send", or the lesson isn't sent.
 
 ## The test: a first-time viewer is never lost
 
