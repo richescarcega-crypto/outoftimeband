@@ -25,7 +25,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER, FOOTAGE2 } from './tutorial-kit.mjs';
-import { holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
+import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
@@ -189,7 +189,9 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   assert.match(flat(await hiddenHead.innerText()), /^Hidden for me/);
   if (RECORD) await R.spot(pat, hiddenHead);
   await RR.untilWord(pat, 'more', ' since');
+  await frameWatch(row.locator('.ann-manage summary'));   // take-22 pattern: no one-frame jump through the tap
   await P.tap(pat, row.locator('.ann-manage summary'), 'More actions');
+  await frameStop(p, 'TUT-ANN', 'More actions');
   R.say(pat, 'down');
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
