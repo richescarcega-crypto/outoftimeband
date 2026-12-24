@@ -373,10 +373,15 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // Take-23 review: that scroll still snapped (80–140 px a frame) and the runtime's ring rode over the sheet's header.
   // The ring gives way to a plain dim (held until Length is ringed), and the form glides 0.7 s (tutorial-holddim).
   if (RECORD) { await holdDim(p, '#si-dur', '#song-info-modal'); await R.unspot(pat); }
-  console.log('[TUT-ADD glide to Length px]', await glide(p, p.locator('#si-dur'), { margin: 64, ms: RECORD ? 700 : 100 }));
+  // Take-24 review: the kit's ring then scrolled the form a further ~254 px in one frame. The glide is slower (≤ ~25 px
+  // a frame) and Length is ringed where the glide left it (`here`), with the form's scroll checked unchanged.
+  console.log('[TUT-ADD glide to Length px]', await glide(p, p.locator('#si-dur'), { margin: 64, ms: RECORD ? 1700 : 100, maxMs: 1800 }));
+  const lenBoxTop = () => p.locator('#si-dur').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const lenBoxAt = await lenBoxTop();
   R.say(pat, 'length');
   assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
-  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'Length']]);
+  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'Length']], { here: true });
+  assert.ok(Math.abs(await lenBoxTop() - lenBoxAt) <= 2, 'the form does not move when Length is ringed');
   // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
   // (no key is looked up); the BPM lines after it show an empty box being filled.
   const key = p.locator('#song-info-modal #si-key');
