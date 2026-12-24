@@ -22,6 +22,7 @@ GigLine is run by Rich Escarcega ("we"). Questions about your information: **[pr
 | Your availability and personal events | So the band can plan around you | Bandmates see "busy" only, never what a personal event is |
 | Feedback you send | To fix and improve GigLine | Rich's beta administrator account only |
 | Error lines (only if you leave the box ticked when sending feedback) | To find what broke | Rich's beta administrator account only |
+| Error reports the app sends on its own when something breaks: the error, where in the app's code, the screen, the app version and the browser type. Emails, phone numbers, names and sign-in codes are removed first, and a report isn't linked to your account | To find and fix what broke | Only Rich |
 | Beta usage reports (only while you're in the beta and agreed to it) | To learn which screens help bands | Rich's beta administrator account only |
 | Alert settings and a device alert token | To send the alerts you turned on | Nobody; the app uses it to deliver alerts |
 
@@ -34,14 +35,16 @@ GigLine runs on Google Firebase (Google's sign-in, database and file storage). G
 ### 5. How long we keep it
 - Band content stays while the band uses GigLine.
 - Feedback and error lines: kept until 90 days after the issue is fixed.
+- Error reports the app sends on its own: deleted after 90 days.
 - Beta usage reports: deleted 90 days after the beta ends. You can delete yours any time in Home ⋮ → About the beta → Leave and delete my usage history.
 - After you delete your account: removed within 30 days, except band records your bandmates still need, such as a past gig you played, which keep your name.
 
 ### 6. Your choices
 - Leave the beta and delete your usage history: Home ⋮ → About the beta.
 - Turn alerts off: Home ⋮ → My notifications.
-- Leave a band: Home ⋮ → Privacy & data → Leave band. Your messages, votes and setlists stay with the band, marked "(left the band)".
-- Delete your account: Home ⋮ → Privacy & data → Delete account. Your phone, email, address, birthday, payment handles, private song notes, photo, busy times and your own calendar entries are removed, you leave every band, and your sign-in is deleted. Messages, votes and setlists you added stay with each band, marked "(left the band)". If you started a band, ask for it to be handed over or closed first (Home ⋮ → Send feedback).
+- Leave a band: Home ⋮ → Privacy & data → Leave band. Your messages, votes and setlists stay with the band, marked "(left the band)". If you run the band, you first hand it to a bandmate or delete it.
+- Delete a band you run: Home ⋮ → Privacy & data → Delete band. Everyone in the band loses it at once, and its records are deleted within 30 days.
+- Delete your account: Home ⋮ → Privacy & data → Delete account. Your phone, email, address, birthday, payment handles, private song notes, photo, busy times and your own calendar entries are removed, you leave every band, and your sign-in is deleted. Messages, votes and setlists you added stay with each band, marked "(left the band)". If you run a band, you first choose, for each one: hand it to a bandmate, or delete it.
 - See, correct or delete anything else: ask at the contact address above.
 
 ### 7. Children

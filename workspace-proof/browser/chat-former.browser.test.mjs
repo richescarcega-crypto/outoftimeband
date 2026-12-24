@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, homeMenuItem } from './journeys.mjs';
+import { journeys, homeMenuItem, PW } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -153,11 +153,13 @@ test('LEAVE1 Jo leaves the band from Privacy & data; Jo\'s phone comes back with
     await (await homeMenuItem(page, 'Privacy & data')).click();
     await page.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links)').waitFor({ state: 'visible' });
   };
-  // Pat runs the band: no Leave button; the reason, and Hand over instead (OWNER-HANDOVER, HO1).
+  // Pat runs the band: no Leave button; the reason, then Hand over (OWNER-HANDOVER, HO1) or Delete band (BAND-CLOSE,
+  // leave-delete.browser.test.mjs LDE2).
   await privacy(p);
-  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links) .ol-btn:not(.ol-handover)').count(), 0);
-  assert.equal(await p.locator('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links) .ol-handover').count(), 1);
-  assert.equal((await p.innerText('#privacy-modal .oot-leave:not(.oot-delacct):not(.oot-login):not(.oot-legal-links) .ol-txt span')).trim(), 'You run The Night Owls. To leave, first hand it to one of its admins; you stay in as an admin, then you can leave.');
+  const own = '#privacy-modal .oot-leave.ol-owner';
+  assert.equal((await p.innerText(own + ' .ol-note')).trim(), 'You run The Night Owls, so you can\u2019t just leave it. Hand it to a bandmate, or delete the band.');
+  assert.deepEqual((await p.locator(own + ' .ol-btn').allInnerTexts()).map((t) => t.trim()), ['Hand over', 'Delete band']);
+  assert.equal(await p.locator(own + ' .ol-handover').count(), 1);
   await p.click('#privacy-modal .moh button');
 
   // Jo leaves. Stay first (nothing happens), then Leave band.
@@ -338,11 +340,12 @@ test('HO1 Pat hands the band to Jo (made an admin first); Jo runs it on Jo\'s ph
 });
 
 // DEL1 (ACCOUNT-DELETE, Dec 21; its rules need Rich's yes before they go live): Jo deletes Jo's account on Jo's own
-// phone, from Home ⋮ → Privacy & data → Delete account. Pat, who started the band, is told to hand the band over first.
+// phone, from Home ⋮ → Privacy & data → Delete account. Pat, who runs the band, is first asked to hand it on or delete it
+// (Keep my account here; both choices are LDE3 in leave-delete.browser.test.mjs). Jo confirms it's Jo with Jo's password.
 // Jo's phone comes back at Welcome with "Your account is deleted."; Jo's email and password no longer sign in; Pat's
 // Mates no longer lists Jo and Pat's chat with Jo stays, marked "(left the band)". Same shortcuts as LEAVE1. What is
 // removed from the band's records is proven by rules test R14.9.
-test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pat sees Jo as a former member; the owner is told to hand over first', { timeout: 300000 }, async () => {
+test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pat sees Jo as a former member; the owner settles the band first', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('DL-pat', [], null, PHONE), jo = await J.phone('DL-jo', [], null, PHONE);
   const p = pat.page, jp = jo.page;
@@ -356,13 +359,14 @@ test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pa
     await (await homeMenuItem(page, 'Privacy & data')).click();
     await page.locator(DEL).waitFor({ state: 'visible' });
   };
-  // Pat started the band: the account can't go yet, and the dialog says why and what to do.
+  // Pat runs the band: first, the band (hand it on or delete it). Pat keeps the account: nothing changes.
   await privacy(p);
   await p.click(DEL + ' .ol-btn');
-  await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
-  assert.equal((await p.innerText('#app-confirm-title')).trim(), 'You run The Night Owls');
-  assert.match(await p.innerText('#app-confirm-message'), /Roles \u2192 Hand over the band/);
-  await p.click('#app-confirm-ok');
+  await p.waitForSelector('#oot-del-owned .do-band');
+  assert.equal((await p.innerText('#oot-del-owned .onb-brand')).trim(), 'First, the band you run');
+  assert.equal((await p.innerText('#oot-del-owned .do-name')).trim(), 'The Night Owls');
+  await p.click('#oot-del-owned .do-keep');
+  await p.waitForSelector('#oot-del-owned', { state: 'detached' });
   await p.click('#privacy-modal .moh button');
 
   // Jo: Keep account first (nothing happens), then Delete account.
@@ -382,8 +386,12 @@ test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pa
   assert.equal((await jp.innerText('#app-confirm-ok')).trim(), 'Delete account');
   await jp.click('#app-confirm-cancel');
   await jp.click(DEL + ' .ol-btn');
-  const t0 = await jp.evaluate(() => Date.now());
   await jp.click('#app-confirm-ok');
+  // Confirm it's you (LEAVE-DELETE-ERRORS): Jo's password, then the account goes.
+  await jp.waitForSelector('#oot-del-reauth .ra-pw', { state: 'visible' });
+  await jp.fill('#oot-del-reauth .ra-pw', PW);
+  const t0 = await jp.evaluate(() => Date.now());
+  await jp.click('#oot-del-reauth .ra-go');
   await jp.waitForSelector('[data-onb="welcome"]', { timeout: 30000 });
   await waitForToast(jp, (t) => t.at >= t0 && /^Your account is deleted\./.test(t.text), 15000);
 
@@ -391,7 +399,7 @@ test('DEL1 Jo deletes their account from Privacy & data; the sign-in is gone; Pa
   await jp.click('#oot-onboard .onb-go-signin');
   await jp.waitForSelector('[data-onb="sign-in"]');
   await jp.fill('#oot-onboard .onb-email', 'jo.dl@example.test');
-  await jp.fill('#oot-onboard .onb-password', 'correct-horse-battery');
+  await jp.fill('#oot-onboard .onb-password', PW);
   await jp.click('#oot-onboard .onb-submit');
   await jp.waitForFunction(() => /don.t match/.test((document.querySelector('#oot-onboard .onb-error') || {}).textContent || ''), null, { timeout: 15000 });
 

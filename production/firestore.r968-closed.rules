@@ -443,7 +443,9 @@ service cloud.firestore {
       let p = /databases/$(database)/documents/bands/$(bandId)/invites/$(token);
       return token is string && token.size() >= 20 && exists(p)
         && get(p).data.status == 'active'
-        && get(p).data.expiresAt > request.time.toMillis();
+        && get(p).data.expiresAt > request.time.toMillis()
+        // BAND-CLOSE: a deleted band's links no longer let anyone in.
+        && get(/databases/$(database)/documents/bands/$(bandId)).data.get('closedAt', null) == null;
     }
     // Who may accept an invitation: an account with no membership here, or (REJOIN-REMOVED) a removed member, or a
     // sub (Guest) when the invitation is a musician's.
@@ -690,10 +692,53 @@ service cloud.firestore {
       }
     }
 
+    // ERROR-REPORTS (Dec 24; needs Rich's yes before it goes live): when the app breaks, the phone sends a short
+    // technical note on its own (js/oot-error-log.js). Signed-in accounts may only create one; nobody reads, changes,
+    // lists or deletes them through the app (Rich reads them with his own key: workspace-proof/migration/error-reports.mjs).
+    // A report holds no account id, name or email: the message (scrubbed on the phone), the app file and line, a short
+    // stack of app file names, the tab, the build, the browser family, a repeat count and the server's time.
+    // Rate limit: each report is created in one batch with the account's errorGate entry, which counts reports per UTC
+    // day (at most 20) and names the one report of that batch, so a batch can't carry more than one.
+    function utcDay() {
+      return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
+    }
+    match /errorGate/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['d', 'c', 'last'])
+        && request.resource.data.keys().hasAll(['d', 'c', 'last'])
+        && request.resource.data.d == utcDay()
+        && request.resource.data.c == ((resource != null && resource.data.d == utcDay()) ? resource.data.c + 1 : 1)
+        && request.resource.data.c <= 20
+        && request.resource.data.last is string && request.resource.data.last.matches('^[A-Za-z0-9]{20}$')
+        && !exists(/databases/$(database)/documents/errorReports/$(request.resource.data.last))
+        && existsAfter(/databases/$(database)/documents/errorReports/$(request.resource.data.last));
+      allow list, delete: if false;
+    }
+    match /errorReports/{id} {
+      allow create: if signedIn()
+        && id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['m', 'f', 'st', 's', 'b', 'br', 'n', 'at'])
+        && request.resource.data.keys().hasAll(['m', 'f', 'st', 's', 'b', 'br', 'n', 'at'])
+        && request.resource.data.m is string && request.resource.data.m.size() > 0 && request.resource.data.m.size() <= 200
+        && request.resource.data.f is string && request.resource.data.f.size() <= 80
+        && request.resource.data.st is string && request.resource.data.st.size() <= 1200
+        && request.resource.data.s is string && request.resource.data.s.size() <= 30
+        && request.resource.data.b is string && request.resource.data.b.size() <= 40
+        && request.resource.data.br is string && request.resource.data.br.size() <= 40
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 9999
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/errorGate/$(request.auth.uid)).data.last == id;
+      allow read, update, delete: if false;
+    }
+
     match /bands/{bandId} {
       // The band's name record (name, owner): any member, joined to the beta or not, so their band list and the
       // beta screen can name the band. Everything inside the band is behind activeMember (the beta gate).
-      allow get: if memberOf(bandId) || betaAdminFor(bandId);
+      allow get: if memberOf(bandId) || betaAdminFor(bandId)
+        // BAND-CLOSE (Dec 24; needs Rich's yes before it goes live): after its owner deletes a band, its former members
+        // still read this one record (name, closedAt), so their phones can say what happened. Nothing inside it.
+        || (signedIn() && resource.data.get('closedAt', null) != null && exists(membershipPath(bandId)));
       // Any signed-in account within its band cap (mayStartBand) creates a band together with its own owner
       // membership and its band count (js/oot-band-setup.js createBand). Ownership moves only by OWNER-HANDOVER below.
       allow create: if mayStartBand(bandId)
@@ -728,7 +773,15 @@ service cloud.firestore {
             && !('timeZone' in resource.data)))
         && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone']
         && request.resource.data.get('payOpen', false) is bool
-        && bandZoneOk();
+        && bandZoneOk()
+        // BAND-CLOSE (Dec 24; needs Rich's yes before it goes live): the owner deletes the band. closedAt is set once,
+        // to the server's time, in the batch that takes the owner (and, from the app, everyone else) out of the band.
+        // It is never changed or removed; Rich's purge (workspace-proof/migration/purge-closed.mjs) deletes the band's
+        // records within 30 days.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['closedAt'])
+            || (hasRole(bandId, ['owner']) && !('closedAt' in resource.data)
+                && request.resource.data.closedAt == request.time
+                && getAfter(membershipPath(bandId)).data.status == 'removed'));
 
       // BAND-TIMEZONE: the band's clock for automatic reminders' waking hours, an IANA name ("America/Los_Angeles").
       // Optional (bands made before it have none).
@@ -790,6 +843,15 @@ service cloud.firestore {
           && resource.data.status == 'active' && resource.data.role != 'owner'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status == 'removed'
+          && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
+              || getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == 'removed');
+        // BAND-CLOSE (Dec 24; needs Rich's yes before it goes live): the owner leaves only by deleting the band, in the
+        // batch that stamps the band's closedAt (above); only status changes, with the roster entry in the same batch.
+        allow update: if signedIn() && uid == request.auth.uid
+          && resource.data.status == 'active' && resource.data.role == 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'removed'
+          && getAfter(/databases/$(database)/documents/bands/$(bandId)).data.get('closedAt', null) == request.time
           && (!existsAfter(rosterPathFor(bandId, resource.data.memberId))
               || getAfter(rosterPathFor(bandId, resource.data.memberId)).data.get('status', 'active') == 'removed');
         // OWNER-HANDOVER: the owner makes an active admin the owner (their membership) and themself an admin (their own),

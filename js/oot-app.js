@@ -763,7 +763,8 @@ function renderPrivacySettings(){
   if(_ootIsBandMode() && window.OOT_LEAVE_BAND && typeof OOT_ONB !== 'undefined' && OOT_ONB.user){
     window.OOT_LEAVE_BAND.render(host, { bandId: _ootBandIdNow(), bandName: _ootBandName(), isOwner: _ootCan('band.update'), uid: OOT_ONB.user.uid, db: db,
       confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
-      handover: function(){ _ootOpenHandover(); } });   // OWNER-HANDOVER: the owner's way out
+      handover: function(){ _ootOpenHandover(); },   // OWNER-HANDOVER: the owner's way out
+      closeBtn: _ootCloseBtn, btn: _ootBtn, serverTime: function(){ return firebase.firestore.FieldValue.serverTimestamp(); } });   // BAND-CLOSE: or delete the band
   }
   // CHANGE-LOGIN: Sign-in → change email (by a link to the new one) or password (js/oot-account-login.js).
   if(window.OOT_ACCOUNT_LOGIN && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
@@ -773,7 +774,9 @@ function renderPrivacySettings(){
   // ACCOUNT-DELETE: Your account → Delete my account (js/oot-delete-account.js).
   if(window.OOT_DELETE_ACCOUNT && window.OOT_BAND_SETUP && typeof OOT_ONB !== 'undefined' && OOT_ONB.user && window.firebase && firebase.auth){
     window.OOT_DELETE_ACCOUNT.render(host, { uid: OOT_ONB.user.uid, db: db, auth: firebase.auth(), myBands: window.OOT_BAND_SETUP.myBands,
-      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); } });
+      confirm: appConfirm, toast: toast, open: function(d, o){ return window.OOT_BAND_ACCESS.openBand(d, o); },
+      closeBtn: _ootCloseBtn, btn: _ootBtn, serverTime: function(){ return firebase.firestore.FieldValue.serverTimestamp(); },
+      currentBandId: _ootIsBandMode() ? _ootBandIdNow() : '' });   // LEAVE-DELETE-ERRORS: bands they run, then confirm it's you
   }
 }
 
@@ -11993,6 +11996,7 @@ function _ootOnbLoadBandsAndGo(){
   return window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){
     OOT_ONB.bands = bands;
     try { if(window.OOT_LEAVE_BAND) setTimeout(function(){ window.OOT_LEAVE_BAND.noteAfterReload(toast); }, 900); } catch(e){}   // LEAVE-BAND-SELF: "You left …"
+    try { _ootBandGoneNote(bands); } catch(e){}   // LEAVE-DELETE-ERRORS: "<band> was deleted" / "You're no longer in <band>"
     if(OOT_ONB.wantBand){
       var want = bands.find(function(b){ return b.bandId === OOT_ONB.wantBand; });
       if(!want) return _ootOnbNotMember(OOT_ONB.wantBand);
@@ -12011,6 +12015,42 @@ function _ootOnbLoadBandsAndGo(){
     _ootOnbErr(card, _ootOnbSetupErrText(err));
     card.querySelector('.onb-retry').onclick = _ootOnbLoadBandsAndGo;
   });
+}
+
+/**
+ * LEAVE-DELETE-ERRORS (Dec 24): while a band is open, this phone watches its own membership. When it ends on the server
+ * (a leader removed them, the owner deleted the band, or they left on another phone), the app starts again without the
+ * band and says why, instead of showing a band whose records it can no longer read. This phone's own Leave, Delete band
+ * and Delete account set OOT_SELF_LEAVING and say it themselves.
+ */
+var _ootMyMembershipUnsub = null;
+function _ootWatchMyMembership(bandId){
+  if(_ootMyMembershipUnsub){ try { _ootMyMembershipUnsub(); } catch(e){} _ootMyMembershipUnsub = null; }
+  if(!OOT_ONB.user || !bandId) return;
+  var unsub = db.doc('bands/' + bandId + '/memberships/' + OOT_ONB.user.uid).onSnapshot(function(s){
+    if(s.metadata.fromCache || s.metadata.hasPendingWrites || window.OOT_SELF_LEAVING) return;
+    var m = s.exists ? (s.data() || {}) : null;
+    if((m && m.status === 'active') || String(_ootBandIdNow()) !== String(bandId)) return;
+    try { unsub(); } catch(e){} _ootMyMembershipUnsub = null;
+    try { sessionStorage.setItem('oot-band-gone', bandId + '\u0001' + _ootBandName()); } catch(e){}
+    try { var u = new URL(window.location.href); u.searchParams.delete('band'); u.searchParams.delete('join'); window.location.replace(u.toString()); } catch(e){ window.location.reload(); }
+  }, function(){});
+  _ootMyMembershipUnsub = unsub;
+}
+/** Once the app is back without a band: deleted by its owner (a former member may read that one record), or removed. */
+function _ootBandGoneNote(bands){
+  var raw = '', lastId = '';
+  try { raw = sessionStorage.getItem('oot-band-gone') || ''; sessionStorage.removeItem('oot-band-gone'); } catch(e){}
+  try { lastId = raw ? raw.split('\u0001')[0] : (localStorage.getItem('oot_last_band') || ''); } catch(e){}
+  if(!lastId || (bands || []).some(function(b){ return b.bandId === lastId; })) return;
+  var name = raw ? raw.split('\u0001').slice(1).join('') : '';
+  try { if(localStorage.getItem('oot_last_band') === lastId) localStorage.removeItem('oot_last_band'); } catch(e){}
+  var say = function(t){ setTimeout(function(){ toast(t, {tone:'info', duration:7000}); }, 1000); };
+  db.doc('bands/' + lastId).get().then(function(s){
+    var d = s.exists ? (s.data() || {}) : {};
+    if(d.closedAt) say((d.name || name || 'Your band') + ' was deleted by the person who ran it. Your account and other bands are as they were.');
+    else if(name) say('You\'re no longer in ' + name + '.');
+  }, function(){ if(name) say('You\'re no longer in ' + name + '.'); });
 }
 
 /** The name this phone used in the original app (r968's "tap your name"). Shown as a greeting only: it grants nothing. */
@@ -12379,6 +12419,7 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   } else {
     ootSwitchBand(bandId);
   }
+  try { _ootWatchMyMembership(bandId); } catch(e){}   // LEAVE-DELETE-ERRORS: removed or band deleted while open
   // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
   if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); }, 600);

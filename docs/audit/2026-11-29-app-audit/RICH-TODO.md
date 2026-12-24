@@ -32,6 +32,9 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
    - Later and optional: remove them from old versions on GitHub, or make the project private.
 6. **Try on your phone:** "Continue with Google" on the live app, and Stage mode at the next gig.
 7. **Daily usage glance during beta:** Firebase console → Firestore → Usage. Tell Claude if a day goes over 25,000 reads.
+8. **Leave a band, delete a band, delete my account, error reports (built Dec 24 on the emulators):** one yes for
+   its database permissions and its Privacy policy lines, both on one page: [LEAVE-DELETE-ERRORS.md](LEAVE-DELETE-ERRORS.md).
+   After it's live, a weekly 2-minute check at your PC: [production/PURGE-AND-ERRORS.md](../../../production/PURGE-AND-ERRORS.md).
 
 ## Being built now (no action needed)
 - **Lessons:** moving all 31 onto the full practice band, then re-filming and reviewing each one against every check
@@ -53,7 +56,7 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
 ## Before the beta opens
 - The AI assistant, tested and on staging, then live with your yes.
 - Terms checkbox at sign-up (needs only the privacy email now).
-- Leave a band, delete my account, catch app errors automatically.
+- Leave a band, delete my account, catch app errors automatically. *Built Dec 24 on the emulators; waits for your yes (item 8 above).*
 - Gig sheet: print, PDF and a link for the venue with no sign-in.
 - Excel and Word song import (approved Dec 14).
 - A sub sees what they're owed (SUB-OWN-PAY).

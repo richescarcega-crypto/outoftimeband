@@ -359,6 +359,45 @@
         });
       },
 
+      /**
+       * BAND-CLOSE (Dec 24): the owner deletes the band. One batch: the band's closedAt (serverTime: the caller's
+       * FieldValue.serverTimestamp()), unused invitations canceled, every active membership and roster entry to
+       * 'removed', the owner's own last.
+       * Nobody can open it or join it afterwards; its records are purged within 30 days (migration/purge-closed.mjs).
+       * Resolves with how many bandmates were taken out.
+       */
+      closeBand: function (serverTime) {
+        if (session.role !== 'owner') return Promise.reject(accessError('not-owner', 'Only the person who runs the band can delete it'));
+        if (!serverTime) return Promise.reject(accessError('no-server-time', 'closeBand needs the server time sentinel'));
+        return Promise.all([
+          db.collection(paths.band(bandId) + '/memberships').get(),
+          db.collection(paths.roster(bandId)).get(),
+          db.collection(paths.band(bandId) + '/invites').where('status', '==', 'active').get()
+        ]).then(function (r) {
+          var roster = {};
+          r[1].forEach(function (d) { roster[d.id] = true; });
+          var others = [], mine = null;
+          r[0].forEach(function (d) {
+            var m = d.data() || {};
+            if (d.id === String(uid)) mine = m;
+            else if (m.status === 'active' && m.role !== 'owner') others.push({ uid: d.id, m: m });
+          });
+          if (!mine || mine.status !== 'active' || mine.role !== 'owner') throw accessError('not-owner', 'Only the person who runs the band can delete it');
+          if (others.length * 2 + r[2].size > 490) throw accessError('too-many', 'Too many members to remove at once');
+          var batch = db.batch();
+          // Unused invitations are canceled, so a link sent earlier says so instead of offering to join.
+          r[2].forEach(function (d) { batch.update(d.ref, { status: 'revoked', revokedBy: String(memberId), revokedAt: now() }); });
+          others.forEach(function (o) {
+            batch.update(docRef(db, paths.membership(bandId, o.uid)), { status: 'removed' });
+            if (roster[o.m.memberId]) batch.set(docRef(db, paths.rosterMember(bandId, o.m.memberId)), { uid: String(o.uid), role: o.m.role, status: 'removed' }, { merge: true });
+          });
+          batch.update(docRef(db, paths.band(bandId)), { closedAt: serverTime });
+          batch.update(docRef(db, paths.membership(bandId, uid)), { status: 'removed' });
+          if (roster[mine.memberId]) batch.set(docRef(db, paths.rosterMember(bandId, mine.memberId)), { uid: String(uid), role: 'owner', status: 'removed' }, { merge: true });
+          return batch.commit().then(function () { return others.length; });
+        });
+      },
+
       setlists: {
         /** Live list ordered by `created`. Returns an unsubscribe function. */
         listen: function (onChange, onError) {

@@ -4043,6 +4043,10 @@ body.light #reorder-modal [style*="color:#8aa8d6"]{
 #privacy-modal .oot-leave .ol-txt span{display:block;font-size:13px;line-height:1.4;color:#a9bfe0;margin-top:3px;}
 #privacy-modal .oot-leave .ol-btn{flex-shrink:0;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ff4757;background:#d92638;color:#fff;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.4px;cursor:pointer;touch-action:manipulation;}
 #privacy-modal .oot-login .ol-row + .ol-row{margin-top:14px;}
+/* BAND-CLOSE: the person who runs the band sees why they can't just leave, then two rows: Hand over, Delete band. */
+#privacy-modal .oot-leave.ol-owner .ol-row + .ol-row{margin-top:14px;}
+#privacy-modal .oot-leave .ol-note{font-size:13px;line-height:1.4;color:#a9bfe0;margin:0 0 12px;}
+body.light #privacy-modal .oot-leave .ol-note{color:#4e617d;}
 body.light #privacy-modal .oot-leave{border-top-color:#c9d6ea;}
 body.light #privacy-modal .oot-leave .ol-h{color:#8a6a00;}
 body.light #privacy-modal .oot-leave .ol-txt b{color:#17233a;}
