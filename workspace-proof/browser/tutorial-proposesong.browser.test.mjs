@@ -21,7 +21,12 @@
 //     recording's details." has been said, so the "Looking it up online" card is seen, ringed, through its line (on a
 //     phone the lookup takes its own few seconds);
 //   - the suggestion sheet and the song's page are glided (their scroll position set each frame by page code; a person
-//     would swipe) to "Why this song?" and to Length..recording, so no ring jumps the screen (frame review, Dec 23);
+//     would swipe) to "Why this song?", to Suggest song and to Length..recording, so no ring jumps the screen (frame
+//     reviews, Dec 23 and take 21);
+//   - footage only (take-21 review): a plain dim is held from the Suggest a song and Suggest song taps until the new
+//     sheet's first ring (tutorial-holddim.mjs), and the ring follows the lookup card as Found it replaces it (a
+//     MutationObserver puts it on the new heading before the frame is painted); the plain run puts the kit's ring up
+//     itself (FOOTAGE2) to prove both;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -32,7 +37,8 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
+import { glide, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -202,8 +208,14 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'menu'); await R.until(1, 0); await P.hold(sam, 600);
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
+  // Take-21 review: one bright frame of the bare Songs page between the dimmed menu and the New suggestion sheet. A
+  // plain dim is held from the tap through the sheet's opening until the find line rings the search box (stage-setlist
+  // take-21 pattern, tutorial-holddim.mjs); the plain run proves no frame goes undimmed.
+  if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(sp, sg); }
+  await holdDim(sp, '#oot-sugg .sg-find', '#oot-sugg');
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-sugg .sg-find');
+  if (!RECORD) await holdDimProof(sp, '#oot-sugg .sg-find', 'Suggest a song', 'TUT-P');
   R.say(sam, 'find');
   if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-find'));   // frame review (Dec 23): ringed from the line's start
   await RR.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
@@ -245,13 +257,29 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // NO DEAD AIR (first take, Dec 14: 4.2 s here): a short line while the look-up runs, as in Add a song.
   R.say(sam, 'lookup');
   if (RECORD) await R.spot(sam, busy);
+  else await busy.evaluate((e) => window.__spot(e.getBoundingClientRect()));   // the plain run's proof below
   await R.until(1, 0);
   assert.ok(await busy.isVisible(), 'the lookup card is still up as its line ends');
+  // Take-21 review: when Found it replaced the card, the old ring sat ~0.5 s across the Length card before moving. The
+  // ring now moves onto the Found it heading in the same frame the panel changes (footage-only page code).
+  await sp.evaluate(() => {
+    const host = document.getElementById('oot-sugg'); let mo = null;
+    const put = () => { const h = host && host.querySelector('.lk-panel[data-state="done"] .fr-head'); if (h && window.__spot && document.getElementById('__spot')) { window.__spot(h.getBoundingClientRect()); window.__foundRinged = true; } };
+    window.__foundRinged = false;
+    if (host) { mo = new MutationObserver(put); mo.observe(host, { childList: true, subtree: true }); }
+    window.__foundStop = () => { if (mo) mo.disconnect(); window.__foundStop = null; };
+  });
   const heldAt = Date.now(); mbHold.open(); mbHold = null;
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
   console.log('[TUT-P found it after the hold, ms]', Date.now() - heldAt);
   const foundHead = sp.locator('#oot-sugg .lk-panel .fr-head');
+  await sp.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const onHead = await foundHead.evaluate((h) => { const a = document.getElementById('__spot'); if (!a) return { ok: false, why: 'no ring' }; const r = a.getBoundingClientRect(), g = h.getBoundingClientRect(); return { ok: Math.abs(r.top + 7 - g.top) < 2 && Math.abs(r.left + 7 - g.left) < 2, ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round), moved: window.__foundRinged }; });
+  await sp.evaluate(() => window.__foundStop && window.__foundStop());
+  console.log('[TUT-P ring on Found it]', JSON.stringify(onHead));
+  assert.ok(onHead.ok && onHead.moved, 'TAKE-21: the ring is on Found it as soon as it replaces the lookup card: ' + JSON.stringify(onHead));
   if (RECORD) await R.spot(sam, foundHead);
+  else await sp.evaluate(() => window.__spot(null));
   await P.hold(sam, 300);   // a breath between the two look-up lines, Found it ringed
   assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-bpm', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', '118', LYRICS]);
   R.say(sam, 'filled');
@@ -283,10 +311,23 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.settle(sam);
   R.say(sam, 'send');
   // Rich, Dec 13: before the send, what goes is ringed as it's said: the song, its length, the note.
-  await RR.along(sam, 'send', [[sp.locator('#oot-sugg .sg-title'), 'song'], [sp.locator('#oot-sugg .sg-dur'), 'length'], [sp.locator('#oot-sugg .sg-note'), 'note']]);
+  // Take-21 review: the form jumped to Suggest song in one frame after this line and the dim dropped 2 frames (along
+  // took the ring away). Each ring now moves on its word and the last (the note) stays up; the sheet then glides to
+  // Suggest song with the ring moving along, and the tap's ring moves straight from it.
+  const sendRings = [['.sg-title', ''], ['.sg-dur', ' its length'], ['.sg-note', ' note']].map(([c, w]) => [sp.locator('#oot-sugg ' + c), w]);
+  for (const [l] of sendRings) await l.waitFor({ state: 'visible', timeout: 15000 });
+  for (const [l, w] of sendRings) { if (w) await untilWordAt(R, 'send', w, 0.03); if (RECORD) await R.spot(sam, l); }
+  await R.until(1, 0); await P.hold(sam, 300);
+  const save = sp.locator('#oot-sugg .sg-save');
+  console.log('[TUT-P glide to Suggest song px]', await glide(sp, save, { ring: RECORD ? sendRings[2][0] : null, ms: RECORD ? 500 : 100, margin: 48 }));
+  assert.ok(await shown(save), 'Suggest song is in view before its line (no jump as it is ringed)');
   // Calsongs review: "Tap Suggest song" was said while the ring was still on the note; the tap has its own line now.
   R.say(sam, 'tapsend');
-  await toastTap(R, P, sam, '#oot-sugg .sg-save', 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
+  // Take-21 review: after the tap the form snapped back to its top for 0.3 s before Song suggestions replaced it; the
+  // plain dim is held from the tap until the next ring (the Suggested note's) goes up.
+  if (RECORD) await holdDim(sp, '#oot-sugg .sg-row', '#oot-sugg');
+  await toastTap(R, P, sam, save, 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
+  if (RECORD) await sp.evaluate(() => window.__holdStop && window.__holdStop());
   // Review r1-D: the toast lay over the suggestion card; the card is seen clear before the phone changes.
   await toastFaded(sp); await P.hold(sam, 700);   // frame review (Dec 23): 4.8 s of quiet here; 0.8 s less
   R.seg.end(g, sam);
