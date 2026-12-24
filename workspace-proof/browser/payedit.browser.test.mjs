@@ -228,7 +228,9 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   await sp.waitForSelector('#oot-pay-split .pe-banner');
   assert.match(flat(await line(sp, 'Sam Okafor').innerText()), /^Sam Okafor \(you\) 1 share \$200\.00 Paid \$180\.00 · still owed \$20\.00$/);
   await sp.click('#oot-pay-split .pe-see');
-  assert.match(flat(await sp.innerText('#oot-pay-split .pe-list')), /Gross \$600\.00 → \$660\.00/);
+  // PAY-PRIVATE (Rich, Dec 24): Sam sees the reason and his own change, never the gross or a bandmate's.
+  assert.match(flat(await sp.innerText('#oot-pay-split .pe-list')), /Pat Rivera · “The venue added \$60 for the encore” Sam Okafor \$180\.00 → \$200\.00$/);
+  assert.doesNotMatch(flat(await sp.innerText('#oot-pay-split .pe-list')), /Gross|\$600|\$660|Pat Rivera \$|Ana Cruz/);
   // A musician can't edit: no Edit payout, no Remove, no Mark paid.
   assert.equal(await sp.locator('#oot-pay-split .ps-edit, #oot-pay-split .ps-remove, #oot-pay-split .ps-mark').count(), 0);
   assert.equal(flat(await sp.innerText('#oot-pay-split .pe-report-open')), 'Something’s wrong with this payout?');

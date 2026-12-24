@@ -28,6 +28,8 @@ Notifications ("Pat logged pay", "marked you paid") name only the person's own a
 - `bands/{b}/payShares/{payId}_{personId}`: **one person's part of one payout.** It holds their pay, shares and why, what was paid back to them, and the changes made to their part. It has no gross, expenses, net, lineup or anyone else's name or amount. Only that person and the owners and admins can read it.
   - The parts are worked out by `js/oot-pay-ledger.js shareDocs()`, the same code that computes balances. A musician's own view therefore gives the same numbers as the leader's (unit tests PP1–PP3).
   - Owners' and admins' phones keep the parts in step with the log automatically (`js/oot-pay.js syncShares`). A musician who logs a payout (allowed before, still allowed) writes its parts in the same save, so each bandmate sees their part at once.
+  - **Edit payout** and **Remove this payout** rewrite or remove the affected parts in the same transaction as the payout, so a musician's own line changes together with it. If the rules have no parts yet, the save is retried without them. A musician's open payout sheet redraws when their part or their payments change.
+  - **Mark paid** writes only payments. A musician reads their own payments directly, so no part changes.
 - `bands/{b}/debriefPay/{eventId}`: the debrief's **payment notes, owners and admins only.** Members no longer see the PAYMENT NOTES field. A leader's app moves old notes off the band-wide debrief by itself.
 - Write paths are unchanged: owners and admins log, edit, remove, Mark paid and settle up, and a musician can still log a gig payout and ask to be paid back.
 - Compatible with PAY-TERMS (`gigPrivate.terms`, `gigPay`): members never see the fee.

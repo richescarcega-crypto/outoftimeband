@@ -667,7 +667,10 @@
       if (!ok) return;
       ov.remove();
       var gone = undo ? linked : [];
-      _ootAfterWrite(_ootBandWrite(function () { var b = db.batch(); b.delete(col().doc(String(g.id))); gone.forEach(function (e) { b.delete(col().doc(String(e.id))); }); return b.commit(); }, 'pay log'),
+      // PAY-PRIVATE: each player's part of it goes in the same write (retried without them where the rules have no parts).
+      var parts = partOps(entries().filter(function (e) { return e && String(e.id) !== String(g.id) && !gone.some(function (x) { return String(x.id) === String(e.id); }); }), g.id);
+      var removeAll = function (withParts) { var b = db.batch(); b.delete(col().doc(String(g.id))); gone.forEach(function (e) { b.delete(col().doc(String(e.id))); }); if (withParts) writeParts(b, parts); return b.commit(); };
+      _ootAfterWrite(_ootBandWrite(function () { return removeAll(parts.length > 0).catch(function (err) { if (parts.length && err && err.code === 'permission-denied') return removeAll(false); throw err; }); }, 'pay log'),
         function () { toast(gone.length ? 'Payout and ' + gone.length + ' payment' + (gone.length === 1 ? '' : 's') + ' removed' : 'Payout removed', { tone: 'info' }); });
     });
   }
@@ -1392,6 +1395,19 @@
       window.pay = list;
     }
     if (typeof feed.changed === 'function') feed.changed();
+    // A musician's payout sheet open while their part changes (a leader edited it): it redraws with the new figures.
+    if (feed.mode === 'mine') {
+      var ov = document.getElementById('oot-pay-split');
+      if (ov && !document.getElementById('oot-pay-problem') && !document.getElementById('oot-pay-new') && !document.getElementById('oot-pay-mark')) {
+        var id = ov.getAttribute('data-pay-id'), g = myParts().find(function (x) { return String(x.id) === String(id); });
+        if (g && ov.getAttribute('data-part') !== partKey(g)) partSheet(id);
+      }
+    }
+  }
+  function partKey(g) {
+    // The part and my payments against it (Mark paid redraws the sheet too).
+    var paid = feed.own.filter(function (e) { return e && String(e.forPay || '') === String(g.id); }).map(function (e) { return [e.id, e.cents, e.method, e.editedAt || 0]; });
+    try { return JSON.stringify([g.pay, g.shares, g.note, g.reimb, (g.edits || []).length, paid]); } catch (e) { return ''; }
   }
   /** listenPay (js/oot-app.js) in a private band: col is bands/{b}/pay; changed() redraws Pay. Returns the unsubscribe. */
   function listen(col, changed) {
@@ -1459,6 +1475,19 @@
       b.commit().catch(warnFeed);   // quiet: the next change tries again
     }
   }
+  /** The parts of one payout as the pay log will be after a change (next: the log's entries with the change made):
+   *  [[shareId, doc]] to write and [[shareId, null]] to remove. Owners and admins only; [] when there is nothing to do.
+   *  Edit and Remove write these in the same transaction as the payout, so a musician's own line changes with it. */
+  function partOps(next, payId) {
+    if (!on() || !admin() || !bandId()) return [];
+    var rost = roster(); if (!rost.length) return [];
+    var pre = String(payId) + '_', want = L().shareDocs(next, rost), have = feed.mode === 'all' ? feed.have : {}, ops = [];
+    Object.keys(want).forEach(function (k) { if (k.indexOf(pre) === 0 && !L().sameShare(want[k], have[k])) ops.push([k, want[k]]); });
+    Object.keys(have).forEach(function (k) { if (k.indexOf(pre) === 0 && !want[k]) ops.push([k, null]); });
+    return ops;
+  }
+  /** Adds partOps to a transaction or batch (t.set / t.delete). */
+  function writeParts(t, ops) { (ops || []).forEach(function (op) { if (op[1]) t.set(sharesCol().doc(op[0]), op[1]); else t.delete(sharesCol().doc(op[0])); }); }
   /** A musician's payout: it and each player's part in one batch, so each bandmate sees their part at once. */
   function savePlain(p) {
     var parts = L().shareDocs([p], roster());
@@ -1536,7 +1565,7 @@
       '<div class="ps-actions"><button type="button" class="onb-secondary ps-share">Share as text</button></div>' +
       (editHook('reportHtml', g) || '');
     var ov = sheet('oot-pay-split', g.venue || 'Payout', body);
-    ov.setAttribute('data-pay-id', String(g.id));
+    ov.setAttribute('data-pay-id', String(g.id)); ov.setAttribute('data-part', partKey(g));
     editHook('wireBreakdown', ov, g);
     ov.querySelector('.ps-share').onclick = function () {
       var t = (g.venue || 'Gig') + ' · ' + dateLabel(g.date) + '\n' +
@@ -1582,7 +1611,7 @@
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
     openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown,
     // PAY-PRIVATE (Dec 24): who reads what; a musician's own Pay tab, payout sheet and Share Pay log.
-    listen: listen, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
+    listen: listen, partOps: partOps, writeParts: writeParts, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
     // For js/oot-pay-edit.js (Edit payout reuses this form, its sums and its sheets).
     _k: { getForm: function () { return form; }, setForm: function (f) { form = f; }, compute: compute, drawForm: drawForm, decorate: decorate, sheet: sheet, esc: esc, fmt: fmt, col: col, entries: entries, roster: roster,
       admin: admin, me: me, on: on, today: today, dateLabel: dateLabel, shortDate: shortDate, newId: newId, blackoutOn: blackoutOn, bandId: bandId, injectCss: injectCss, labelFields: labelFields, personSheet: personSheet, methodFor: methodFor } };

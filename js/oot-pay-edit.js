@@ -347,15 +347,23 @@
     var ref = K().col().doc(String(e.id));
     var corrRef = e.correction ? corrCol().doc(String(e.correction.id)) : null;
     var told = d.people.filter(function (x) { return x.id !== me() && !/^sub-/.test(x.id); }).length;
-    db.runTransaction(function (tx) {
-      return tx.get(ref).then(function (cur) {
-        if (!cur.exists) { var gone = new Error('gone'); gone.code = 'oot-gone'; throw gone; }
-        var now = cur.data() || {};
-        if ((now.editedAt || null) !== e.openEditedAt) { var x = new Error('conflict'); x.code = 'oot-conflict'; x.who = now.editedByName || 'Another bandleader'; throw x; }
-        tx.set(ref, doc);
-        if (corrRef) tx.update(corrRef, { status: 'fixed', decidedBy: me(), decidedByName: entry.byName, decidedAt: at, editAt: at });
+    // PAY-PRIVATE: each player's own part of the payout is rewritten in the same transaction, so a musician's line
+    // changes with the payout (retried without the parts where the rules have none yet).
+    var UI = window.OOT_PAY_UI, parts = [];
+    try { if (UI && UI.partOps) parts = UI.partOps(K().entries().map(function (x) { return x && String(x.id) === String(e.id) ? doc : x; }), e.id); } catch (_) { parts = []; }
+    var run = function (withParts) {
+      return db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (cur) {
+          if (!cur.exists) { var gone = new Error('gone'); gone.code = 'oot-gone'; throw gone; }
+          var now = cur.data() || {};
+          if ((now.editedAt || null) !== e.openEditedAt) { var x = new Error('conflict'); x.code = 'oot-conflict'; x.who = now.editedByName || 'Another bandleader'; throw x; }
+          tx.set(ref, doc);
+          if (corrRef) tx.update(corrRef, { status: 'fixed', decidedBy: me(), decidedByName: entry.byName, decidedAt: at, editAt: at });
+          if (withParts) UI.writeParts(tx, parts);
+        });
       });
-    }).then(function () {
+    };
+    run(parts.length > 0).catch(function (err) { if (parts.length && err && err.code === 'permission-denied') return run(false); throw err; }).then(function () {
       e.saved = true;
       var ov = document.getElementById('oot-pay-new'); if (ov) ov.remove();
       U().closeFormSheet(); closed();

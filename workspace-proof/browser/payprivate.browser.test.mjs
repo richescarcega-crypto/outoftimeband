@@ -5,6 +5,7 @@
 //   - Sam's phone shows only Sam's pay: "$231.43 Your pay", You're paid, Paid · Venmo, his own report. Never the gross,
 //     the expenses, the net or Lee's or Eli's amount, on any screen, at any moment (the page watches every frame).
 //   - Eli's phone shows only Eli's: "$154.28 Your pay", Owed, "Band owes you $154.28".
+//   - Lee edits the payout (Sam 2 shares): Sam's own line follows at once ($270.00, owed $38.57).
 //   - The database itself: Sam's phone can't read the payout; it can read his own part.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -142,6 +143,35 @@ test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, E
   await ep.click('#oot-pay-split .ps-close');
   await closeLog(ep);
 
+  // ── Lee edits the payout: Sam ran sound AND brought the PA, 2 shares. Sam's own line changes with it (the settle-up
+  //    lesson found his line stayed at 1.5 shares): $540 over 4 shares, Sam $270.00, paid $231.43, owed $38.57. ──
+  // Sam has his payout open on his phone while Lee edits (as in the settle-up lesson).
+  await openPay(sp);
+  await openLog(sp);
+  await row(sp, 'Elks Lodge').click();
+  await sp.waitForSelector('#oot-pay-split .ps-row');
+  assert.match(flat(await sp.innerText('#oot-pay-split .ps-row')), /1\.5 shares .*\$231\.43/);
+  await openPay(p);
+  await openLog(p);
+  await row(p, 'Elks Lodge').click();
+  await p.waitForSelector('#oot-pay-split .ps-edit');
+  await p.click('#oot-pay-split .ps-edit');
+  await p.locator('#pe-why').waitFor();
+  const samEdit = p.locator('#pay-split .psx-p', { hasText: 'Sam Okafor' });
+  await samEdit.locator('.psx-plus').click(); await samEdit.locator('.psx-plus').click();
+  assert.equal(await samEdit.locator('.psx-shares').inputValue(), '2');
+  await p.fill('#pe-why', 'Sam brought the PA too: 2 shares');
+  await p.click('#pf .r2 button');
+  await waitForToast(p, (t) => /Elks Lodge updated/.test(t.text));
+  await J.closeOverlays(p);
+  // The open sheet redraws with his new line (not a reopen), and the log and header follow.
+  await waitText(sp, '#oot-pay-split .ps-row', /^Sam Okafor \(you\) 2 shares Why: Ran sound \$270\.00 .*\$38\.57/);
+  assert.equal(await sp.locator('#oot-pay-split .ps-row').count(), 1);
+  await sp.click('#oot-pay-split .ps-close');
+  await waitText(sp, '#oot-pay-log #pl', /Elks Lodge .*Owed \$38\.57 \$270\.00 Your pay$/);
+  await closeLog(sp);
+  await waitText(sp, '#mc2', /^\$270\.00$/);
+
   // ── Never on screen, at any moment, on either musician's phone. ──
   assert.deepEqual(await forbiddenSeen(sp), [], 'Sam\'s phone never showed the band\'s totals or a bandmate\'s pay');
   assert.deepEqual(await forbiddenSeen(ep), [], 'Eli\'s phone never did either');
@@ -150,7 +180,7 @@ test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, E
   const bandId = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const payout = Object.entries(await listDocs(testEnv, `bands/${bandId}/pay`)).find(([, d]) => d.venue === 'Elks Lodge');
   const parts = await listDocs(testEnv, `bands/${bandId}/payShares`);
-  assert.deepEqual(Object.values(parts).map((d) => [d.toName, d.pay, d.shares]).sort(), [['Eli Moss', 15428, '1 share'], ['Lee Park', 15429, '1 share'], ['Sam Okafor', 23143, '1.5 shares']]);
+  assert.deepEqual(Object.values(parts).map((d) => [d.toName, d.pay, d.shares]).sort(), [['Eli Moss', 13500, '1 share'], ['Lee Park', 13500, '1 share'], ['Sam Okafor', 27000, '2 shares']]);
   const probe = (page, path) => page.evaluate((x) => db.doc(x).get().then(() => 'read', (e) => e.code), path);
   assert.equal(await probe(sp, `bands/${bandId}/pay/${payout[0]}`), 'permission-denied', 'Sam\'s phone can\'t read the payout');
   const samPart = Object.keys(parts).find((k) => parts[k].toName === 'Sam Okafor'), eliPart = Object.keys(parts).find((k) => parts[k].toName === 'Eli Moss');
