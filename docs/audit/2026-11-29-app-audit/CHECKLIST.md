@@ -4582,6 +4582,12 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   requestAnimationFrame (page.evaluate, named) around Pat's X, Pat's 📣 and Sam's X with reduced motion: no Home
   landmark (the ⋮ row, the social row) moves over 40 px in one frame; every frame has the notice, its flying copy, or
   📣 after the flight; while the card's room shows, the card is fully drawn (opacity ≥ 0.9).
+  Seen again in the take-3 review (Dec 24): on film (824 px wide, the recorder repeating frames) the tuck still stepped
+  48 and 70 film px and the untuck 52, 53 and 48, though every CSS step was ≤ 35 px. **Done again (Dec 24):** the glide
+  is now at least 450 ms (longer for a tall card, up to 0.8 s) with a near-even ease, its fastest point under ~0.28 px a
+  millisecond, and a late frame moves it on by one frame's worth (34 ms) instead of the time missed, so a busy phone
+  or recorder never sees a jump. Proof: anntuck now allows at most 16 px of Home movement in any 33 ms and in any one
+  drawn frame (measured peaks: 6.3 px tucking, 4.7 px opening, per 60 fps frame).
 - [ ] **ANNOUNCE-POST-JUMP** (announcement take-2 frame review, Dec 24): in the Announcements sheet, after Post to the
   band the sheet grows ~150 px for 3 frames, then drops ~560 px in one frame as the form closes. Also, More actions
   moves the rows ~55 px in one frame as it opens, and Take down for everyone → its confirm shows one near-black frame
@@ -4590,3 +4596,17 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   ANNOUNCE-TUCK-JUMP, and fade the confirm in over the sheets' dim. Proof: a browser test that posts, opens More actions
   and takes the notice down, logging every frame: the sheet's top and rows move at most 40 px a frame, and the confirm's
   backdrop steps through at least 3 frames with no near-black frame.
+- [x] **ANNOUNCE-TAKEDOWN-JUMP** (announcement take-3 frame review, Dec 24): when a leader takes a notice down for
+  everyone, Pat's Home showed an empty pale block where the banner was for ~3 frames, then snapped up 198 px in one
+  frame and 64 px in the next; posting one live did the same the other way (the banner went in and pushed Home ~82 px
+  in one frame, behind the sheet's dim). Who sees it: every member's Home each time a leader posts or takes a notice
+  down (and a leader hiding one from the sheet); on film each reads as a jump cut. **Done (Dec 24):** js/oot-app.js:
+  a notice leaving Home with nothing flying to 📣 (taken down, ended, hidden from the sheet) stays drawn, can't be
+  tapped, and is clipped closed as its room shrinks with the ANNOUNCE-TUCK-JUMP glide, then cleared; a new one opens
+  with the same glide (it already did, but a busy frame made it jump: the glide now never moves on by more than one
+  frame's worth). A change mid-close picks up from where the room is. Under reduced motion it changes at once. No
+  restyle. Proof: anntuck.browser.test.mjs, test 2 (ANNOUNCE-TAKEDOWN-JUMP), logs every requestAnimationFrame
+  (page.evaluate, named) on both phones around Post to the band, Take down from the sheet's Active list, and the
+  lesson's path (×, 📣, its text, Hidden for me → Take down): Home moves at most 16 px in any 33 ms or one frame
+  (measured peaks 5–9 px), never shows a spacer unless the notice's copy is flying, never shows the notice's room
+  without the notice fully drawn; with reduced motion on Sam's phone, Home takes exactly two positions (at once).

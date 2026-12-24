@@ -144,7 +144,9 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
     await R.until(we != null ? Math.max(0, we - 0.15) / L.dur('until') : 0.95, 0);
   }
   await untilSel.selectOption(want);   // SHORTCUT: selectOption (a phone shows its own list)
-  if (RECORD) { await R.unspot(pat); await P.after(pat); }
+  // Take-3 review: taking the ring off after the pick left ~8 frames of dim with no ring. The ring stays on the choice
+  // (with its dim) through the hold, and "until2" rings the same box first, so ring and dim move on together.
+  if (RECORD) await P.after(pat);
   // Review r2-C (Dec 18): a phone's own option list can't be filmed, and the select cuts the chosen option short ("…Sat,
   // Dec": an app issue, listed). So the line claims only what shows: "that day" with the chosen value ringed, then the
   // note's "comes down by itself the day after", ringed as it is said.

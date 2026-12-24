@@ -15,6 +15,8 @@
 //   - toasts are hidden before a picture (page.evaluate);
 //   - ANNOUNCE-TUCK-JUMP: a requestAnimationFrame log is put in the page and read back (page.evaluate), around Pat's ×,
 //     Pat's 📣 and Sam's × (with reduced motion emulated by Playwright for that one); the taps themselves are real.
+//   - ANNOUNCE-TAKEDOWN-JUMP (second test): the same log on both phones around Post to the band and Take down (one
+//     with reduced motion emulated on Sam's phone); the taps themselves are real.
 // Screenshots: OOT_WRITE_ANNTUCK_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/anntuck/.
 
 import { test, before, after } from 'node:test';
@@ -72,7 +74,7 @@ async function annSheet(page) {
 /** ANNOUNCE-TUCK-JUMP (Dec 24): every frame from just before a tap, ~2 s: where Home's landmarks are, whether the
  *  notice is on Home (and drawn: opacity), whether its flying copy is up, and whether 📣 is on the band bar.
  *  SHORTCUT (named): page.evaluate puts the log in the page and reads it back. */
-const frameLog = (page) => page.evaluate(() => {
+const frameLog = (page, max = 150) => page.evaluate((max) => {
   const log = window.__annFrames = [];
   const top = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return r.height ? Math.round(r.top * 10) / 10 : null; };
   requestAnimationFrame(function f(now) {
@@ -80,19 +82,39 @@ const frameLog = (page) => page.evaluate(() => {
     const host = document.getElementById('announce-card');
     const hr = host && host.getClientRects().length ? host.getBoundingClientRect() : null;
     const cards = host ? [...host.querySelectorAll('.ann-b-card')] : [];
+    const sp = document.querySelector('#sc-home > .ann-space');
     log.push({ t: Math.round(now), header: top('#home-header-row'), social: top('#home-social-row'), hostH: hr ? Math.round(hr.height) : 0,
       card: cards.length > 0 && !!hr && hr.height > 4, minOp: cards.length ? Math.min(...cards.map((c) => Number(getComputedStyle(c).opacity))) : null,
+      space: sp ? Math.round(sp.getBoundingClientRect().height) : 0,
       ghost: !!document.querySelector('.ann-ghost'), mega: !!document.querySelector('#oot-band-bar .bb-ann') });
-    if (log.length < 150) requestAnimationFrame(f);
+    if (log.length < max) requestAnimationFrame(f);
   });
-});
-const frames = async (page) => { await page.waitForTimeout(1800); return page.evaluate(() => { const l = window.__annFrames; window.__annFrames = null; return l; }); };
-/** No Home landmark moves more than 40 px from one frame to the next (skipped with reduced motion, which changes at once). */
+}, max);
+const frames = async (page, ms = 1800) => { await page.waitForTimeout(ms); return page.evaluate(() => { const l = window.__annFrames; window.__annFrames = null; return l; }); };
+/** Take-3 review (Dec 24): the film is 824 px wide for a 412 px phone and the recorder repeats frames, so 40 film px is
+ *  20 px here across two filmed frames. No Home landmark moves more than 16 px in any 33 ms (a filmed frame), nor in
+ *  one drawn frame however late it comes (skipped with reduced motion, which changes at once). */
+const STEP_MAX = 16;
 function noJump(log, what) {
   for (const k of ['header', 'social']) for (let i = 1; i < log.length; i++) {
     const a = log[i - 1][k], b = log[i][k];
-    if (a != null && b != null) assert.ok(Math.abs(b - a) <= 40, `${what}: Home's ${k} moved ${Math.round(b - a)} px in one frame (frame ${i}): ${JSON.stringify(log.slice(Math.max(0, i - 2), i + 2))}`);
+    if (a != null && b != null) assert.ok(Math.abs(b - a) <= STEP_MAX, `${what}: Home's ${k} moved ${Math.round(b - a)} px in one frame (frame ${i}, ${log[i].t - log[i - 1].t} ms): ${JSON.stringify(log.slice(Math.max(0, i - 2), i + 2))}`);
+    for (let j = i - 1; j >= 0 && log[i].t - log[j].t <= 34; j--) {
+      const c = log[j][k];
+      if (c != null && b != null) assert.ok(Math.abs(b - c) <= STEP_MAX, `${what}: Home's ${k} moved ${Math.round(b - c)} px in ${log[i].t - log[j].t} ms (frames ${j}–${i}): ${JSON.stringify(log.slice(j, i + 1))}`);
+    }
   }
+}
+/** The biggest landmark step between two frames (for the log). */
+const peakStep = (log) => Math.max(0, ...log.slice(1).map((f, i) => Math.max(Math.abs((f.header ?? 0) - (log[i].header ?? 0)), Math.abs((f.social ?? 0) - (log[i].social ?? 0)))));
+/** ANNOUNCE-TAKEDOWN-JUMP: no blank room on Home. A spacer only while the notice's copy is flying to 📣, and while the
+ *  notice's room shows, the notice is drawn in full. */
+function noBlank(log, what) {
+  log.forEach((f, i) => {
+    assert.ok(f.space <= 1 || f.ghost, `${what}: frame ${i} has an empty space where the notice was: ${JSON.stringify(log.slice(Math.max(0, i - 2), i + 2))}`);
+    assert.ok(!(f.hostH > 4) || f.card, `${what}: frame ${i} shows the notice's room with no notice in it: ${JSON.stringify(f)}`);
+    if (f.card) assert.ok(f.minOp >= 0.9, `${what}: frame ${i} shows the notice not fully drawn (opacity ${f.minOp})`);
+  });
 }
 /** Tucking: every frame has the notice on Home, its flying copy, or 📣 after the copy has flown (reduced motion: no copy). */
 function neverGone(log, what, reduced) {
@@ -195,6 +217,7 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
   const tuckLog = await frames(p);
   console.log('[ANNOUNCE-TUCK-JUMP tuck]', tuckLog.length, 'frames; header', tuckLog[0].header, '→', tuckLog[tuckLog.length - 1].header);
   assert.ok(tuckLog[0].header - tuckLog[tuckLog.length - 1].header > 60, 'Home moved up into the room the notice took');
+  console.log('[ANNOUNCE-TUCK-JUMP tuck] peak step', peakStep(tuckLog), 'px');
   noJump(tuckLog, 'Pat ×'); neverGone(tuckLog, 'Pat ×', false);
   await waitForToast(p, (t) => /^Tucked into 📣 at the top\. The band still sees it until [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+\.$/.test(t.text));
   await mega(p).waitFor();
@@ -212,13 +235,14 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
 
   // Pat takes it down for everyone: both 📣 go away.
   // Pat: 📣 → the card → its text opens Announcements with the tucked one showing → More actions → Take down.
-  // ANNOUNCE-TUCK-JUMP: 📣 on Home opens the room for the card over ~280 ms; the card is drawn in full from its first
+  // ANNOUNCE-TUCK-JUMP: 📣 on Home opens the room for the card over ~450-550 ms; the card is drawn in full from its first
   // frame (no blank card), and Home glides down.
   await frameLog(p);
   await mega(p).click();
   const openLog = await frames(p);
   console.log('[ANNOUNCE-TUCK-JUMP open]', openLog.length, 'frames; header', openLog[0].header, '→', openLog[openLog.length - 1].header);
   assert.ok(openLog[openLog.length - 1].header - openLog[0].header > 60, 'Home moved down to make room');
+  console.log('[ANNOUNCE-TUCK-JUMP open] peak step', peakStep(openLog), 'px');
   noJump(openLog, 'Pat 📣');
   openLog.forEach((f, i) => { if (f.card) assert.ok(f.minOp >= 0.9, `Pat 📣: frame ${i} shows the card's room with the card not drawn (opacity ${f.minOp})`); });
   assert.ok(openLog.every((f) => f.mega), '📣 stays while it is open');
@@ -234,6 +258,107 @@ test('ANN-TUCK × tucks the announcement into 📣 on the band bar (no strip on 
   await mega(p).waitFor({ state: 'detached', timeout: 15000 });
   await mega(sp).waitFor({ state: 'detached', timeout: 15000 });
   assert.equal(await card(sp).count(), 0);
+
+  assert.deepEqual(pageErrors.filter((e) => /ANT-/.test(e)), [], 'no page errors');
+});
+
+/** Posts from the Announcements sheet (Home ⋮ → Announcements → ＋ New announcement → Post to the band). `before` runs
+ *  just before the Post tap. */
+async function post(page, text, before) {
+  await annSheet(page);
+  await page.click('#oot-ann .ann-composer summary');
+  await page.fill('#oot-ann .ann-new', text);
+  if (before) await before();
+  await page.click('#oot-ann .ann-post');
+  await waitForToast(page, (t) => /Posted to the band/.test(t.text));
+}
+/** Take down for everyone on the sheet's first row in `panel` (More actions → Take down for everyone → Take down).
+ *  `before` runs just before the confirm's Take down. */
+async function takeDown(page, panel, before) {
+  const row = page.locator('#oot-ann ' + panel + ' .ann-row').first();
+  await row.locator('.ann-manage summary').click();
+  await row.locator('.ann-down').click();
+  await page.waitForSelector('#app-confirm-ok', { state: 'visible' });
+  if (before) await before();
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.text === 'Taken down for everyone');
+}
+/** Home glided by more than `min` px (down when posted, up when taken down), with no jump and no blank room. */
+function glided(log, what, dir, min = 40) {
+  const first = log.find((f) => f.header != null), last = [...log].reverse().find((f) => f.header != null);
+  const moved = (last.header - first.header) * dir;
+  console.log(`[ANNOUNCE-TAKEDOWN-JUMP ${what}]`, log.length, 'frames; header', first.header, '→', last.header, '; peak step', peakStep(log), 'px');
+  assert.ok(moved > min, `${what}: Home moved ${dir > 0 ? 'down' : 'up'} by the notice's room (${moved} px)`);
+  noJump(log, what); noBlank(log, what);
+}
+/** Reduced motion: Home changes in one step (never an in-between position) and never shows a blank room. */
+function atOnce(log, what) {
+  const tops = log.map((f) => f.header).filter((v) => v != null);
+  const distinct = [...new Set(tops)];
+  console.log(`[ANNOUNCE-TAKEDOWN-JUMP ${what}] header positions`, distinct);
+  assert.equal(distinct.length, 2, `${what}: Home moves once, at once (positions ${distinct.join(', ')})`);
+  noBlank(log, what);
+}
+
+test('ANNOUNCE-TAKEDOWN-JUMP posting and taking a notice down glide Home on every phone (no jump, no blank space); the lesson\'s path (tucked, 📣, its text, Take down) too; reduced motion changes at once', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('ANT-pat2', [], null, CTX);
+  await J.startBand(pat, 'Pat', 'pat@example.test', 'Fictional Fridays');
+  const sam = await J.phone('ANT-sam2', [], null, CTX);
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam', 'sam@example.test', 'Fictional Fridays');
+  const p = pat.page, sp = sam.page;
+  await J.openTab(p, 'home', '#home-social-row');
+  await J.openTab(sp, 'home', '#home-social-row');
+  const both = async () => { await frameLog(p, 400); await frameLog(sp, 400); };
+  const read = async () => { const [a, b] = await Promise.all([frames(p, 3500), frames(sp, 3500)]); return [a, b]; };
+
+  // 1. Pat posts: her Home (behind the sheet) and Sam's Home make room for it with a glide.
+  await post(p, MSG, both);
+  let [pl, sl] = await read();
+  glided(pl, 'post, Pat', 1); glided(sl, 'post, Sam', 1);
+  await card(sp).waitFor();
+  await p.click('#oot-ann .ann-close');
+  await card(p).waitFor();
+
+  // 2. Pat takes it down from the sheet's Active list while it's on both Homes: the notice stays drawn while its room
+  //    closes (no empty block first, no snap).
+  await annSheet(p);
+  await takeDown(p, '', both);
+  [pl, sl] = await read();
+  glided(pl, 'take down, Pat', -1); glided(sl, 'take down, Sam', -1);
+  assert.equal(await card(p).count(), 0); assert.equal(await card(sp).count(), 0);
+  assert.equal(await p.locator('#announce-card').isVisible(), false, 'nothing left on Pat\'s Home');
+  assert.equal(await sp.locator('#announce-card').isVisible(), false, 'nothing left on Sam\'s Home');
+  await p.click('#oot-ann .ann-close');
+
+  // 3. The lesson's path: Pat posts again, tucks it (×), opens it from 📣, taps its text, and takes it down from Hidden
+  //    for me. Her Home, with the opened card behind the sheet, and Sam's Home both glide.
+  await post(p, 'Soundcheck at 4 sharp.');
+  await p.click('#oot-ann .ann-close');
+  await card(p).waitFor(); await card(sp).waitFor({ timeout: 15000 });
+  await card(p).locator('.ann-b-x').click();
+  await mega(p).waitFor();
+  await p.waitForFunction(() => !document.querySelector('.ann-ghost') && !document.querySelector('#sc-home > .ann-space'));
+  await mega(p).click();
+  await tucked(p).waitFor();
+  await p.waitForTimeout(900);   // its room has opened
+  await tucked(p).locator('.ann-b-open').click();
+  await p.waitForSelector('#oot-ann .ann-hidden[open] .ann-row');
+  await takeDown(p, '.ann-hidden', both);
+  [pl, sl] = await read();
+  glided(pl, 'lesson take down, Pat', -1); glided(sl, 'lesson take down, Sam', -1);
+  await p.click('#oot-ann .ann-close');
+  await mega(p).waitFor({ state: 'detached', timeout: 15000 });
+
+  // 4. Reduced motion on Sam's phone: the notice comes and goes at once, never a blank room.
+  await sp.emulateMedia({ reducedMotion: 'reduce' });
+  await post(p, 'Bring the long cables.', () => frameLog(sp, 400));
+  atOnce(await frames(sp, 3500), 'post, Sam (reduced motion)');
+  await card(sp).waitFor();
+  await takeDown(p, '', () => frameLog(sp, 400));
+  atOnce(await frames(sp, 3500), 'take down, Sam (reduced motion)');
+  assert.equal(await card(sp).count(), 0);
+  await sp.emulateMedia({ reducedMotion: null });
 
   assert.deepEqual(pageErrors.filter((e) => /ANT-/.test(e)), [], 'no page errors');
 });

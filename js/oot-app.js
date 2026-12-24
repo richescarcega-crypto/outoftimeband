@@ -13642,14 +13642,18 @@ function _ootRenderAnnHome(){
   var ti = Math.max(0, tucked.findIndex(function(a){ return String(a.id) === T.open; }));
   var out = place === 'home' && T.open ? _ootAnnTuckedHtml(tucked[ti], ti, tucked.length) : '';
   var space = card ? _ootAnnSpaceOf(card) : 0;   // ANNOUNCE-TUCK-JUMP: the room it takes on Home before this change
+  var wasClosing = card ? _ootAnnStopClose(card) : false;   // ANNOUNCE-TAKEDOWN-JUMP: a notice still closing on Home
   if(card){
     if(place === 'home' && (mine.length || out)){
       card.innerHTML = out + (mine.length ? _ootAnnCardHtml(mine[idx], idx, mine.length) : ''); card.style.display = 'block'; card.setAttribute('data-band-ann', '1');
       if(mine.length) _ootWireAnnCard(card, mine, idx);
       if(out) _ootWireAnnTucked(card, tucked, ti);
     }
+    // ANNOUNCE-TAKEDOWN-JUMP: taken down, ended or hidden from the sheet (nothing flying to 📣): the notice stays drawn
+    // and its room closes over it, instead of a blank space first.
+    else if(space > 0 && !_ootAnnReduced() && card.children.length && !document.querySelector('.ann-ghost')) _ootAnnCloseInPlace(card, space);
     else { card.innerHTML = ''; card.style.display = 'none'; card.removeAttribute('data-band-ann'); }
-    _ootAnnSpaceGlide(card, space);
+    if(!card._annClosing) _ootAnnSpaceGlide(card, wasClosing ? 0 : space, wasClosing ? space : 0);
   }
   _ootRenderAnnMegaphone();
   var pin = document.getElementById('oot-ann-pin');
@@ -13740,12 +13744,17 @@ function _ootAnnFly(cardEl){
 }
 /* ── ANNOUNCE-TUCK-JUMP (announcement lesson frame reviews, Dec 24): Home jumped ~170 px up in one frame when a notice
  *  was tucked into 📣, and ~250 px down (with a blank card frame) when it came back. The room the notice takes on Home
- *  now closes and opens over ~280 ms, so everything under it glides; the card is drawn in full from its first frame.
- *  Closing, a plain spacer holds the room and shrinks (the notice itself has already left, or is flying to 📣).
+ *  now closes and opens with a slow, even glide, so everything under it moves a little each frame; the card is drawn in
+ *  full from its first frame. Closing, a plain spacer holds the room and shrinks (the notice is flying to 📣).
+ *  Take-3 review: steps of up to ~26 px a filmed frame at 280 ms. Now at least 450 ms, longer for a tall card, at most
+ *  ~0.28 px a millisecond at the fastest point, and a late frame moves on by one frame's worth, never a jump.
+ *  ANNOUNCE-TAKEDOWN-JUMP (take-3): posting, taking down and hiding from the sheet glide the same way.
  *  Under reduced motion it changes at once, the card and 📣 in the same frame. Same colours, borders and sizes. ── */
-var OOT_ANN_SPACE_MS = 280;
-/** Gentle ease: no frame moves Home much more than the average (a 260 px card: ~20 px a frame at 60 fps). */
-function _ootAnnEase(k){ return 0.6 * k + 0.2 * (1 - Math.cos(Math.PI * k)); }
+var OOT_ANN_SPACE_MS = 450, OOT_ANN_SPACE_RATE = 0.28;
+/** Near-even ease, soft at both ends: its fastest point is 1.14 × the average speed. */
+function _ootAnnEase(k){ return 0.75 * k + 0.125 * (1 - Math.cos(Math.PI * k)); }
+/** How long a glide over `px` takes: 450 ms, or longer so the fastest point stays under OOT_ANN_SPACE_RATE (max 0.8 s). */
+function _ootAnnGlideMs(px){ return Math.min(800, Math.max(OOT_ANN_SPACE_MS, Math.abs(px) * 1.14 / OOT_ANN_SPACE_RATE)); }
 /** The room the card takes on Home now (0 when it's hidden, Home isn't showing, or motion is reduced). */
 function _ootAnnSpaceOf(card){
   if(_ootAnnReduced() || card.style.display === 'none' || !card.getClientRects().length) return 0;
@@ -13754,19 +13763,20 @@ function _ootAnnSpaceOf(card){
 }
 /** Runs `apply(px)` each frame from `from` to `to` px, then `done`. A newer glide on the same element stops this one. */
 function _ootAnnGlide(el, from, to, apply, done){
-  var tok = {}, t0 = 0; el._annGlide = tok;
+  var tok = {}, last = 0, run = 0, ms = _ootAnnGlideMs(to - from); el._annGlide = tok;
   apply(from);
   requestAnimationFrame(function step(now){
     if(el._annGlide !== tok) return;
-    if(!t0) t0 = now;
-    var k = Math.min(1, (now - t0) / OOT_ANN_SPACE_MS);
+    // A frame that comes late (a busy phone, a screen recorder) moves on by one frame's worth, not by the time missed.
+    run += last ? Math.min(34, Math.max(0, now - last)) : 17; last = now;
+    var k = Math.min(1, run / ms);
     apply(from + (to - from) * _ootAnnEase(k));
     if(k < 1) requestAnimationFrame(step); else { el._annGlide = null; if(done) done(); }
   });
 }
-function _ootAnnSpaceGlide(card, before){
+function _ootAnnSpaceGlide(card, before, from){
   var sp = card.previousElementSibling; if(sp && !sp.classList.contains('ann-space')) sp = null;
-  var held = sp ? sp.getBoundingClientRect().height : 0;   // a closing still under way
+  var held = Math.max(sp ? sp.getBoundingClientRect().height : 0, from || 0);   // a closing still under way
   var stopHost = function(){ card._annGlide = null; card.style.height = ''; card.style.marginBottom = ''; };
   if(_ootAnnReduced()){ if(sp) sp.remove(); stopHost(); return; }
   var shown = card.style.display !== 'none' && card.getClientRects().length > 0;
@@ -13786,6 +13796,23 @@ function _ootAnnSpaceGlide(card, before){
     if(total <= 0) return;
     _ootAnnGlide(card, Math.min(held, total), total, function(v){ var f = v / total; card.style.height = (h * f) + 'px'; card.style.marginBottom = (mb * f) + 'px'; }, stopHost);
   }
+}
+/** ANNOUNCE-TAKEDOWN-JUMP: the notice leaves Home with nothing flying (taken down, ended, hidden from the sheet): it
+ *  stays drawn, can't be tapped, and is clipped closed as its room shrinks; then it's cleared. */
+function _ootAnnCloseInPlace(card, room){
+  var cs = getComputedStyle(card), h = card.getBoundingClientRect().height, mb = parseFloat(cs.marginBottom) || 0, total = h + mb;
+  card._annClosing = true; card.setAttribute('aria-hidden', 'true'); card.inert = true;
+  _ootAnnGlide(card, Math.min(room || total, total), 0, function(v){ var f = total > 0 ? v / total : 0; card.style.height = (h * f) + 'px'; card.style.marginBottom = (mb * f) + 'px'; }, function(){
+    _ootAnnStopClose(card);
+    card.innerHTML = ''; card.style.display = 'none'; card.removeAttribute('data-band-ann');
+  });
+}
+/** Stops a closing under way (a newer change came); true if there was one. The caller draws the new state. */
+function _ootAnnStopClose(card){
+  if(!card._annClosing) return false;
+  card._annClosing = false; card._annGlide = null; card.style.height = ''; card.style.marginBottom = '';
+  card.removeAttribute('aria-hidden'); card.inert = false;
+  return true;
 }
 /** Is the room for the notice still opening or closing on Home? */
 function _ootAnnGliding(){ var c = document.getElementById('announce-card'); return !!(c && (c._annGlide || document.querySelector('#sc-home > .ann-space'))); }
@@ -13825,7 +13852,7 @@ function _ootAnnMegaphoneTap(){
   if(c2){
     var gl = _ootAnnGliding(); if(!gl) c2.classList.add('is-drop');
     var into = function(){ try { c2.scrollIntoView({ block: 'nearest', behavior: _ootAnnReduced() ? 'auto' : 'smooth' }); } catch(e){} };
-    if(gl) setTimeout(function(){ if(c2.isConnected) into(); }, OOT_ANN_SPACE_MS + 20); else into();
+    if(gl) (function wait(){ if(!c2.isConnected) return; if(_ootAnnGliding()) requestAnimationFrame(wait); else into(); })(); else into();
   }
 }
 /** Every few seconds: if Home is free and a tucked announcement is due a look, it peeks. */
