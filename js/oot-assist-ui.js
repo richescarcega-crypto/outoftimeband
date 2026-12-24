@@ -231,6 +231,12 @@
     X + 'body.light #oot-assist .as-note{color:#4a5a78;}',
     X + '#oot-assist .ps-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}',
     X + '#oot-assist .ps-actions .onb-primary{flex:1;}',
+    // Fill the form is pinned to the sheet's bottom (the app's pinned editor footer, .oot-editor-foot): it always shows
+    // on open and the box and chips scroll above it. Its own fade in the sheet's colour says there is more above, so
+    // the sheet's generic bottom fade (which would sit over the button) is off here.
+    X + '#oot-assist .as-foot{position:sticky;bottom:-12px;z-index:5;margin:10px -12px -12px;padding:18px 12px 12px;background:linear-gradient(180deg,transparent,var(--sh-bg,#17439a) 30%);border-radius:0 0 20px 20px;}',
+    X + 'body.light #oot-assist .as-foot{background:linear-gradient(180deg,rgba(241,244,249,0),var(--sh-bg,#f1f4f9) 30%);}',
+    X + '#oot-assist .oot-action-sheet.oot-more-below::after{display:none !important;}',
     // "Fill from a message": a quiet line at the top of a form, in the sheet's own link style.
     X + '.as-fill-line{display:flex;align-items:center;gap:6px;width:auto !important;margin:0 0 10px !important;padding:6px 0 !important;min-height:36px;background:none !important;border:0 !important;border-radius:0 !important;outline:0;box-shadow:none !important;height:auto !important;color:var(--sh-title,#f5c518) !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     X + 'body.light .as-fill-line{color:#8a6100 !important;}'
@@ -279,7 +285,7 @@
       '<textarea id="as-text" class="onb-input as-text" maxlength="4000" rows="5" placeholder="Tell me what\u2019s happening\u2026 (tap the mic on your keyboard to talk)"></textarea>' +
       '<div class="as-count" aria-hidden="true"></div>' +
       // What the assistant says or asks goes right under the words, where the person is looking.
-      '<div class="as-ask" hidden></div><div class="as-msg" role="status" aria-live="polite"></div>' +
+      '<div class="as-msg" role="status" aria-live="polite"></div><div class="as-ask" hidden></div>' +
       '<div class="onb-label as-pick" style="margin-top:12px">What should I fill? <span class="as-opt-note">(optional: I can tell from your words)</span></div>' +
       GROUPS.map(function (gp, gi) {
         var acts = gi === GROUPS.length - 1 ? gp.actions.concat(allowed.filter(function (a) { return !GROUPS.some(function (x) { return x.actions.indexOf(a) >= 0; }); })) : gp.actions;
@@ -288,7 +294,7 @@
         return '<div class="as-group"><div class="as-gh">' + esc(gp.title) + '</div><div class="as-chips" role="group" aria-label="' + esc(gp.title) + '">' + mine.map(function (a) {
           return '<button type="button" class="as-chip" data-a="' + a + '" aria-pressed="' + (a === chip) + '">' + esc(labelOf(a)) + '</button>'; }).join('') + '</div></div>';
       }).join('') +
-      '<div class="ps-actions"><button type="button" class="onb-primary as-go">' + (chip === 'question' ? 'Answer' : 'Fill the form') + '</button></div></div>';
+      '<div class="ps-actions as-foot"><button type="button" class="onb-primary as-go">' + (chip === 'question' ? 'Answer' : 'Fill the form') + '</button></div></div>';
     doc.body.appendChild(ov);
     S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq };
     var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count');
@@ -303,8 +309,6 @@
         ov.querySelector('.as-go').textContent = S.chip === 'question' ? 'Answer' : 'Fill the form';
         drafts[b] = { text: ta.value, chip: S.chip };
         say('');
-        // The button that uses the choice comes into view whole (the sheet's bottom fade goes once it's at the end).
-        if (S.chip) reveal(ov.querySelector('.ps-actions'), 'end');
       };
     });
     ov.querySelector('.as-close').onclick = function () { close(); };
@@ -478,7 +482,7 @@
       r.notes.map(function (n) { return '<div class="as-note">' + esc(n) + '</div>'; }).join('') +
       '<div class="ps-actions"><button type="button" class="onb-primary as-save-draft">Save as a draft setlist</button></div>';
     box.hidden = false;
-    S.ov.querySelector('.as-go').style.display = 'none';
+    S.ov.querySelector('.as-foot').style.display = 'none';   // the draft's own Save takes over
     reveal(S.ov.querySelector('.as-msg'));
     var s0 = S.seq, b = S.band;
     box.querySelector('.as-save-draft').onclick = function () {
@@ -517,10 +521,11 @@
     switch (action) {
       case 'gig': return O.open('gig', gigP());
       case 'gigOffer': {
-        // GIG-OFFER (the band answers In/Out first) isn't built yet: the nearest is a gig On hold, which every bandmate
-        // sees, booked by the leader's own Add gig tap. Said once, plainly.
-        var p = gigP(); p.booking = 'hold';
-        toast('Gig offers (In/Out from the band) aren\u2019t built yet, so this opens as a gig On hold.', 'info');
+        // GIG-OFFER (request 426): the offer form (js/oot-gig-offer-ui.js), filled in; its Send to band asks the band
+        // In / Maybe / Out. Nothing is sent before that tap. (A build without it: a gig On hold, as before.)
+        var p = gigP(); delete p.booking;
+        if (O.get('gigOffer')) return O.open('gigOffer', p);
+        p.booking = 'hold';
         return O.open('gig', p);
       }
       case 'payTerms': return O.open('payTerms', { date: f.gigDate, terms: f.terms || {} });
