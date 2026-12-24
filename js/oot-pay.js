@@ -918,6 +918,8 @@
     ];
     out.push({ label: 'Past gigs', sub: 'Each past gig with its notes and pay', ico: '🎤', action: pastGigsSheet });
     if (canPay) out.push({ label: 'Record reimbursement', sub: 'For a bandmate, no approval needed', ico: '🧾', action: function () { adjustSheet(''); } });
+    // PAY-OPEN-SETTING: "Who sees the band's money", owners and admins (js/oot-pay-open.js).
+    if (canPay && window.OOT_PAY_OPEN) out.push({ label: OOT_PAY_OPEN.TITLE, sub: OOT_PAY_OPEN.rowSub(), ico: '👁', action: function () { OOT_PAY_OPEN.open(); }, cls: 'pay-menu-payopen' });
     return out;
   }
   var PREFER = [['venmo', 'Venmo'], ['cashapp', 'Cash App'], ['paypal', 'PayPal'], ['zelle', 'Zelle'], ['cash', 'Cash'], ['check', 'Check']];
@@ -1251,6 +1253,7 @@
     if (!on()) return;
     injectCss();
     ensureFeed();
+    visLine();
     scheduleSync();
     var all = entries(), led = L().ledger(all, rost), mine = me(), canPay = admin();
     // Each payout logged with who played: your part (or that you didn't play) and whether it's paid.
@@ -1385,6 +1388,10 @@
   // If the live database rules don't know payShares yet, a musician's phone reads the pay log as it used to.
   var feed = { mode: '', col: null, changed: null, gen: 0, unsubs: [], own: [], parts: [], have: {}, payReady: false, partsReady: false, fellBack: false, syncT: 0, id: "", retries: 0 };
   function privateView() { return on() && !admin() && feed.mode !== 'all'; }
+  // PAY-OPEN-SETTING (request 433): in a band whose money is open (js/oot-pay-open.js), a musician (never a guest)
+  // reads the whole pay log as before PAY-PRIVATE; leaders' controls stay the leaders'.
+  function openToMe() { try { return on() && !admin() && !!(window.OOT_PAY_OPEN && OOT_PAY_OPEN.openToMe()); } catch (e) { return false; } }
+  function wantMode() { return admin() || openToMe() ? 'all' : 'mine'; }
   function sharesCol() { return db.collection('bands/' + bandId() + '/payShares'); }
   function myParts() { var mine = who(); return entries().filter(function (e) { return e && e.kind === 'share' && String(e.to) === mine; }); }
   /** Who I am in this band, from the band session (ME can still be another band's id, or unset, while a band opens). */
@@ -1422,12 +1429,17 @@
     (function start(tries) {
       if (gen !== feed.gen) return;
       var role = null; try { role = _ootMyBandRole(); } catch (e) {}
-      if ((!role || !feedId()) && tries < 80) { setTimeout(function () { start(tries + 1); }, 250); return; }
-      attach(role === 'owner' || role === 'admin' ? 'all' : 'mine');
+      // PAY-OPEN-SETTING: a musician also waits for the band's setting, so an open band's log doesn't flash "mine" first.
+      var known = role === 'owner' || role === 'admin' || role === 'guest' || !!(window.OOT_PAY_OPEN && OOT_PAY_OPEN.loaded());
+      if ((!role || !feedId() || !known) && tries < 80) { setTimeout(function () { start(tries + 1); }, 250); return; }
+      attach(role === 'owner' || role === 'admin' || (role === 'member' && openToMe()) ? 'all' : 'mine');
     })(0);
     return function () { feed.gen++; stopFeed(); feed.mode = ''; feed.col = null; };
   }
   function attach(mode) {
+    // PAY-OPEN-SETTING: the view changes under an open payout sheet (the band's setting flipped): close it, as its
+    // figures belong to the other view.
+    if (feed.mode && feed.mode !== mode) { var open = document.getElementById('oot-pay-split'); if (open) open.remove(); }
     stopFeed();
     feed.mode = mode; feed.own = []; feed.parts = []; feed.have = {}; feed.payReady = false; feed.partsReady = false; feed.id = feedId();
     var gen = feed.gen;
@@ -1440,6 +1452,9 @@
           warnFeed(err);
           if (!admin() && feed.fellBack && err && err.code === 'permission-denied' && (feed.retries = (feed.retries || 0) + 1) <= 3) {
             feed.fellBack = false; setTimeout(live(function () { attach('mine'); }), 500 * feed.retries);
+          } else if (!admin() && !feed.fellBack && err && err.code === 'permission-denied') {
+            // PAY-OPEN-SETTING: the band made its money private again (the rules said so first): back to my own pay.
+            setTimeout(live(function () { attach('mine'); }), 300);
           }
         });
         feed.unsubs.push(feed.col.orderBy('date', 'desc').onSnapshot(live(function (snap) { window.pay = docs(snap); feed.payReady = true; publish(); scheduleSync(); }), allDenied));
@@ -1458,7 +1473,7 @@
   /** My role changed while the app was open (made an admin, or no longer one): read what the new role reads. */
   function ensureFeed() {
     if (!feed.col || !feed.mode || !on()) return;
-    var want = admin() ? 'all' : 'mine';
+    var want = wantMode();
     if (want !== feed.mode && !(want === 'mine' && feed.fellBack)) attach(want);
     else if (feed.mode === 'mine' && feedId() && feedId() !== feed.id) attach('mine');   // the band session says who I am now
   }
@@ -1520,6 +1535,17 @@
     if (bt) { var l = bt.parentNode.querySelector('.fcl'), s = bt.parentNode.querySelector('.fcs'); if (l) l.textContent = 'Band total'; if (s) s.textContent = 'all gigs'; }
     if (mc) { var l2 = mc.parentNode.querySelector('.fcl'); if (l2) l2.textContent = 'Your cut'; }
     heroCount('Band total · member cuts');
+  }
+  /** PAY-OPEN-SETTING: under the totals, who sees the band's pay, in a few words; Change for owners and admins. */
+  function visLine() {
+    var fs = document.querySelector('#pay-body > .fs'); if (!fs || !window.OOT_PAY_OPEN) return;
+    var el = document.getElementById('pay-vis');
+    if (!el) { el = document.createElement('div'); el.id = 'pay-vis'; el.className = 'pay-vis'; el.setAttribute('role', 'note'); fs.parentNode.insertBefore(el, fs.nextSibling); }
+    var html = OOT_PAY_OPEN.payLineHtml();
+    if (el.getAttribute('data-html') !== html) {
+      el.setAttribute('data-html', html); el.innerHTML = html;
+      var b = el.querySelector('.pay-vis-change'); if (b) b.onclick = function () { OOT_PAY_OPEN.open(); };
+    }
   }
   /** The line under the Pay title: the band's totals for owners and admins, your own pay for everyone else. */
   function heroCount(t) { var h = document.querySelector('#pay-hero .oot-hero-count'); if (h && h.textContent !== t) h.textContent = t; }
@@ -1623,7 +1649,7 @@
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
     openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown,
     // PAY-PRIVATE (Dec 24): who reads what; a musician's own Pay tab, payout sheet and Share Pay log.
-    listen: listen, hasOwnPay: hasOwnPay, partOps: partOps, writeParts: writeParts, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
+    listen: listen, ensureFeed: ensureFeed, visLine: visLine, openToMe: openToMe, hasOwnPay: hasOwnPay, partOps: partOps, writeParts: writeParts, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
     // For js/oot-pay-edit.js (Edit payout reuses this form, its sums and its sheets).
     _k: { getForm: function () { return form; }, setForm: function (f) { form = f; }, compute: compute, drawForm: drawForm, decorate: decorate, sheet: sheet, esc: esc, fmt: fmt, col: col, entries: entries, roster: roster,
       admin: admin, me: me, on: on, today: today, dateLabel: dateLabel, shortDate: shortDate, newId: newId, blackoutOn: blackoutOn, bandId: bandId, injectCss: injectCss, labelFields: labelFields, personSheet: personSheet, methodFor: methodFor } };

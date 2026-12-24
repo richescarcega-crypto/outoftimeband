@@ -2955,3 +2955,89 @@ describe('R27 Who can change setlists', () => {
     await assertSucceeds(ref.set({ ...(await ref.get()).data(), name: 'Changed' }), 'control: once Velvet Static allows it');
   });
 });
+
+// ── PAY-OPEN-SETTING (request 433, Dec 24): "Who sees the band's money", a band setting (bands/{b}.payOpen) ───────
+describe('R28 Who sees the band\'s money', () => {
+  const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin, G = MEMBERS.nlGuest, OUT = MEMBERS.vsMember;
+  const BP = paths.band(NEON);
+  const pay = BP + '/pay', parts = BP + '/payShares', terms = BP + '/gigTerms', lines = BP + '/gigPay', notes = BP + '/debriefPay', priv = BP + '/gigPrivate';
+  const readBand = async () => { let d; await testEnv.withSecurityRulesDisabled(async (ctx) => { d = (await ctx.firestore().doc(BP).get()).data(); }); return d; };
+  async function seedMoney() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(pay + '/71').set({ id: 71, date: '2026-12-12', venue: 'Pier Street Hall', gross: 800, exp: 60, v: 2, createdBy: OWNER.memberId, createdAt: 1, lineup: [{ id: A.memberId, name: 'A', shares: 1 }, { id: G.memberId, name: 'G', sub: true, flat: 15000 }] });
+      await db.doc(pay + '/pm-g').set({ id: 'pm-g', kind: 'payment', to: G.memberId, toName: 'G', cents: 15000, method: 'cash', forPay: '71', date: '2026-12-13', venue: 'Payment to G', gross: 0, exp: 0 });
+      await db.doc(parts + '/71_' + A.memberId).set({ payId: '71', to: A.memberId, pay: 59000 });
+      await db.doc(parts + '/71_' + G.memberId).set({ payId: '71', to: G.memberId, pay: 15000 });
+      await db.doc(terms + '/g1').set({ terms: { v: 1, fee: 'flat', cents: 80000 } });
+      await db.doc(lines + '/g1_' + G.memberId).set({ gigId: 'g1', to: G.memberId, cents: 15000, when: 'paid night of', v: 1 });
+      await db.doc(notes + '/g1').set({ payment: '$800 cash from Joe' });
+      await db.doc(priv + '/g1').set({ contact: 'Joe 555-0100' });
+    });
+  }
+  /** What one person can read of the band's money, as true/false per record. */
+  async function reads(who) {
+    const db = dbAs(who), ok = async (p) => { try { await p; return true; } catch (e) { return false; } };
+    return {
+      payout: await ok(db.doc(pay + '/71').get()), log: await ok(db.collection(pay).orderBy('date', 'desc').get()),
+      othersPart: await ok(db.doc(parts + '/71_' + G.memberId).get()), allParts: await ok(db.collection(parts).get()),
+      terms: await ok(db.doc(terms + '/g1').get()), allTerms: await ok(db.collection(terms).get()),
+      othersLine: await ok(db.doc(lines + '/g1_' + G.memberId).get()), notes: await ok(db.doc(notes + '/g1').get()),
+      contact: await ok(db.doc(priv + '/g1').get())
+    };
+  }
+  const NONE = { payout: false, log: false, othersPart: false, allParts: false, terms: false, allTerms: false, othersLine: false, notes: false, contact: false };
+  const OPEN = { payout: true, log: true, othersPart: true, allParts: true, terms: true, allTerms: true, othersLine: true, notes: true, contact: false };
+
+  test('R28.1 Off (every band without the setting): a musician reads none of the band\'s money; leaders read all of it', async () => {
+    await seedMoney();
+    assert.equal((await readBand()).payOpen, undefined, 'the seeded band has no setting');
+    assert.deepEqual(await reads(A), NONE);
+    assert.deepEqual(await reads(OWNER), { ...OPEN, contact: true });
+    assert.deepEqual(await reads(ADMIN), { ...OPEN, contact: true });
+  });
+
+  test('R28.2 On: every musician reads the pay log, every part, the terms, every own-pay line and the payment notes; never the booking contact; still writes none of it', async () => {
+    await seedMoney();
+    const band = await (await openAs(OWNER)).setPayOpen(true);
+    assert.equal(band.payOpen, true);
+    assert.equal((await readBand()).payOpen, true);
+    assert.deepEqual(await reads(A), OPEN);
+    assert.deepEqual(await reads(B), OPEN);
+    // Reading opens; changing stays the leaders'.
+    await assertFails(dbAs(A).doc(terms + '/g1').set({ terms: { v: 1, fee: 'flat', cents: 1 } }), 'a musician doesn\'t change the terms');
+    await assertFails(dbAs(A).doc(notes + '/g1').set({ payment: 'x' }), 'nor the payment notes');
+    await assertFails(dbAs(A).doc(pay + '/71').update({ gross: 1 }), 'nor a payout');
+    await assertFails(dbAs(A).doc(parts + '/71_' + A.memberId).set({ payId: '71', to: A.memberId, pay: 1 }), 'nor a part');
+    await assertFails(dbAs(A).doc(lines + '/g1_' + A.memberId).set({ gigId: 'g1', to: A.memberId, cents: 1, v: 1 }), 'nor a pay line');
+  });
+
+  test('R28.3 a sub (guest) and an outsider read only what they did before, On or Off', async () => {
+    await seedMoney();
+    for (const open of [false, true]) {
+      await (await openAs(OWNER)).setPayOpen(open);
+      assert.deepEqual(await reads(G), { ...NONE, othersPart: true, othersLine: true }, 'a sub reads only their own (here: their own part and line), open ' + open);
+      await assertFails(dbAs(G).doc(parts + '/71_' + A.memberId).get(), 'not a bandmate\'s part, open ' + open);
+      await assertFails(dbAs(G).collection(pay).get(), 'not the log, open ' + open);
+      await assertSucceeds(dbAs(G).collection(pay).where('to', '==', G.memberId).get(), 'their own payments, open ' + open);
+      assert.deepEqual(await reads(OUT), NONE, 'another band\'s musician, open ' + open);
+    }
+  });
+
+  test('R28.4 toggling: owners and admins turn it on and off, and reads follow at once; a musician or guest can\'t change it; only true or false', async () => {
+    await seedMoney();
+    await assertFails((await openAs(A)).setPayOpen(true), 'the module refuses a musician');
+    await assertFails(dbAs(A).doc(BP).update({ payOpen: true }), 'and so do the rules');
+    await assertFails(dbAs(G).doc(BP).update({ payOpen: true }), 'a guest can\'t');
+    await assertFails(dbAs(OUT).doc(BP).update({ payOpen: true }), 'nor another band');
+    await assertSucceeds(dbAs(ADMIN).doc(BP).update({ payOpen: true }), 'an admin turns it on (as with Who can change setlists)');
+    assert.equal((await reads(A)).log, true);
+    await assertSucceeds(dbAs(OWNER).doc(BP).update({ payOpen: false }), 'the owner turns it off');
+    assert.deepEqual(await reads(A), NONE, 'a musician reads nothing of it again');
+    await assertSucceeds(dbAs(A).collection(parts).where('to', '==', A.memberId).get(), 'but still their own part (PAY-PRIVATE)');
+    await assertFails(dbAs(OWNER).doc(BP).update({ payOpen: 'yes' }), 'only true or false');
+    await assertFails(dbAs(ADMIN).doc(BP).update({ payOpen: true, name: 'Renamed' }), 'an admin changes only the settings');
+    await assertSucceeds(dbAs(OWNER).doc(BP).update({ payOpen: true }));
+    assert.equal((await reads(B)).allTerms, true);
+  });
+});

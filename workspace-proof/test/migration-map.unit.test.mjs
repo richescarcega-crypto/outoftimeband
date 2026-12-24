@@ -140,4 +140,6 @@ test('MAP-U8 payment notes go to the leaders\' record (debriefPay); each musicia
   const spring = Object.entries(SNAP.collections.pay).find(([, p]) => p.venue === 'Spring Fling')[0];
   assert.equal(Object.keys(P).filter((p) => p.startsWith(`bands/oot/payShares/${spring}_`)).length, 0, 'a split "not on record" has no lines (as the app shows it)');
   assert.equal(r.report.moved.debriefPay, 1); assert.ok(r.report.moved.payShares >= 6);
+  // PAY-OPEN-SETTING (request 433): Out of Time shares its money; merged onto the band record its owner made.
+  assert.deepEqual(r.ops.filter((o) => o.set === 'bands/oot'), [{ set: 'bands/oot', data: { payOpen: true }, merge: true }]);
 });

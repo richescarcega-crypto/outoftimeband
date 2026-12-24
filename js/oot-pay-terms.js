@@ -229,6 +229,17 @@
   function call(name) { var f = W[name]; if (typeof f !== 'function') return undefined; return f.apply(null, [].slice.call(arguments, 1)); }
   function on() { try { return !!call('_ootIsBandMode'); } catch (e) { return false; } }
   function leader() { try { return on() && !!call('_ootIsBandAdmin'); } catch (e) { return false; } }
+  // PAY-OPEN-SETTING (request 433): "Who sees the band's money" (js/oot-pay-open.js). open(): the band's setting;
+  // openToMe(): I'm a musician (not a guest) in a band whose money is open, so I read the terms too (never change them).
+  function open() { try { return !!(W.OOT_PAY_OPEN && W.OOT_PAY_OPEN.isOpen()); } catch (e) { return false; } }
+  function openToMe() { try { return on() && !leader() && !!(W.OOT_PAY_OPEN && W.OOT_PAY_OPEN.openToMe()); } catch (e) { return false; } }
+  function seesTerms() { return leader() || openToMe(); }
+  /** The Payment section's title: "Payment · private" while only leaders see it, "Payment" when the band sees it. */
+  function payTitle() { return open() ? 'Payment' : 'Payment \u00b7 private'; }
+  /** New gig / Edit gig (leaders): who sees these terms, and Change (opens the band's setting). */
+  function visLine() {
+    return '<div class="pt-hint pt-vis" data-open="' + (open() ? 1 : 0) + '"><span class="pt-vis-t">' + esc(open() ? 'Every bandmate sees this' : 'Bandmates can\u2019t see this') + '</span> \u00b7 <button type="button" class="pt-vis-change">Change</button></div>';
+  }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function me() { return String(typeof ME !== 'undefined' ? ME : ''); }
   function bandId() { try { return String(call('_ootBandIdNow') || ''); } catch (e) { return ''; } }
@@ -257,6 +268,12 @@
     'body.light #gd-body .oot-pt{border-top-color:#cfdcef;}',
     '#gd-body .oot-pt .pt-lbl{display:block;margin:10px 0 4px;}',
     '#gd-body .oot-pt .pt-head{margin-top:0;}',
+    // PAY-OPEN-SETTING: "Bandmates can't see this · Change" under the section title (Change: a text button, 44 px tall).
+    '#gd-body .oot-pt .pt-vis{display:block;margin:0 0 6px;}',
+    // The gig form styles every button (padding, 8 px type): Change reads as a link in the line, at the line's size, and
+    // its 44 px tap area comes from padding that doesn't push the line apart.
+    '#gd-body .oot-pt button.pt-vis-change:not(#_1){display:inline;background:none!important;border:0!important;box-shadow:none!important;padding:13px 6px!important;margin:-13px -6px!important;min-height:0!important;height:auto!important;width:auto!important;color:var(--sh-link,#8fc1ff)!important;-webkit-text-fill-color:currentColor!important;font:inherit!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    'body.light #gd-body .oot-pt button.pt-vis-change:not(#_1){color:#1d5fbf!important;}',
     '#gd-body .oot-pt .pt-hint{font-size:13px;line-height:1.35;color:var(--sh-muted,#c3d3ec);margin:2px 0 6px;}',
     'body.light #gd-body .oot-pt .pt-hint{color:var(--sh-muted,#4a5d7e);}',
     '#gd-body .oot-pt .pt-seg{flex-wrap:wrap;margin-top:0;}',
@@ -352,9 +369,9 @@
     if (coll && !people.some(function (m) { return String(m.id) === String(coll); })) collOpts += '<option value="' + esc(coll) + '" selected>A former bandmate</option>';
     var own = t.own || {};
     var h = '<div class="oot-pt" data-open="' + (has ? 1 : 0) + '" data-fee="' + t.fee + '" data-bal="' + t.bal + '" data-own="' + (t.showOwn ? 1 : 0) + '">' +
-      lbl('Payment · private', '').replace('pt-lbl', 'pt-lbl pt-head') +
+      lbl(payTitle(), '').replace('pt-lbl', 'pt-lbl pt-head') + visLine() +
       '<div class="pt-closed"><button type="button" class="r366-gig-action-btn pt-add">+ Add payment terms</button><div class="pt-hint">Fee, deposit, when and how the band gets paid.</div></div>' +
-      '<div class="pt-body"><div class="pt-hint">Owners and admins only. Never printed on flyers.</div>' +
+      '<div class="pt-body"><div class="pt-hint">Never printed on flyers.</div>' +
       // Hidden mirrors of the choices, so the form's unsaved-changes check sees them.
       '<input type="hidden" id="pt-on" value="' + (has ? 1 : 0) + '"><input type="hidden" id="pt-fee" value="' + t.fee + '"><input type="hidden" id="pt-bal" value="' + t.bal + '"><input type="hidden" id="pt-how" value="' + esc(t.how) + '"><input type="hidden" id="pt-depin" value="' + esc(t.depIn) + '">' +
       lbl('Fee') + seg('pt-fee', FEES, t.fee) +
@@ -385,6 +402,7 @@
   function wireForm(root) {
     var box = root && root.querySelector('.oot-pt'); if (!box) return;
     var q = function (s) { return box.querySelector(s); };
+    var vc = q('.pt-vis-change'); if (vc) vc.onclick = function () { if (W.OOT_PAY_OPEN) W.OOT_PAY_OPEN.open(); };   // PAY-OPEN-SETTING
     function setHidden(id, v) { var h = q('#' + id); if (h) { h.value = v; changed(h); } }
     box.querySelectorAll('.pt-seg').forEach(function (grp) {
       grp.querySelectorAll('button').forEach(function (b) {
@@ -437,13 +455,22 @@
   }
 
   // ── Storage ──
-  function privPath(b, id) { return 'bands/' + b + '/gigPrivate/' + id; }
+  // PAY-OPEN-SETTING: the terms have their own record (gigTerms), apart from the booking contact (gigPrivate).
+  function termsPath(b, id) { return 'bands/' + b + '/gigTerms/' + id; }
   function linesCol(b) { return db.collection('bands/' + b + '/gigPay'); }
-  function del() { return firebase.firestore.FieldValue.delete(); }
-  /** Write a gig's terms (whole, replacing the old ones) to gigPrivate, then its players' own lines. Leaders only. */
+  /** PAY-OPEN-SETTING: the band's setting changed: the form's line and the Payment titles follow it in place. */
+  function refreshVis() {
+    document.querySelectorAll('#gd-body .oot-pt .pt-vis').forEach(function (el) {
+      el.setAttribute('data-open', open() ? '1' : '0');
+      var t = el.querySelector('.pt-vis-t'); if (t) t.textContent = open() ? 'Every bandmate sees this' : 'Bandmates can\u2019t see this';
+    });
+    document.querySelectorAll('#gd-body .oot-pt .pt-head').forEach(function (el) { el.textContent = payTitle(); });
+    document.querySelectorAll('.oot-pt-card .pt-card-head .r366-gig-label, .oot-pt-card.pt-show > span').forEach(function (el) { el.textContent = payTitle(); });
+  }
+  /** Write a gig's terms (whole, replacing the old ones) to gigTerms, then its players' own lines. Leaders only. */
   function writeTerms(b, gigId, t) {
     if (!b || !leader()) return Promise.resolve();
-    var p = db.doc(privPath(b, gigId)).set({ terms: t ? t : del() }, { mergeFields: ['terms'] });
+    var p = t ? db.doc(termsPath(b, gigId)).set({ terms: t }) : db.doc(termsPath(b, gigId)).delete();
     return Promise.all([p, syncLines(b, gigId, t)]).then(function () {});
   }
   /** Make the gig's gigPay lines match its terms: add or change who's on, remove who's off (or all of them). */
@@ -501,18 +528,19 @@
     return '<div class="sv-sec pt-ownfield" data-gig="' + esc(ev.id) + '"' + (x ? '' : ' hidden') + '><span>Your pay</span><b>' + (x ? esc(money(x.cents) + (x.when ? ' · ' + x.when : '')) : '') + '</b></div>';
   }
   function showCardHtml(ev) {
-    if (!leader() || !ev) return '';
+    if (!seesTerms() || !ev) return '';
     inject();
-    var t = termsOf(ev.id), gig = gigOf(ev);
-    if (!t) return '<div class="sv-sec oot-pt-card pt-show" data-gig="' + esc(ev.id) + '"><span>Payment · private</span><div class="oot-empty">No payment terms yet</div><div class="pt-acts"><button type="button" class="gc-btn pt-edit">+ Add payment terms</button></div></div>';
+    var t = termsOf(ev.id), gig = gigOf(ev), lead = leader();
+    if (!t && !lead) return '';   // PAY-OPEN-SETTING: a musician in an open band sees terms when there are some
+    if (!t) return '<div class="sv-sec oot-pt-card pt-show" data-gig="' + esc(ev.id) + '"><span>' + esc(payTitle()) + '</span><div class="oot-empty">No payment terms yet</div><div class="pt-acts"><button type="button" class="gc-btn pt-edit">+ Add payment terms</button></div></div>';
     var ctx = { gigDay: gig.date, today: todayKey(), paidOut: paidOut(ev.id) };
     var st = status(t, ctx), lines = summary(t, ctx, names());
-    var canMark = !gig.canceled && st && st.key !== 'received' && st.key !== 'paidout' && st.key !== 'nofee';
-    return '<div class="sv-sec oot-pt-card pt-show" data-gig="' + esc(ev.id) + '"><span>Payment · private</span>' +
+    var canMark = lead && !gig.canceled && st && st.key !== 'received' && st.key !== 'paidout' && st.key !== 'nofee';
+    return '<div class="sv-sec oot-pt-card pt-show" data-gig="' + esc(ev.id) + '"' + (lead ? '' : ' data-readonly="1"') + '><span>' + esc(payTitle()) + '</span>' +
       (st && st.key !== 'nofee' ? '<i class="oot-booking-pill pt-pill" data-v="' + (st.key === 'received' || st.key === 'paidout' ? 'paid' : st.key) + '" data-status="' + st.key + '">' + (st.key === 'received' || st.key === 'paidout' ? '✓ ' : '') + esc(st.label) + '</i>' : '') +
       '<div class="pt-sum">' + lines.map(function (l, i) { return i ? '<div>' + esc(l) + '</div>' : '<b>' + esc(l) + '</b>'; }).join('') + '</div>' +
-      '<div class="pt-acts">' + (canMark ? '<button type="button" class="onb-primary pt-mark">Mark payment received</button>' : '') +
-      '<button type="button" class="gc-btn pt-edit">Edit</button></div></div>';
+      (lead ? '<div class="pt-acts">' + (canMark ? '<button type="button" class="onb-primary pt-mark">Mark payment received</button>' : '') +
+      '<button type="button" class="gc-btn pt-edit">Edit</button></div>' : '') + '</div>';
   }
   function wireShow(root, ev) {
     var card = root && root.querySelector('.oot-pt-card.pt-show'); if (!card) return;
@@ -531,19 +559,20 @@
 
   // ── Gig details card (leaders) ──
   function cardHtml(ev) {
-    if (!leader() || !ev) return '';
+    if (!seesTerms() || !ev) return '';
     inject();
-    var t = termsOf(ev.id), gig = gigOf(ev);
-    if (!t) return '<div class="r366-gig-notes-card oot-pt-card" data-gig="' + esc(ev.id) + '"><div class="pt-card-head"><div class="r366-gig-label">Payment · private</div></div><div class="r366-gig-notes oot-empty">No payment terms yet</div><div class="pt-acts"><button type="button" class="r366-gig-action-btn pt-edit">+ Add payment terms</button></div></div>';
+    var t = termsOf(ev.id), gig = gigOf(ev), lead = leader();
+    if (!t && !lead) return '';   // PAY-OPEN-SETTING: a musician in an open band sees terms when there are some
+    if (!t) return '<div class="r366-gig-notes-card oot-pt-card" data-gig="' + esc(ev.id) + '"><div class="pt-card-head"><div class="r366-gig-label">' + esc(payTitle()) + '</div></div><div class="r366-gig-notes oot-empty">No payment terms yet</div><div class="pt-acts"><button type="button" class="r366-gig-action-btn pt-edit">+ Add payment terms</button></div></div>';
     var ctx = { gigDay: gig.date, today: todayKey(), paidOut: paidOut(ev.id) };
     var st = status(t, ctx);
     var lines = summary(t, ctx, names());
-    var canMark = !gig.canceled && st && st.key !== 'received' && st.key !== 'paidout' && st.key !== 'nofee';
-    return '<div class="r366-gig-notes-card oot-pt-card" data-gig="' + esc(ev.id) + '"><div class="pt-card-head"><div class="r366-gig-label">Payment · private</div>' +
+    var canMark = lead && !gig.canceled && st && st.key !== 'received' && st.key !== 'paidout' && st.key !== 'nofee';
+    return '<div class="r366-gig-notes-card oot-pt-card" data-gig="' + esc(ev.id) + '"' + (lead ? '' : ' data-readonly="1"') + '><div class="pt-card-head"><div class="r366-gig-label">' + esc(payTitle()) + '</div>' +
       (st && st.key !== 'nofee' ? '<span class="oot-booking-pill pt-pill" data-v="' + (st.key === 'received' || st.key === 'paidout' ? 'paid' : st.key) + '" data-status="' + st.key + '">' + (st.key === 'received' || st.key === 'paidout' ? '✓ ' : '') + esc(st.label) + '</span>' : '') + '</div>' +
       '<div class="r366-gig-notes pt-sum">' + lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>' +
-      '<div class="pt-acts">' + (canMark ? '<button type="button" class="r366-gig-action-btn r366-gig-action-gold pt-mark">Mark payment received</button>' : '') +
-      '<button type="button" class="r366-gig-action-btn pt-edit">Edit</button></div></div>';
+      (lead ? '<div class="pt-acts">' + (canMark ? '<button type="button" class="r366-gig-action-btn r366-gig-action-gold pt-mark">Mark payment received</button>' : '') +
+      '<button type="button" class="r366-gig-action-btn pt-edit">Edit</button></div>' : '') + '</div>';
   }
   function wireCard(root, ev) {
     var card = root && root.querySelector('.oot-pt-card'); if (!card) return;
@@ -599,7 +628,7 @@
     var d = details(id);
     d.terms = nt;
     if (typeof gigDetails !== 'undefined') gigDetails[id] = d;
-    var ws = [db.doc(privPath(b, id)).set({ terms: nt }, { mergeFields: ['terms'] })];
+    var ws = [db.doc(termsPath(b, id)).set({ terms: nt })];
     if (nt.done && d.booking !== 'paid') { d.booking = 'paid'; ws.push(db.doc('bands/' + b + '/gigdetails/' + id).set({ booking: 'paid' }, { merge: true })); }
     return Promise.all(ws).then(function () {
       try { var m = document.getElementById('gig-detail-modal'); if (m && m.classList.contains('on') && document.querySelector('#gd-body .oot-pt-card[data-gig="' + id + '"]')) call('_r366OpenGigReadOnly', ev); } catch (e) {}
@@ -660,7 +689,7 @@
     var dep = box.getAttribute('data-dep');
     var nt = normalize(Object.assign({}, t, { cancel: { dep: dep, cents: dep === 'fee' ? toCents(box.querySelector('.pt-cxamt').value) : 0 }, updatedAt: Date.now(), updatedBy: me() }));
     var d = details(ev.id); d.terms = nt;
-    return db.doc(privPath(bandId(), ev.id)).set({ terms: nt }, { mergeFields: ['terms'] }).catch(function (e) { try { console.warn('[pay terms] cancel outcome not saved', e); } catch (_) {} });
+    return db.doc(termsPath(bandId(), ev.id)).set({ terms: nt }).catch(function (e) { try { console.warn('[pay terms] cancel outcome not saved', e); } catch (_) {} });
   }
 
   // ── Delete gig: money was received ──
@@ -767,6 +796,7 @@
     secondPayout: secondPayout,
     showOwnHtml: showOwnHtml, showCardHtml: showCardHtml, wireShow: wireShow,
     renderCollect: renderCollect, collectRows: collectRows, splitFor: splitFor,
+    refreshVis: refreshVis, openToMe: openToMe,
     formHtml: formHtml, wireForm: wireForm, readForm: readForm, writeTerms: writeTerms, syncLines: syncLines, termsOf: termsOf, paidOut: paidOut,
     ownFieldHtml: ownFieldHtml, cardHtml: cardHtml, wireCard: wireCard, receivedSheet: receivedSheet, markReceived: markReceived,
     attention: attentionItems, attentionHtml: attentionHtml, wireAttention: wireAttention,

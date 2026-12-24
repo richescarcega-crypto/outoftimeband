@@ -291,29 +291,40 @@ describe('H7 payment terms are owners\' and admins\' only; a player reads only t
     notes: 'Meal included', showOwn: true, own: { [A.memberId]: 18000 } });
   const line = () => PAY_TERMS.lineDocs('g1', terms())[A.memberId];
 
+  // PAY-OPEN-SETTING (Dec 24): the terms have their own record, gigTerms/{gigId} { terms }; gigPrivate keeps the contact.
+  const GT = (id) => B_PATH + '/gigTerms/' + id;
   test('H7.1 owners and admins save, read and remove terms; the shape is checked', async () => {
-    await assertSucceeds(dbAs(OWNER).doc(GP('g1')).set({ contact: 'Dee 555-0199', terms: terms() }));
-    await assertSucceeds(dbAs(ADMIN).doc(GP('g1')).set({ terms: Object.assign(terms(), { done: true }) }, { mergeFields: ['terms'] }));
-    await assertSucceeds(dbAs(ADMIN).doc(GP('g1')).get());
-    await assertSucceeds(dbAs(OWNER).doc(GP('g2')).set({ terms: terms() }, { mergeFields: ['terms'] }), 'terms alone, no contact yet (a new gig)');
-    const FVx = await fieldValue();
-    await assertSucceeds(dbAs(OWNER).doc(GP('g2')).set({ terms: FVx.delete() }, { mergeFields: ['terms'] }), 'Remove payment terms');
+    await assertSucceeds(dbAs(OWNER).doc(GT('g1')).set({ terms: terms() }));
+    await assertSucceeds(dbAs(ADMIN).doc(GT('g1')).set({ terms: Object.assign(terms(), { done: true }) }));
+    await assertSucceeds(dbAs(ADMIN).doc(GT('g1')).get());
+    await assertSucceeds(dbAs(OWNER).collection(B_PATH + '/gigTerms').get(), 'leaders list them (the calendar)');
+    await assertSucceeds(dbAs(OWNER).doc(GT('g2')).set({ terms: terms() }), 'a new gig');
+    await assertSucceeds(dbAs(OWNER).doc(GT('g2')).delete(), 'Remove payment terms');
     // Bad shapes are refused.
-    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: 'nine hundred' }), 'not a map');
-    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { fee: 'barter' }) }), 'unknown fee type');
-    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { cents: '900' }) }), 'amount not whole cents');
-    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { notes: long(501) }) }), 'notes over 500');
-    await assertSucceeds(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { notes: long(500) }) }), 'notes at 500');
-    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { secret: 1 }) }), 'unknown key');
-    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: terms(), extra: 'x' }), 'contact and terms only');
+    await assertFails(dbAs(OWNER).doc(GT('g1')).set({ terms: 'nine hundred' }), 'not a map');
+    await assertFails(dbAs(OWNER).doc(GT('g1')).set({ terms: Object.assign(terms(), { fee: 'barter' }) }), 'unknown fee type');
+    await assertFails(dbAs(OWNER).doc(GT('g1')).set({ terms: Object.assign(terms(), { cents: '900' }) }), 'amount not whole cents');
+    await assertFails(dbAs(OWNER).doc(GT('g1')).set({ terms: Object.assign(terms(), { notes: long(501) }) }), 'notes over 500');
+    await assertSucceeds(dbAs(OWNER).doc(GT('g1')).set({ terms: Object.assign(terms(), { notes: long(500) }) }), 'notes at 500');
+    await assertFails(dbAs(OWNER).doc(GT('g1')).set({ terms: Object.assign(terms(), { secret: 1 }) }), 'unknown key');
+    await assertFails(dbAs(OWNER).doc(GT('g1')).set({ terms: terms(), contact: 'Dee' }), 'terms only: the contact never goes here');
+    // gigPrivate: the contact; new terms are refused there; terms saved before can be kept or removed (moved).
+    await assertSucceeds(dbAs(OWNER).doc(GP('g1')).set({ contact: 'Dee 555-0199' }));
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ contact: 'Dee 555-0199', terms: terms() }), 'no new terms beside the contact');
+    await seedDoc(GP('g3'), { contact: 'Joe', terms: terms() });
+    await assertSucceeds(dbAs(OWNER).doc(GP('g3')).set({ contact: 'Joe 555-0100', terms: terms() }), 'old terms kept as they are');
+    await assertFails(dbAs(OWNER).doc(GP('g3')).set({ contact: 'Joe', terms: Object.assign(terms(), { cents: 1 }) }), 'but not changed');
+    await assertSucceeds(dbAs(OWNER).doc(GP('g3')).set({ contact: 'Joe' }), 'removed (moved to gigTerms)');
   });
 
-  test('H7.2 members and subs can\'t read or write terms; terms never go on the band-wide gig record', async () => {
-    await seedDoc(GP('g1'), { contact: 'Dee', terms: terms() });
+  test('H7.2 members and subs can\'t read or write terms (the band\'s money is private); terms never go on the band-wide gig record', async () => {
+    await seedDoc(GT('g1'), { terms: terms() });
+    await seedDoc(GP('g1'), { contact: 'Dee' });
     for (const who of [A, B, MEMBERS.nlGuest]) {
-      await assertFails(dbAs(who).doc(GP('g1')).get(), who.displayName + ' reads no terms');
-      await assertFails(dbAs(who).collection(B_PATH + '/gigPrivate').get(), 'nor as a list');
-      await assertFails(dbAs(who).doc(GP('g1')).set({ terms: terms() }, { mergeFields: ['terms'] }), who.displayName + ' writes no terms');
+      await assertFails(dbAs(who).doc(GT('g1')).get(), who.displayName + ' reads no terms');
+      await assertFails(dbAs(who).collection(B_PATH + '/gigTerms').get(), 'nor as a list');
+      await assertFails(dbAs(who).doc(GP('g1')).get(), who.displayName + ' reads no contact');
+      await assertFails(dbAs(who).doc(GT('g1')).set({ terms: terms() }), who.displayName + ' writes no terms');
     }
     await assertSucceeds(dbAs(OWNER).doc(GD('g1')).set({ venue: 'The Anchor' }));
     await assertFails(dbAs(OWNER).doc(GD('g1')).set({ venue: 'The Anchor', terms: terms() }), 'not on gigdetails, which every bandmate reads');

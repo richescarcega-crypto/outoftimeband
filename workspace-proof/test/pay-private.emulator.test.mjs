@@ -120,3 +120,39 @@ test('PPM3 dry run → apply (fingerprint, undo file) → each person\'s part, n
   assert.deepEqual(await snapshot(), start, 'rollback restores every record the apply touched');
   assert.equal(run(['rollback', '--project', PROJECT, '--band', 'another-band', '--undo', undo]).code, 2, 'an undo file is for its own band only');
 });
+
+// PAY-OPEN-SETTING (request 433, Dec 24): the original band shares its money (--pay-open); payment terms saved beside
+// the booking contact move to their own record (gigTerms), the contact stays leaders-only in gigPrivate.
+test('PPM4 --pay-open turns on "Bandmates see the band\'s money", moves gig terms off the contact record; rerun changes nothing; rollback restores both', async () => {
+  const OB = 'bands/harbor-lights-open';
+  const terms = { v: 1, fee: 'flat', cents: 90000, bal: 'night', how: 'cash', notes: 'Meal included' };
+  const b = db.batch();
+  b.set(db.doc(OB), { bandId: 'harbor-lights-open', name: 'Harbor Lights Open' });
+  b.set(db.doc(OB + '/members/lee'), { name: 'Lee Park', order: 0, status: 'active' });
+  b.set(db.doc(OB + '/gigPrivate/gx'), { contact: 'Dee 555-0199', terms });
+  b.set(db.doc(OB + '/gigPrivate/gy'), { contact: 'Joe 555-0100' });
+  await b.commit();
+  const look = async () => ({ band: (await db.doc(OB).get()).data(), gigPrivate: await readAll(OB + '/gigPrivate'), gigTerms: await readAll(OB + '/gigTerms') });
+  const start = await look();
+  const dry = run(['dry-run', '--project', PROJECT, '--band', 'harbor-lights-open', '--pay-open']);
+  assert.equal(dry.code, 0, dry.out);
+  assert.match(dry.out, /Gig payment terms to move to their own record: 1\. Bandmates see the band's money: turn on\./);
+  assert.deepEqual(await look(), start, 'the dry run wrote nothing');
+  const plain = run(['dry-run', '--project', PROJECT, '--band', 'harbor-lights-open']);
+  assert.match(plain.out, /Bandmates see the band's money: unchanged\./, 'without --pay-open the setting is left alone');
+  assert.notEqual(fpOf(plain.out), fpOf(dry.out), 'the two plans differ');
+  const undo = path.join(PRIV, 'undo-open.json');
+  const ap = run(['apply', '--project', PROJECT, '--band', 'harbor-lights-open', '--pay-open', '--plan', fpOf(dry.out), '--undo', undo]);
+  assert.equal(ap.code, 0, ap.out);
+  const now = await look();
+  assert.equal(now.band.payOpen, true);
+  assert.equal(now.band.name, 'Harbor Lights Open', 'the rest of the band record is untouched');
+  assert.deepEqual(now.gigTerms.gx, { terms });
+  assert.deepEqual(now.gigPrivate.gx, { contact: 'Dee 555-0199' }, 'the contact stays, without the terms');
+  assert.deepEqual(now.gigPrivate.gy, { contact: 'Joe 555-0100' });
+  const again = run(['dry-run', '--project', PROJECT, '--band', 'harbor-lights-open', '--pay-open']);
+  assert.match(again.out, /terms to move to their own record: 0\. Bandmates see the band's money: on already\.[\s\S]*Nothing to change\./);
+  const rb = run(['rollback', '--project', PROJECT, '--band', 'harbor-lights-open', '--undo', undo]);
+  assert.equal(rb.code, 0, rb.out);
+  assert.deepEqual(await look(), start, 'rollback puts the band record and the gig records back exactly');
+});

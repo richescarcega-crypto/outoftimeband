@@ -1513,6 +1513,10 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - **GIG-OFFER (request 426), built on the branch Dec 24:** a venue's date the band answers In / Maybe / Out, reminders
   on the shared ask schedule, Book it (the New gig form filled in, fee included) or Decline; the fee leader-only in
   `gigOfferPrivate`. Rules diff for Rich's yes: [GIG-OFFER.md](GIG-OFFER.md). Next: phone push for offers (GIG-OFFER-PUSH).
+- **PAY-OPEN-SETTING (request 433), built on the branch Dec 24:** "Who sees the band's money", a band setting: each
+  person sees their own pay (new bands) or bandmates see it all (Out of Time, turned on at the switch-over). Owners
+  are told at setup, by a one-time Home card, beside the Payment section and on Pay, and in Help. Terms moved to
+  `gigTerms`. Details: [PAY-PRIVATE.md](PAY-PRIVATE.md) §7. Next: gig-offer fees for open bands, a push for the notice.
 - **Needs Rich's yes:** the rules change, with the next publish.
 
 ## AI helper ("describe it, we fill the form"): building on staging, the beta waits for it (requests 424, 432)

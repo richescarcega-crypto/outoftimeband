@@ -57,6 +57,10 @@ export function mapR968(snap, opts) {
     return 'r968-' + k;   // unknown number: still deterministic; reported below
   };
   const owner = mid(opts.ownerR968Id);
+  // PAY-OPEN-SETTING (request 433, Dec 24): Out of Time treats every musician as a full member who sees everything (Rich:
+  // "in my band I don't want to keep that private"), so the copied band starts with "Bandmates see the band's money" on.
+  // Merged onto the band record the owner made when they started the band; the owner can turn it off in Pay ⋮.
+  put(B, { payOpen: true }, true);
   for (const m of roster) {
     const n = String(m.id), id = mid(n), portrait = (opts.images && opts.images.portraits || {})[n] || '';
     report.identity.push({ r968: Number(n), name: m.name, memberId: id, joined: !!identity[n] });

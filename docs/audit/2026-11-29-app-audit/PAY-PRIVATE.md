@@ -199,3 +199,153 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node workspace-proof/migration/pay-privat
 - **Subs (SUB-OWN-PAY):** rules R9.10 and browser SUBPAY1 (`subpay.browser.test.mjs`); shots in `samples/sub-own-pay/`.
 - **Updated:** `payshares`, `pay-contacts` and `lesson-band` (the lesson band now has each person's parts, as the migration tool writes them).
 - **Tutorials to re-film:** **Pay** (Sam's view, if shown), **Getting paid / pay-me** (Sam's log and payout sheet show only his line; the header reads "This year"), and **Settle up** (Sam's payout sheet shows only his line). Also check **pay-reports** and **reimburse** if they show a musician's Pay.
+
+## 7. Who sees the band's money (PAY-OPEN-SETTING, request 433, Dec 24; needs Rich's yes)
+
+Rich: "payment term visibility should be a selection… in my band… every member… gets to see everything… other bands may be more hierarchical… this should be a toggle option." And: "I don't care how new bands start, you can decide, but users need to know… and [be shown how to] change it."
+
+**The setting.** One band setting, `bands/{b}.payOpen`, named **Who sees the band's money**:
+- **Each person sees their own pay** (missing or false; every new band starts here): as §2.
+- **Bandmates see the band's money** (true): every musician (role member) reads what owners and admins read: each gig's payment terms (fee, deposit, balance, notes), every own-pay line, the whole Pay log, every payout and the debrief payment notes. Read only: changing pay stays with owners and admins.
+- Either way: subs (guests) see only their own pay; the booking contact stays with owners and admins; offered fees on a gig offer (`gigOfferPrivate`) stay leaders-only (follow-up, CHECKLIST PAY-OPEN-SETTING).
+- Owners and admins change it (as "Who can change setlists"). Every phone follows a change at once, no reload.
+
+**Where people meet it.**
+- **Create my band:** a card "Who sees the band's money?" with the choice (off) and "You can change this later in Pay ⋮ or Mates ⋮ → Who sees the band's money."
+- **Existing bands:** the owner's Home shows a one-time card explaining it, with **Choose who sees it** and **Got it**.
+- **In context:** New / Edit gig's Payment section: "Bandmates can't see this · Change" or "Every bandmate sees this · Change" (and the heading drops "· private" when open). Pay, under the header: "Bandmates see only their own pay · Change" / "Bandmates see the band's money · Change" for leaders; "Only you and your bandleaders see your pay. Your bandleader can change this." / "Your band shares its money: you see every payout. Your bandleader can change this." for musicians; "Only you and the bandleaders see your pay." for subs.
+- **The setting:** Pay ⋮ or Mates ⋮ → Who sees the band's money; a confirm before it changes; the band gets a Home notice for a week ("Pat let bandmates see the band's money…" / "Pat made the band's money private…"). No phone push.
+- **Help:** lesson "Who sees the band's money" (Show me, with voice) in Pay.
+
+**Storage change.** Payment terms moved from `gigPrivate/{gigId}.terms` to `gigTerms/{gigId}.terms`, so the contact can stay private when the terms open. A leader's app moves them the first time it opens the band; the old field may only be kept as it is or removed.
+
+### 7.1 The production rules diff (needs Rich's yes)
+
+Against `workspace-proof/firestore.rules` at the branch head before this change (the TERMS-AT-SIGNUP `users` hunk that shows in the same file diff is another item's and is left out):
+
+```diff
+@@ -67,4 +67,13 @@ service cloud.firestore {
+     }
+ 
++    // PAY-OPEN-SETTING (request 433, Dec 24; needs Rich's yes before it goes live): "Who sees the band's money", a
++    // band setting (bands/{b}.payOpen). true lets every musician (role 'member', never a guest) read the band's money
++    // as owners and admins do: the pay log, every person's part, gig payment terms (gigTerms), every own-pay line and
++    // the debrief payment notes. Missing or false (every new band): each person reads only their own (PAY-PRIVATE).
++    function payOpenToMe(bandId) {
++      return hasRole(bandId, ['member'])
++        && get(/databases/$(database)/documents/bands/$(bandId)).data.get('payOpen', false) == true;
++    }
++
+     function validSetlist() {
+       let d = request.resource.data;
+@@ -677,5 +698,6 @@ service cloud.firestore {
+       allow create: if mayStartBand(bandId)
+         && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
+-        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy', 'timeZone'])
++        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy', 'timeZone', 'payOpen'])
++        && request.resource.data.get('payOpen', false) is bool   // PAY-OPEN-SETTING: chosen at setup (default off)
+         && bandZoneOk()
+         && request.resource.data.bandId == bandId
+@@ -686,6 +708,7 @@ service cloud.firestore {
+         && getAfter(membershipPath(bandId)).data.role == 'owner';
+       allow list, delete: if false;
+-      // The owner changes the band record (never its owner or id); an admin changes only "Who can change setlists".
+-      // setlistEdit is 'admins' or 'everyone' (missing reads as 'admins').
++      // The owner changes the band record (never its owner or id); an admin changes only "Who can change setlists"
++      // and "Who sees the band's money". setlistEdit is 'admins' or 'everyone' (missing reads as 'admins'); payOpen
++      // is true or false (missing reads as false).
+       allow update: if ((hasRole(bandId, ['owner'])
+             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']))
+@@ -697,5 +720,5 @@ service cloud.firestore {
+             && handoverBatch(bandId, request.resource.data.ownerUid))
+           || (hasRole(bandId, ['admin'])
+-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit']))
++            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit', 'payOpen']))
+           // BAND-TIMEZONE (Dec 24; needs Rich's yes before it goes live): a band made before the band's time zone was
+           // stored gets it the first time an owner or admin opens the app. An admin may only fill it in, never change it.
+@@ -704,4 +727,5 @@ service cloud.firestore {
+             && !('timeZone' in resource.data)))
+         && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone']
++        && request.resource.data.get('payOpen', false) is bool
+         && bandZoneOk();
+ 
+@@ -842,7 +866,7 @@ service cloud.firestore {
+         allow delete: if hasRole(bandId, ['owner', 'admin']);
+       }
+-      // PAY-TERMS (Dec 24; needs Rich's yes before it goes live): a gig's payment terms (fee, deposit, balance, how,
+-      // who collects, notes, payments received, each player's own figure) sit with the booking contact, owners and
+-      // admins only. A shallow check: known keys, a fee type, notes up to 500 characters, bounded lists.
++      // GCH-2: the booking contact, owners and admins only, whatever "Who sees the band's money" says.
++      // PAY-OPEN-SETTING (Dec 24): payment terms moved to gigTerms (below), which musicians may read when the band
++      // opens its money; terms saved here before can only be kept as they are or removed (a leader's app moves them).
+       match /gigPrivate/{eventId} {
+         allow read, delete: if hasRole(bandId, ['owner', 'admin']);
+@@ -851,11 +875,25 @@ service cloud.firestore {
+           && (!('contact' in request.resource.data)
+               || (request.resource.data.contact is string && request.resource.data.contact.size() <= 500))
++          && (!('terms' in request.resource.data)
++              || (resource != null && 'terms' in resource.data && request.resource.data.terms == resource.data.terms));
++      }
++      // PAY-TERMS (Dec 24; needs Rich's yes before it goes live): a gig's payment terms (fee, deposit, balance, how,
++      // who collects, notes, payments received, each player's own figure), gigTerms/{gigId} { terms }. Owners and
++      // admins write them; they and, when the band's money is open (payOpenToMe), its musicians read them. A shallow
++      // check: known keys, a fee type, notes up to 500 characters, bounded lists.
++      match /gigTerms/{eventId} {
++        allow get, list: if hasRole(bandId, ['owner', 'admin']) || payOpenToMe(bandId);
++        allow delete: if hasRole(bandId, ['owner', 'admin']);
++        allow create, update: if hasRole(bandId, ['owner', 'admin'])
++          && request.resource.data.keys().hasOnly(['terms'])
+           && (!('terms' in request.resource.data) || validPayTerms(request.resource.data.terms));
+       }
+       // PAY-TERMS: one player's own pay for one gig (gigPay/{gigId}_{memberId}), shown only when the leader turns on
+-      // "Show each player their own pay". Only that player and the band's owners and admins read it; leaders write it.
++      // "Show each player their own pay". Only that player and the band's owners and admins read it (and every
++      // musician when the band's money is open); leaders write it.
+       match /gigPay/{lineId} {
+         allow get, list: if hasRole(bandId, ['owner', 'admin'])
+-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
++          || (activeMember(bandId) && resource.data.to == myMemberId(bandId))
++          || payOpenToMe(bandId);
+         allow create, update: if hasRole(bandId, ['owner', 'admin'])
+           && request.resource.data.keys().hasOnly(['gigId', 'to', 'cents', 'when', 'v'])
+@@ -885,5 +923,6 @@ service cloud.firestore {
+       }
+       match /debriefPay/{eventId} {
+-        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
++        allow read: if hasRole(bandId, ['owner', 'admin']) || payOpenToMe(bandId);   // PAY-OPEN-SETTING: read only
++        allow delete: if hasRole(bandId, ['owner', 'admin']);
+         allow create, update: if hasRole(bandId, ['owner', 'admin'])
+           && request.resource.data.keys().hasOnly(['payment', 'lastEditedBy', 'lastEditedAt'])
+@@ -922,7 +961,9 @@ service cloud.firestore {
+       //    musician (or a sub with an account) reads only the entries made out to them (`to`: their payments,
+       //    reimbursements and paid-back requests) and their own part of each payout in payShares below.
++      //    PAY-OPEN-SETTING (request 433): in a band whose money is open, every musician reads the whole log again.
+       match /pay/{entryId} {
+         allow get, list: if hasRole(bandId, ['owner', 'admin'])
+-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
++          || (activeMember(bandId) && resource.data.to == myMemberId(bandId))
++          || payOpenToMe(bandId);
+         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+           && request.resource.data.venue is string && request.resource.data.venue.size() > 0
+@@ -950,5 +991,6 @@ service cloud.firestore {
+       match /payShares/{shareId} {
+         allow get, list: if hasRole(bandId, ['owner', 'admin'])
+-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
++          || (activeMember(bandId) && resource.data.to == myMemberId(bandId))
++          || payOpenToMe(bandId);
+         allow create: if validPayShare(shareId)
+           && (hasRole(bandId, ['owner', 'admin'])
+```
+
+### 7.2 Turning Out of Time on (needs Rich's yes)
+
+Rich's band shares everything, so Out of Time should be on after the switch-over or the publish:
+- **Switch-over:** `map-r968.mjs` writes `payOpen: true` on the Out of Time band record (proved on the emulator: MAP-U8, SW1).
+- **Already moved:** `pay-private.mjs … --pay-open` turns it on (and moves any terms), with dry run, fingerprint, undo and rollback as in §4 (PPM4 on the fictional Harbor Lights). Or Rich taps Pay ⋮ → Who sees the band's money himself.
+
+### 7.3 Proof
+
+- **Rules:** `band-workspace.rules.test.mjs` R28.1–R28.4 (off, on, a guest and an outsider, who may change it); `rules-hardening.rules.test.mjs` H7.1–H7.2 (gigTerms; terms can't be added beside the contact).
+- **Unit:** `band-access.unit.test.mjs` U-GUEST (the rule shapes and the PERMISSIONS table).
+- **Migration:** `pay-private.emulator.test.mjs` PPM4.
+- **Whole customer task:** `payopen.browser.test.mjs` PAYOPEN1. Shots (412 px, dark and light): `samples/pay-open/`.

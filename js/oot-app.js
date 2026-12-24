@@ -8373,7 +8373,10 @@ function _ootListenBandCalendar(){
   if(gs.status() === 'ready') apply();
   // GCH-2: a leader's app moves any booking contact saved on the band-wide gig record before Dec 21.
   try { _ootSetlistStore().ready.then(function(session){
-    if(gen === _ootBandListenerGen && session && typeof session.moveBookingContacts === 'function') return session.moveBookingContacts();
+    if(gen !== _ootBandListenerGen || !session) return;
+    // PAY-OPEN-SETTING: then any payment terms saved beside the contact before they had their own record (gigTerms).
+    var moved = typeof session.moveBookingContacts === 'function' ? session.moveBookingContacts() : Promise.resolve(0);
+    return moved.then(function(){ if(gen === _ootBandListenerGen && typeof session.moveGigTerms === 'function') return session.moveGigTerms(); });
   }).catch(function(e){ try { console.warn('[GCH-2] booking contact move', e); } catch(_){} }); } catch(e){}
 }
 var _msgsHasInit = false;
@@ -8539,6 +8542,7 @@ function _ootListenBandChat(){
     } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
     try { _ootLeaverNotice(); } catch(e){}   // LEAVER-NOTICE: tell a leader when a bandmate leaves
+    try { if(window.OOT_PAY_OPEN){ OOT_PAY_OPEN.homeNotice(); _ootDebriefPayListen(); } } catch(e){}   // PAY-OPEN-SETTING: my role is known now
     try { _ootVerifyNotice(); } catch(e){}   // EMAIL-VERIFY
     // Who can vote changed (joined, left, role changed): redraw every proposal count/badge.
     var rosterSig = members.map(function(m){ return m.id + ':' + m.role; }).join('|');
@@ -9504,19 +9508,31 @@ function listenGigDebriefs(){
   }); });
   // PAY-PRIVATE (Dec 24): a debrief's payment notes can name the fee, so in a private band they live in
   // bands/{b}/debriefPay/{gigId}, which only owners and admins read; musicians don't see the field.
+  // PAY-OPEN-SETTING: musicians read them too (never change them) while the band's money is open.
   if(_ootIsBandMode()) _ootListenScoped('gigdebriefs', function(){
-    if(!_ootIsBandAdmin()) return function(){};
-    return _ootDebriefPayCol().onSnapshot(function(snap){
-      _ootDebriefPay = {}; _ootDebriefPayReady = true;
-      snap.forEach(function(doc){ _ootDebriefPay[doc.id] = doc.data() || {}; });
-      _ootDebriefPayMove();
-    }, function(){ _ootDebriefPayReady = false; });
+    _ootDebriefPayLive.gen = _ootBandListenerGen; _ootDebriefPayLive.want = '';
+    _ootDebriefPayListen();
+    return function(){ _ootDebriefPayStop(); };
   });
 }
-var _ootDebriefPay = {}, _ootDebriefPayReady = false;
+var _ootDebriefPay = {}, _ootDebriefPayReady = false, _ootDebriefPayLive = { gen: -1, want: '', unsub: null };
 function _ootDebriefPayCol(){ return db.collection(window.OOT_BAND_ACCESS.paths.band(_ootSetlistStore().bandId) + '/debriefPay'); }
-/** Payment notes are the leaders' in a private band (PAY-PRIVATE). */
-function _ootDebriefPayVisible(){ return !_ootIsBandMode() || _ootIsBandAdmin(); }
+function _ootDebriefPayStop(){ if(_ootDebriefPayLive.unsub){ try { _ootDebriefPayLive.unsub(); } catch(e){} } _ootDebriefPayLive.unsub = null; _ootDebriefPayLive.want = ''; }
+/** PAY-OPEN-SETTING: read the payment notes while I may (leaders; musicians in a band whose money is open); stop when not. */
+function _ootDebriefPayListen(){
+  if(!_ootIsBandMode() || _ootDebriefPayLive.gen !== _ootBandListenerGen) return;
+  var want = _ootDebriefPayVisible() ? (_ootIsBandAdmin() ? 'lead' : 'open') : '';
+  if(want === _ootDebriefPayLive.want) return;
+  _ootDebriefPayStop(); _ootDebriefPayLive.want = want;
+  if(!want){ _ootDebriefPay = {}; _ootDebriefPayReady = false; return; }
+  _ootDebriefPayLive.unsub = _ootDebriefPayCol().onSnapshot(function(snap){
+    _ootDebriefPay = {}; _ootDebriefPayReady = true;
+    snap.forEach(function(doc){ _ootDebriefPay[doc.id] = doc.data() || {}; });
+    _ootDebriefPayMove();
+  }, function(){ _ootDebriefPayReady = false; _ootDebriefPayLive.unsub = null; _ootDebriefPayLive.want = ''; });
+}
+/** Payment notes are the leaders' in a private band (PAY-PRIVATE), and its musicians' too when its money is open. */
+function _ootDebriefPayVisible(){ return !_ootIsBandMode() || _ootIsBandAdmin() || !!(window.OOT_PAY_OPEN && OOT_PAY_OPEN.openToMe()); }
 function _ootDebriefPayNote(eid){
   var k = String(eid), p = _ootDebriefPay[k];
   return (p && typeof p.payment === 'string') ? p.payment : ((gigDebriefs[k] && gigDebriefs[k].payment) || '');
@@ -12166,6 +12182,7 @@ function _ootOnbCreate(){
     // CREATE-KEEP: after an error, or Back from another screen, the name typed is still here.
     '<label class="onb-label">Band name<input class="onb-input onb-band-name" maxlength="60" placeholder="e.g. The Night Owls" value="' + _ootOnbEsc(OOT_ONB.draftBandName || '') + '"></label>' +
     '<label class="onb-label">Your name in the band<input class="onb-input onb-my-name" maxlength="60" value="' + _ootOnbEsc(u.displayName || '') + '"></label>' +
+    (window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupHtml() : '') +   // PAY-OPEN-SETTING: who sees the band's money, off by default
     '<div class="onb-error" style="display:none"></div>' +
     '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
     _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invite a musician</b>.') +
@@ -12177,9 +12194,11 @@ function _ootOnbCreate(){
   btn.onclick = function(){
     btn.disabled = true; _ootOnbErr(card, '');
     OOT_ONB.draftBandName = card.querySelector('.onb-band-name').value;
-    window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '' })
+    var payOpen = window.OOT_PAY_OPEN ? OOT_PAY_OPEN.setupValue(card) : false;
+    window.OOT_BAND_SETUP.createBand(db, { uid: u.uid, bandName: card.querySelector('.onb-band-name').value, displayName: card.querySelector('.onb-my-name').value || u.displayName || '', payOpen: payOpen })
       .then(function(res){
         OOT_ONB.draftBandName = '';
+        try { if(window.OOT_PAY_OPEN) OOT_PAY_OPEN.toldFor(res.bandId); } catch(e){}   // they chose just now: no Home card about it
         return window.OOT_BAND_SETUP.getMembership(db, res.bandId, u.uid).then(function(m){ _ootOnbEnterBand(res.bandId, m, res.name, { created: true }); });
       }, function(err){
         btn.disabled = false;
@@ -12554,6 +12573,7 @@ function _ootApplyBandChrome(){
   try { var _sub = document.getElementById('songs-hero-sub'); if(_sub) _sub.textContent = 'YOUR BAND\'S SONGS'; } catch(e){}
   try { _ootListenBranding(); _ootRenderBandHomeImages(); } catch(e){}
   try { if(window.OOT_SETLIST_PERMS) OOT_SETLIST_PERMS.listen(); } catch(e){}
+  try { if(window.OOT_PAY_OPEN) OOT_PAY_OPEN.listen(); } catch(e){}   // PAY-OPEN-SETTING: who sees the band's money
   try { _ootRenderBandBar(); } catch(e){}
   try { _ootInstallChatTools(); } catch(e){}
   try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){}
@@ -20395,6 +20415,7 @@ function _ootGigDetailsGuard(col, bandId){
     doc: function(id){
       var ref = col.doc(id);
       var privRef = function(){ return db.doc(P.gigPrivate(bandId, String(id))); };
+      var termsRef = function(){ return db.doc(P.gigTerms(bandId, String(id))); };   // PAY-OPEN-SETTING: terms apart from the contact
       return {
         id: ref.id, path: ref.path,
         get: function(){ return ref.get(); },
@@ -20405,19 +20426,23 @@ function _ootGigDetailsGuard(col, bandId){
             d.contact = '';
           }
           // PAY-TERMS (Dec 24): payment terms never go on the band-wide record; a leader's save writes them here, whole.
+          // PAY-OPEN-SETTING (Dec 24): they go to gigTerms, apart from the booking contact, so a band that opens its money
+          // to its musicians never opens the contact.
           var hasTerms = Object.prototype.hasOwnProperty.call(d, 'terms'), terms = hasTerms && window.OOT_PAY_TERMS ? OOT_PAY_TERMS.normalize(d.terms) : null;
           delete d.terms;
-          if(hasTerms && (terms || data.terms === null)){ priv.terms = terms || firebase.firestore.FieldValue.delete(); keys.push('terms'); }
-          if(keys.length && _ootIsBandAdmin()){
-            writes.push(privRef().set(priv, { mergeFields: keys }));
-            if(hasTerms) writes.push(OOT_PAY_TERMS.syncLines(bandId, String(id), terms));   // each player's own pay line
+          if(_ootIsBandAdmin()){
+            if(keys.length) writes.push(privRef().set(priv, { mergeFields: keys }));
+            if(hasTerms && (terms || data.terms === null)){
+              writes.push(terms ? termsRef().set({ terms: terms }) : termsRef().delete());
+              writes.push(OOT_PAY_TERMS.syncLines(bandId, String(id), terms));   // each player's own pay line
+            }
           }
           writes.unshift(opts ? ref.set(d, opts) : ref.set(d));
           return Promise.all(writes).then(function(){});
         },
         delete: function(){
           var writes = [ref.delete()];
-          if(_ootIsBandAdmin()) writes.push(privRef().delete());
+          if(_ootIsBandAdmin()) writes.push(privRef().delete(), termsRef().delete());
           if(_ootIsBandAdmin() && window.OOT_PAY_TERMS) writes.push(OOT_PAY_TERMS.syncLines(bandId, String(id), null));   // PAY-TERMS: its players' pay lines go too
           return Promise.all(writes).then(function(){});
         }
@@ -23778,6 +23803,7 @@ function openGigSheet(ev, opts){
         ta.style.cssText = 'width:100%;margin:0;resize:vertical;min-height:'+(height||'48px')+';font-family:Exo 2,sans-serif;';
         ta.placeholder = placeholder;
         ta.value = fieldKey === 'payment' ? _ootDebriefPayNote(evId) : (dbf[fieldKey] || '');
+        if(fieldKey === 'payment' && _ootIsBandMode() && !_ootIsBandAdmin()){ ta.readOnly = true; ta.placeholder = 'No payment notes'; }   // PAY-OPEN-SETTING: musicians read them only
         ta.rows = 2;
         ta.onblur = function(){
           if(ta.value !== (fieldKey === 'payment' ? _ootDebriefPayNote(evId) : (_getDebrief(evId)[fieldKey]||''))){
@@ -29992,6 +30018,7 @@ function toggleBandRosterMenu(ev){
     if(_ootIsBandAdmin()){
       sheet.appendChild(btn('Roles', 'Make a bandmate an admin, musician or guest', '★', function(){ _ootOpenRolesSheet(); }));
       if(window.OOT_SETLIST_PERMS){ var wb = btn('Who can change setlists', OOT_SETLIST_PERMS.rowSub(), '⚿', function(){ OOT_SETLIST_PERMS.open(); }); wb.setAttribute('data-action', 'setlist-perms'); sheet.appendChild(wb); }   // SETLIST-MEMBER-EDIT
+      if(window.OOT_PAY_OPEN){ var pob = btn(OOT_PAY_OPEN.TITLE, OOT_PAY_OPEN.rowSub(), '$', function(){ OOT_PAY_OPEN.open(); }); pob.setAttribute('data-action', 'pay-open'); sheet.appendChild(pob); }   // PAY-OPEN-SETTING
       if(_ootCan('band.update')){ var nb = btn('Band name', _ootE(_ootBandName()) + ' · change it for everyone in the band', '✎', function(){ _ootRenameBand(); }); nb.setAttribute('data-action', 'band-name'); sheet.appendChild(nb); }   // OV-4, owner only (the rules' band update)
       sheet.appendChild(btn('Band photo', 'The photo on everyone\'s Home', '▣', function(){ _ootOpenMediaEditor('home'); }));
       sheet.appendChild(btn('Band logo', 'Shown on Home and on new flyers', '◆', function(){ _ootOpenMediaEditor('logo'); }));

@@ -4985,6 +4985,20 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
 ### App polish seen on camera (lesson frame reviews, Dec 24)
 
 Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts are named in each test.
+- [x] **PAY-OPEN-SETTING** *(Rich, Dec 24, request 433: "payment term visibility should be a selection… in my band… every member is a full member that gets to see everything… other bands may be more hierarchical… this should be a toggle option"; and "I don't care how new bands start, you can decide, but users need to know")* After PAY-PRIVATE every band was private, so a band that shares everything (Out of Time) had no way to keep sharing.
+  - **Who got stuck:** a bandleader whose band shares its money (their musicians lost the gig fee, the Pay log and the payouts overnight); a musician in that band (no way to see what the gig paid); an owner who never learned the choice exists.
+  - **Built (locally tested, NOT live):**
+    - One band setting **Who sees the band's money** (`bands/{b}.payOpen`): *Each person sees their own pay* (new bands) or *Bandmates see the band's money* (every musician reads the gig payment terms, every own-pay line, the whole Pay log, every payout and the debrief payment notes; read only). Subs see only their own pay and the booking contact stays with leaders either way. Owners and admins change it, in Pay ⋮ or Mates ⋮, with a confirm; the band gets a week's Home notice. Every phone follows at once, no reload.
+    - Told and shown: Create my band has the choice (off) and where to change it later; an existing band's owner gets a one-time Home card (Choose who sees it · Got it); New / Edit gig's Payment says "Bandmates can't see this · Change" or "Every bandmate sees this · Change"; Pay says the state under its header (leaders with Change; musicians "…Your bandleader can change this."); Help → Pay → **Who sees the band's money** (Show me, voiced).
+    - Payment terms moved to their own record `gigTerms/{gigId}` (out of `gigPrivate`, so the booking contact stays private); a leader's app moves older ones on open. Out of Time is turned on by `map-r968.mjs` at the switch-over, or `pay-private.mjs --pay-open`.
+    - Design, wording and the rules diff: [PAY-PRIVATE.md](PAY-PRIVATE.md) §7.
+  - **Proof:** rules R28.1–R28.4 and H7.1–H7.2; unit U-GUEST and MAP-U8; emulator PPM4 and SW1; browser PAYOPEN1 (`payopen.browser.test.mjs`): Lantern Row from sign-up; Pat books The Anchor ($600, cash notes) and logs it (Rosa, a sub, $150); off: Sam sees $225 only and no Payment card; Pat turns it on: Sam's open gig page gains the card and his Pay the band total, the whole payout; off again: his own line only; Rosa sees only her $150 throughout (checked every frame); the owner's one-time card; Help. Shots (412 px, dark and light): `samples/pay-open/`.
+  - **Needs Rich's yes:** the rules change (PAY-PRIVATE.md §7.1) and turning Out of Time on (§7.2), with the next publish.
+  - **Still open:**
+    - Offered fees on a gig offer (`gigOfferPrivate`) stay leaders-only even when the money is open. Who gets stuck: a musician in an open band answering In / Maybe / Out without the fee. Fix: read it with `payOpenToMe`; proof: a rules case and GIGOFFER1 with the band open.
+    - The band notice is in-app only (no phone push). Proof of a fix: a push to each musician's phone when it changes.
+    - Lesson idea: **Who sees the band's money** (filmed, for leaders): Pay ⋮ → the setting → the confirm, then a musician's phone before and after. The Show me exists; the filmed lesson doesn't.
+    - Lessons whose pay screens changed (re-check frames at the next film pass): Pay, pay-me, settle-up, pay-reports, reimburse (the line under Pay's header); book-gig and change-gig (the Payment section's new line and body hint).
 - [x] **MENU-DIM-FLASH** (publish-setlist frame review): Setlist actions → Publish for the gig showed the page
   full-bright, undimmed, for ~8 frames between the menu and the sheet (the same gap as MENU-SHEET-GAP and
   IMPORT-LIST-FLASH). Who saw it: every bandleader publishing a setlist, and every lesson filming one. **Done:** one shared

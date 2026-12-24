@@ -32,8 +32,10 @@ fee, the gross, the deposit, or anyone else's figure (PAYTERMS1 watches every fr
 
 | What | Where | Who reads |
 | --- | --- | --- |
-| The terms (fee, deposit, balance, how, collects, notes, payments received, each player's figure, a cancel outcome) | `bands/{b}/gigPrivate/{gigId}.terms` (beside the booking contact) | owners, admins |
-| One player's own line `{gigId, to, cents, when, v}` | `bands/{b}/gigPay/{gigId}_{memberId}` | that player, owners, admins |
+| The terms (fee, deposit, balance, how, collects, notes, payments received, each player's figure, a cancel outcome) | `bands/{b}/gigTerms/{gigId}.terms` (moved out of `gigPrivate` Dec 24, PAY-OPEN-SETTING) | owners, admins; every musician when the band's money is open |
+| One player's own line `{gigId, to, cents, when, v}` | `bands/{b}/gigPay/{gigId}_{memberId}` | that player, owners, admins; every musician when the band's money is open |
+
+**PAY-OPEN-SETTING (Dec 24):** the terms now have their own record, `gigTerms/{gigId} {terms}`, so "Who sees the band's money" can open them to musicians while the booking contact in `gigPrivate` stays leaders-only (a rule can't hide one field of a record). A leader's app moves terms saved beside the contact the first time it opens the band (`moveGigTerms`, js/oot-band-access.js); `pay-private.mjs` does the same for a band moved by hand. Details: [PAY-PRIVATE.md](PAY-PRIVATE.md) §7. The paragraph below describes the first build.
 
 Every band-wide gig save goes through `_ootGigDetailsGuard` (js/oot-app.js): `terms` is taken off the `gigdetails`
 record and written to `gigPrivate` whole (`mergeFields: ['terms']`), with the contact in the same write; the player

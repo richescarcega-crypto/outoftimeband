@@ -360,12 +360,13 @@ test('PAYTERMS2 multi-date copies, a date move keeps them, delete with money off
   await p.click('#app-confirm-ok');
   await waitForToast(p, (t) => /deleted$/.test(t.text));
 
-  let lines = [], terms = 0, onDetails = 0;
+  let lines = [], terms = 0, onDetails = 0, termsBesideContact = 0;
   for (let i = 0; i < 20; i++) {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       lines = (await db.collectionGroup('gigPay').get()).docs.map((d) => d.data());
-      terms = (await db.collectionGroup('gigPrivate').get()).docs.filter((d) => d.data().terms).length;
+      terms = (await db.collectionGroup('gigTerms').get()).docs.filter((d) => d.data().terms).length;   // PAY-OPEN-SETTING: terms have their own record
+      termsBesideContact = (await db.collectionGroup('gigPrivate').get()).docs.filter((d) => d.data().terms).length;
       onDetails = (await db.collectionGroup('gigdetails').get()).docs.filter((d) => 'terms' in d.data()).length;
     });
     if (lines.length === 1) break;
@@ -375,6 +376,7 @@ test('PAYTERMS2 multi-date copies, a date move keeps them, delete with money off
   assert.equal(lines[0].cents, 12000);
   assert.equal(terms, 1, 'the deleted date took its terms with it');
   assert.equal(onDetails, 0, 'terms never on the band-wide gig record');
+  assert.equal(termsBesideContact, 0, 'nor beside the booking contact (gigPrivate), which stays leaders-only whatever the band chooses');
   assert.deepEqual(await sam.page.evaluate(() => window.__forbiddenSeen), [], 'Sam never saw the fee or the deposit');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });

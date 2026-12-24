@@ -44,7 +44,7 @@ async function bandId(name) {
   await testEnv.withSecurityRulesDisabled(async (ctx) => { const qs = await ctx.firestore().collection('bands').where('name', '==', name).get(); id = qs.docs[0] && qs.docs[0].id; });
   return id;
 }
-const WATCHED = ['events', 'gigdetails', 'gigPrivate', 'gigPay', 'proposals', 'suggestions', 'announcements', 'flyers', 'library', 'gigChanges', 'gigNotices', 'venues'];
+const WATCHED = ['events', 'gigdetails', 'gigPrivate', 'gigTerms', 'gigPay', 'proposals', 'suggestions', 'announcements', 'flyers', 'library', 'gigChanges', 'gigNotices', 'venues'];
 /** Everything the forms here could write, as one string (so "nothing changed" is one comparison). */
 async function bandData(b) {
   const out = {};

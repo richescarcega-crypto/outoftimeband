@@ -302,7 +302,7 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   const gig = Object.entries(await bandDocs(B, 'events')).find(([, e]) => e.date === JAN15.ymd && e.type === 'gig');
   assert.ok(gig, 'the gig is on the calendar');
   assert.equal(booked.bookedEventId, gig[0]);
-  const gp = (await bandDocs(B, 'gigPrivate'))[gig[0]];
+  const gp = (await bandDocs(B, 'gigTerms'))[gig[0]];   // PAY-OPEN-SETTING: the terms' own record
   assert.ok(gp && JSON.stringify(gp).includes('60000'), 'the fee went with the gig, leaders only: ' + JSON.stringify(gp));
   // Every phone shows the booked gig; the "?" is gone.
   for (const k of ['sam', 'eli', 'jo']) {

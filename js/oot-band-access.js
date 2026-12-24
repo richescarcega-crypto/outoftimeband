@@ -50,6 +50,7 @@
     'setlist.update':   ['owner', 'admin'],
     'setlist.delete':   ['owner', 'admin'],          // with "Everyone", members may also delete setlists they created
     'band.setlistEdit': ['owner', 'admin'],          // change "Who can change setlists"
+    'band.payOpen':     ['owner', 'admin'],          // change "Who sees the band's money" (PAY-OPEN-SETTING)
     'notes.own':        ['owner', 'admin', 'member', 'guest'],
     'gig.read':         ['owner', 'admin', 'member', 'guest'],
     'membership.manage':['owner', 'admin'],          // never grants or removes 'owner'
@@ -79,6 +80,10 @@
   function setlistEditOf(band) {
     return band && band.setlistEdit === SETLIST_EDIT.EVERYONE ? SETLIST_EDIT.EVERYONE : SETLIST_EDIT.ADMINS;
   }
+
+ // PAY-OPEN-SETTING (request 433): "Who sees the band's money" (bands/{bandId}.payOpen). Only true opens it: then every
+  // musician (role 'member', never a guest) reads the pay log, every part, gig payment terms and debrief payment notes.
+  function payOpenOf(band) { return !!(band && band.payOpen === true); }
 
   var BAND_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
   var DOC_ID_RE = /^[A-Za-z0-9._-]{1,120}$/;
@@ -155,6 +160,13 @@
     },
     gigPrivate: function (bandId, eventId) {
       return paths.gigPrivates(bandId) + '/' + requireDocId(eventId, 'event id');
+    },
+    // PAY-TERMS / PAY-OPEN-SETTING: a gig's payment terms. Owners and admins; musicians too when the band's money is open.
+    gigTermsAll: function (bandId) {
+      return paths.band(bandId) + '/gigTerms';
+    },
+    gigTerms: function (bandId, eventId) {
+      return paths.gigTermsAll(bandId) + '/' + requireDocId(eventId, 'event id');
     },
     /** Band copy of one of the r968 calendar collections (see BAND_SCOPED_COLLECTIONS). */
     /** Band roster profile (name, instrument, colour, status) readable by the whole band. */
@@ -267,7 +279,7 @@
 
       /** The band record's settings ({ setlistEdit }), read when the band opens; setBand() keeps it current. */
       band: (opts && opts.band) || {},
-      setBand: function (b) { session.band = { setlistEdit: setlistEditOf(b) }; return session.band; },
+      setBand: function (b) { session.band = { setlistEdit: setlistEditOf(b), payOpen: payOpenOf(b) }; return session.band; },
 
       can: function (action, resource) { return can(membership, action, resource, session.band); },
 
@@ -276,6 +288,15 @@
         if (value !== SETLIST_EDIT.ADMINS && value !== SETLIST_EDIT.EVERYONE) return Promise.reject(accessError('invalid-setting', 'Unknown setting: ' + value));
         if (!session.can('band.setlistEdit')) return Promise.reject(accessError('permission-denied', 'Only owners and admins change this'));
         return docRef(db, paths.band(bandId)).update({ setlistEdit: value }).then(function () { return session.setBand({ setlistEdit: value }); });
+      },
+
+      /** PAY-OPEN-SETTING: owners/admins turn "Bandmates see the band's money" on (true) or off (false). */
+      setPayOpen: function (open) {
+        if (open !== true && open !== false) return Promise.reject(accessError('invalid-setting', 'payOpen is true or false'));
+        if (!session.can('band.payOpen')) return Promise.reject(accessError('permission-denied', 'Only owners and admins change this'));
+        return docRef(db, paths.band(bandId)).update({ payOpen: open }).then(function () {
+          session.band = { setlistEdit: setlistEditOf(session.band), payOpen: open }; return session.band;
+        });
       },
 
       /**
@@ -444,15 +465,17 @@
           // GCH-2: leaders also read gigPrivate and see its booking contact merged into each gig's details.
           // Everyone else never asks for it (the rules refuse them); an older contact still on gigdetails shows
           // until a leader's app moves it (moveBookingContacts).
-          var raw = null, priv = isLeader() ? null : {};
+          var raw = null, priv = isLeader() ? null : {}, terms = isLeader() ? null : {};
           function mergeDetails() {
-            if (raw === null || priv === null) return;
+            if (raw === null || priv === null || terms === null) return;
             var map = {};
             Object.keys(raw).forEach(function (id) {
               var d = {}; for (var k in raw[id]) { if (Object.prototype.hasOwnProperty.call(raw[id], k)) d[k] = raw[id][k]; }
               if (priv[id] && typeof priv[id].contact === 'string') d.contact = priv[id].contact;
-              // PAY-TERMS (Dec 24): leaders also see each gig's payment terms (js/oot-pay-terms.js).
-              if (priv[id] && priv[id].terms && typeof priv[id].terms === 'object') d.terms = priv[id].terms;
+              // PAY-TERMS (Dec 24): each gig's payment terms (js/oot-pay-terms.js), from gigTerms; terms a leader saved
+              // in gigPrivate before PAY-OPEN-SETTING show until their app moves them (moveGigTerms).
+              if (terms[id] && terms[id].terms && typeof terms[id].terms === 'object') d.terms = terms[id].terms;
+              else if (priv[id] && priv[id].terms && typeof priv[id].terms === 'object') d.terms = priv[id].terms;
               map[id] = d;
             });
             details = map;
@@ -473,7 +496,26 @@
               mergeDetails();
             }, function () { priv = {}; mergeDetails(); });
           }
-          return function () { stopped = true; unsubEvents(); unsubDetails(); unsubPriv(); };
+          // PAY-OPEN-SETTING: leaders always read the terms; a musician only while the band's money is open, followed
+          // live (the band record), so their open gig pages gain or lose the Payment card without a reload.
+          var unsubTerms = null, unsubBand = function () {};
+          function termsOn() {
+            if (unsubTerms || stopped) return;
+            unsubTerms = db.collection(paths.gigTermsAll(bandId)).onSnapshot(function (qs) {
+              var map = {};
+              qs.forEach(function (doc) { map[doc.id] = doc.data() || {}; });
+              terms = map;
+              mergeDetails();
+            }, function () { unsubTerms = null; terms = {}; mergeDetails(); });
+          }
+          function termsOff() { if (unsubTerms) { unsubTerms(); unsubTerms = null; } if (terms && Object.keys(terms).length) { terms = {}; mergeDetails(); } }
+          if (isLeader()) termsOn();
+          else if (session.role === 'member') {
+            unsubBand = db.doc(paths.band(bandId)).onSnapshot(function (b) {
+              if (payOpenOf((b && b.exists && b.data()) || {})) termsOn(); else termsOff();
+            }, function () { termsOff(); });
+          }
+          return function () { stopped = true; unsubEvents(); unsubDetails(); unsubPriv(); unsubBand(); if (unsubTerms) unsubTerms(); };
         }
       },
 
@@ -534,6 +576,27 @@
               // A contact a leader already saved privately wins over the older copy.
               if (typeof have !== 'string' && typeof m.contact === 'string' && m.contact) batch.set(privRefs[i], { contact: m.contact }, { merge: true });
               batch.set(db.doc(paths.gigDetail(bandId, m.id)), { contact: '' }, { merge: true });
+            });
+            return batch.commit().then(function () { return moves.length; });
+          });
+        });
+      },
+
+      /** PAY-OPEN-SETTING: a leader's app moves payment terms saved in gigPrivate (before Dec 24) to gigTerms. */
+      moveGigTerms: function () {
+        if (!isLeader()) return Promise.resolve(0);
+        return db.collection(paths.gigPrivates(bandId)).get().then(function (qs) {
+          var moves = [];
+          qs.forEach(function (doc) { var d = doc.data() || {}; if (d.terms && typeof d.terms === 'object') moves.push({ id: doc.id, terms: d.terms, contact: d.contact }); });
+          if (!moves.length) return 0;
+          var refs = moves.map(function (m) { return db.doc(paths.gigTerms(bandId, m.id)); });
+          return Promise.all(refs.map(function (r) { return r.get(); })).then(function (snaps) {
+            var batch = db.batch();
+            moves.forEach(function (m, i) {
+              // Terms a leader already saved in gigTerms win over the older copy.
+              if (!(snaps[i].exists && (snaps[i].data() || {}).terms)) batch.set(refs[i], { terms: m.terms });
+              // gigPrivate keeps only the booking contact (a whole write, so no FieldValue is needed here).
+              batch.set(db.doc(paths.gigPrivate(bandId, m.id)), typeof m.contact === 'string' ? { contact: m.contact } : {});
             });
             return batch.commit().then(function () { return moves.length; });
           });
@@ -616,8 +679,8 @@
       // The band's settings (who can change setlists). If they can't be read, the safe default: owners and admins.
       return docRef(db, paths.band(bandId)).get().then(function (b) {
         var d = (b && b.exists && b.data()) || {};
-        return { setlistEdit: setlistEditOf(d) };
-      }, function () { return { setlistEdit: SETLIST_EDIT.ADMINS }; }).then(function (band) {
+        return { setlistEdit: setlistEditOf(d), payOpen: payOpenOf(d) };
+      }, function () { return { setlistEdit: SETLIST_EDIT.ADMINS, payOpen: false }; }).then(function (band) {
         return createSession(db, bandId, uid, m, Object.assign({}, opts, { band: band }));
       });
     });
@@ -632,6 +695,7 @@
     BAND_SCOPED_COLLECTIONS: BAND_SCOPED_COLLECTIONS.slice(),
     SETLIST_EDIT: SETLIST_EDIT,
     setlistEditOf: setlistEditOf,
+    payOpenOf: payOpenOf,
     LIMITS: { SETLIST_NAME_MAX: SETLIST_NAME_MAX, SETLIST_SONGS_MAX: SETLIST_SONGS_MAX, NOTE_TEXT_MAX: NOTE_TEXT_MAX },
     paths: paths,
     dmPairId: dmPairId,

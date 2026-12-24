@@ -51,7 +51,7 @@ async function bandId(name) {
   await testEnv.withSecurityRulesDisabled(async (ctx) => { const qs = await ctx.firestore().collection('bands').where('name', '==', name).get(); id = qs.docs[0] && qs.docs[0].id; });
   return id;
 }
-const WATCHED = ['events', 'gigdetails', 'gigPrivate', 'gigPay', 'proposals', 'suggestions', 'announcements', 'flyers', 'library', 'gigChanges', 'gigNotices', 'venues', 'messages', 'pay', 'payShares', 'setlists', 'setlistPubs', 'availability', 'busy'];
+const WATCHED = ['events', 'gigdetails', 'gigPrivate', 'gigTerms', 'gigPay', 'proposals', 'suggestions', 'announcements', 'flyers', 'library', 'gigChanges', 'gigNotices', 'venues', 'messages', 'pay', 'payShares', 'setlists', 'setlistPubs', 'availability', 'busy'];
 async function bandData(b) { const out = {}; for (const c of WATCHED) out[c] = await listDocs(testEnv, 'bands/' + b + '/' + c); return JSON.stringify(out); }
 const evs = async (b) => Object.entries(await listDocs(testEnv, 'bands/' + b + '/events')).map(([id, d]) => Object.assign({ id }, d));
 /** The staging build's flag and the worker's address (named shortcut). */

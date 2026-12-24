@@ -66,6 +66,15 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/bands/$(bandId)).data.get('setlistEdit', 'admins') == 'everyone';
     }
 
+    // PAY-OPEN-SETTING (request 433, Dec 24; needs Rich's yes before it goes live): "Who sees the band's money", a
+    // band setting (bands/{b}.payOpen). true lets every musician (role 'member', never a guest) read the band's money
+    // as owners and admins do: the pay log, every person's part, gig payment terms (gigTerms), every own-pay line and
+    // the debrief payment notes. Missing or false (every new band): each person reads only their own (PAY-PRIVATE).
+    function payOpenToMe(bandId) {
+      return hasRole(bandId, ['member'])
+        && get(/databases/$(database)/documents/bands/$(bandId)).data.get('payOpen', false) == true;
+    }
+
     function validSetlist() {
       let d = request.resource.data;
       return d.keys().hasOnly(['id', 'name', 'gd', 'songs', 'created', 'linkedGigId', 'createdBy', 'updatedAt', 'updatedBy'])
@@ -688,7 +697,8 @@ service cloud.firestore {
       // membership and its band count (js/oot-band-setup.js createBand). Ownership moves only by OWNER-HANDOVER below.
       allow create: if mayStartBand(bandId)
         && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
-        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy', 'timeZone'])
+        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy', 'timeZone', 'payOpen'])
+        && request.resource.data.get('payOpen', false) is bool   // PAY-OPEN-SETTING: chosen at setup (default off)
         && bandZoneOk()
         && request.resource.data.bandId == bandId
         && request.resource.data.ownerUid == request.auth.uid
@@ -697,8 +707,9 @@ service cloud.firestore {
         && existsAfter(membershipPath(bandId))
         && getAfter(membershipPath(bandId)).data.role == 'owner';
       allow list, delete: if false;
-      // The owner changes the band record (never its owner or id); an admin changes only "Who can change setlists".
-      // setlistEdit is 'admins' or 'everyone' (missing reads as 'admins').
+      // The owner changes the band record (never its owner or id); an admin changes only "Who can change setlists"
+      // and "Who sees the band's money". setlistEdit is 'admins' or 'everyone' (missing reads as 'admins'); payOpen
+      // is true or false (missing reads as false).
       allow update: if ((hasRole(bandId, ['owner'])
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'bandId']))
           // OWNER-HANDOVER (Dec 21; needs Rich's yes before it goes live): the owner hands the band to an active admin.
@@ -708,13 +719,14 @@ service cloud.firestore {
             && request.resource.data.ownerUid is string && request.resource.data.ownerUid != request.auth.uid
             && handoverBatch(bandId, request.resource.data.ownerUid))
           || (hasRole(bandId, ['admin'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit', 'payOpen']))
           // BAND-TIMEZONE (Dec 24; needs Rich's yes before it goes live): a band made before the band's time zone was
           // stored gets it the first time an owner or admin opens the app. An admin may only fill it in, never change it.
           || (hasRole(bandId, ['admin'])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['timeZone'])
             && !('timeZone' in resource.data)))
         && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone']
+        && request.resource.data.get('payOpen', false) is bool
         && bandZoneOk();
 
       // BAND-TIMEZONE: the band's clock for automatic reminders' waking hours, an IANA name ("America/Los_Angeles").
@@ -853,22 +865,36 @@ service cloud.firestore {
           && !('terms' in request.resource.data);   // PAY-TERMS: payment terms only ever in gigPrivate
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
-      // PAY-TERMS (Dec 24; needs Rich's yes before it goes live): a gig's payment terms (fee, deposit, balance, how,
-      // who collects, notes, payments received, each player's own figure) sit with the booking contact, owners and
-      // admins only. A shallow check: known keys, a fee type, notes up to 500 characters, bounded lists.
+      // GCH-2: the booking contact, owners and admins only, whatever "Who sees the band's money" says.
+      // PAY-OPEN-SETTING (Dec 24): payment terms moved to gigTerms (below), which musicians may read when the band
+      // opens its money; terms saved here before can only be kept as they are or removed (a leader's app moves them).
       match /gigPrivate/{eventId} {
         allow read, delete: if hasRole(bandId, ['owner', 'admin']);
         allow create, update: if hasRole(bandId, ['owner', 'admin'])
           && request.resource.data.keys().hasOnly(['contact', 'terms'])
           && (!('contact' in request.resource.data)
               || (request.resource.data.contact is string && request.resource.data.contact.size() <= 500))
+          && (!('terms' in request.resource.data)
+              || (resource != null && 'terms' in resource.data && request.resource.data.terms == resource.data.terms));
+      }
+      // PAY-TERMS (Dec 24; needs Rich's yes before it goes live): a gig's payment terms (fee, deposit, balance, how,
+      // who collects, notes, payments received, each player's own figure), gigTerms/{gigId} { terms }. Owners and
+      // admins write them; they and, when the band's money is open (payOpenToMe), its musicians read them. A shallow
+      // check: known keys, a fee type, notes up to 500 characters, bounded lists.
+      match /gigTerms/{eventId} {
+        allow get, list: if hasRole(bandId, ['owner', 'admin']) || payOpenToMe(bandId);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.keys().hasOnly(['terms'])
           && (!('terms' in request.resource.data) || validPayTerms(request.resource.data.terms));
       }
       // PAY-TERMS: one player's own pay for one gig (gigPay/{gigId}_{memberId}), shown only when the leader turns on
-      // "Show each player their own pay". Only that player and the band's owners and admins read it; leaders write it.
+      // "Show each player their own pay". Only that player and the band's owners and admins read it (and every
+      // musician when the band's money is open); leaders write it.
       match /gigPay/{lineId} {
         allow get, list: if hasRole(bandId, ['owner', 'admin'])
-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
+          || (activeMember(bandId) && resource.data.to == myMemberId(bandId))
+          || payOpenToMe(bandId);
         allow create, update: if hasRole(bandId, ['owner', 'admin'])
           && request.resource.data.keys().hasOnly(['gigId', 'to', 'cents', 'when', 'v'])
           && request.resource.data.gigId is string && request.resource.data.to is string && request.resource.data.to.size() > 0
@@ -896,7 +922,8 @@ service cloud.firestore {
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
       match /debriefPay/{eventId} {
-        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
+        allow read: if hasRole(bandId, ['owner', 'admin']) || payOpenToMe(bandId);   // PAY-OPEN-SETTING: read only
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
         allow create, update: if hasRole(bandId, ['owner', 'admin'])
           && request.resource.data.keys().hasOnly(['payment', 'lastEditedBy', 'lastEditedAt'])
           && request.resource.data.payment is string && request.resource.data.payment.size() <= 2000;
@@ -933,9 +960,11 @@ service cloud.firestore {
       //    payout holds the gross, the expenses and everyone's part, so only owners and admins read the pay log. A
       //    musician (or a sub with an account) reads only the entries made out to them (`to`: their payments,
       //    reimbursements and paid-back requests) and their own part of each payout in payShares below.
+      //    PAY-OPEN-SETTING (request 433): in a band whose money is open, every musician reads the whole log again.
       match /pay/{entryId} {
         allow get, list: if hasRole(bandId, ['owner', 'admin'])
-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
+          || (activeMember(bandId) && resource.data.to == myMemberId(bandId))
+          || payOpenToMe(bandId);
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.venue is string && request.resource.data.venue.size() > 0
           && request.resource.data.gross is number && request.resource.data.exp is number
@@ -961,7 +990,8 @@ service cloud.firestore {
       //    they are adding), so each bandmate sees their part at once; a leader's phone puts right anything else. ──
       match /payShares/{shareId} {
         allow get, list: if hasRole(bandId, ['owner', 'admin'])
-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
+          || (activeMember(bandId) && resource.data.to == myMemberId(bandId))
+          || payOpenToMe(bandId);
         allow create: if validPayShare(shareId)
           && (hasRole(bandId, ['owner', 'admin'])
               || (hasRole(bandId, ['member'])

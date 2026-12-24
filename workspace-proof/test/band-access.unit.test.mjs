@@ -131,8 +131,12 @@ test('U-GUEST the permissions table matches the rules, action by action', () => 
   // reads only what is theirs (their own entries and their parts of payouts). Guests have no Pay tab (yet).
   const payRead = rules.split('match /pay/{')[1].split('\n').find((l) => /allow get, list: if/.test(l));
   assert.match(payRead, /allow get, list: if hasRole\(bandId, \['owner', 'admin'\]\)$/, 'the pay log: owners and admins');
-  assert.match(rules.split('match /pay/{')[1], /^\s+\|\| \(activeMember\(bandId\) && resource\.data\.to == myMemberId\(bandId\)\);/m, 'a bandmate: only what is made out to them');
-  assert.match(rules.split('match /payShares/{')[1], /allow get, list: if hasRole\(bandId, \['owner', 'admin'\]\)\n\s+\|\| \(activeMember\(bandId\) && resource\.data\.to == myMemberId\(bandId\)\);/, 'a part: its person and the leaders');
+  // PAY-OPEN-SETTING (Dec 24): …and every musician, only while the band's money is open (payOpenToMe: role 'member').
+  assert.match(rules.split('match /pay/{')[1], /^\s+\|\| \(activeMember\(bandId\) && resource\.data\.to == myMemberId\(bandId\)\)\n\s+\|\| payOpenToMe\(bandId\);/m, 'a bandmate: only what is made out to them, or all of it in an open band');
+  assert.match(rules.split('match /payShares/{')[1], /allow get, list: if hasRole\(bandId, \['owner', 'admin'\]\)\n\s+\|\| \(activeMember\(bandId\) && resource\.data\.to == myMemberId\(bandId\)\)\n\s+\|\| payOpenToMe\(bandId\);/, 'a part: its person and the leaders, or every musician in an open band');
+  assert.match(rules, /function payOpenToMe\(bandId\) \{\n\s+return hasRole\(bandId, \['member'\]\)\n\s+&& get\([^\n]+\.data\.get\('payOpen', false\) == true;/, 'open means musicians only (never guests), and only payOpen == true');
+  assert.deepEqual(ACCESS.PERMISSIONS['band.payOpen'].slice().sort(), ['admin', 'owner'], 'owners and admins change it, as the band update rule says');
+  assert.match(rules, /hasRole\(bandId, \['admin'\]\)\n\s+&& request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasOnly\(\['setlistEdit', 'payOpen'\]\)/);
   assert.deepEqual(ACCESS.PERMISSIONS['pay.read'].slice().sort(), ['admin', 'member', 'owner'], 'the Pay tab: owners, admins and musicians');
   for (const a of ['pay.read', 'library.create', 'proposal.read', 'proposal.create', 'contacts.read', 'setlist.create']) {
     assert.equal(ACCESS.can({ status: 'active', role: 'guest' }, a, null, { setlistEdit: 'everyone' }), false, 'a guest can\'t ' + a);
