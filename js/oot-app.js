@@ -15280,6 +15280,7 @@ function _ootRenderShow(){
     (!OOT_EVENT_CANCEL.syncShown({ online: online, syncedAt: synced, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown }) ? '' : '<div class="sv-sync" data-online="' + online + '">' + (online ? 'Up to date · last checked ' + when(synced) : 'Offline — showing what this phone last loaded at ' + when(synced) + '. Changes since then aren\'t shown yet.') + ((_ootSync.shown = OOT_EVENT_CANCEL.pendingShown({ online: online, pending: _ootSync.pending, pendingSince: _ootSync.since, shown: _ootSync.shown })) ? '<br>' + _ootSync.pending + ' change' + (_ootSync.pending === 1 ? '' : 's') + ' from you waiting to sync.' : '') + '</div>') +
     (savedLine ? '<div class="sv-saved">' + _ootE(savedLine) + '</div>' : '') +
     (sl && window.OOT_STAGE_TEMPO ? '<div class="sv-notempo" hidden></div>' : '') +   // STAGE-LYRICS: songs with no tempo
+    (sl && window.OOT_STAGE_SETTINGS ? '<button type="button" class="sv-stageset" style="display:block;margin:6px 0 0;min-height:44px;padding:0 14px;border-radius:12px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;">⚙ Stage settings: click, text size, pedal</button>' : '') +   // STAGE-LYRICS: set once before the show
     ((ev.canceled || det.canceled) ? '<div class="gc-canceled sv-cxnote"><b>CANCELED</b>' + (det.cancelNote ? ' — ' + _ootE(det.cancelNote) : '') + '</div>' : '') +
     _ootAnnForShow(ev) +
     '<div class="sv-grid"><div><span>Load-in</span><b class="sv-loadin' + (det.loadin ? '">' + _ootE(det.loadin) : ' oot-empty">Not set') + '</b></div>' + (det.sc ? '<div><span>Sound check</span><b class="sv-sc">' + _ootE(det.sc) + '</b></div>' : '') + '<div><span>Show</span><b class="sv-settime">' + _ootE(det.settime || 'Time TBD') + '</b></div></div>' +
@@ -15303,6 +15304,7 @@ function _ootRenderShow(){
     _ootOnbHelp('Who sees what here?', 'Song notes and this show\'s notes are the band\'s. Lines marked <b>Only you</b> are your private cues — nobody else sees them, and they\'re never in flyers, chat or band exports. Offline, this shows what your phone last loaded.') + '</div>';
   ov.innerHTML = html;
   try { var _nt = ov.querySelector('.sv-notempo'); if(_nt) OOT_STAGE_TEMPO.showLine(_nt, pub ? pub.songs : _ootPlaySongs(slSongs), sl && sl.id); } catch(e){}
+  try { var _ss = ov.querySelector('.sv-stageset'); if(_ss) _ss.onclick = function(e){ e.stopPropagation(); OOT_STAGE_SETTINGS.open(); }; } catch(e){}
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
   try { OOT_EVENT_CANCEL.decorateShow(ov, ev); } catch(e){}   // leaders: ⋮ Edit / Send a gig change / Cancel gig / Share
@@ -25442,6 +25444,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
     if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ return _ootOpenStageMode(s); });
+    if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, text size and pedal buttons, for this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
     _mk('Stage setlist', 'Print or phone copy; every page says which version it is', '▤', function(){ return _ootOpenStage(s); }, '#oot-stage');
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ return _ootOpenPublish(s); });
     if(_slEdit){
@@ -25931,7 +25934,8 @@ function openImportSongsModal(){
           '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>'+
           '<span>Choose a file (.csv)</span>'+
         '</button>'+
-        '<input type="file" id="import-songs-file" accept=".csv,text/csv,text/plain" style="display:none;" onchange="_ootPasteFilePick(event)">'+
+        // STAGE-LYRICS-CHORDPRO: ChordPro files (Songbook and other chord apps), one or many, add songs with their lyrics.
+        '<input type="file" id="import-songs-file" multiple accept=".csv,text/csv,text/plain,.cho,.chopro,.chordpro,.pro,.crd,.txt" style="display:none;" onchange="_ootPasteFilePick(event)">'+
         '<div id="import-songs-preview-summary" style="margin-top:8px;font-size:11px;color:#4a9eff;min-height:14px;flex-shrink:0;"></div>'+
         '<div id="import-songs-preview-list" style="display:none;margin-top:8px;flex:1;min-height:120px;overflow-y:auto;border:1px solid rgba(74,158,255,.18);border-radius:12px;padding:6px;background:rgba(6,14,28,.45);"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-shrink:0;">'+
@@ -26123,7 +26127,8 @@ function previewImportSongs(fileRows){
   if(!list) return;
   list.innerHTML = '';
   var status = function(r){
-    return (r.duplicate || r.dupInPaste) ? _ootPasteDupChoice(r) : (r.missingArtist ? '<span class="ip-st ip-warn">No artist (add one, or leave it blank)</span>' : '<span class="ip-st ip-ok">Ready</span>');
+    var lyr = r.lyrics ? ' <span class="ip-st ip-ok ip-lyr">🎤 With lyrics</span>' : '';   // STAGE-LYRICS-CHORDPRO
+    return ((r.duplicate || r.dupInPaste) ? _ootPasteDupChoice(r) : (r.missingArtist ? '<span class="ip-st ip-warn">No artist (add one, or leave it blank)</span>' : '<span class="ip-st ip-ok">Ready</span>')) + lyr;
   };
   rows.forEach(function(r, idx){
     var row = document.createElement('div');
@@ -26201,9 +26206,47 @@ function _ootPasteFileRows(text){
   }
   return out;
 }
+/** STAGE-LYRICS-CHORDPRO: ChordPro files become rows like a CSV's (title, artist, key, BPM from the file; the file's
+ *  name when it has no title), each carrying its lyrics and time signature, saved after the songs (commitImportSongs). */
+function _ootChordProRows(files){
+  var C = window.OOT_CHORDPRO;
+  return Promise.all(files.map(function(f){ return new Promise(function(res){ var r = new FileReader(); r.onload = function(){ res({ f: f, t: String(r.result || '') }); }; r.onerror = function(){ res({ f: f, t: '' }); }; r.readAsText(f, 'utf-8'); }); })).then(function(list){
+    var rows = [], n = 0;
+    list.forEach(function(x){
+      C.split(x.t).forEach(function(one){
+        var p = C.parse(one); if(!p.parts.length) return;
+        var title = _normalizeImportSongText(p.meta.title || x.f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' '));
+        if(!title) return;
+        rows.push({ lineNumber: ++n, raw: x.f.name, title: title, artist: _normalizeImportSongText(p.meta.artist || ''), method: 'chordpro',
+          key: p.meta.key || '', bpm: p.meta.tempo || 0, ts: p.meta.time || '', dur: '', lyrics: p.parts });
+      });
+    });
+    return rows;
+  });
+}
 function _ootPasteFilePick(ev){
   var input = ev && ev.target, f = input && input.files && input.files[0];
   if(!f) return;
+  var all = Array.prototype.slice.call(input.files);
+  var cho = window.OOT_CHORDPRO ? all.filter(function(x){ return /\.(cho|chopro|chordpro|pro|crd)$/i.test(x.name); }) : [];
+  var txt = window.OOT_CHORDPRO ? all.filter(function(x){ return /\.txt$/i.test(x.name); }) : [];
+  if(cho.length || all.length > 1 || (txt.length && window.OOT_CHORDPRO)){
+    // ChordPro (or several files): each song becomes a row; a .txt counts when it has ChordPro in it.
+    Promise.all(txt.map(function(x){ return x.text ? x.text().then(function(t){ return OOT_CHORDPRO.looksLike(t) ? x : null; }, function(){ return null; }) : Promise.resolve(x); })).then(function(okTxt){
+      var files = cho.concat(okTxt.filter(Boolean));
+      if(!files.length && all.length === 1) return _ootPasteFileRead(f, input);
+      return _ootChordProRows(files).then(function(rows){
+        try { input.value = ''; } catch(e2){}
+        if(!rows.length){ toast('No songs found in ' + (files.length === 1 ? files[0].name : files.length + ' files') + '.', {tone:'error', duration:5000}); return; }
+        window.__importSongsSource = files.length === 1 ? files[0].name : files.length + ' ChordPro files';
+        previewImportSongs(rows);
+      });
+    });
+    return;
+  }
+  _ootPasteFileRead(f, input);
+}
+function _ootPasteFileRead(f, input){
   var reader = new FileReader();
   reader.onload = function(e){
     var rows = [];
@@ -26222,7 +26265,7 @@ function commitImportSongs(){
   if(!rows.length) return;
   var checks = Array.prototype.slice.call(document.querySelectorAll('#import-songs-preview-list .import-song-check:checked'));
   if(!checks.length){ toast('Select at least one song to import', {tone:'error'}); return; }
-  var newSongs = [], updated = [], skipped = 0, taken = {};
+  var newSongs = [], updated = [], skipped = 0, taken = {}, lyricJobs = [];   // lyricJobs: STAGE-LYRICS-CHORDPRO
   checks.forEach(function(cb){
     var r = rows[Number(cb.getAttribute('data-idx'))];
     if(!r || !r.title) return;
@@ -26240,7 +26283,9 @@ function commitImportSongs(){
         songDetails[String(mine.id)] = d0;
         try { var w0 = _ootSongDetailsWrite(mine.id, d0); if(w0 && w0.catch) w0.catch(function(){}); } catch(e){}
       }
-      updated.push(mine); return;
+      updated.push(mine);
+      if(r.lyrics) lyricJobs.push({ song: mine, parts: r.lyrics, ts: r.ts });
+      return;
     }
     var chosenCopy = (r.duplicate && r.dupChoice === 'both') || (r.dupInPaste && r.dupChoice === 'add');
     if(!chosenCopy && (mine || taken[k])){ skipped++; return; }
@@ -26256,6 +26301,7 @@ function commitImportSongs(){
     if(r.bpm) newSong.bpm = r.bpm;
     library.push(newSong);
     newSongs.push(newSong);
+    if(r.lyrics) lyricJobs.push({ song: newSong, parts: r.lyrics, ts: r.ts });
     // A CSV file's key, BPM and length also go to Song details, as the old file import did.
     if(r.key || r.bpm || r.dur){
       var det = Object.assign({}, songDetails[String(newSong.id)] || {}, { key: r.key || '', bpm: r.bpm || 0, dur: r.dur || '' });
@@ -26276,6 +26322,9 @@ function commitImportSongs(){
       }
     } catch(e){}
   }
+  // STAGE-LYRICS-CHORDPRO: the lyrics from ChordPro files, after the songs (the lyrics rule needs the song in Songs).
+  // Songs that already had lyrics ask first, all at once (js/oot-lyrics-ui.js importMany).
+  if(lyricJobs.length && window.OOT_LYRICS && OOT_LYRICS.importMany){ try { OOT_LYRICS.importMany(lyricJobs); } catch(e){} }
   // IMPORT-LIST-FLASH (import take-5 review, Dec 23): when recordings are looked up before Find missing details opens,
   // the import sheet stays up (its button says so) and goes in the same moment the details sheet opens, so the bare
   // Songs list no longer shows between the two.

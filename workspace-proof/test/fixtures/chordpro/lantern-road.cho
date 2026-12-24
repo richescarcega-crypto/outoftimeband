@@ -1,0 +1,39 @@
+# Invented song for the app's tests (Copper Lane, a fictional band)
+{title: Lantern Road}
+{artist: The Fictionals}
+{key: D}
+{tempo: 96}
+{time: 3/4}
+{capo: 2}
+{define: Dsus4 base-fret 1 frets x x 0 2 3 3}
+
+[D] [G] [D] [A]
+
+{c: Build slowly, drums on the second line}
+[D]Lantern road and the [G]lamps burn low
+I [A]follow the light where the [D]river goes
+<b>Every mile is a [G]song I [A]know</b>
+
+{soc}
+{soh}[G]Lantern road, [D]lantern road{eoh}
+[A]Carry me home to the [D]valley
+{eoc}
+
+{start_of_verse: label="Verse 2"}
+[D]Wheels on the gravel, a [G]porch light on
+{ci: softer here}
+[A]Mother is singing the [D]old one's song
+{end_of_verse}
+
+{chorus}
+
+{c: Fiddle solo}
+
+{sob: Bridge}
+<i>[Bm]Hold the lantern [G]high</i>
+{eob}
+
+{highlight: Last chorus: everyone sings}
+{soc: Last chorus}
+[G]Lantern road, [D]lantern road
+{eoc}

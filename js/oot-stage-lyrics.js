@@ -1,117 +1,177 @@
 /**
- * OOT_STAGE_LYRICS (STAGE-LYRICS, approved Dec 24). A song with lyrics inside Stage mode (js/oot-stage-mode.js hands
- * this module its card's body). Phone first, one design that grows with the screen (clamp on the viewport) to an 820 x
- * 1180 or 1180 x 820 tablet. Built equally for a stomp box and for hands: every pedal action has a 56 px touch control,
- * and nothing needs a pedal (pedal hints appear only once a pedal key has been pressed).
+ * OOT_STAGE_LYRICS (STAGE-LYRICS, approved Dec 24; the simpler stage screen, Rich Dec 24: "i need lyrics and click
+ * cue"). A song with lyrics inside Stage mode (js/oot-stage-mode.js hands this module its card's body). Phone first,
+ * one design that grows with the screen to an 820 x 1180 or 1180 x 820 tablet.
  *
- * The live routine (Rich, Dec 24): next song → start the click → Start when the band is ready → get ready → the cue
- * bar → the count-in he speaks to the band → the song starts → the gold line follows. All of it on the click, on the
- * song's meter (js/oot-stage-click.js meter):
- *  - Get ready: free time to get into playing position (this device's setting, default 2 s, rounded to whole clicks;
- *    0 skips it). A calm ring while the click's boxes already flash. Go now (a second Start tap) skips to the cue bar.
- *  - The cue bar: one bar, big words on the beat: READY · SET · 3 · 4 (3/4: READY · SET · 3; 2/4: READY · SET).
- *  - The count-in: 1 or 2 bars (the song's setting) of big 1 · 2 · 3 · 4, which he says to the band. 6/8 and 12/8
- *    count the big pulse (1 · 2; 1 · 2 · 3 · 4) unless the song counts every eighth. With no BPM: a countdown in seconds.
+ * While the song plays the screen is only the words and the click (the two boxes in Stage mode's top bar): no buttons.
+ * Part names (CHORUS, VERSE 2) sit in the lyrics as small labels. The gold current line stays about a third down with
+ * the last 2 lines sung above it (3 on a tablet) and as many next lines as fit below.
+ *
+ * The live routine (Rich, Dec 24: "tapping start should start the click... for a beat of 4 or whatever the Time is for
+ * that song... then, the audio cue, then the count in"). All of it on the click, on the song's meter:
+ *  - Start (tap, or press the pedal): the click starts at once (seen, heard or both: Stage settings).
+ *  - Get ready: 1 bar of the click by default (Stage settings: none to 4 bars; a song can have its own). A calm ring
+ *    beside GET READY.
+ *  - The cue bar: one bar of big words on the beat: READY · SET · 3 · 4 (3/4: READY · SET · 3; 2/4: READY · SET).
+ *  - The count-in he says to the band: 1 or 2 bars of big 1 · 2 · 3 · 4. With the click set to Audio or Both, the cue
+ *    and the count are spoken on their beats too (js/oot-stage-click.js say). With no BPM: a countdown in seconds.
  *  - Play: the song's first beat; the lyrics clock starts there.
- *  A pedal press or Cancel during get ready, the cue bar or the count-in goes back to Ready (a false start is easy to
- *  fix).
- *  - Ready: Start (button, or the pedal). Between songs the pedal, a swipe or the buttons change songs; holding the
- *    pedal at Ready skips to the next song.
- *  - Running: the pedal, a swipe, ‹ Line / Line › and Part » move lines only; a tap on a line jumps there; a part label
- *    jumps to that part. With timing the line moves by itself on the click's clock; any press or tap snaps to that line
- *    and gently re-learns tonight's tempo. After 3 lines with no correction it shows it's guessing (an outline, and
- *    more lines around it). The current line and at least the next 2 are always on screen. Next song is hidden: a
- *    stray touch can't leave the song. End song: hold the button (or hold the pedal, or the End key), or go past the
- *    last line.
- *  - Done: "Song done"; the pedal, a swipe or Next song moves on; Start again replays it.
+ *  The back pedal or the small Cancel goes back to Ready (a false start is easy to fix).
+ *
+ * Catching up, with no buttons (the design team's review, Dec 24):
+ *  - Tap the line you're on: it becomes the current line and teaches tonight's tempo. A tap is under 10 px of movement
+ *    and under 300 ms. A line already sung needs a 0.3 s press, so a brush never jumps back.
+ *  - Drag the words to look. Dragging never changes the line; the view glides back 3 s after you let go.
+ *  - A quick sideways swipe moves one line. Two fingers pinch the text size (Stage mode), never a tap or a drag.
+ *  - Pedal (approved Dec 24): press = next line, back = back a line, hold forward = next part, hold back = the start
+ *    of this part (at the start of the first part: stop the song). A stomp box can teach each job a button.
+ *  - Guessing (no correction for 3 lines): a dashed outline with "Tap your line".
+ *  - The song ends by itself after the last line. To stop early: hold Stage mode's ✕, hold the back pedal at the start
+ *    of the song, or the End key.
+ *  - Ready: ▶ Start, the first lines waiting; between songs the pedal, a swipe or the buttons change songs.
+ *  - Done: "Song done" and ↺ Start again; Next song is Stage mode's button.
  * Words go in through textContent only (SAFE-TEXT).
  *
- * mount(body, item, ctx) -> { key(e), keyup(e), swipe(dir), running(), state(), destroy() };  reset(memKey).
- * item: Stage mode's song card (bpm, ts) with .lyrics = { parts, timing, countBars, countBy, countSec };  ctx: { memKey, ov, nextSong(),
- * prevSong(), clock (OOT_STAGE_CLICK clock for this song, or null) }.
+ * mount(body, item, ctx) -> { key(e), swipe(dir), running(), state(), stopSong(), cancelTouch(), relayout(), destroy() };
+ * reset(memKey).
+ * item: Stage mode's song card (bpm, ts, key) with .lyrics = { parts, timing, countBars, countBy, countSec, settleBars };
+ * ctx: { memKey, ov, boxSlot (the top bar's place for the click), clock, bpm, tempoLine, nextSong(), prevSong(),
+ *   pinching(), onPhase(phase) }.
  */
 (function (root) {
   'use strict';
   var L = root.OOT_LYRICS;
-  var mem = {};        // memKey -> song state (kept across A−/A+ and a reopen; reset on arriving at the song)
-  var HOLD_MS = 600, END_HOLD_MS = 700;
-  var PEDAL = 'oot_pedal_seen';
+  var mem = {};        // memKey -> song state (kept across a repaint and a reopen; reset on arriving at the song)
+  var HOLD_MS = 600;   // a held pedal
+  var TAP_MS = 300, TAP_PX = 10, BACK_MS = 300, LOOK_MS = 3000;
+  var PEDAL = 'oot_pedal_seen', HINT = 'oot_stage_hint_day';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function button(cls, text, aria) { var b = el('button', cls, text); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); return b; }
   function now() { return Date.now(); }
   function pedalSeen() { try { return localStorage.getItem(PEDAL) === '1'; } catch (e) { return false; } }
   function markPedal() { try { localStorage.setItem(PEDAL, '1'); } catch (e) {} }
+  function day() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function SP() { return root.OOT_STAGE_SETTINGS ? root.OOT_STAGE_SETTINGS.prefs() : { songInfo: false, lineButtons: false }; }
+  function pedalJob(k) {
+    if (root.OOT_STAGE_SETTINGS) return root.OOT_STAGE_SETTINGS.pedal.action(k);
+    return /^(ArrowRight|ArrowDown|PageDown| |Enter)$/.test(k) ? 'go' : /^(ArrowLeft|ArrowUp|PageUp)$/.test(k) ? 'back' : null;
+  }
 
   function css() {
     if (document.getElementById('oot-stagelyrics-css')) return;
     var s = document.createElement('style'); s.id = 'oot-stagelyrics-css';
     s.textContent = [
-      '#oot-stagemode{--sl-cur:calc(clamp(26px,min(7.4vw,5.6vh),68px)*var(--sm-scale,1))}',
-      '#oot-stagemode .sm-body.sm-lyr{justify-content:flex-start;overflow:hidden;padding:clamp(6px,1.2vh,14px) max(4vw,14px) 0}',
-      // While a song runs, Stage mode's Back / Next song row gives way to the line controls (no stray song change).
+      // Dense by default (Rich Dec 24: "more lyrics per square inch"): the next lines are the base size, never under
+      // 13 px; the gold current line a fifth larger. A pinch or Stage settings scales both (--sm-scale).
+      '#oot-stagemode{--sl-base:max(13px,calc(clamp(24px,min(5.9vw,4.6vh),54px)*var(--sm-scale,1)));--sl-cur:calc(var(--sl-base)*1.2)}',
+      '#oot-stagemode .sm-body.sm-lyr{justify-content:flex-start;overflow:hidden;padding:0 max(3.5vw,12px);touch-action:none}',
+      // While a song runs, Stage mode's Back / Next song row goes (no stray song change).
       '#oot-stagemode.sm-running .sm-nav{display:none}',
       '#oot-stagemode .sl{display:flex;flex-direction:column;flex:1;min-height:0}',
-      '#oot-stagemode .sl-head{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}',
-      '#oot-stagemode .sl-num{font-family:"Russo One",sans-serif;font-size:clamp(16px,3.6vw,30px);color:#8fb4ff}',
-      '#oot-stagemode .sl-title{font-family:"Russo One",sans-serif;font-size:clamp(20px,5vw,42px);line-height:1.1;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}',
-      '#oot-stagemode .sl-facts{display:flex;gap:6px 16px;font-weight:700;font-size:clamp(18px,4.2vw,36px);white-space:nowrap}',
+      // Ready only: song info (if chosen), the band note, my cue, the no-tempo line.
+      '#oot-stagemode .sl-pre{display:flex;flex-direction:column;gap:4px;padding-top:clamp(6px,1.2vh,12px)}',
+      '#oot-stagemode .sl-pre:empty{display:none}',
+      '#oot-stagemode.sm-running .sl-pre{display:none}',
+      '#oot-stagemode .sl-facts{display:flex;gap:6px 18px;font-weight:700;font-size:clamp(17px,4.2vw,32px);white-space:nowrap}',
       '#oot-stagemode .sl-facts small{font-size:.6em;color:#9fb3d9;font-weight:400;margin-right:4px}',
       '#oot-stagemode .sl-key{color:#ffd84a}',
-      '#oot-stagemode .sl-note{margin-top:4px;font-size:clamp(14px,3.3vw,24px);color:#c9d8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid #4a9eff;padding-left:8px}',
+      '#oot-stagemode .sl-note{font-size:clamp(14px,3.3vw,24px);color:#c9d8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid #4a9eff;padding-left:8px}',
       '#oot-stagemode .sl-note.cue{border-left-color:#ffd84a}',
-      '#oot-stagemode .sl-strip{display:flex;align-items:center;gap:8px;margin:clamp(6px,1.2vh,12px) 0 0}',
-      '#oot-stagemode .sl-parts{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px 0}',
-      '#oot-stagemode .sl-parts::-webkit-scrollbar{display:none}',
-      '#oot-stagemode .sl-parts button{flex:0 0 auto;min-height:56px;min-width:56px!important;padding:0 clamp(12px,2.6vw,20px);border-radius:999px!important;font-size:clamp(15px,3.5vw,22px);font-weight:600;white-space:nowrap}',
-      '#oot-stagemode .sl-parts button[aria-current="true"]{border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important;background:#2a2206!important}',
-      '#oot-stagemode .sl-mode{display:block;margin-top:4px;font-size:clamp(13px,3vw,18px);color:#9fb3d9;min-height:1.3em}',
-      '#oot-stagemode .sl-mode[data-m="follow"]{color:#7fe3bd}',
-      '#oot-stagemode .sl-mode[data-m="guess"],#oot-stagemode .sl-mode[data-m="done"]{color:#ffe08a}',
-      '#oot-stagemode .sl-view{position:relative;flex:1;min-height:0;overflow:hidden;margin-top:2px;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}',
-      '#oot-stagemode .sl-col{position:absolute;left:0;right:0;top:0;transition:transform .18s ease-out;will-change:transform}',
-      '@media (prefers-reduced-motion:reduce){#oot-stagemode .sl-col{transition:none}}',
-      '#oot-stagemode .sl-line{font-size:calc(var(--sl-cur)*.8);line-height:1.22;padding:clamp(4px,.8vh,8px) 0 clamp(4px,.8vh,8px) clamp(12px,2.4vw,22px);border-left:clamp(5px,.9vw,8px) solid transparent;color:#e8f0ff;opacity:0;transition:opacity .18s;overflow-wrap:anywhere;cursor:pointer}',
+      '#oot-stagemode .sl-view{position:relative;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 24px),transparent)}',
+      // The column: about 34 characters wide at most, centred (a tablet on its side keeps lines readable).
+      '#oot-stagemode .sl-col{position:absolute;left:0;right:0;top:0;margin:0 auto;max-width:calc(var(--sl-base)*19);transition:transform .18s ease-out;will-change:transform}',
+      '#oot-stagemode .sl-col.drag{transition:none}',
+      '#oot-stagemode .sl-col.glide{transition:transform .45s ease-in-out}',
+      '@media (prefers-reduced-motion:reduce){#oot-stagemode .sl-col,#oot-stagemode .sl-col.glide{transition:none}}',
+      '#oot-stagemode .sl-line{font-size:var(--sl-base);line-height:1.18;padding:.1em 0 .1em clamp(10px,2vw,18px);border-left:clamp(4px,.8vw,7px) solid transparent;color:#e8f0ff;opacity:.38;transition:opacity .18s,background-color .18s;overflow-wrap:anywhere;cursor:pointer}',
       '#oot-stagemode .sl-line.inst{font-style:italic;color:#8fb4ff}',
-      '#oot-stagemode .sl-line[data-d="-1"]{opacity:.36}',
-      '#oot-stagemode .sl-line[data-d="1"]{opacity:.92}',
-      '#oot-stagemode .sl-line[data-d="2"]{opacity:.7}',
-      '#oot-stagemode .sl-line[data-d="3"]{opacity:.5}',
-      '#oot-stagemode .sl-line[data-d="4"]{opacity:.32}',
-      // Guessing: more around the line, never less.
-      '#oot-stagemode .sl.guessing .sl-line[data-d="-2"]{opacity:.3}',
-      '#oot-stagemode .sl.guessing .sl-line[data-d="-1"]{opacity:.55}',
-      '#oot-stagemode .sl.guessing .sl-line[data-d="2"],#oot-stagemode .sl.guessing .sl-line[data-d="3"]{opacity:.8}',
-      '#oot-stagemode .sl.guessing .sl-line[data-d="4"],#oot-stagemode .sl.guessing .sl-line[data-d="5"]{opacity:.6}',
-      '#oot-stagemode .sl-line.cur{opacity:1;font-size:var(--sl-cur);font-weight:700;color:#ffd84a;border-left-color:#ffd84a;background:rgba(255,216,74,.08);border-radius:0 10px 10px 0}',
-      // Guessing: an outline instead of solid gold, so a wrong guess never looks certain.
+      // What was just sung stays above the line, dimmed: 2 lines on a phone, 3 on a tall screen.
+      '#oot-stagemode .sl-line[data-d="p"],#oot-stagemode .sl-line[data-d="-3"]{opacity:0}',
+      '#oot-stagemode .sl-line[data-d="-1"]{opacity:.45}',
+      '#oot-stagemode .sl-line[data-d="-2"]{opacity:.28}',
+      '@media (min-height:1000px){#oot-stagemode .sl-line[data-d="-3"]{opacity:.18}}',
+      '#oot-stagemode .sl-line[data-d="1"]{opacity:.96}',
+      '#oot-stagemode .sl-line[data-d="2"]{opacity:.88}',
+      '#oot-stagemode .sl-line[data-d="3"]{opacity:.78}',
+      '#oot-stagemode .sl-line[data-d="4"]{opacity:.68}',
+      '#oot-stagemode .sl-line[data-d="5"]{opacity:.58}',
+      '#oot-stagemode .sl-line[data-d="6"],#oot-stagemode .sl-line[data-d="7"],#oot-stagemode .sl-line[data-d="8"]{opacity:.48}',
+      // Looking (a drag): every line readable.
+      '#oot-stagemode .sl.looking .sl-line:not(.cur){opacity:.8}',
+      '#oot-stagemode .sl-line.pressing{background:rgba(255,216,74,.12)}',
+      // Part names in the column (VERSE 1, CHORUS), small, as on a lyric sheet; gold for the part being sung.
+      '#oot-stagemode .sl-ph{font:700 max(12px,calc(var(--sl-base)*.46))/1 "Exo 2",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8a93a8;padding:.9em 0 .3em clamp(14px,2.8vw,25px);opacity:.38;transition:opacity .18s;pointer-events:none}',
+      '#oot-stagemode .sl-ph[data-d="p"],#oot-stagemode .sl-ph[data-d="-3"]{opacity:0}',
+      '#oot-stagemode .sl-ph[data-d="-2"],#oot-stagemode .sl-ph[data-d="-1"]{opacity:.45}',
+      '#oot-stagemode .sl-ph[data-d="0"],#oot-stagemode .sl-ph[data-d="1"],#oot-stagemode .sl-ph[data-d="2"],#oot-stagemode .sl-ph[data-d="3"]{opacity:.9}',
+      '#oot-stagemode .sl-ph.on{color:#ffd84a;opacity:1}',
+      '#oot-stagemode .sl.looking .sl-ph{opacity:.8}',
+      // From a ChordPro import: performer notes, and bold, italic or highlighted lines.
+      '#oot-stagemode .sl-nt{font:italic 600 max(12px,calc(var(--sl-base)*.56))/1.25 "Exo 2",system-ui,sans-serif;color:#7fe3bd;padding:.15em 0 .15em clamp(14px,2.8vw,25px);opacity:.38;transition:opacity .18s;pointer-events:none;overflow-wrap:anywhere}',
+      '#oot-stagemode .sl-nt::before{content:"✎ ";font-style:normal}',
+      '#oot-stagemode .sl-nt.nh{color:#ffe08a}',
+      '#oot-stagemode .sl-nt[data-d="p"],#oot-stagemode .sl-nt[data-d="-3"]{opacity:0}',
+      '#oot-stagemode .sl-nt[data-d="-2"],#oot-stagemode .sl-nt[data-d="-1"]{opacity:.4}',
+      '#oot-stagemode .sl-nt[data-d="0"],#oot-stagemode .sl-nt[data-d="1"],#oot-stagemode .sl-nt[data-d="2"],#oot-stagemode .sl-nt[data-d="3"]{opacity:.95}',
+      '#oot-stagemode .sl-line.lf-b{font-weight:800}',
+      '#oot-stagemode .sl-line.lf-i{font-style:italic}',
+      '#oot-stagemode .sl-line.lf-h{background:rgba(255,216,74,.13);border-radius:0 10px 10px 0}',
+      '#oot-stagemode .sl-line.lf-h:not(.cur){box-shadow:inset 0 -3px 0 rgba(255,216,74,.45)}',
+      '#oot-stagemode .sl-line.cur{opacity:1;font-size:var(--sl-cur);font-weight:800;color:#ffd84a;border-left-color:#ffd84a;background:rgba(255,216,74,.1);border-radius:0 10px 10px 0;padding-top:.14em;padding-bottom:.14em}',
+      // Guessing: an outline instead of solid gold, so a wrong guess never looks certain, and what to do.
       '#oot-stagemode .sl-line.cur.guess{background:none;border-left-color:transparent;outline:2px dashed #ffd84a;outline-offset:-2px;color:#ffe9a3;border-radius:10px}',
+      '#oot-stagemode .sl-line.cur.guess::after{content:"Tap your line";display:block;font:700 max(12px,calc(var(--sl-base)*.48)) "Exo 2",system-ui,sans-serif;letter-spacing:.04em;color:#ffd84a;margin-top:.2em}',
+      '#oot-stagemode .sl.guessing .sl-line[data-d="-1"],#oot-stagemode .sl.guessing .sl-line[data-d="1"]{opacity:1}',
       // Ready, the count-in and the intro: the first line waits in white at the reading spot.
-      '#oot-stagemode .sl-line.ready{opacity:1;font-size:var(--sl-cur);font-weight:700;color:#fff;border-left-color:#3a4a6a}',
-      '#oot-stagemode .sl-over{position:absolute;left:0;right:0;top:0;height:31%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1vh,10px);text-align:center;background:linear-gradient(#000 80%,rgba(0,0,0,0))}',
+      '#oot-stagemode .sl-line.ready{opacity:1;font-size:var(--sl-cur);font-weight:800;color:#fff;border-left-color:#3a4a6a}',
+      // The panel above the reading spot (Start, get ready, the cue bar, the count-in, the intro, Song done). place()
+      // sizes it to end just above the first line; everything in it scales with that space (container units).
+      '#oot-stagemode .sl-over{position:absolute;left:0;right:0;top:0;height:36%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#000;container-type:size;overflow:hidden}',
       '#oot-stagemode .sl-over[hidden]{display:none}',
-      '#oot-stagemode .sl-over .sl-say{font-size:clamp(15px,3.6vw,26px);color:#c9d8f5;line-height:1.3;max-width:34em}',
-      '#oot-stagemode .sl-over .sl-start{min-height:clamp(64px,9vh,96px);min-width:clamp(180px,48vw,340px);font-size:clamp(22px,5.6vw,40px);font-weight:800;border-radius:18px!important;border:2px solid #ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important;background:#2a2206!important}',
-      '#oot-stagemode .sl-count{font:400 clamp(64px,22vw,190px)/1 "Russo One",sans-serif;color:#ffd84a}',
-      '#oot-stagemode .sl-count small{display:block;font:600 clamp(14px,3.4vw,22px) "Exo 2",sans-serif;color:#9fb3d9;margin-top:4px}',
-      '#oot-stagemode .sl-over .sl-cancel{min-height:56px;min-width:120px;font-size:clamp(15px,3.6vw,20px)}',
-      '#oot-stagemode .sl-over .sl-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}',
-      '#oot-stagemode .sl-over .sl-skip{min-height:56px;font-size:clamp(16px,3.8vw,22px);font-weight:700;border-color:#ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important}',
-      '#oot-stagemode .sl-ring{--p:0;width:clamp(72px,18vw,140px);height:clamp(72px,18vw,140px);border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#8fb4ff calc(var(--p)*1turn),#1a2742 0);position:relative}',
-      '#oot-stagemode .sl-ring::before{content:"";position:absolute;inset:clamp(6px,1.4vw,10px);border-radius:50%;background:#000}',
-      '#oot-stagemode .sl-ring b{position:relative;font:400 clamp(20px,5vw,40px) "Russo One",sans-serif;color:#e8f0ff}',
-      '#oot-stagemode .sl-count.play{color:#7fe3bd}',
-      '#oot-stagemode .sl-count.cue{color:#8fb4ff;font-size:clamp(48px,16vw,150px)}',
-      '#oot-stagemode .sl-beats{display:flex;gap:clamp(8px,2vw,16px);font:400 clamp(16px,3.8vw,28px) "Russo One",sans-serif;color:#3d4f72}',
+      '#oot-stagemode .sl-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,3cqh,14px);max-width:100%}',
+      // A short panel on a wide screen (a tablet on its side): side by side, so the words stay big.
+      '@container (max-height:170px) and (min-width:560px){#oot-stagemode .sl-in{flex-direction:row;gap:clamp(16px,3vw,36px)}#oot-stagemode .sl-in .sl-count,#oot-stagemode .sl-in .sl-count.cue{font-size:clamp(40px,84cqh,200px)}#oot-stagemode .sl-in .sl-start{height:clamp(56px,70cqh,120px)}#oot-stagemode .sl-in .sl-say{text-align:left;max-width:22em}#oot-stagemode .sl-in .sl-beats{font-size:clamp(15px,22cqh,32px);flex-wrap:nowrap}#oot-stagemode .sl-in .sl-ring{width:clamp(56px,80cqh,150px);height:clamp(56px,80cqh,150px)}#oot-stagemode .sl-in .sl-get{font-size:clamp(26px,40cqh,84px)}}',
+      '#oot-stagemode .sl-over .sl-say{font-size:clamp(13px,min(3.6vw,10cqh),24px);color:#9fb3d9;line-height:1.3;max-width:34em}',
+      '#oot-stagemode .sl-plan b{font-family:"Russo One","Exo 2",system-ui,sans-serif;font-weight:900;font-synthesis:none;letter-spacing:.04em;color:#fff;white-space:nowrap}',
+      '#oot-stagemode .sl-plan b.n{color:#ffd84a}',
+      '#oot-stagemode .sl-over .sl-start{min-height:64px;height:clamp(64px,46cqh,124px);width:min(100%,560px);font-size:clamp(26px,min(8vw,22cqh),48px);font-weight:800;border-radius:22px!important;border:3px solid #ffd84a!important;color:#ffd84a!important;-webkit-text-fill-color:#ffd84a!important;background:#2a2206!important}',
+      '#oot-stagemode .sl-done{font:900 clamp(26px,min(8vw,24cqh),64px)/1 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#7fe3bd}',
+      '#oot-stagemode .sl-over .sl-again{min-height:56px;height:clamp(56px,32cqh,88px);min-width:min(100%,300px);font-size:clamp(18px,min(5vw,15cqh),30px);font-weight:700;border-radius:16px!important}',
+      // The cue and count words: the heaviest type on the screen, readable from a drum stool. READY · SET in white,
+      // the numbers in gold, Play in green. Each word pops in on its click.
+      '#oot-stagemode .sl-count{font:900 clamp(56px,min(22vw,74cqh),220px)/.92 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;letter-spacing:.02em;color:#ffd84a;text-shadow:0 0 .35em rgba(255,216,74,.28)}',
+      '#oot-stagemode .sl-count.cue{color:#fff;font-size:clamp(48px,min(17vw,70cqh),200px);text-shadow:0 0 .3em rgba(255,255,255,.22)}',
+      '#oot-stagemode .sl-count.cue.num{color:#ffd84a;text-shadow:0 0 .35em rgba(255,216,74,.28)}',
+      '#oot-stagemode .sl-count.play{color:#7fe3bd;text-shadow:0 0 .35em rgba(127,227,189,.3)}',
+      '#oot-stagemode .sl-count small{display:block;font:700 clamp(13px,min(3.4vw,9cqh),22px) "Exo 2",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9fb3d9;margin-bottom:clamp(2px,2cqh,10px);text-shadow:none}',
+      '#oot-stagemode .sl-count.a{animation:sl-popa .16s ease-out}',
+      '#oot-stagemode .sl-count.b{animation:sl-popb .16s ease-out}',
+      '@keyframes sl-popa{from{transform:scale(1.12)}to{transform:none}}',
+      '@keyframes sl-popb{from{transform:scale(1.12)}to{transform:none}}',
+      '@media (prefers-reduced-motion:reduce){#oot-stagemode .sl-count.a,#oot-stagemode .sl-count.b{animation:none}}',
+      // Get ready: a ring on the click (the beat of the bar) beside a bold GET READY.
+      '#oot-stagemode .sl-settle{display:flex;align-items:center;gap:clamp(12px,3vw,28px)}',
+      '#oot-stagemode .sl-ring{--p:0;flex:0 0 auto;width:clamp(56px,min(18vw,48cqh),150px);height:clamp(56px,min(18vw,48cqh),150px);border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(#ffd84a calc(var(--p)*1turn),#1a2742 0);position:relative}',
+      '#oot-stagemode .sl-ring::before{content:"";position:absolute;inset:clamp(5px,1.4vw,10px);border-radius:50%;background:#000}',
+      '#oot-stagemode .sl-ring b{position:relative;font:900 clamp(22px,6vw,48px) "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#fff}',
+      '#oot-stagemode .sl-get{font:900 clamp(26px,min(9vw,26cqh),84px)/1 "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;letter-spacing:.03em;color:#fff;text-align:left}',
+      // The whole routine in one row: the cue words, then the count-in; done words dim, the word on now lit.
+      '#oot-stagemode .sl-beats{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px clamp(8px,2.2vw,18px);font:900 clamp(15px,min(4vw,10cqh),32px) "Russo One","Exo 2",system-ui,sans-serif;font-synthesis:none;color:#34456a}',
+      '#oot-stagemode .sl-beats i{width:1px;align-self:stretch;background:#2b3f66;margin:0 clamp(2px,1vw,8px)}',
+      '#oot-stagemode .sl-beats .done{color:#64779e}',
       '#oot-stagemode .sl-beats .on{color:#fff}',
-      '#oot-stagemode .sl-beats .done{color:#7d8fb3}',
-      '#oot-stagemode .sl-ctl{display:flex;gap:clamp(6px,1.6vw,12px);padding:8px 0 clamp(8px,1.4vh,14px)}',
-      '#oot-stagemode .sl-ctl[hidden]{display:none}',
-      '#oot-stagemode .sl-ctl button{flex:1;min-height:clamp(64px,10vmin,96px);font-size:clamp(17px,4.2vw,30px);font-weight:700;border-radius:14px!important;position:relative;overflow:hidden}',
+      '#oot-stagemode .sl-beats .n.on{color:#ffd84a}',
+      // First song of the night only: how to catch up, faint, at the very bottom.
+      '#oot-stagemode .sl-hint{text-align:center;font-size:clamp(13px,3.3vw,20px);color:#5d6680;padding:4px 0 clamp(8px,1.4vh,14px)}',
+      '#oot-stagemode .sl-hint[hidden]{display:none}',
+      '#oot-stagemode .sl-ctl{display:flex;gap:clamp(6px,1.6vw,12px);padding:8px 0 clamp(8px,1.4vh,14px);justify-content:center}',
+      '#oot-stagemode .sl-ctl[hidden],#oot-stagemode .sl-ctl button[hidden]{display:none}',
+      // Before the song: a small Cancel (the back pedal does the same).
+      '#oot-stagemode .sl-ctl .sl-cancel{flex:0 0 auto;min-height:48px;min-width:min(46%,220px);font-size:clamp(16px,3.8vw,24px);font-weight:600;border-radius:14px!important;color:#c9d8f5!important;-webkit-text-fill-color:#c9d8f5!important}',
+      // Stage settings → Show line buttons: big buttons under the words while the song plays.
+      '#oot-stagemode .sl-ctl .sl-lb{flex:1;min-height:clamp(64px,10vmin,96px);font-size:clamp(17px,4.2vw,30px);font-weight:700;border-radius:14px!important}',
       '#oot-stagemode .sl-ctl .sl-next{flex:1.6;background:#13254a!important;border-color:#4a9eff!important}',
-      '#oot-stagemode .sl-ctl .sl-end{flex:1.1;color:#ffb3b8!important;-webkit-text-fill-color:#ffb3b8!important}',
-      '#oot-stagemode .sl-ctl .sl-end i{position:absolute;left:0;bottom:0;height:5px;width:0;background:#ff6b74}',
-      '#oot-stagemode .sl-ctl .sl-end.holding i{width:100%;transition:width .7s linear}',
       '#oot-stagemode .sl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
     ].join('\n');
     document.head.appendChild(s);
@@ -131,44 +191,46 @@
     var words = L.cueWords(count.clicks, count.bars);
     var PRE = { settle: 1, cue: 1, count: 1 };   // after Start, before the song
     var k = ctx.memKey || 'x';
-    var S = mem[k] || (mem[k] = { phase: 'ready', cur: -1, guess: false, songAt: 0, cueAt: 0, countAt: 0, settleMs: 0, follow: null });
-    var hold = null, timer = null, dead = false, msg = '', msgUntil = 0;
+    var S = mem[k] || (mem[k] = { phase: 'ready', cur: -1, guess: false, songAt: 0, cueAt: 0, countAt: 0, settleMs: 0, follow: null, hint: false });
+    var hold = null, timer = null, dead = false;
     var ov = ctx.ov || document.getElementById('oot-stagemode');
+    var sp = SP();
 
     body.className = 'sm-body sm-lyr';
     body.textContent = '';
     var wrap = el('div', 'sl');
-    var head = el('div', 'sl-head');
-    head.appendChild(el('span', 'sl-num', String(it.num)));
-    head.appendChild(el('span', 'sl-title', it.title));
-    var facts = el('span', 'sl-facts');
-    if (it.key) { var kf = el('span', 'sl-key'); kf.appendChild(el('small', '', 'Key')); kf.appendChild(document.createTextNode(it.key)); facts.appendChild(kf); }
+    // Ready only: song info (Stage settings), the band note, my cue, and the no-tempo line with Tap tempo.
+    var pre = el('div', 'sl-pre');
     var mt = clock && clock.meter;
-    if (mt && mt.ts !== '4/4') { var tf = el('span', 'sl-ts'); tf.appendChild(el('small', '', 'Time')); tf.appendChild(document.createTextNode(mt.ts)); facts.appendChild(tf); }
-    if (bpm) { var bf = el('span', 'sl-bpm'); bf.appendChild(el('small', '', 'BPM')); bf.appendChild(document.createTextNode(String(bpm))); facts.appendChild(bf); }
-    if (facts.childNodes.length) head.appendChild(facts);
-    wrap.appendChild(head);
-    if (it.note) wrap.appendChild(el('div', 'sl-note', 'Band note: ' + it.note));
-    if (it.cue) wrap.appendChild(el('div', 'sl-note cue', 'My cue: ' + it.cue));
-    if (ctx.tempoLine) wrap.appendChild(ctx.tempoLine);
-    var bar = clock && root.OOT_STAGE_CLICK ? root.OOT_STAGE_CLICK.bar(clock) : null;
-    if (bar) wrap.appendChild(bar.el);
-    var strip = el('div', 'sl-strip');
-    var chips = el('div', 'sl-parts'); chips.setAttribute('aria-label', 'Parts: tap to jump');
-    parts.forEach(function (p) {
-      var b = button('sl-part', p.label); b.setAttribute('data-at', String(p.at));
-      b.onclick = function (e) { e.stopPropagation(); jump(p.at, true); };
-      chips.appendChild(b);
-    });
-    strip.appendChild(chips);
-    wrap.appendChild(strip);
-    var mode = el('span', 'sl-mode'); mode.setAttribute('aria-live', 'polite'); wrap.appendChild(mode);
+    if (sp.songInfo) {
+      var facts = el('div', 'sl-facts');
+      if (it.key) { var kf = el('span', 'sl-key'); kf.appendChild(el('small', '', 'Key')); kf.appendChild(document.createTextNode(it.key)); facts.appendChild(kf); }
+      if (bpm) { var bf = el('span', 'sl-bpm'); bf.appendChild(el('small', '', 'BPM')); bf.appendChild(document.createTextNode(String(bpm))); facts.appendChild(bf); }
+      if (mt) { var tf = el('span', 'sl-ts'); tf.appendChild(el('small', '', 'Time')); tf.appendChild(document.createTextNode(mt.ts)); facts.appendChild(tf); }
+      if (facts.childNodes.length) pre.appendChild(facts);
+    }
+    if (it.note) pre.appendChild(el('div', 'sl-note', 'Band note: ' + it.note));
+    if (it.cue) pre.appendChild(el('div', 'sl-note cue', 'My cue: ' + it.cue));
+    if (ctx.tempoLine) pre.appendChild(ctx.tempoLine);
+    wrap.appendChild(pre);
+    // The click: the two boxes in Stage mode's top bar (hidden unless the click is Visual or Both).
+    var bx = clock && CL ? CL.boxes(clock) : null;
+    if (bx && ctx.boxSlot) { ctx.boxSlot.textContent = ''; ctx.boxSlot.appendChild(bx.el); }
     var view = el('div', 'sl-view');
     var col = el('div', 'sl-col');
+    // The column: part names (an instrumental part's line already names it), performer notes from a ChordPro import
+    // where they come, and the lines (bold, italic or highlighted as imported; chords never shown here yet).
     var rows = ls.map(function (l, i) {
-      var r = el('div', 'sl-line' + (l.inst ? ' inst' : ''), l.inst ? '♪ ' + l.text : l.text);
+      var deco = [];
+      if (l.first && !l.inst) { var h = el('div', 'sl-ph', l.label); h.setAttribute('aria-hidden', 'true'); col.appendChild(h); deco.push(h); }
+      (l.notes || []).forEach(function (nt) { var ne = el('div', 'sl-nt' + (nt.s === 'h' ? ' nh' : ''), nt.text); col.appendChild(ne); deco.push(ne); });
+      var f = l.fmt || '';
+      var r = el('div', 'sl-line' + (l.inst ? ' inst' : '') + (f.indexOf('b') >= 0 ? ' lf-b' : '') + (f.indexOf('i') >= 0 ? ' lf-i' : '') + (f.indexOf('h') >= 0 ? ' lf-h' : ''), l.inst ? '♪ ' + l.text : l.text);
       r.setAttribute('data-i', String(i));
       col.appendChild(r);
+      (l.after || []).forEach(function (nt) { var ne = el('div', 'sl-nt' + (nt.s === 'h' ? ' nh' : ''), nt.text); col.appendChild(ne); deco.push(ne); });
+      r.deco = deco;
+      r.headEl = deco.length && deco[0].compareDocumentPosition(r) & 4 ? deco[0] : null;   // the first thing above the line
       return r;
     });
     view.appendChild(col);
@@ -176,90 +238,167 @@
     view.appendChild(over);
     var sr = el('div', 'sl-sr'); sr.setAttribute('aria-live', 'polite'); view.appendChild(sr);
     wrap.appendChild(view);
+    var hint = el('div', 'sl-hint', 'Drag to look · tap your line to catch up'); hint.hidden = true;
+    wrap.appendChild(hint);
     var ctl = el('div', 'sl-ctl');
-    var cPrev = button('sl-prev', '‹ Line', 'Back a line'), cNext = button('sl-next', 'Line ›', 'Next line'), cPart = button('sl-npart', 'Part »', 'Next part'), cEnd = button('sl-end', 'Hold to end', 'End song (hold)');
-    cEnd.appendChild(el('i'));
-    [cPrev, cNext, cPart, cEnd].forEach(function (b) { ctl.appendChild(b); });
+    var cCancel = button('sl-cancel', 'Cancel', 'Cancel: back to Start');
+    cCancel.onclick = function (e) { e.stopPropagation(); stop('ready'); };
+    ctl.appendChild(cCancel);
+    var lb = [];
+    if (sp.lineButtons) {
+      var cPrev = button('sl-lb sl-prev', '‹ Line', 'Back a line'), cNext = button('sl-lb sl-next', 'Line ›', 'Next line'), cPart = button('sl-lb sl-npart', 'Part »', 'Next part');
+      cPrev.onclick = function (e) { e.stopPropagation(); step(-1); };
+      cNext.onclick = function (e) { e.stopPropagation(); step(1); };
+      cPart.onclick = function (e) { e.stopPropagation(); var to = nextPartFrom(S.cur); if (to >= 0) jump(to, true); };
+      lb = [cPrev, cNext, cPart];
+      lb.forEach(function (b) { ctl.appendChild(b); });
+    }
     wrap.appendChild(ctl);
     body.appendChild(wrap);
 
-    cPrev.onclick = function (e) { e.stopPropagation(); step(-1); };
-    cNext.onclick = function (e) { e.stopPropagation(); step(1); };
-    cPart.onclick = function (e) { e.stopPropagation(); var to = nextPartFrom(S.cur); if (to >= 0) jump(to, true); };
-    // End song: a hold, so a stray touch never stops the song.
-    var endT = null;
-    cEnd.addEventListener('pointerdown', function (e) { e.stopPropagation(); cEnd.classList.add('holding'); endT = setTimeout(function () { endT = null; cEnd.classList.remove('holding'); finish(); }, END_HOLD_MS); });
-    var endOff = function () { if (endT) { clearTimeout(endT); endT = null; } cEnd.classList.remove('holding'); };
-    cEnd.addEventListener('pointerup', endOff); cEnd.addEventListener('pointerleave', endOff); cEnd.addEventListener('pointercancel', endOff);
-    cEnd.onclick = function (e) { e.stopPropagation(); if (S.phase === 'run' && !endT) flash('Hold the button to end the song'); };
-
-    // A tap on a line jumps there (not the end of a swipe).
-    var down = null;
-    col.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
-    col.addEventListener('click', function (e) {
-      var r = e.target.closest('.sl-line'); if (!r) return;
-      if (down && (Math.abs(e.clientX - down.x) > 14 || Math.abs(e.clientY - down.y) > 14)) return;
-      if (S.phase === 'ready' || S.phase === 'done') return;   // Start first; a tap never starts a song by accident
-      jump(Number(r.getAttribute('data-i')), false);
-    });
-
     function partOf(i) { var p = 0; for (var j = 0; j < parts.length; j++) if (parts[j].at <= i) p = j; return p; }
     function nextPartFrom(i) { var p = partOf(Math.max(0, i)); return p + 1 < parts.length ? parts[p + 1].at : -1; }
-    function flash(t) { msg = t; msgUntil = now() + 2500; paint(); }
 
-    /** The current line and at least the next 2 always on screen: the reading spot (34% down) moves up when they
-     *  wouldn't fit below it, and to the top for a line taller than the screen. */
+    // ---- Touch: tap your line, drag to look (never moves the line), a press on a sung line ----
+    var tp = null, look = null, lookT = null, shown = 0;
+    function endLook(glide) {
+      clearTimeout(lookT); lookT = null;
+      if (!look) return;
+      look = null; wrap.classList.remove('looking'); col.classList.remove('drag');
+      if (glide) { col.classList.add('glide'); setTimeout(function () { col.classList.remove('glide'); }, 500); }
+      place();
+    }
+    function cancelTouch() {
+      if (!tp) return;
+      clearTimeout(tp.holdT);
+      if (tp.row) tp.row.classList.remove('pressing');
+      var wasDrag = tp.drag; tp = null;
+      if (wasDrag) { col.classList.remove('drag'); lookT = setTimeout(function () { endLook(true); }, LOOK_MS); }
+    }
+    view.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      if (tp || (ctx.pinching && ctx.pinching())) { cancelTouch(); return; }   // a second finger: a pinch, never a tap
+      var r = e.target.closest('.sl-line'), i = r ? Number(r.getAttribute('data-i')) : -1;
+      tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: now(), i: i, row: r, moved: false, drag: false, held: false, base: shown };
+      // A line already sung: a 0.3 s press, so a brush never jumps back a verse.
+      if (r && S.phase === 'run' && S.cur >= 0 && i < S.cur) {
+        r.classList.add('pressing');
+        tp.holdT = setTimeout(function () {
+          if (!tp || tp.moved || tp.i !== i) return;
+          tp.held = true; r.classList.remove('pressing');
+          endLook(false); jump(i, true);
+        }, BACK_MS);
+      }
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!tp || e.pointerId !== tp.id) return;
+      if (ctx.pinching && ctx.pinching()) { cancelTouch(); return; }
+      var dx = e.clientX - tp.x, dy = e.clientY - tp.y;
+      if (!tp.moved && (Math.abs(dx) >= TAP_PX || Math.abs(dy) >= TAP_PX)) {
+        tp.moved = true; clearTimeout(tp.holdT); if (tp.row) tp.row.classList.remove('pressing');
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          tp.drag = true; clearTimeout(lookT);
+          look = { base: look ? look.base + look.dy : tp.base, dy: 0 };
+          wrap.classList.add('looking'); col.classList.add('drag');
+          S.hint = false;
+        }
+      }
+      if (tp.drag && look) { look.dy = dy; col.style.transform = 'translateY(' + Math.round(look.base + dy) + 'px)'; }
+    });
+    view.addEventListener('pointerup', function (e) {
+      if (!tp || e.pointerId !== tp.id) return;
+      var t = tp; tp = null;
+      clearTimeout(t.holdT); if (t.row) t.row.classList.remove('pressing');
+      if (t.drag) { col.classList.remove('drag'); look.base += look.dy; look.dy = 0; lookT = setTimeout(function () { endLook(true); }, LOOK_MS); return; }
+      if (t.moved || t.held || t.i < 0) return;
+      if (now() - t.t >= TAP_MS) return;   // a long touch isn't a tap
+      if (S.phase !== 'run') return;   // Start first; a tap never starts a song by accident
+      if (S.cur >= 0 && t.i < S.cur) return;   // a sung line needs the press
+      endLook(false);
+      S.hint = false;
+      jump(t.i, false);
+    });
+    view.addEventListener('pointercancel', function (e) { if (tp && e.pointerId === tp.id) cancelTouch(); });
+
+    /** Where the current line sits: about a third down, with the last 2 sung lines above it (3 on a tall screen), and
+     *  the line and at least the next 2 always on screen. Before the song the panel above ends just over it. */
     function place() {
       var i = S.cur < 0 ? 0 : S.cur, r = rows[i]; if (!r) return;
-      var H = view.clientHeight, spot = H * (S.guess ? 0.27 : 0.34);
-      var need = r.offsetHeight;
-      for (var j = 1; j <= 2 && rows[i + j]; j++) need += rows[i + j].offsetHeight;
-      var top = Math.max(0, Math.min(spot, H - need - 4));
-      col.style.transform = 'translateY(' + Math.round(top - r.offsetTop) + 'px)';
+      var H = view.clientHeight, top;
+      var run = S.phase === 'run' && S.cur >= 0;
+      if (run) {
+        var back = H >= 900 ? 3 : 2, pr = rows[Math.max(0, i - back)];
+        var above = r.offsetTop - (i - back >= 0 ? pr.offsetTop : (rows[0].headEl ? rows[0].headEl.offsetTop : rows[0].offsetTop));
+        var spot = Math.min(H * 0.36, Math.max(H * 0.18, above + 8));   // about a third down at most, never jammed at the top
+        var last = rows[Math.min(n - 1, i + 2)];
+        var need = last.offsetTop + last.offsetHeight - r.offsetTop;   // the line and the next 2 (with any part name between)
+        top = Math.max(0, Math.min(spot, H - need - 4));
+      } else {
+        var lastR = rows[Math.min(n - 1, i + 1)];
+        var needR = lastR.offsetTop + lastR.offsetHeight - (r.headEl ? r.headEl.offsetTop : r.offsetTop);
+        top = Math.max(0, Math.min(H * (S.phase === 'ready' ? 0.4 : 0.42), H - needR - 4));
+      }
+      shown = Math.round(top - r.offsetTop);
+      if (!look) col.style.transform = 'translateY(' + shown + 'px)';
+      var lift = r.headEl && !run ? r.offsetTop - r.headEl.offsetTop : 0;
+      var oh = Math.max(0, Math.round(top - lift - 4)) + 'px';
+      if (over.style.height !== oh) over.style.height = oh;
     }
+    /** The routine as words under the big word: cue words, then the count-in. */
+    function beatRow() {
+      var bs = el('div', 'sl-beats'); bs.setAttribute('aria-hidden', 'true');
+      words.cue.forEach(function (w) { bs.appendChild(el('span', 'c', w)); });
+      bs.appendChild(el('i'));
+      words.count.forEach(function (w) { bs.appendChild(el('span', 'n', w)); });
+      return bs;
+    }
+    function settleNow() { return CL ? CL.settleFor(count.bars ? count.beatMs : 0, count.clicks, doc.settleBars) : { ms: 0 }; }
     function sayOver() {
       over.textContent = '';
-      var p = pedalSeen();
-      if (S.phase === 'ready' || S.phase === 'done') {
-        var lead = S.phase === 'done' ? 'Song done.' : '';
-        var sf = CL ? CL.settleFor(count.bars ? count.beatMs : 0, count.clicks, doc.settleBars) : { ms: 0 };
-        var how = count.bars ? 'a cue bar (' + words.cue.join(' · ') + '), then count the band in (' + words.count.slice(0, count.clicks).join(' · ') + (count.bars === 2 ? ', twice' : '') + ')'
-          : (count.secs ? 'a ' + count.secs + '-second countdown' : 'no countdown');
-        if (sf.ms > 0) how = (sf.secs != null ? sf.secs + ' s' : sf.bars + ' bar' + (sf.bars === 1 ? '' : 's')) + ' to get ready, ' + how;
-        over.appendChild(el('div', 'sl-say', (lead ? lead + ' ' : '') + (S.phase === 'done' ? 'Next song is below' + (p ? ', or press the pedal' : ', or swipe') + '.' : 'Start when the band\'s ready: ' + how + (timing ? ', then the line follows the song.' : ', then tap or swipe for each line.'))));
-        var b = button('sl-start', S.phase === 'done' ? '↺ Start again' : '▶ Start');
+      var box = el('div', 'sl-in'); over.appendChild(box);
+      if (S.phase === 'done') {
+        box.appendChild(el('div', 'sl-done', 'Song done'));
+        var again = button('sl-again', '↺ Start again');
+        again.onclick = function (e) { e.stopPropagation(); begin(); };
+        box.appendChild(again);
+      } else if (S.phase === 'ready') {
+        var b = button('sl-start', '▶ Start');
         b.onclick = function (e) { e.stopPropagation(); begin(); };
-        over.appendChild(b);
-        if (p && S.phase === 'ready') over.appendChild(el('div', 'sl-say sl-pedalhint', 'Pedal: press to start · hold for the next song'));
+        box.appendChild(b);
+        // Under Start, in one line: "or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4".
+        var say = el('div', 'sl-say sl-plan');
+        var sf = settleNow(), bits = [document.createTextNode('or stomp')];
+        if (count.bars) {
+          if (sf.ms > 0) bits.push(document.createTextNode('click ' + sf.bars + ' bar' + (sf.bars === 1 ? '' : 's')));
+          bits.push(el('b', 'c', words.cue.join(' ')));
+          bits.push(el('b', 'n', words.count.slice(0, count.clicks).join(' ') + (count.bars === 2 ? ' ×2' : '')));
+        } else bits.push(document.createTextNode(count.secs ? count.secs + '-second countdown' : 'no countdown'));
+        bits.forEach(function (x, j) { if (j) say.appendChild(document.createTextNode(' · ')); say.appendChild(x); });
+        box.appendChild(say);
       } else if (S.phase === 'settle') {
+        var row = el('div', 'sl-settle');
         var ring = el('div', 'sl-ring'); ring.appendChild(el('b', '', ''));
-        over.appendChild(ring);
-        over.appendChild(el('div', 'sl-say', 'Get ready · ' + (count.bars ? 'the cue bar follows' : 'the countdown follows')));
-        var row = el('div', 'sl-row');
-        var sk = button('sl-skip', '▶ Go now'); sk.onclick = function (e) { e.stopPropagation(); skipSettle(); };
-        var xc = button('sl-cancel', 'Cancel'); xc.onclick = function (e) { e.stopPropagation(); stop('ready'); };
-        row.appendChild(sk); row.appendChild(xc); over.appendChild(row);
+        row.appendChild(ring);
+        row.appendChild(el('div', 'sl-get', 'Get ready'));
+        box.appendChild(row);
+        if (count.bars) box.appendChild(beatRow());
       } else if (S.phase === 'cue' || S.phase === 'count') {
         var c = el('div', 'sl-count' + (S.phase === 'cue' ? ' cue' : '')); c.setAttribute('aria-live', 'assertive');
-        over.appendChild(c);
-        if (count.bars) {
-          var bs = el('div', 'sl-beats'); bs.setAttribute('aria-hidden', 'true');
-          (S.phase === 'cue' ? words.cue : words.count.slice(0, count.clicks)).forEach(function (w) { bs.appendChild(el('span', '', w)); });
-          over.appendChild(bs);
-        }
-        var x = button('sl-cancel', 'Cancel'); x.onclick = function (e) { e.stopPropagation(); stop('ready'); }; over.appendChild(x);
+        box.appendChild(c);
+        if (count.bars) box.appendChild(beatRow());
       } else if (S.phase === 'run' && S.cur < 0) {
-        over.appendChild(el('div', 'sl-count sl-intro'));
+        box.appendChild(el('div', 'sl-count sl-intro'));
       }
     }
-    var lastOver = '';
+    var lastOver = '', lastPhase = '';
     function paint() {
       if (dead) return;
       var t = now();
       var running = !!PRE[S.phase] || S.phase === 'run';
       if (ov) ov.classList.toggle('sm-running', running);
+      if (S.phase !== lastPhase) { lastPhase = S.phase; if (ctx.onPhase) try { ctx.onPhase(S.phase); } catch (e) {} }
       var waiting = S.cur < 0 || S.phase === 'ready' || S.phase === 'done';
-      var ovKey = S.phase + (S.phase === 'run' && S.cur < 0 ? ':intro' : '') + '|' + pedalSeen() + '|' + (CL && S.phase === 'ready' ? CL.prefs().settleBars : '');
+      var ovKey = S.phase + (S.phase === 'run' && S.cur < 0 ? ':intro' : '') + '|' + (CL && S.phase === 'ready' ? CL.prefs().settleBars : '');
       if (ovKey !== lastOver) { lastOver = ovKey; sayOver(); }
       over.hidden = !(S.phase !== 'run' || S.cur < 0);
       if (S.phase === 'settle') {
@@ -269,22 +408,26 @@
         var w = count.bars ? String(((Math.floor((t - S.cueAt) / count.beatMs + 1e-6) % count.clicks) + count.clicks) % count.clicks + 1) : String(Math.max(1, Math.ceil((S.cueAt - t) / 1000 - 1e-6)));
         if (rg) { rg.style.setProperty('--p', pr.toFixed(3)); if (rg.firstChild.textContent !== w) rg.firstChild.textContent = w; rg.setAttribute('data-n', w); }
       } else if (S.phase === 'cue' || S.phase === 'count') {
+        // The big word on each click, and the row lit where he is in the whole routine (cue words, then the count).
         var c = over.querySelector('.sl-count'), big, k2 = -1, sub = '';
         if (!count.bars) { big = String(Math.max(1, Math.ceil((S.songAt - t) / 1000 - 1e-6))); sub = 'Starts in'; }
-        else if (S.phase === 'cue') { k2 = Math.max(0, Math.min(count.clicks - 1, Math.floor((t - S.cueAt) / count.beatMs + 1e-6))); big = words.cue[k2]; sub = 'Cue'; }
-        else { var kk = Math.max(0, Math.min(words.count.length - 1, Math.floor((t - S.countAt) / count.beatMs + 1e-6))); big = words.count[kk]; k2 = kk % count.clicks; sub = count.bars === 2 ? 'Count in · bar ' + (Math.floor(kk / count.clicks) + 1) + ' of 2' : 'Count in'; }
+        else if (S.phase === 'cue') { k2 = Math.max(0, Math.min(count.clicks - 1, Math.floor((t - S.cueAt) / count.beatMs + 1e-6))); big = words.cue[k2]; }
+        else { var kk = Math.max(0, Math.min(words.count.length - 1, Math.floor((t - S.countAt) / count.beatMs + 1e-6))); big = words.count[kk]; k2 = count.clicks + kk; }
         if (c && c.getAttribute('data-n') !== big) {
-          c.setAttribute('data-n', big); c.textContent = big; c.appendChild(el('small', '', sub));
-          over.querySelectorAll('.sl-beats span').forEach(function (x, j) { x.className = j === k2 ? 'on' : (j < k2 ? 'done' : ''); });
+          c.setAttribute('data-n', big); c.textContent = big; if (sub) c.insertBefore(el('small', '', sub), c.firstChild);
+          c.classList.toggle('num', S.phase === 'cue' && /^\d/.test(big));   // READY SET in white, then gold numbers
+          var pop = c.classList.contains('a') ? 'b' : 'a'; c.classList.remove('a', 'b'); c.classList.add(pop);
+          over.querySelectorAll('.sl-beats span').forEach(function (x, j) { x.classList.toggle('on', j === k2); x.classList.toggle('done', j < k2); });
         }
       } else if (S.phase === 'run' && S.cur < 0) {
         var ci = over.querySelector('.sl-count');
         var u = S.follow ? S.follow.until(0, t) : 0;
         var play = t - S.songAt < (count.bars ? count.beatMs : 600);   // "… 3, 4, play": the song's first beat
         var txt = play ? 'Play' : (u != null && u > 0 ? String(Math.ceil(u)) : '');
-        if (ci && ci.getAttribute('data-n') !== txt) { ci.setAttribute('data-n', txt); ci.textContent = txt; ci.classList.toggle('play', play); if (!play) ci.appendChild(el('small', '', 'Intro: first line in')); }
+        if (ci && ci.getAttribute('data-n') !== txt) { ci.setAttribute('data-n', txt); ci.textContent = txt; ci.classList.toggle('play', play); if (!play && txt) ci.insertBefore(el('small', '', 'First line in'), ci.firstChild); }
       }
       wrap.classList.toggle('guessing', S.phase === 'run' && S.guess);
+      var curPart = waiting ? -1 : (ls[S.cur] || {}).part;
       rows.forEach(function (r, i) {
         var d = waiting ? i : i - S.cur;
         var isCur = !waiting && d === 0;
@@ -292,28 +435,18 @@
         r.classList.toggle('guess', isCur && S.guess);
         r.classList.toggle('ready', waiting && i === 0);
         if (isCur) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
-        r.setAttribute('data-d', String(d >= -2 && d <= 5 ? d : 9));
+        var dd = d < -3 ? 'p' : d > 8 ? 'f' : String(d);
+        r.setAttribute('data-d', dd);
+        r.deco.forEach(function (x) {
+          x.setAttribute('data-d', waiting && i === 0 ? '0' : dd);
+          if (x.classList.contains('sl-ph')) x.classList.toggle('on', ls[i].part === curPart);
+        });
       });
-      var pi = waiting ? -1 : partOf(S.cur);
-      chips.querySelectorAll('button').forEach(function (b, j) {
-        var on = j === pi;
-        if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-        if (on && b.getAttribute('data-shown') !== '1') { chips.querySelectorAll('[data-shown]').forEach(function (x) { x.removeAttribute('data-shown'); }); b.setAttribute('data-shown', '1'); try { b.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
-      });
-      ctl.hidden = S.phase !== 'run';
-      cPart.disabled = nextPartFrom(S.cur) < 0;
-      var m = 'step', txt2 = '';
-      if (t < msgUntil) { m = 'msg'; txt2 = msg; }
-      else if (S.phase === 'ready') { m = 'ready'; txt2 = timing ? 'Timed · the line follows the song' : 'Not timed yet · tap or swipe for each line'; }
-      else if (S.phase === 'settle') { m = 'count'; txt2 = 'Get ready…'; }
-      else if (S.phase === 'cue') { m = 'count'; txt2 = 'Cue bar…'; }
-      else if (S.phase === 'count') { m = 'count'; txt2 = count.bars ? 'Count the band in…' : 'Starting…'; }
-      else if (S.phase === 'done') { m = 'done'; txt2 = 'Song done · next song below'; }
-      else if (S.cur < 0) { m = 'follow'; txt2 = '● Song started · intro'; }
-      else if (timing && S.guess) { m = 'guess'; txt2 = '◌ Guessing · tap your line'; }
-      else if (timing) { m = 'follow'; txt2 = '● Following'; }
-      else { m = 'step'; txt2 = S.cur === n - 1 ? 'Last line · Line › ends the song' : 'Tap or swipe for the next line'; }
-      mode.setAttribute('data-m', m); if (mode.textContent !== txt2) mode.textContent = txt2;
+      ctl.hidden = !(PRE[S.phase] || (S.phase === 'run' && lb.length));
+      cCancel.hidden = !PRE[S.phase];
+      lb.forEach(function (x) { x.hidden = S.phase !== 'run'; });
+      if (lb.length) lb[2].disabled = nextPartFrom(S.cur) < 0;
+      hint.hidden = !(S.phase === 'run' && S.hint);
       if (!waiting && ls[S.cur] && sr.getAttribute('data-i') !== String(S.cur)) { sr.setAttribute('data-i', String(S.cur)); sr.textContent = ls[S.cur].text; }
       place();
     }
@@ -326,22 +459,40 @@
       else if (S.phase === 'run' && S.follow) {
         var a = S.follow.at(t);
         if (a.i !== S.cur || a.guessing !== S.guess) { S.cur = a.i; S.guess = a.guessing; }
+        // The song ends by itself after the last line (its length: the gap before it, 2 to 8 s).
+        if (S.cur === n - 1 && times && n) {
+          var tail = n > 1 ? Math.max(2, Math.min(8, times[n - 1] - times[n - 2])) : 4;
+          var u = S.follow.until(n - 1, t);
+          if (u != null && u < -tail) { finish(); return; }
+        }
       }
-      if (msgUntil && t >= msgUntil) msgUntil = 0;
       paint();
+      edge(t);
+    }
+    // Between Start and the song's beat 1 the screen also wakes exactly on the next beat, so each big word appears on
+    // its click rather than up to one 20 ms tick late.
+    var edgeT = null;
+    function edge(t) {
+      clearTimeout(edgeT); edgeT = null;
+      if (dead || !(S.phase === 'settle' || S.phase === 'cue' || S.phase === 'count')) return;
+      var b = count.beatMs, next;
+      if (b > 0) next = S.cueAt + (Math.floor((t - S.cueAt) / b) + 1) * b;
+      else next = [S.cueAt, S.countAt, S.songAt].filter(function (x) { return x > t; })[0];
+      if (next != null && next - t < 1000) edgeT = setTimeout(tick, Math.max(0, Math.ceil(next - t)));
     }
     function ensureTimer() { if (!timer) timer = setInterval(tick, 20); }
-    /** Start: get ready, the cue bar, then the count-in, all on the click (it starts now if it isn't running, so its
-     *  boxes flash while he gets ready). Each part lands on a click; the cue bar starts on a bar's beat 1. */
+    /** Start: the click starts now; get ready (1 bar by default), the cue bar, then the count-in, each on the click.
+     *  With the click set to Audio or Both, the cue and count words are booked on their beats as well. */
     function begin() {
       if (CL) CL.unlock();
-      msgUntil = 0;
       var t = now(), first = t;
       if (clock && count.bars) {
-        if (!clock.running()) { clock.start(t); if (bar) bar.paint(); }
-        first = clock.nextBeat(t);
+        if (clock.running()) clock.stop();
+        clock.start(t);   // the first click sounds (and flashes) at Start
+        first = t;
+        if (bx) bx.paint();
       }
-      var settle = CL ? CL.settleFor(count.bars ? count.beatMs : 0, count.clicks, doc.settleBars) : { ms: 0 };
+      var settle = settleNow();
       S.cur = -1; S.guess = false; S.follow = null;
       plan(first + settle.ms, settle.ms);
       S.phase = settle.ms > 0 ? 'settle' : (count.bars ? 'cue' : 'count');
@@ -352,8 +503,14 @@
       S.settleMs = settleMs; S.cueAt = cueAt;
       if (clock && count.bars) clock.align(cueAt);   // the click's beat 1 (accented) is the cue bar's READY
       S.countAt = cueAt + count.cueMs; S.songAt = S.countAt + count.ms;
+      if (clock && count.bars && clock.say) {
+        var list = [];
+        words.cue.forEach(function (w, j) { list.push({ at: S.cueAt + j * count.beatMs, word: w, kind: 'cue', down: j === 0 }); });
+        words.count.forEach(function (w, j) { list.push({ at: S.countAt + j * count.beatMs, word: w, kind: 'count', down: j % count.clicks === 0 }); });
+        clock.say(list);
+      }
     }
-    /** Go now (a second Start tap while getting ready): the cue bar starts on the click's next beat. */
+    /** Go now (the pedal while getting ready): the cue bar starts on the click's next beat. */
     function skipSettle() {
       if (S.phase !== 'settle') return;
       var t = now();
@@ -363,69 +520,98 @@
     }
     function startSong() {
       S.phase = 'run';
+      // The hint, on the first song of the night only.
+      var seen = ''; try { seen = localStorage.getItem(HINT) || ''; } catch (e) {}
+      S.hint = seen !== day();
+      try { localStorage.setItem(HINT, day()); } catch (e) {}
       if (times) { S.follow = L.follower(times); S.follow.start(S.songAt); var a = S.follow.at(now()); S.cur = a.i; S.guess = a.guessing; }
       else { S.cur = 0; S.guess = false; }
       paint();
     }
-    function stop(phase) { msgUntil = 0; S.phase = phase; S.cur = -1; S.guess = false; S.follow = null; paint(); }
+    function stop(phase) {
+      endLook(false); cancelTouch();
+      S.phase = phase; S.cur = -1; S.guess = false; S.follow = null; S.hint = false;
+      if (clock) { if (clock.say) clock.say([]); clock.stop(); if (bx) bx.paint(); }   // the click stops with the song
+      paint();
+    }
     function finish() { if (S.phase === 'run') stop('done'); else if (PRE[S.phase]) stop('ready'); }
     function jump(i, isPart) {
       if (S.phase !== 'run') return;
       i = Math.max(0, Math.min(n - 1, i));
-      if (S.follow) { var a = S.follow.snap(i, now(), { jump: isPart || i <= S.cur }); S.cur = a.i; S.guess = a.guessing; }
+      if (S.follow) { var a = S.follow.snap(i, now(), { jump: isPart || i < S.cur }); S.cur = a.i; S.guess = a.guessing; }
       else { S.cur = i; S.guess = false; }
       paint();
     }
     function step(d) {
       if (S.phase !== 'run') return;
       if (d > 0 && S.cur >= n - 1) { finish(); return; }
-      if (d < 0 && S.cur <= 0) { flash('First line'); return; }
+      if (d < 0 && S.cur <= 0) return;
       var to = S.cur < 0 ? 0 : S.cur + d;
+      endLook(false);
       if (S.follow) { var a = S.follow.snap(to, now(), { jump: d < 0 }); S.cur = a.i; S.guess = a.guessing; }
       else S.cur = to;
       paint();
     }
+    /** Hold back: the start of the part the press began in; already there, the part before; at the very start of
+     *  the song, stop it. */
+    function holdBack(from) {
+      var p = partOf(Math.max(0, from)), to = parts[p] ? parts[p].at : 0;
+      if (to === from) { if (from <= 0) { finish(); return; } to = p > 0 ? parts[p - 1].at : 0; }
+      jump(to, true);
+    }
 
-    var NEXT = /^(ArrowRight|ArrowDown|PageDown| |Enter)$/, PREV = /^(ArrowLeft|ArrowUp|PageUp)$/;
     function key(e) {
-      var kk = e.key;
-      if (NEXT.test(kk) && e.target && e.target.tagName === 'BUTTON' && (kk === ' ' || kk === 'Enter')) return false;   // a focused button keeps its own Enter
-      if (NEXT.test(kk) || PREV.test(kk) || kk === 'End') { e.preventDefault(); if (!pedalSeen()) { markPedal(); lastOver = ''; } }
-      if (kk === 'End') { finish(); return true; }
-      if (NEXT.test(kk)) {
+      var kk = e.key, job = pedalJob(kk);
+      if (kk === 'End') { e.preventDefault(); finish(); return true; }
+      if (!job) return false;
+      if ((kk === ' ' || kk === 'Enter') && e.target && e.target.tagName === 'BUTTON') return false;   // a focused button keeps its own keys
+      e.preventDefault();
+      if (!pedalSeen()) markPedal();
+      if (job === 'go') {
         if (e.repeat && !hold) return true;   // a key still held from the song before: never a new press
         if (!e.repeat) {
-          hold = { at: now(), phase: S.phase, done: false };
+          hold = { at: now(), job: 'go', phase: S.phase, from: S.cur, done: false, key: kk };
           if (S.phase === 'ready') { hold.pending = true; return true; }   // on release: Start; held: next song
-          if (S.phase === 'done') { if (ctx.nextSong) ctx.nextSong(); return true; }
-          if (PRE[S.phase]) { hold.done = true; stop('ready'); flash('Stopped · press again to start'); return true; }   // a false start
+          if (S.phase === 'done') { hold.done = true; if (ctx.nextSong) ctx.nextSong(); return true; }
+          if (S.phase === 'settle') { hold.done = true; skipSettle(); return true; }   // Go now
+          if (PRE[S.phase]) { hold.done = true; return true; }   // the cue bar and the count run on; back cancels
           if (S.phase === 'run') step(1);
           return true;
         }
-        if (!hold.done && now() - hold.at >= HOLD_MS) {
+        if (!hold.done && hold.job === 'go' && now() - hold.at >= HOLD_MS) {
           hold.done = true;
           if (hold.phase === 'ready') { hold.pending = false; if (ctx.nextSong) ctx.nextSong(); }
-          else if (hold.phase === 'run') finish();
+          else if (hold.phase === 'run' && S.phase === 'run') { var to = nextPartFrom(hold.from); if (to >= 0) jump(to, true); }
         }
         return true;
       }
-      if (PREV.test(kk)) {
-        if (e.repeat) return true;
-        hold = null;
-        if (S.phase === 'run') step(-1);
-        else if (PRE[S.phase]) stop('ready');
-        else if (ctx.prevSong) ctx.prevSong();
+      if (job === 'back') {
+        if (e.repeat && !hold) return true;
+        if (!e.repeat) {
+          hold = { at: now(), job: 'back', phase: S.phase, from: S.cur, done: false, key: kk };
+          if (S.phase === 'run') step(-1);
+          else if (PRE[S.phase]) { hold.done = true; stop('ready'); }   // Cancel
+          else { hold.done = true; if (ctx.prevSong) ctx.prevSong(); }
+          return true;
+        }
+        if (!hold.done && hold.job === 'back' && now() - hold.at >= HOLD_MS) {
+          hold.done = true;
+          if (hold.phase === 'run' && S.phase === 'run') holdBack(hold.from);
+        }
         return true;
       }
-      return false;
+      if (e.repeat) return true;
+      if (job === 'song') { if (S.phase === 'ready' || S.phase === 'done') { if (ctx.nextSong) ctx.nextSong(); } return true; }   // never mid-song
+      if (job === 'part') { if (S.phase === 'run') { var np = nextPartFrom(S.cur); if (np >= 0) jump(np, true); } return true; }
+      return true;
     }
     function keyup(e) {
-      if (!hold || !NEXT.test(e.key)) return;
+      if (!hold || e.key !== hold.key) return;
       var h = hold; hold = null;
       if (h.pending && !dead && S.phase === 'ready') begin();
     }
     /** A sideways swipe while the song runs moves lines, never songs. */
-    function swipe(dir) { if (S.phase === 'run') step(dir); }
+    function swipe(dir) { if (S.phase === 'run') { S.hint = false; step(dir); } }
 
     document.addEventListener('keyup', keyup, true);
     var onResize = function () { place(); };
@@ -438,10 +624,14 @@
       key: key,
       swipe: swipe,
       running: function () { return !!PRE[S.phase] || S.phase === 'run'; },
-      state: function () { return { phase: S.phase, cur: S.cur, guess: S.guess, timed: !!timing, lines: n, follow: S.follow ? S.follow.state() : null }; },
+      phase: function () { return S.phase; },
+      stopSong: function () { finish(); },
+      cancelTouch: function () { cancelTouch(); },
+      relayout: function () { place(); },
+      state: function () { return { phase: S.phase, cur: S.cur, guess: S.guess, timed: !!timing, lines: n, looking: !!look, follow: S.follow ? S.follow.state() : null }; },
       destroy: function () {
-        dead = true; clearInterval(timer); endOff();
-        if (bar) bar.destroy();
+        dead = true; clearInterval(timer); clearTimeout(edgeT); clearTimeout(lookT); if (tp) clearTimeout(tp.holdT);
+        if (bx) { bx.destroy(); if (bx.el.parentNode) bx.el.remove(); }
         if (ov) ov.classList.remove('sm-running');
         document.removeEventListener('keyup', keyup, true); root.removeEventListener('resize', onResize);
       }
@@ -450,4 +640,3 @@
 
   root.OOT_STAGE_LYRICS = { mount: mount, reset: reset };
 })(typeof self !== 'undefined' ? self : this);
-

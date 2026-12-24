@@ -95,7 +95,7 @@ test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in t
   const help = await page.innerText('#import-songs-help');
   assert.ok(!/Import File|Have a CSV/.test(help), 'no pointer to a menu item that isn\'t there: ' + help);
   assert.equal(await page.innerText('#import-songs-file-btn'), 'Choose a file (.csv)');
-  assert.equal(await page.getAttribute('#import-songs-file', 'accept'), '.csv,text/csv,text/plain');
+  assert.equal(await page.getAttribute('#import-songs-file', 'accept'), '.csv,text/csv,text/plain,.cho,.chopro,.chordpro,.pro,.crd,.txt', 'CSV, and ChordPro songs (STAGE-LYRICS-CHORDPRO)');
   assert.ok(await page.locator('#import-songs-file-btn').evaluate((b) => b.classList.contains('cb')), 'the app\'s secondary button style');
   const geo = await page.$eval('#import-songs-file-btn', (b) => { const r = b.getBoundingClientRect(); return { h: r.height, right: r.right, left: r.left }; });
   assert.ok(geo.h >= 36 && geo.left >= 0 && geo.right <= 412, 'a full, tappable button inside the sheet: ' + JSON.stringify(geo));
@@ -103,7 +103,7 @@ test('CF1 Import or paste songs → Choose a file (.csv): the file\'s songs in t
 
   // Tapping the button opens the phone's file picker; the person picks tidewater-songs.csv.
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#import-songs-file-btn')]);
-  assert.equal(chooser.isMultiple(), false);
+  assert.equal(chooser.isMultiple(), true, 'several ChordPro files can be picked at once; one CSV works as before');
   await chooser.setFiles({ name: 'tidewater-songs.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV, 'utf8') });   // shortcut: setInputFiles (named above)
   await page.waitForSelector('#import-songs-preview-list .ip-row');
   const rows = await page.$$eval('#import-songs-preview-list .ip-row', (els) => els.map((r, i, a, stOf = (x) => { const sel = x.querySelector('.ip-st select'); return sel ? sel.selectedOptions[0].textContent : x.querySelector('.ip-st').textContent; }) => ({

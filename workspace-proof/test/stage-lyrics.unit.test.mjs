@@ -144,16 +144,17 @@ test('the cue bar and the count-in follow the meter: READY SET 3 4 then 1 2 3 4;
   assert.equal(C.create({ bpm: 120, meter: C.meter('3/4') }).beatsPerBar, 3, 'beat 1 of each 3/4 bar is the accent');
 });
 
-test('get ready is whole bars at the song\'s tempo: automatic is the fewest bars of at least 2 s (1 bar at 60 BPM, 2 at 180); a device or song setting of 0-4 bars; seconds with no BPM', () => {
+test('get ready is whole bars at the song\'s tempo: 1 bar of its meter by default (Rich Dec 24); a device or song setting of 0-4 bars; seconds with no BPM', () => {
   const store = {};
   global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
   try {
     const { OOT_STAGE_CLICK: C } = require('../../js/oot-stage-click.js');
-    assert.equal(C.prefs().settleBars, null, 'automatic by default');
+    assert.equal(C.prefs().settleBars, null, 'the default by default');
     assert.deepEqual(C.settleFor(1000, 4), { bars: 1, ms: 4000, auto: true }, '60 BPM 4/4: 1 bar, 4 s');
     const fast = C.settleFor(60000 / 180, 4);
-    assert.equal(fast.bars, 2); assert.ok(Math.abs(fast.ms - 2666.67) < 0.01, '180 BPM: 2 bars, 2.67 s');
-    assert.equal(C.settleFor(500, 3).bars, 2, '3/4 at 120: a bar is 1.5 s, so 2 bars');
+    assert.equal(fast.bars, 1); assert.ok(Math.abs(fast.ms - 1333.33) < 0.01, '180 BPM: still 1 bar (4 clicks), 1.33 s');
+    assert.deepEqual(C.settleFor(500, 3), { bars: 1, ms: 1500, auto: true }, '3/4 at 120: 1 bar of 3 clicks');
+    assert.equal(C.settleFor(1000, 2).ms, 2000, '6/8 counted in the big pulse: 2 pulses');
     assert.deepEqual(C.settleFor(500, 4, 0), { bars: 0, ms: 0, auto: false }, 'a song can have none');
     assert.deepEqual(C.settleFor(0, 0), { bars: 0, ms: 2000, secs: 2 }, 'no BPM: 2 seconds');
     C.savePrefs(Object.assign(C.prefs(), { settleBars: 3 }));
@@ -174,4 +175,155 @@ test('a saved song keeps its count-in bars, how a compound meter counts, and its
   assert.equal(r.countBars, 2); assert.equal(r.countBy, 'each'); assert.equal(r.countSec, 4); assert.equal(r.settleBars, 4);
   const d = L.record('1', L.parse('a'), 'm', null, { countBars: 5, countBy: 'odd', settleBars: null });
   assert.equal(d.countBars, 1); assert.equal('countBy' in d, false); assert.equal('settleBars' in d, false, 'each device\'s own setting');
+});
+
+// STAGE-LYRICS-CHORDPRO: ChordPro files (Songbook by Linkesoft and other chord apps) into the band's parts. The files
+// in test/fixtures/chordpro/ are invented for these tests (invented songs and lyrics).
+const C = require('../../js/oot-chordpro.js');
+const fsx = require('node:fs');
+const fixture = (n) => fsx.readFileSync(new URL('./fixtures/chordpro/' + n, import.meta.url), 'utf8');
+
+test('ChordPro: title, artist, key, tempo, time and capo; sections, {chorus}, comments as notes or part names, chords kept', () => {
+  const r = C.parse(fixture('lantern-road.cho'));
+  assert.deepEqual(r.meta, { title: 'Lantern Road', artist: 'The Fictionals', key: 'D', tempo: 96, time: '3/4', capo: '2' });
+  assert.deepEqual(r.parts.map((p) => [p.label, p.lines.length, !!p.inst]), [['Intro', 0, true], ['Verse 1', 3, false], ['Chorus', 2, false], ['Verse 2', 2, false],
+    ['Chorus', 2, false], ['Fiddle solo', 0, true], ['Bridge', 1, false], ['Last chorus', 1, false]]);
+  const [intro, v1, ch, v2, ch2, , br, last] = r.parts;
+  assert.deepEqual(intro.chords, ['[D] [G] [D] [A]'], 'a chords-only block is an instrumental part, its chords kept');
+  assert.deepEqual(v1.lines, ['Lantern road and the lamps burn low', 'I follow the light where the river goes', 'Every mile is a song I know'], 'chords out of the words');
+  assert.equal(v1.chords[1], 'I [A]follow the light where the [D]river goes', 'kept, line by line, for the chords feature');
+  assert.deepEqual(v1.fmt, ['', '', 'b'], '<b> makes the line bold');
+  assert.deepEqual(v1.notes, [{ at: 0, text: 'Build slowly, drums on the second line' }], '{c:} is a performer note');
+  assert.deepEqual(ch.fmt, ['h', ''], 'Songbook {soh}…{eoh}: a highlighted line');
+  assert.deepEqual(v2.notes, [{ at: 1, text: 'softer here', s: 'i' }], '{ci:} inside a section: an italic note before its line');
+  assert.deepEqual(ch2.lines, ch.lines, '{chorus} repeats the last chorus');
+  assert.deepEqual(br.fmt, ['i']);
+  assert.deepEqual(last.notes, [{ at: 0, text: 'Last chorus: everyone sings', s: 'h' }], '{highlight:} is a highlighted note');
+  assert.deepEqual(r.ignored, { define: 1 });
+  assert.equal(r.stats.notes, 3);
+  assert.ok(r.stats.chords >= 20);
+});
+
+test('ChordPro: two songs in one file, {st:} as the artist, [Chorus] lines as labels and repeats, tab left out, tempo "120bpm"', () => {
+  const songs = C.split(fixture('two-songs-songbook.chopro'));
+  assert.equal(songs.length, 2);
+  const a = C.parse(songs[0]), b = C.parse(songs[1]);
+  assert.deepEqual(a.meta, { title: 'Quiet Pier', artist: 'The Fictionals', key: 'Am', tempo: 84 });
+  assert.deepEqual(a.parts.map((p) => p.label), ['Verse 1', 'Chorus', 'Chorus'], 'a [Chorus] alone later repeats it');
+  assert.deepEqual(a.parts[1].fmt, ['h', ''], '<span background="yellow">: highlighted');
+  assert.deepEqual(b.meta, { title: 'Salt Road', artist: 'Copper Lane', tempo: 120, time: '6/8' });
+  assert.deepEqual(b.parts.map((p) => p.label), ['Chorus', 'Chorus'], 'a block sung twice is the Chorus');
+  assert.equal(b.stats.skipped, 1, 'the tab section is left out');
+  assert.ok(!b.parts.some((p) => p.lines.some((l) => /e\|/.test(l))));
+});
+
+test('ChordPro: detection, bad meta ignored, tags and entities never kept as markup, plain .txt is not ChordPro', () => {
+  assert.equal(C.looksLike(fixture('plain.txt')), false);
+  assert.equal(C.looksLike('{title: X}\nWords'), true);
+  assert.equal(C.looksLike('[G]One [C]two [D]three'), true);
+  assert.equal(C.looksLike('[Chorus]\nHold on'), false, 'a label in brackets is not a chord');
+  const r = C.parse('{tempo: 900}\n{time: 3/5}\n{key: Bb major please}\n<b onclick="x()">Hello &amp; <script>bye</script></b>');
+  assert.deepEqual(r.meta, { key: 'Bbmajorp' });
+  assert.deepEqual(r.parts[0].lines, ['Hello & bye']);
+  assert.deepEqual(r.parts[0].fmt, ['b']);
+  assert.equal(C.isChord('F#m7/C#'), true); assert.equal(C.isChord('Chorus'), false); assert.equal(C.isChord('N.C.'), true);
+});
+
+test('ChordPro extras survive the record, the stage lines, x2 written out, and an edit of other lines (carry)', () => {
+  const parts = C.parse(fixture('lantern-road.cho')).parts;
+  const rec = L.record('s1', parts, 'm', null);
+  assert.deepEqual(rec.parts[1].fmt, ['', '', 'b']);
+  assert.equal(rec.parts[1].chords.length, 3);
+  assert.deepEqual(rec.parts[0], { label: 'Intro', lines: [], inst: true, chords: ['[D] [G] [D] [A]'] });
+  assert.ok(!/\[(D|G|A|Bm)\]/.test(rec.text), 'the plain text has no chords');
+  const ls = L.lines(rec.parts);
+  assert.deepEqual(ls[1].notes, [{ at: 0, text: 'Build slowly, drums on the second line' }]);
+  assert.equal(ls[3].fmt, 'b');
+  const bad = L.record('s1', [{ label: 'A', lines: ['x'], fmt: ['<b>'], notes: [{ at: 9, text: ' n ', s: 'zz' }] }], 'm', null);
+  assert.deepEqual([bad.parts[0].fmt, bad.parts[0].notes], [undefined, [{ at: 1, text: 'n' }]], 'only known marks; notes clamped');
+  assert.deepEqual(L.expandRepeats([Object.assign({}, rec.parts[2], { times: 2 })]).map((p) => p.fmt), [['h', ''], ['h', '']]);
+  // The editor: the singer changes one word of Verse 1's second line; the others keep their formatting and notes.
+  const edited = L.parse(L.toText(rec.parts).replace('I follow the light', 'We follow the light'));
+  const kept = L.carry(rec.parts, edited);
+  const v1 = kept.find((p) => p.label === 'Verse 1');
+  assert.deepEqual(v1.fmt, ['', '', 'b']);
+  assert.deepEqual(v1.chords.map(Boolean), [true, false, true], 'the changed line loses its chords');
+  assert.deepEqual(v1.notes, [{ at: 0, text: 'Build slowly, drums on the second line' }]);
+  assert.deepEqual(L.carry([{ label: 'A', lines: ['x'] }], [{ label: 'A', lines: ['x'] }]), [{ label: 'A', lines: ['x'] }], 'nothing to carry: unchanged');
+});
+
+// The simpler stage screen (Dec 24): the click's Visual / Audio / Both / Off, the spoken cue booked on the beat, sizes kept
+// per song or for all songs, and a stomp box's learned buttons. All on this device (a stand-in localStorage here).
+function fakeStore() { const store = {}; global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }; return store; }
+
+test('the click: Visual by default; older on/off switches read as the same choice; Audio and Both make sound', () => {
+  const store = fakeStore();
+  try {
+    const { OOT_STAGE_CLICK: C } = require('../../js/oot-stage-click.js');
+    assert.deepEqual([C.prefs().mode, C.prefs().visual, C.prefs().sound, C.prefs().volume], ['visual', true, false, 0.85]);
+    store.oot_click_prefs = JSON.stringify({ visual: true, sound: true }); assert.equal(C.prefs().mode, 'both');
+    store.oot_click_prefs = JSON.stringify({ visual: false, sound: true }); assert.equal(C.prefs().mode, 'audio');
+    store.oot_click_prefs = JSON.stringify({ visual: false }); assert.equal(C.prefs().mode, 'off');
+    const p = C.setPrefs({ mode: 'audio', settleBars: 2 });
+    assert.deepEqual([p.mode, p.visual, p.sound, p.settleBars], ['audio', false, true, 2]);
+    assert.deepEqual(C.MODES, ['visual', 'audio', 'both', 'off']);
+  } finally { delete global.localStorage; }
+});
+
+test('the spoken cue and count are booked at their beats on the audio clock, with the clicks; a missing word is a tone; Visual books nothing', () => {
+  fakeStore();
+  const booked = [];
+  class Node { connect() {} }
+  global.AudioContext = class { constructor() { this.currentTime = 50; this.state = 'running'; this.destination = {}; }
+    createOscillator() { const o = new Node(); o.frequency = {}; o.start = (w) => booked.push(['osc', w]); o.stop = () => {}; return o; }
+    createGain() { const g = new Node(); g.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {}, value: 1 }; return g; }
+    createBufferSource() { const s = new Node(); s.start = (w, off) => booked.push(['word', w, off]); return s; } };
+  global.self = global; const realNow = Date.now; let t = 1000000; Date.now = () => t;
+  try {
+    delete require.cache[require.resolve('../../js/oot-stage-click.js')];
+    require('../../js/oot-stage-click.js');
+    const C = global.OOT_STAGE_CLICK;   // with `self` present the module attaches to it, as in a browser
+    global.OOT_STAGE_VOICE = { get: (w) => (w === 'READY' ? { buf: {}, off: 0.004 } : null), load() {} };
+    C.setPrefs({ mode: 'both' });
+    const k = C.create({ bpm: 60, meter: C.meter('4/4') });
+    k.start(t);
+    assert.deepEqual(C.log.map((e) => [e.type, e.at, e.when]), [['click', t, 50]], 'the first click at Start, at once');
+    k.say([{ at: t + 4000, word: 'READY', kind: 'cue', down: true }, { at: t + 5000, word: 'SET', kind: 'cue' }]);
+    t += 3900; k.start();   // the look-ahead pass, 100 ms before READY
+    const ready = C.log.find((e) => e.word === 'READY');
+    assert.deepEqual([ready.type, ready.at, Math.round((ready.when - ready.ctxAt) * 1000)], ['voice', 1004000, 100], 'READY 1 bar after Start, 100 ms ahead on the audio clock');
+    assert.ok(booked.some((b) => b[0] === 'word' && b[2] === 0.004), 'from where the word starts in its clip');
+    t += 1000; k.start();
+    assert.equal(C.log.find((e) => e.word === 'SET').type, 'tone', 'no clip: a tone on the beat');
+    C.log.length = 0; C.setPrefs({ mode: 'visual' }); t += 1000; k.start();
+    assert.equal(C.log.length, 0, 'Visual: no sound booked');
+    k.stop();
+  } finally { Date.now = realNow; delete global.AudioContext; delete global.OOT_STAGE_VOICE; delete global.OOT_STAGE_CLICK; delete global.self; delete global.localStorage; delete require.cache[require.resolve('../../js/oot-stage-click.js')]; }
+});
+
+test('text size: tonight\'s pinch, then a size kept for the song, then this device\'s; reset clears song sizes; never under the floor', () => {
+  fakeStore();
+  try {
+    const S = require('../../js/oot-stage-settings.js');
+    assert.equal(S.size.get('s1'), 1);
+    S.size.setTonight('s1', 1.3); assert.deepEqual([S.size.get('s1'), S.size.source('s1'), S.size.get('s2')], [1.3, 'tonight', 1]);
+    S.size.setSong('s1', 1.5); assert.deepEqual([S.size.get('s1'), S.size.source('s1')], [1.5, 'song'], 'This song only replaces tonight\'s');
+    S.size.setDefault(0.8, 's2'); assert.deepEqual([S.size.get('s2'), S.size.get('s3'), S.size.get('s1')], [0.8, 0.8, 1.5], 'All songs: every song without its own size');
+    assert.equal(S.size.songCount(), 1);
+    S.size.resetSongs(); assert.deepEqual([S.size.get('s1'), S.size.songCount()], [0.8, 0]);
+    assert.deepEqual([S.size.clamp(0.1), S.size.clamp(9)], [0.55, 2], 'limits: the next lines stay at 13 px or more');
+    assert.deepEqual(S.prefs(), { songInfo: false, lineButtons: false, awake: true }, 'song info and line buttons off by default');
+  } finally { delete global.localStorage; }
+});
+
+test('pedal buttons: the usual keys with no setup; a learned button wins, one job each; other keys do nothing', () => {
+  fakeStore();
+  try {
+    const { pedal: P } = require('../../js/oot-stage-settings.js');
+    assert.deepEqual(['ArrowRight', 'PageDown', ' ', 'Enter', 'ArrowLeft', 'PageUp', 'b'].map(P.action), ['go', 'go', 'go', 'go', 'back', 'back', null]);
+    P.learn('go', 'b'); P.learn('song', 'n'); P.learn('part', 'PageDown');
+    assert.deepEqual(['b', 'n', 'PageDown', 'ArrowRight', 'x'].map(P.action), ['go', 'song', 'part', 'go', null], 'PageDown now means Next part');
+    P.learn('back', 'b'); assert.deepEqual([P.action('b'), P.keys().go], ['back', undefined], 'one button, one job');
+    P.clear(); assert.equal(P.action('n'), null);
+  } finally { delete global.localStorage; }
 });

@@ -231,7 +231,8 @@ test('OS2 Stage mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 4
   await jess.ctx.close();
   const p = theo.page;
   const oldStage = execFileSync('git', ['show', BEFORE + ':js/oot-stage-mode.js'], { cwd: REPO_ROOT, encoding: 'utf8' });
-  const SEL = ['.sm-where', '.sm-num', '.sm-title', '.sm-artist', '.sm-facts', '.sm-note', '.sm-next', '.sm-nav button', '.sm-top button.sm-bigger', '.sm-awake'];
+  // A−/A+ and the screen-sleep line left the stage for Stage settings (the simpler stage screen, Dec 24).
+  const SEL = ['.sm-where', '.sm-num', '.sm-title', '.sm-artist', '.sm-facts', '.sm-note', '.sm-next', '.sm-nav button'];
   const measure = () => p.evaluate((sels) => sels.map((q) => { const e = document.querySelector('#oot-stagemode ' + q); if (!e) return [q, null]; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return [q, cs.fontSize + ' ' + cs.paddingLeft + ' ' + cs.minHeight + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)]; }), SEL);
   async function openStage(build, size, name) {
     server.useBuild(build);
@@ -252,7 +253,9 @@ test('OS2 Stage mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 4
   const phoneBefore = await openStage(OLD, PHONE, 'os2-stage-412-before');
   const phoneAfter = await openStage(null, PHONE, 'os2-stage-412-after');
   // The saved line is new (the old module has none); every other size on the phone is unchanged.
-  assert.deepEqual(phoneAfter.m, phoneBefore.m, 'phone sizes unchanged');
+  // The song's place line (.sm-where) is wider since one ⋮ replaced A− and A+ in the top bar (Dec 24); same type.
+  const noWhereWidth = (m) => m.map(([q, v]) => [q, q === '.sm-where' && v ? v.split(' ').slice(0, 3).join(' ') : v]);
+  assert.deepEqual(noWhereWidth(phoneAfter.m), noWhereWidth(phoneBefore.m), 'phone sizes unchanged');
   const tallBefore = await openStage(OLD, { width: 820, height: 1180 }, 'os2-stage-820x1180-before');
   const tallAfter = await openStage(null, { width: 820, height: 1180 }, 'os2-stage-820x1180-after');
   const wideBefore = await openStage(OLD, { width: 1180, height: 820 }, 'os2-stage-1180x820-before');
@@ -263,7 +266,9 @@ test('OS2 Stage mode on tablets uses the screen (820 x 1180, 1180 x 820); on a 4
   // Device-neutral wording when the screen may dim (headless Chromium has no screen wake lock to give).
   await openStage(null, PHONE, 'os2-stage-412-after');
   await setlistMenu(p, 'Mill Night Set', 'Stage mode');
-  assert.match(await p.innerText('#oot-stagemode .sm-awake'), /^(Screen stays on while this is open\.|The screen may dim: turn off Auto-Lock \(or Screen timeout\) for the show\.)$/);
+  await p.click('#oot-stagemode .sm-menu');   // Stage settings says it
+  assert.match(await p.innerText('#oot-stageset .ss-awake'), /^(This device keeps the screen on while Stage mode is open\.|The screen may sleep: set it to stay on for the show\.)$/);
+  await p.click('#oot-stageset .ss-done');
   await p.keyboard.press('Escape');
   await theo.ctx.close();
 });

@@ -104,7 +104,34 @@
       '#oot-lyred .lyr-count{font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:8px;}',
       '#oot-lyred .lyr-foot{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-1px;padding-top:8px;background:inherit;}',
       '#oot-lyred .lyr-foot button{flex:1;}',
-      '#oot-lyred .lyr-empty{font-size:14px;color:var(--sh-muted,#d8e4f8);font-style:italic;}'
+      '#oot-lyred .lyr-empty{font-size:14px;color:var(--sh-muted,#d8e4f8);font-style:italic;}',
+      // ChordPro (STAGE-LYRICS-CHORDPRO): bold and highlighted lines and performer notes, as Stage mode shows them.
+      '.lyr-pline.lf-b{font-weight:800;}',
+      '.lyr-pline.lf-i{font-style:italic;}',
+      '.lyr-pline.lf-h{background:rgba(245,197,24,.22);box-shadow:inset 3px 0 0 var(--sh-label,#f5c518);padding-left:6px;border-radius:4px;}',
+      '.lyr-pnote{font-size:13px;line-height:1.35;color:var(--sh-muted,#d8e4f8);font-style:italic;margin:2px 0;}',
+      '.lyr-pnote::before{content:"✎ ";font-style:normal;}',
+      '.lyr-pnote.nh{color:var(--sh-value,#fff);background:rgba(245,197,24,.18);border-radius:4px;padding:1px 6px;font-style:normal;}',
+      '#oot-lyred .lyr-cp{margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--sh-secondary-line,#5b7fb6);font-size:14px;line-height:1.4;}',
+      '#oot-lyred .lyr-cp button{margin-top:8px;width:100%;}',
+      '.sd-lyr-imp{display:block;width:100%;margin:6px 0 2px;min-height:44px;padding:8px 12px;border-radius:12px;border:none;background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 14px "Exo 2",sans-serif;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+      '#oot-chopro .cp-file{width:100%;margin:10px 0 6px;}',
+      '#oot-chopro .cp-text{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;}',
+      '#oot-chopro .cp-src{font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:4px;min-height:1.2em;}',
+      '#oot-chopro .cp-facts{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;}',
+      '#oot-chopro .cp-fact{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;color:var(--sh-value,#fff);}',
+      '#oot-chopro .cp-fact b{min-width:4.2em;font-weight:600;color:var(--sh-muted,#d8e4f8);}',
+      '#oot-chopro .cp-fact small{color:var(--sh-muted,#d8e4f8);font-size:13px;}',
+      '#oot-chopro .cp-fact input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;}',
+      '#oot-chopro .cp-warn{font-size:13px;line-height:1.4;color:var(--sh-value,#fff);padding:8px 10px;border-radius:10px;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.5);margin-top:8px;}',
+      '#oot-chopro .lyr-prev{display:flex;flex-direction:column;gap:8px;margin-top:6px;}',
+      '#oot-chopro .lyr-part{border-left:4px solid var(--sh-label,#f5c518);padding:4px 0 4px 10px;}',
+      '#oot-chopro .lyr-part.inst{border-left-style:dashed;}',
+      '#oot-chopro .lyr-pline{font-size:15px;line-height:1.4;color:var(--sh-value,#fff);white-space:pre-wrap;overflow-wrap:anywhere;}',
+      '#oot-chopro .lyr-pinst{font-size:14px;font-style:italic;color:var(--sh-muted,#d8e4f8);}',
+      '#oot-chopro .cp-sum{font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:8px;}',
+      '#oot-chopro .cp-foot{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-1px;padding-top:8px;background:inherit;}',
+      '#oot-chopro .cp-foot button{flex:1;}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -124,6 +151,11 @@
         add.appendChild(el('small', '', 'Paste them once; the band sees them line by line on stage.'));
         add.onclick = function () { openEditor(song); };
         box.appendChild(add);
+        if (root.OOT_CHORDPRO) {
+          var imp = btn('sd-lyr-imp', '📄 Import a ChordPro file (Songbook and other chord apps)');
+          imp.onclick = function () { openImport(song); };
+          box.appendChild(imp);
+        }
         return;
       }
       var c = el('div', 'sd-lyr');
@@ -184,8 +216,20 @@
       tools = el('div', 'lyr-tools');
       var inst = btn('onb-secondary lyr-addinst', '+ Solo or instrumental');
       tools.appendChild(inst);
+      if (root.OOT_CHORDPRO) {
+        var impB = btn('onb-secondary lyr-import', '📄 Import ChordPro');
+        impB.onclick = function () { openImport(song); };
+        tools.appendChild(impB);
+      }
       cardEl.appendChild(tools);
       cardEl.appendChild(x2);
+      // Pasted ChordPro ({title:}, {soc}, [G] chords): offer the import, which keeps sections, formatting and chords.
+      var cpOffer = el('div', 'lyr-cp'); cpOffer.hidden = true;
+      cpOffer.appendChild(el('div', '', 'This looks like ChordPro. Import it to keep its parts, bold and highlighted lines and notes; the chords are kept for later.'));
+      var cpGo = btn('onb-primary lyr-cp-go', 'Import as ChordPro');
+      cpGo.onclick = function () { openImport(song, ta.value); };
+      cpOffer.appendChild(cpGo);
+      cardEl.appendChild(cpOffer);
       inst.onclick = function () {
         var v = ta.value, at = ta.selectionStart != null ? ta.selectionStart : v.length;
         // At the end of the line the cursor is on, as its own part.
@@ -211,7 +255,8 @@
     document.body.appendChild(ov); ov.style.display = 'flex';
 
     var doc = cached(song.id) || null, parts = doc ? doc.parts.slice() : [], baseline = '';
-    function current() { return ta ? L.parse(ta.value) : parts; }
+    // Lines that are still as imported keep their formatting, chords and notes (L.carry).
+    function current() { return ta ? L.carry(doc ? doc.parts : [], L.parse(ta.value)) : parts; }
     function draw() {
       parts = current();
       prev.textContent = '';
@@ -227,10 +272,10 @@
           };
           box.appendChild(lab);
         } else box.appendChild(el('div', 'onb-label', p.label + (p.times > 1 ? ' ×' + p.times : '')));
-        if (p.inst) box.appendChild(el('div', 'lyr-pinst', 'Instrumental: no words, one step on stage'));
-        else p.lines.forEach(function (l) { box.appendChild(el('div', 'lyr-pline', l)); });
+        partBody(box, p);
         prev.appendChild(box);
       });
+      if (typeof cpOffer !== 'undefined' && cpOffer && root.OOT_CHORDPRO) cpOffer.hidden = !(ta && root.OOT_CHORDPRO.looksLike(ta.value));
       var sm = L.summary(parts);
       count.textContent = parts.length ? sm.parts + ' part' + (sm.parts === 1 ? '' : 's') + ' · ' + sm.lines + ' line' + (sm.lines === 1 ? '' : 's') : '';
       // "x2": written out is what Stage mode needs (every line in the order it's sung).
@@ -287,13 +332,224 @@
     return ov;
   }
 
+  /** A part's lines in a preview: bold, italic and highlighted lines, and performer notes where they come. */
+  function partBody(box, p) {
+    var note = function (n) { box.appendChild(el('div', 'lyr-pnote' + (n.s === 'h' ? ' nh' : ''), n.text)); };
+    if (p.inst) {
+      (p.notes || []).forEach(note);
+      box.appendChild(el('div', 'lyr-pinst', 'Instrumental: no words, one step on stage'));
+      return;
+    }
+    p.lines.forEach(function (l, i) {
+      (p.notes || []).forEach(function (n) { if (n.at === i) note(n); });
+      var f = (p.fmt && p.fmt[i]) || '';
+      box.appendChild(el('div', 'lyr-pline' + (f.indexOf('b') >= 0 ? ' lf-b' : '') + (f.indexOf('i') >= 0 ? ' lf-i' : '') + (f.indexOf('h') >= 0 ? ' lf-h' : ''), l));
+    });
+    (p.notes || []).forEach(function (n) { if (n.at >= p.lines.length) note(n); });
+  }
+
+  // ── ChordPro import (STAGE-LYRICS-CHORDPRO) ────────────────────────────────────────────────────────────────
+  function songDet(id) { return (root.songDetails || {})[String(id)] || {}; }
+  /** The song's key, BPM and time signature from a file: blanks are filled; a different value only when ticked. */
+  function applyFacts(song, facts) {
+    var id = String(song.id), det = Object.assign({}, songDet(id)), changed = [];
+    facts.forEach(function (f) { if (f.use && String(det[f.k] || '') !== String(f.v)) { det[f.k] = f.v; changed.push(f.name); } });
+    if (!changed.length) return { changed: changed, done: Promise.resolve() };
+    try { root.songDetails[id] = det; } catch (e) {}
+    var lib = (root.library || []).find(function (x) { return String(x.id) === id; });
+    if (lib) { if (det.key) lib.key = det.key; if (det.bpm) lib.bpm = det.bpm; try { if (root._saveLibrarySong) root._saveLibrarySong(lib); } catch (e) {} }
+    var w = null; try { w = root._ootSongDetailsWrite ? root._ootSongDetailsWrite(id, det) : null; } catch (e) {}
+    return { changed: changed, done: Promise.resolve(w).catch(function () {}) };
+  }
+  function factsFor(song, meta) {
+    var det = songDet(song.id), out = [];
+    var add = function (k, name, v, now) {
+      if (v == null || v === '') return;
+      now = now == null ? '' : String(now);
+      out.push({ k: k, name: name, v: v, now: now, use: !now, same: now === String(v) });
+    };
+    add('key', 'key', meta.key, det.key || song.key);
+    add('bpm', 'BPM', meta.tempo, Number(det.bpm || song.bpm) > 0 ? Number(det.bpm || song.bpm) : '');
+    // 4/4 is what the song editor saves when nobody chose (the default), so the file's time signature fills it in.
+    add('ts', 'time', meta.time, det.ts && det.ts !== '4/4' ? det.ts : (meta.time === '4/4' && det.ts ? '4/4' : ''));
+    return out;
+  }
+  function readFile(f) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result || '')); };
+      r.onerror = function () { rej(r.error); };
+      r.readAsText(f, 'utf-8');
+    });
+  }
+  /** Lyrics that replace what's there ask first. Resolves true to go ahead. */
+  function askReplace(list) {
+    if (!list.length) return Promise.resolve(true);
+    var one = list.length === 1 ? list[0] : null;
+    var msg = one ? one.title + ' already has lyrics (' + one.what + '). The import replaces them' + (one.timed ? ', and the timing has to be set again.' : '.')
+      : list.length + ' songs already have lyrics: ' + list.map(function (x) { return x.title; }).join(', ') + '. The import replaces them' + (list.some(function (x) { return x.timed; }) ? ', and their timing has to be set again.' : '.');
+    return Promise.resolve(root.appConfirm ? root.appConfirm({ title: one ? 'Replace the lyrics?' : 'Replace their lyrics?', message: msg, okLabel: 'Replace', cancelLabel: one ? 'Keep them' : 'Keep theirs' }) : true);
+  }
+  function existingSummary(doc) {
+    var sm = L.summary(doc.parts);
+    return { what: sm.parts + ' part' + (sm.parts === 1 ? '' : 's') + ' · ' + sm.lines + ' line' + (sm.lines === 1 ? '' : 's'), timed: !!L.timingFor(doc) };
+  }
+  function sameLines(a, b) { var x = L.lines(a).map(function (l) { return l.text; }), y = L.lines(b).map(function (l) { return l.text; }); return x.length === y.length && x.every(function (t, i) { return t === y[i]; }); }
+
+  /** Import one song's ChordPro, by file or paste, with a preview before anything is saved. */
+  function openImport(song, text) {
+    css();
+    var C = root.OOT_CHORDPRO;
+    if (!C || !canEdit()) return null;
+    var old = document.getElementById('oot-chopro'); if (old) old.remove();
+    var ov = el('div', 'oot-sheet-ov'); ov.id = 'oot-chopro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Import ChordPro');
+    var card = el('div', 'onb-card oot-sheet-card');
+    var head = el('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px';
+    var brand = el('div', 'onb-brand', 'Import ChordPro'); brand.style.cssText = 'flex:1;margin:0';
+    head.appendChild(brand);
+    head.insertAdjacentHTML('beforeend', root._ootCloseBtn ? root._ootCloseBtn('cp-x', 'Close') : '<button type="button" class="cp-x" aria-label="Close">✕</button>');
+    card.appendChild(head);
+    card.appendChild(el('div', 'onb-muted cp-song', song.title + (song.artist ? ' · ' + song.artist : '')));
+    card.appendChild(el('div', 'onb-muted', 'From Songbook or any chord app: share or export the song as a ChordPro file (.cho, .chopro, .pro, .crd or .txt), or copy its text and paste it here. Many songs at once: Songs ⋮ → Import or paste songs → Choose a file.'));
+    var fileBtn = btn('onb-secondary cp-file', '📄 Choose a file');
+    var input = el('input'); input.type = 'file'; input.accept = C.ACCEPT; input.hidden = true; input.className = 'cp-input';
+    card.appendChild(fileBtn); card.appendChild(input);
+    var ta = el('textarea', 'onb-input mi cp-text'); ta.setAttribute('aria-label', 'ChordPro text');
+    ta.placeholder = 'Or paste it here:\n{title: …}\n{soc}\n[G]Words with [D]chords\n{eoc}';
+    ta.spellcheck = false;
+    card.appendChild(ta);
+    var src = el('div', 'cp-src'); card.appendChild(src);
+    var out = el('div', 'cp-out'); card.appendChild(out);
+    var foot = el('div', 'cp-foot');
+    var cancel = btn('onb-secondary cp-cancel', 'Cancel'), use = btn('onb-primary cp-use', 'Use these lyrics');
+    use.disabled = true;
+    foot.appendChild(cancel); foot.appendChild(use); card.appendChild(foot);
+    ov.appendChild(card); document.body.appendChild(ov); ov.style.display = 'flex';
+
+    var res = null, facts = [];
+    function draw() {
+      out.textContent = '';
+      res = ta.value.trim() ? C.parse(ta.value) : null;
+      use.disabled = !(res && res.parts.length);
+      if (!res) return;
+      if (!res.parts.length) { out.appendChild(el('div', 'cp-warn', 'No lyrics found. A ChordPro song has its words on plain lines, with chords in brackets like [G].')); return; }
+      var m = res.meta;
+      if (m.title && norm(m.title) !== norm(song.title)) out.appendChild(el('div', 'cp-warn cp-other', 'The file is “' + m.title + '”' + (m.artist ? ' by ' + m.artist : '') + '. Check it\'s this song; it keeps its name, ' + song.title + '.'));
+      facts = factsFor(song, m);
+      if (facts.length || m.capo) {
+        out.appendChild(el('div', 'onb-label', 'FROM THE FILE'));
+        var box = el('div', 'cp-facts');
+        facts.forEach(function (f) {
+          var row = el('label', 'cp-fact'); row.setAttribute('data-k', f.k);
+          row.appendChild(el('b', '', f.name === 'BPM' ? 'BPM' : cap(f.name)));
+          if (f.same || !f.now) {
+            row.appendChild(document.createTextNode(String(f.v)));
+            row.appendChild(el('small', '', f.same ? 'same as the song' : 'added to the song'));
+          } else {
+            var cb = el('input'); cb.type = 'checkbox'; cb.className = 'cp-use-fact'; cb.checked = false;
+            cb.onchange = function () { f.use = cb.checked; };
+            row.insertBefore(cb, row.firstChild);
+            row.appendChild(document.createTextNode('Use ' + f.v));
+            row.appendChild(el('small', '', 'the song has ' + f.now));
+          }
+          box.appendChild(row);
+        });
+        if (m.capo) { var cr = el('div', 'cp-fact'); cr.appendChild(el('b', '', 'Capo')); cr.appendChild(document.createTextNode(String(m.capo))); cr.appendChild(el('small', '', 'for reference, not saved')); box.appendChild(cr); }
+        out.appendChild(box);
+      }
+      out.appendChild(el('div', 'onb-label', 'PREVIEW'));
+      var prev = el('div', 'lyr-prev');
+      res.parts.forEach(function (p) {
+        var b = el('div', 'lyr-part' + (p.inst ? ' inst' : ''));
+        b.appendChild(el('div', 'onb-label', p.label + (p.times > 1 ? ' ×' + p.times : '')));
+        partBody(b, p);
+        prev.appendChild(b);
+      });
+      out.appendChild(prev);
+      var sm = L.summary(res.parts), bits = [sm.parts + ' part' + (sm.parts === 1 ? '' : 's'), sm.lines + ' line' + (sm.lines === 1 ? '' : 's')];
+      if (res.stats.notes) bits.push(res.stats.notes + ' note' + (res.stats.notes === 1 ? '' : 's'));
+      if (res.stats.chords) bits.push('chords kept for later, not shown yet');
+      if (res.stats.skipped) bits.push(res.stats.skipped + ' tab or grid section' + (res.stats.skipped === 1 ? '' : 's') + ' left out');
+      out.appendChild(el('div', 'cp-sum', bits.join(' · ')));
+    }
+    function norm(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+    function cap(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+    ta.addEventListener('input', function () { src.textContent = ''; draw(); });
+    fileBtn.onclick = function () { input.click(); };
+    input.onchange = function () {
+      var f = input.files && input.files[0]; if (!f) return;
+      readFile(f).then(function (t) {
+        var songs = C.split(t);
+        ta.value = songs[0] || t;
+        src.textContent = f.name + (songs.length > 1 ? ' · the first of ' + songs.length + ' songs in it' : '');
+        draw();
+        if (res && !res.parts.length) toast('No lyrics found in ' + f.name, 'error');
+      }, function () { toast('Could not read that file', 'error'); });
+      try { input.value = ''; } catch (e) {}
+    };
+    if (text) { ta.value = text; draw(); }
+    function close() { ov.remove(); }
+    ov.querySelector('.cp-x').onclick = close; cancel.onclick = close;
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    use.onclick = function () {
+      if (!res || !res.parts.length) return;
+      var parts = res.parts;
+      use.disabled = true;
+      get(song.id, true).catch(function () { return cached(song.id) || null; }).then(function (doc) {
+        var ask = doc ? [Object.assign({ title: song.title }, existingSummary(doc))] : [];
+        return askReplace(ask).then(function (ok) {
+          if (!ok) { use.disabled = false; return; }
+          var keep = doc && L.timingFor(doc) && sameLines(doc.parts, parts) ? doc.timing : null;
+          var fx = applyFacts(song, facts);
+          return fx.done.then(function () {
+            return save(song.id, parts, keep, doc ? { countBars: doc.countBars, countBy: doc.countBy, countSec: doc.countSec, settleBars: doc.settleBars } : null);
+          }).then(function () {
+            close();
+            var ed = document.getElementById('oot-lyred'); if (ed) ed.remove();
+            var sm = L.summary(parts);
+            toast('Imported ' + song.title + ': ' + sm.parts + ' parts · ' + sm.lines + ' lines' + (fx.changed.length ? ' · ' + fx.changed.join(', ') + ' added' : ''), 'success');
+            refreshCards(song.id);
+            try { var si = document.getElementById('song-info-modal'); if (fx.changed.length && si && si.classList.contains('on') && String(root.editingSongId) === String(song.id) && root.showSongInfo) root.showSongInfo(song.id); } catch (e) {}
+          });
+        });
+      }).catch(function (err) {
+        use.disabled = false;
+        toast(/permission/i.test(String(err && (err.code || err.message))) ? 'Only band members who edit songs can change lyrics.' : 'Lyrics not saved. Check the connection and try again.', 'error');
+      });
+    };
+    return ov;
+  }
+
+  /** Songs ⋮ → Import or paste songs, with ChordPro files: after the songs are added or updated, their lyrics (and
+   *  time signatures) are saved. jobs: [{ song, parts, ts }]. Songs that already have lyrics ask first, all at once. */
+  function importMany(jobs) {
+    jobs = (jobs || []).filter(function (j) { return j && j.song && j.parts && j.parts.length; });
+    if (!jobs.length || !canEdit()) return Promise.resolve(0);
+    return Promise.all(jobs.map(function (j) { return get(j.song.id, true).catch(function () { return null; }); })).then(function (docs) {
+      var had = [];
+      docs.forEach(function (d, i) { if (d) had.push(Object.assign({ title: jobs[i].song.title, i: i }, existingSummary(d))); });
+      return askReplace(had).then(function (ok) {
+        var go = jobs.filter(function (j, i) { return ok || !docs[i]; });
+        return Promise.all(go.map(function (j) {
+          var d = docs[jobs.indexOf(j)];
+          if (j.ts) applyFacts(j.song, [{ k: 'ts', name: 'time', v: j.ts, use: true }]);
+          return save(j.song.id, j.parts, null, d ? { countBars: d.countBars, countBy: d.countBy, countSec: d.countSec, settleBars: d.settleBars } : null).then(function () { return 1; }, function () { return 0; });
+        })).then(function (r) {
+          var n = r.reduce(function (a, b) { return a + b; }, 0), kept = jobs.length - go.length, failed = go.length - n;
+          if (n || kept || failed) toast('Lyrics saved for ' + n + ' song' + (n === 1 ? '' : 's') + (kept ? ' · kept the lyrics of ' + kept : '') + (failed ? ' · ' + failed + ' not saved' : ''), failed ? 'error' : 'success');
+          return n;
+        });
+      });
+    });
+  }
+
   /** One song in Stage mode, from what's in the editor (nothing saved). */
   function previewStage(song, doc) {
     if (!root.OOT_STAGE_MODE) return;
     var det = (root.songDetails || {})[String(song.id)] || {};
     root.OOT_STAGE_MODE.open({ key: 'lyrpreview_' + song.id, band: '', gig: song.title, revLabel: 'Preview',
       songs: [{ t: song.title, libId: song.id }], isDivider: function () { return false; },
-      lookup: function () { return { artist: song.artist || '', key: det.key || song.key || '', bpm: det.bpm || song.bpm || '', dur: det.dur || song.dur || '', lyrics: doc }; } });
+      lookup: function () { return { artist: song.artist || '', key: det.key || song.key || '', bpm: det.bpm || song.bpm || '', dur: det.dur || song.dur || '', ts: det.ts || '', lyrics: doc }; } });   // ts: the cue and count follow the song's time
   }
 
   // ── Set the timing ─────────────────────────────────────────────────────────────────────────────────────────
@@ -707,5 +963,6 @@
   }
 
   Object.assign(L, { get: get, cached: cached, many: many, save: save, removeFor: removeFor, card: card, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
+    openImport: openImport, importMany: importMany,
     _liveClock: liveClock });
 })(typeof self !== 'undefined' ? self : this);

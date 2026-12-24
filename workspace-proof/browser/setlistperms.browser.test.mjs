@@ -129,7 +129,7 @@ async function themeShots(page, name, prepare) {
   await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = ''; } });
 }
 
-const MUSICIAN_READ_ONLY = ['Share setlist', 'Stage mode', 'Stage setlist'];   // STAGE-MODE (Dec 22): everyone plays from Stage mode
+const MUSICIAN_READ_ONLY = ['Share setlist', 'Stage mode', 'Stage settings', 'Stage setlist'];   // STAGE-MODE (Dec 22): everyone plays from Stage mode; Stage settings (Dec 24) for this phone
 const EDIT_ITEMS = ['Add song to setlist', 'Reorder songs', 'Rename setlist', 'Remove song from setlist', 'Link to gig', 'Add set break', 'Add encore'];
 
 test('SLP1 Who can change setlists: a new band keeps setlists to owners and admins; the owner switches it to Everyone and back, and a musician\'s phone follows live', { timeout: 600000 }, async () => {

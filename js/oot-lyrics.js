@@ -122,25 +122,83 @@
     }).join('\n\n');
   }
 
+  /** A part copied with what a ChordPro import adds (STAGE-LYRICS-CHORDPRO): fmt (per line: '', 'b' bold, 'h'
+   *  highlighted, 'i' italic, or a mix), chords (per line: the line with its [G] chords, kept for the later chords
+   *  feature and never shown yet) and notes (performer notes: [{ at: the line they come before, text, s }]). */
+  function copyPart(p) {
+    var c = { label: p.label, lines: (p.lines || []).slice() };
+    if (p.inst) c.inst = true;
+    if (p.fmt) c.fmt = p.fmt.slice();
+    if (p.chords) c.chords = p.chords.slice();
+    if (p.notes) c.notes = p.notes.map(function (n) { return Object.assign({}, n); });
+    return c;
+  }
   /** "Chorus x2" written out: the part twice, in the order it's sung. */
   function expandRepeats(parts) {
     var out = [];
     (parts || []).forEach(function (p) {
       var n = Math.max(1, Number(p.times) || 1);
-      for (var i = 0; i < n; i++) { var c = { label: p.label, lines: (p.lines || []).slice() }; if (p.inst) c.inst = true; out.push(c); }
+      for (var i = 0; i < n; i++) out.push(copyPart(p));
     });
     return out;
   }
   /** "Chorus x2" kept once: the x2 is dropped. */
-  function keepOnce(parts) { return (parts || []).map(function (p) { var c = { label: p.label, lines: (p.lines || []).slice() }; if (p.inst) c.inst = true; return c; }); }
+  function keepOnce(parts) { return (parts || []).map(copyPart); }
+  /**
+   * The editor's text holds only the words, so after an edit the formatting, chords and notes an import brought are
+   * carried over to every line that is still there (same part name, same words); a changed line loses them.
+   */
+  function carry(oldParts, newParts) {
+    var olds = (oldParts || []).filter(function (p) { return p.fmt || p.chords || p.notes; });
+    if (!olds.length) return newParts;
+    var used = [];
+    return (newParts || []).map(function (np) {
+      var k = -1;
+      for (var j = 0; j < olds.length; j++) if (used.indexOf(j) < 0 && norm(olds[j].label) === norm(np.label)) { k = j; break; }
+      if (k < 0) for (var j2 = 0; j2 < olds.length; j2++) if (norm(olds[j2].label) === norm(np.label)) { k = j2; break; }
+      if (k < 0) return np;
+      used.push(k);
+      var op = olds[k], c = copyPart(np), map = {};
+      delete c.fmt; delete c.chords; delete c.notes;
+      var taken = {};
+      (op.lines || []).forEach(function (l, oi) { for (var ni = 0; ni < c.lines.length; ni++) if (c.lines[ni] === l && !taken[ni]) { map[oi] = ni; taken[ni] = 1; break; } });
+      var mapped = function (oi) { return Object.prototype.hasOwnProperty.call(map, oi) ? map[oi] : -1; };
+      if (op.fmt) { var f = c.lines.map(function () { return ''; }); op.fmt.forEach(function (v, oi) { var ni = mapped(oi); if (ni >= 0) f[ni] = v; }); if (f.some(Boolean)) c.fmt = f; }
+      if (op.chords) {
+        if (np.inst && op.inst) c.chords = op.chords.slice();
+        else { var ch = c.lines.map(function () { return ''; }); op.chords.forEach(function (v, oi) { var ni = mapped(oi); if (ni >= 0) ch[ni] = v; }); if (ch.some(Boolean)) c.chords = ch; }
+      }
+      if (op.notes) {
+        var ns = [];
+        op.notes.forEach(function (n) {
+          var at = n.at >= (op.lines || []).length ? c.lines.length : (n.at === 0 ? 0 : mapped(n.at));
+          if (at >= 0) ns.push(Object.assign({}, n, { at: at }));
+        });
+        if (ns.length) c.notes = ns;
+      }
+      return c;
+    });
+  }
 
   /** The lines Stage mode steps through, in order: a sung line each, and one line for each instrumental part. */
   function lines(parts) {
     var out = [];
     (parts || []).forEach(function (p, pi) {
       var label = str(p.label) + (p.times > 1 ? ' ×' + p.times : '');
-      if (p.inst || !(p.lines || []).length) { out.push({ text: str(p.label), part: pi, label: label, first: true, inst: true }); return; }
-      p.lines.forEach(function (l, li) { out.push({ text: str(l), part: pi, label: label, first: li === 0 }); });
+      var notesAt = function (li) { return (p.notes || []).filter(function (n) { return n && n.text && (n.at === li || (li === 0 && !(n.at > 0))); }); };
+      if (p.inst || !(p.lines || []).length) {
+        var o = { text: str(p.label), part: pi, label: label, first: true, inst: true };
+        var all = (p.notes || []).filter(function (n) { return n && n.text; }); if (all.length) o.notes = all;
+        out.push(o); return;
+      }
+      var nl = p.lines.length;
+      p.lines.forEach(function (l, li) {
+        var o = { text: str(l), part: pi, label: label, first: li === 0 };
+        var f = p.fmt && p.fmt[li]; if (f) o.fmt = f;
+        var ns = notesAt(li); if (ns.length) o.notes = ns;
+        if (li === nl - 1) { var after = (p.notes || []).filter(function (n) { return n && n.text && n.at >= nl; }); if (after.length) o.after = after; }
+        out.push(o);
+      });
     });
     return out;
   }
@@ -203,6 +261,17 @@
       var o = { label: str(p.label).slice(0, 60), lines: (p.lines || []).slice(0, MAX_LINES).map(function (l) { return str(l).slice(0, 300); }) };
       if (p.inst) { o.inst = true; o.lines = []; }
       if (p.times > 1) o.times = Math.min(9, Math.floor(p.times));
+      // ChordPro extras (plain strings, sizes checked): formatting per line, chords kept hidden, performer notes.
+      if (!p.inst && Array.isArray(p.fmt)) { var fm = o.lines.map(function (x, i) { var f = str(p.fmt[i]); return /^[bhi]{0,3}$/.test(f) ? f : ''; }); if (fm.some(Boolean)) o.fmt = fm; }
+      if (Array.isArray(p.chords) && p.chords.some(Boolean)) o.chords = p.inst ? p.chords.slice(0, 64).map(function (c) { return str(c).slice(0, 400); }) : o.lines.map(function (x, i) { return str(p.chords[i] || '').slice(0, 400); });
+      if (Array.isArray(p.notes) && p.notes.length) {
+        o.notes = p.notes.filter(function (n) { return n && str(n.text).trim(); }).slice(0, 40).map(function (n) {
+          var r = { at: Math.max(0, Math.min(o.lines.length, Math.floor(Number(n.at) || 0))), text: str(n.text).trim().slice(0, 200) };
+          if (n.s === 'i' || n.s === 'h' || n.s === 'b') r.s = n.s;
+          return r;
+        });
+        if (!o.notes.length) delete o.notes;
+      }
       return o;
     });
     var r = { songId: String(songId), text: toText(ps).slice(0, MAX_TEXT), parts: ps, timing: timing || null, updatedBy: String(by || '') };
@@ -269,7 +338,7 @@
     return (neg ? '−' : '') + m + ':' + (r < 10 ? '0' : '') + r.toFixed(2);
   }
 
-  var api = { parse: parse, toText: toText, expandRepeats: expandRepeats, keepOnce: keepOnce, lines: lines, partStarts: partStarts, summary: summary,
+  var api = { parse: parse, toText: toText, expandRepeats: expandRepeats, keepOnce: keepOnce, copyPart: copyPart, carry: carry, lines: lines, partStarts: partStarts, summary: summary,
     timingFor: timingFor, timesAt: timesAt, mapFromTaps: mapFromTaps, countIn: countIn, cueWords: cueWords, record: record, follower: follower, fmtTime: fmtTime, labelOf: labelOf, MAX_TEXT: MAX_TEXT, MAX_PARTS: MAX_PARTS, MAX_LINES: MAX_LINES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_LYRICS = Object.assign(root.OOT_LYRICS || {}, api);

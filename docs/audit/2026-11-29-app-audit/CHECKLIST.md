@@ -5207,31 +5207,69 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
     the tempo, and Stage mode's Tap tempo for tonight (this device only). The line follows the click's clock, with catch-up and
     a guessing outline. The current line and the next 2 always on screen. 56 px touch controls, swipes move lines
     mid-song, End song needs a hold, and the pedal changes songs only when no song is running.
-  - **Proof:** browser LYR1–LYR3 (from nothing; LYR2 all keyboard on a tablet, LYR3 all touch on a phone, each cue
-    and count word checked on its beat in 4/4, 3/4 and 6/8) and TMP1–TMP4 (no-tempo notices), unit
+  - **The simpler stage screen (Dec 24, Rich: "it seems a bit busy... why not just scroll"; design team review, designer
+    C's layout):** while a song plays only the words and the click (the two boxes in the top bar); part chips, ‹ Line /
+    Line › / Part » / Hold to end, ♩ Click, ⚙, A−/A+, the status line, the BPM label, the screen note and the Next:
+    footer are gone. Tap your line, drag to look (never moves the line), a 0.3 s press on a sung line, a quick swipe;
+    the song ends by itself, or hold ✕ for 1 s. Start starts the click; 1 bar to get ready by default; READY SET in
+    white then gold numbers; the cue and count spoken on the beat (Audio or Both). Denser lyrics with as many next lines
+    as fit; pinch to resize with "Keep this size: All songs · This song only". One Stage settings screen (click
+    Visual / Audio / Both / Off, volume, get ready, text size, pedal buttons for a stomp box, screen awake, song info,
+    line buttons) from Ready's ⋮, the setlist's ⋮ and the show view. Pictures: `samples/stage-lyrics/`, the pre-change
+    ones in `samples/stage-lyrics/polish-before/`.
+  - **Found on the way and fixed (Dec 24):** Fix on the gig's show view opened "Songs with no tempo" behind the show
+    view, so a bandleader couldn't use it or close it (TMP5 now taps through it); the editor's Preview in Stage mode
+    ignored the song's time signature (a 3/4 song counted 4); a ChordPro `{time: 3/4}` didn't fill a song whose time
+    was the editor's untouched 4/4; the stage's big words could appear up to 20 ms after their click (now they wake on
+    the beat).
+  - **Proof:** browser LYR1–LYR5 (from nothing; LYR2 all keyboard on a tablet, LYR3 all touch on a phone with the
+    mis-touch checks, LYR5 Stage settings with the audio schedule at 60 and 180 BPM in 4/4 and 3/4, pinch sizes and
+    stomp-box buttons; each cue and count word checked on its beat) and TMP1–TMP5 (no-tempo notices), unit
     `stage-lyrics.unit`, rules LYR-R1–R6.
   - **Waiting on Rich:** publishing the new `lyrics` rule (diff in STAGE-LYRICS.md). Until then, saving lyrics on
     staging or live is refused.
 - [x] **STAGE-LYRICS-OFFLINE** — done by SHOW-1: the gig-ready save (`_ootOfflinePrepare`) loads the setlist's
   lyrics through `_ootStageLyricsLoad`.
-- [ ] **STAGE-LYRICS-CHORDPRO** — ChordPro import and formatting (Rich's item 6): .cho/.chopro/.pro/.txt with title,
-  artist, key, tempo, `{time:}` (into the new time signature), sections and `{comment:}` notes; bold and highlighted lines; chords kept but hidden. This is the
-  next slice.
-  - **Who gets stuck:** Songbook users moving their library.
-  - **Proof:** import a fictional .cho, then see its sections as parts and its comments as notes in Stage mode.
+- [x] **STAGE-LYRICS-CHORDPRO** — ChordPro import and formatting (Rich's item 6). Built Dec 24 (dev branch, not live;
+  no rule change: the extras sit inside `parts`). See STAGE-LYRICS.md "ChordPro import".
+  - **Built:** import by file or paste from the lyrics card and the editor (a paste that looks like ChordPro offers
+    it), and in bulk through Songs ⋮ → Import or paste songs → Choose a file. Title, artist, key, tempo and `{time:}`;
+    sections (`{soc}` `{sov}` `{sob}`, any `{start_of_…}`, `{chorus}`); `{c:}` `{ci:}` `{cb:}` `{highlight:}` as
+    performer notes; bold, italic and highlighted lines (`<b>`, `<i>`, `<mark>`, `<span background>`, Songbook's
+    `{soh}…{eoh}`); chords stored per line and hidden. A preview before saving; key, BPM and time fill blanks, a
+    different value needs a tick; replacing lyrics asks first.
+  - **Proof:** browser LYR4 (from the band LYR1 made, no seeded records; files handed to the picker with
+    setInputFiles), unit ChordPro tests in `stage-lyrics.unit`, invented files in `test/fixtures/chordpro/`.
+- [ ] **STAGE-LYRICS-CHORDPRO-SONGBOOK** — the formatting markup is ChordPro's and Songbook's documented `{soh}…{eoh}`;
+  it hasn't been checked against a real export from Songbook by Linkesoft.
+  - **Who gets stuck:** Rich, if Songbook writes bold or highlight some other way (it would import as plain lines).
+  - **Proof:** Rich shares one song from Songbook as a ChordPro file (any song; its words are never kept in the
+    repo); a unit test with a made-up copy of its markup.
+- [ ] **STAGE-LYRICS-CHORDPRO-LABEL** *(proposal, needs Rich's yes: it changes a filmed lesson)* — Songs ⋮ → Import or
+  paste songs → **Choose a file (.csv)** now also takes ChordPro files, but its words still say .csv, because the
+  import-songs lesson films that button. Proposed: "Choose a file (.csv or ChordPro)", then re-film that lesson.
+  - **Who gets stuck:** a bandleader with a Songbook library who doesn't think to pick .cho files there.
+  - **Proof:** csvfile, galaxyreview and tutorial-importsongs updated to the new words; the lesson's frame review.
+- [ ] **STAGE-LYRICS-CHORDS** — chords on screen with transpose (later, as agreed). The import already stores them.
 - [ ] **STAGE-LYRICS-LESSONS** — Song details now shows a lyrics card ("Add lyrics for Stage mode") below the song's
   facts, so the filmed lessons that show Song details need a frame re-check before they're re-filmed: fill-details
-  (guide and tutorial), add song, propose song, overview, share setlist. The song editor also has a new Time
+  (guide and tutorial), add song, propose song, overview, share setlist. Dec 24: the setlist's ⋮ has a new **Stage
+  settings** item (share setlist and stage setlist lessons film that menu), Stage mode's top bar has ⋮ instead of
+  A−/A+ and no screen note (stage setlist lesson), and the gig's show view has **⚙ Stage settings** (gig day lesson). The song editor also has a new Time
   signature row under BPM, and a setlist with lyric songs missing a tempo shows the quiet no-tempo line.
   - **Proof:** the five-gate review on those lessons.
-- [ ] **STAGE-LYRICS-PEDAL-READY** *(question for Rich)* — at Ready, a pedal press starts the song (with the
-  count-in) and a hold goes to the next song. Rule 5 asked for "next song before Start". If Rich prefers that, Start
-  needs the screen button or a second pedal key; it is a one-line change.
-- [ ] **STAGE-LYRICS-TEMPO-GUEST** — the Fix sheet for a member without the song-edit permission ("Ask your
-  bandleader…", no Save) and the gig show view's no-tempo line aren't covered by a browser test yet.
-  - **Who gets stuck:** nobody yet; it's a proof gap. The test journeys can't invite a guest-role member, and the
-    show view needs a gig within 48 hours.
-  - **Proof:** a guest opens Fix and sees no Save; a gig tomorrow shows the line under "Saved for tonight".
+- [x] **STAGE-LYRICS-PEDAL-READY** — approved by Rich (Dec 24): at Ready press = Start (on release), hold = next
+  song; in a song press = next line, back = back a line, hold forward = next part, hold back = start of this part. A
+  stomp box with more buttons can give Next song and Next part their own (Stage settings → Pedal buttons; LYR5).
+- [ ] **STAGE-LYRICS-REHEARSAL** — the simpler screen, the spoken cue and the pedal buttons are proven in a browser
+  (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
+  and sweaty fingers at a rehearsal.
+  - **Who gets stuck:** the drummer or singer, if a word is too quiet through the speaker or a stomp box sends keys
+    the setup doesn't see (some send media keys).
+  - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
+- [x] **STAGE-LYRICS-TEMPO-GUEST** — covered by TMP5 (Dec 24): Kit invites Rosa as a sub (Guest); her setlist line
+  and her show view's line open the list as "Ask your bandleader…", with no Find tempos, BPM field or Save; Kit's show
+  view for tonight's gig shows "1 song has no tempo: no click or count-in for it" with Fix.
 - [ ] **STAGE-LYRICS-OPENED-BAND** *(question for Rich)* — "a setlist opened in Stage mode" is remembered per device,
   so a bandmate who hasn't been on stage with it sees only lyric songs counted. Sharing it would need a band field
   (and a rule).

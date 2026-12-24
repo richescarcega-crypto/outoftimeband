@@ -2,7 +2,8 @@
 // Kit leads Copper Lane; Rue plays bass. Kit adds four songs (one with a band note), a gig, and its setlist with a set
 // break, then opens Stage mode before sending it: it says Working draft. Kit publishes; Rue opens Setlists ⋮ →
 // Stage mode on her own phone and plays through it: Next, a swipe, the Set 2 card, a page-turner pedal (arrow key),
-// bigger text, close and reopen on the same song, and Back to the start after the last song.
+// bigger text (Stage settings → Text size, from Stage mode's ⋮), close and reopen on the same song, and Back to the start
+// after the last song. The screen-sleep note is in Stage settings (the simpler stage screen, Dec 24).
 // Shortcuts a musician can't take: emulator accounts; the swipe is a mouse drag (the same pointer events a finger
 // sends); the pedal is a key press (what a Bluetooth page-turner sends); screenshots switch the app's theme with
 // toggleDarkMode (page.evaluate) to show stage mode stays dark either way.
@@ -132,7 +133,7 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   assert.match(await p.innerText('#oot-stagemode .sm-note'), /Band note\s*Kit counts in; tag the last chorus twice/);
   assert.equal(await p.innerText('#oot-stagemode .sm-next'), 'Next: Northbound Train');
   assert.ok(await p.isDisabled('#oot-stagemode .sm-back'), 'nothing before the first song');
-  assert.match(await p.innerText('#oot-stagemode .sm-awake'), /^(Screen stays on while this is open\.|The screen may dim: turn off Auto-Lock \(or Screen timeout\) for the show\.)$/);
+  assert.equal(await p.locator('#oot-stagemode .sm-awake, #oot-stagemode .sm-smaller, #oot-stagemode .sm-bigger').count(), 0, 'no screen note or A−/A+ on the stage');
   // Readable from a mic stand: the title is big, and nothing sticks out sideways.
   const big = await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize));
   assert.ok(big >= 44, 'title at least 44px: ' + big);
@@ -160,10 +161,15 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   assert.equal(await where(p), 'Set 2', 'the pedal goes back too');
   await p.keyboard.press('PageDown');
 
-  // Bigger text, remembered.
-  await p.click('#oot-stagemode .sm-bigger'); await p.click('#oot-stagemode .sm-bigger');
+  // Bigger text, remembered: ⋮ → Stage settings → Text size. Whether the screen stays on is said there too.
+  await p.click('#oot-stagemode .sm-menu');
+  await p.waitForSelector('#oot-stageset');
+  assert.match(await p.innerText('#oot-stageset .ss-awake'), /^(This device keeps the screen on while Stage mode is open\.|The screen may sleep: set it to stay on for the show\.)$/);
+  await p.click('#oot-stageset .ss-size-plus'); await p.click('#oot-stageset .ss-size-plus');
+  assert.equal(await p.innerText('#oot-stageset .ss-size'), '120%');
+  await p.click('#oot-stageset .ss-done');
   const bigger = await p.$eval('#oot-stagemode .sm-title', (e) => parseFloat(getComputedStyle(e).fontSize));
-  assert.ok(bigger > big * 1.15, `A+ makes it bigger: ${big} → ${bigger}`);
+  assert.ok(bigger > big * 1.15, `Text size 120% makes it bigger: ${big} → ${bigger}`);
 
   // A call comes in: close, reopen on the same song at the same size.
   await p.click('#oot-stagemode .sm-x');
@@ -180,7 +186,9 @@ test('STAGE1 Stage mode: a musician plays the sent setlist one song at a time: N
   assert.equal(await p.innerText('#oot-stagemode .sm-fwd'), 'Back to the start');
   await p.click('#oot-stagemode .sm-fwd');
   assert.equal(await title(p), 'Harbor Lights');
-  await p.click('#oot-stagemode .sm-smaller'); await p.click('#oot-stagemode .sm-smaller');
+  await p.click('#oot-stagemode .sm-menu');
+  await p.click('#oot-stageset .ss-size-minus'); await p.click('#oot-stageset .ss-size-minus');
+  await p.click('#oot-stageset .ss-done');
   await p.keyboard.press('Escape');
   assert.equal(await p.locator('#oot-stagemode').count(), 0, 'Escape closes it');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

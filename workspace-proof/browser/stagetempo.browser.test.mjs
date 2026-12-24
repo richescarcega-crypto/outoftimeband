@@ -11,8 +11,11 @@
 // Shortcuts a musician can't take: emulator accounts; the tempo service is a stand-in (page.route on api.getsong.co) and
 // its key is set by an init script, because the test machine can't reach it; Playwright's fake clock times the taps;
 // the check that tonight's tempo wasn't saved reads the band's database directly (rules-unit-testing, rules off).
-// Not covered here: a member without the song-edit permission (the test journeys can't invite one yet; the sheet then
-// says "Ask your bandleader…" with no Save), and the show view's line (it needs a gig within 48 hours). Invented songs.
+//   TMP5: tonight's gig: the show view's line ("1 song has no tempo: no click or count-in for it", with Fix); Kit
+//         invites Rosa as a sub (Guest, no song-edit permission); on her own phone the setlist line and the show view's
+//         line both open the list as "Ask your bandleader…", with no Find tempos, no BPM field and no Save.
+// More shortcuts in TMP5: the invitation link is handed from Kit's phone to Rosa's by the test (a person would text
+// it). Invented songs.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,12 +23,12 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
-import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { configureHarness, waitForToast, pageErrors, gigMenu } from './app-page.mjs';
+import { journeys, openInvite } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-let testEnv, server, browser, kit;
+let testEnv, server, browser, kit, rosa;
 const J = journeys(() => server);
 const SHOTS = process.env.OOT_LYRICS_SHOTS || '';
 
@@ -37,7 +40,7 @@ before(async () => {
   configureHarness({ browser, origin: server.origin });
 });
 after(async () => {
-  if (kit) await kit.ctx.close().catch(() => {});
+  for (const x of [kit, rosa]) if (x) await x.ctx.close().catch(() => {});
   if (browser) await browser.close();
   if (server) await server.close();
   if (testEnv) await testEnv.cleanup();
@@ -152,7 +155,7 @@ test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight giv
   const k = kit.page;
   await setlistMenu(k, 'Mill Set', 'Stage mode');
   await k.waitForSelector(SM + ' .sl');
-  assert.equal(await k.innerText(SM + ' .sl-title'), 'Quiet Pier');
+  assert.match(await k.innerText(SM + ' .sm-where'), /^Quiet Pier\b/);
   assert.match(await k.innerText(SM + ' .st-notempo'), /No tempo saved: no click or count-in; the lyrics move only when you tap\./);
   assert.equal(await k.locator(SM + ' .sc-bar').count(), 0, 'no click without a tempo');
   assert.ok(await k.isVisible(SM + ' .sl-start'), 'Start is never blocked');
@@ -165,7 +168,7 @@ test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight giv
   for (let i = 0; i < 5; i++) { await k.click(SM + ' .st-tap'); await k.clock.runFor(500); }
   await k.clock.runFor(2000);   // a pause after the taps: tonight's tempo is set
   await k.waitForSelector(SM + ' .sc-bar');
-  assert.match(await k.innerText(SM + ' .sc-bpm'), /^120 BPM/);
+  assert.match(await k.getAttribute(SM + ' .sc-go', 'aria-label'), /^Click at 120 BPM$/);
   assert.match(await k.innerText(SM + ' .st-notempo'), /Tonight's tempo: 120 BPM, on this phone only\./);
   await k.clock.resume();
   await shot(k, 'phone-tempo-3-tonight', ['dark']);
@@ -227,5 +230,83 @@ test('TMP4 Set the timing asks for the tempo first; Skip keeps seconds; Use this
   await k.click('#oot-lyrtime .lt-x');
   await k.click('#app-confirm-ok');   // Discard the timing? (it sits above the full-screen timing view)
   await k.waitForSelector('#oot-lyrtime', { state: 'detached' });
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});
+
+test('TMP5 tonight: the show view\'s line with Fix; a sub without the song-edit permission is told to ask the bandleader', async () => {
+  const k = kit.page;
+  const TODAY = new Date().getDate();
+  if (await k.isVisible('#song-info-modal [aria-label="Close song details"]')) await k.click('#song-info-modal [aria-label="Close song details"]');   // TMP4 ends in Song details
+  await J.closeOverlays(k);
+  await J.addGig(k, { months: 0, day: TODAY, name: 'Lamp Lane at the Pier', venue: 'Pier Hall', loadin: '6', settime: '8' });
+  await J.openTab(k, 'sets', '#setlists-menu-btn');
+  await k.click('#setlists-menu-btn');
+  await k.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
+  await k.fill('#r636-setlist-name', 'Pier Set');
+  const opt = await k.$$eval('#r636-setlist-gig option', (os) => os.map((o) => [o.value, o.textContent]).find((x) => /Lamp Lane at the Pier/.test(x[1])));
+  await k.selectOption('#r636-setlist-gig', opt[0]);
+  await k.click('#r636-create-save');
+  await waitForToast(k, (t) => t.text === 'Linked setlist created');
+  await k.click('#r639-empty-add-songs');
+  await k.waitForSelector('#song-picker', { state: 'visible' });
+  for (const t of ['Night Ferry', 'Copper Road']) await k.locator('#picker-list > div', { hasText: t }).first().click();
+  await k.click('#song-picker button[onclick="addPickedSongs()"]');
+  await k.waitForFunction(() => document.querySelectorAll('#ssl .sr').length === 2, null, { timeout: 15000 });
+  await k.click('.setlist-edit-x-r886');
+
+  // The show view (Calendar → tonight's gig → ⋮ Open show view): Night Ferry has lyrics and no tempo.
+  await J.openGig(k, { months: 0, day: TODAY });
+  await gigMenu(k, 'Open show view');
+  await k.waitForSelector('#oot-show .sv-notempo:not([hidden])', { timeout: 15000 });
+  assert.equal(await k.innerText('#oot-show .sv-notempo span'), '1 song has no tempo: no click or count-in for it');
+  await shot(k, 'phone-tempo-6-show-view');
+  await k.click('#oot-show .sv-notempo .st-fix');
+  await k.waitForSelector('#oot-tempofix .tf-row');
+  assert.deepEqual(await k.$$eval('#oot-tempofix .tf-t', (e) => e.map((x) => x.textContent)), ['Night Ferry']);
+  assert.ok(await k.isVisible('#oot-tempofix .tf-save'), 'the bandleader can save tempos from here');
+  await k.click('#oot-tempofix .tf-close');
+  await J.closeOverlays(k);
+
+  // Rosa joins as a sub (a Guest: she reads the setlist and lyrics but can't edit songs).
+  await J.openTab(k, 'band', '#band-roster-menu-btn');
+  await openInvite(k);
+  await k.waitForSelector('#oot-invite .inv-create');
+  await k.click('#oot-invite .inv-role[data-v="guest"]');
+  await k.click('#oot-invite .inv-create');
+  await k.waitForSelector('#oot-invite .inv-link');
+  const link = await k.inputValue('#oot-invite .inv-link');
+  await k.click('#oot-invite .inv-close');
+  rosa = await J.phone('TMP-rosa', [], null, { viewport: { width: 412, height: 915 } });
+  await J.join(rosa, link, 'Rosa Vale', 'rosa@lamplane.example.test', 'Lamp Lane');
+  const r = rosa.page;
+  assert.equal(await r.evaluate(() => document.body.getAttribute('data-band-role')), 'guest');
+
+  // Her setlist line opens the list as "Ask your bandleader": no lookup, no BPM field, no Save.
+  await openSetlist(r, 'Pier Set');
+  await r.waitForSelector(BAR, { timeout: 15000 });
+  assert.equal(await r.innerText(BAR + ' .st-say'), '1 song has no tempo · the click and moving lyrics won\'t work for it');
+  await r.click(BAR + ' .st-fix');
+  await r.waitForSelector('#oot-tempofix .tf-row');
+  const ask = 'Ask your bandleader to add these tempos. For tonight, Stage mode has Tap tempo for tonight on each song, just for your phone.';
+  const sheet = async () => ({
+    ask: (await r.innerText('#oot-tempofix .tf-ask')).trim(),
+    songs: await r.$$eval('#oot-tempofix .tf-t', (e) => e.map((x) => x.textContent)),
+    find: await r.locator('#oot-tempofix .tf-find').count(), bpm: await r.locator('#oot-tempofix .tf-bpm').count(),
+    save: await r.locator('#oot-tempofix .tf-save').count(), close: (await r.innerText('#oot-tempofix .tf-close')).trim()
+  });
+  assert.deepEqual(await sheet(), { ask, songs: ['Night Ferry'], find: 0, bpm: 0, save: 0, close: 'Close' });
+  await shot(r, 'phone-tempo-7-ask-bandleader');
+  await r.click('#oot-tempofix .tf-close');
+  await r.waitForSelector('#oot-tempofix', { state: 'detached' });
+
+  // Her show view says the same, and its Fix opens the same read-only list.
+  await J.openGig(r, { months: 0, day: TODAY });
+  await gigMenu(r, 'Open show view');
+  await r.waitForSelector('#oot-show .sv-notempo:not([hidden])', { timeout: 15000 });
+  assert.equal(await r.innerText('#oot-show .sv-notempo span'), '1 song has no tempo: no click or count-in for it');
+  await r.click('#oot-show .sv-notempo .st-fix');
+  await r.waitForSelector('#oot-tempofix .tf-row');
+  assert.deepEqual(await sheet(), { ask, songs: ['Night Ferry'], find: 0, bpm: 0, save: 0, close: 'Close' });
+  await r.click('#oot-tempofix .tf-close');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });

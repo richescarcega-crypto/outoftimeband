@@ -149,7 +149,7 @@
     css();
     var old = document.getElementById('oot-tempofix'); if (old) old.remove();
     var edit = canEdit();
-    var ov = el('div', 'oot-sheet-ov'); ov.id = 'oot-tempofix'; ov.style.display = 'flex';
+    var ov = el('div', 'oot-sheet-ov'); ov.id = 'oot-tempofix'; ov.style.display = 'flex'; ov.style.zIndex = '9995';   // above the gig's show view (9993), where Fix opens it too
     var card = el('div', 'oot-sheet-card onb-card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Songs with no tempo');
     var x = root._ootCloseBtn ? (function () { var w = el('div'); w.innerHTML = root._ootCloseBtn('tf-x', 'Close'); return w.firstChild; })() : btn('tf-x', '✕', 'Close');
     var head = el('div', 'tf-head'); head.appendChild(el('div', 'onb-brand', 'Songs with no tempo')); head.appendChild(x);
