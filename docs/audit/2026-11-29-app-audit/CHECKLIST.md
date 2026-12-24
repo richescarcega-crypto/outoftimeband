@@ -4918,6 +4918,22 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
     - **Pay:** if it shows Sam's phone.
     - Also check **pay-reports** and **reimburse**.
 
+- [x] **PHOTOS-PRIVATE** *(the bandleader, Dec 24: "level 1", from now on only, free, no history rewrite)* Pictures of the band's real members were public files in this repository.
+  - **Who was exposed:** real members' portraits and group pictures: anyone could open the 20 Home photos, 15 group pictures, the band chat picture and six member portraits at the site's address or on GitHub. Copies were in 30 audit screenshots and the staging app icon. (Not real people, left as they are: `contacts-portrait.webp`, brand art, test fixtures, tutorial cast.)
+  - **Fixed (built and tested locally; NOT live until the next publish):**
+    - The 42 files are removed from the repository (`git rm`); none was in `staging/dist` or a production copy. The 30 screenshots are replaced by a "Picture removed" card; the staging icon is now GigLine with a STAGING banner.
+    - The pictures live in the band's private images (`bands/{b}/media` + `mediaData`, active members only) and, as the tools' source, in `~/oot-private/band-images` on the bandleader's PC.
+    - The app: a band no longer downloads a bundled picture behind its Home photo; Share band image shares the band's own photo; the bundled picture lists are empty (initials or the logo without a band).
+    - Tool `workspace-proof/migration/band-images-private.mjs` (local only; dry run, fingerprinted apply with undo file, rollback, idempotent) adds the 41 the band lacks to its private images, so they stay choosable in Home ⋮ → Change band photo → Choose from band images.
+    - The switch-over tools read Home photo 9 and the portraits from the private folder. Tests use fictional stand-ins of the same names and sizes.
+    - `.gitignore` stops root pictures of real people being added (busy-*, lesson-band-*, the cast references, band*, capitalised root pictures). `publish-live.mjs` refuses a built copy carrying one of the 42.
+    - Rules: no change needed (the live rules already keep `media`/`mediaData` to active members).
+    - Steps, live order and decisions: [PHOTOS-PRIVATE.md](PHOTOS-PRIVATE.md).
+  - **Proof:** rules R15.3b (`band-workspace.rules.test.mjs`): a bandmate reads the copied pictures; another band, a removed member and a signed-out visitor can't read or list them. Unit PP1–PP5 (`photos-private.unit.test.mjs`): none tracked, nothing loads them, stand-in sizes, `.gitignore`, the publish check. Emulator BIP1–BIP4 (`band-images-private.emulator.test.mjs`): fictional band Lantern Street with stand-ins; dry run writes nothing, apply adds 41 (each part under 1 MB), links one portrait, rerun empty, rollback exact. Browser `homephoto`/`profilephoto`/`portraitview`/`migration` re-run.
+  - **Needs the bandleader:** the next publish (the live site serves the old files until then); whether to make the repository private or rewrite history (the files stay in Git history); putting the old pictures into the live band (in the app, or a reviewed live mode of the tool).
+  - **Open (proposal):** the 31 flyer templates and `oot-art/flyer-05-*` also paint the members (the band's public posters). Recommended: the same move, as band artwork (PHOTOS-PRIVATE.md §7). The flyer screenshots in `samples/flyer*` and `samples/ootart` follow that decision.
+  - **Adjacent:** the original app's code still names the members in full (name picker list, instrument overrides) and the migration and upgrade screenshots show full names. Who's exposed: the same members, by name. Fix when proven: those lists emptied or moved to the band's data, and a grep test.
+
 - [x] **PAY-TERMS** *(Rich, Dec 24, requests 425 / 427 / 428: "when you set up a gig and you negotiate a price or payment terms that needs to be captured in the gig detail… the pay tab knows that there's a gig to be paid out")* A bandleader had nowhere to keep what a venue agreed to pay, so a deposit or a late payment lived in their head.
   - **Who got stuck:** a leader on the phone with a venue (no fee, deposit or "paid night of" field); the same leader a week after the gig (nothing said the venue hadn't paid); a player who wanted to know their pay before the gig (only the whole band's money, or nothing).
   - **Built (phase 1, the gig side; locally tested, NOT live):**
