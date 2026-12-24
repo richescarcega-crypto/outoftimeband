@@ -95,3 +95,16 @@ test('TS3 every line of every lesson in Help names its speaker', () => {
   for (const l of lessons) { const s = scriptOf(l); if (!s) continue; for (const x of s.lines || []) if (!x.who) bad.push(l.file + ': ' + x.id); }
   assert.deepEqual(bad, []);
 });
+
+// Chat lesson review (Dec 24): the video's script and its Show me guide said "Text the band" while Help listed the
+// lesson as "Band chat and direct messages". The lesson, its script and its guide go by Help's title.
+test('TS4 the chat lesson\'s script and Show me guide have its Help title', () => {
+  const vm = require('node:vm');
+  const ctx = { window: {}, document: undefined, module: undefined };
+  ctx.self = ctx.window; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/oot-guide.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/guides/chat.js'), 'utf8'), ctx);
+  const help = lessons.find((l) => l.id === 'chat');
+  assert.equal(help.title, 'Band chat and direct messages');
+  assert.deepEqual([scriptOf(help).title, ctx.window.OOT_GUIDE.GUIDES.chat.title], [help.title, help.title]);
+});

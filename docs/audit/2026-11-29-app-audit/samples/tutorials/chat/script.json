@@ -1,5 +1,5 @@
 {
- "title": "Text the band, or one bandmate",
+ "title": "Band chat and direct messages",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (voice two)",
  "band": "Harbor Street Band (fictional; lesson-band.mjs): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
@@ -41,22 +41,32 @@
   {
    "id": "update",
    "who": "pat",
-   "text": "Your message mentions a time. To change the gig to match, tap Update gig."
+   "text": "Your message mentions a time. To change the gig to match, bandleaders tap Update gig."
   },
   {
    "id": "saveit",
    "who": "pat",
-   "text": "Load-in now reads 5:30 PM. To tell the band, tap Save and notify 4."
+   "text": "Load-in now reads 5:30 PM. The preview shows what the band will get."
+  },
+  {
+   "id": "savego",
+   "who": "pat",
+   "text": "To tell the band, tap Save and notify 4."
   },
   {
    "id": "saved",
    "who": "pat",
-   "text": "A green note says Change saved, notice sent to 4. The chat shows Gig updated."
+   "text": "A green note says Change saved, notice sent to 4."
+  },
+  {
+   "id": "savedcard",
+   "who": "pat",
+   "text": "The chat now shows Gig updated, with the new load-in."
   },
   {
    "id": "react",
    "who": "sam",
-   "text": "Here's your bandmate Sam's phone, with the change notice and the new load-in: 5:30 PM."
+   "text": "On Sam's phone, a banner shows up on Home. The gig's load-in: 5:30 PM."
   },
   {
    "id": "dot",

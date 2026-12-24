@@ -338,7 +338,7 @@ export const DMS = [
   ['harbor', 'dana', 'pat', -7, '2:28 PM', 'Perfect, thanks!'],
   ['harbor', 'eli', 'pat', -2, '8:30 PM', "Saw the Pier Street news. I'm at my sister's wedding that weekend, sorry."],
   ['harbor', 'pat', 'eli', -2, '8:41 PM', 'No worries. Should I ask Rosa to sit in on drums?'],
-  ['harbor', 'eli', 'pat', -2, '8:44 PM', "Yes, she knows our book. I'll send her my charts."],
+  ['harbor', 'eli', 'pat', -2, '8:44 PM', "Yes, Rosa knows our book. I'll send Rosa my charts."],
   ['harbor', 'dana', 'sam', -13, '5:40 PM', 'Want a ride to The Anchor tonight? I have room for your amp.'],
   ['harbor', 'sam', 'dana', -13, '5:52 PM', 'Yes please! I can be ready by 6:45.'],
   ['harbor', 'sam', 'pat', -7, '6:30 PM', 'Can I borrow your DI box for Harbor Fest?'],

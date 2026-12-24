@@ -1,4 +1,4 @@
-// Browser story GD-CHAT ("Show me" Text the band): Pat starts Harbor Street Band and invites Sam. Pat opens Home ⋮ →
+// Browser story GD-CHAT ("Show me" Band chat and direct messages): Pat starts Harbor Street Band and invites Sam. Pat opens Home ⋮ →
 // Help & tutorials → Talk to the band → Show me beside "Band chat and direct messages". The walkthrough: Chat → Band
 // Chat → type the text, then send → it ends on the text that was sent. Sam's phone shows the text in Band Chat.
 //
@@ -49,7 +49,7 @@ test('GD-CHAT Show me: Pat texts the band in Band Chat, step by step; Sam sees t
   const G = guideSteps('chat'), S = G.steps.map((x) => x.text);
   assert.ok(G.steps.length >= 4 && G.steps.length <= 9);
   assert.ok(await openShowMe(J, p, 'talk', 'chat'), 'Help has Show me for the chat lesson');
-  assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'TEXT THE BAND · STEP 1 OF 4');
+  assert.equal((await p.innerText('#oot-guide .gd-step')).trim().toUpperCase(), 'BAND CHAT AND DIRECT MESSAGES · STEP 1 OF 4');
   await onStep(p, 'chat', 1, S[0]);
   await p.click('#tb-chat');
   await onStep(p, 'chat', 2, S[1]);

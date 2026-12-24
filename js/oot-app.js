@@ -14253,7 +14253,7 @@ function _ootOpenNoticeSheet(refresh){
     var cx = n.kind === 'cancel', tx = OOT_EVENT_CANCEL.noticeText(n, { date: _ootNoticeDate(n.gigDate) });
     return '<div class="ns-item" data-notice="' + _ootE(n.id) + '" data-band="' + _ootE(n.bandId) + '"><div class="ns-band">' + _ootE(n.bandName) + '</div><b>' + _ootE(cx ? tx.head : n.title) + '</b>' +
       '<div class="onb-muted" style="margin:2px 0">' + _ootE(cx ? tx.sub : [n.gigTitle, _ootNoticeDate(n.gigDate)].filter(Boolean).join(' · ')) + '</div>' +
-      (cx ? '' : (n.lines || []).map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('')) +
+      (cx ? '' : OOT_GIG_CHANGE.bodyLines(n.title, n.lines).map(function(l){ return '<div class="ns-line">' + _ootE(l) + '</div>'; }).join('')) +   // NOTICE-ONCE
       (n.note && !cx ? '<div class="ns-note">“' + _ootE(n.note) + '”</div>' : '') +
       '<div class="ns-meta">From ' + _ootE(_ootNoticeBy(n)) + (n.reminders ? ' · reminded ' + n.reminders + '×' : '') + (isOpen ? (n.readAt ? ' · opened' : ' · not opened yet') : ' · ✓ acknowledged') + '</div>' +
       (isOpen ? '<button type="button" class="onb-secondary ns-open" style="margin-top:6px">Open the ' + (n.eventType === 'rehearsal' ? 'rehearsal' : 'gig') + ' in ' + _ootE(n.bandName) + '</button>' : '') + '</div>';
@@ -14726,8 +14726,8 @@ function _ootOpenGigChange(ev, opts){
     var ch = st.cancel ? null : GC().diff(cur, values());
     var r = recipients();
     var title = st.cancel ? (ev.title || 'Gig') + ' is canceled' : GC().headline(ch);
-    q('.gc-preview').innerHTML = (st.cancel || ch.length) ? '<div class="gc-pv"><div class="ns-band">' + _ootE(_ootBandName()) + '</div><b>' + _ootE(title) + '</b>' +
-      (st.cancel ? '' : ch.map(function(c){ return '<div class="ns-line">' + _ootE(GC().line(c)) + (c.audience === 'public' ? ' <span class="onb-muted">(public)</span>' : '') + '</div>'; }).join('')) +
+    q('.gc-preview').innerHTML = (st.cancel || ch.length) ? '<div class="gc-pv"><div class="ns-band">' + _ootE(_ootBandName()) + '</div><b>' + _ootE(title) + '</b>' + (!st.cancel && ch.length === 1 && ch[0].audience === 'public' && !GC().bodyLines(title, [GC().line(ch[0])]).length ? ' <span class="onb-muted">(public)</span>' : '') +
+      (st.cancel ? '' : ch.filter(function(c){ return GC().bodyLines(title, [GC().line(c)]).length; }).map(function(c){ return '<div class="ns-line">' + _ootE(GC().line(c)) + (c.audience === 'public' ? ' <span class="onb-muted">(public)</span>' : '') + '</div>'; }).join('')) +   // NOTICE-ONCE: not the headline again
       (q('.gc-note').value.trim() ? '<div class="ns-note">“' + _ootE(q('.gc-note').value.trim()) + '”</div>' : '') +
       '<div class="ns-meta">' + (r.length ? 'Goes to ' + r.length + ': ' + _ootE(r.map(_ootRehName).join(', ')) : (who && who.havePeople() ? 'Nobody will be notified' : 'No bandmates to notify yet')) + '</div></div>' +
       (!st.cancel && GC().touchesPublic(ch) ? '<div class="onb-muted">A saved flyer for this gig will be flagged for review (the approved one is kept).</div>' : '')
@@ -14771,6 +14771,7 @@ function _ootOpenGigChange(ev, opts){
         toast((st.cancel ? 'Gig canceled' : 'Change saved') + (n ? ' — notice sent to ' + n + _ootToldSuffix(push) : ''), {tone:'success', duration:5000});
       });
       if(st.sourceMessageId){
+        _ootGigChangedFromMsg[String(st.sourceMessageId)] = true;   // UPDATE-GIG-DONE: its Update gig goes (the posted card redraws the chat)
         var now = new Date();
         saveMsg({ who: ME, to: 'band', txt: '📌 ' + (st.cancel ? 'Gig canceled' : 'Gig updated') + ' — ' + (ev.title || 'Gig') + ' (' + _ootNoticeDate(ev.date) + '): ' + (st.cancel ? 'canceled' : ch.map(GC().line).join('; ')), shareType: 'gig-change', exportFilename: String(ev.id), _dest: _ootBandIdNow(),
           time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), day: now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) });
@@ -14806,13 +14807,28 @@ function _ootFollowUp(ev, changeId){
   }, function(err){ _ootBandWriteFailed(err, 'follow-up'); });
 }
 /** Chat: "Update gig" on a leader-visible message that mentions a time. */
-function _ootGigChangeFromChat(m, sug){
+/** The upcoming gigs a chat message could mean, and those it names (by venue or title words). */
+function _ootChatGigMatch(m){
   var up = (events || []).filter(function(e){ return e.type === 'gig' && !e.canceled && dU(e.date) >= 0; }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
-  if(!up.length){ toast('No upcoming gig to update.', {tone:'info'}); return; }
   var txt = String(m.txt || '').toLowerCase();
-  var pick = function(ev){ var prefill = {}; prefill[sug.field] = sug.to; _ootOpenGigChange(ev, { prefill: prefill, note: String(m.txt || '').replace(/^.*?\.\s*/, '').trim() === String(m.txt || '').trim() ? '' : String(m.txt || '').replace(/^.*?\.\s*/, '').trim(), sourceMessageId: m.id }); };
   var match = up.filter(function(e){ var d = gigDetails[String(e.id)] || {}; var words = String((d.venue || '') + ' ' + (e.title || '')).toLowerCase().split(/[^a-z0-9]+/).filter(function(w){ return w.length > 3; }); return words.some(function(w){ return txt.indexOf(w) >= 0; }); });
-  if(match.length === 1 || up.length === 1){ pick(match[0] || up[0]); return; }
+  return { up: up, match: match, one: match.length === 1 ? match[0] : (up.length === 1 ? up[0] : null) };
+}
+// UPDATE-GIG-DONE (chat lesson review, Dec 24): Update gig stayed on Pat's message after the gig was changed to match it.
+var _ootGigChangedFromMsg = {};   // message ids a change was saved from (this session)
+/** Update gig is offered only while the gig the message names doesn't already read what the message says. */
+function _ootChatGigNeedsUpdate(m, sug){
+  if(_ootGigChangedFromMsg[String(m.id)]) return false;
+  var one = _ootChatGigMatch(m).one;
+  if(!one) return true;   // no gig, or more than one it could mean: the button asks
+  var have = (gigDetails[String(one.id)] || {})[sug.field];
+  return !(have && window.OOT_GIG_CHANGE.normTime(have) === sug.to);
+}
+function _ootGigChangeFromChat(m, sug){
+  var gm = _ootChatGigMatch(m), up = gm.up, match = gm.match;
+  if(!up.length){ toast('No upcoming gig to update.', {tone:'info'}); return; }
+  var pick = function(ev){ var prefill = {}; prefill[sug.field] = sug.to; _ootOpenGigChange(ev, { prefill: prefill, note: String(m.txt || '').replace(/^.*?\.\s*/, '').trim() === String(m.txt || '').trim() ? '' : String(m.txt || '').replace(/^.*?\.\s*/, '').trim(), sourceMessageId: m.id }); };
+  if(gm.one){ pick(gm.one); return; }
   var ov = document.createElement('div'); ov.id = 'oot-gc-pick'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov);
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div class="onb-brand">Which gig?</div>' + (match.length ? match : up).slice(0, 6).map(function(e, i){ var d = gigDetails[String(e.id)] || {}; return '<button type="button" class="onb-band gc-pick" data-i="' + i + '">' + _ootE(e.title || 'Gig') + '<span>' + _ootE(_ootNoticeDate(e.date) + (d.venue ? ' · ' + d.venue : '')) + '</span></button>'; }).join('') + '<button type="button" class="onb-link gc-pick-close">Cancel</button></div>';
   ov.querySelector('.gc-pick-close').onclick = function(){ ov.remove(); };
@@ -28750,7 +28766,7 @@ function openThread(id){
     _setPhotoAvatar(avEl, m, m.av);
     _ootPortraitTapTarget(avEl, m);
     nameEl.textContent=m.name;
-    subEl.textContent = _ootIsBandMode() ? 'Private conversation · ' + _ootBandName() : 'Private conversation';
+    subEl.textContent = _ootIsBandMode() ? 'Private · ' + _ootBandName() : 'Private conversation';   // DM-SUB-FIT: "Private conversation · Harbor Street B…" was cut off
   }
   _ootComposerBind(id);
   _ootFormerComposer(id);
@@ -28854,6 +28870,36 @@ function _openChatThreadArtwork(threadId, ev){
   }catch(e){}
 }
 
+// CHAT-LIST-DAY (chat lesson review, Dec 24): the Chats list showed only the last message's time of day, so a message
+// from days ago read like a time still to come ("8:44 PM" at 6:20 PM). A message's day, said the way phones say it.
+function _ootChatMsgMs(m){
+  var ts = m && m.ts;
+  return !ts ? 0 : (typeof ts.toMillis === 'function' ? ts.toMillis() : (typeof ts.seconds === 'number' ? ts.seconds * 1000 : (ts instanceof Date ? ts.getTime() : (typeof ts === 'number' ? ts : 0))));
+}
+/** Whole days from the message's day to today (0 today, 1 yesterday), or null without a server time. */
+function _ootChatDaysAgo(m){
+  var ms = _ootChatMsgMs(m); if(!ms) return null;
+  var d = new Date(ms), n = new Date();
+  return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+}
+/** The Chats list: "6:20 PM" today, "Yesterday", the weekday within the last 6 days, else "Dec 3" ("Dec 3, 2025" another year). */
+function _ootChatListWhen(m){
+  var ago = _ootChatDaysAgo(m);
+  if(ago === null || ago <= 0) return ago === null ? String(m.time || '').replace(/^0(\d)/, '$1') : new Date(_ootChatMsgMs(m)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if(ago === 1) return 'Yesterday';
+  var d = new Date(_ootChatMsgMs(m));
+  if(ago <= 6) return d.toLocaleDateString('en-US', { weekday: 'long' });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+/** A thread's date line, on the same pattern: "Today", "Yesterday", the weekday within the last 6 days, else as sent ("Thu, Dec 3"). */
+function _ootChatDayLabel(m){
+  var ago = _ootChatDaysAgo(m), day = m.day || 'Today';
+  if(ago === null) return day === new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) ? 'Today' : day;   // still on its way to the server: sent just now
+  if(ago <= 0) return 'Today';
+  if(ago === 1) return 'Yesterday';
+  if(ago <= 6) return new Date(_ootChatMsgMs(m)).toLocaleDateString('en-US', { weekday: 'long' });
+  return day;
+}
 function rChatThreads(){
   _refreshChatHeroImage();
   var el = document.getElementById('chat-threads');
@@ -28937,7 +28983,7 @@ function rChatThreads(){
     info.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'+
         nameAndInstr+
-        (lastMsg ? '<span class="chat-thread-time" style="font-size:10px;color:#8aa2c8;flex-shrink:0;margin-left:10px;">'+lastMsg.time+'</span>' : '')+
+        (lastMsg ? '<span class="chat-thread-time" style="font-size:10px;color:#8aa2c8;flex-shrink:0;margin-left:10px;">'+_ootE(_ootChatListWhen(lastMsg))+'</span>' : '')+
       '</div>'+
       '<div style="font-size:12px;color:'+_previewColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;'+(lastMsg?'':'font-style:italic;')+'">'+ preview +'</div>';
 
@@ -29020,7 +29066,8 @@ function rChat() {
       sepWrap.style.cssText='display:flex;justify-content:center;padding:8px 0 4px;';
       var sep=document.createElement('div');
       sep.style.cssText='font-size:10px;color:#8aa8d6;font-family:Russo One,sans-serif;letter-spacing:1px;background:#101e34;border:1px solid #1a3a8a;border-radius:12px;padding:3px 12px;';
-      sep.textContent=m.day||'Today';
+      sep.className='chat-day-sep';
+      sep.textContent=_ootIsBandMode() ? _ootChatDayLabel(m) : (m.day||'Today');   // CHAT-LIST-DAY: as the Chats list says it (the r968 build keeps its own)
       sepWrap.appendChild(sep);
       el.appendChild(sepWrap);
       lastDay=m.day||'Today';
@@ -29054,7 +29101,8 @@ function rChat() {
     }
     var txt=document.createElement('div');
     txt.style.cssText='font-size:14px;color:#fff;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;';
-    _ootLinkifyInto(txt, m.txt || '');
+    // TIME-NOWRAP (chat lesson review, Dec 24): the 📌 Gig updated card wrapped "→ 5:30 / PM"; a time keeps its AM/PM.
+    _ootLinkifyInto(txt, m.shareType === 'gig-change' ? String(m.txt || '').replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2') : (m.txt || ''));
     if(m.txt) bub.appendChild(txt);
     if(_isExportChatMessage(m)){
       var exBtn=document.createElement('button');
@@ -29069,7 +29117,7 @@ function rChat() {
     try {
       if(_ootIsBandMode() && chatTo === 'band' && window.OOT_GIG_CHANGE && m.shareType !== 'gig-change' && _ootIsBandAdmin()){
         var _sug = window.OOT_GIG_CHANGE.parseChat(m.txt);
-        if(_sug){ var ugBtn = document.createElement('button'); ugBtn.type = 'button'; ugBtn.className = 'gc-chat-update'; ugBtn.textContent = 'Update gig';
+        if(_sug && _ootChatGigNeedsUpdate(m, _sug)){ var ugBtn = document.createElement('button'); ugBtn.type = 'button'; ugBtn.className = 'gc-chat-update'; ugBtn.textContent = 'Update gig';
           ugBtn.onclick = function(ev){ ev.stopPropagation(); _ootGigChangeFromChat(m, _sug); }; bub.appendChild(ugBtn); }
       }
       // A shared setlist: open it in Setlists (the recipient checks its order and each song's links there).

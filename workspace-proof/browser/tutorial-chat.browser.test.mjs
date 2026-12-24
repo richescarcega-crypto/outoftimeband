@@ -1,4 +1,4 @@
-// Browser story TUT-H (VID-4f; recut TUT-RECUT 23): the lesson "Text the band, or one bandmate", on two phones, in
+// Browser story TUT-H (VID-4f; recut TUT-RECUT 23): the lesson "Band chat and direct messages", on two phones, in
 // template 2. It starts from the lesson band (lesson-band.mjs): Harbor Street Band's five people with their photos, six
 // weeks of band chat and DMs, and Pier Street Social on Sat Dec 19 as it was booked (load-in 6:00 PM); Pat is also an
 // Admin in The Low Tide Trio. Announcements left this lesson for their own ("Post an announcement").
@@ -186,7 +186,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');
   // With the band's history, the row shows its latest message (Pat's from Wednesday morning) under "Band Chat".
-  assert.match(flat(await bandRow.innerText()), /^Band Chat \d{1,2}:\d\d [AP]M You: Good call\. I'll start the setlist\.$/);
+  // CHAT-LIST-DAY (take-31 review): it said "9:20 AM" only, and Eli's Tuesday "8:44 PM" read like a time still to come at
+  // 6:20 PM. Yesterday's message says Yesterday, this week's its weekday, an older one its date.
+  assert.match(flat(await bandRow.innerText()), /^Band Chat Yesterday You: Good call\. I'll start the setlist\.$/);
+  const listWhen = (name) => p.locator('#chat-threads .chat-member-row', { hasText: name }).locator('.chat-thread-time').innerText();
+  assert.deepEqual([await listWhen('Eli Brooks'), await listWhen('Dana Reyes'), await listWhen('Sam Okafor')], ['Tuesday', 'Dec 3', 'Dec 3'], 'CHAT-LIST-DAY: Eli two days ago, Dana and Sam a week ago');
+  // They/them (fixture, take-31 review): Eli's last message names Rosa, never "she".
+  assert.match(flat(await p.locator('#chat-threads .chat-member-row', { hasText: 'Eli Brooks' }).innerText()), /Yes, Rosa knows our book\. I'll send Rosa my charts\.$/);
   // Request 160: Band Chat ringed, then the names below it, together (not tapped): "Each name below opens a chat".
   const memberRows = p.locator('#chat-threads .chat-member-row');
   assert.equal(await memberRows.count(), 4, 'Pat sees their four bandmates');
@@ -211,6 +217,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) R.afterNextTap(() => has(p, MSG));
   await R.quick(pat, p.locator('#send-btn'));
   await has(p, MSG);
+  // CHAT-LIST-DAY: the thread's date lines say days the same way as the Chats list (they read "Wed, Dec 9", "Thu, Dec 10").
+  assert.deepEqual((await p.locator('#cmsgs .chat-day-sep').allInnerTexts()).slice(-4).map((t) => t.trim().toUpperCase()), ['SUNDAY', 'TUESDAY', 'YESTERDAY', 'TODAY']);
   await R.settle();
   // CHAT-LESSON-LOADIN-TRUTH (the bandleader, Dec 24): Update gig was ringed and never tapped, so Home said 6:00 PM on
   // both phones after a message about 5:30. Now Pat taps it, the sheet takes 5:30 PM from the message, and Pat saves.
@@ -226,29 +234,44 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForSelector('#oot-gc .gc-save', { state: 'visible' });
   const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]'), save = p.locator('#oot-gc .gc-save');
   assert.equal(await lf.inputValue(), MSG_LOADIN, 'the sheet takes the new load-in from the message');
-  assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /^Harbor Street Band Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM “Bring long cables!” Goes to 4: /);
+  // NOTICE-ONCE (take-31 review): the preview said the change twice ("Load-in changed: 6:00 PM → 5:30 PM", then
+  // "Load-in: 6:00 PM → 5:30 PM"); now once.
+  const preview = p.locator('#oot-gc .gc-preview');
+  assert.match(flat(await preview.innerText()), /^Harbor Street Band Load-in changed: 6:00 PM → 5:30 PM “Bring long cables!” Goes to 4: /);
+  assert.equal(await p.locator('#oot-gc .gc-preview .ns-line').count(), 0, 'NOTICE-ONCE: no second line repeating the headline');
   assert.equal(await p.locator('#oot-gc .gc-who-box input:checked').count(), 4, 'all four bandmates ticked');
   assert.equal(flat(await save.innerText()), 'Save and notify 4');
   await R.settle();
   R.say(pat, 'saveit');
-  // "Load-in now reads 5:30 PM" rings the field; Save and notify 4 is ringed from "To tell" and tapped on "4".
-  if (RECORD) await R.spot(pat, lf);
-  await untilWordAt(R, 'saveit', ' To tell');
+  // "Load-in now reads 5:30 PM" rings the field; take-31 review: the preview is ringed and named before Save (it went by
+  // unnamed). Then Save and notify 4 has its own line, ringed and tapped on "4".
+  await RR.along(pat, 'saveit', [[lf, 'Load-in'], [preview, 'The preview']]);
+  R.say(pat, 'savego');
   const saved = p.locator('#app-toast').filter({ hasText: /^Change saved — notice sent to 4/ });
   if (RECORD) R.afterNextTap(() => saved.waitFor({ state: 'visible', timeout: 10000 }));   // a toast tap: its line starts as it's up
   await R.tap(pat, save, 'Save and notify 4');
   await saved.waitFor({ state: 'visible', timeout: 10000 });
-  // The change posts its own card to Band Chat ("📌 Gig updated"): named in the next line, never left unexplained.
+  // The change posts its own card to Band Chat ("📌 Gig updated"): named in its own line, never left unexplained.
   const card = p.locator('#cmsgs [id^="msg-"]', { hasText: '📌 Gig updated' }).last();
   await card.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await card.innerText()), /📌 Gig updated — Pier Street Social \(Sat, Dec 19\): Load-in: 6:00 PM → 5:30 PM/);
+  // TIME-NOWRAP (take-31 review: "→ 5:30 / PM" wrapped): each time on the card keeps its AM/PM.
+  assert.match(await card.innerText(), /6:00\u00a0PM → 5:30\u00a0PM/);
+  // UPDATE-GIG-DONE (take-31 review): the gig now reads what the message says, so Update gig has gone from it.
+  await bubble(p, MSG).locator('.gc-chat-update').waitFor({ state: 'detached', timeout: 10000 });
   R.say(pat, 'saved');
-  // The green note is ringed while "A green note says Change saved, notice sent to 4" is said; then the card.
+  // The green note is ringed while it's named, and is up to the line's end.
   if (RECORD) await R.spot(pat, saved);
-  await untilWordAt(R, 'saved', ' The chat');
-  if (RECORD) { assert.ok(await saved.isVisible(), 'TOAST-HELD: the green note is up while it is named'); await R.spot(pat, card); }
   await R.until(1, 0);
-  if (RECORD) { await p.waitForTimeout(400); await R.unspot(pat); }
+  if (RECORD) assert.ok(await saved.isVisible(), 'TOAST-HELD: the green note is up while it is named');
+  // Take-31 review: the note covered the card while the card was named. Now the card's line waits for the note to go,
+  // then the whole card is ringed, at least 1.5 s.
+  await p.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 15000 });
+  if (RECORD) await p.waitForTimeout(350);   // its fade has ended
+  R.say(pat, 'savedcard');
+  const cardFree = await card.evaluate((el) => { const r = el.getBoundingClientRect(), t = document.getElementById('app-toast'); if (!t || getComputedStyle(t).display === 'none' || getComputedStyle(t).opacity === '0') return true; const q = t.getBoundingClientRect(); return q.bottom <= r.top || q.top >= r.bottom || q.right <= r.left || q.left >= r.right; });
+  assert.ok(cardFree, 'TOAST-CLEAR: nothing covers the Gig updated card while it is named');
+  if (RECORD) { await R.spot(pat, card); await Promise.all([R.until(1, 0), p.waitForTimeout(1500)]); await p.waitForTimeout(400); await R.unspot(pat); }
   await R.settle();
   R.seg.end(g, pat);
 
@@ -264,8 +287,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 15000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): the kit's splice needs ~1.2 s after a segment's start, so this stays 1.2 s
-  R.say(sam, 'react');   // Sam's phone, then the notice and the gig card's "Load-in 5:30 PM", each ringed on its words
-  await RR.along(sam, 'react', [[samNotice, 'the change notice'], [sp.locator('#oot-twin .oot-pill-gig'), 'the new load-in']]);
+  // Take-31 review: the Needs my attention item is "a banner … on Home", as change-gig and the setlist lessons say it.
+  R.say(sam, 'react');   // Sam's phone, then the banner and the gig card's "Load-in 5:30 PM", each ringed on its words
+  await RR.along(sam, 'react', [[samNotice, 'a banner'], [sp.locator('#oot-twin .oot-pill-gig'), "The gig's load-in"]]);
   // Request 161: the red dot on Chat, ringed about 1.5 s.
   const samDot = sp.locator('#tb-chat .tact-dot');
   await samDot.waitFor({ state: 'visible', timeout: 15000 });
@@ -335,7 +359,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await thumbChip.waitFor({ state: 'visible', timeout: 10000 });
   await eye.waitFor({ state: 'visible', timeout: 10000 });
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
+  // Take-31 review: the phone changed 1.7–2.0 s before its line. The 1.2 s splice hold is for a phone's first segment
+  // (its start marker); a later one has only the kit's 0.5 s pre-roll, so this hold keeps the line within 1 s of it.
+  await P.hold(pat, 350);
   R.say(pat, 'seen');
   await untilWordAt(R, 'seen', " Sam's thumbs", -0.05);
   if (RECORD) await R.spot(pat, thumbChip);
@@ -367,10 +393,14 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
 
   // ── Sam sends Pat a direct message. ──
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
+  // Take-31 review: the phone changed 1.7–2.0 s before its line. The 1.2 s splice hold is for a phone's first segment
+  // (its start marker); a later one has only the kit's 0.5 s pre-roll, so this hold keeps the line within 1 s of it.
+  await P.hold(sam, 350);
   R.say(sam, 'go3'); await R.until(1, 0.3);   // Rich, request 84: the scene change's reason, on the new screen
   R.say(sam, 'dm');
   assert.match(flat(await sp.locator('#chat-thread-screen .chat-back-btn').first().innerText()), /^Chats$/);
+  // Take-31 review: 3.5 s of still list after this tap; it holds 0.6 s once the list is up, then the settle.
+  if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#chat-threads .chat-member-row', { state: 'visible' }); await sp.waitForTimeout(600); });
   await R.quick(sam, sp.locator('#chat-thread-screen .chat-back-btn').first());
   await sp.waitForSelector('#chat-threads .chat-member-row');
   assert.equal(await sp.locator('#chat-threads .chat-member-row').count(), 4, 'Sam sees their four bandmates');
@@ -382,6 +412,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(sam, patRow.locator('.chat-thread-open'));
   await sp.waitForSelector('#chat-thread-screen', { state: 'visible' });
   assert.match(flat(await sp.innerText('#chat-thread-screen')), /Pat Rivera/);
+  // DM-SUB-FIT (take-31 review: "Private conversation · Harbor Street B…" was cut off): the whole line shows.
+  assert.equal(await sp.innerText('#thread-sub'), 'Private · Harbor Street Band');
+  assert.ok(await sp.$eval('#thread-sub', (e) => e.scrollWidth <= e.clientWidth + 1), 'DM-SUB-FIT: the subtitle is not cut off');
   await R.settle();
   R.say(sam, 'dmsend');
   if (RECORD) await R.spot(sam, sp.locator('#cin'));   // take-21 review: the box is ringed while it's typed in and said
@@ -410,7 +443,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText + ((document.getElementById('app-banner') || {}).innerText || '')), null, { timeout: 15000 }).catch(() => {});
   if (RECORD) await bannerSettled(p);
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
+  // Take-31 review: the phone changed 1.7–2.0 s before its line. The 1.2 s splice hold is for a phone's first segment
+  // (its start marker); a later one has only the kit's 0.5 s pre-roll, so this hold keeps the line within 1 s of it.
+  await P.hold(pat, 350);
   R.say(pat, 'reply');
   // Chat take-21 review: 2.8 s of still list after this tap; it holds 0.6 s once Sam's message shows, then the settle.
   if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 }); await p.waitForTimeout(600); });
@@ -450,7 +485,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) await bannerSettled(sp);
   await homeAgrees(sp, 'Sam');   // LOADIN-TRUTH: back on Home, the card still reads the message's 5:30 PM
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
+  // Take-31 review: the phone changed 1.7–2.0 s before its line. The 1.2 s splice hold is for a phone's first segment
+  // (its start marker); a later one has only the kit's 0.5 s pre-roll, so this hold keeps the line within 1 s of it.
+  await P.hold(sam, 350);
   // Take-27 review: "…back on Home." rings the Home tab as it's said; the next line's Chat ring takes over from it.
   R.say(sam, 'sam3');
   if (RECORD) { await untilWordAt(R, 'sam3', ' back on Home', 0); await R.spot(sam, sp.locator('#tb-home')); }

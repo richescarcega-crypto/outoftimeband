@@ -4,7 +4,7 @@
   function vis(sel) { var e = document.querySelector(sel); if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
   var typed = '';
   G.add('chat', {
-    title: 'Text the band',
+    title: 'Band chat and direct messages',
     steps: [
       { target: '#tb-chat', text: 'Tap Chat.' },
       { target: '#chat-threads .chat-band-row .chat-thread-open', text: 'Tap Band Chat.',

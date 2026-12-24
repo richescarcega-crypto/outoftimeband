@@ -17,6 +17,14 @@ test('GC1 diff lists only changed fields, old and new, with who each is for', ()
   assert.ok(!('contact' in G.FIELDS), 'the booking contact is never part of a notice');
   assert.deepEqual(G.diff({ notes: 'a' }, { notes: 'b' }), [], 'internal notes don\'t buzz anyone');
 });
+test('GC1b NOTICE-ONCE: a notice shows a change once, not again under its headline', () => {
+  const d = G.diff({ loadin: '6:00 PM' }, { loadin: '5:30 PM' });
+  assert.deepEqual(G.bodyLines(G.headline(d), d.map(G.line)), [], '"Load-in: 6:00 PM → 5:30 PM" repeats "Load-in changed: 6:00 PM → 5:30 PM"');
+  const two = G.diff({ loadin: '6:00 PM', settime: '8:00 PM' }, { loadin: '5:30 PM', settime: '8:30 PM' });
+  assert.deepEqual(G.bodyLines(G.headline(two), two.map(G.line)), ['Load-in: 6:00 PM → 5:30 PM', 'Show time: 8:00 PM → 8:30 PM'], 'two changes: the headline counts them, the lines say each');
+  const added = G.diff({ loadin: '' }, { loadin: '5:30 PM' });
+  assert.deepEqual(G.bodyLines(G.headline(added), added.map(G.line)), [], '"Load-in: 5:30 PM" is said once');
+});
 test('GC2 build: one notice per chosen recipient, never the sender, no duplicates', () => {
   const b = G.build({ changeId: 'chg-1', gigId: 'g1', gig: { title: 'Winter Show', date: '2027-01-15' }, changes: G.diff({ loadin: '5:30 PM' }, { loadin: '5:00 PM' }), recipients: ['a2', 'a3', 'a2', 'a1'], by: 'a1', now: 10 });
   assert.deepEqual(b.change.recipients, ['a2', 'a3']);

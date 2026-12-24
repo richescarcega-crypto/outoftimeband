@@ -97,12 +97,15 @@ test('GC1 Dana, in BRAVO with an ALPHA draft open, gets ALPHA\'s load-in change,
   // No lineup exists: Avery chooses who needs to know (Blake isn't playing this one).
   await avery.page.locator('#oot-gc .gc-who', { hasText: 'Blake Alpha' }).locator('input').uncheck();
   const preview = await avery.page.innerText('#oot-gc .gc-preview');
-  assert.match(preview, /ALPHA Crew\s+Load-in changed: 5:30 PM → 5:00 PM\s+Load-in: 5:30 PM → 5:00 PM\s+“Use the side entrance\.”\s+Goes to 2: (Dana Both, Casey Alpha|Casey Alpha, Dana Both)/);
+  // NOTICE-ONCE (chat lesson review, Dec 24): the change is said once, in the headline (it was repeated as a line).
+  assert.match(preview, /ALPHA Crew\s+Load-in changed: 5:30 PM → 5:00 PM\s+“Use the side entrance\.”\s+Goes to 2: (Dana Both, Casey Alpha|Casey Alpha, Dana Both)/);
   assert.equal(await avery.page.innerText('#oot-gc .gc-save'), 'Save and notify 2');
   await shot(avery.page, 'gc1-leader-change-sheet');
   await avery.page.click('#oot-gc .gc-save');
   await waitForToast(avery.page, (t) => t.text.startsWith('Change saved — notice sent to 2') && isSuccess(t));
   await avery.page.waitForFunction(() => /📌 Gig updated — Winter Supper Show/.test(document.getElementById('cmsgs').innerText), null, { timeout: 15000 });
+  // UPDATE-GIG-DONE (chat lesson review, Dec 24): the gig now reads what the message says, so Update gig has gone from it.
+  await avery.page.locator('#cmsgs .gc-chat-update', { hasText: 'Update gig' }).waitFor({ state: 'detached', timeout: 10000 });
 
   // The gig itself and its Home summary changed once.
   const changes = await rows(`bands/${A}/gigChanges`);
