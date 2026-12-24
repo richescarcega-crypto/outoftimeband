@@ -2011,3 +2011,9 @@ body.oot-band-mode #sll .expanded-setlist-header .sl-gig-line{white-space:normal
 #oot-onboard .onb-google:disabled{opacity:.45;}
 .onb-agree.is-needed .lg-agree-row{border-color:#f5c518;box-shadow:0 0 0 2px rgba(245,197,24,.45);}
 #privacy-modal .oot-legal-links .ol-row + .ol-row{margin-top:14px;}
+/* Light: the agreement row is a white card with navy words and deep-gold links (gold text on white fails contrast). The
+   onboarding error box had no light colours (pale pink on pink); it gets the app's dark red on a pale red. */
+body.light .onb-agree .lg-agree-row{background:#fff;border-color:#9db4d6;color:#0b1830;}
+body.light .onb-agree .lg-link{color:#7a5800;}
+body.light .onb-agree.is-needed .lg-agree-row{border-color:#b38600;box-shadow:0 0 0 2px rgba(179,134,0,.35);}
+body.light #oot-onboard .onb-error{background:#fdecee;border-color:#d9534f;color:#8a1f2b;}
