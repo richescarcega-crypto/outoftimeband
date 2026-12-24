@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone. Dec 24 language pass: the hook names what booking gets you (no screen named, so nothing to ring); the Calendar tab is ringed as it's named, then the date; the name, venue and times are ringed as they're typed, and the name-and-venue line is long enough to type both in (at 1.6 s they ran past its end); on Sam's phone the Home button line no longer says it read Book a gig (a musician's read See the Calendar; only owners and admins can book). Take-1 frame review (Dec 24): the opener no longer names Home, which it didn't ring (\"With no gig booked yet, tap Book a gig.\"); the more-gigs line moved to Pat's phone, on the Calendar, reworded to \"To book more gigs, use the Calendar tab and tap the date.\" (said over Sam's Home it suggested Sam could book). Take-3 frame review (Dec 24): \"Enter the gig's name\", the screen's own label (Gig name), not \"the show's name\".",
+ "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone. Dec 24 language pass: the hook names what booking gets you (no screen named, so nothing to ring); the Calendar tab is ringed as it's named, then the date; the name, venue and times are ringed as they're typed, and the name-and-venue line is long enough to type both in (at 1.6 s they ran past its end); on Sam's phone the Home button line no longer says it read Book a gig (a musician's read See the Calendar; only owners and admins can book). Take-1 frame review (Dec 24): the opener no longer names Home, which it didn't ring (\"With no gig booked yet, tap Book a gig.\"); the more-gigs line moved to Pat's phone, on the Calendar, reworded to \"To book more gigs, use the Calendar tab and tap the date.\" (said over Sam's Home it suggested Sam could book). Take-3 frame review (Dec 24): \"Enter the gig's name\", the screen's own label (Gig name), not \"the show's name\". Take-4 truth review (Dec 24): the empty line says only owners and admins book gigs; Sam's Dec 18 busy time (the lesson band) shows a silver mark beside the 19th, named while ringed (\"busy\"); the street address, city (\"address\": 200 Pier Road, Harbor City, so Open in Maps finds it) and the 6:30 PM sound check are typed, so the booking matches Pier Street Social in every later lesson; \"Everyone in the band sees the new gig\" (no notice was shown, so not \"gets\"); the button line said every booked gig becomes the next one, untrue with New Year's Eve already booked: now \"Pier Street Social comes before New Year's Eve, so it's now the next gig.\", and the Home line before it no longer says \"next gig\" too.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -16,10 +16,15 @@
   {
    "id": "empty",
    "who": "pat",
-   "text": "Gigs are booked on the Calendar tab. At the bottom, tap Calendar.",
+   "text": "Only owners and admins book gigs, on the Calendar tab. At the bottom, tap Calendar.",
    "taps": [
     "Calendar"
    ]
+  },
+  {
+   "id": "busy",
+   "who": "pat",
+   "text": "The silver mark on the 18th means a bandmate is busy that day."
   },
   {
    "id": "book",
@@ -37,9 +42,14 @@
    "text": "Enter the gig's name, then the venue where you're playing."
   },
   {
+   "id": "address",
+   "who": "pat",
+   "text": "Add the street address and city, so Open in Maps finds the venue."
+  },
+  {
    "id": "times",
    "who": "pat",
-   "text": "Add the times: load-in is when the band arrives, set time is when you play."
+   "text": "Add the times: load-in is when the band arrives, then sound check and set time."
   },
   {
    "id": "add",
@@ -62,17 +72,17 @@
   {
    "id": "sees",
    "who": "sam",
-   "text": "Everyone in the band gets the new gig. Here it is on Sam's phone."
+   "text": "Everyone in the band sees the new gig. Here it is on Sam's phone."
   },
   {
    "id": "sees2",
    "who": "sam",
-   "text": "The next gig is on Home, with its load-in."
+   "text": "Its date and load-in time are right there on Home."
   },
   {
    "id": "pillnow",
    "who": "sam",
-   "text": "Once a gig is booked, this button shows the next gig, on every phone."
+   "text": "Pier Street Social comes before New Year's Eve, so it's now the next gig."
   },
   {
    "id": "next",

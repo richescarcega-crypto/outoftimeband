@@ -2,15 +2,17 @@
 // It starts from the lesson band (lesson-band.mjs) minus what this lesson makes: Harbor Street Band with its history and
 // New Year's Eve booked, but not yet Pier Street Social (nor its setlist or its Dec 15 run-through). The band chat already
 // says "Pier Street Hall wants us Saturday the 19th. Booking it this week." Pat is also an Admin in The Low Tide Trio.
-// Pat: Home (next gig: New Year's Eve) → Calendar → Saturday Dec 19 → Gig → name, venue, load-in, set time → Add gig.
-// Sam: Home's next gig is now Pier Street Social, with its load-in. The video ends on Help's next lesson, "Change or cancel a gig" (TS1).
+// Pat: Home (next gig: New Year's Eve) → Calendar (Sam's silver busy mark on Fri Dec 18) → Saturday Dec 19 → Gig → name,
+// venue, street address, city, load-in, sound check, set time → Add gig.
+// Sam: Home's next gig is now Pier Street Social (it comes before New Year's Eve), with its load-in. The video ends on Help's next lesson, "Change or cancel a gig" (TS1).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/book-gig/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the bands' history (songs, past gigs, New Year's Eve, setlists, pay, chat, contacts) is written
 //     straight to the emulator database with admin access (lesson-band.mjs seedHistory), without Pier Street Social,
-//     its setlist and the Dec 15 run-through; join stamps and colours rewritten (joinOrder);
+//     its setlist and the Dec 15 run-through; Sam's Dec 18 busy time too (lesson-band.mjs BUSY: a person would add it
+//     on Sam's phone, Calendar → the date → Personal); join stamps and colours rewritten (joinOrder);
 //   - the invitation links are handed between phones by the test (a person would text them), off camera; Eli, Jo, Dana
 //     and Maya join on phones that are closed straight after;
 //   - the band's logo and photo, and the profile photos, are given to the app's pickers with setInputFiles, off camera;
@@ -18,6 +20,8 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - each New gig box lets go of focus with blur() from the test before the ring moves on (no tap on screen; a
 //     person would tap away or close the keyboard);
+//   - footage only: the New gig sheet is glided to the time boxes, Add gig (tutorial-holddim.mjs glide(): its scroll
+//     position eased each frame, the ring moving with it; a person would swipe);
 //   - footage only: at the ends of the more-gigs and button lines the ring and its dim are taken away together by a
 //     page.evaluate (ringOff below; the kit's unspot keeps the dim ~0.26 s after the outline);
 //   - footage only: the gold ring and dim, tap ripples (they go once the tap opens or closes a screen: the kit's
@@ -32,7 +36,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clearTapRing, FOOTAGE2 } from './tutorial-kit.mjs';
-import { lessonBand, PIER } from './lesson-band.mjs';
+import { lessonBand, PIER, GIGS } from './lesson-band.mjs';
 import { typeInLine } from './tutorial-calfind.mjs';   // request 88: typing ends inside its line
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -98,6 +102,19 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // TRUTH: Dec 19 is free before Pat books it (the date the line names has no gig on it yet).
   const day19 = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
   assert.equal(await day19.locator('[data-evt="gig"], .cal-evt-gig').count(), 0, 'TRUTH: no gig on Dec 19 yet');
+  // Take-4 truth review (Dec 24): bandmates' busy time is on for everyone, and the lesson band's Sam is busy Fri Dec 18,
+  // 6–9 PM, so a silver mark sits beside the date being booked. It is named while it's ringed, before the 19th is tapped.
+  const day18 = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^18$/ }) }).first();
+  const busyPip = day18.locator('.cal-pip-busy');
+  await busyPip.waitFor({ state: 'attached', timeout: 15000 });
+  assert.equal(await busyPip.getAttribute('aria-label'), 'Sam (bass) busy', 'TRUTH: the 18th\'s silver mark is a bandmate\'s busy time');
+  assert.equal(await p.locator('#sc-cal .dc.has-busy').count(), 1, 'TRUTH: the 18th is the only day with a busy mark');
+  assert.equal(await day19.locator('.cal-pip-busy').count(), 0, 'TRUTH: nobody is busy on the 19th');
+  R.say(pat, 'busy');
+  assert.ok(L.LINE.busy.text.includes('18th'), 'the busy line names the 18th');
+  if (RECORD) await R.spot(pat, day18);
+  // The ring stays on the 18th until the next line's tap moves it to the 19th (the dim never lifts between them).
+  await R.until(1, 0); await P.hold(pat, 400);
   R.say(pat, 'book');
   // No dead air (Rich, Dec 13): "Tap Gig…" starts about 1.9 s after the "What kind of event?" sheet is up.
   // The ripple of the date tap would sit over the sheet's Personal row (Dec 14 review): cleared as the sheet opens.
@@ -158,27 +175,52 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (RECORD) await R.spot(pat, p.locator('#gd-venue'));
   await typeInLine(R, L, pat, '#gd-venue', 'Pier Street Hall');
   await letGo('gd-venue');
-  await R.until(1, 0); await P.hold(pat, 900);
-  await R.settle();   // the venue stays ringed into the next line
-  R.say(pat, 'times');
-  const loadin = p.locator('#gd-loadin'), settime = p.locator('#gd-settime');
-  if (RECORD) await R.spot(pat, loadin);
-  await typeInLine(R, L, pat, '#gd-loadin', '6:00', 0.5);
-  await letGo('gd-loadin');
-  // Take-1 frame review: as the set-time box took focus the sheet snapped ~380 px in one frame (the ring and the first
-  // "8" in that same frame). The sheet is glided first (footage only, a person would swipe), the ring on load-in moving
-  // with it; the set-time box is then in view, so neither the ring nor the focus scrolls it, and it is watched for any
-  // one-frame move over 40 px while it's ringed and typed in.
-  console.log('[TUT-G set time glide px]', await glide(p, settime, { ring: loadin, margin: 64, ms: RECORD ? 600 : 100 }));
-  await glideStep(p, RECORD, 'TUT-G', 'set time');
-  assert.ok(await inView(settime), 'the set-time box is in view before its ring');
-  await RR.untilWord(pat, 'times', ', set time');
+  await R.until(1, 0); await P.hold(pat, 300);   // the venue stays ringed into the next line
+  // Take-4 truth review (Dec 24): the street address and city are typed too, so this booking is the Pier Street Social
+  // of every later lesson (200 Pier Road, Harbor City) and Open in Maps, which the line names, has an address to find.
+  const venueBox = p.locator('#gd-venue'), street = p.locator('#gd-street'), city = p.locator('#gd-city');
+  const maps = p.locator('#gig-detail-modal.on button', { hasText: 'Open in Maps' }).first();
+  assert.equal(flat(await maps.innerText()), 'Open in Maps', 'the line\'s "Open in Maps" is the button\'s own words');
+  console.log('[TUT-G address glide px]', await glide(p, maps, { ring: venueBox, margin: 24, ms: RECORD ? 600 : 100 }));
+  await glideStep(p, RECORD, 'TUT-G', 'address');
+  for (const [x, what] of [[street, 'street address'], [city, 'city'], [maps, 'Open in Maps']]) assert.ok(await inView(x), `the ${what} is in view before its ring`);
+  await frameWatch(maps);
+  R.say(pat, 'address');
+  if (RECORD) await R.spot(pat, street);
+  await typeInLine(R, L, pat, '#gd-street', PIER.street, 0.3);
+  await letGo('gd-street');
+  await RR.untilWord(pat, 'address', ' city');
+  if (RECORD) await R.spot(pat, city);
+  await typeInLine(R, L, pat, '#gd-city', PIER.city, 0.3);
+  await letGo('gd-city');
+  await RR.untilWord(pat, 'address', ' Open in Maps');
+  if (RECORD) await R.spot(pat, maps);
+  await R.until(1, 0); await P.hold(pat, 300);
+  await frameStop(p, 'TUT-G', 'the address boxes');
+  assert.deepEqual([await p.inputValue('#gd-street'), await p.inputValue('#gd-city')], [PIER.street, PIER.city]);
+  // Take-4 frame review (Dec 24): at ~21.5 s the sheet snapped ~370 px in one frame as Load-in was ringed (the kit's
+  // scrollIntoViewIfNeeded). It is glided first (footage only, a person would swipe), under the ring on Open in Maps,
+  // until all three time boxes are in view, so no ring and no focus scrolls it; they're watched for any one-frame move
+  // over 40 px while they're ringed and typed in. The sound check (6:30 PM, as in every later lesson) is typed too.
+  const loadin = p.locator('#gd-loadin'), scBox = p.locator('#gd-sc'), settime = p.locator('#gd-settime');
+  console.log('[TUT-G times glide px]', await glide(p, settime, { ring: maps, margin: 64, ms: RECORD ? 600 : 100 }));
+  await glideStep(p, RECORD, 'TUT-G', 'times');
+  for (const [x, what] of [[loadin, 'load-in'], [scBox, 'sound check'], [settime, 'set time']]) assert.ok(await inView(x), `the ${what} box is in view before its ring`);
   await frameWatch(settime);
+  R.say(pat, 'times');
+  if (RECORD) await R.spot(pat, loadin);
+  await typeInLine(R, L, pat, '#gd-loadin', '6:00', 0.3);
+  await letGo('gd-loadin');
+  await RR.untilWord(pat, 'times', ' sound check');
+  if (RECORD) await R.spot(pat, scBox);
+  await typeInLine(R, L, pat, '#gd-sc', '6:30', 0.4);
+  await letGo('gd-sc');
+  await RR.untilWord(pat, 'times', ' set time');
   if (RECORD) await R.spot(pat, settime);
   await typeInLine(R, L, pat, '#gd-settime', '8:00');
   await letGo('gd-settime');
-  await frameStop(p, 'TUT-G', 'the set-time box');
-  assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-settime')], ['6:00 PM', '8:00 PM']);
+  await frameStop(p, 'TUT-G', 'the time boxes');
+  assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-sc'), await p.inputValue('#gd-settime')], [PIER.bookedLoadin, PIER.sc, PIER.settime]);
   // Take-2 review: 0.3 s here, not 0.9 s, so the quiet before "To save the gig" stays under 3.5 s with the longer glide.
   await R.until(1, 0); await P.hold(pat, 300);
   // Take-1 frame review: the sheet jumped ~40 px to Add gig as it was ringed. It's glided there first, under the ring on
@@ -203,6 +245,9 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // The Calendar key's gig mark, on the new gig's date (Rich, Dec 13: the key is explained in the next lesson).
   const day = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
   await day.locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
+  // TRUTH (take-4 review): the Calendar's Next gig chip, on camera through the next two lines, now reads Dec 19.
+  await p.waitForFunction(() => /^Next gig: Pier Street Social\b/.test((document.getElementById('cal-next-gig-widget') || {}).title || ''), null, { timeout: 10000 });
+  assert.equal(flat(await p.innerText('#cal-next-gig-widget')), 'Next gig Dec 19', 'TRUTH: the Calendar\'s Next gig chip moved to the new gig');
   // Take-1 frame review: the more-gigs line was said over Sam's Home (Sam can't book). It's said here, on Pat's
   // Calendar: the Calendar tab, then a date, ringed on their words; the ring on the new gig stays up into it.
   R.say(pat, 'mark');
@@ -232,9 +277,14 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   // Take-3 frame review: "Here it is on Sam's phone" pointed at the gig with nothing ringed until the next line. The Next
-  // gig card is ringed at "Here it is", and that one ring stays on it through "The next gig is on Home" and "this button
-  // shows the next gig" (all three name the card), then goes with its dim as the line ends.
-  R.say(sam, 'sees');   // request 96: every bandmate gets it, then Sam's phone
+  // gig card is ringed at "Here it is", and that one ring stays on it through "Its date and load-in time are right there
+  // on Home" and "…so it's now the next gig" (all three name the card), then goes with its dim as the line ends.
+  // Take-4 truth review (Dec 24): "gets the new gig" suggested a notice, and none shows: "sees". The button line said
+  // a booked gig always becomes the next gig, untrue with New Year's Eve already booked; it now says why it is.
+  const nye = GIGS.find((x) => x.rid === 'nye'), pier = GIGS.find((x) => x.rid === 'pier');
+  assert.ok(pier.n < nye.n, 'TRUTH: Pier Street Social comes before New Year\'s Eve');
+  assert.ok(L.LINE.pillnow.text.includes(GIG) && L.LINE.pillnow.text.includes("New Year's Eve"), 'the button line names both gigs');
+  R.say(sam, 'sees');   // request 96: every bandmate sees it, then Sam's phone
   await RR.untilWord(sam, 'sees', ' Here it is');
   if (RECORD) await R.spot(sam, next);
   await R.until(1, 0.3);
@@ -243,7 +293,11 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await R.settle();
   R.say(sam, 'pillnow'); R.commit();   // the card is still ringed: the voice starts now
   await R.until(1, 0); await P.hold(sam, 400); await ringOff(sam);
-  await R.settle();
+  // Take-4 review (Dec 24): the UP NEXT card, faded in with the closing line, covers the Next gig card (as every lesson's
+  // card covers the middle of its last screen). The gig's last ring and line end before it, and the gig is then held
+  // a moment, plain and readable, so the card never hides the lesson's result while it's being talked about.
+  await R.settle(); await P.hold(sam, 700);
+  assert.match(flat(await next.innerText()), new RegExp(GIG + ' Sat, Dec ' + DAY + ' · Load-in ' + PIER.bookedLoadin), 'TRUTH: the card still shows the new gig as the lesson ends');
   await R.closing(sam, 'next');   // language pass (Dec 24): no ring on the band photo, which the line doesn't name
   R.seg.end(g, sam);
   R.allQuotedChecked();
@@ -251,6 +305,11 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // What it left behind: one gig on Dec 19 with its times.
   const gd = Object.values(await listDocs(testEnv, `bands/${bands.harbor}/gigdetails`)).filter((x) => x.venue === 'Pier Street Hall');
   assert.deepEqual(gd.map((x) => x.loadin), [PIER.bookedLoadin], 'one Pier Street Hall gig, booked with its 6:00 PM load-in');
+  // Take-4 truth review (Dec 24): the booking is the gig every later lesson starts from (lesson-band.mjs PIER, as booked:
+  // its 6:00 PM load-in, which the chat lesson moves to 5:30). Its notes and booking contact are added after this lesson.
+  const F = ['venue', 'street', 'city', 'address', 'loadin', 'sc', 'settime'], pick = (o) => Object.fromEntries(F.map((k) => [k, o[k]]));
+  assert.deepEqual(pick(gd[0]), { venue: PIER.venue, street: PIER.street, city: PIER.city, address: PIER.street + ', ' + PIER.city, loadin: PIER.bookedLoadin, sc: PIER.sc, settime: PIER.settime }, 'the booking matches the lesson band\'s Pier Street Social');
+  console.log('[TUT-G booked fields]', JSON.stringify(Object.keys(gd[0]).sort()));
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

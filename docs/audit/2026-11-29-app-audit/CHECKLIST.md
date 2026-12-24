@@ -4834,3 +4834,12 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
     - the leader sees the tally and taps Confirm, which turns it into a booked gig (pre-filled) and tells the band, or Decline, which tells the band.
   - Later, the AI helper (request 424) could fill the offer from a venue's message.
   - **Proof:** an emulator walk with a fictional band. The leader creates the offer. Sam's and Eli's phones answer. The leader confirms. Every phone shows the booked gig. No seeded asks.
+
+**Book-gig and publish-setlist take-4 review (Dec 24): a gap found on the way.**
+- [ ] **PIER-NOTES-SOURCE.** Book a gig now types every field the later lessons show for Pier Street Social (venue, 200 Pier
+  Road, Harbor City, load-in 6:00 PM, sound check 6:30 PM, set time 8:00 PM; tutorial-bookgig asserts them against
+  lesson-band.mjs PIER). But the next lesson in Help, Change or cancel a gig, also shows and names a booking contact
+  (Jordan Vale) and notes ("Use the side door on Pier Road") that no lesson adds on camera. Who's lost: a viewer watching
+  the lessons in Help order, who sees details appear between the two videos. *Fix:* add them in one lesson where a leader
+  would (Book a gig would grow by two lines, so a short "Add the booking contact and notes" line there, or a fill-in in
+  Change or cancel a gig). *Proof:* book-gig's stored gig equals PIER field by field, contact and notes included.
