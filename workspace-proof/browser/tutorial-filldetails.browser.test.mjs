@@ -38,6 +38,7 @@ import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
 import { lessonBand, NEW_BATCH, HARBOR_SONGS } from './lesson-band.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
 
 const require = createRequire(import.meta.url);
@@ -166,8 +167,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await tt.scrollIntoViewIfNeeded();
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button named in the line
   // Frame review (Dec 23): the form scrolled ~40 px just as the next line began. Let it settle first, then check
-  // the BPM box holds still through the line.
-  await P.hold(pat, 500);
+  // the BPM box holds still through the line. Take-40 review: 3.6 s without words from "tap BPM" to this line; the
+  // settle is 250 ms (the 300 ms wait above already lets the opened form come to rest).
+  await P.hold(pat, 250);
   const bpmAt = await bpm.boundingBox();
   // Take-8 review: the BPM box is ringed from its words and the ring stays up into the next line, which names it first
   // ("Type it in"): it used to drop for 4 frames between the two lines and come back on the same box.
@@ -279,6 +281,8 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await P.settle(sam);
   // Review r1 (Dec 17): the tempo Pat tapped is shown on Sam's phone, not only claimed.
   const sCard = sp.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first();
+  // Take-40 review: Harbor Lights was scrolled into view in one frame (80.7 s) before its ring; it glides there first.
+  if (RECORD) await glide(sp, sCard, { margin: 24, ms: 600 });
   R.say(sam, 'samopen');
   await P.quick(sam, sCard);
   await sp.waitForSelector('#song-info-modal.on', { timeout: 15000 });
