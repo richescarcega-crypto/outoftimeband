@@ -4519,7 +4519,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   Still closing first, not yet checked: Songs ⋮ → Import or paste songs, Find missing details, Share library, Delete
   songs, Still missing / Fix capitals; setlist ⋮ → Publish for the gig, Stage mode. Each needs its sheet's selector
   passed to the helper and the same frame log.
-- [ ] **REMINDER-HIGHLIGHT-STAYS** (notifications take-1 frame review, Dec 24): a song suggestion opened from its
+- [x] **REMINDER-HIGHLIGHT-STAYS** (done Dec 24, Rich: "you decide": gold 2.5 s, then a 1 s fade; proof in pushlinks.browser.test.mjs) (notifications take-1 frame review, Dec 24): a song suggestion opened from its
   reminder banner keeps the app's gold "opened from a reminder" border for ~20 s (and Pat's card showed one for ~13 s), so
   anything pointed at inside the card sits in a second gold box. Who sees it: anyone opening a card from a reminder (and
   every lesson ring inside it). No app change made (a visual change needs the bandleader's yes); the Notifications lesson

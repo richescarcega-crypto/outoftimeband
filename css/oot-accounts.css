@@ -122,7 +122,10 @@ body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
 .sg-acts .sg-accept{border-color:#06d6a0;color:#06d6a0;}
 .sg-row .sg-state{color:#7fd6a8;font-size:12.5px;}
 .sg-row[data-status="declined"]{opacity:.65;}
-.sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;}
+.sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;animation:sg-focus-fade 3.5s linear forwards;}
+/* Gold for 2.5 s, then a 1 s fade: the eye finds the card, then the card reads normally (anything pointed at inside it isn't boxed twice). */
+@keyframes sg-focus-fade{0%,71%{outline-color:#f5c518;}100%{outline-color:rgba(245,197,24,0);}}
+@media (prefers-reduced-motion:reduce){.sg-row.sg-focus{animation-timing-function:steps(1,jump-end);}}
 .sg-find-label{margin-top:8px;}
 /* The search box keeps most of the row (Find has its own size, not the shared full-width button's); on a narrow
    phone Find wraps below the box instead of squeezing it (Rich's Galaxy, 0b11bc6). */

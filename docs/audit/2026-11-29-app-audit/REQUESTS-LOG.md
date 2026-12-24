@@ -848,3 +848,9 @@ it in other places too: sentence structure and word choice.
 ## 417 — Dec 24: Rich: "You decide on the best place to put the pay" (a sub's own pay, SUB-OWN-PAY)
 - Decision: Mates ⋮ → "My pay", as built and tested. Subs have no Pay tab, and Mates is where their own details live,
   so it's one tap from where they already look. Ships as its own update after today's publish (rules approval).
+
+## 418 — Dec 24: Rich: "fade length....you decide what works best for the app user experience" (REMINDER-HIGHLIGHT-STAYS)
+- Decision: a card opened from a reminder keeps its gold outline 2.5 s, then fades out over 1 s (gone at 3.5 s; with
+  reduced motion it simply goes at 3.5 s). Long enough to find the card on arrival, short enough not to box what you
+  read or point at next. Re-renders (votes coming in) carry on the fade, not restart it. Proof: the push-links browser
+  story checks gold on arrival and none 4 s later.

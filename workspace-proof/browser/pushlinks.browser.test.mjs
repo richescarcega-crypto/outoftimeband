@@ -10,6 +10,7 @@
 //     at it by an injected window.OOT_BAND_PUSH (a staging build with staging/push.json sets the same);
 //     "tapping the alert" is opening the exact link the alert carries;
 //   - YouTube is not reached: the pasted link's oEmbed answer is a fixture.
+//   - the gold-fade check reads the card's computed outline colour through page.evaluate (a measurement, not an action).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -88,6 +89,11 @@ test('PL1 alert links: a new song suggestion opens Song suggestions on that song
     await pp.waitForSelector('#oot-sugg .sg-row.sg-focus', { timeout: 30000 });
     assert.match(flat(await pp.innerText('#oot-sugg .sg-row.sg-focus')), /Harbor Lights/);
     assert.ok(!/open=suggestion/.test(pp.url()), 'the alert\'s link is cleared after it opens');
+    // REMINDER-HIGHLIGHT-STAYS: the gold outline marks the card for 2.5 s, then fades out over 1 s.
+    const goldA = () => pp.evaluate(() => { const r = document.querySelector('#oot-sugg .sg-row.sg-focus'); if(!r) return 0; const m = getComputedStyle(r).outlineColor.match(/rgba?\(([^)]+)\)/); const v = m ? m[1].split(',').map(Number) : []; return v.length === 4 ? v[3] : (v.length ? 1 : 0); });
+    assert.ok(await goldA() > 0.9, 'the opened suggestion starts outlined in gold');
+    await pp.waitForTimeout(4000);
+    assert.ok(await goldA() < 0.05, 'the gold outline is gone about 4 s after opening');
 
     // 2. Pat proposes one date; Sam votes yes; Pat confirms → Sam's alert opens that rehearsal.
     await pp.goto(J.appUrl()); await J.homeShows(pp, 'Fictional Fridays');
