@@ -23185,10 +23185,13 @@ function _r379DetailOptionButton(label, sub, iconText, danger, action){
   b.appendChild(textWrap);
   // Cancel… and Delete… are red, with their own icons (⊘ / trash) and a divider above Delete (js/oot-close.js).
   if(danger) _ootDangerRow(b, /^cancel/i.test(label || '') ? 'cancel' : 'delete');
+  // MENU-FLASH (change-gig take-41 frame review): the menu used to close a task before its action ran, so the page
+  // behind showed bright for a frame between the menu and the next sheet. The action runs first and the menu closes in
+  // the same task: the next sheet replaces the menu with no page in between.
   b.onclick = function(e){
     if(e) e.stopPropagation();
-    _r379CloseDetailOptions();
-    setTimeout(action, 0);
+    var menu = document.getElementById('detail-action-backdrop');   // this menu only: an action may open another
+    setTimeout(function(){ try { action(); } finally { if(menu) menu.remove(); } }, 0);
   };
   return b;
 }

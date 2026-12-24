@@ -60,6 +60,23 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
+// MENU-FLASH (take-41 frame review): Gig details showed bright between the ⋮ menu and the sheet its option opens, on
+// every phone (the menu closed a task before the option ran). The app now opens the sheet and closes the menu in one
+// task; this checks it: when the menu leaves the page, the sheet is already there.
+async function watchHandoff(p) {
+  await p.evaluate(() => {
+    const m = document.getElementById('detail-action-backdrop');
+    window.__handoff = null;
+    if (!m) return;
+    const mo = new MutationObserver(() => { if (!m.isConnected) { window.__handoff = { sheetUp: !!document.getElementById('oot-gc') }; mo.disconnect(); } });
+    mo.observe(document.body, { childList: true, subtree: true });
+  });
+}
+async function handedOff(p, label) {
+  await p.waitForFunction(() => window.__handoff, null, { timeout: 10000 });
+  assert.deepEqual(await p.evaluate(() => window.__handoff), { sheetUp: true }, `MENU-FLASH: ${label} is up the moment the menu goes (no page in between)`);
+}
+
 test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got it, Pat sees who has it; Cancel gig is in the gig\'s menu', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
@@ -135,8 +152,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // Take-40 review: one bright frame of Gig details between the menu and Change the gig (52.4 s). A plain dim is held
   // from the tap until the next line's ring (footage only: tutorial-holddim).
   if (RECORD) await holdDim(p, '#oot-gc .gc-f[data-k="loadin"]', '#oot-gc');
+  await watchHandoff(p);
   await R.quick(pat, opt('Send a gig change'));   // its label element also holds the subtitle, so no sameLabel check
   await p.waitForSelector('#oot-gc .gc-save');
+  await handedOff(p, 'Change the gig');
   await R.settle();
   R.say(pat, 'type');
   const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]');
@@ -231,7 +250,10 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.quick(pat, kebab);
   await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
   R.say(pat, 'cancel2');
+  await watchHandoff(p);
   await R.quick(pat, opt('Cancel gig'));
+  await p.waitForSelector('#oot-gc .gc-save');
+  await handedOff(p, 'Cancel gig');
   const cbox = p.locator('#oot-gc .onb-muted', { hasText: 'The gig stays on the calendar marked' }).first();
   await cbox.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await cbox.innerText()), "The gig stays on the calendar marked Canceled, with its history. It leaves Home's next-gig card. The people below get a notice.");
