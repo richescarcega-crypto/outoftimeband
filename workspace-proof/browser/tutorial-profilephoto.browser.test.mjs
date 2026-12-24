@@ -1,14 +1,18 @@
 // Browser story TUT-PROFILE (TUT-RECUT lesson 2, Dec 12): "Add your profile photo", in template 2, paced by
 // tutorial-paced.mjs. Made from photos-images 14–17, on a musician's phone, with the same taps as its Show me
-// walkthrough (js/guides/profile-photo.js). Harbor Street Band has its five people, logo and band photo (off camera).
+// walkthrough (js/guides/profile-photo.js). It starts from the lesson band (lesson-band.mjs): Harbor Street
+// Band with its history, everyone's profile photo but Sam's.
 // Sam: Home → Mates → the card's Add photo → Choose a photo → Save → the preview → Done → their photo beside their name
 // (Mates ⋮ ringed as the way back). Pat: Sam's face on Mates.
 // It also proves the photo is saved on Sam's membership and reaches Pat's Mates.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones closed straight after;
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
+//     database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test; Eli, Jo, Dana and Maya join on phones closed straight
+//     after;
 //   - Choose a photo is tapped on camera and the test answers the phone's picker it opens (fileChooser.setFiles; a person picks from the phone): the bandleader's picture
-//     for Sam; the band's logo and photo, and Pat's and Ed's profile photos, are handed to the app's pickers the same
+//     for Sam; the band's logo and photo, and the others' profile photos, are handed to the app's pickers the same
 //     way, off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
@@ -24,10 +28,11 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
+import { lessonBand } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS, FOOTAGE2 } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof, stillFor } from './tutorial-holddim.mjs';
 import { gesture } from './tutorial-action.mjs';
@@ -63,7 +68,7 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   const sam = await J.phone('TUTPP-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam }, { noPhoto: ['sam'] });   // Pat and Ed have theirs; Sam adds hers on camera
+  await lessonBand(J, testEnv, { pat, sam }, { noPhoto: ['sam'] });   // everyone else has theirs; Sam adds hers on camera
   // Off camera: Sam's phone has loaded the bandmates' photos once, so Mates doesn't open on initials that then
   // switch to faces (review Dec 14).
   await J.openTab(sp, 'band', '#band-roster-menu-btn');

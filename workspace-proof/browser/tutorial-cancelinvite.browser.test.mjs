@@ -1,6 +1,6 @@
 // Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles; new story in request 172):
-// "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. Harbor Street
-// Band has its five people, logo and band photo, set up off camera, and Pat invited Lee Park (keys); now Lee can't join.
+// "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. It starts from
+// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (keys); now Lee can't join.
 // Pat: Home (what it's for) → Mates → Mates ⋮ → Invite a musician → Lee Park's row (the story, told with Lee's name on
 // screen: Dec 24 wording pass) → its Pending → Cancel invitation
 // → the dialog → Cancel invitation (the toast). Lee Park's phone: the link now says "This invitation was canceled".
@@ -8,12 +8,14 @@
 // It also proves the invitation is stored as revoked and that the link no longer lets anyone join.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the band is made off camera through the app's screens (band()): the invitation links are handed between phones by
-//     the test; Sam, Ed, Jo and Dana join on phones closed straight after;
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
+//     database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the bands are made off camera through the app's screens (lessonBand): the invitation links are handed between
+//     phones by the test; Sam, Eli, Jo, Dana and Maya join on phones closed straight after;
 //   - Lee Park's invitation is made off camera through Mates ⋮ → Invite a musician → Create invitation link;
 //   - the link is handed to Lee Park's phone by the test (page.goto), as if opened from Pat's text;
 //   - Lee Park is a fictional outsider; the whose-phone badge is added to the cast by this test, at run time;
-//   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
+//   - the art and profile photos are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
@@ -29,12 +31,13 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
+import { lessonBand } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone } from './tutorial-kit.mjs';
 import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { band, homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -42,7 +45,7 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('cancel-invite', { v2: true });
 const WRONG = 'Lee Park, keys';   // request 172: the new keyboard player who can't join after all
-const LEE = { name: 'Lee Park', email: 'leepark@example.test', badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
+const LEE = { name: 'Lee Park', email: 'lee@leeparkkeys.com', badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -68,8 +71,8 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   const leeP = await J.phone('TUTCI-lee', [], L.INIT, L.VCTX);
   leeP.t0 = Date.now();
   const c = leeP.page;
-  await band(J, pat, ['sam', 'ed', 'jo', 'dana']);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const { bands } = await lessonBand(J, testEnv, { pat });
+  const B = bands.harbor;
   // Off camera, through the app: Pat's invitation for Lee Park.
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#band-roster-menu-btn');
@@ -88,7 +91,9 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   // ── Pat: plans changed, so the invitation is canceled. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'hook');
+  R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
+  await P.settle(pat);
+  R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
   await P.settle(pat);
   R.say(pat, 'hook2');   // review Dec 14: one line on Home, then straight to Mates (no 16 s on Home)
   await P.tap(pat, '#tb-band', 'Mates');

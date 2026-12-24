@@ -2,13 +2,18 @@
  "title": "Cancel a pending invitation",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "note": "Request 172 revised (Dec 13): a new story. After Pat invited the new keyboard player Lee Park, plans change and Lee can't join, so Pat cancels the invite link before it's used: Home → Mates → Mates ⋮ → Invite a musician → Lee Park's Pending row (the story told over it, Dec 24 wording pass: say it = show it) → Cancel invitation → Cancel invitation. Lee Park's phone then opens the link: This invitation was canceled. (A link sent to the wrong person is now in Invite your musicians.)",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
    "text": "Cancel an invitation link before it's used, so nobody can join with it."
+  },
+  {
+   "id": "lead",
+   "who": "pat",
+   "text": "Only owners and admins can invite musicians or cancel an invitation."
   },
   {
    "id": "hook2",
