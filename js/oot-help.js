@@ -195,7 +195,7 @@
         // PAY-OPEN-SETTING (request 433, Dec 24): a Show me walkthrough for now; a lesson is logged in CHECKLIST.md.
         { id: 'pay-open', title: 'Who sees the band\u2019s money', aud: LEADER },
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', aud: ALL, file: 'tutorials/contacts', len: '2:10', rev: '4a8a1069', burned: false },
-        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:27', rev: '6b4c381b', burned: false },
+        { id: 'second-band', title: 'Start or join a second band, and switch between them', aud: ALL, file: 'tutorials/second-band', len: '4:46', rev: 'bddf0f1b', burned: false },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }
     ]
