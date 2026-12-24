@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "A live recording, about 2:00 (Rich, Dec 13: a tour of the band app's Calendar; re-taken Dec 14 for the calsongs review; Dec 24: on the lesson band, and BUSY-MARK's default). Off camera: the lesson band (Harbor Street Band's songs, Pier Street Social on Dec 19 with Pier Street Set, the Run-through for Pier Street on Dec 15); Pat marks an Unavailable date; Sam adds a personal event (Dec 18, Cousin's birthday dinner, 6–9 PM) through the app's own Personal sheet, which starts shared as busy with the band. Sam: Home → Calendar → the key (each icon ringed as it's named) → X → the two ways to a gig (its date, the Next gig shortcut) ringed → Dec 19 → the gig (setlist, venue, address, load-in ringed) → X → the day's X → Dec 18 → the dinner → Let bandmates see you're busy and Harbor Street Band (already checked) ringed → its explainer ringed → X → the day's X → Calendar ⋮ (seen whole while one line says it once; nothing listed or ringed) → Share band schedule → its sheet: send-to buttons and the two calendar-file buttons ringed, the one-time-copy note ringed → X. Ends: \"Next: Find a rehearsal date everyone can make.\"",
+  "note": "A live recording, about 2:00 (Rich, Dec 13: a tour of the band app's Calendar; re-taken Dec 14 for the calsongs review; Dec 24: on the lesson band, and BUSY-MARK's default). Off camera: the lesson band (Harbor Street Band's songs, Pier Street Social on Dec 19 with Pier Street Set, the Run-through for Pier Street on Dec 15); Pat marks an Unavailable date; Sam adds a personal event (Dec 18, Cousin's birthday dinner, 6–9 PM) through the app's own Personal sheet, which starts shared as busy with the band. Sam: Home → Calendar → the key (each icon ringed as it's named) → X → the two ways to a gig (its date, the Next gig shortcut) ringed → Dec 19 → the gig (setlist, venue, address, load-in ringed) → X → the day's X → Dec 18 → the dinner → Let bandmates see you're busy and Harbor Street Band (already checked) ringed → its explainer ringed → X → the day's X → Calendar ⋮ (seen whole while one line says it once; nothing listed or ringed) → Share band schedule → its sheet: send-to buttons and the two calendar-file buttons ringed, the one-time-copy note ringed → X. Ends: \"Next: See when a bandmate is busy.\"",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -162,7 +162,7 @@
     {
       "id": "next",
       "who": "sam",
-      "text": "Next: Find a rehearsal date everyone can make."
+      "text": "Next: See when a bandmate is busy."
     }
   ]
 }

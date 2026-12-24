@@ -41,12 +41,12 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'bandmate-busy', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
 });
 
 test('HELP-U3 Next follows the listed order (request 402: 12 headings in a band\'s order, with Gig night); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
-  assert.deepEqual(plain, ['overview',  'profile-photo',  'notifications',  'band-look',  'invite',  'change-role',  'remove-member',  'cancel-invite',  'contacts',  'phone-calendar',  'propose-rehearsal',  'share-rehearsal',  'book-gig',  'change-gig',  'sub-gig',  'flyer',  'import-songs',  'add-song',  'fill-details',  'propose-song',  'build-setlist',  'publish-setlist',  'republish-setlist',  'gig-day',  'stage-setlist',  'chat',  'announcement',  'pay',  'pay-me',  'settle-up',  'second-band']);
+  assert.deepEqual(plain, ['overview',  'profile-photo',  'notifications',  'band-look',  'invite',  'change-role',  'remove-member',  'cancel-invite',  'contacts',  'phone-calendar',  'bandmate-busy',  'propose-rehearsal',  'share-rehearsal',  'book-gig',  'change-gig',  'sub-gig',  'flyer',  'import-songs',  'add-song',  'fill-details',  'propose-song',  'build-setlist',  'publish-setlist',  'republish-setlist',  'gig-day',  'stage-setlist',  'chat',  'announcement',  'pay',  'pay-me',  'settle-up',  'second-band']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
   assert.equal(H.nextOf(T, 'overview', {}).id, 'profile-photo');
   assert.equal(H.nextOf(T, 'book-gig', {}).id, 'change-gig', 'request 307: the change-and-cancel lesson follows booking');
