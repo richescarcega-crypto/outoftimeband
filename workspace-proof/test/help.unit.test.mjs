@@ -94,7 +94,8 @@ test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing bet
 });
 
 test('HELP-U6 SUGGEST-SONG-TITLE: the suggestion lesson\'s title is the Songs ⋮ menu\'s own label, "Suggest a song"', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  // The menus moved from index.html into js/oot-app.js (index split, step 2).
+  const html = ['index.html', 'js/oot-app.js'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
   assert.ok(html.includes("btn('Suggest a song',"), 'the Songs ⋮ menu item is labelled "Suggest a song"');
   assert.equal(all.find((l) => l.id === 'propose-song').title, 'Suggest a song');
 });
