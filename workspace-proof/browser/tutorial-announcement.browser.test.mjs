@@ -1,5 +1,6 @@
 // Browser story TUT-ANN (Dec 12; recut TUT-RECUT 24): the lesson "Post an announcement", for bandleaders, on two phones,
-// in template 2, paced by tutorial-paced.mjs; the last line names the next lesson ("Split the gig pay"). Harbor Street Band has its five people and its logo and band photo (set off camera).
+// in template 2, paced by tutorial-paced.mjs; the last line names the next lesson ("Split the gig pay"). It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its history (an
+// earlier announcement, for Harbor Fest, long ended), and Pier Street Social on Saturday Dec 19 with its 5:30 PM load-in.
 // Pat (owner): Home ⋮ → Announcements → ＋ New announcement → the message → Post to the band → × → the banner across the
 // top of Home. Sam (musician): the same banner on his Home; his × hides it only for him. Pat: × tucks it into 📣 on the band bar; 📣 → the message → More actions →
 // Take down for everyone → Take down. Sam: it's gone from his Home.
@@ -8,8 +9,11 @@
 // announcements create = owner/admin), and the announcement is stored taken down (active: false).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts, the ended Harbor Fest announcement)
+//     is written straight to the emulator database with admin access (lesson-band.mjs seedHistory); join stamps and
+//     colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - Sam's Announcements sheet is opened and closed off camera to check what a musician is offered;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -25,7 +29,8 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.mjs';
+import { lessonBand, PIER } from './lesson-band.mjs';
 import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
@@ -58,7 +63,6 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   // A toast that ends a phone's part (silence gate, 3.5 s; 4.9 s here before): its line, the 0.3 s check, then 0.8 s on
   // screen instead of the usual 2 s, before the next phone's 1.2 s opening hold.
   const Pend = Object.assign({}, P, { settle: async (s) => { await R.until(1, 0); if (RECORD) await s.page.waitForTimeout(800); } });
-  const init = clockScript(CLOCK);
   const pat = await J.phone('TUTAN-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -66,12 +70,14 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const sam = await J.phone('TUTAN-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p);
-  // Off camera: the band's demo gig, Saturday Dec 19 (tutorial-kit.mjs PIER), so Saturday's load-in has a gig on Home
-  // (review, Dec 14: both phones said "No gig yet" under an announcement about Saturday's load-in).
-  await J.addGig(p, { months: 0, ...PIER });
+  // The lesson band: Pier Street Social on Saturday, so Saturday's load-in has a gig on Home (review, Dec 14: both phones
+  // said "No gig yet" under an announcement about Saturday's load-in).
+  const { bands } = await lessonBand(J, testEnv, { pat, sam });
   await J.closeOverlays(p);
+  // TRUTH: the message's load-in is the gig's.
+  assert.ok(MSG.includes(PIER.loadin), 'the announcement says the gig\'s load-in');
+  // TRUTH: nothing is up on Home before Pat posts (the Harbor Fest one ended Dec 5).
+  assert.equal(await sp.locator('#announce-card:visible').count(), 0);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await sp.waitForFunction((n) => document.body.innerText.includes(n), PIER.name, { timeout: 20000 });   // Sam's Home: Next gig
@@ -254,8 +260,8 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   console.log('[TUT-ANN taps]', JSON.stringify(P.taps()));
 
   // What it left behind: one announcement by Pat, taken down.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  const ann = Object.values(await listDocs(testEnv, `bands/${B}/announcements`));
+  const B = bands.harbor;
+  const ann = Object.values(await listDocs(testEnv, `bands/${B}/announcements`)).filter((a) => a.text === MSG);
   assert.deepEqual(ann.map((a) => [a.text, a.byName, a.active, a.endsOn, a.forEvent && a.forEvent.title]), [[MSG, 'Pat Rivera', false, '2026-12-19', PIER.name]]);
   // ANN-END, the day after (off camera). SHORTCUT a customer can't take: the phones' clocks can't move to Sunday mid-test,
   // so an announcement whose last day was yesterday (Wed, Dec 9) is written straight to the emulator. Both phones show it

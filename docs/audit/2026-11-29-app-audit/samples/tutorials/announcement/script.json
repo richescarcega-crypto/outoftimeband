@@ -2,7 +2,7 @@
  "title": "Post an announcement",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
  "note": "For bandleaders: only owners and admins can post (firestore.rules: announcements create = owner/admin). Home ⋮ → Announcements → ＋ New announcement → Message → Post to the band; the newest shows across the top of every Home; × hides it for one person; a leader takes it down for everyone from the announcement → More actions → Take down for everyone → Take down. Rich's notes: the opener says what an announcement is; the menu's six groups aren't read out; Take down for everyone, then Take down (one tap per line, so two cues). ANN-END (REQUEST 241, Dec 15): Show until (the day of Saturday's gig), it ends by itself the next day. ANN-TUCK (request 257, Dec 15): Pat's X tucks it into the gold 📣 on the band bar (it drops back down twice a day); 📣 → the message opens the announcements, where Pat takes it down early.",
