@@ -278,7 +278,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   R.commit();   // the eye is still ringed: the voice starts now
   // As P.tap does (tutorial-action.mjs): the mark goes down on the eye 0.3 s before "eye" ends (__premark, footage
   // only), and the press follows 0.12 s later.
-  if (RECORD) { await R.untilWords(-0.3); const b = await eye.boundingBox(); await p.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await p.waitForTimeout(120); }
+  // Take-27 review: the eye's tap was +0.14 s, at the limit; the mark now goes down 0.4 s before "eye" ends.
+  if (RECORD) { await R.untilWords(-0.4); const b = await eye.boundingBox(); await p.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await p.waitForTimeout(120); }
   await eye.click();
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   if (RECORD) await R.unspot(pat);
@@ -379,7 +380,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) await bannerSettled(sp);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
-  R.say(sam, 'sam3'); await R.until(1, 0.5);   // its caption is up at least 1.5 s (1.40 s at 0.3, Dec 13)
+  // Take-27 review: "…back on Home." rings the Home tab as it's said; the next line's Chat ring takes over from it.
+  R.say(sam, 'sam3');
+  if (RECORD) { await untilWordAt(R, 'sam3', ' back on Home', 0); await R.spot(sam, sp.locator('#tb-home')); }
+  await R.until(1, 0.5);   // its caption is up at least 1.5 s (1.40 s at 0.3, Dec 13)
   R.say(sam, 'sam4');
   // Take-24 review: the Chat tab's ring blinked off and on between this line and the next (which taps it); kept up.
   if (RECORD) { await R.spot(sam, sp.locator('#tb-chat')); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(400); }
@@ -400,10 +404,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // Take-25 review: the row was up only 0.77 s before the tap (0.13 s early). The mark now goes down 0.1 s before
   // the words end, so the press lands on "it" and the row is up about 1 s first.
   const patOpen = patRow2.locator('.chat-thread-open');
+  // Take-27 review: the badge's ring came up only after "red 1" was said and flicked back 0.3 s later. Now: the row for
+  // "Your name, Pat Rivera", the badge for "has a red 1" (from "Rivera," ending), the row again from "red" ending (~1.2 s
+  // before the tap on "it").
   if (RECORD) await R.spot(sam, patRow2);
-  await untilWordAt(R, 'sam6', ' red 1', 0.02);
+  await untilWordAt(R, 'sam6', ' has', -0.05);
   if (RECORD) await R.spot(sam, patBadge);
-  await untilWordAt(R, 'sam6', ' Sam taps');
+  await untilWordAt(R, 'sam6', ' 1. Sam', 0);   // "red" ends: the row (holding the badge) is up ~1.2 s before the tap
   if (RECORD) { await R.spot(sam, patRow2); await R.untilWords(-0.1); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
   await patOpen.click();
   await has(sp, REPLY);
