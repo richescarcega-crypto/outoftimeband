@@ -30,7 +30,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.mjs';
-import { holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
@@ -150,7 +150,9 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // Dec 24 wording pass: "find Jo's name" rings Jo's row as it's said, then the ring moves to the three dots.
   if (RECORD) await R.spot(pat, mate(p, 'Jo Marsh'));
   await RR.untilWord(pat, 'removedots', ' and tap');
+  await frameWatch(mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));   // take-22 pattern: no one-frame jump through the tap
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
+  await frameStop(p, 'TUT-REMOVE', 'the three dots');
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
   assert.match(flat(await rm.innerText()), /Remove from band… Removes them from this band only\. Any other bands they're in stay as they are\.$/);
