@@ -5,13 +5,13 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone.",
+ "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone. Dec 24 language pass: the hook names what booking gets you (no screen named, so nothing to ring); the Calendar tab is ringed as it's named, then the date; the name, venue and times are ringed as they're typed, and the name-and-venue line is long enough to type both in (at 1.6 s they ran past its end); on Sam's phone the Home button line no longer says it read Book a gig (a musician's read See the Calendar; only owners and admins can book).",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
-   "text": "Add a gig to the Calendar tab, so everyone sees it."
+   "text": "Book a gig once, and everyone in the band sees it."
   },
   {
    "id": "empty",
@@ -34,7 +34,7 @@
   {
    "id": "details",
    "who": "pat",
-   "text": "Enter the show's name and venue."
+   "text": "Enter the show's name, then the venue where you're playing."
   },
   {
    "id": "times",
@@ -67,7 +67,7 @@
   {
    "id": "pillnow",
    "who": "sam",
-   "text": "Once a gig is booked, this button shows the next gig, not Book a gig."
+   "text": "Once a gig is booked, this button shows the next gig, on every phone."
   },
   {
    "id": "more",

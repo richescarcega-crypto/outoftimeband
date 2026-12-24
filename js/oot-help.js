@@ -78,7 +78,7 @@
     'profile-photo': 'So bandmates know who\'s who in Chat and Mates.',
     invite: 'Send a link by text, email or any app, and see what your bandmate sees when they join.',
     'gig-day': 'Tonight\'s times, directions and Got it on one screen.',
-    'book-gig': 'Date, venue and times; mark it On hold or Confirmed.',
+    'book-gig': 'Pick the date, add the venue and times, and the whole band sees it.',
     'change-gig': 'Tell the band what changed and see who tapped Got it.',
     'propose-rehearsal': 'Offer a few dates, everyone votes, book the winner.',
     unavailable: 'Block out dates so nobody books you by mistake.',

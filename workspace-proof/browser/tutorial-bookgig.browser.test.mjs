@@ -1,7 +1,7 @@
 // Browser story TUT-G (VID-4a, recut TUT-RECUT 18): the lesson "Book a gig", on two phones, in template 2.
 // Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos.
 // Pat: Home → Calendar → Saturday Dec 19 → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig
-// with its load-in. The video ends on Help's next lesson, "Bring in a sub for a gig" (TS1).
+// with its load-in. The video ends on Help's next lesson, "Change or cancel a gig" (TS1).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/book-gig/ and tutorials/.
 //
@@ -12,7 +12,8 @@
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - footage only: the gold ring and dim, tap ripples (they go once the tap opens or closes a screen: the kit's
-//     RING-STAYS-PUT, plus page.evaluate clears after the date tap and Add gig), badges in the cut.
+//     RING-STAYS-PUT, plus page.evaluate clears after the date tap and Add gig), a plain dim held from the Gig tap
+//     until the New gig sheet is open (tutorial-holddim.mjs), badges in the cut.
 // Dec 14 re-take: purpose-first opener, and "On this sheet, tap Gig." without reading out the event types.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,10 +22,12 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, clearTapRing } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, clearTapRing, FOOTAGE2 } from './tutorial-kit.mjs';
 import { typeInLine } from './tutorial-calfind.mjs';   // request 88: typing ends inside its line
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
+import { holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -48,7 +51,7 @@ after(async () => {
 
 test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with its load-in', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTG-pat', [], L.INIT, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -77,6 +80,10 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await p.waitForSelector('#sc-cal.on .dc');
   await R.settle();
   R.say(pat, 'book');
+  // Language pass (Dec 24): the Calendar tab is ringed as the line names it, then the ring moves to the date at "To set
+  // the day" (the date was ringed from the line's start, under words about the Calendar tab).
+  if (RECORD) await R.spot(pat, p.locator('#tb-cal'));
+  await RR.untilWord(pat, 'book', ' To set the day');
   // No dead air (Rich, Dec 13): "Tap Gig…" starts about 1.9 s after the "What kind of event?" sheet is up.
   // The ripple of the date tap would sit over the sheet's Personal row (Dec 14 review): cleared as the sheet opens.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#evm.on'); await clearTapRing(p); await p.waitForTimeout(1900); });
@@ -89,8 +96,14 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
   // Silence gate (Dec 14 take: 3.6 s after "On this sheet, tap Gig."): the New gig sheet holds 1.2 s, then the next line.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gd-name'); await p.waitForTimeout(1200); });
+  // Language pass (Dec 24, the stage-setlist take-21 pattern): the dim is held from the Gig tap, through the New gig
+  // sheet's opening, until the next line rings the name box as it starts (no bright frame of the Calendar between the
+  // two sheets, and no ring before its line); that line starts 0.3 s after the sheet has stopped.
+  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, gigBtn); }
+  await holdDim(p, '#gd-name', '#gig-detail-modal');
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => window.__holdLog && window.__holdLog.sheetUp, null, { timeout: 15000 }); await p.waitForTimeout(300); });
   await R.quick(pat, gigBtn);
+  if (!RECORD) await holdDimProof(p, '#gd-name', 'Gig', 'TUT-G');
   await p.waitForSelector('#gd-name');
   // GIG-TIME-HINT: every empty box's hint reads in full (its drawn width fits inside the box; measured with
   // page.evaluate, a check only), and the shorthand is the one line under the time boxes.
@@ -103,16 +116,25 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   assert.deepEqual(await p.evaluate(() => ['gd-loadin', 'gd-sc', 'gd-settime'].map((id) => document.getElementById(id).placeholder)), ['e.g. 5:30 PM', 'e.g. 6:30 PM', 'e.g. 8:00 PM']);
   assert.equal(flat(await p.innerText('#gig-detail-modal.on .oot-time-tip')), 'Tip: type 530 for 5:30 PM, 530a for AM.');
   await R.settle();
+  // Language pass (Dec 24, say it = show it): each box is ringed while it's typed in, inside its line (the rings came
+  // only after the words), the venue from "then the venue"; the last one is held 0.9 s after the line. The line is
+  // ~3 s, so both are typed at a readable pace before it ends (at 1.6 s they ran past it). Rich, Dec 13: what was typed, held and ringed.
   R.say(pat, 'details');
+  if (RECORD) await R.spot(pat, p.locator('#gd-name'));
   await typeInLine(R, L, pat, '#gd-name', GIG, 0.5);
+  await RR.untilWord(pat, 'details', ' then the venue');
+  if (RECORD) await R.spot(pat, p.locator('#gd-venue'));
   await typeInLine(R, L, pat, '#gd-venue', 'Pier Street Hall');
-  await R.showEach(pat, [p.locator('#gd-name'), p.locator('#gd-venue')], 900);   // DEAD-AIR (Dec 13 review: 4.8 s at 1.8 s a ring)   // Rich, Dec 13: what was typed, held and ringed
+  await R.until(1, 0); await P.hold(pat, 900); await R.unspot(pat);
   await R.settle();
   R.say(pat, 'times');
+  if (RECORD) await R.spot(pat, p.locator('#gd-loadin'));
   await typeInLine(R, L, pat, '#gd-loadin', '6:00', 0.5); await p.locator('#gd-loadin').blur();
+  await RR.untilWord(pat, 'times', ', set time');
+  if (RECORD) await R.spot(pat, p.locator('#gd-settime'));
   await typeInLine(R, L, pat, '#gd-settime', '8:00'); await p.locator('#gd-settime').blur();
   assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-settime')], ['6:00 PM', '8:00 PM']);
-  await R.showEach(pat, [p.locator('#gd-loadin'), p.locator('#gd-settime')], 900);   // DEAD-AIR (Dec 13 review: 4.8 s at 1.8 s a ring)
+  await R.until(1, 0); await P.hold(pat, 900); await R.unspot(pat);
   await R.settle();
   R.say(pat, 'add');
   // No dead air (Dec 13 review: 3.2 s of still Calendar before the ticket line): the next line starts ~1.2 s after the sheet closes.
@@ -147,7 +169,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.say(sam, 'more');
   await R.show(sam, sp.locator('#tb-cal'));
   await R.settle();
-  await R.closing(sam, 'next', sp.locator('#oot-home-photo'));
+  await R.closing(sam, 'next');   // language pass (Dec 24): no ring on the band photo, which the line doesn't name
   R.seg.end(g, sam);
   R.allQuotedChecked();
 
