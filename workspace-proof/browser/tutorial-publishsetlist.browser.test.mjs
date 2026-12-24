@@ -215,6 +215,16 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), SONGS);
   assert.match(flat(await sp.innerText('#sll')), /SET 2/, 'the set break shows');
   const list = rowsS.first().locator('xpath=..'), lastSong = rowsS.last(), brk = sp.locator('#sll .setlist-expanded-break', { hasText: /^Set 2$/i }).first();
+  // The plain run on the committed build caught the list being drawn again just after it opened (the rows checked were
+  // no longer on the page, so the glide had nothing to move): the songs line waits until the list has stayed put 0.8 s.
+  let still = false;
+  for (let i = 0; i < 15 && !still; i++) still = await sp.evaluate(async () => {
+    const rows = document.querySelectorAll('#sll .setlist-expanded-song'), last = rows[rows.length - 1];
+    if (!last) return false;
+    await new Promise((r) => setTimeout(r, 800));
+    return last.isConnected && document.querySelectorAll('#sll .setlist-expanded-song').length === rows.length;
+  });
+  assert.ok(still, 'the song list stops being redrawn');
   R.say(sam, 'songs');
   // Review (Dec 14): one ring on the whole list (songs and the set break), not a two-song tour.
   // Take-4 review (Dec 24): only songs 1–8 were on screen while "the songs in playing order" was said. The list is
@@ -223,9 +233,9 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   if (RECORD) { await R.spot(sam, list); await sp.waitForTimeout(900); }
   console.log('[TUT-PUB songs glide px]', await glide(sp, lastSong, { ring: list, margin: 24, ms: RECORD ? 1100 : 100, maxMs: 1400 }));
   await glideStep(sp, RECORD, 'TUT-PUB', 'songs');
-  assert.ok(await inView(lastSong), 'TRUTH: the 12th song is on screen while the songs line is said');
+  assert.ok(await lastSong.evaluate((el) => el.isConnected && el.getBoundingClientRect().height > 0) && await inView(lastSong), 'TRUTH: the 12th song is on screen while the songs line is said');
   assert.equal(flat(await lastSong.locator('.setlist-expanded-title').innerText()), SONGS[SONGS.length - 1]);
-  assert.ok(await inView(brk), 'TRUTH: the Set 2 break is on screen with the last songs');
+  assert.ok(await brk.evaluate((el) => el.isConnected && el.getBoundingClientRect().height > 0) && await inView(brk), 'TRUTH: the Set 2 break is on screen with the last songs');
   await R.until(1, 0); if (RECORD) await sp.waitForTimeout(400); await R.unspot(sam);
   await R.closing(sam, 'next');   // take-4 review: nothing named, nothing ringed (and no jump back to the list's top)
   R.seg.end(g, sam);
