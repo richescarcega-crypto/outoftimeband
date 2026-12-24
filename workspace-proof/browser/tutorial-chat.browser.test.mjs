@@ -263,7 +263,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(pat, samRow.locator('.chat-thread-open'));
   await has(p, DM);
   R.say(pat, 'replysend');
-  await typeInLine(R, L, pat, '#cin', REPLY);
+  // Filming blocker (Dec 23): at the full share the reply was typed at 60 ms a key and still being typed 0.03 s after
+  // the line ended (a key costs ~37 ms more than its delay under the recorder). It now gets 0.6 of what's left of the
+  // line (~26 ms a key, as the DM's 32), so it ends ~0.8 s before the words do.
+  await typeInLine(R, L, pat, '#cin', REPLY, 0.6);
   await R.showEach(pat, [p.locator('#cin')]);
   R.say(pat, 'replysend2');
   if (RECORD) R.afterNextTap(() => has(p, REPLY));
