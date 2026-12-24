@@ -28,6 +28,9 @@ import {
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const REH = require('../../js/oot-rehearsal.js');
+// REMINDER-AWAKE (Dec 24): automatic reminders never go out overnight (9 PM to 9 AM moves to 9 AM), so the simulated
+// times below are where a reminder really falls, whatever hour the suite runs at.
+const AWAKE = require('../../js/oot-asks.js').awake;
 
 let testEnv, server, browser;
 
@@ -463,9 +466,11 @@ test('RS3 BRAVO: Remind nonresponders previews names, skips someone who just ans
 });
 
 test('RS4 ALPHA automatic reminders on a simulated clock: due at 24 h, someone who answered just before is skipped, no repeat within 10 h', async () => {
-  const proposedAt = Date.now() - 24 * H + 3 * 60 * 1000; // due in 3 minutes
+  // Avery's phone reads 9:30 AM today (waking hours, so the 24 h and 10 h marks aren't moved to the morning).
+  const N = new Date(); N.setHours(9, 30, 0, 0);
+  const proposedAt = +N - 24 * H + 3 * 60 * 1000; // due in 3 minutes
   await resetData([[`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', [{ date: dayKey(3), startTime: '19:00', endTime: '21:00' }], proposedAt)]]);
-  const avery = await musician('RS4-avery', ALPHA, USERS.avery, { clock: Date.now() });
+  const avery = await musician('RS4-avery', ALPHA, USERS.avery, { clock: +N });
   const dana = await musician('RS4-dana', ALPHA, USERS.dana);
   await openProposals(avery.page);
   let c = await waitCard(avery.page, SAME_ID, (x) => x.count === '1 of 3 responded');
@@ -698,7 +703,7 @@ test('RS8 "Still to respond" follows the membership while a proposal is open (gu
   assert.deepEqual(Object.keys(c.options[0].people).sort(), ['b1', 'b2', 'b4', 'b5']);
   assert.deepEqual(await preview(), ['2 people haven\'t responded', 'Finley Bravo, Harper Guest']);
   // Automatic reminders (backend, 25 h later) use the same list: Finley and Harper only.
-  const tick = await schedulerTick(Date.now() - H + 25 * H);
+  const tick = await schedulerTick(AWAKE(Date.now() - H + 24 * H) + H);
   assert.deepEqual(tick.sent.filter((x) => x.bandId === BRAVO).map((x) => x.memberId).sort(), ['b2', 'b5']);
   // Harper answers; the badge clears and the count updates everywhere.
   await vote(harper2.page, SAME_ID, { 0: 'yes' });
@@ -747,12 +752,13 @@ test('RS9 automatic reminders with every browser closed: the scheduler sends, th
   let r = await schedulerTick(T + 23 * H);
   assert.deepEqual([r.ran, r.via, r.push, r.scanned, r.sent.length], [true, 'emulator', 'disabled', 2, 0], 'scans only the two open proposals');
   // 24 h + 1 min later (simulated): ALPHA Blake, BRAVO Gray and Dana. Not Dana in ALPHA (answered), not Finley (can't), not the guest.
-  r = await schedulerTick(T + 24 * H + 60 * 1000);
+  const D1 = AWAKE(T + 24 * H) + 60 * 1000;
+  r = await schedulerTick(D1);
   assert.deepEqual(r.sent.map((x) => [x.bandId, x.memberId, x.notificationId, x.push]).sort(), [
     [ALPHA, 'a2', `reh-${SAME_ID}-a2-r1`, 'disabled'], [BRAVO, 'b3', `reh-${SAME_ID}-b3-r1`, 'disabled'], [BRAVO, 'b4', `reh-${SAME_ID}-b4-r1`, 'disabled']
   ]);
   // The scheduler retries the same tick: no duplicates.
-  r = await schedulerTick(T + 24 * H + 60 * 1000);
+  r = await schedulerTick(D1);
   assert.equal(r.sent.length, 0);
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).length, 1);
   assert.deepEqual(Object.keys(await listDocs(testEnv, `bands/${BRAVO}/reminders`)).sort(), [`reh-${SAME_ID}-b3-r1`, `reh-${SAME_ID}-b4-r1`], 'nothing for the canceled or confirmed proposals');
@@ -780,7 +786,7 @@ test('RS9 automatic reminders with every browser closed: the scheduler sends, th
   for (const s of [blake, dana, finley]) { await assertNoSharedProposalActivity(s.page, 'RS9'); }
   for (const s of [blake, dana, finley]) await s.ctx.close();
   // 10 h after the first reminder, a second one; still none for the others.
-  r = await schedulerTick(T + 34 * H + 2 * 60 * 1000);
+  r = await schedulerTick(AWAKE(D1 + 10 * H) + 60 * 1000);
   assert.deepEqual(r.sent.map((x) => x.notificationId).sort(), [`reh-${SAME_ID}-a2-r2`, `reh-${SAME_ID}-b3-r2`, `reh-${SAME_ID}-b4-r2`]);
 });
 
@@ -835,7 +841,8 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
   const proposedAt = Date.now() - 6 * 24 * H;
   const opts = [{ date: dayKey(-2), startTime: '19:00', endTime: '21:00' }, { date: dayKey(-1), startTime: '19:00', endTime: '21:00' }];
   await resetData([[`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', opts, proposedAt, { a3: { o1: 'yes', o2: 'maybe' } })]]);
-  const avery = await musician('RS11-avery', ALPHA, USERS.avery, { clock: Date.now() });
+  const noon = new Date(); noon.setHours(12, 0, 0, 0);   // waking hours, so "sends nothing" is because it expired, not the night
+  const avery = await musician('RS11-avery', ALPHA, USERS.avery, { clock: +noon });
   await openProposals(avery.page);
   let c = await waitCard(avery.page, SAME_ID, (x) => x.status === 'expired');
   assert.equal(c.badge, 'EXPIRED');

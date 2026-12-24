@@ -357,6 +357,7 @@ async function designate(page) {
   await J.openTab(page, 'home', '#oot-home-logo');
   if (await page.locator('#oot-home-logo .oot-logo-add').count()) await page.click('#oot-home-logo .oot-logo-add'); else await homeMenuImage(page, 'logo');
   await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
+  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
   const id = await page.innerText('#oot-media .med-band-id code');   // where Rich reads his band ID
   assert.equal(await page.locator('#oot-media .med-oot-original').count(), 0, 'not designated: no Out of Time logo offered');
   await page.click('#oot-media .med-close');

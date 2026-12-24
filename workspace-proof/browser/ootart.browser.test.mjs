@@ -104,6 +104,7 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');
   await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
+  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
   const bandId = await page.innerText('#oot-media .med-band-id code');
   await page.click('#oot-media .med-close');
 
