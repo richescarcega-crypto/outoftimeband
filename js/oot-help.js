@@ -40,7 +40,7 @@
     'profile-photo': 'picture avatar portrait face selfie',
     invite: 'add member join link text email bandmate musician',
     'gig-day': 'tonight show night load in soundcheck directions map gig sheet print got it',
-    'book-gig': 'add gig new show booking date venue hold confirmed run of dates residency',
+    'book-gig': 'add gig new show booking date venue',
     'change-gig': 'edit move reschedule cancel update time load in got it',
     'propose-rehearsal': 'rehearsal vote poll practice date availability when',
     unavailable: 'availability busy away vacation blackout cant make out of town',

@@ -13,6 +13,8 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - each New gig box lets go of focus with blur() from the test before the ring moves on (no tap on screen; a
 //     person would tap away or close the keyboard);
+//   - footage only: at the ends of the more-gigs and button lines the ring and its dim are taken away together by a
+//     page.evaluate (ringOff below; the kit's unspot keeps the dim ~0.26 s after the outline);
 //   - footage only: the gold ring and dim, tap ripples (they go once the tap opens or closes a screen: the kit's
 //     RING-STAYS-PUT, plus page.evaluate clears after the date tap and Add gig), a plain dim held from the Gig tap
 //     until the New gig sheet is open (tutorial-holddim.mjs), badges in the cut.
@@ -37,6 +39,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('book-gig', { v2: true });
 const GIG = 'Pier Street Social', DAY = 19;
+// Take-3 frame review (Dec 24): the ring went ~0.25 s before its dim at two line ends (the kit's unspot keeps the dim a
+// moment so a following ring doesn't flash bright). Where nothing follows, both go in the same frame (footage only).
+const ringOff = async (s) => { if (RECORD) await s.page.evaluate(() => { clearTimeout(window.__spotOff); const x = document.getElementById('__spot'); if (x) x.remove(); }); };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -123,8 +128,11 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   assert.deepEqual(await p.evaluate(() => ['gd-loadin', 'gd-sc', 'gd-settime'].map((id) => document.getElementById(id).placeholder)), ['e.g. 5:30 PM', 'e.g. 6:30 PM', 'e.g. 8:00 PM']);
   assert.equal(flat(await p.innerText('#gig-detail-modal.on .oot-time-tip')), 'Tip: type 530 for 5:30 PM, 530a for AM.');
   await R.settle();
-  // Language pass (Dec 24, say it = show it): each box is ringed while it's typed in, inside its line, the venue from
-  // "then the venue". Rich, Dec 13: what was typed, held and ringed.
+  // Language pass (Dec 24, say it = show it): each box is ringed while it's typed in, inside its line. Rich, Dec 13: what
+  // was typed, held and ringed. Take-3 frame review: the finished name was ringed only ~0.53 s before the ring moved to
+  // the venue at "then"; the venue's ring and typing now start at "the venue" (its word), and the name is typed at the
+  // kit's fastest (share 0.12: 12 ms a key), so the finished name holds ~1 s ringed while "name, then" is said.
+  // Take-3 wording: "Enter the gig's name", the box's own label (Gig name), not "the show's name".
   // Take-1 frame review: the app's gold focus border read as a second, unexplained ring (the venue kept it after its ring
   // went, and two gold boxes showed as the ring moved). Each box lets go of focus before the ring moves on, with no tap
   // on screen (SHORTCUT: blur() from the test; a tap on empty space showed an unnarrated tap mark, add-song and
@@ -136,10 +144,11 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
     assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), id, `the ${id} box is let go before the ring moves`);
   };
   R.say(pat, 'details');
+  assert.match(flat(await p.innerText('#gig-detail-modal.on')), /\bGig name\b/i, 'the line\'s "gig\'s name" is the box\'s own label');
   if (RECORD) await R.spot(pat, p.locator('#gd-name'));
-  await typeInLine(R, L, pat, '#gd-name', GIG, 0.35);   // take-2 review: the finished name ringed ~1 s before the venue
+  await typeInLine(R, L, pat, '#gd-name', GIG, 0.12);   // take-3 review: typed fast, so the finished name is held ringed
   await letGo('gd-name');
-  await RR.untilWord(pat, 'details', ' then the venue');
+  await RR.untilWord(pat, 'details', ' the venue');
   if (RECORD) await R.spot(pat, p.locator('#gd-venue'));
   await typeInLine(R, L, pat, '#gd-venue', 'Pier Street Hall');
   await letGo('gd-venue');
@@ -194,8 +203,16 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (RECORD) { await R.spot(pat, day); await Promise.all([R.until(1, 0), p.waitForTimeout(1800)]); }
   await R.settle();
   const other = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^26$/ }) }).first();   // Saturday Dec 26, open
+  // Take-3 frame review: the ring stayed on Dec 19 while "To book more gigs, use the…" was said (along rings the first
+  // thing at its word). The Calendar tab is ringed as the line starts (the voice starts with it), the date from "the
+  // date", and the ring and dim go together at the end.
   R.say(pat, 'more');
-  await RR.along(pat, 'more', [[p.locator('#tb-cal'), 'Calendar tab'], [other, 'the date']]);
+  assert.ok(L.LINE.more.text.includes('Calendar tab'), 'the more-gigs line names the Calendar tab');
+  await other.waitFor({ state: 'visible', timeout: 15000 });
+  if (RECORD) await R.spot(pat, p.locator('#tb-cal'));
+  await RR.untilWord(pat, 'more', ' the date');
+  if (RECORD) await R.spot(pat, other);
+  await R.until(1, 0); await P.hold(pat, 400); await ringOff(pat);
   await R.settle();
   R.seg.end(g, pat);
 
@@ -208,14 +225,18 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (RECORD) await sp.waitForTimeout(800);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
-  R.say(sam, 'sees'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
-  // Take-1 frame review: the Next gig card was let go and ringed again between these two lines (0.6 s undimmed); one ring
-  // now stays on it across both.
-  R.say(sam, 'sees2');
-  if (RECORD) { await R.spot(sam, next); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); }
+  // Take-3 frame review: "Here it is on Sam's phone" pointed at the gig with nothing ringed until the next line. The Next
+  // gig card is ringed at "Here it is", and that one ring stays on it through "The next gig is on Home" and "this button
+  // shows the next gig" (all three name the card), then goes with its dim as the line ends.
+  R.say(sam, 'sees');   // request 96: every bandmate gets it, then Sam's phone
+  await RR.untilWord(sam, 'sees', ' Here it is');
+  if (RECORD) await R.spot(sam, next);
+  await R.until(1, 0.3);
+  R.say(sam, 'sees2'); R.commit();   // the card is still ringed: the voice starts now
+  await Promise.all([R.until(1, 0), RECORD ? sp.waitForTimeout(1500) : null]);
   await R.settle();
   R.say(sam, 'pillnow'); R.commit();   // the card is still ringed: the voice starts now
-  await R.until(1, 0); await P.hold(sam, 400); await R.unspot(sam);
+  await R.until(1, 0); await P.hold(sam, 400); await ringOff(sam);
   await R.settle();
   await R.closing(sam, 'next');   // language pass (Dec 24): no ring on the band photo, which the line doesn't name
   R.seg.end(g, sam);
