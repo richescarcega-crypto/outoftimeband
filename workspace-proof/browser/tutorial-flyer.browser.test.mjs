@@ -49,6 +49,7 @@ async function flyShot(pg, name) {
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast } from './tutorial-calfind.mjs';
 import { artShows, FIX, paced } from './tutorial-paced.mjs';
+import { glide } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -60,6 +61,7 @@ const L = lesson('flyer', { v2: true });
 // Review r2-D: scroll the photo sheet to its end (a finger scroll; scrollTop on the sheet's own scroller), and check
 // that an element lies wholly above the sticky Discard / Use this image bar (and inside the screen).
 const sheetToEnd = async (pg) => {
+  if (RECORD) { await glide(pg, pg.locator('#oot-flyer-import .fim-foot'), { to: 1e6, ms: 800 }); await pg.waitForTimeout(200); return; }
   await pg.locator('#oot-flyer-import .fim-foot').evaluate((f) => {
     for (let e = f.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) { e.scrollTop = e.scrollHeight; return; } }
   });
@@ -68,6 +70,15 @@ const sheetToEnd = async (pg) => {
 const clearOfFoot = async (pg, sel) => {
   const [b, f] = await Promise.all([pg.locator(sel).boundingBox(), pg.locator('#oot-flyer-import .fim-foot').boundingBox()]);
   assert.ok(b && f && b.y >= 0 && b.y + b.height <= f.y + 1, sel + ' is above the sticky bar: ' + JSON.stringify({ b, f }));
+};
+// Flyer take-41 review: instant scrolls (scrollIntoView / scrollTop) jumped the photo sheet 140-300 px in a frame between
+// lines. While recording, the sheet glides there instead (eased, as a thumb would); plain runs keep the instant scroll.
+const centerIn = async (pg, loc) => {
+  if (!RECORD) return loc.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const by = await loc.evaluate((e) => { let sc = e.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+    if (!sc || sc === document.body) return 0; const v = sc.getBoundingClientRect(), r = e.getBoundingClientRect();
+    return Math.round((r.top + r.height / 2) - (v.top + v.height / 2)); });
+  if (Math.abs(by) > 2) await glide(pg, loc, { by, ms: 700 });
 };
 const toastFaded = (pg) => (RECORD ? pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 12000 }).catch(() => {}) : Promise.resolve());
 
@@ -195,7 +206,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await stage.waitFor({ state: 'visible' });
   // SHORTCUT (a finger scroll): the preview in the middle of the sheet, so its ring clears the sticky Discard / Use this
   // image buttons (review r1-D: the ring ran through them).
-  await p.locator('#oot-flyer-import .fim-canvas').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await centerIn(p, p.locator('#oot-flyer-import .fim-canvas'));
   if (RECORD) { await R.spot(pat, p.locator('#oot-flyer-import .fim-canvas')); }   // review r6: "it shows here", ringed
   await R.until(1, 0.8);   // the photo-library line ends, then the first photo is held (request 151: the swap must read)
   R.say(pat, 'rej');
@@ -204,7 +215,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // SWAP (request 151): the sheet's own pick row now reads Choose a different photo; nothing was applied or saved yet.
   const again = p.locator('#oot-flyer-import .pc-pick-choose');
   assert.equal(flat(await again.locator('.med-pick-t').innerText()), '🖼️ Choose a different photo');
-  await again.scrollIntoViewIfNeeded();   // SHORTCUT (a finger scroll)
+  if (RECORD) await glide(p, again, { margin: 24, ms: 600 }); else await again.scrollIntoViewIfNeeded();   // SHORTCUT (a finger scroll)
   R.say(pat, 'swap');
   chooser = p.waitForEvent('filechooser');
   await R.tap(pat, again, 'Choose a different photo', 0.95, again.locator('.med-pick-t'));
@@ -212,7 +223,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await p.waitForFunction(() => /1024×1536/.test((document.querySelector('#oot-flyer-import .fim-orient') || {}).textContent || ''), null, { timeout: 15000 });
   await flyShot(p, '2-photo');
   // Review r1-D: picking the closer photo is said, with the new photo ringed.
-  await p.locator('#oot-flyer-import .fim-canvas').evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT (a finger scroll)
+  await centerIn(p, p.locator('#oot-flyer-import .fim-canvas'));   // SHORTCUT (a finger scroll)
   R.say(pat, 'calm');
   await R.show(pat, p.locator('#oot-flyer-import .fim-canvas'));
   await R.settle();
@@ -232,12 +243,12 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   // Review r6: the size row is named, each ringed in turn (SHORTCUT: a finger scroll brings it into view).
   const fmts = p.locator('#oot-flyer-import .fim-format');
   assert.deepEqual(await fmts.locator('.fly-flabel').evaluateAll((e) => e.map((x) => x.firstChild.textContent)), ['Social post', 'Full-screen story', 'Print poster']);
-  await fmts.first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await centerIn(p, fmts.first());
   if (RECORD) await p.waitForTimeout(300);
   R.say(pat, 'sizes');
   if (RECORD) { await R.until(0.25, 0); for (const k of [0, 1, 2]) { await R.spot(pat, fmts.nth(k)); await p.waitForTimeout(k < 2 ? 900 : 0); } await R.until(1, 0.2); await R.unspot(pat); }
   const fc = p.locator('#oot-flyer-import .fim-canvas');
-  await fc.evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT (a finger scroll), before the line: the picture clear of the sticky bar
+  await centerIn(p, fc);   // SHORTCUT (a finger scroll), before the line: the picture clear of the sticky bar
   if (RECORD) await p.waitForTimeout(400);
   R.say(pat, 'zoom');   // review r3/r6: the picture ringed and really dragged (a mouse drag stands in for a finger), then Zoom ringed
   const pix = () => fc.evaluate((c) => c.toDataURL());   // SHORTCUT (a check only): the canvas's pixels; an element screenshot flashed the frame
@@ -321,12 +332,17 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     await P.tap(pat, face.locator('.fly-face-fix'), 'Fix it');
     await t.waitFor({ state: 'visible', timeout: 10000 });
     R.say(pat, 'fixed');
+    // Flyer take-41 review: the note sits over the top bar, so Undo was ringed under it, out of sight. The note is ringed
+    // for its line; once it has gone, Undo gets a line of its own.
     if (RECORD) {
-      await R.spot(pat, t); await R.until(0.55, 0);
-      await R.spot(pat, p.locator('#oot-flyer .fly-undo')); await R.until(1, 0); await p.waitForTimeout(300);
+      await R.spot(pat, t); await R.until(1, 0); await p.waitForTimeout(300);
       assert.ok(await t.isVisible(), 'TOAST-HELD: the note is still up 0.3 s after "fixed" ends');
-      await R.unspot(pat); await P.settle(pat);
-    } }
+      await R.unspot(pat);
+    }
+    await t.waitFor({ state: 'hidden', timeout: 15000 });
+    R.say(pat, 'undo');
+    await P.show(pat, p.locator('#oot-flyer .fly-undo'));
+    await P.settle(pat); }
   await face.waitFor({ state: 'hidden', timeout: 5000 });
   { const P2 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), W = await p.$eval('#oot-flyer .fly-canvas', (c) => c.width);
     assert.ok(P2.logo[0] < W * 0.12 || P2.logo[0] + P2.logo[2] > W * 0.88, 'Fix it put the logo in a corner: ' + P2.logo); }

@@ -173,7 +173,12 @@
   {
    "who": "pat",
    "id": "fixed",
-   "text": "A green note says the logo moved, and Undo puts it back."
+   "text": "A green note says the logo moved to the corner."
+  },
+  {
+   "who": "pat",
+   "id": "undo",
+   "text": "The Undo arrow at the top puts it back."
   },
   {
    "id": "size",
