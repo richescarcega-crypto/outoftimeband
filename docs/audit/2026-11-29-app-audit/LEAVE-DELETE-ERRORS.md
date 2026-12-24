@@ -168,8 +168,8 @@ earlier text. If staging testers already agreed, bump it so they're asked again.
 All on the local emulators with fictional bands and new fictional accounts.
 - **Unit** `test/leave-delete.unit.test.mjs` LDE-U1..U7 (scrubbing, report shape, daily count, band-name check,
   owned-band list) with `error-log.unit.test.mjs`: 11 pass, 0 fail.
-- **Rules** `test/leave-delete.rules.test.mjs` BC-R1..R3, ER-R1, ER-R2: 5 pass. The whole rules suite is in
-  `npm run test:rules`.
+- **Rules** `test/leave-delete.rules.test.mjs` BC-R1..R3, ER-R1, ER-R2; the whole `npm run test:rules` (with these):
+  195 pass, 0 fail.
 - **Rich's tools** `test/leave-delete.emulator.test.mjs` PURGE1 (dry run lists DUE/wait; purge needs the right
   `--confirm`; running bands and recent deletions stay), ERRS1 (grouped list; prune keeps 90 days).
 - **Browser, from nothing to the bandmates' phones** `browser/leave-delete.browser.test.mjs`:
@@ -179,7 +179,10 @@ All on the local emulators with fictional bands and new fictional accounts.
   - LDE3: Pat runs two bands; hands one to Jo, deletes the other, wrong password then the right one; the sign-in is gone.
   - LDE4: a report is scrubbed; 5 per page load; nothing sent when signed out.
   - `chat-former` LEAVE1 and DEL1 are updated for the owner's new choices and Confirm it's you.
-- **Pictures** (412 px, dark and light): `samples/leave-delete-errors/`.
+- Also re-run because an open phone now notices when its membership ends: `inviteonce`, `roster`, `setlists`, all
+  of `chat-former` (DMR, LEAVE1, LEAVE2, HO1, DEL1): pass.
+- **Pictures** (412 px, dark and light): `samples/leave-delete-errors/`. The sign-in screens have one look in both
+  themes (as before), so the bandmate's note looks the same in both.
 
 Shortcuts a customer can't take, named in each test's header: accounts made on the emulator (`?accounts=1`);
 invitation links handed between phones by the test; an "app closed" phone is a page sent to a blank page; errors raised
