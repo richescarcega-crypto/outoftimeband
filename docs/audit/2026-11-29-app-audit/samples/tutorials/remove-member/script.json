@@ -8,7 +8,7 @@
   {
    "id": "hook",
    "who": "pat",
-   "text": "Here's how to remove a bandmate who's leaving the band."
+   "text": "When a bandmate leaves, remove them from the band. Their past messages stay."
   },
   {
    "id": "say1",
@@ -62,7 +62,7 @@
   {
    "id": "back",
    "who": "pat",
-   "text": "Back on Pat's phone, to remove Jo, tap Mates.",
+   "text": "Back on Pat's phone, tap Mates.",
    "taps": [
     "Mates"
    ]
@@ -111,7 +111,7 @@
   {
    "id": "removed",
    "who": "pat",
-   "text": "Jo Marsh is removed from the band."
+   "text": "A green note says Jo Marsh removed from Harbor Street Band."
   },
   {
    "id": "chat",

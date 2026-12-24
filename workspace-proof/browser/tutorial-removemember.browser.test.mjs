@@ -19,7 +19,9 @@
 //   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up).
+//   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
+//     the dim held from the Remove from band tap through the dialog's opening until its question is ringed (tutorial-holddim.mjs; the plain run proves it
+//     with the kit's ring put up by the test).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -27,9 +29,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.mjs';
+import { holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -57,7 +61,7 @@ const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).f
 
 test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, marked (left the band)', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTRM-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
@@ -143,6 +147,9 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'removedots');
+  // Dec 24 wording pass: "find Jo's name" rings Jo's row as it's said, then the ring moves to the three dots.
+  if (RECORD) await R.spot(pat, mate(p, 'Jo Marsh'));
+  await RR.untilWord(pat, 'removedots', ' and tap');
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   const rm = p.locator('.cal-ev-menu .mbr-remove');
   await rm.waitFor({ state: 'visible' });
@@ -150,21 +157,30 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
   R.say(pat, 'menu'); await R.until(1, 0); await P.hold(pat, 600);
   R.say(pat, 'remove2');
+  // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the dialog's opening, until
+  // the next line rings its question as it starts (no bright frame of Mates, and no ring before its line).
+  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, rm); }
+  await holdDim(p, '#app-confirm-title', '#app-confirm');
   await P.tap(pat, rm, 'Remove from band', rm.locator('.songs-sheet-btn-label'));   // language review: the label is checked
   await p.waitForSelector('#app-confirm', { state: 'visible' });
+  if (!RECORD) await holdDimProof(p, '#app-confirm-title', 'Remove from band', 'TUT-REMOVE');
   const box = flat(await p.innerText('#app-confirm'));
   assert.match(box, /Remove Jo Marsh from Harbor Street Band\?/);
   assert.match(box, /Jo Marsh loses access to Harbor Street Band and stops getting its notices/);
   assert.match(box, /Past messages, votes and setlists stay, marked "\(left the band\)"/);
+  // Dec 24 wording pass: each line rings what it reads out, through the whole line (the card's ring used to drop after
+  // 1.8 s, mid-line): the question, then what Jo loses and what stays. The ring stays up from line to line until
+  // Remove is ringed, so the dim doesn't pulse between them (take-21 pattern).
+  assert.equal(flat(await p.innerText('#app-confirm-title')), 'Remove Jo Marsh from Harbor Street Band?');
   R.say(pat, 'remove3');
-  await held(R, pat, '#app-confirm-card');
+  if (RECORD) await R.spot(pat, p.locator('#app-confirm-title'));
   await P.settle(pat);
   R.say(pat, 'access');
-  await held(R, pat, '#app-confirm-card');
+  if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
   await P.settle(pat);
   // The bandleader (Dec 14): say what "stays" means: the band still sees what Jo sent.
   R.say(pat, 'keep');
-  await held(R, pat, '#app-confirm-card');
+  if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
   await P.settle(pat);
   R.say(pat, 'confirm');
   await toastTap(R, P, pat, '#app-confirm-ok', 'Remove', 'removed', /^Jo Marsh removed from Harbor Street Band$/);
