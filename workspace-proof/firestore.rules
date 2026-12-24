@@ -123,16 +123,6 @@ service cloud.firestore {
     function payEditNew(bandId, n, e) {
       return validPayEdit(bandId, e) && n.get('editedBy', '') == myMemberId(bandId) && n.get('editedAt', 0) == e.at;
     }
-    function correctionNoteOk(t) {
-      return t is string && t.size() > 0 && t.size() <= 140;
-    }
-
-    // Band roster profile for a member id (bands/{b}/members/{memberId}).
-    function rosterActive(bandId, memberId) {
-      return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
-        && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.status == 'active';
-    }
-    // A bandmate who may vote on rehearsal proposals: active roster profile, not a guest.
     // PAY-PRIVATE (Dec 24): one person's part of one payout (payShares/{payId}_{personId}).
     function validPayShare(shareId) {
       let d = request.resource.data;
@@ -146,6 +136,16 @@ service cloud.firestore {
         && d.get('reimb', []) is list && d.get('reimb', []).size() <= 40
         && d.get('edits', []) is list && d.get('edits', []).size() <= 20;
     }
+    function correctionNoteOk(t) {
+      return t is string && t.size() > 0 && t.size() <= 140;
+    }
+
+    // Band roster profile for a member id (bands/{b}/members/{memberId}).
+    function rosterActive(bandId, memberId) {
+      return exists(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId))
+        && get(/databases/$(database)/documents/bands/$(bandId)/members/$(memberId)).data.status == 'active';
+    }
+    // A bandmate who may vote on rehearsal proposals: active roster profile, not a guest.
     // (The roster role mirrors the membership; see rosterMatchesMembership.)
     function rosterVoter(bandId, memberId) {
       return rosterActive(bandId, memberId)
@@ -778,12 +778,21 @@ service cloud.firestore {
           && textCap('notes', 10000);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
+      // PAY-PRIVATE (Dec 24; needs Rich's yes before it goes live): the debrief's payment notes can name the fee, and
+      // every bandmate reads gigdebriefs, so they live in debriefPay (owners and admins only). Notes saved on the
+      // debrief before may stay as they are until a leader's app moves them; they can only be kept or blanked.
       match /gigdebriefs/{eventId} {
         allow read: if activeMember(bandId);
         allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
           && (request.resource.data.get('payment', '') == ''
               || (resource != null && request.resource.data.get('payment', '') == resource.data.get('payment', '')));
         allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      match /debriefPay/{eventId} {
+        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
+        allow create, update: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.keys().hasOnly(['payment', 'lastEditedBy', 'lastEditedAt'])
+          && request.resource.data.payment is string && request.resource.data.payment.size() <= 2000;
       }
 
       // Song library and song details (r968 shapes, band-scoped). Members add and
@@ -813,8 +822,13 @@ service cloud.firestore {
       //    (a musician asks to be paid back with a request instead), no saved split, and who played is ids and names
       //    with one share each and no amounts (the app works out the equal split). Owners and admins set shares,
       //    flat amounts and costs. Every new pay entry is dated YYYY-MM-DD.
+      //    PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay"; needs his yes before it goes live): a
+      //    payout holds the gross, the expenses and everyone's part, so only owners and admins read the pay log. A
+      //    musician (or a sub with an account) reads only the entries made out to them (`to`: their payments,
+      //    reimbursements and paid-back requests) and their own part of each payout in payShares below.
       match /pay/{entryId} {
-        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
+        allow get, list: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.venue is string && request.resource.data.venue.size() > 0
           && request.resource.data.gross is number && request.resource.data.exp is number
@@ -823,23 +837,31 @@ service cloud.firestore {
               || (!('kind' in request.resource.data) && musicianPayout(request.resource.data))
               || validPayRequest(bandId, request.resource.data));
         // PAY-EDIT-HISTORY (Dec 11): owners and admins edit a payout or a payment in place (same id, so payments stay
-      // PAY-PRIVATE (Dec 24; needs Rich's yes before it goes live): the debrief's payment notes can name the fee, and
-      // every bandmate reads gigdebriefs, so they live in debriefPay (owners and admins only). Notes saved on the
-      // debrief before may stay as they are until a leader's app moves them; they can only be kept or blanked.
         // linked by forPay). An update keeps who logged it and when, passes the same shape checks as a new entry, and
         // its change history (edits) only grows: one new entry written by the editor, the older ones unchanged; at 20
         // the oldest drops off. Removing stays owners' and admins'.
         allow update: if hasRole(bandId, ['owner', 'admin'])
           && validPayShape(request.resource.data)
-      match /debriefPay/{eventId} {
-        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
-        allow create, update: if hasRole(bandId, ['owner', 'admin'])
-          && request.resource.data.keys().hasOnly(['payment', 'lastEditedBy', 'lastEditedAt'])
-          && request.resource.data.payment is string && request.resource.data.payment.size() <= 2000;
-      }
           && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null)
           && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
           && payEditsOk(bandId, resource.data, request.resource.data);
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
+      }
+      // ── PAY-PRIVATE (Dec 24): one person's part of one payout, payShares/{payId}_{personId} (js/oot-pay-ledger.js
+      //    shareDocs): their pay on it, why, what was paid back to them and the changes made to their part. Only they
+      //    and the band's owners and admins read it. Owners' and admins' phones keep the parts in step with the pay log.
+      //    A musician who logs a payout writes its parts in the same batch (only then, only new ones, only for a payout
+      //    they are adding), so each bandmate sees their part at once; a leader's phone puts right anything else. ──
+      match /payShares/{shareId} {
+        allow get, list: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
+        allow create: if validPayShare(shareId)
+          && (hasRole(bandId, ['owner', 'admin'])
+              || (hasRole(bandId, ['member'])
+                  && !exists(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId))
+                  && existsAfter(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId))
+                  && getAfter(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId)).data.get('createdBy', '') == myMemberId(bandId)));
+        allow update: if hasRole(bandId, ['owner', 'admin']) && validPayShare(shareId);
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
       // ── Report a problem with a payout (PAY-REPORT-PROBLEM, Dec 11). A musician who played tells the leaders
@@ -865,10 +887,6 @@ service cloud.firestore {
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
                 && correctionNoteOk(request.resource.data.note))
               || (hasRole(bandId, ['owner', 'admin'])
-      //    PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay"; needs his yes before it goes live): a
-      //    payout holds the gross, the expenses and everyone's part, so only owners and admins read the pay log. A
-      //    musician (or a sub with an account) reads only the entries made out to them (`to`: their payments,
-      //    reimbursements and paid-back requests) and their own part of each payout in payShares below.
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'decidedBy', 'decidedByName', 'decidedAt', 'editAt'])
                 && request.resource.data.status in ['declined', 'fixed']
                 && request.resource.data.decidedBy == myMemberId(bandId)
@@ -889,28 +907,10 @@ service cloud.firestore {
           && (!('cashapp' in request.resource.data) || (request.resource.data.cashapp is string && request.resource.data.cashapp.size() <= 80))
           && (!('paypal' in request.resource.data) || (request.resource.data.paypal is string && request.resource.data.paypal.size() <= 80))
           && (!('zelle' in request.resource.data) || (request.resource.data.zelle is string && request.resource.data.zelle.size() <= 80))
-      }
-      // ── PAY-PRIVATE (Dec 24): one person's part of one payout, payShares/{payId}_{personId} (js/oot-pay-ledger.js
-      //    shareDocs): their pay on it, why, what was paid back to them and the changes made to their part. Only they
-      //    and the band's owners and admins read it. Owners' and admins' phones keep the parts in step with the pay log.
-      //    A musician who logs a payout writes its parts in the same batch (only then, only new ones, only for a payout
-      //    they are adding), so each bandmate sees their part at once; a leader's phone puts right anything else. ──
-      match /payShares/{shareId} {
-        allow get, list: if hasRole(bandId, ['owner', 'admin'])
-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
-        allow create: if validPayShare(shareId)
-          && (hasRole(bandId, ['owner', 'admin'])
-              || (hasRole(bandId, ['member'])
-                  && !exists(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId))
-                  && existsAfter(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId))
-                  && getAfter(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId)).data.get('createdBy', '') == myMemberId(bandId)));
-        allow update: if hasRole(bandId, ['owner', 'admin']) && validPayShare(shareId);
-        allow delete: if hasRole(bandId, ['owner', 'admin']);
           && (!('prefer' in request.resource.data) || request.resource.data.prefer in ['', 'venmo', 'cashapp', 'paypal', 'zelle', 'cash', 'check']);
       }
       match /contacts/{contactId} {
-        allow get, list: if hasRole(bandId, ['owner', 'admin'])
-          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
+        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
         allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
           && request.resource.data.name is string && request.resource.data.name.size() > 0;
         allow delete: if hasRole(bandId, ['owner', 'admin']);
