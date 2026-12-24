@@ -10,7 +10,8 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
 1. **Say "publish"** when Claude says the next live update is ready. It brings:
    - the lesson fixes, the app polish and the chat fixes;
    - members seeing only their own pay;
-   - payment terms on gigs.
+   - payment terms on gigs;
+   - your band's photos served privately (the public copies stop working).
 
    Claude then shows you the database permission changes it needs, in plain words, for a yes:
    - leader-only payment terms;
@@ -29,8 +30,10 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
    paste it into the secure form Claude shows you (never into chat). It costs nothing; it uses the free allowance.
 4. **Pictures:** the Harbor Street Band stage photo, Maya's portrait and the optional Trio photo, made from the
    ChatGPT prompts you have.
-5. **Real members' photos in the public repo:** say whether Claude may remove them from the repo from now on.
-   Removing them from history too is a separate yes.
+5. **Your band's photos (done Dec 24, level 1):** 75 pictures and flyer posters moved to private band storage.
+   - At your PC, after the next pull, run one copy command that Claude will give you; it keeps your own private copy.
+   - At the publish, a yes to put the pictures and Flyer 05 into your live band's private storage.
+   - Later and optional: remove them from old versions on GitHub, or make the project private.
 6. **Try on your phone:** "Continue with Google" on the live app, and Stage mode at the next gig.
 7. **Daily usage glance during beta:** Firebase console → Firestore → Usage. Tell Claude if a day goes over 25,000 reads.
 
