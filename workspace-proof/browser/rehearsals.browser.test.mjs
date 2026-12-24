@@ -239,7 +239,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   assert.deepEqual(c.options.map((o) => o.people), [{ a1: 'yes', a2: 'none', a3: 'none' }, { a1: 'yes', a2: 'none', a3: 'none' }]);
   assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '⋮', '🔔 Nudge']);
   assert.deepEqual(await proposalMenu(page, id), ['Edit proposal', 'Re-propose to 2 people', 'Cancel proposal'], 'the proposal ⋮: Edit, Re-propose (to the two who owe) and Cancel');
-  assert.match(c.reminders, /^Automatic reminders \(24 h after proposing, then every 10 h\): next to Blake Alpha/);
+  assert.match(c.reminders, /^Automatic reminders \(24 h after proposing, then every 10 h, never overnight\): next one goes to Blake Alpha/);
 
   // Blake (member, not the proposer): Vote only. Votes Yes / Maybe.
   await openProposals(blake.page);
@@ -469,7 +469,7 @@ test('RS4 ALPHA automatic reminders on a simulated clock: due at 24 h, someone w
   const dana = await musician('RS4-dana', ALPHA, USERS.dana);
   await openProposals(avery.page);
   let c = await waitCard(avery.page, SAME_ID, (x) => x.count === '1 of 3 responded');
-  assert.match(c.reminders, /next to Blake Alpha · /);
+  assert.match(c.reminders, /next one goes to Blake Alpha · /);
   // Dana answers a minute before the reminder is due.
   await openProposals(dana.page);
   await vote(dana.page, SAME_ID, { 0: 'maybe' });
@@ -481,7 +481,7 @@ test('RS4 ALPHA automatic reminders on a simulated clock: due at 24 h, someone w
   for (let i = 0; i < 60 && !Object.keys(outbox).length; i++) { await avery.page.waitForTimeout(200); outbox = await listDocs(testEnv, `bands/${ALPHA}/reminders`); }
   assert.deepEqual(Object.entries(outbox).map(([k, r]) => [k, r.to, r.mode, r.createdBy, r.reminderNumber, r.push]), [[`reh-${SAME_ID}-a2-r1`, 'a2', 'auto', 'a1', 1, 'disabled']]);
   c = await waitCard(avery.page, SAME_ID, (x) => /1 sent so far/.test(x.reminders));
-  assert.match(c.reminders, /next to Blake Alpha · .* · 1 sent so far\.$/);
+  assert.match(c.reminders, /next one goes to Blake Alpha · .* · 1 sent so far\.$/);
   // Another hour: still one reminder (the next is due 10 h after the first).
   await avery.page.clock.fastForward('01:00:00');
   await avery.page.waitForTimeout(1500);
@@ -908,7 +908,7 @@ test('RS12 song suggestion: a week on, the leader sees "to decide" and Your call
   await waitForToast(avery.page, (t) => /^Re-proposed\. Asked Blake Alpha again\.$/.test(t.text) && isSuccess(t));
   await row.locator('.sg-rem').waitFor();
   assert.equal(await row.locator('.sg-decide').count(), 0, 'not the leader\'s call again until a week passes');
-  assert.match(await row.locator('.sg-rem').innerText(), /^Automatic reminder next to .* · Your call /);
+  assert.match(await row.locator('.sg-rem').innerText(), /^Next automatic reminder goes to .* · Your call /);
   const out = Object.entries(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).map(([k, r]) => [k.replace(/\d{13}$/, 'T'), r.to, r.mode, r.note, r.suggestionId]);
   assert.deepEqual(out, [['sug-sg1-a2-r1-mrpT', 'a2', 'manual', 'Re-proposed: please vote', 'sg1']]);
   // Blake opens the app: the pop-up, tap it, the suggestion opens; he votes.
@@ -943,7 +943,7 @@ test('RS13 rehearsal ⋮: Re-propose asks the two who owe again (pop-up with the
   assert.match(await confirmDialog(avery.page, /Re-propose ALPHA Garage Session\?/), /Blake Alpha, Dana Both will be asked to answer again now\. Automatic reminders start over: 24 hours, then every 10 hours\./);
   await waitForToast(avery.page, (t) => /^Re-proposed\. Asked (Blake Alpha, Dana Both|Dana Both, Blake Alpha) again\.$/.test(t.text) && isSuccess(t));
   const c = await waitCard(avery.page, SAME_ID, (x) => /Re-proposed: asked 2 people again/.test(x.edited));
-  assert.match(c.reminders, /next to .* · /);
+  assert.match(c.reminders, /next one goes to .* · /);
   const rp = Object.values(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).map((r) => [r.to, r.mode, r.note]).sort();
   assert.deepEqual(rp, [['a2', 'manual', 'Re-proposed: please answer'], ['a3', 'manual', 'Re-proposed: please answer']]);
   const blake = await musician('RS13-blake', ALPHA, USERS.blake);

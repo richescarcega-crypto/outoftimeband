@@ -91,10 +91,13 @@ test('RH4 reminder timing: 24 h, then every 10 h; edits restart it; stops when a
   assert.deepEqual(R.reminderDue(p, 'a2', T0 + 24 * H, IDS), { reminderNumber: 1, dueAt: T0 + 24 * H });
   const sent = apply(p, { reminderState: { a2: { count: 1, lastSentAt: T0 + 24 * H } } });
   assert.equal(R.reminderDue(sent, 'a2', T0 + 33 * H, IDS), null);
-  assert.equal(R.reminderDue(sent, 'a2', T0 + 34 * H, IDS).reminderNumber, 2);
-  // A manual reminder at 2 h pushes the next automatic one to 12 h.
+  // REMINDER-AWAKE (Dec 24): 10 h after noon is 10 PM, so the second one waits for 9 AM (45 h).
+  assert.equal(R.reminderDue(sent, 'a2', T0 + 34 * H, IDS), null, 'never overnight');
+  assert.equal(R.reminderDue(sent, 'a2', T0 + 45 * H, IDS).reminderNumber, 2);
+  // A manual reminder at 2 h pushes the next automatic one to 12 h (midnight), so 9 AM (21 h).
   const manual = apply(p, { reminderState: { a2: { count: 1, lastSentAt: T0 + 2 * H } } });
-  assert.equal(R.reminderDue(manual, 'a2', T0 + 12 * H, IDS).reminderNumber, 2);
+  assert.equal(R.reminderDue(manual, 'a2', T0 + 12 * H, IDS), null);
+  assert.equal(R.reminderDue(manual, 'a2', T0 + 21 * H, IDS).reminderNumber, 2);
   // An edit at 30 h that needs new answers: first reminder for that round at 54 h.
   const edited = apply(sent, { reopenedAt: T0 + 30 * H });
   assert.equal(R.reminderDue(edited, 'a2', T0 + 34 * H, IDS), null);
@@ -106,7 +109,7 @@ test('RH4 reminder timing: 24 h, then every 10 h; edits restart it; stops when a
   assert.equal(R.reminderDue(p, 'a2', T0 + 30 * H, ['a1', 'a3']), null, 'left the band');
   assert.equal(R.reminderStopReason(apply(p, { status: 'canceled' }), IDS, T0), 'canceled');
   assert.equal(R.reminderStopReason(apply(p, { responses: { a1: 'answered', a2: 'cant', a3: 'answered' } }), IDS, T0), 'everyone-responded');
-  assert.deepEqual(R.nextReminders(sent, IDS).map((x) => [x.memberId, (x.dueAt - T0) / H]), [['a3', 24], ['a2', 34]]);
+  assert.deepEqual(R.nextReminders(sent, IDS).map((x) => [x.memberId, (x.dueAt - T0) / H]), [['a3', 24], ['a2', 45]]);
 });
 
 test('RH5 the app and the backend agree on timing and reminder ids', () => {

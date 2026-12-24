@@ -13,7 +13,8 @@
  *
  * Reminder clock: the first automatic reminder is firstMs after the cycle starts
  * (posted, or re-proposed), then every repeatMs after the latest reminder (automatic
- * or a Nudge), at most maxAuto automatic reminders per cycle (0 = no limit).
+ * or a Nudge), at most maxAuto automatic reminders per cycle (0 = no limit). A time
+ * that falls overnight waits until 9 AM (awake).
  * Re-propose writes its notices with sentAt == reopenedAt, so they don't move the
  * clock: the next automatic reminder is still firstMs later.
  *
@@ -54,13 +55,28 @@
     return hist.filter(function (h) { return h && h.mode === 'auto' && Number(h.sentAt || 0) >= base; }).length;
   }
 
+  /**
+   * REMINDER-AWAKE (content audit, Dec 24): an automatic reminder never goes out overnight. A time before 9 AM moves to
+   * 9 AM that day; 9 PM or later moves to 9 AM the next day (the phone's own clock; "every 10 h" landed at 4:20 AM).
+   */
+  var AWAKE = { from: 9, to: 21 };
+  function awake(ms) {
+    ms = Number(ms) || 0;
+    if (!ms) return 0;
+    var d = new Date(ms), h = d.getHours();
+    if (h >= AWAKE.from && h < AWAKE.to) return ms;
+    if (h >= AWAKE.to) d.setDate(d.getDate() + 1);
+    d.setHours(AWAKE.from, 0, 0, 0);
+    return d.getTime();
+  }
+
   /** When this member's next automatic reminder is due (ms), or 0 for none. */
   function nextDue(policy, base, state) {
     if (!policy || !base) return 0;
     state = state || {};
     if (policy.maxAuto && autoInCycle(state, base) >= policy.maxAuto) return 0;
     var last = Number(state.lastSentAt || 0);
-    return last > base ? last + policy.repeatMs : base + policy.firstMs;
+    return awake(last > base ? last + policy.repeatMs : base + policy.firstMs);
   }
 
   /** { reminderNumber, dueAt } when an automatic reminder is due now, else null. Caller checks open/owed. */
@@ -111,6 +127,6 @@
     return '';
   }
 
-  return { POLICY: POLICY, owed: owed, cycleBase: cycleBase, autoInCycle: autoInCycle, nextDue: nextDue,
+  return { POLICY: POLICY, AWAKE: AWAKE, awake: awake, owed: owed, cycleBase: cycleBase, autoInCycle: autoInCycle, nextDue: nextDue,
     reminderDue: reminderDue, reminderId: reminderId, nextState: nextState, leaderDue: leaderDue, token: token };
 });

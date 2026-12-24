@@ -199,7 +199,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await RR.along(sam, 'rehopen', [[rehCard, 'The proposal'], [sp.locator('#tb-cal'), 'Calendar tab'], [vote, 'Vote']]);
   await P.settle(sam);
   const remLine = rehCard.locator('.reh-reminders');
-  assert.match(flat(await remLine.innerText()), /^Automatic reminders \(24 h after proposing, then every 10 h\): next to /);
+  assert.match(flat(await remLine.innerText()), /^Automatic reminders \(24 h after proposing, then every 10 h, never overnight\): next one goes to /);
   R.say(sam, 'rehwhen');
   await P.show(sam, remLine);
   await R.settle();

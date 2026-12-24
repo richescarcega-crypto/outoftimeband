@@ -48,6 +48,21 @@ function owedIds(p, voterIds) {
   return (voterIds || []).map(str).filter((id) => !hasResponded(p, id));
 }
 
+/**
+ * Same rule as OOT_ASKS.awake (REMINDER-AWAKE, Dec 24): never overnight; before 9 AM waits until 9 AM, 9 PM or later
+ * until 9 AM the next day. It reads the server's clock zone: before this scheduler is ever switched on, the band's own
+ * time zone has to be stored and used here (CHECKLIST REMINDER-AWAKE).
+ */
+function awake(ms) {
+  ms = Number(ms) || 0;
+  if (!ms) return 0;
+  const d = new Date(ms), h = d.getHours();
+  if (h >= 9 && h < 21) return ms;
+  if (h >= 21) d.setDate(d.getDate() + 1);
+  d.setHours(9, 0, 0, 0);
+  return d.getTime();
+}
+
 /** Same rule as OOT_REHEARSAL.reminderDue (unit-tested for parity). */
 function bandReminderDue(p, memberId, nowMs, rosterIds) {
   const mid = str(memberId);
@@ -58,7 +73,7 @@ function bandReminderDue(p, memberId, nowMs, rosterIds) {
   if (!base) return null;
   const st = (p.reminderState || {})[mid] || {};
   const last = Number(st.lastSentAt || 0);
-  const dueAt = last >= base ? last + PROPOSAL_REMINDER_REPEAT_MS : base + PROPOSAL_REMINDER_FIRST_MS;
+  const dueAt = awake(last >= base ? last + PROPOSAL_REMINDER_REPEAT_MS : base + PROPOSAL_REMINDER_FIRST_MS);
   if (Number(nowMs) < dueAt) return null;
   return { reminderNumber: Number(st.count || 0) + 1, dueAt };
 }

@@ -152,12 +152,13 @@ test('ASK-U1 one rule set: rehearsal 24 h then every 10 h with no cap; suggestio
   assert.deepEqual(ASKS.owed(['a', 'b', 'b', 'c', ''], ['a']), ['b', 'c'], 'no duplicates or blanks');
   assert.equal(ASKS.reminderId(ASKS.POLICY.rehearsal, 'P 1', 'Ed', 2), 'reh-p-1-ed-r2');
   // A cycle that started at the same moment as a reminder (Re-propose) still waits the first interval.
-  assert.equal(ASKS.nextDue(ASKS.POLICY.rehearsal, 1000, { lastSentAt: 1000 }), 1000 + 24 * H);
-  assert.equal(ASKS.nextDue(ASKS.POLICY.rehearsal, 1000, { lastSentAt: 1001 }), 1001 + 10 * H);
+  const B = new Date(2026, 11, 1, 10).getTime();   // 10 AM: both answers land in waking hours (REMINDER-AWAKE)
+  assert.equal(ASKS.nextDue(ASKS.POLICY.rehearsal, B, { lastSentAt: B }), B + 24 * H);
+  assert.equal(ASKS.nextDue(ASKS.POLICY.rehearsal, B, { lastSentAt: B + 1 }), B + 1 + 10 * H);
 });
 
 test('ASK-U2 no late catch-up: once a week has passed it is the leader\'s call, and no automatic reminder goes out for that round', () => {
-  const P = ASKS.POLICY.suggestion, t0 = 1e12;
+  const P = ASKS.POLICY.suggestion, t0 = new Date(2026, 11, 1, 10).getTime();   // 10 AM (REMINDER-AWAKE)
   const s = { status: 'open', createdAt: t0 };
   assert.deepEqual(ASKS.reminderDue(P, s, 'b', t0 + 2 * D), { reminderNumber: 1, dueAt: t0 + D }, 'two days on, nobody\'s phone opened: one catch-up');
   assert.equal(ASKS.reminderDue(P, s, 'b', t0 + 8 * D), null, 'eight days on: the leader decides; no reminder');
@@ -165,4 +166,20 @@ test('ASK-U2 no late catch-up: once a week has passed it is the leader\'s call, 
   assert.deepEqual(ASKS.reminderDue(P, Object.assign({ reopenedAt: t0 + 8 * D }, s), 'b', t0 + 9 * D + 1), { reminderNumber: 1, dueAt: t0 + 9 * D });
   // Rehearsals have no leader window: reminders carry on until it closes or expires.
   assert.ok(ASKS.reminderDue(ASKS.POLICY.rehearsal, { status: 'open', proposedAt: t0 }, 'b', t0 + 30 * D));
+});
+
+// REMINDER-AWAKE (content audit, Dec 24): "every 10 h" put a reminder on a phone at 4:20 AM. Never overnight now.
+test('ASK-U9 automatic reminders keep to waking hours (9 AM to 9 PM, the phone\'s clock)', () => {
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  assert.equal(ASKS.awake(at(11, 4, 20)), at(11, 9), '4:20 AM waits until 9 AM');
+  assert.equal(ASKS.awake(at(11, 21, 0)), at(12, 9), '9 PM waits until 9 AM the next day');
+  assert.equal(ASKS.awake(at(11, 23, 59)), at(12, 9));
+  assert.equal(ASKS.awake(at(11, 18, 20)), at(11, 18, 20), 'waking hours unchanged');
+  assert.equal(ASKS.awake(at(11, 9, 0)), at(11, 9, 0));
+  assert.equal(ASKS.awake(0), 0);
+  // Proposed Thu 6:20 PM: first Fri 6:20 PM; then 10 h later is Sat 4:20 AM, so Sat 9 AM; then 7 PM.
+  const R = ASKS.POLICY.rehearsal, base = at(10, 18, 20);
+  assert.equal(ASKS.nextDue(R, base, {}), at(11, 18, 20));
+  assert.equal(ASKS.nextDue(R, base, { lastSentAt: at(11, 18, 20) }), at(12, 9));
+  assert.equal(ASKS.nextDue(R, base, { lastSentAt: at(12, 9) }), at(12, 19));
 });
