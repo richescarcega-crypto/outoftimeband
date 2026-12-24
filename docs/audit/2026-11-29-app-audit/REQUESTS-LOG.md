@@ -1009,3 +1009,8 @@ it in other places too: sentence structure and word choice.
   whole bars); time signature per song (3/4, 6/8 big-pulse count, 5/4…). Missing tempo: a quiet, dismissible setlist
   line with a Fix list (Find tempos lookup first, tap tempo as fallback), a prompt in Set the timing, a note and "Tap
   tempo for tonight" (this device only) in Stage mode, and a count in the Ready for the gig check. Rich: "doit".
+- Stage screen too busy (Dec 24): "i don't know if we need all those choice and selections… why the verse, chorus
+  guitar solo selections? why not just scroll like we discussed. line part hold to end… what's all that?" Then: "i need
+  lyrics and click cue… the menu should allow a selection between visual and audio click." Sent to the design team
+  (three designers, each covering every element). Fixed requirement: the stage shows lyrics and the click cue; the
+  click choice (visual, audio) lives in the menu.
