@@ -30,8 +30,11 @@
 //     settled (the picker hint blinked and the sheet jumped: CHECKLIST PICKER-HINT-BLIP), and the app's own jump to the
 //     photo (one scrollIntoView call on the editor's stage) let pass without moving, the sheet glided instead (page code);
 //   - Size on Home's drag is marked a gesture (tutorial-action.mjs gesture()): the ring and dim stay, the finger dot follows;
-//   - a plain dim held from the circle line's last ring through the glide to the preview, and from each Save tap until
-//     Home's new picture has loaded (the app shows its Add button for ~0.2 s first: CHECKLIST HOME-IMAGE-SAVE-LAG).
+//   - a plain dim held from the circle line's last ring through the glide to the preview, from the size line's ring
+//     through the glide to the logo's Save, and from each Save tap until Home's new picture has loaded (the app shows
+//     its Add button for ~0.2 s first: CHECKLIST HOME-IMAGE-SAVE-LAG);
+//   - MEDIA-SWAP / MEDIA-OPEN-FULL (plain run only): a requestAnimationFrame log of the sheet is put in the page and read
+//     back (page.evaluate) around the second Choose a photo and the Change logo tap; the taps themselves are real.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -52,6 +55,20 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('band-look', { v2: true });
+/** MEDIA-SWAP / MEDIA-OPEN-FULL (take-4 frame review): every frame, is the image sheet shown, is its error up, is its
+ *  picture (stage) up, and how tall is its content. SHORTCUT (named): page.evaluate puts the log in the page and reads
+ *  it back; plain run only. */
+const sheetFrames = (p) => p.evaluate(() => {
+  const log = window.__medFrames = [];
+  const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  requestAnimationFrame(function f() {
+    if (window.__medFrames !== log) return;
+    const ov = document.getElementById('oot-media'), card = ov && ov.querySelector('.oot-sheet-card');
+    log.push({ shown: vis(ov) && vis(card), err: vis(ov && ov.querySelector('.med-error')), stage: vis(ov && ov.querySelector('.med-stage')), h: card ? card.scrollHeight : 0 });
+    if (log.length < 1200) requestAnimationFrame(f);
+  });
+});
+const sheetFramesStop = (p) => p.evaluate(() => { const l = window.__medFrames; window.__medFrames = null; return l; });
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -108,10 +125,14 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   // Take-2 frame review (CHECKLIST HOME-IMAGE-SAVE-LAG): after each Save, Home showed its Add button for ~0.2 s before
   // the picture came in. Footage only: a plain dim is held from the Save tap until the picture is loaded and the toast
   // is up; then the toast is ringed and its line said (toastTap's TOAST-HELD check, via toastLine). The app is unchanged.
-  const savedTap = async (id, re, imgSel) => {
+  const savedTap = async (id, re, imgSel, armAtRing = false) => {
     const t = p.locator('#app-toast').filter({ hasText: re });
+    let armed = Promise.resolve();
     if (RECORD) {
-      await holdDim(p, imgSel, '#sc-home');
+      // armAtRing: a held dim is up until Save's ring; this hold is armed once that ring is up (arming it earlier would
+      // drop that dim for the frames before the ring).
+      if (armAtRing) armed = p.waitForSelector('#__spot', { state: 'attached', timeout: 15000 }).then(() => holdDim(p, imgSel, '#sc-home'));
+      else await holdDim(p, imgSel, '#sc-home');
       R.afterNextTap(async () => {
         await t.waitFor({ state: 'visible', timeout: 10000 });
         await p.waitForFunction((sel) => { const i = document.querySelector(sel); return !!i && i.complete && i.naturalWidth > 0; }, imgSel, { timeout: 15000 });
@@ -119,6 +140,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
       });
     }
     await P.tap(pat, '#oot-media .med-save', 'Save');
+    await armed;
     await toastLine(R, P, pat, id, re);
   };
   // Take-2 frame review: `settle` replaces the kit's fixed 2 s after the tap (the HEIC line waited 2.4 s past its error;
@@ -136,9 +158,10 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   // stage) is let pass without moving; the sheet is glided to what the next line rings instead.
   await p.evaluate(() => { const o = Element.prototype.scrollIntoView; window.__stageScroll = 0; Element.prototype.scrollIntoView = function (a) { if (this.classList && this.classList.contains('med-stage')) { window.__stageScroll++; return; } return o.call(this, a); }; });
   // Take-2 frame review: the HEIC error was up 2.4 s before its line; the line now starts as it settles.
-  await pick('choose', path.join(FIX, 'phone-photo.heic'), choose, async () => { await stillFor(p, p.locator('#oot-media .med-error'), 300, 15000); });
+  // Take-4 frame review: the error sat unringed 0.7 s (two 0.3 s still checks); the line now starts ~0.4 s sooner.
+  await pick('choose', path.join(FIX, 'phone-photo.heic'), choose, async () => { await stillFor(p, p.locator('#oot-media .med-error'), 150, 15000); });
   await p.waitForSelector('#oot-media .med-error', { state: 'visible' });
-  await stillFor(p, p.locator('#oot-media .med-error'));
+  if (!RECORD) await stillFor(p, p.locator('#oot-media .med-error'));
   R.say(pat, 'heic');
   await P.show(pat, p.locator('#oot-media .med-error'));
   await P.settle(pat);
@@ -150,9 +173,19 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await P.settle(pat);
   // Review r1 (Dec 17): the PNG advice moved to 'shape', where the editor's own "A transparent PNG keeps its own
   // shape." is on screen and ringed.
+  // MEDIA-SWAP (take-4 frame review, 34.93 s): the HEIC error was cleared a frame before the logo came in, so the sheet
+  // dropped ~136 px for a frame, then grew ~150 px. The app now swaps the error for the decoded picture in one render.
+  if (!RECORD) await sheetFrames(p);
   await pick('choose2', HARBOR_ART.logo, choose, () => p.waitForTimeout(1700));   // take-2: ~0.3 s less quiet
   await p.waitForSelector('#oot-media .med-save', { state: 'visible' });
   await p.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
+  if (!RECORD) {
+    const log = await sheetFramesStop(p);
+    console.log('[TUT-LOOK MEDIA-SWAP frames]', log.length, JSON.stringify(log.filter((f, i) => i === 0 || f.err !== log[i - 1].err || f.stage !== log[i - 1].stage)));
+    assert.ok(log.length > 5 && log[0].err && !log[0].stage, 'MEDIA-SWAP: the log starts with the HEIC error up');
+    assert.ok(log[log.length - 1].stage && !log[log.length - 1].err, 'MEDIA-SWAP: it ends with the logo up and the error gone');
+    log.forEach((f, i) => assert.ok(f.err || f.stage, `MEDIA-SWAP: frame ${i} has neither the error nor the logo (the sheet collapsed): ${JSON.stringify(log.slice(Math.max(0, i - 2), i + 2))}`));
+  }
   // Silence gate (Dec 14 take: 4.4 s here): the shape row is named as soon as the logo is up.
   // The shape row, left to right: Original shape, then Circle (the one tapped).
   assert.deepEqual(await p.$$eval('#oot-media .med-shape', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.dataset.v)), ['original', 'circle'], 'the shape row is these two, both named');
@@ -183,8 +216,9 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await R.sameLabel(pat, circle, 'Circle');
   await RR.along(pat, 'circle', [[circle, 'Circle'], [orig, 'Original shape']]);
   assert.equal(await circle.getAttribute('aria-pressed'), 'true', 'Circle is still on (nothing tapped)');
-  // Slowed so no film frame (30 fps) steps more than ~33 px: ~2 ms a px, up to 2 s.
-  console.log('[TUT-LOOK preview glide px]', await glide(p, p.locator('#oot-media .med-sizes'), { ms: RECORD ? 600 : 50, maxMs: 2000 }));
+  // Slowed so no film frame (30 fps) steps more than ~33 px: ~2 ms a px, up to 2 s. Take-4 review: one frame still hit
+  // ~48 px (the recording drops frames), so it takes at least 2.3 s now.
+  console.log('[TUT-LOOK preview glide px]', await glide(p, p.locator('#oot-media .med-sizes'), { ms: RECORD ? 2300 : 50, maxMs: 2500 }));
   await glideStep(p, RECORD, 'TUT-LOOK', 'preview');
   assert.ok(await inView(p.locator('#oot-media .med-sizes')), 'the preview is in view before its ring');
   R.say(pat, 'preview');
@@ -215,11 +249,20 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   if (RECORD) await gesture(p, false);
   const size = Number(await slider.inputValue());
   assert.ok(size > 0.6 && size < 0.8, 'dragged to about 0.7: ' + size);
-  if (RECORD) { await R.until(1, 0); await p.waitForTimeout(400); await R.unspot(pat); }
+  // Take-4 frame review (blocker, 60.97 s): Save's ring scrolled the sheet 393 px in one frame from Size on Home. A plain
+  // dim is held from this ring's end (armed while it's up) through a glide to Save (no film frame over 40 px), as the
+  // photo's Save glides; Save is in view and still before its line rings it.
+  if (RECORD) { await R.until(1, 0); await p.waitForTimeout(400); await holdDim(p, '#oot-media .med-save', '#oot-media'); await R.unspot(pat); }
   await P.settle(pat);
+  const logoSave = p.locator('#oot-media .med-save');
+  console.log('[TUT-LOOK logo save glide px]', await glide(p, logoSave, { ms: RECORD ? 1000 : 50, maxMs: 1400 }));
+  await glideStep(p, RECORD, 'TUT-LOOK', 'logo save');
+  await stillFor(p, logoSave);
+  assert.ok(await inView(logoSave), 'the logo\'s Save is in view before its ring');
   R.say(pat, 'save');   // review Dec 14: Save itself is ringed while "tap Save" is said (the preview was held by 'preview')
-  // The "Band logo saved" toast is said while it's up and ringed (TOAST-HELD), then the logo itself.
-  await savedTap('logosaved', /^Band logo saved$/, '#oot-band-logo');
+  // The "Band logo saved" toast is said while it's up and ringed (TOAST-HELD), then the logo itself. The Home-image
+  // hold is armed once Save's ring is up, so the glide's held dim isn't dropped before it.
+  await savedTap('logosaved', /^Band logo saved$/, '#oot-band-logo', true);
   await p.waitForSelector('#oot-media', { state: 'detached' });
   await p.waitForSelector('#oot-band-logo');
   assert.equal(await p.locator('#oot-home-logo .oot-logo-add').count(), 0, 'the Add button is gone once the logo is saved');
@@ -292,9 +335,20 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   // Take-2 frame review: 4.55 s of quiet from this tap to "Your logo opens…", 2.6 s of it a still, dimmed sheet. The
   // kit's fixed 2 s after the tap is replaced by waiting for the sheet, and the extra waits around the glides are gone.
   if (RECORD) R.afterNextTap(() => p.waitForSelector('#oot-media[data-slot="logo"].med-reframing .med-stage', { state: 'visible', timeout: 15000 }));
+  // MEDIA-OPEN-FULL (take-4 frame review, 126.20 s): the sheet opened short with no logo for 3 frames, then grew
+  // ~240 px. The app now shows it once the saved logo is drawn: every frame it is shown, the logo is in it.
+  if (!RECORD) await sheetFrames(p);
   await P.tap(pat, chLogo, 'Change logo', chLogo.locator('.songs-sheet-btn-label'));
   // Change logo opens straight into reframing the saved logo, with Use a different image under it.
   await p.waitForSelector('#oot-media[data-slot="logo"].med-reframing .med-stage', { state: 'visible', timeout: 15000 });
+  if (!RECORD) {
+    await p.waitForTimeout(500);
+    const log = await sheetFramesStop(p), up = log.filter((f) => f.shown);
+    console.log('[TUT-LOOK MEDIA-OPEN-FULL frames]', log.length, 'shown', up.length, JSON.stringify(up.slice(0, 3)));
+    assert.ok(up.length > 3, 'MEDIA-OPEN-FULL: the sheet was seen opening');
+    up.forEach((f, i) => assert.ok(f.stage, `MEDIA-OPEN-FULL: shown frame ${i} has no logo in the sheet: ${JSON.stringify(up.slice(Math.max(0, i - 2), i + 2))}`));
+    assert.ok(Math.abs(up[up.length - 1].h - up[0].h) <= 40, `MEDIA-OPEN-FULL: the sheet opens at its full height (first ${up[0].h} px, last ${up[up.length - 1].h} px)`);
+  }
   if (!RECORD) await holdDimProof(p, '#oot-media .med-preview', 'Change logo', 'TUT-LOOK');
   const other = p.locator('#oot-media .med-other');
   assert.equal(flat(await other.innerText()), 'Use a different image');
@@ -353,7 +407,10 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   // the raw recording were compared at the very frame the ring moved from the logo to the photo, and a one-frame
   // alignment difference counted the moving dim as cover. Held 0.3 s longer, so the logo's ring (~1.1 s) and the hand-off
   // to the photo (~2.5 s) fall clear of the check's samples (0.6, 1.4, 2.2 s).
-  await P.hold(sam, 1500);   // the screen is up before its line is said (the kit's hold after a phone change)
+  // Take-4 frame review: the hold showed only ~1.0 s (the segment starts once the start marker is gone, ~0.5 s in), so
+  // it is 2.1 s: ~1.5 s of Sam's Home in the cut before the line and the logo's ring (which then falls ~0.15 s after
+  // NO-SPLASH's 1.4 s sample, and the hand-off to the photo well after the 2.2 s one).
+  await P.hold(sam, 2100);
   R.say(sam, 'sam');
   // Take-1 review: only the logo was ringed in the line, then the dim lifted and the photo was ringed in silence. Now
   // the logo, then the photo, each on its words, the ring handed straight from one to the other.
@@ -361,7 +418,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await R.until(1, 0.3);   // silence gate (Dec 14 re-take: 4.0 s before Next)
   R.say(sam, 'next');   // TUT-RECUT: every video leads to the next lesson in Help
   await P.settle(sam);
-  await P.hold(sam, 1500);
+  await P.hold(sam, 1000);   // take-4 review: 3.55 s of quiet on the Up next card, ~0.5 s trimmed
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-LOOK taps]', JSON.stringify(P.taps()));

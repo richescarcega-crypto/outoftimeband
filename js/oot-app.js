@@ -15840,7 +15840,7 @@ function _ootOpenMediaEditor(slot, opts){
     aspect: slot === 'home' ? _ootHomeFrameAspect() : (slot === 'portrait' ? 1 : null) };
   var ov = document.getElementById('oot-media');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-media'; document.body.appendChild(ov); }
-  ov.setAttribute('data-slot', slot);
+  ov.setAttribute('data-slot', slot); ov.style.visibility = '';
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'Profile photo' : copy.title) + '</div>' + _ootCloseBtn('inv-close med-close') + '</div>' +
     (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + (_ootPortraitAssetOf(forMember) ? '<button type="button" class="onb-secondary med-reframe-portrait" style="margin:2px 0 0">Reframe this photo</button>' : '') + '<span>' + (ps ? 'Current profile photo. Reframe it, or choose a new picture below.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
@@ -15880,12 +15880,16 @@ function _ootOpenMediaEditor(slot, opts){
     // PHOTO-INVIEW (Rich, Dec 12): a picked photo opened mostly below the bottom of the screen. Bring the whole preview into view.
     var stg = ov.querySelector('.med-stage'); try { stg.scrollIntoView({ block: 'start', behavior: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); } catch(e){}
   };
+  // MEDIA-SWAP (band-look take-4 review): an error from an earlier pick stays up until the new picture has decoded,
+  // then both change in one render (the sheet no longer collapses for a frame, then grows with the picture).
+  var decoded = function(img){ return img && img.decode ? img.decode().then(function(){ return img; }, function(){ return img; }) : img; };
+  var showErr = function(msg, help){ lowres.style.display = 'none'; err.textContent = msg; err.style.display = 'block'; fmt.textContent = help || ''; fmt.style.display = help ? 'block' : 'none'; };
   var loadFile = function(f, after){
-    err.style.display = 'none'; fmt.style.display = 'none'; lowres.style.display = 'none';
     var chk = window.OOT_MEDIA.checkFile(f);
-    if(!chk.ok){ err.textContent = chk.message; err.style.display = 'block'; if(chk.help){ fmt.textContent = chk.help; fmt.style.display = 'block'; } return; }
-    window.OOT_MEDIA.fileToImage(f).then(function(img){
+    if(!chk.ok){ showErr(chk.message, chk.help); return; }
+    window.OOT_MEDIA.fileToImage(f).then(decoded).then(function(img){
       if(!_ootMedia) return;
+      err.style.display = 'none'; fmt.style.display = 'none';
       _ootMedia.img = img; _ootMedia.zoom = 1; _ootMedia.cx = 0.5; _ootMedia.cy = 0.5; _ootMedia.fit = false; _ootMedia.source = { kind: 'file' };
       var adv = window.OOT_MEDIA.sizeAdvice ? window.OOT_MEDIA.sizeAdvice(_ootMedia.slot, img.naturalWidth, img.naturalHeight) : '';   // BAND-IMG-SIZE
       lowres.textContent = adv; lowres.style.display = adv ? 'block' : 'none';
@@ -15894,7 +15898,7 @@ function _ootOpenMediaEditor(slot, opts){
       if(_ootMedia.slot === 'logo'){ _ootMedia.shape = 'original'; _ootMedia.place = null; _ootMedia.iconSeparate = false; var nt = ov.querySelector('.med-note'); if(nt) nt.style.display = 'none'; _ootMediaAutoCircle(); var zz = ov.querySelector('.med-zoom'); if(zz) zz.value = _ootMedia.zoom; }
       showStage();
       if(after) after();
-    }, function(e){ err.textContent = e.message; err.style.display = 'block'; if(e.help){ fmt.textContent = e.help; fmt.style.display = 'block'; } });
+    }, function(e){ showErr(e.message, e.help); });
   };
   var choices = OOT_PHOTO_CHOICES.wire(ov, {
     onFile: function(f){ loadFile(f); },
@@ -15904,9 +15908,9 @@ function _ootOpenMediaEditor(slot, opts){
   });
   /** Start from an image the band already has (no upload): its kept original, with its saved Home framing. */
   var useAsset = function(assetId){
-    err.style.display = 'none';
-    return Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage)]).then(function(r){
+    return Promise.all([window.OOT_MEDIA.loadAsset(db, _ootMedia.bandId, assetId), window.OOT_MEDIA.loadOriginal(db, _ootMedia.bandId, assetId).then(window.OOT_MEDIA.loadImage).then(decoded)]).then(function(r){
       if(!_ootMedia) return;
+      err.style.display = 'none'; fmt.style.display = 'none';
       var a = r[0], c = (a.crops || {})[_ootMedia.slot] || null;
       if(_ootMedia.slot === 'logo'){
         var fr = function(x){ return x ? { shape: x.shape === 'circle' ? 'circle' : 'original', zoom: x.zoom || 1, cx: x.cx != null ? x.cx : 0.5, cy: x.cy != null ? x.cy : 0.5 } : null; };
@@ -16034,7 +16038,13 @@ function _ootOpenMediaEditor(slot, opts){
     }, function(){ btn.disabled = false; btn.textContent = 'Use Out of Time\'s original logo'; err.textContent = 'The original logo couldn\'t be loaded.'; err.style.display = 'block'; });
   };
   // Tapping the logo (or Home ⋮ → Change logo) opens the saved logo ready to reframe: no second upload, no extra step.
-  if(slot === 'logo' && cur && cur.assetId && curSrc && !opts.chooser){ ov.classList.add('med-reframing'); useAsset(cur.assetId); }
+  // MEDIA-OPEN-FULL (band-look take-4 review): the sheet opened short with no logo, then grew ~240 px as it loaded.
+  // It now appears once the saved logo is drawn, at full height (shown anyway after 2.5 s, or if it can't load).
+  if(slot === 'logo' && cur && cur.assetId && curSrc && !opts.chooser){
+    ov.classList.add('med-reframing'); ov.style.visibility = 'hidden';
+    var reveal = function(){ clearTimeout(revealTimer); ov.style.visibility = ''; }, revealTimer = setTimeout(reveal, 2500);
+    useAsset(cur.assetId).then(reveal, reveal);
+  }
   var other = ov.querySelector('.med-other');
   if(other) other.onclick = function(){ ov.classList.remove('med-reframing'); var c = ov.querySelector('.oot-sheet-card'); if(c) c.scrollTop = 0; };
 }

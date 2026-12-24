@@ -11,6 +11,8 @@
 //     phone the chooser covers the band bar, so this stands in for a switch arriving from
 //     elsewhere (e.g. a notice);
 //   - HP1 turns on the app's light theme with page.evaluate (body.light), as Display mode does.
+//   - MEDIA-SWAP (HP1): a requestAnimationFrame log of the sheet is put in the page and read back (page.evaluate) while
+//     the photo replaces the PDF error.
 //
 // Run with: npm run test:browser
 
@@ -112,8 +114,18 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   assert.equal(await rich.page.isVisible('#oot-media .med-stage'), false);
   assert.equal(await rich.page.locator('#oot-media input[type=checkbox]').count(), 0, 'no AI or permission boxes');
   // "Choose a file" → the image saved in Downloads.
+  // MEDIA-SWAP (band-look take-4 frame review): the error stays until the photo has decoded, then both change in one
+  // render; no frame shows neither (the sheet collapsing, then growing).
+  await rich.page.evaluate(() => {
+    const log = window.__medFrames = [], vis = (el) => !!el && el.getClientRects().length > 0;
+    requestAnimationFrame(function f() { if (window.__medFrames !== log) return; log.push({ err: vis(document.querySelector('#oot-media .med-error')), stage: vis(document.querySelector('#oot-media .med-stage')) }); if (log.length < 600) requestAnimationFrame(f); });
+  });
   await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
   await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rich.page.waitForTimeout(150);
+  const swap = await rich.page.evaluate(() => { const l = window.__medFrames; window.__medFrames = null; return l; });
+  assert.ok(swap.length > 3 && swap[0].err && swap[swap.length - 1].stage && !swap[swap.length - 1].err, 'MEDIA-SWAP: from the error to the photo: ' + JSON.stringify(swap.slice(0, 3)));
+  swap.forEach((f, i) => assert.ok(f.err || f.stage, `MEDIA-SWAP: frame ${i} has neither the error nor the photo: ${JSON.stringify(swap.slice(Math.max(0, i - 2), i + 2))}`));
   const shape = await rich.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('home-social-row').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
   assert.ok(Math.abs(shape.preview - shape.panel) < 0.02, 'the preview has the Home panel\'s shape: ' + JSON.stringify(shape));
   await rich.page.click('#oot-media .med-fit[data-v="fit"]');

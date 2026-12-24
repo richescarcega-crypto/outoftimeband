@@ -4556,6 +4556,14 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   open. Fix: put the saved image (already in memory) on Home before the
   editor closes, instead of waiting for the stored copy to load. Proof: a browser test that saves a logo and logs each
   frame from Save until the editor is gone: no frame shows the Add button once the editor has started closing.
+- [ ] **MEDIA-SHEET-GROW** (band-look take-4 frame review, Dec 24): the logo and band-photo editor sheet grows in one
+  frame when something appears in it: the HEIC error and its how-to (~19.8 s in take 4), and a picked photo or logo
+  (~150 px when the logo replaced the HEIC error, 34.93 s). Who sees it: every bandleader adding a logo or band photo, and
+  every musician adding a profile photo (same sheet); on film each reads as a jump. Already fixed in this area (Dec 24,
+  MEDIA-SWAP and MEDIA-OPEN-FULL in js/oot-app.js): the error is no longer cleared a frame early (no collapse first),
+  and Change logo opens at its full height with the logo in. Still open (an idea, not built): ease the sheet's height
+  over ~250 ms when the error, the how-to or the picture appears, as ANNOUNCE-TUCK-JUMP does. Proof: a browser test that
+  picks a HEIC file, then a PNG, logging every frame: the sheet's content height changes by at most 40 px a frame.
 - [ ] **EMPTY-GIG-QUIP-TRUTH** (band-look take-1 frame review, Dec 24): on a new band's Home, the empty-gig card's quip
   changes while it's being read, and one of them says "YOUR SETLIST IS READY TO PLAY" on a band with no gig and no
   setlist. Who sees it: every new band's leader and members on first open. Fix: hold one quip per visit, and offer only
