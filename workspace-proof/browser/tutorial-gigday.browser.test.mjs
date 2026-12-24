@@ -35,6 +35,7 @@ const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { glide } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -129,6 +130,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   // No jumps (TUTORIAL-STYLE §5): the change Pat made off camera is said before its result is shown.
   assert.match(sv, new RegExp(`Latest change · from Pat Rivera Load-in: ${SC_FROM} → ${SC_TO}`), 'TRUTH: the change the line names');
   assert.ok(L.LINE.change0.text.includes(SC_FROM.replace(' PM', '')) && L.LINE.change0.text.includes(SC_TO.replace(' PM', '')), 'the line says the same times');
+  // Gig-day take-40 review: the ring on the change jumped the page 255 px in a frame; it glides there first, change and
+  // Got it in view (footage only, page code; a person would swipe).
+  if (RECORD) await glide(sp, sp.locator('#oot-show .gc-mine').first(), { margin: 24, ms: 600 });
   R.say(sam, 'change0');
   await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
   await R.settle();
@@ -156,6 +160,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   await sam.ctx.setOffline(true);
   const sync = sp.locator('#oot-show .sv-sync');
   await sp.waitForFunction(() => /Offline — showing what this phone last loaded at/.test((document.querySelector('#oot-show .sv-sync') || {}).innerText || ''), null, { timeout: 10000 });
+  // Gig-day take-40 review: the offline note (pinned to the page's bottom) covered "Use the side door on Pier Road"
+  // half-way. The page glides to its end, where the note sits below everything (footage only; a person would swipe).
+  if (RECORD) await glide(sp, sync, { to: 1e6, ms: 600 });
   const offline = async () => {
     const t = flat(await sp.innerText('#oot-show'));
     assert.match(t, TIMES);
