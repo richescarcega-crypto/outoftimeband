@@ -1,6 +1,7 @@
 // Browser story TUT-CON: the lesson "Band contacts", on two phones, in template 2, paced by tutorial-paced.mjs
-// (TUT-RECUT lesson 7, Dec 12; split from "Gig pay and band contacts" on Dec 12). Harbor Street Band has its five
-// people, its logo and band photo (off camera).
+// (TUT-RECUT lesson 7, Dec 12; split from "Gig pay and band contacts" on Dec 12). It starts from the lesson band
+// (lesson-band.mjs): Harbor Street Band with its history and six contacts (Pier Street Hall's booker, the venues, a
+// photographer, a sub keys player, a wedding planner); Marco, Pier Street Hall's sound engineer, is the one added here.
 // Pat: Home (the question) → Mates → Contacts → Add contact → name, role, venue, phone, email, prefers a text → Add contact.
 // Sam: Home → Mates → Contacts → the contact, with its call / text / email buttons (the preferred one first).
 // Sam copies Marco's email address (the green note), then opens Edit contact from the ⋮ and closes it unchanged.
@@ -9,8 +10,11 @@
 // It also proves CONTACT-SELF: the person who added a contact isn't told about it (bandmates are).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the band's logo and Home photo are handed to the app's pickers (setInputFiles), off camera;
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, and every contact but Marco) is written straight
+//     to the emulator database with admin access (lesson-band.mjs seedHistory, without ct-marco); join stamps and
+//     colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - "Prefers" is picked with selectOption (a phone shows its own list for the menu);
 //   - every phone's context is given clipboard permission up front (journeys.mjs), as a phone's browser grants it on a tap;
@@ -26,16 +30,18 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band as harbor, homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
+import { lessonBand, CONTACTS, BANDS, CAST } from './lesson-band.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('contacts', { v2: true });
-const BAND = 'Harbor Street Band';
-const VENUE = 'Pier Street Hall';
-const CONTACT = 'Marco Ruiz';
+const BAND = BANDS.harbor.name;
+const CT = CONTACTS.find((c) => c.rid === 'ct-marco');   // Marco Ruiz, Pier Street Hall's sound engineer
+const VENUE = CT.org, CONTACT = CT.name;
+const HARBOR_CONTACTS = CONTACTS.filter((c) => c.band === 'harbor');
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -60,11 +66,16 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   const sam = await J.phone('TUTCON-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await harbor(J, pat, ['sam', 'ed', 'jo', 'dana'], { sam });
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['ct-marco'] });
+  const B = bands.harbor;
+  void BAND;
+  // TRUTH: the band already keeps its other contacts, and Marco isn't one of them yet.
+  { const cs = Object.values(await listDocs(testEnv, `bands/${B}/contacts`));
+    assert.equal(cs.length, HARBOR_CONTACTS.length - 1);
+    assert.ok(!cs.some((c) => c.name === CONTACT)); }
   // Off camera: Sam's Mates photos are loaded once, so Sam's first Mates on camera shows faces, not initials (review Dec 14).
   await J.openTab(sp, 'band', '#band-roster-menu-btn');
-  for (const n of ['Pat Rivera', 'Dana Reyes', 'Ed Brooks', 'Jo Marsh']) await sp.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
+  for (const n of ['pat', 'dana', 'eli', 'jo'].map((k) => CAST[k].name)) await sp.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p); await homeHasArt(sp);
@@ -115,8 +126,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
     if (RECORD) await p.waitForTimeout(350);
   };
   await fillOne('#ct-org', VENUE);
-  await fillOne('#ct-ph', '555-0142');   // PHONE-FORMAT-FLIP fixed: "555-0142" never shows as "(555) 014-2"
-  await fillOne('#ct-em', 'marco@example.test');
+  await fillOne('#ct-ph', CT.ph);   // PHONE-FORMAT-FLIP fixed: "555-0142" never shows as "(555) 014-2"
+  await fillOne('#ct-em', CT.em);
   if (RECORD) await R.unspot(pat);
   await P.settle(pat);
   // REQUEST 203 (Rich, Dec 14): their preferred way if you know it, any way until you find out; then the pick.
@@ -175,8 +186,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const card = flat(await row.innerText());
   assert.match(card, new RegExp('Sound engineer · ' + VENUE));
-  assert.match(card, /555-0142/);
-  assert.match(card, /marco@example\.test/);
+  assert.ok(card.includes(CT.ph), 'the number');
+  assert.ok(card.includes(CT.em), 'the email');
   // Call, text and email, the preferred way (a text) first.
   assert.deepEqual(await row.locator('.ct-act').evaluateAll((a) => a.map((x) => x.className.replace(/\s+/g, ' ').trim())), ['ct-act ct-act-text is-pref', 'ct-act ct-act-call', 'ct-act ct-act-email']);
   R.say(sam, 'reach');
@@ -217,7 +228,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // All five read in one frame: read one at a time, a scroll settling between reads moved some and not others (Dec 16).
   const ys = await row.evaluate((r) => ['.ct-ph-line', '.ct-em-line', '.ct-org-line', '.ct-pref-line', '.oot-contact-actions .oot-pop-kebab'].map((q) => r.querySelector(q).getBoundingClientRect().top));
   assert.deepEqual([...ys].sort((a, b) => a - b), ys, 'phone, email, venue, Prefers, ⋮: the order they are named');
-  assert.match(flat(await phLine.innerText()), /555-0142/);
+  assert.ok(flat(await phLine.innerText()).includes(CT.ph));
   assert.match(await phLine.locator('a').getAttribute('href'), /^tel:/, 'the number calls');
   // REQUEST 203: the number and the Call button both call; both are ringed as they're named.
   const callBtn = row.locator('.ct-act-call');
@@ -230,7 +241,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'cardem');
   // Take-2 review: Copy landed 0.8 s late; its ring now carries the whole line (Copy sits beside the address).
   await toastTap(R, P, sam, '#contacts-list .ct-copy-em', 'Copy', 'copied', /^Email address copied$/);
-  assert.equal(await sp.evaluate(() => navigator.clipboard.readText()), 'marco@example.test', 'the address is on the clipboard (page.evaluate: a check only)');
+  assert.equal(await sp.evaluate(() => navigator.clipboard.readText()), CT.em, 'the address is on the clipboard (page.evaluate: a check only)');
   assert.equal(flat(await orgLine.innerText()).replace(/^\S+\s*/, ''), VENUE);
   R.say(sam, 'cardorg');
   await P.show(sam, orgLine);
@@ -266,7 +277,9 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.allQuotedChecked();
   console.log('[TUT-CON taps]', JSON.stringify(P.taps()));
 
-  assert.deepEqual(Object.values(await listDocs(testEnv, `bands/${B}/contacts`)).map((c) => [c.name, c.role, c.org, c.ph, c.em, c.pref]), [[CONTACT, 'Sound engineer', VENUE, '555-0142', 'marco@example.test', 'text']]);
+  const cs1 = Object.values(await listDocs(testEnv, `bands/${B}/contacts`));
+  assert.equal(cs1.length, HARBOR_CONTACTS.length, 'the band now keeps all seven');
+  assert.deepEqual(cs1.filter((c) => c.name === CONTACT).map((c) => [c.name, c.role, c.org, c.ph, c.em, c.pref]), [[CONTACT, 'Sound engineer', VENUE, CT.ph, CT.em, 'text']]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));
