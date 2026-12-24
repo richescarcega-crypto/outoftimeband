@@ -137,7 +137,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   };
   R.say(pat, 'details');
   if (RECORD) await R.spot(pat, p.locator('#gd-name'));
-  await typeInLine(R, L, pat, '#gd-name', GIG, 0.5);
+  await typeInLine(R, L, pat, '#gd-name', GIG, 0.35);   // take-2 review: the finished name ringed ~1 s before the venue
   await letGo('gd-name');
   await RR.untilWord(pat, 'details', ' then the venue');
   if (RECORD) await R.spot(pat, p.locator('#gd-venue'));
@@ -164,13 +164,19 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   await letGo('gd-settime');
   await frameStop(p, 'TUT-G', 'the set-time box');
   assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-settime')], ['6:00 PM', '8:00 PM']);
-  await R.until(1, 0); await P.hold(pat, 900);
+  // Take-2 review: 0.3 s here, not 0.9 s, so the quiet before "To save the gig" stays under 3.5 s with the longer glide.
+  await R.until(1, 0); await P.hold(pat, 300);
   // Take-1 frame review: the sheet jumped ~40 px to Add gig as it was ringed. It's glided there first, under the ring on
-  // the set-time box, so the kit's ring and tap find it in view.
+  // the set-time box, so the kit's ring and tap find it in view. Take-2 review: ~570 px in 0.6 s stepped 76–92 px a
+  // frame; the glide now takes ~1.45 s (≤40 px a frame on film, glideStep), and Add gig is then watched each frame,
+  // like the set-time box, through its ring and tap.
   const addGig = p.locator('#gig-detail-modal #gd-body button.sb');
-  console.log('[TUT-G Add gig glide px]', await glide(p, addGig, { ring: settime, ms: RECORD ? 600 : 100 }));
+  console.log('[TUT-G Add gig glide px]', await glide(p, addGig, { ring: settime, ms: RECORD ? 1450 : 100, maxMs: 1500 }));
   await glideStep(p, RECORD, 'TUT-G', 'Add gig');
   assert.ok(await inView(addGig), 'Add gig is in view before its ring');
+  await frameWatch(addGig);
+  // The watch ends as the sheet starts closing (its slide-out is the tap's result, not a jump).
+  await p.evaluate(() => { const m = document.getElementById('gig-detail-modal'); const o = new MutationObserver(() => { if (!m.classList.contains('on')) { window.__fw.on = false; o.disconnect(); } }); o.observe(m, { attributes: true, attributeFilter: ['class'] }); });
   await R.settle();
   R.say(pat, 'add');
   // No dead air (Dec 13 review: 3.2 s of still Calendar before the ticket line): the next line starts ~1.2 s after the sheet closes.
@@ -178,6 +184,7 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 }); await clearTapRing(p); await p.waitForTimeout(1200); });
   await R.tap(pat, '#gig-detail-modal #gd-body button.sb', 'Add gig');   // no toast: the new gig opens on its date (checked below)
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
+  await frameStop(p, 'TUT-G', 'Add gig');
   // The Calendar key's gig mark, on the new gig's date (Rich, Dec 13: the key is explained in the next lesson).
   const day = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
   await day.locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
