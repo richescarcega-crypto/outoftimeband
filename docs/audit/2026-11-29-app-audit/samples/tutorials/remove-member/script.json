@@ -2,13 +2,18 @@
  "title": "Remove someone from the band",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "note": "Request 141 (Dec 13): one of three lessons split from roles. Pat removes Jo from Home → Mates → Jo's ⋮ → Remove from band → Remove; Jo's past text stays in Band Chat, marked (left the band).",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
    "text": "When a bandmate leaves, remove them from the band. Their past messages stay."
+  },
+  {
+   "id": "lead",
+   "who": "pat",
+   "text": "Only owners and admins can remove a bandmate from the band."
   },
   {
    "id": "say1",
@@ -39,7 +44,7 @@
   {
    "id": "bands",
    "who": "pat",
-   "text": "Your bands are under Bands, at the top. With more bands, it reads Switch."
+   "text": "Pat plays in two bands, so the button at the top reads Switch."
   },
   {
    "id": "jophone",

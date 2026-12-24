@@ -1,8 +1,9 @@
 // Browser story TUT-REMOVE (request 141, Dec 13: one of three lessons split from roles): "Remove someone from the band",
-// in template 2, paced by tutorial-paced.mjs, on Pat's phone. Harbor Street Band has its five people, logo and band
-// photo, set up off camera, and Jo has texted the band and Pat.
+// in template 2, paced by tutorial-paced.mjs, on Pat's phone. It starts from the lesson band (lesson-band.mjs): Harbor
+// Street Band with its history (Pat also plays in The Low Tide Trio, so his band button reads Switch), and Jo has texted
+// the band and Pat.
 // Rebuilt Dec 14 from the bandleader's review: Pat: Home (the question) → Mates → Jo → back to Home: one app holds
-// several bands, Pat's Bands button ringed → Jo's phone: Switch → Jo's three bands (Jo's other two stay as they are) →
+// several bands, Pat's Switch button ringed → Jo's phone: Switch → Jo's three bands (Jo's other two stay as they are) →
 // Pat: Mates → Jo's ⋮ → the Remove from band row (this band only) → Remove from band → the
 // dialog (what Jo loses; what stays) → Remove (the toast) → Chat → Band Chat: Jo's text is still there, marked
 // "(left the band)". On the way, the Chat list keeps Pat's direct messages with Jo, marked "(left the band)" (request
@@ -10,13 +11,15 @@
 // It also proves Jo stored as removed, Jo gone from Mates, and Jo's text kept with "(left the band)".
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the band is made off camera through the app's screens (band()): the invitation links are handed between phones by
-//     the test; Sam, Ed and Dana join on phones closed straight after;
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
+//     database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the bands are made off camera through the app's screens (lessonBand): the invitation links are handed between
+//     phones by the test; Sam, Eli, Dana and Maya join on phones closed straight after; the art and profile photos go
+//     to the app's pickers with setInputFiles;
 //   - Jo's texts to the band and to Pat are sent off camera on Jo's phone, through Band Chat and Jo's chat with Pat
 //     (the app's own screens), before filming;
-//   - Jo's two other bands (Lantern Bay Trio, Northside Swing Collective) are started off camera on Jo's phone through
+//   - Jo's two other bands (Northside Swing Collective, Copper Kettle Quartet: lesson-band.mjs) are started off camera on Jo's phone through
 //     Home ⋮ → Create another band, then Jo switches back to Harbor Street Band;
-//   - the band's logo and photo are handed to the app's pickers (setInputFiles), off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
@@ -38,16 +41,18 @@ import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.m
 import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut } from './tutorial-recut.mjs';
+import { lessonBand, JO_OTHER_BANDS, PIER } from './lesson-band.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('remove-member', { v2: true });
-const JO_TEXT = 'Running ten minutes late tonight, save me a spot by the stage.';
+// Content audit (Dec 24): no "tonight" on an evening with nothing booked; Jo's text is about the gig that's on.
+const JO_TEXT = `I'll bring the spare keyboard stand on the ${PIER.day}th.`;
 const JO_DM = 'Pat, I left the setlist binder in your trunk.';
-const JO_BANDS = ['Lantern Bay Trio', 'Northside Swing Collective'];
+const JO_BANDS = JO_OTHER_BANDS;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -73,8 +78,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const jo = await J.phone('TUTRM-jo', [], L.INIT, L.VCTX);   // filmed: Jo's three bands
   jo.t0 = Date.now();
-  await band(J, pat, ['sam', 'ed', 'jo', 'dana'], { jo });
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const { bands } = await lessonBand(J, testEnv, { pat, jo });
+  const B = bands.harbor;
   // Off camera: Jo texts the band from Band Chat.
   await J.openBandChat(jo.page);
   await jo.page.fill('#cin', JO_TEXT);
@@ -107,7 +112,9 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
 
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'hook');
+  R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
+  await P.settle(pat);
+  R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
   await P.settle(pat);
   R.say(pat, 'say1');
   await P.tap(pat, '#tb-band', 'Mates');
@@ -122,7 +129,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'multi');
   await P.settle(pat);
   const patBands = p.locator('#oot-band-bar .bb-switch');
-  assert.equal((await patBands.innerText()).trim(), 'Bands', 'Pat is in one band: the button reads Bands');
+  assert.equal((await patBands.innerText()).trim(), 'Switch', 'TRUTH: Pat is in two bands, so the button reads Switch');
   R.say(pat, 'bands');
   await P.show(pat, patBands);
   await P.settle(pat);
