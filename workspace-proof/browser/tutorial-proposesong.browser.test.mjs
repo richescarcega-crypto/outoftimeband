@@ -17,6 +17,11 @@
 //   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
 //     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the test holds the lookup's last MusicBrainz answer (the work's lyrics page) until "The app looks up that
+//     recording's details." has been said, so the "Looking it up online" card is seen, ringed, through its line (on a
+//     phone the lookup takes its own few seconds);
+//   - the suggestion sheet and the song's page are glided (their scroll position set each frame by page code; a person
+//     would swipe) to "Why this song?" and to Length..recording, so no ring jumps the screen (frame review, Dec 23);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -87,10 +92,15 @@ async function tempoHelper(ctx) {
     route.fulfill({ headers: cors, json: { ok: true, found: false } });
   });
 }
+// Frame review (Dec 23): the "Looking it up online" card flashed, ringed, 6 frames before Found it. While `mbHold` is
+// set, the work's answer (the lookup's last MusicBrainz call) waits for the test to open it.
+let mbHold = null;
+const gate = () => { let open; const promise = new Promise((r) => { open = r; }); return { promise, open }; };
 async function musicBrainz(ctx) {
-  await ctx.route('https://musicbrainz.org/ws/2/**', (route) => {
+  await ctx.route('https://musicbrainz.org/ws/2/**', async (route) => {
     const u = new URL(route.request().url());
     const m = u.pathname.match(/\/ws\/2\/(recording|work)(?:\/([^/]+))?$/);
+    if (m && m[1] === 'work' && mbHold) await mbHold.promise;
     if (m && m[1] === 'recording' && !m[2]) {
       const hit = (u.searchParams.get('query') || '').toLowerCase().includes('"neon tide"');
       return route.fulfill({ json: { recordings: hit ? [{ id: 'demo-rec-neon', score: 100, title: 'Neon Tide', length: 254000, 'artist-credit': [{ name: ART, artist: { name: ART } }], releases: [{ title: 'Low Tide Radio', status: 'Official', date: '2019-05-03', 'release-group': { 'primary-type': 'Album', 'secondary-types': [] } }] }] : [] } });
@@ -98,6 +108,56 @@ async function musicBrainz(ctx) {
     if (m && m[1] === 'recording') return route.fulfill({ json: { id: m[2], relations: [{ type: 'performance', work: { id: 'demo-work-neon', title: 'Neon Tide' } }] } });
     route.fulfill({ json: { relations: m && m[2] === 'demo-work-neon' ? [{ type: 'lyrics', url: { resource: LYRICS } }] : [] } });
   });
+}
+/** Footage only (page code; a person would swipe): glide the scroll area that holds `first` so `first`..`last` sit
+ *  inside its visible part, below a sticky sheet header (.moh) and `margin` px clear of either edge, eased over `ms`
+ *  (as tutorial-pay's glide). When `ring` is given the gold ring is put on it in the same frames, so the ring moves
+ *  with the content and the dim never lifts. Returns the px moved. */
+async function glideSpan(p, first, last, { ring = null, ms = 320, margin = 24 } = {}) {
+  const lastEl = await last.elementHandle(), ringEl = ring ? await ring.elementHandle() : null;
+  try {
+    return await first.evaluate((el, [lastEl, ringEl, ms, margin]) => {
+      let sc = el.parentElement;
+      for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+      if (!sc || sc === document.body) sc = document.scrollingElement;
+      const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+      const head = sc.querySelector('.moh'), hb = head && head.getBoundingClientRect();
+      const lo = Math.max(view.top, hb && hb.bottom > view.top && hb.top < view.bottom ? hb.bottom : view.top) + margin, hi = Math.min(view.bottom, innerHeight) - margin;
+      const a = el.getBoundingClientRect(), b = lastEl.getBoundingClientRect();
+      let dy = a.top < lo ? a.top - lo : b.bottom > hi ? Math.min(b.bottom - hi, a.top - lo) : 0;
+      const s0 = sc.scrollTop;
+      dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
+      if (Math.abs(dy) < 1) return 0;
+      const put = () => { if (ringEl && ringEl.isConnected && window.__spot && document.getElementById('__spot')) window.__spot(ringEl.getBoundingClientRect()); };
+      return new Promise((done) => {
+        let t0 = null;
+        const f = (now) => {
+          if (t0 == null) t0 = now;
+          const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          sc.scrollTo({ top: s0 + dy * e, behavior: 'instant' });
+          put();
+          if (k < 1) requestAnimationFrame(f); else done(Math.round(dy));
+        };
+        requestAnimationFrame(f);
+      });
+    }, [lastEl, ringEl, ms, margin]);
+  } finally { await lastEl.dispose(); if (ringEl) await ringEl.dispose(); }
+}
+/** Is `loc` wholly in its scroll area's visible part, below a sticky header (so a ring needs no scroll)? */
+const shown = (loc) => loc.evaluate((el) => {
+  let sc = el.parentElement;
+  for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+  if (!sc || sc === document.body) sc = document.scrollingElement;
+  const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+  const head = sc.querySelector('.moh'), hb = head && head.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const top = Math.max(view.top, hb && hb.bottom > view.top && hb.top < view.bottom ? hb.bottom : view.top);
+  return r.top >= top - 1 && r.bottom <= Math.min(view.bottom, innerHeight) + 1;
+});
+/** Waits until the words before `before` in line `id` are said, plus `pad` s. */
+async function untilWordAt(R, id, before, pad = 0) {
+  const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+  const t = L.wordEnd ? L.wordEnd(id, i) : null;
+  await R.until(Math.max(0, (t != null ? t : L.dur(id) * i / L.LINE[id].text.length) + pad) / L.dur(id), 0);
 }
 const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has: page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
 
@@ -129,7 +189,8 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'hook');
-  await P.show(sam, sp.locator('#tb-songs'));   // rule 18: the opening rings the button the next line taps
+  // Frame review (Dec 23): the hook doesn't name Songs, so nothing is ringed under it; "Suggestions start in Songs."
+  // rings the tab from its start (P.quick).
   await P.settle(sam);
   R.say(sam, 'tab');
   await P.quick(sam, sp.locator('#tb-songs'));
@@ -144,6 +205,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.tap(sam, sg, 'Suggest a song', sg.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-sugg .sg-find');
   R.say(sam, 'find');
+  if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-find'));   // frame review (Dec 23): ringed from the line's start
   await RR.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
   await R.until(1, 0);   // NO DEAD AIR (first take, Dec 14: 3.8 s here): the Find line follows the typing at once
   // Calsongs review (Dec 14): "Type…, then tap Find" was two actions in one line; Find now has its own line and ring.
@@ -170,28 +232,48 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // Wording review (Dec 23): "at 4:14" is said, so the version tapped shows 4:14.
   assert.equal(flat(await sp.locator('#oot-sugg .sg-result').nth(1).locator('.af-rlen').innerText()), '4:14', 'the version picked runs 4:14');
   R.say(sam, 'pick');
+  // Frame review (Dec 23): the "Looking it up online" card flashed ringed 6 frames before it became Found it. The
+  // lookup's last answer is held (mbHold, named in the shortcuts) and the line starts as soon as the card is up, so the
+  // card stays up and ringed through "The app looks up that recording's details."; Found it is ringed as the next line
+  // starts.
+  mbHold = gate();
+  const busy = sp.locator('#oot-sugg .lk-panel[data-state="busy"]');
+  R.afterNextTap(() => busy.waitFor({ state: 'visible', timeout: 10000 }));
   await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14 (the tap scrolls back to it)
+  await busy.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await busy.locator('.fr-h').innerText()), 'Looking it up online', 'the lookup card is up as its line starts');
   // NO DEAD AIR (first take, Dec 14: 4.2 s here): a short line while the look-up runs, as in Add a song.
   R.say(sam, 'lookup');
-  await RR.along(sam, 'lookup', [[sp.locator('#oot-sugg .lk-panel'), 'recording']], 0);
+  if (RECORD) await R.spot(sam, busy);
+  await R.until(1, 0);
+  assert.ok(await busy.isVisible(), 'the lookup card is still up as its line ends');
+  const heldAt = Date.now(); mbHold.open(); mbHold = null;
   await sp.waitForSelector('#oot-sugg .lk-panel[data-state="done"]', { timeout: 20000 });
-  await R.until(1, 0); await P.hold(sam, 500);   // a breath between the two look-up lines (first take: 0.09 s)
+  console.log('[TUT-P found it after the hold, ms]', Date.now() - heldAt);
+  const foundHead = sp.locator('#oot-sugg .lk-panel .fr-head');
+  if (RECORD) await R.spot(sam, foundHead);
+  await P.hold(sam, 300);   // a breath between the two look-up lines, Found it ringed
   assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-bpm', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', '118', LYRICS]);
   R.say(sam, 'filled');
-  await RR.along(sam, 'filled', [[sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="bpm"]'), 'beats per minute'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page'], [sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art'), 'album art']]);
+  await RR.along(sam, 'filled', [[foundHead, 'The app fills in'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="bpm"]'), 'beats per minute'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page'], [sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art'), 'album art']]);
   // A detail the look-up can't find (not every recording has a tempo) is added later (the bandleader, Dec 14).
   // Wording review (Dec 23): "everything was found" rings the look-up panel, which says so; the hidden Find missing
   // details button is not named or ringed, only where a missing detail is added (Songs).
   assert.match(flat(await sp.innerText('#oot-sugg .lk-panel .fr-h')), /^Found it/, 'the panel says everything was found');
   R.say(sam, 'later');
-  if (RECORD) { await R.spot(sam, sp.locator('#oot-sugg .lk-panel')); await RR.untilWord(sam, 'later', ' A missing'); await R.unspot(sam); }
-  await R.until(1, 0); await P.hold(sam, 400);   // a breath (take 2: 0.08 s)
+  // Frame review (Dec 23): "added later in Songs" named a place not on screen (Songs lies under the sheet's dark
+  // backdrop); the line now says only that it can be added later, over the panel. The panel stays ringed to the line's
+  // end and the sheet glides to "Why this song?" with the ring moving along (no instant scroll, no undimmed frame).
+  const lkPanel = sp.locator('#oot-sugg .lk-panel');
+  if (RECORD) await R.spot(sam, lkPanel);
+  await R.until(1, 0); await P.hold(sam, 300);   // a breath (take 2: 0.08 s)
   // Wording review (Dec 23): the field is named by its label (Why this song?), ringed from the line's start, and the
   // note is typed as its words are said.
   const noteBox = sp.locator('#oot-sugg label.onb-label', { has: sp.locator('.sg-note') });
   assert.match(flat(await noteBox.innerText()), /^Why this song\?/, 'the note box is labelled Why this song?');
+  console.log('[TUT-P glide to Why this song? px]', await glideSpan(sp, noteBox, noteBox, { ring: RECORD ? lkPanel : null, ms: RECORD ? 360 : 0, margin: 48 }));
+  assert.ok(await shown(noteBox), 'Why this song? is in view before its line');
   R.say(sam, 'note');
-  await sp.locator('#oot-sugg .sg-note').scrollIntoViewIfNeeded();
   if (RECORD) await R.spot(sam, noteBox);
   await RR.untilWord(sam, 'note', ' Great');
   // TYPING-PACE (Rich, request 88): typing never trails its words.
@@ -206,7 +288,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'tapsend');
   await toastTap(R, P, sam, '#oot-sugg .sg-save', 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
   // Review r1-D: the toast lay over the suggestion card; the card is seen clear before the phone changes.
-  await toastFaded(sp); await P.hold(sam, 1500);
+  await toastFaded(sp); await P.hold(sam, 700);   // frame review (Dec 23): 4.8 s of quiet here; 0.8 s less
   R.seg.end(g, sam);
 
   // ── Pat sees it, votes and accepts. ──
@@ -241,8 +323,21 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
   await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
+  // Frame review (Dec 23): Length was ringed ~4 frames after an instant scroll. The page glides to Length..recording
+  // while "Here's the song's page" is said, Length is ringed and held through "length", then BPM and the recording on
+  // their words, with nothing scrolling.
+  const pg = ['#si-dur', '#si-bpm', '#si-yt'].map((c) => pp.locator('#song-info-modal ' + c));
   R.say(pat, 'page');
-  await RR.along(pat, 'page', [[pp.locator('#song-info-modal #si-dur'), 'length'], [pp.locator('#song-info-modal #si-bpm'), 'beats per minute'], [pp.locator('#song-info-modal #si-yt'), 'recording']]);
+  R.commit();   // the voice starts now; the glide runs under its first words
+  console.log('[TUT-P glide to the song page details px]', await glideSpan(pp, pg[1], pg[2], { ms: RECORD ? 360 : 0 }));
+  assert.deepEqual(await Promise.all(pg.map(shown)), [true, true, true], 'Length, BPM and the recording are in view as the line names them');
+  if (RECORD) await R.spot(pat, pg[0]);
+  await untilWordAt(R, 'page', ' beats per minute', 0.1);
+  if (RECORD) await R.spot(pat, pg[1]);
+  await untilWordAt(R, 'page', ' recording');
+  if (RECORD) await R.spot(pat, pg[2]);
+  await R.until(1, 0);
+  if (RECORD) { await P.hold(pat, 400); await R.unspot(pat); }
   assert.equal(await pp.inputValue('#song-info-modal #si-bpm'), '118', 'the tempo from Sam’s look-up is on the song');
   // Calsongs review: "Neon Tide is in Songs now" was said over the song's page. Its page is closed, and the song is
   // rung in the Songs list underneath (the banner opened Song suggestions on the Songs tab).
@@ -256,7 +351,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(pat, 'insongs');
   await RR.along(pat, 'insongs', [[card, 'Neon Tide']]);
   // Every detail was found while suggesting, so Find missing details is hidden (the bandleader, Dec 14). Review r1-D:
-  // the footage no longer fakes the button with page.evaluate; the 'later' line already says where it lives.
+  // the footage no longer fakes the button with page.evaluate; the 'later' line says a missing detail can be added later.
   assert.equal(await pp.locator('#songs-find-missing').isHidden(), true, 'nothing is missing, so Find missing details is hidden');
   await P.settle(pat);
   await R.closing(pat, 'next');

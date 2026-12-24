@@ -95,7 +95,7 @@
   {
    "id": "later",
    "who": "sam",
-   "text": "In our example, everything was found. A missing detail can be added later in Songs."
+   "text": "In our example, everything was found. A missing detail can be added later."
   },
   {
    "id": "note",
@@ -161,7 +161,7 @@
   {
    "id": "page",
    "who": "pat",
-   "text": "The song's page opens, with the length, beats per minute and recording Sam found."
+   "text": "Here's the song's page, with the length, beats per minute and recording Sam found."
   },
   {
    "id": "close",
@@ -171,7 +171,7 @@
   {
    "id": "insongs",
    "who": "pat",
-   "text": "Back in Songs, Neon Tide is in the list, with all its details."
+   "text": "Back in Songs, Neon Tide is in the list, with its length."
   },
   {
    "id": "next",
