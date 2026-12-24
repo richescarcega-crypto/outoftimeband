@@ -328,14 +328,19 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // Take-26 review: ~686 px in 2.1 s still peaked at 40-44 film px a frame, and the field was ringed 1.7 s after its line
   // began. Now 3.4 s (peak ~13 CSS px a frame), with the line starting 0.45 s before the glide ends ("Why" comes ~0.45 s
   // in) and the field ringed as the glide lands, so the quiet before it stays short and the ring is up as it's named.
-  const GL = RECORD ? 3400 : 100;
-  const gp = glide(sp, noteBox, { ms: GL, maxMs: GL, margin: 48 });
-  if (RECORD) await sp.waitForTimeout(GL - 450);
-  R.say(sam, 'note');
+  // Take-27 film: 3.9 s of quiet before the line. Now a 3 s glide (peak ~15 CSS px a frame); the line starts 0.65 s
+  // before it lands, the field ringed at once ("Why" ends ~0.64 s in) and the ring riding with it to the end.
+  const GL = RECORD ? 3000 : 100;
+  const gp = glide(sp, noteBox, { ms: GL, maxMs: GL, margin: 48, ring: RECORD ? noteBox : null });
+  if (RECORD) {
+    await sp.waitForTimeout(GL - 650);
+    R.say(sam, 'note');
+    assert.ok(await noteBox.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.top < innerHeight - 80; }), 'the Why this song? label is on screen as its line starts');
+    await noteBox.evaluate((e) => window.__spot(e.getBoundingClientRect())); R.commit(true);
+  } else R.say(sam, 'note');
   console.log('[TUT-P glide to Why this song? px]', await gp);
   await glideStep(sp, RECORD, 'TUT-P', 'Why this song?');
-  assert.ok(await shown(noteBox), 'Why this song? is in view as its line starts');
-  if (RECORD) await R.spot(sam, noteBox);
+  assert.ok(await shown(noteBox), 'Why this song? is in view');
   await RR.untilWord(sam, 'note', ' Great');
   // TYPING-PACE (Rich, request 88): typing never trails its words.
   await sp.locator('#oot-sugg .sg-note').pressSequentially('Great closer for the second set', { delay: RECORD ? 35 : 0 });
