@@ -12792,10 +12792,16 @@ function _ootLinkedStandIns(id){
 function _ootRosterShown(){ return (members || []).filter(function(m){ return !_ootIsMergedStandIn(m); }); }
 /** Mates: one row per person. A claim waiting for the leader shows as the stand-in's row (with the prompt), not the
  *  account's; a confirmed musician's account takes their stand-in's place in the list (where the band knows them). */
+// REMOVE-NO-STALE (Dec 24): a mate being removed leaves Mates as the confirm closes, not a frame or more later when the
+// write's snapshot lands (one bright frame showed the old row and count). The mark goes once the roster no longer has
+// them (so a re-invited mate shows again), or at once if the write fails.
+var _ootRemovingMember = {};
 function _ootMatesRows(){
   var list = members || [], out = [], placed = {};
+  Object.keys(_ootRemovingMember).forEach(function(id){ if(!list.some(function(m){ return m && String(m.id) === id; })) delete _ootRemovingMember[id]; });
   list.forEach(function(m){
     if(!m) return;
+    if(_ootRemovingMember[String(m.id)]) return;
     if(m.sample){
       if(!_ootIsMergedStandIn(m) || _ootClaimWaitingFor(m)) { out.push(m); return; }
       var acct = _ootMergedAccountFor(m);
@@ -13931,12 +13937,15 @@ function _ootRemoveMember(m){
       (m.sample ? 'This is a sample mate (no account).' : 'Their account, personal calendar and other bands are not affected. Past messages, votes and setlists stay, marked "(left the band)".'),
     okLabel: 'Remove', cancelLabel: 'Keep', destructive: true }).then(function(ok){
     if(!ok) return;
+    // REMOVE-NO-STALE: this runs in the same task that hides the dialog, so the next frame already shows the new roster.
+    var _rmRedraw = function(){ try { if(document.getElementById('sc-band').classList.contains('on')) rBand(); } catch(e){} };
+    _ootRemovingMember[String(m.id)] = true; _rmRedraw();
     var p = m.sample
       ? _ootBandWrite(function(){ return db.collection('bands/' + _ootBandIdNow() + '/members').doc(String(m.id)).delete(); }, 'member')
       : window.OOT_BAND_ACCESS.openBand(db, { bandId: _ootBandIdNow(), uid: _ootDraftUid() }).then(function(acc){ return acc.setMemberRole(m.uid || m.id, m.role || 'member', 'removed'); });
     _ootLeaverDone[String(m.uid || m.id)] = true; _ootLeaverDone[String(m.id)] = true;   // LEAVER-NOTICE: this phone did it; no "no longer in" notice
     _ootAfterWrite(p, function(){ toast(m.name + ' removed from ' + _ootBandName(), {tone:'success'}); });
-    p.then(null, function(err){ _ootBandWriteFailed(err, 'member'); });
+    p.then(null, function(err){ delete _ootRemovingMember[String(m.id)]; _rmRedraw(); _ootBandWriteFailed(err, 'member'); });
   });
 }
 function _ootOpenRolesSheet(){

@@ -21,7 +21,12 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, badges in the cut (toasts are never hidden: each is said while up);
 //     the dim held from the Remove from band tap through the dialog's opening until its question is ringed (tutorial-holddim.mjs; the plain run proves it
-//     with the kit's ring put up by the test).
+//     with the kit's ring put up by the test);
+//   - REMOVE-NO-STALE (take-2 review): a page.evaluate arms a requestAnimationFrame log before the Remove tap (it reads
+//     the dialog, Mates' rows and count each frame from the click on, and changes nothing on screen), to prove no frame
+//     shows Jo's row or "5 members" once the dialog has gone; in the plain run and on film;
+//   - footage only: on "other two bands" the ring is put round Jo's two other bands' rows together (page.evaluate of
+//     the kit's ring, one box round both rows).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -137,6 +142,24 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.show(jo, jp.locator('#oot-onboard .onb-bands'));
   await P.settle(jo);
   R.say(jo, 'jostay');
+  // Take-2 review (optional): ring Jo's two other bands while "other two bands" is said (one ring round both rows when
+  // they sit together, else each in turn).
+  if (RECORD) {
+    const others = await Promise.all(JO_BANDS.map((n) => joBands.filter({ hasText: n }).first().boundingBox()));
+    const harbor = await joBands.filter({ hasText: 'Harbor Street Band' }).first().boundingBox();
+    const top = Math.min(...others.map((b) => b.y)), bottom = Math.max(...others.map((b) => b.y + b.height));
+    const together = !(harbor.y > top && harbor.y < bottom);
+    await RR.untilWord(jo, 'jostay', ' other two');
+    if (together) {
+      const x = Math.min(...others.map((b) => b.x)), right = Math.max(...others.map((b) => b.x + b.width));
+      await jp.evaluate((r) => window.__spot(r), { x, y: top, width: right - x, height: bottom - top });
+      await R.until(1, 0); await jp.waitForTimeout(400);
+    } else {
+      for (const n of JO_BANDS) { await R.spot(jo, joBands.filter({ hasText: n }).first()); await jp.waitForTimeout(900); }
+      await R.until(1, 0); await jp.waitForTimeout(400);
+    }
+    await R.unspot(jo);
+  }
   await P.settle(jo);
   R.seg.end(gj, jo);
   // Back on Pat's phone.
@@ -153,6 +176,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await frameWatch(mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));   // take-22 pattern: no one-frame jump through the tap
   if (RECORD) await R.spot(pat, mate(p, 'Jo Marsh'));
   await RR.untilWord(pat, 'removedots', ' name');
+  R.earlyNextTap(0.08);   // take-2 review: the tap landed at +0.15 s after "dots"; armed ~2–3 frames earlier
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   await frameStop(p, 'TUT-REMOVE', 'the three dots');
   const rm = p.locator('.cal-ev-menu .mbr-remove');
@@ -194,6 +218,22 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   assert.match(flat(await p.innerText('#ml-count')), /5 members$/, 'Mates counts 5 before');
   const note = p.locator('#app-toast').filter({ hasText: /^Jo Marsh removed from Harbor Street Band$/ });
   R.afterNextTap(() => note.waitFor({ state: 'visible', timeout: 10000 }));
+  // REMOVE-NO-STALE (take-2 review, app): one full-bright frame showed the old roster (Jo's row, "5 members") after the
+  // dialog closed. Every frame from the click on is logged until a few frames after the new roster shows.
+  await p.evaluate(() => {
+    const log = window.__rmLog = { clicked: false, frames: [], after: 0 };
+    document.getElementById('app-confirm-ok').addEventListener('click', () => { log.clicked = true; }, { capture: true, once: true });
+    const f = () => {
+      if (log.clicked) {
+        const ov = document.getElementById('app-confirm'), dlg = !!ov && getComputedStyle(ov).display !== 'none';
+        const jo = /Jo Marsh/.test(document.getElementById('ml').innerText), count = document.getElementById('ml-count').textContent;
+        log.frames.push({ dlg, jo, count });
+        if (!dlg && !jo && ++log.after >= 30) { log.done = true; return; }
+      }
+      if (log.frames.length < 2000) requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
   await P.tap(pat, '#app-confirm-ok', 'Remove');
   // Take-1 review (wording, the coordinator's): Jo's row leaving Mates and the count going 5 → 4 is the visible proof,
   // so the line says it: the note ringed while it's quoted (and still up when its words end), then the count.
@@ -204,7 +244,16 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await RR.untilWord(pat, 'removed', ', and Mates');
   if (RECORD) assert.ok(await note.isVisible(), 'TOAST-HELD: the note is still up as its words end');
   assert.match(flat(await p.innerText('#ml-count')), /4 members$/, 'Mates now lists 4 members, as said');
-  if (RECORD) { await R.spot(pat, p.locator('#ml-count')); await R.until(1, 0); await p.waitForTimeout(400); await R.unspot(pat); }
+  await p.waitForFunction(() => window.__rmLog && window.__rmLog.done, null, { timeout: 10000 });
+  const rmLog = await p.evaluate(() => window.__rmLog.frames);
+  const closedAt = rmLog.findIndex((f) => !f.dlg);
+  console.log('[TUT-REMOVE REMOVE-NO-STALE frames]', JSON.stringify({ frames: rmLog.length, closedAt, firstClosed: rmLog[closedAt] }));
+  assert.ok(closedAt >= 0, 'the dialog closed');
+  assert.deepEqual(rmLog.slice(closedAt).filter((f) => f.dlg || f.jo || !/4 members$/.test(f.count)), [],
+    'REMOVE-NO-STALE: once the dialog is gone, no frame shows it again, Jo\'s row or a count other than 4 members');
+  // Take-2 review: the dim dropped for 3 frames between this line's last ring (the count) and the Chat line. The ring
+  // stays on the count until the Chat tap moves it straight to Chat (the 72.67 hand-off pattern: no unspot between).
+  if (RECORD) { await R.spot(pat, p.locator('#ml-count')); await R.until(1, 0); await p.waitForTimeout(400); }
   // What didn't happen: Jo's text is still in Band Chat, marked (left the band).
   R.say(pat, 'chat');
   await P.tap(pat, '#tb-chat', 'Chat');

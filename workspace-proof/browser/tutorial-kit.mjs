@@ -237,9 +237,14 @@ export function recorder(L) {
   // A tap whose result is a toast: the next tap waits only until that toast is up (toastTap in tutorial-recut.mjs).
   let nextSettle = null;
   const afterNextTap = (fn) => { nextSettle = fn; };
+  // A frame review's "the tap lands +0.15 s after its words": the next tap's press is armed `sec` earlier (one tap only).
+  let nextEarly = 0;
+  const earlyNextTap = (sec) => { nextEarly = sec; };
   let badgeAtTap = null;
   const pressed = async (s, el) => {
     const settleFn = nextSettle; nextSettle = null;
+    const early = nextEarly; nextEarly = 0;
+    const finish = early ? async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - early - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); } : untilSpoken;
     // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
     const t = (r) => {
       holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt };
@@ -249,13 +254,13 @@ export function recorder(L) {
     const fresh = cur && cur.c.t == null, lead = fresh ? tapLead() : 0;
     const rung = () => commit(true, lead);
     // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
-    if (!L.v2) return t(await performLessonTap(s.page, el, untilSpoken, settleFn, rung));
+    if (!L.v2) return t(await performLessonTap(s.page, el, finish, settleFn, rung));
     await toastsGone(s.page);
     await el.scrollIntoViewIfNeeded();
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
-    t(await performLessonTap(s.page, el, untilSpoken, settleFn, rung));
+    t(await performLessonTap(s.page, el, finish, settleFn, rung));
     if (z) { await s.page.waitForTimeout(500); z.b = at(s); zooms.push(z); }
   };
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
@@ -358,7 +363,7 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { commit(); narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap };
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
