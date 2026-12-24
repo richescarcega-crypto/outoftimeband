@@ -950,3 +950,11 @@ it in other places too: sentence structure and word choice.
   for the beta, so the beta is going to be delayed and that's fine."
 - He also asked to be reminded of the other priorities and "all the other items that we intend to implement":
   RICH-TODO.md was rewritten as the full plan.
+
+## 433 — Dec 24: Rich: pay and payment-terms visibility is the band's choice
+- "Payment term visibility should be a selection… in my band I don't want to keep that private… every member is a full
+  member that gets to see everything… other bands may be more hierarchical… the bandleader wants to lock down what the
+  members can see… this should be a toggle option."
+- Decision: one band setting, "Bandmates see the band's money", for owners to change. On: every member sees the payment
+  terms and the whole pay log. Off: each member sees only their own pay. New bands start Off, and the owner sees the
+  choice when the band is set up and in band settings. Rich's band is switched On.
