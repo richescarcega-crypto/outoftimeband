@@ -210,7 +210,7 @@ test('LDE2 the person who runs the band can\'t just leave; Lee deletes it; Sam (
     await page.locator('#app-toast', { hasText: 'was deleted' }).waitFor({ state: 'visible', timeout: 5000 });
     await page.waitForTimeout(400);
     assert.ok(await page.evaluate(() => { const t = document.getElementById('app-toast'), r = t.getBoundingClientRect(); const z = (e) => Number(getComputedStyle(e).zIndex) || 0; return r.height > 0 && z(t) > z(document.getElementById('oot-onboard')); }), 'the note is seen above the screen');
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name) });
+    if (SHOTS) { await page.waitForTimeout(1600); await page.screenshot({ path: path.join(SHOTS, name) }); }   // after the opening splash
   };
   await toastShot(sp, 'bandmate-told-dark.png');
   // Eli opens the app again: told once, then not again. (Eli's phone is in light mode for the picture.)

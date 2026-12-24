@@ -166,7 +166,8 @@
       try { if (typeof root._ootBandName === 'function') out.push(root._ootBandName()); } catch (x) {}
       return out.filter(Boolean);
     };
-    var sent = {}, sentN = 0, pending = null;
+    // One send at a time: each reads and bumps the daily count, so two at once would collide (the rules refuse one).
+    var sent = {}, sentN = 0, chain = Promise.resolve();
     var queue = function (e, stack) {
       try {
         var key = e.m + '|' + e.f;
@@ -176,13 +177,12 @@
         sent[key] = true; sentN++;
         var rep = reportOf(e, { stack: stack, origin: location.origin, ua: navigator.userAgent, names: known() });
         // A moment's wait: the same error repeating straight away is counted in this one report.
-        pending = { key: key, rep: rep };
         setTimeout(function () {
-          try {
+          chain = chain.then(function () {
             var last = store()[store().length - 1];
             if (last && last.m + '|' + last.f === key) rep.n = Math.max(rep.n, Math.min(9999, last.n || 1));
-            send(fb.firestore(), user.uid, rep, fb.firestore.FieldValue.serverTimestamp()).then(function (ok) { api.lastSent = ok ? rep : null; }, function () {});
-          } catch (x) {}
+            return send(fb.firestore(), user.uid, rep, fb.firestore.FieldValue.serverTimestamp()).then(function (ok) { api.lastSent = ok ? rep : null; });
+          }).catch(function () {});
         }, 1500);
       } catch (x) {}
     };
