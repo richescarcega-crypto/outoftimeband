@@ -15,7 +15,7 @@
 //     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the flyer's photos: Choose a photo and Choose a different photo are tapped on camera, and Playwright hands the file
 //     to the chooser each opens (fileChooser.setFiles; a person picks it from their phone). The two photos are tutorial
-//     art Rich supplied (fixtures/media/flyer-stage-crowd-busy.jpg; flyer-waterfront-singer.jpg, made from the image prompt Rich approved Dec 23);
+//     art Rich supplied (fixtures/media/flyer-stage-crowd-busy.jpg; flyer-harbor-stage-pat.jpg, a crop of the band's stage photo, overview/art/harbor-street-stage.jpg);
 //   - the photo sheet is scrolled with scrollIntoView or scrollTop (a finger scroll);
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -208,10 +208,10 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.say(pat, 'swap');
   chooser = p.waitForEvent('filechooser');
   await R.tap(pat, again, 'Choose a different photo', 0.95, again.locator('.med-pick-t'));
-  await (await chooser).setFiles(path.join(FIX, 'flyer-waterfront-singer.jpg'));
+  await (await chooser).setFiles(path.join(FIX, 'flyer-harbor-stage-pat.jpg'));   // a closer crop of the band's own stage photo (Dec 24)
   await p.waitForFunction(() => /1024×1536/.test((document.querySelector('#oot-flyer-import .fim-orient') || {}).textContent || ''), null, { timeout: 15000 });
   await flyShot(p, '2-photo');
-  // Review r1-D: picking the calmer photo is said, with the new photo ringed.
+  // Review r1-D: picking the closer photo is said, with the new photo ringed.
   await p.locator('#oot-flyer-import .fim-canvas').evaluate((e) => e.scrollIntoView({ block: 'center' }));   // SHORTCUT (a finger scroll)
   R.say(pat, 'calm');
   await R.show(pat, p.locator('#oot-flyer-import .fim-canvas'));
@@ -293,8 +293,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
     const x = b.x + b.width / 2, y = b.y + b.height / 2;
     // Review r6: up the middle, where heads are in a band photo; the app's note then offers Fix it (next line). The
     // outline is ringed while it's named.
-    // Dec 23: onto the singer's face in the calm photo (a third of the way down, centred), where the warning is true.
-    const tx = cv.x + cv.width * 0.5, ty = cv.y + cv.height * 0.28;
+    // Dec 24: onto Pat's face in the closer photo (zoomed as framed above, his face sits left of centre, under a third of
+    // the way down), where the warning is true.
+    const tx = cv.x + cv.width * 0.37, ty = cv.y + cv.height * 0.30;
     await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(tx, ty, { steps: RECORD ? 12 : 5 });
     // Review r8: the outline exists only while the finger is down; a slow drag used up the line and the ring flashed.
     // Now the drag is brisk and the outline is ringed, finger still down, through "An outline shows where it was".
@@ -303,7 +304,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await p.waitForFunction((w) => JSON.stringify(JSON.parse(document.querySelector('#oot-flyer .fly-canvas').getAttribute('data-pieces')).logo) !== JSON.stringify(w), logo0);
   { const P1 = JSON.parse(await p.getAttribute('#oot-flyer .fly-canvas', 'data-pieces')), o = (a, b) => !(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1]);
     for (const k of ['name', 'details']) assert.ok(!o(P1.logo, P1[k]), 'the moved logo is clear of the ' + k); }
-  // Review r13: the drag drops the logo on the singer's face; the warning shows ~0.4 s later and is said at once.
+  // Review r13: the drag drops the logo on Pat's face; the warning shows ~0.4 s later and is said at once.
   // Review r6: the "logo may cover someone" note is said while up, both its buttons named, and Fix it tapped: the app
   // moves the logo to the quietest free corner at the page's margin.
   const face = p.locator('#oot-flyer .fly-face');

@@ -91,7 +91,7 @@
   {
    "id": "swap",
    "who": "pat",
-   "text": "To try a calmer photo, tap Choose a different photo.",
+   "text": "To try a closer shot, tap Choose a different photo.",
    "taps": [
     "Choose a different photo"
    ]
@@ -99,7 +99,7 @@
   {
    "id": "calm",
    "who": "pat",
-   "text": "This calmer photo shows one singer by a quiet harbour."
+   "text": "This closer crop of your stage photo puts Pat at the mic."
   },
   {
    "id": "fit0",
