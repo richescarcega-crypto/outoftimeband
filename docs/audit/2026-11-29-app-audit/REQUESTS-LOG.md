@@ -943,3 +943,10 @@ it in other places too: sentence structure and word choice.
 - Added to the P2 plan: a test set of real spoken-style messages (rambling, "um", wrong day names, two details in one
   breath), scored before launch. If the free model gets a gig's date, time or money wrong more than 1 time in 20,
   switch to a stronger model before beta users see it.
+
+## 432 — Dec 24: Rich: build the AI assistant now, staging only; the beta waits for it
+- "Let's definitely work on that AI feature… to the staging app… continue to get the live app fully updated… in
+  parallel build the AI integration… fully test… a lot of tests, different scenarios, switching bands… I want this
+  for the beta, so the beta is going to be delayed and that's fine."
+- He also asked to be reminded of the other priorities and "all the other items that we intend to implement":
+  RICH-TODO.md was rewritten as the full plan.

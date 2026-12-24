@@ -1,34 +1,92 @@
-# Rich's to-do list (kept current by Claude)
+# Rich's to-do list and the full plan (kept current by Claude)
 
-Updated Dec 22. Two steps at a time; Claude walks you through each when you're ready.
+Updated Dec 24. You don't need to remember any of this. Claude reminds you, one or two steps at a time.
 
-## Fastest path to your first beta testers
-The beta list's building work is done except the Terms checkbox (it needs your privacy answers, item 5).
-1. ~~Say publish~~ done Dec 22 (29290e8 live): Stage mode, the duplicate-song choice and the dashboard that updates itself.
-   **Try Stage mode on your phone** at the next gig or rehearsal: Setlists ⋮ → Stage mode. Tell Claude if the screen dims.
-   Also try your AirTurn: in Stage mode press each button; if nothing moves, hold its mode button to change the light and try again.
-2. ~~Pick the link~~ decided: the live address.
-3. **Invite 1–2 friendly bands** with the welcome message in `BETA-OUTSIDE-BAND.md` (Claude reads it out
-   to you, ready to paste). Friends you know can start before the Terms checkbox.
-4. **Answer the 5 privacy blanks** (item 5). Claude then builds the Terms checkbox, and you can invite more widely.
+## The plan in one line
+Bring the live app fully up to date (lessons re-filmed, fixes published). At the same time, build the AI assistant
+on **staging only** and test it hard. **The beta waits for the AI** (your decision, Dec 24).
 
+## Waiting on you (short, in order)
+1. **Say "publish"** when Claude says the next live update is ready. It brings:
+   - the lesson fixes, the app polish and the chat fixes;
+   - members seeing only their own pay;
+   - payment terms on gigs.
 
-## At your PC
-1. **Backup: done Dec 22** (913 + 1,494 records). To run it again: PowerShell, `cd $HOME\oot-tools; git pull`, then the backup line in `production/BACKUP-ALL.md`.
-2. **Daily usage glance during beta** (30 seconds): Firebase console → Firestore → Usage. The free plan allows
-   50,000 reads a day; tell Claude if a day goes over 25,000.
+   Claude then shows you the database permission changes it needs, in plain words, for a yes:
+   - leader-only payment terms;
+   - pay shares per member;
+   - the band's time zone;
+   - the booking contact rule (GCH-2).
+2. **Privacy page: 5 blanks** in `PRIVACY-POLICY-DRAFT.md`:
+   - go-live date;
+   - privacy contact address;
+   - how long feedback is kept;
+   - age limit;
+   - which state's law applies.
 
-## On your phone
-3. **Try "Continue with Google"** on the live app (sign out first, or use a second phone): the real Google window,
-   pick your account, land in the band. Tell Claude if anything looks wrong.
+   They unblock the Terms checkbox at sign-up, and the AI wording ("the text you type is sent to Cloudflare to fill in the form").
+3. **Cloudflare, for the AI tests:** when Claude asks, create one access token that can only use Workers AI, and
+   paste it into the secure form Claude shows you (never into chat). It costs nothing; it uses the free allowance.
+4. **Pictures:** the Harbor Street Band stage photo, Maya's portrait and the optional Trio photo, made from the
+   ChatGPT prompts you have.
+5. **Real members' photos in the public repo:** say whether Claude may remove them from the repo from now on.
+   Removing them from history too is a separate yes.
+6. **Try on your phone:** "Continue with Google" on the live app, and Stage mode at the next gig.
+7. **Daily usage glance during beta:** Firebase console → Firestore → Usage. Tell Claude if a day goes over 25,000 reads.
 
-## Decisions waiting on you
-4. ~~On hold mark~~ decided Dec 22 (kept as shown).
-5. **Privacy page blanks** (5 answers in `PRIVACY-POLICY-DRAFT.md`): go-live date, a privacy contact address,
-   how long feedback is kept, age limit (13+ with parent OK, or 18+), and which state's law applies.
-   This unblocks the Terms checkbox at sign-up (TERMS-AT-SIGNUP).
-6. **Google sign-in on staging** (optional): the same Firebase console steps on the staging project, so testers of
-   staging can use Google too.
+## Being built now (no action needed)
+- **Lessons:** moving all 31 onto the full practice band, then re-filming and reviewing each one against every check
+  (LESSON-QA-PLAN.md). You only get a lesson after it passes. Next: "One account, two bands" and "See when a bandmate is busy".
+- **App polish seen in the lessons:** menu clipping, flashes between screens, green notes wrapping badly, cut-off
+  titles, light-mode contrast on the vote screens, dragging a long setlist.
+- **Pay:** members see only their own pay; payment terms on each gig; the "To collect" list on Pay.
+- **Gig offer:** the band answers In / Maybe / Out before you book.
+- **Busy marker:** bandmates see a silver mark when someone is busy, with their part (for example, bass).
+- **The band's own time zone,** so reminders never arrive at night.
+- **The AI assistant, staging only:**
+  1. Every form can open already filled in.
+  2. The app reads simple messages itself, with no AI.
+  3. The free Cloudflare AI for the rest.
+  4. One "Assistant" box, where you talk through the keyboard mic.
+  5. One tap sends to the band and starts their answers.
+  6. Hundreds of test scenarios: switching bands, leader vs member, guests, two bands, messy speech, tricky text.
 
-## Later (not before beta)
-- Domain name choice and email from our own address (after beta).
+## Before the beta opens
+- The AI assistant, tested and on staging, then live with your yes.
+- Terms checkbox at sign-up (needs the privacy blanks).
+- Leave a band, delete my account, catch app errors automatically.
+- Gig sheet: print, PDF and a link for the venue with no sign-in.
+- Excel and Word song import (approved Dec 14).
+- A sub sees what they're owed (SUB-OWN-PAY).
+
+## During the beta
+- A public website: features, FAQ and the lessons. Needs a domain, which is your yes.
+- Refer-a-band reward.
+- Agent commission on the pay split.
+- Pay extras: guarantee vs door deals, a 7-day unpaid nudge, owed across all my bands, year-end totals.
+- Promote the app: platforms, a landing page and short clips. No spending without your yes.
+
+## Before paid launch
+- Prices and plans (your decision):
+  - a free plan;
+  - one price per band;
+  - a leader plan for about 5 bands;
+  - a 14-day trial;
+  - a lifetime deal for early bands.
+- Billing, the hosting move and splitting the big app file (ARCH-INDEX-SPLIT).
+- Email reminders and a welcome email (needs a way to send email: a design for the free plan, or the paid plan).
+- Public gig calendar for band websites, and a robot check at sign-up.
+
+## After launch, in the order bands ask
+- Chord charts with transpose.
+- Works with no signal.
+- A clients and venues address book.
+- Tasks and checklists.
+- Quotes, contracts and invoices.
+- Your own colour scheme per musician.
+- The Gold Leaf calendar look.
+
+## Needs your yes later
+- **Paid Google plan:** "not now". It would bring file storage, scheduled jobs and automatic backups.
+- **Sign in with Apple and an App Store app:** maybe; stay a web app for now.
+- **Emails from our own address:** needs a domain.
