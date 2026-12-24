@@ -247,7 +247,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // the sheet's title.
   // Take-9 review: the headline's ring isn't taken down at the line's end (one undimmed frame before Done's ring); Done's
   // tap moves it straight there. The same timing as RR.along (each ring from its own word's start).
-  { const back = [[p.locator('#oot-still-title'), 'the list'], [p.locator('#oot-still .sm-head'), 'every song has its details']];
+  { const back = [[p.locator('#oot-still-title'), 'the list'], [p.locator('#oot-still .sm-head'), 'Every song has its artist']];
     const text = L.LINE.back.text; let from = 0;
     for (const [loc, w] of back) {
       await loc.waitFor({ state: 'visible', timeout: 15000 });

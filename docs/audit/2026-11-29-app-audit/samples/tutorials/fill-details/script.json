@@ -71,7 +71,7 @@
   {
    "id": "back",
    "who": "pat",
-   "text": "You're back in the list, and every song has its details."
+   "text": "You're back in the list. Every song has its artist, length, BPM and lyrics page."
   },
   {
    "id": "done",
