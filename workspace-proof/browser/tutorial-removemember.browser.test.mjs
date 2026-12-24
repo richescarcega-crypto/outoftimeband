@@ -33,7 +33,7 @@ import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.m
 import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { band, homeHasArt, keepCut, toastTap } from './tutorial-recut.mjs';
+import { band, homeHasArt, keepCut } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -148,9 +148,11 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'removedots');
   // Dec 24 wording pass: "find Jo's name" rings Jo's row as it's said, then the ring moves to the three dots.
-  if (RECORD) await R.spot(pat, mate(p, 'Jo Marsh'));
-  await RR.untilWord(pat, 'removedots', ' and tap');
+  // Take-1 review: the tap landed 0.19 s after "dots"; the frame watch is armed before the line, and the ring moves to the
+  // three dots on "name", so it's up over a second before the words end and the kit adds no wait.
   await frameWatch(mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));   // take-22 pattern: no one-frame jump through the tap
+  if (RECORD) await R.spot(pat, mate(p, 'Jo Marsh'));
+  await RR.untilWord(pat, 'removedots', ' name');
   await P.quick(pat, mate(p, 'Jo Marsh').locator('.oot-pop-kebab'));
   await frameStop(p, 'TUT-REMOVE', 'the three dots');
   const rm = p.locator('.cal-ev-menu .mbr-remove');
@@ -185,8 +187,24 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
   await P.settle(pat);
   R.say(pat, 'confirm');
-  await toastTap(R, P, pat, '#app-confirm-ok', 'Remove', 'removed', /^Jo Marsh removed from Harbor Street Band$/);
+  // Take-1 review: "Votes and setlists stay too." is still about the message, so its ring stays until " To confirm",
+  // then moves to Remove.
+  if (RECORD) await R.spot(pat, p.locator('#app-confirm-message'));
+  await RR.untilWord(pat, 'confirm', ' To confirm');
+  assert.match(flat(await p.innerText('#ml-count')), /5 members$/, 'Mates counts 5 before');
+  const note = p.locator('#app-toast').filter({ hasText: /^Jo Marsh removed from Harbor Street Band$/ });
+  R.afterNextTap(() => note.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(pat, '#app-confirm-ok', 'Remove');
+  // Take-1 review (wording, the coordinator's): Jo's row leaving Mates and the count going 5 → 4 is the visible proof,
+  // so the line says it: the note ringed while it's quoted (and still up when its words end), then the count.
+  await note.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'removed');
+  if (RECORD) await R.spot(pat, note);
   await p.waitForFunction(() => !/Jo Marsh/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
+  await RR.untilWord(pat, 'removed', ', and Mates');
+  if (RECORD) assert.ok(await note.isVisible(), 'TOAST-HELD: the note is still up as its words end');
+  assert.match(flat(await p.innerText('#ml-count')), /4 members$/, 'Mates now lists 4 members, as said');
+  if (RECORD) { await R.spot(pat, p.locator('#ml-count')); await R.until(1, 0); await p.waitForTimeout(400); await R.unspot(pat); }
   // What didn't happen: Jo's text is still in Band Chat, marked (left the band).
   R.say(pat, 'chat');
   await P.tap(pat, '#tb-chat', 'Chat');
