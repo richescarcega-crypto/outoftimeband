@@ -193,7 +193,7 @@
       '.fc-row .fc-where{display:block;color:var(--sh-muted,#c3d3ec);font-size:12px;margin-top:3px;}' +
       '.fc-note{margin:6px 0 10px;font-size:12.5px;}' +
       '.si-bpm-wrap{display:flex;align-items:center;gap:8px;}' +
-      '#si-tap-tempo{min-height:36px;padding:0 12px;border-radius:9px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:700 12.5px Arial,sans-serif;cursor:pointer;white-space:nowrap;touch-action:manipulation;user-select:none;-webkit-user-select:none;}' +
+      '#si-tap-tempo{min-height:36px;min-width:112px;text-align:center;padding:0 12px;border-radius:9px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:700 12.5px Arial,sans-serif;cursor:pointer;white-space:nowrap;touch-action:manipulation;user-select:none;-webkit-user-select:none;}' +
       '#si-tap-tempo.on{border-color:#f5c518;color:#f5c518;}' +
       'body.light #si-tap-tempo{color:#143c84;border-color:#6f8fbf;} body.light #si-tap-tempo.on{color:#7a5a00;border-color:#b58a00;}' +
       '.sd-nopractice{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;color:var(--sh-muted,#c3d3ec);font-style:italic;text-align:center;}' +
@@ -328,16 +328,48 @@
       return true;
     };
     var FIELD_EL = { artist: 'si-artist-edit', dur: 'si-dur', bpm: 'si-bpm', lyrics: 'si-lyrics', title: 'si-title-edit' };
+    /** FILL-SCROLL-CLEAN: a box cut in half under Song details' header is scrolled fully under it. */
+    function cleanUnder(el) {
+      try {
+        var mo = el.closest('.mo'), hd = mo && mo.querySelector('.moh');
+        if (!mo || !hd) return;
+        // Fill-details take 7: the sheet scrolled was not .mo itself (its scrollTop stayed 0) but the box around it;
+        // the nearest ancestor that actually scrolls is moved.
+        var sc = el.parentElement;
+        while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(W.getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        if (!sc) return;
+        var hb = hd.getBoundingClientRect().bottom, ins = mo.querySelectorAll('input, textarea, select');
+        for (var i = 0; i < ins.length; i++) { var r = ins[i].getBoundingClientRect(); if (r.height && r.top < hb && r.bottom > hb) { sc.scrollTop += Math.ceil(r.bottom - hb) + 6; break; } }
+      } catch (e) {}
+    }
     /** Opens the song at one blank's box (field), or (online) with its own Find missing details started. */
     function fillIn(id, field, online) {
       var s = lib().find(function (x) { return String(x.id) === String(id); }); if (!s) { render(); return; }
       var ov = D.getElementById('oot-still'); if (ov) ov.style.display = 'none';
       SM.hidden = true; SM.waiting = true;
       try { if (fn('_ootOpenSong')) W._ootOpenSong(s.id, 'songs'); else W.showSongInfo(s.id); } catch (e) {}
+      // FILL-OPEN-PLACED (fill-details frame review, Dec 23): the song used to paint one frame at its top before the
+      // 60 ms step below scrolled it to the box. The box is brought into view now, in the same task that opened the
+      // song (before its first paint); the step below runs as before and, with the layout unchanged, keeps it there.
+      // Opening a song any other way is untouched.
+      // The header check (FILL-SCROLL-CLEAN) runs in the same step, so that first frame has no box cut under it either.
+      if (!online) { var el0 = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (el0) { try { el0.scrollIntoView({ block: 'center' }); } catch (e) {} cleanUnder(el0); } }
       setTimeout(function () {
         if (online) { var fm = D.querySelector('#song-info-modal.on .sd-findmissing'); if (fm && !fm.hidden) { try { fm.scrollIntoView({ block: 'center' }); } catch (e) {} fm.click(); } return; }
         var el = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (!el) return;
         try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+        // FILL-SCROLL-CLEAN (fill-details frame review, Dec 23): a box cut in half under the sheet's header (Title, when
+        // BPM is centred) is scrolled fully under it in the same step, so the form never shows a sliver or hops later.
+        // Fill-details take 5: checked once at 60 ms, the sheet was still settling and a box ended up cut later; the
+        // check now runs each frame while the sheet opens (about 0.4 s), so whatever settles last is still kept clean.
+        var clean = function () { cleanUnder(el); };
+        clean();
+        var until = Date.now() + 450, tick = function () { clean(); if (Date.now() < until) W.requestAnimationFrame(tick); };
+        try { W.requestAnimationFrame(tick); } catch (e) {}
+        // BPM-OPEN-NO-KEYBOARD (lesson review, Dec 23): BPM is most often filled with Tap tempo, so its box isn't
+        // focused: focusing it opened the keyboard over the form and switched on the keyboard layout, which then
+        // dropped the sheet 12 px under the finger on the first Tap tempo tap. The other blanks are typed: focused.
+        if (field === 'bpm') return;
         try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
       }, 60);
     }
@@ -481,7 +513,7 @@
         b.classList.add('on');
         if (bpm) { input.value = String(bpm); try { input.dispatchEvent(new W.Event('input', { bubbles: true })); } catch (e) {} b.textContent = 'Tap · ' + bpm; }
         else b.textContent = 'Keep tapping';
-        clearTimeout(reset); reset = setTimeout(function () { times = []; b.classList.remove('on'); b.textContent = 'Tap tempo'; }, 2500);
+        clearTimeout(reset); reset = setTimeout(function () { times = []; b.classList.remove('on'); b.textContent = 'Tap tempo'; try { input.dispatchEvent(new W.Event('oot-taptempo-end')); } catch (e) {} }, 2500);
       });
     }
 
@@ -493,9 +525,12 @@
         var cur = {}; Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); cur[f] = el ? el.value : ''; });
         var show = blanks(cur).length > 0;
         if (!show && D.getElementById('si-lkone')) show = true;   // a lookup already open stays reachable
+        // Lesson review (Dec 23): hiding it mid-Tap tempo moved the form up under the tapping finger (the next tap hit
+        // Lead vocal). While Tap tempo is in use it stays; it goes once the tapping stops.
+        if (!show && D.querySelector('#si-tap-tempo.on')) return;
         b.hidden = !show;
       };
-      Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); if (el) el.addEventListener('input', sync); });
+      Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); if (el) { el.addEventListener('input', sync); el.addEventListener('oot-taptempo-end', sync); } });
     }
     function boot() { injectCss(); tapTempo(); watchSongModal(); findButtonFollowsFields(); }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();

@@ -15,5 +15,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var NAME = 'GigLine';
-  return Object.freeze({ name: NAME, upper: NAME.toUpperCase() });
+  // BETA-NAME-HARDCODED (Dec 22): who runs the beta, as testers know them. The beta screens read this; change it here
+  // (one place) if someone else runs a beta.
+  var BETA_HOST = 'Rich';
+  return Object.freeze({ name: NAME, upper: NAME.toUpperCase(), betaHost: BETA_HOST });
 });

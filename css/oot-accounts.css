@@ -614,6 +614,27 @@ body.oot-band-mode #next-gig-countdown #ngc-detail{transform:translateY(-10px);l
   #oot-stage-print .sp-note,#oot-stage-print .sp-cue{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:12pt;line-height:16pt;padding-left:calc(1.6em + 12pt);}
   #oot-stage-print .sp-cue{font-style:italic;}
   #oot-stage-print .sp-foot{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10pt;margin-top:12pt;}
+  /* GIG-SHEET (Dec 22): one page per gig. */
+  #oot-stage-print .gs-head{border-bottom:3pt solid #000;padding-bottom:6pt;margin-bottom:10pt;}
+  #oot-stage-print .gs-band{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-weight:700;font-size:12pt;}
+  #oot-stage-print .gs-title{font-size:22pt;line-height:1.15;}
+  #oot-stage-print .gs-date{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-weight:700;font-size:14pt;margin-top:2pt;}
+  #oot-stage-print .gs-grid{display:flex;gap:18pt;margin-bottom:8pt;}
+  #oot-stage-print .gs-cell span,#oot-stage-print .gs-sec > span{display:block;font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10pt;letter-spacing:1pt;text-transform:uppercase;}
+  #oot-stage-print .gs-cell b{font-size:18pt;}
+  #oot-stage-print .gs-sec{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.35;margin-top:8pt;padding-top:6pt;border-top:1pt solid #000;break-inside:avoid;}
+  #oot-stage-print .gs-sec b{font-family:'Russo One',Arial,Helvetica,sans-serif;font-weight:400;font-size:14pt;}
+  #oot-stage-print .gs-note{white-space:pre-wrap;}
+  #oot-stage-print .gs-rev{font-size:10pt;}
+  #oot-stage-print .gs-songs{list-style:none;margin:4pt 0 0;padding:0;}
+  #oot-stage-print .gs-songs li{break-inside:avoid;}
+  #oot-stage-print .gs-song{display:flex;gap:8pt;align-items:baseline;font-family:'Russo One',Arial,Helvetica,sans-serif;font-size:14pt;line-height:19pt;}
+  #oot-stage-print .gs-n{flex:0 0 1.6em;text-align:right;}
+  #oot-stage-print .gs-t{flex:1;min-width:0;}
+  #oot-stage-print .gs-bn{display:block;font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:10.5pt;line-height:13pt;}
+  #oot-stage-print .gs-k{font-size:12pt;border:1pt solid #000;border-radius:3pt;padding:0 4pt;}
+  #oot-stage-print .gs-div{font-size:11pt;letter-spacing:1.5pt;margin-top:6pt;padding-top:3pt;border-top:1pt solid #000;}
+  #oot-stage-print .gs-foot{font-family:'Exo 2',Arial,Helvetica,sans-serif;font-size:9.5pt;margin-top:12pt;}
 }
 #oot-show .sv-key{font-family:'Russo One',sans-serif;font-size:11px;color:#0d2050;background:#f5c518;border-radius:4px;padding:0 5px;margin-left:4px;}
 #oot-show .sv-bandnote{color:#cfe0ff;font-size:12.5px;}
@@ -1819,3 +1840,120 @@ body.light #cal-agenda .ag-hold{color:#7a4a00;border-color:#c98a00;background:#f
 body.light .cal-event-title .cal-hold{color:#7a4a00;border-color:#c98a00;background:#fff3dc;}
 /* The chosen booking is the sheets' switch colour, not gold: a form has one gold button, its Save (MC1). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) #gd-body .oot-booking .ob-seg button[aria-pressed="true"]{background:var(--sh-icon,#b3d0f7) !important;border-color:var(--sh-icon,#b3d0f7) !important;color:var(--sh-bg,#0d2050) !important;-webkit-text-fill-color:var(--sh-bg,#0d2050) !important;}
+
+/* GIG-TEMPLATE (Dec 22): the "Played here before?" note under the picker on a new gig. */
+.oot-pastvenue .oot-pastvenue-note{color:#a8d4ff;}
+body.light .oot-pastvenue .oot-pastvenue-note{color:#1a56c4;}
+
+/* MULTI-DATE-GIGS (Dec 22): "+ Add another date" on a new gig. A quiet text link (the gold button stays Add gig).
+   Scoped under #gig-detail-modal: the form's general button rules would otherwise shrink these to 10px. */
+#gig-detail-modal .oot-moredates-row{display:flex;gap:8px;align-items:center;margin:0 0 8px;}
+#gig-detail-modal .oot-moredates-row .gd-moredate{flex:1;min-width:0;margin:0!important;}
+#gig-detail-modal #gd-body button.oot-moredates-x:not(#_1){flex:0 0 48px;width:48px;height:48px;margin:0!important;padding:0!important;border-radius:12px!important;border:1px solid rgba(255,255,255,.3)!important;background:rgba(255,255,255,.1)!important;color:#fff!important;font-size:18px!important;line-height:1!important;display:flex;align-items:center;justify-content:center;}
+#gig-detail-modal #gd-body button.oot-moredates-add:not(#_1){background:none!important;border:0!important;padding:8px 0!important;min-height:44px;color:#7fc0ff!important;font-size:15px!important;font-weight:600;letter-spacing:0!important;font-family:inherit!important;text-transform:none!important;cursor:pointer;}
+#gig-detail-modal .oot-moredates-note{font-size:13px;color:#a8d4ff;}
+body.light #gig-detail-modal #gd-body button.oot-moredates-x:not(#_1){border-color:#9fb3d1!important;background:#fff!important;color:#1b2a44!important;}
+body.light #gig-detail-modal #gd-body button.oot-moredates-add:not(#_1){color:#1a56c4!important;}
+body.light #gig-detail-modal .oot-moredates-note{color:#1a56c4;}
+/* ── FLYER-B (Dec 22, option B approved): the poster fills the screen; see-through Size ▾ · Undo · ⋮ · × float on it;
+   one Photo button, a hint line and one gold Save along the foot. Tapping a piece selects it (handles + A− A+ Reset).
+   Scoped to the editor (#oot-flyer[data-view="edit"]); the saved poster view and the panels keep their sheet look.
+   The :not(#_n) chain outranks css/oot-menu-consistency.css (11) and the shared button rules. ── */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer[data-view="edit"]{ padding: 0 !important; background: #0a1628 !important; align-items: stretch !important; justify-content: center !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer[data-view="edit"]{ background: #dfe6f2 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-b{ position: relative; display: flex; flex-direction: column; width: 100%; max-width: 560px; height: 100%; height: 100dvh; overflow: hidden; font-family: 'Exo 2', system-ui, -apple-system, Roboto, sans-serif; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-area{ position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-frame{ position: absolute; left: 0; top: 0; width: 100%; touch-action: none; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-b .fly-canvas{ display: block !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #081428; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-ov{ position: absolute; inset: 0; pointer-events: none; }
+/* Floating buttons on the poster: small, see-through, 44 px. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-top{ position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-top-gap{ flex: 1 1 auto; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-fbtn{ pointer-events: auto; flex: 0 0 auto; display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+  border-radius: 22px !important; border: 1px solid rgba(255,255,255,.26) !important; background: rgba(8,14,30,.58) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff !important; -webkit-text-fill-color: #fff !important; box-shadow: 0 4px 14px rgba(0,0,0,.35) !important; cursor: pointer; font: 600 14px/1 system-ui, -apple-system, Roboto, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-fbtn.fly-size{ width: auto !important; padding: 0 12px 0 14px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-fbtn:disabled{ opacity: .42 !important; cursor: default; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-fbtn:focus-visible{ outline: 3px solid #f5c518 !important; outline-offset: 2px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-size .fly-fshape{ border-width: 2px; border-radius: 3px; opacity: .95; }
+/* Pieces: an invisible tap target over each; the selected one is outlined with four handles. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-piece{ position: absolute; pointer-events: auto; margin: 0 !important; padding: 0 !important; min-height: 0 !important; min-width: 0 !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; cursor: grab; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-piece::before{ content: ''; position: absolute; inset: -10px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-piece:focus-visible{ outline: 2px dashed #f5c518 !important; outline-offset: 2px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-piece-on{ outline: 2px solid #4a9eff !important; outline-offset: 0; box-shadow: 0 0 0 1px rgba(255,255,255,.55), 0 0 18px rgba(74,158,255,.35) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hdl{ position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2.5px solid #4a9eff; box-shadow: 0 1px 3px rgba(0,0,0,.5); box-sizing: border-box; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hdl::after{ content: ''; position: absolute; inset: -15px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hdl[data-h="tl"]{ left: -8px; top: -8px; cursor: nwse-resize; } :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hdl[data-h="tr"]{ right: -8px; top: -8px; cursor: nesw-resize; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hdl[data-h="bl"]{ left: -8px; bottom: -8px; cursor: nesw-resize; } :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hdl[data-h="br"]{ right: -8px; bottom: -8px; cursor: nwse-resize; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-ghost{ position: absolute; border: 2px dashed rgba(255,255,255,.8); border-radius: 10px; background: rgba(255,255,255,.06); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-ghost-round{ border-radius: 50%; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-ghost em{ position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font: 700 13px/1 system-ui, -apple-system, Roboto, sans-serif; font-style: normal; color: #fff; background: rgba(0,0,0,.6); padding: 4px 8px; border-radius: 10px; white-space: nowrap; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-guide{ position: absolute; background: #ff5ad1; box-shadow: 0 0 6px #ff5ad1; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-guide-v{ top: 0; bottom: 0; width: 2px; margin-left: -1px; } :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-guide-h{ left: 0; right: 0; height: 2px; margin-top: -1px; }
+/* The selection toolbar next to the piece (borrowed from option A). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-pbar{ position: absolute; z-index: 4; pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 14px; background: rgba(10,22,40,.94); border: 1px solid rgba(74,158,255,.6); box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-pa{ display: inline-flex !important; align-items: center; justify-content: center; min-width: 50px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 10px !important; border: 0 !important; border-radius: 11px !important; background: transparent !important; color: #e8f0ff !important; -webkit-text-fill-color: #e8f0ff !important; font: 700 15px/1 system-ui, -apple-system, Roboto, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; box-shadow: none !important; cursor: pointer; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-pa:active{ background: rgba(74,158,255,.25) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-pa:disabled{ opacity: .4 !important; cursor: default; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-pa-sep{ width: 1px; align-self: stretch; margin: 8px 2px; background: rgba(255,255,255,.2); }
+/* "The logo may cover someone" (borrowed from option C). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-face{ position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(8,14,30,.92); border: 1px solid rgba(245,197,24,.75); box-shadow: 0 8px 22px rgba(0,0,0,.45); color: #fff; font: 600 14px/1.35 system-ui, -apple-system, Roboto, sans-serif; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-face[hidden]{ display: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-face-acts{ display: flex; gap: 8px; margin-top: 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-face-acts button{ flex: 1 1 0; min-height: 44px; margin: 0; border-radius: 12px; font: 700 15px/1.2 system-ui, -apple-system, Roboto, sans-serif; cursor: pointer; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-face-fix{ background: #4a9eff; color: #fff; border: 0; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-face-keep{ background: transparent; color: #e6f0ff; border: 1px solid rgba(206,226,255,.7); }
+/* Notes under the poster (the gig changed, last flyer's lines, warnings, the private booking contact) and the foot. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-notes{ flex: 0 0 auto; max-height: 32vh; overflow-y: auto; padding: 4px 16px 2px; background: var(--sh-bg); border-top: 1px solid var(--sh-line); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-notes[hidden]{ display: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-notes > :first-child{ margin-top: 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-notes .fly-warning{ font-size: 13.5px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-notes .fly-private{ font-size: 13px; margin: 6px 0; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-bar{ flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--sh-bg); border-top: 1px solid var(--sh-line); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-notes:not([hidden]) + .fly-bar{ border-top: 0; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer button.fly-photo{ flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 0; padding: 0; border-radius: 50%; border: 1px solid var(--sh-secondary-line); background: var(--sh-quiet-bg); color: var(--sh-value); cursor: pointer; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-bar-text{ flex: 1 1 auto; min-width: 0; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-b .fly-edit-status{ margin: 0 !important; font: 700 14px/1.3 system-ui, -apple-system, Roboto, sans-serif !important; color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) #oot-flyer .fly-hint{ margin-top: 2px; font: 500 13px/1.3 system-ui, -apple-system, Roboto, sans-serif; color: var(--sh-muted); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.oot-band-mode #oot-flyer .fly-b button.fly-save{ flex: 0 0 auto !important; width: auto !important; min-width: 96px !important; min-height: 48px !important; height: 48px !important; margin: 0 !important; padding: 0 24px !important; border-radius: 24px !important; background: #f5c518 !important; color: #0b1a36 !important; -webkit-text-fill-color: #0b1a36 !important; font: 800 16px/1 system-ui, -apple-system, Roboto, sans-serif !important; box-shadow: 0 6px 16px rgba(245,197,24,.28) !important; white-space: nowrap !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.oot-band-mode #oot-flyer .fly-b button.fly-save:disabled{ opacity: .5 !important; box-shadow: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-bar, :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes{ background: #ffffff; border-top-color: #c3d4ec; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer button.fly-photo{ background: #eef3fb; border-color: #8fa8d0; color: #1d3a6e; }
+/* The ⋮ sheet's setting value on the right (On / Off / ✓). */
+.songs-sheet-btn-val{ flex: 0 0 auto; margin-left: 10px; font: 700 14px/1 system-ui, -apple-system, Roboto, sans-serif; color: #8cc4ff; }
+body.light .songs-sheet-btn-val{ color: #1f6fd6; }
+/* FLYER-B light mode: the notes under the poster sit on white, so they take dark ink (they were drawn for the navy sheet). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes :is(.fly-review, .fly-carry-box){ background: #fff6d6; border-color: #d4a514; color: #4a3800; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes :is(.fly-review b, .fly-carry-box b){ color: #7a5600; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-review-line{ color: #2f2400; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-posted{ color: #9b1c2c; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-carry-row{ color: #2f2400; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-status{ background: #e3f7f0; border-color: #5cc7a6; color: #0b5e48; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-warning{ color: #7a4b00; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-private{ color: #a3202f; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .onb-muted{ color: #4b5f84; }
+/* FLYER-B-PASTFLYER (request 402): ⋮ → Start from a past flyer — the band's saved flyers as a picture grid, newest first. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 62vh; overflow-y: auto; padding: 2px 2px 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past{ display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past img{ width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); display: block; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past:active img, :root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past:focus-visible img{ outline: 3px solid var(--oot-gold, #f5c518); outline-offset: 1px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past-l{ font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-past .fly-past-s{ font-size: 13px; opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-flyer-past .fly-past img{ border-color: rgba(0,0,0,.18); }
+/* FLYER-B-LAYOUTS: the same picture grid, one small poster per layout; the one in use has a gold ring. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past-grid{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 62vh; overflow-y: auto; padding: 4px 4px 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past{ display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-layout-c{ width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-layout[aria-pressed="true"] .fly-layout-c{ outline: 3px solid var(--oot-gold, #f5c518); outline-offset: 1px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #oot-flyer-layouts .fly-past-l{ font-size: 13px; font-weight: 700; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) body.light #oot-flyer-layouts .fly-layout-c{ border-color: rgba(0,0,0,.18); background: rgba(0,0,0,.04); }
+
+/* FLYER-PHOTO-SHEET-LAYOUT (b), Dec 23 review: the Zoom label and its slider as one row, the slider filling the rest
+   of it, so the label never sits under the thumb. (The row is hidden until Fill & reposition is chosen.) */
+#oot-flyer-import .fim-zoom-wrap:not([style*="none"]){ display:flex !important; align-items:center; gap:14px; }
+#oot-flyer-import .fim-zoom{ flex:1 1 auto; min-width:0; width:auto; margin:0; }
+
+/* FLYER-SAVED-HEAD (Dec 23 review): the gig name and date under "Flyer" wrap to a second line instead of being cut
+   off by Share. */
+#oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
+/* FLYER-SAVED-HEAD: "Sent to band chat" takes the Send button's place at its height, so the image below doesn't jump. */
+#oot-flyer .fly-send-offer .fly-send-done{ box-sizing:border-box; min-height:var(--fly-send-h, 48px); display:flex; align-items:center; justify-content:center; }
