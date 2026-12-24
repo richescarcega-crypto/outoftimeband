@@ -4682,6 +4682,33 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   guard fails on the old lesson (6:00 PM). Shortcut named in the test: phone alerts go through the test's alert sender
   (as in change-gig), so the green note reads as on a band's phone.
 
+**Chat lesson take-31 review (Dec 24): the app problems behind it.** Proof for each: `tutorial-chat.browser.test.mjs`
+(plain mode; it starts from the lesson band, whose history is seeded: shortcut named in the test), plus the test named.
+- [x] **CHAT-LIST-DAY.** The Chats list showed only the time of day of each chat's last message, so Eli's Tuesday
+  "8:44 PM" read like a time still to come at Thursday 6:20 PM, and "06:44 PM" kept a leading zero. Who's misled: every
+  member reading Chats, most of all a bandleader checking whether someone already answered. **Done:** js/oot-app.js
+  (`_ootChatListWhen`): "6:20 PM" today, "Yesterday", the weekday within the last 6 days ("Tuesday"), else "Dec 3"
+  ("Dec 3, 2025" in another year). A thread's date lines follow the same pattern (`_ootChatDayLabel`: "Today",
+  "Yesterday", "Tuesday", else as sent, "Wed, Dec 2"), private bands only (the r968 build's own chat keeps its lines;
+  chat.browser CL1 compares with it). Proof: Pat's Band Chat row reads "Yesterday", Eli's "Tuesday", Dana's and Sam's
+  "Dec 3"; the thread's last date lines read Sunday, Tuesday, Yesterday, Today.
+- [x] **UPDATE-GIG-DONE.** Update gig stayed on Pat's message after the gig was changed to match it, inviting a second,
+  empty change. Who's misled: a bandleader (only leaders see the button). **Done:** js/oot-app.js
+  (`_ootChatGigNeedsUpdate`): the button shows only while the gig the message names doesn't already read the message's
+  time, and never again on a message a change was saved from (this session; after a reload the gig's value decides).
+  Proof: the button is gone from Pat's message once the change is saved; gigchange.browser.test.mjs checks the same.
+- [x] **NOTICE-ONCE.** The change sheet's preview (and the Needs my attention list) said one change twice: "Load-in
+  changed: 6:00 PM → 5:30 PM", then "Load-in: 6:00 PM → 5:30 PM". Who's misled: a bandleader checking what the band will
+  get, and each musician reading it. **Done:** js/oot-gig-change.js `bodyLines` drops a line that repeats the headline
+  (two or more changes keep a line each); the preview shows "(public)" after the headline when its one line goes. The
+  notices stored are unchanged. Proof: test/gig-change.unit.test.mjs GC1b; the lesson's preview has no second line;
+  gigchange.browser and tutorial-changegig assert the single line.
+- [x] **DM-SUB-FIT.** A direct message's header read "Private conversation · Harbor Street B…" (cut off at 412 px).
+  **Done:** "Private · Harbor Street Band". Proof: the lesson asserts Sam's DM header line in full and not cut off.
+- [x] **TIME-NOWRAP.** The "📌 Gig updated" card wrapped "→ 5:30 / PM". **Done:** on that card each time keeps its AM/PM
+  (a non-breaking space when drawn; the message itself is unchanged). Proof: the lesson reads "6:00 PM → 5:30 PM" on the
+  card with non-breaking spaces.
+
 ### Content audit of the lesson videos: app-side fixes (Dec 24)
 
 The frame-by-frame content audit of the tutorial videos found screens that were wrong or unfinished in the app itself,
@@ -4796,3 +4823,14 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
   The Plimsouls", and "Filled in below. Nothing is saved until you tap Save." Wording needs the bandleader's yes (visible
   copy). Proof: a browser test opens Add new song, reads each placeholder and subtitle on both paths (lookup and manual)
   and the Found it subtitle, and pictures before and after, dark and light.
+
+- [ ] **GIG-OFFER** *(Rich, Dec 24, request 426)* A leader can't ask the band "are you in?" about a gig offer.
+  - **Who gets stuck:** a leader who gets a venue's call ("Jan 15, Elks Lodge?") can only book the gig (On hold is visible to all) or text the band outside the app. Nobody can answer In or Out in the app, and the leader has no tally to confirm from.
+  - **Today:** rehearsal proposals already do this for rehearsals (yes/no per person, reminders via OOT_ASKS, "Ready to confirm", leader confirms).
+  - **Fix:** a "Gig offer" built on the same ask machinery:
+    - the date, venue, times and offered fee (from the payment-terms work, request 425, shown only to leaders);
+    - busy bandmates marked from shared busy time;
+    - In / Out / Maybe from each member, with reminders;
+    - the leader sees the tally and taps Confirm, which turns it into a booked gig (pre-filled) and tells the band, or Decline, which tells the band.
+  - Later, the AI helper (request 424) could fill the offer from a venue's message.
+  - **Proof:** an emulator walk with a fictional band. The leader creates the offer. Sam's and Eli's phones answer. The leader confirms. Every phone shows the booked gig. No seeded asks.

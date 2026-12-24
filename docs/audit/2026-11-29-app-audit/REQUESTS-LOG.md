@@ -899,3 +899,8 @@ it in other places too: sentence structure and word choice.
 - Capture the negotiated price and payment terms in the gig's details, and link the gig to the Pay tab so Pay knows a
   gig is waiting to be paid out. Design team review first (three reviewers, each covering every area), then a
   recommendation with pictures for Rich before building.
+
+## 426 — Dec 24: Rich: gig offer the band answers In/Out before the leader confirms
+- Asked whether a venue's offer ("Jan 15, Elks Lodge?") can go to the band as a proposal: the calendar shows who's
+  free, members say yes/no, the leader confirms, then the gig is set up; and whether the AI helper could do it.
+  Answer: not for gigs today (rehearsal proposals do it for rehearsals). Logged as GIG-OFFER.
