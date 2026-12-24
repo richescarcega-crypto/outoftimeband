@@ -159,7 +159,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await dp.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
   // Take-40 review: 5.3 s without words while the logo was read and cleaned up; the line has already been said, so
   // the 2 s settle after it only added dead air. A short hold instead.
-  await P.hold(dana, 300);
+  // (take-41: the hold that was here and the waits round the glide below came to 3.8 s without words; trimmed)
   // Take-8 review: Circle was already on (the app picks it for a round logo), so tapping it changed nothing on screen.
   // The line says what the app did, with Circle ringed.
   assert.equal(await dp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
@@ -173,14 +173,15 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   const toTop = (e) => { let sc = e.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
     const hb = [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky').reduce((m, c) => Math.max(m, c.getBoundingClientRect().bottom), sc.getBoundingClientRect().top);
     return Math.round(e.getBoundingClientRect().top - hb - 8); };
-  if (RECORD) { await glide(dp, logoNote, { by: await logoNote.evaluate(toTop), ms: 800 }); await dp.waitForTimeout(300); }   // SHORTCUT: a finger scroll, off the line
+  if (RECORD) { await glide(dp, logoNote, { by: await logoNote.evaluate(toTop), ms: 600 }); await dp.waitForTimeout(100); }   // SHORTCUT: a finger scroll, off the line
   else await logoNote.evaluate((e) => e.scrollIntoView({ block: 'start' }));
   R.say(dana, 'logocircle');
   await RR.along(dana, 'logocircle', [[logoNote, 'spots a round badge'], [dp.locator('#oot-media .med-shape[data-v="circle"]'), 'picks Circle']]);
   R.say(dana, 'logoorig');
   await RR.along(dana, 'logoorig', [[dp.locator('#oot-media .med-shape[data-v="original"]'), 'Original shape']]);
   // Take-40 review: the jump to Save was 280 px in a frame (66.9 s); it glides there (SHORTCUT: a finger scroll).
-  if (RECORD) await glide(dp, dp.locator('#oot-media .med-save'), { margin: 60, ms: 700 });
+  // Take-41 review: ~1,300 px in 0.5 s read as a fling; slower, as a thumb would.
+  if (RECORD) await glide(dp, dp.locator('#oot-media .med-save'), { margin: 60, ms: 1400, maxMs: 1800 });
   else await dp.locator('#oot-media .med-save').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   R.say(dana, 'logosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
@@ -402,7 +403,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await P.settle(dana);
   R.say(dana, 'next');
   await P.settle(dana);
-  await P.hold(dana, 1500);
+  await P.hold(dana, 700);   // take-41 review: 2 s + 1.5 s made a 3.6 s silent tail
   R.seg.end(g, dana);
   R.allQuotedChecked();
   console.log('[TUT-2BAND taps]', JSON.stringify(P.taps()));
