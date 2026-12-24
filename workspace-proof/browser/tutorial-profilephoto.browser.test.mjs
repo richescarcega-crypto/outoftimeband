@@ -2,7 +2,7 @@
 // tutorial-paced.mjs. Made from photos-images 14–17, on a musician's phone, with the same taps as its Show me
 // walkthrough (js/guides/profile-photo.js). Harbor Street Band has its five people, logo and band photo (off camera).
 // Sam: Home → Mates → the card's Add photo → Choose a photo → Save → the preview → Done → their photo beside their name
-// (Mates ⋮ → My profile photo named as the way back). Pat: Sam's face on Mates.
+// (Mates ⋮ ringed as the way back). Pat: Sam's face on Mates.
 // It also proves the photo is saved on Sam's membership and reaches Pat's Mates.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -23,6 +23,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
+import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -47,7 +48,7 @@ const photoOf = (page, name) => page.locator('#ml [data-mid]', { hasText: name }
 
 test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, and Pat sees their face on Mates', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const R = recorder(L), P = paced(R);
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTPP-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
@@ -69,19 +70,29 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   // ── Sam. ──
   let g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
-  R.say(sam, 'hook');   // rules 10 and 18: on Home, the question names the button, ringed before the tap
+  // Language pass (Dec 24): the hook names what the photo gets you, with no ring; Mates is ringed and tapped on its own line.
+  R.say(sam, 'hook');
+  await R.until(1, 0.3);
+  R.say(sam, 'mates');
   await P.tap(sam, '#tb-band', 'Mates');
   await sp.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
   // Review r1-B (Dec 17): the card's own Add photo is what a new member sees first, so it's the way in; Mates ⋮ → My
   // profile photo is named at the end as the way back.
   const card = sp.locator('#oot-pphoto-prompt'), addBtn = card.locator('.oot-pphoto-add');
   R.say(sam, 'nudge');   // Rich: every note on screen is spoken about
-  await P.show(sam, card);
+  // Language pass (Dec 24): the card is ringed while it's named, then the ring moves to Add photo as "photo." ends, so
+  // the button is ringed about 1 s and the tap lands on "Tap Add photo." (it came 1.7 s after the words).
+  await card.waitFor({ state: 'visible', timeout: 15000 });
+  if (RECORD) await R.spot(sam, card);
+  await RR.untilWord(sam, 'nudge', ' Tap Add photo');
   await P.tap(sam, addBtn, 'Add photo');
   await sp.waitForSelector('#oot-media[data-slot="portrait"]');
   // The picker's three choices, top to bottom, each ringed as it's named (Rich, Dec 13); then the one used.
+  // Language pass (Dec 24): each ring starts on its own words (it ran on a 1.5 s clock, ahead of or behind the voice).
   R.say(sam, 'choices');
-  await R.showEach(sam, ['choose', 'camera', 'recent'].map((k) => sp.locator('#oot-media .pc-pick-' + k)), 1500);
+  { const pick = (k) => sp.locator('#oot-media .pc-pick-' + k);
+    for (const [k, t] of [['choose', 'Choose a photo'], ['camera', 'Take a new photo'], ['recent', 'Recent photos']]) await R.sameLabel(sam, pick(k).locator('.med-pick-t'), t);
+    await RR.along(sam, 'choices', [[pick('choose'), 'Choose a photo'], [pick('camera'), 'Take a new photo'], [pick('recent'), 'Recent photos']]); }
   R.say(sam, 'choose');
   // Choose a photo is tapped on camera (review, Dec 14). The phone's own photo picker can't be filmed: Playwright takes
   // the chooser the tap opens (SHORTCUT: fileChooser.setFiles, the bandleader's picture for Sam).
@@ -108,8 +119,12 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await dragBy(sp, stage, 0, 0.18);
   await R.until(1, 0); if (RECORD) await R.unspot(sam);
   await P.settle(sam);
-  R.say(sam, 'save');   // Rich: before Save, ring what the preview shows and hold it
-  await R.showEach(sam, [sam.page.locator('#oot-media .med-mini-chat').locator('xpath=..'), sam.page.locator('#oot-media .med-mini-mates').locator('xpath=..')], 1800);   // the In Chat and On Mates previews, held
+  // Rich: before Save, ring what the preview shows and hold it. Language pass (Dec 24): both previews ringed on "The
+  // previews", then In Chat on "Chat" and On Mates on "Mates" (a 1.8 s clock ran them off their words). Both are in
+  // view here (no scroll).
+  { const inChat = sp.locator('#oot-media .med-mini-chat').locator('xpath=..'), onMates = sp.locator('#oot-media .med-mini-mates').locator('xpath=..');
+    R.say(sam, 'save');
+    await RR.along(sam, 'save', [[[inChat, onMates], 'The previews'], [inChat, 'Chat'], [onMates, 'Mates']]); }
   R.say(sam, 'savetap');   // its own line, Save ringed and tapped (review, Dec 14)
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
@@ -142,9 +157,7 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   R.say(pat, 'pat');
   await P.show(pat, p.locator('#ml [data-mid]', { hasText: CAST.sam.name }).first());
   await P.settle(pat);
-  R.say(pat, 'next');
-  await P.settle(pat);
-  await P.hold(pat, 1500);
+  await R.closing(pat, 'next');   // language pass (Dec 24): 2 s after the last word, not 3.5 s
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-PROFILE taps]', JSON.stringify(P.taps()));
