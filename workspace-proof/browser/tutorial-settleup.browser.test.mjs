@@ -1,7 +1,8 @@
 // Browser story TUT-SETTLE (Dec 12; recut TUT-RECUT 27, the last lesson; re-taken Dec 14): the lesson "Mark people
 // paid, or report a pay mistake", on two phones, in template 2, paced by tutorial-paced.mjs. One story with the two
-// lessons before it (Dec 14): Harbor Street Band has its five people and Rosa (a sub, a guest), its logo and band photo,
-// and last Saturday's gig at Pier Street Hall, split as "Split the gig pay" shows ($1,200 less $150 expenses; Ed sat out;
+// lessons before it (Dec 14), from the lesson band (lesson-band.mjs) on Monday Dec 21, 7:00 PM: Harbor Street Band with
+// its history (every earlier gig paid out), Rosa (the sub drummer, a guest), and Saturday's Pier Street Social at Pier
+// Street Hall, split as "Split the gig pay" shows ($1,200 less $150 expenses; Eli sat out;
 // Sam 1.5 shares, $300; Rosa $150 flat; $1,050 owed to five), and Sam's Venmo saved as "How to pay me" shows.
 // Pat: Pay → Who’s owed → Sam → Settle up → Pay $300.00 with Venmo (ringed, not tapped: it opens Venmo) → How: Venmo →
 // Mark paid. Sam: the "Pat marked you paid" banner and the red dot on Pay (request 167) → Pay log → the gig: Sam's line
@@ -12,15 +13,18 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - Sam's phone is taken offline (setOffline) off camera while Pat saves the fix, so Sam's note arrives when Sam's
 //     part starts (on a real phone it arrives whenever the phone is next online);
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after;
-//   - the band's logo and photo are given to the app's pickers with setInputFiles, off camera (tutorial-paced.mjs);
+//   - SEEDED DATA: the bands' history to Monday Dec 21 (songs, gigs, setlists, every earlier payout and payment, chat,
+//     contacts) is written straight to the emulator database with admin access (lesson-band.mjs seedHistory); join
+//     stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - Rosa joins off camera (J.join) and Pat makes her a guest off camera (Mates → her ⋮ → Change role… → Guest);
-//   - the gig is added through Calendar and its pay logged through Split gig pay, and Sam's Venmo saved through Pay ⋮ →
-//     How to pay me, off camera (the lessons "Book a gig", "Split the gig pay" and "How to pay me" show those);
+//   - the gig's pay is logged through Split gig pay, and Sam's Venmo saved through Pay ⋮ →
+//     How to pay me, off camera (the lessons "Split the gig pay" and "How to pay me" show those);
 //     the reasons are picked with selectOption (a phone shows its own list);
 //   - Pay $300.00 with Venmo is ringed, not tapped (it opens the Venmo app, which a test browser doesn't have);
-//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the phones' clock is set to Monday Dec 21, 7:00 PM by an init script (template 2's Thursday, moved on), in the
+//     plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -30,11 +34,17 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, CTX2 } from './tutorial-kit.mjs';
+import { lessonBand, myPhoto, setInstruments, CAST, BANDS, PIER, D } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
+// Monday after Pier Street Social (Sat Dec 19), 7:00 PM: the pay is split and settled.
+const PAYDAY = D(11).ymd + 'T19:00:00-06:00';
+const SUB_FOR = CAST.eli.name;   // Eli Brooks sat Pier Street Social out; Rosa covered
+
 import { richRules } from './tutorial-richrules.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
-import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 import { toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
@@ -48,7 +58,7 @@ const L = lesson('settle-up', { v2: true });
 // the app's toast to fade for real (display none or opacity 0). Recording only.
 const toastFaded = (pg) => (RECORD ? pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 12000 }).catch(() => {}) : Promise.resolve());
 
-const VENUE = 'Pier Street Hall';
+const VENUE = PIER.venue;
 // The app's own example (the box's placeholder): a mistake in the payout, not an expense (review, Dec 14).
 // Settle-up review (Dec 23): the note agrees with the PA story (Sam's 1.5 shares were for bringing the PA).
 const NOTE = 'We agreed two shares for bringing the PA';
@@ -72,22 +82,21 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   // A toast that ends a phone's part (silence gate, 3.5 s; 3.9 and 4.9 s here before): its line, the 0.3 s check, then
   // 0.8 s on screen instead of the usual 2 s, before the next phone's 1.2 s opening hold.
   const Pend = Object.assign({}, P, { settle: async (s) => { await R.until(1, 0); if (RECORD) await s.page.waitForTimeout(800); } });
-  const init = clockScript(CLOCK);
-  const pat = await J.phone('TUTSE-pat', [], L.INIT, L.VCTX);
+  const init = clockScript(PAYDAY);
+  const pat = await J.phone('TUTSE-pat', [], L.INIT + '\n' + init, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTSE-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUTSE-sam', [], L.INIT + '\n' + init, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p);
-  // Off camera: Rosa joins and is made a guest (she subbed for Ed), as in "Split the gig pay".
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { at: PAYDAY });
+  // Off camera: Rosa joins and is made a guest (she subbed for Eli), as in "Split the gig pay".
   const rosa = await J.phone('TUTSE-rosa', [], init, CTX2);
   await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
-  if (PORTRAITS.rosa) await myPhoto(J, rosa.page, 'rosa');
+  await myPhoto(J, rosa.page, 'rosa');
   await rosa.ctx.close();
-  await setInstruments(J, p, [CAST.rosa.name]);
+  await setInstruments(J, p, 'harbor');   // Rosa's instrument too (Drums)
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
   await rosaRow.waitFor({ timeout: 15000 });
@@ -96,20 +105,18 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
   await waitForToast(p, (t) => /^Role updated$/.test(t.text));
   await J.closeOverlays(p);
-  await J.addGig(p, { months: 0, day: 5, name: 'Pier Street Social', venue: VENUE, settime: '8:00 PM' });
-  await J.closeOverlays(p);
-  // Off camera: the gig's pay, split as "Split the gig pay" shows: $1,200, $150 expenses, Ed sat out, Sam 1.5 shares
+  // Off camera: the gig's pay, split as "Split the gig pay" shows: $1,200, $150 expenses, Eli sat out, Sam 1.5 shares
   // (brought the gear), Rosa $150 flat (agreed rate).
   await J.openTab(p, 'pay', '#sc-pay button.ab');
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
-  assert.equal(await p.inputValue('#pv'), VENUE);
+  assert.equal(await p.inputValue('#pv'), VENUE, 'TRUTH: the most recent gig, Pier Street Social, is picked');
   await p.fill('#pg', '1200');
   await p.fill('#pe', '150');
   await p.locator('#pe').blur();
   await p.click('#pay-split .psx-change');
   const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
-  await row('Ed Brooks').locator('label.psx-name').click();
+  await row(SUB_FOR).locator('label.psx-name').click();
   await row('Sam Okafor').locator('.psx-plus').click();
   await row('Sam Okafor').locator('.psx-plus').click();
   await row('Sam Okafor').locator('.psx-why').selectOption('Brought the PA / gear');
@@ -134,7 +141,10 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
-  await sp.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
+  // TRUTH: Sam's phone has the new payout: its Pay log pill reads as Pat's does (the same count, the same last date).
+  await p.waitForSelector('#pay-balances .pb-log-open');
+  const patLog = flat(await p.innerText('#pay-balances .pb-log-open'));
+  await sp.waitForFunction((t) => { const e = document.querySelector('#pay-balances .pb-log-open'); return e && e.innerText.replace(/\s+/g, ' ').trim() === t; }, patLog, { timeout: 15000 });
   await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await p.waitForSelector('#pay-balances .pb-owed');
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -218,7 +228,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   R.say(sam, 'samlog2');
   await P.quick(sam, sp.locator('#pay-balances .pb-log-open'));
   R.say(sam, 'sam');
-  await P.quick(sam, sp.locator('#oot-pay-log #pl .pay-log-row').first());
+  await P.quick(sam, sp.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first());
   const mine = sp.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' });
   await mine.waitFor();
   await sp.waitForFunction(() => /Sam Okafor \(you\)[\s\S]*Paid/.test((document.getElementById('oot-pay-split') || {}).innerText || ''), null, { timeout: 15000 });
@@ -326,7 +336,8 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   const chgNote = sp.locator('#app-toast').filter({ hasText: /payout changed/ });
   await chgNote.waitFor({ state: 'visible', timeout: 20000 });
   // Take-6 review: Sam's part opened on the old amounts, then the sheet re-drew; it now opens once Sam's row is new.
-  await sp.waitForFunction(() => /\$360\.00/.test([...document.querySelectorAll('#oot-pay-split .ps-row')].map((e) => e.innerText).join(' ')), null, { timeout: 20000 });
+  try { await sp.waitForFunction(() => /\$360\.00/.test([...document.querySelectorAll('#oot-pay-split .ps-row')].map((e) => e.innerText).join(' ')), null, { timeout: 20000 }); }
+  catch (e) { console.log('[TUT-SETTLE Sam split]', JSON.stringify(await sp.evaluate(() => (document.getElementById('oot-pay-split') || {}).innerText || 'no sheet'))); throw e; }
   // Take-7 review: 0.2 s of the old amounts still made the cut (the picture runs a beat behind the page): 700 ms now.
   if (RECORD) await sp.waitForTimeout(700);
   g = R.seg.start(sam, 'sam');
@@ -348,9 +359,9 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   console.log('[TUT-SETTLE taps]', JSON.stringify(P.taps()));
 
   // What it left behind: Sam's Venmo payment against the payout, and his waiting report.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const B = bands.harbor;
   const pay = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
-  assert.deepEqual(pay.filter((x) => x.kind === 'payment').map((x) => [x.toName, x.cents, x.method]), [['Sam Okafor', 30000, 'venmo']]);
+  assert.deepEqual(pay.filter((x) => x.kind === 'payment' && x.date === D(11).ymd).map((x) => [x.toName, x.cents, x.method]), [['Sam Okafor', 30000, 'venmo']]);
   assert.deepEqual(Object.values(await listDocs(testEnv, `bands/${B}/payCorrections`)).map((c) => [c.toName, c.note, c.status]), [['Sam Okafor', NOTE, 'fixed']]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 

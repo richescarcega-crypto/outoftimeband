@@ -2,7 +2,7 @@
   "title": "Mark people paid, or report a pay mistake",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (voice two)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional guitarist)",
   "note": "One story with Split the gig pay and How to pay me (Dec 14): last Saturday's gig at Pier Street Hall, $1,200 less $150 expenses, Rosa $150 flat and $1,050 to five, Sam $300 (1.5 shares); Sam saved Venmo @sam-okafor-bass. Pat: Pay → Who’s owed ($1,050 to five) → Sam → Settle up → Pay $300.00 with Venmo (opens Venmo; the app never moves money) → How is Venmo already → Mark paid. Sam: the Pat marked you paid banner and the red dot on Pay → Pay log → the gig: Sam's line says Paid → Something’s wrong with this payout? → Sam's note (We agreed two shares for bringing the PA) → Send to the bandleader. Pat: the bell → Review it → Edit payout / Not a mistake. The last lesson in Help: ends \"That's Pay. Find every lesson in Help & tutorials.\"",
@@ -62,7 +62,7 @@
     {
       "id": "sum",
       "who": "pat",
-      "text": "It records $300 to Sam, by Venmo, dated today, Thursday, December 10."
+      "text": "It records $300 to Sam, by Venmo, dated today, Monday, December 21."
     },
     {
       "id": "mark",
