@@ -973,3 +973,4 @@ it in other places too: sentence structure and word choice.
   allowance only).
 - Rich made the app's support and privacy address: giglinesupport@gmail.com. It is now the privacy contact in the
   app's pages (js/oot-legal.js CONFIG.privacyEmail), the privacy policy draft and the beta terms.
+- Band badge for "Out of Time": Rich chose OT (the current default, "The" and "of" skipped). No change needed.
