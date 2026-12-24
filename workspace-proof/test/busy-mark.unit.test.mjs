@@ -1,0 +1,49 @@
+// BUSY-U: js/oot-busy-mark.js, what bandmates see of a shared busy interval: who, their part and when; never what.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const B = require('../../js/oot-busy-mark.js');
+const sam = { id: 'u-sam', name: 'Sam Okafor', inst: 'Bass' };
+
+test('BUSY-U1 the preview switch: off unless &busymark=1 (or a, b, c) is in the address', () => {
+  assert.equal(B.variant('?accounts=1'), '');
+  assert.equal(B.variant('?accounts=1&busymark=1'), 'a');
+  assert.equal(B.variant('?busymark=c&accounts=1'), 'c');
+  assert.equal(B.variant('?busymark=10'), '');
+  assert.equal(B.SHARE_BY_DEFAULT, true, 'sharing busy time is on by default for new entries (the bandleader, Dec 24)');
+});
+
+test('BUSY-U2 the lines: name and part, the time when given, “busy all day” when not', () => {
+  assert.equal(B.rowText(sam, { start: '2:00 PM', end: '5:00 PM' }), 'Sam Okafor (bass) · busy 2:00–5:00 PM');
+  assert.equal(B.rowText(sam, { start: '', end: '' }), 'Sam Okafor (bass) · busy all day');
+  assert.equal(B.rowText({ name: 'Dana' }, { start: '11:30 AM', end: '1:00 PM' }), 'Dana · busy 11:30 AM–1:00 PM');
+  assert.equal(B.rowText(sam, { start: '7:00 PM' }), 'Sam Okafor (bass) · busy from 7:00 PM');
+  assert.equal(B.conflictLine(sam, { start: '2:00 PM', end: '5:00 PM' }), 'Sam (bass) is busy 2–5 PM that day.');
+  assert.equal(B.conflictLine(sam, {}), 'Sam (bass) is busy all day.');
+  assert.equal(B.part('Lead Guitar'), 'lead guitar');
+  assert.equal(B.part('B3 Organ'), 'B3 organ');
+  assert.equal(B.who(null), 'A bandmate');
+});
+
+test('BUSY-U3 the conflict: names and parts, what to do by what is being booked, and nothing private', () => {
+  const c = B.conflictOf([sam], { memberId: 'u-sam', date: '2027-01-07', start: '2:00 PM', end: '5:00 PM', title: 'Dentist', note: 'Suite 4' });
+  assert.deepEqual(Object.keys(c).sort(), ['busy', 'first', 'line', 'memberId', 'note', 'person', 'title']);
+  assert.doesNotMatch(JSON.stringify(c), /Dentist|Suite 4/);
+  assert.equal(B.conflictText('gig', [c]), 'Sam (bass) is busy 2–5 PM that day.\n\nBook anyway, or line up a sub.');
+  assert.match(B.conflictText('propose', [c]), /Propose anyway, or choose another day\.$/);
+  assert.deepEqual(B.confirmText('gig', 'open', [c]), { title: 'Sam is busy that day', ok: 'Book anyway', cancel: 'Choose different date' });
+  assert.equal(B.confirmText('gig', 'open', [c, { person: 'Dana', title: 'Dana unavailable' }]), null, 'a blackout keeps the blackout wording');
+});
+
+test('BUSY-U4 the Month markers: three options, labelled with who; silver, never a type colour', () => {
+  for (const v of ['a', 'b', 'c']) {
+    const m = B.cell(1, ['Sam (bass)'], v);
+    assert.match(m.cls, new RegExp('has-busy busy-' + v));
+    assert.match(m.pip + m.corner, /aria-label="Sam \(bass\) busy"/);
+  }
+  assert.match(B.cell(2, ['Sam (bass)', 'Dana'], 'a').pip, /busy-pip-count">2</);
+  assert.deepEqual(B.cell(0, [], 'a'), { pip: '', cls: '', corner: '', label: '' });
+  assert.match(B.glyph(14), /currentColor/);
+});

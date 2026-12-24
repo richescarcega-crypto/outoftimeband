@@ -1536,14 +1536,23 @@ who (and their part, so whoever books that day knows to line up a sub) and the t
   - Booking or moving a gig, or proposing a rehearsal, that day: "Sam is busy that day" / "Sam (bass) is busy 2–5 PM that
     day. Book anyway, or line up a sub." (proposals: "Propose anyway, or choose another day."). Proposals had no check before.
   - The member's sheet: under the band ticks, "Bandmates see only that you're busy and when, never what it is."
-    Sharing stays off by default; one constant (`SHARE_BY_DEFAULT`) flips it.
+    **Default ON (the bandleader, Dec 24: "make it default"):** a new entry starts shared as busy with every band the
+    member is in; they can untick any. Saved entries keep what they were saved with. One constant (`SHARE_BY_DEFAULT`).
+    It ships with the rest of BUSY-MARK, so without the switch a new entry still starts private.
   - The part is the member's instrument in that band's roster (Mates → Edit name & instrument).
 - **Proof:** `browser/busymark.browser.test.mjs` (BM1: two fictional bands, three musicians) and
   `test/busy-mark.unit.test.mjs` (BUSY-U1–4). No database rules changed (the busy documents were already allowed).
 - [ ] **BUSY-MARK-1:** the bandleader approves the pictures and picks a Month marker (a, b or c); then the switch is
   removed and PRIV-1 closes.
-- [ ] **BUSY-MARK-2:** the bandleader decides whether "Show me as unavailable" should start ticked for the current band.
+- [x] **BUSY-MARK-2:** the bandleader decided (Dec 24): sharing busy time starts ticked for every band. Built; goes live with BUSY-MARK-1.
+- [ ] **BUSY-MARK-4 (lessons):** when BUSY-MARK goes live, the lessons that film the Personal sheet show the old default (box
+  unticked, then ticked): the phone-calendar lesson (`tutorial-phonecalendar`, "not shared yet") and the overview tour's
+  Personal sheet. Re-record them in the same change, and update `privacy`, `calendarviews`, `eventtypes`, `sharesched`
+  and `roster`, which expect a new entry to start private.
 - [ ] **BUSY-MARK-3:** Agenda's filter has no "Busy" type yet; bandmates' busy rows always show. Decide with BUSY-MARK-1.
+- [ ] **BUSY-MARK-5 (found on the way):** the booking-conflict dialog (blackout and busy alike) shows a red trash-can icon,
+  because it's styled as a delete. Nothing is being deleted; a calendar or warning icon would say what it is. Visual change
+  outside the asked area: a proposal for the bandleader.
 - [ ] **BUSY-MARK-P1 (Galaxy):** the marker on Rich's real phone, dark and light.
 
 ## Calendar: Month | Agenda as one calendar (CV-*, 2026-12-01, approved on Rich's Galaxy)
