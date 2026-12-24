@@ -75,10 +75,13 @@
     var sw = root.navigator && navigator.serviceWorker;
     if (!sw || !/^https?:$/.test(location.protocol) || root.OOT_NO_OFFLINE_SHELL) return;
     var go = function () {
+      var scope = new URL('./', location.href).href;   // the app's folder (e.g. /outoftimeband/)
       sw.getRegistration().then(function (reg) {
+        // OneSignal's registration of this same file at the app's folder already keeps the app's files: leave it. One
+        // anywhere else (e.g. the site root) keeps only pushes, so the app's folder gets its own (pushes stay there).
         var url = reg && ((reg.active || reg.waiting || reg.installing) || {}).scriptURL;
-        if (url && /OneSignalSDKWorker\.js/.test(url)) return reg;
-        return sw.register('OneSignalSDKWorker.js');
+        if (url && reg.scope === scope && /OneSignalSDKWorker\.js/.test(url)) return reg;
+        return sw.register('OneSignalSDKWorker.js', { scope: scope });
       }).catch(function (e) { try { console.warn('[offline] app copy not kept:', e && e.message); } catch (x) {} });
     };
     if (document.readyState === 'complete') setTimeout(go, 0); else root.addEventListener('load', function () { setTimeout(go, 0); });
