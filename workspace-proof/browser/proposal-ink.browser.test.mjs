@@ -206,7 +206,7 @@ async function sheetInk(p, tag) {
     if (!info.vis || !/[A-Za-z]/.test(info.text) || !(info.own || info.btn)) continue;
     list.push([el, info]);
   }
-  await p.evaluate(() => { const st = document.createElement('style'); st.id = '__measure'; st.textContent = '#reh-sheet *{color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;} #app-toast{visibility:hidden !important;}'; document.head.appendChild(st); });
+  await p.evaluate(() => { const st = document.createElement('style'); st.id = '__measure'; st.textContent = ':root' + ':not(#_m)'.repeat(16) + ' #reh-sheet *{color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;} #app-toast{visibility:hidden !important;}'; document.head.appendChild(st); });
   const out = [];
   for (const [el, info] of list) {
     const box = await el.boundingBox();
