@@ -60,7 +60,7 @@ const L = lesson('band-look', { v2: true });
  *  it back; plain run only. */
 const sheetFrames = (p) => p.evaluate(() => {
   const log = window.__medFrames = [];
-  const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !(el.closest && el.closest('[data-wait]'));
   requestAnimationFrame(function f() {
     if (window.__medFrames !== log) return;
     const ov = document.getElementById('oot-media'), card = ov && ov.querySelector('.oot-sheet-card');

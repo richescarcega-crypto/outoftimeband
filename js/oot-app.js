@@ -15840,7 +15840,7 @@ function _ootOpenMediaEditor(slot, opts){
     aspect: slot === 'home' ? _ootHomeFrameAspect() : (slot === 'portrait' ? 1 : null) };
   var ov = document.getElementById('oot-media');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-media'; document.body.appendChild(ov); }
-  ov.setAttribute('data-slot', slot); ov.style.visibility = '';
+  ov.setAttribute('data-slot', slot); ov.style.visibility = ''; ov.style.opacity = ''; ov.removeAttribute('data-wait'); Array.prototype.forEach.call(ov.children, function(k){ k.style.pointerEvents = ''; });
   var accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (forMember && String(forMember.id) !== String(ME) ? 'Profile photo' : copy.title) + '</div>' + _ootCloseBtn('inv-close med-close') + '</div>' +
     (slot === 'portrait' ? (function(){ var ps = _ootPortraitSrc(forMember); return '<div class="med-portrait-now">' + (ps ? '<img class="med-portrait-cur" alt="' + _ootE(forMember.name) + '\'s current profile photo" src="' + ps + '">' : '<span class="med-portrait-cur oot-initials" style="background:' + _ootE(forMember.color || '#4a9eff') + '">' + _ootE(_ootInitials(forMember.name)) + '</span>') + (_ootPortraitAssetOf(forMember) ? '<button type="button" class="onb-secondary med-reframe-portrait" style="margin:2px 0 0">Reframe this photo</button>' : '') + '<span>' + (ps ? 'Current profile photo. Reframe it, or choose a new picture below.' : (String(forMember.id) === String(ME) ? 'No profile photo yet: your initials show until you add one.' : 'No profile photo yet: initials show until one is added.')) + '</span></div>' + (String(forMember.id) === String(ME) && window.OOT_BANDVIEW ? '<button type="button" class="onb-secondary med-bandview">See how bandmates see you</button>' : ''); })() : '') +
@@ -15873,7 +15873,7 @@ function _ootOpenMediaEditor(slot, opts){
   ov.style.display = 'flex';
   var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
   ov.querySelector('.med-close').onclick = close;
-  ov.onclick = function(e){ if(e.target === ov) close(); };
+  ov.onclick = function(e){ if(e.target === ov && !ov.hasAttribute('data-wait')) close(); };
   if(ov.querySelector('.med-bandview')) ov.querySelector('.med-bandview').onclick = function(){ close(); window.OOT_BANDVIEW.open(function(){ _ootOpenMediaEditor('portrait'); }); };
   var err = ov.querySelector('.med-error'), fmt = ov.querySelector('.med-help-format'), lowres = ov.querySelector('.med-lowres');
   var showStage = function(){ ov.querySelector('.med-stage').style.display = 'block'; ov.querySelector('.med-new-only').style.display = _ootMedia.source && _ootMedia.source.kind === 'asset' ? 'none' : 'block'; _ootMediaSyncFit(); _ootMediaDrawPreview(); _ootMediaUpdateSave();
@@ -16041,8 +16041,11 @@ function _ootOpenMediaEditor(slot, opts){
   // MEDIA-OPEN-FULL (band-look take-4 review): the sheet opened short with no logo, then grew ~240 px as it loaded.
   // It now appears once the saved logo is drawn, at full height (shown anyway after 2.5 s, or if it can't load).
   if(slot === 'logo' && cur && cur.assetId && curSrc && !opts.chooser){
-    ov.classList.add('med-reframing'); ov.style.visibility = 'hidden';
-    var reveal = function(){ clearTimeout(revealTimer); ov.style.visibility = ''; }, revealTimer = setTimeout(reveal, 2500);
+    // While it waits it is see-through but still on top: a tap in that moment lands on nothing (not on Home under it,
+    // not on a hidden control, and not on the backdrop's tap-to-close).
+    ov.classList.add('med-reframing'); ov.style.opacity = '0'; ov.setAttribute('data-wait', '1');
+    var kids = Array.prototype.slice.call(ov.children); kids.forEach(function(k){ k.style.pointerEvents = 'none'; });
+    var reveal = function(){ clearTimeout(revealTimer); if(!ov.hasAttribute('data-wait')) return; ov.removeAttribute('data-wait'); ov.style.opacity = ''; kids.forEach(function(k){ k.style.pointerEvents = ''; }); }, revealTimer = setTimeout(reveal, 2500);
     useAsset(cur.assetId).then(reveal, reveal);
   }
   var other = ov.querySelector('.med-other');
