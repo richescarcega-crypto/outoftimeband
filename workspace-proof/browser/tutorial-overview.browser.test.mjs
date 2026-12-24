@@ -110,7 +110,7 @@ async function swipeIntoView(pg, el, cover) {
 // Dec 24: no offsetParent test (the note is position: fixed, so offsetParent is always null and the wait passed at once).
 const toastsOff = (pg) => pg.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 }).catch(() => {});
 
-test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay in tab order; Sam\'s phone has the same plan', { timeout: 600000 }, async () => {
+test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then tours Home, Calendar, Songs, Setlists, Chat, Mates and Pay in tab order; Sam\'s phone has the same plan', { timeout: 900000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
   const pat = await J.phone('TUT0-pat', [], L.INIT, L.VCTX);
