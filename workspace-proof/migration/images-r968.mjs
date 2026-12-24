@@ -142,12 +142,12 @@ export function mediaDocsFor(assetId, kind, r, { by, at, credit }) {
 }
 
 /** A saved r968 flyer for the representative records: r968's story template with the gig's details on it. */
-export async function makeR968Flyer({ venue, date, time }) {
+export async function makeR968Flyer({ venue, date, time, imagesDir }) {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const src = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'oot_flyer_story_01_r513.png')).toString('base64');
+    const src = 'data:image/png;base64,' + fs.readFileSync(privateImagePath('oot_flyer_story_01_r513.png', imagesDir)).toString('base64');   // PHOTOS-PRIVATE: the band's poster art, from the private folder
     return await page.evaluate(async ({ src, venue, date, time }) => {
       const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
       const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d');

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PHOTOS-PRIVATE (Dec 24): copy the original app's pictures of the band (20 Home photos, 15 group images, the band chat
-// picture and the musicians' portraits) into the band's own PRIVATE images (bands/{b}/media + mediaData), which only
+// picture, the musicians' portraits and its 33 pieces of poster art) into the band's own PRIVATE images (bands/{b}/media + mediaData), which only
 // the band's active members can read. Afterwards the files can leave the public repository: the band still has every
 // picture (Home ⋮ → Change band photo → Choose from band images; each musician's portrait on Mates and in Chat).
 //
@@ -20,14 +20,16 @@
 //   rollback --project demo-… --band <band id> --undo <file.json>
 //            Removes every picture the apply added and puts the musicians' profiles back as they were.
 //
-// Picture ids are fixed (r968-home-NN, r968-group-NN, r968-chat, r968-portrait-N), the same ids the r968 copy uses for
+// Picture ids are fixed (r968-home-NN, r968-group-NN, r968-chat, r968-portrait-N; poster art r968-poster-05-story|square,
+// the flyer editor's Flyer 05, and r968-flyer-square|story-NN, r968-flyer-disco-square, kept as kind 'poster' so the photo
+// choosers don't list them), the same ids the r968 copy uses for
 // Home photo 9 and the portraits, so a band that already has those keeps them and gets only the rest.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { isMain } from './is-main.mjs';
 import { openLocalDb } from './pay-private.mjs';
-import { privateBandImages, privateImagesDir } from './band-images.mjs';
+import { privateArtFiles, privateImagesDir } from './band-images.mjs';
 
 const KIND = 'oot-band-images-private-undo-1';
 const sha = (v) => crypto.createHash('sha256').update(typeof v === 'string' || Buffer.isBuffer(v) ? v : JSON.stringify(v === undefined ? null : v)).digest('hex').slice(0, 16);
@@ -39,13 +41,14 @@ export function assetIdFor(img) {
   if (img.kind === 'home') return 'r968-home-' + pad(img.n);
   if (img.kind === 'group') return 'r968-group-' + pad(img.n);
   if (img.kind === 'chat') return 'r968-chat';
+  if (img.kind === 'poster') return img.assetId;
   return 'r968-portrait-' + img.n;
 }
 
 /** The pictures in the private folder: [{ file, kind, n, path, hash }], and the ones it lacks. */
 export function sourcesIn(dir) {
   const d = privateImagesDir(dir), found = [], missing = [];
-  for (const img of privateBandImages()) {
+  for (const img of privateArtFiles()) {
     const p = path.join(d, img.file);
     if (fs.existsSync(p)) found.push({ ...img, path: p, hash: sha(fs.readFileSync(p)) }); else missing.push(img.file);
   }
@@ -77,7 +80,7 @@ export function planFor(state, sources) {
     if (will.has(assetId)) links.push({ memberId: id, assetId });
   }
   const count = (k) => adds.filter((a) => a.kind === k).length;
-  const summary = { home: count('home'), group: count('group'), chat: count('chat'), portraits: count('portrait'), links: links.length,
+  const summary = { home: count('home'), group: count('group'), chat: count('chat'), portraits: count('portrait'), posters: count('poster'), links: links.length,
     already: sources.found.length - adds.length, missing: sources.missing.length };
   const fingerprint = sha({ adds, links, basis: sha([[...state.media].sort(), state.members, state.ownerUid]) });
   return { adds, links, summary, fingerprint };
@@ -107,8 +110,9 @@ export async function apply(db, band, { plan: fp, undo, imagesDir, at = Date.now
     try {
       for (const a of plan.adds) {
         const src = sources.found.find((s) => s.file === a.file);
-        const r = await enc.encode(src.path, { [a.kind === 'portrait' ? 'portrait' : 'home']: 'default' });
-        const docs = mediaDocsFor(a.assetId, a.kind === 'portrait' ? 'portrait' : 'photo', r, { by, at, credit: CREDIT });
+        // Poster art keeps only its original (the flyer editor draws it whole); photos get a Home version, portraits theirs.
+        const r = await enc.encode(src.path, a.kind === 'poster' ? {} : { [a.kind === 'portrait' ? 'portrait' : 'home']: 'default' });
+        const docs = mediaDocsFor(a.assetId, a.kind === 'portrait' ? 'portrait' : a.kind === 'poster' ? 'poster' : 'photo', r, { by, at, credit: CREDIT });
         for (const d of docs) if (String(d.data.data || '').length > 1000000) throw new Error(`${a.assetId}: a part is over the 1 MB limit`);
         const b = db.batch();
         // media/{id} last in the list: written in the same batch as its data, so the library never lists a half picture.
@@ -150,7 +154,7 @@ export async function rollback(db, band, { undo }) {
 function args(argv) { const a = { _: [] }; for (let i = 0; i < argv.length; i++) { const x = argv[i]; if (x.startsWith('--')) { const k = x.slice(2), v = argv[i + 1]; if (v == null || v.startsWith('--')) a[k] = true; else { a[k] = v; i++; } } else a._.push(x); } return a; }
 export function describe(plan) {
   const s = plan.summary;
-  return [`Pictures to add to the band's private images: ${s.home} Home photos, ${s.group} group images, ${s.chat} band chat picture, ${s.portraits} portraits. Already in the band: ${s.already}.`,
+  return [`Pictures to add to the band's private images: ${s.home} Home photos, ${s.group} group images, ${s.chat} band chat picture, ${s.portraits} portraits, ${s.posters} poster art. Already in the band: ${s.already}.`,
     `Musicians' profiles to link to their portrait: ${s.links}.`,
     s.missing ? `Not in the pictures folder (skipped): ${s.missing}.` : 'Every picture was found in the pictures folder.',
     plan.adds.length + plan.links.length ? `PLAN FINGERPRINT ${plan.fingerprint}` : 'Nothing to change.'].join('\n');

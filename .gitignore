@@ -22,3 +22,8 @@ workspace-proof/browser/zz-dbg-*
 /band*.webp
 /[A-Z]*.png
 /[A-Z]*.jpg
+# PHOTOS-PRIVATE (flyer art): the band's poster art paints its members.
+/oot_flyer_*
+/flyer_*.png
+/flyer_*.jpg
+/oot-art/

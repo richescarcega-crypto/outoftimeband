@@ -10,6 +10,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { isPrivateBandImage, privateImagesDir } from '../migration/band-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -32,8 +33,10 @@ const server = await new Promise((resolve) => {
     const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (u === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<!doctype html><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap"><body style="margin:0;background:#222">'); }
     if (u === '/before.js' && BEFORE) { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(fs.readFileSync(BEFORE)); }
-    const p = path.join(ROOT, u);
-    if (!p.startsWith(ROOT) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
+    // PHOTOS-PRIVATE: the band's poster art isn't in the repository; it comes from the private folder (band-images.mjs).
+    const priv = isPrivateBandImage(u) ? privateImagesDir() : null;
+    const p = priv ? path.join(priv, path.basename(u)) : path.join(ROOT, u);
+    if (!(priv || p.startsWith(ROOT)) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
   });
   s.listen(0, '127.0.0.1', () => resolve(s));

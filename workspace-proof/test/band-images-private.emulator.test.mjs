@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { openLocalDb } from '../migration/pay-private.mjs';
 import { exportTree } from '../migration/store.mjs';
-import { standInImagesDir, privateBandImages, isPrivateBandImage, standInFor } from '../migration/band-images.mjs';
+import { standInImagesDir, privateBandImages, isPrivateBandImage, standInFor, privatePosterArt, privateArtFiles } from '../migration/band-images.mjs';
 import { assetIdFor } from '../migration/band-images-private.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,10 +54,11 @@ test('BIP1 stand-ins only: every original picture has a fictional stand-in of th
   assert.equal(all.filter((i) => i.kind === 'group').length, 15);
   assert.equal(all.filter((i) => i.kind === 'chat').length, 1);
   assert.equal(all.filter((i) => i.kind === 'portrait').length, 6);
-  for (const i of all) {
+  assert.equal(privatePosterArt().length, 33);
+  for (const i of privateArtFiles()) {
     assert.ok(fs.existsSync(path.join(IMAGES, i.file)), i.file);
     assert.ok(isPrivateBandImage(i.file + '?v=r1'));
-    assert.ok(!fs.existsSync(path.join(__dirname, '..', '..', i.file)), i.file + ' is no longer in the repository');
+    assert.ok(!fs.existsSync(path.join(__dirname, '..', '..', i.repoPath)), i.repoPath + ' is no longer in the repository');
     assert.match(standInFor(i.file), /fixtures[\\/]stand-ins/);
   }
   assert.equal(isPrivateBandImage('logo.jpg'), false);
@@ -76,7 +77,7 @@ test('BIP3 dry run → apply (fingerprint, undo file) → private pictures and p
   const start = await exportTree(db, B);
   const dry = run(['dry-run', '--project', PROJECT, '--band', BAND, '--images-dir', IMAGES]);
   assert.equal(dry.code, 0, dry.out);
-  assert.match(dry.out, /19 Home photos, 15 group images, 1 band chat picture, 6 portraits\. Already in the band: 1\./);
+  assert.match(dry.out, /19 Home photos, 15 group images, 1 band chat picture, 6 portraits, 33 poster art\. Already in the band: 1\./);
   assert.match(dry.out, /profiles to link to their portrait: 1\./, 'Sam gets portrait 1; Eli keeps his own photo');
   assert.match(dry.out, /DRY RUN: nothing written/);
   assert.deepEqual(await exportTree(db, B), start, 'the dry run wrote nothing');
@@ -93,14 +94,17 @@ test('BIP3 dry run → apply (fingerprint, undo file) → private pictures and p
   assert.ok(fs.existsSync(undo));
   const t = await exportTree(db, B);
   const media = Object.keys(t).filter((p) => p.startsWith(B + '/media/')).map((p) => p.split('/').pop()).sort();
-  assert.equal(media.length, 42, media.join(','));
-  for (const id of ['r968-home-01', 'r968-home-20', 'r968-group-01', 'r968-group-15', 'r968-chat', 'r968-portrait-1', 'r968-portrait-6']) assert.ok(media.includes(id), id);
+  assert.equal(media.length, 75, media.join(','));
+  for (const id of ['r968-home-01', 'r968-home-20', 'r968-group-01', 'r968-group-15', 'r968-chat', 'r968-portrait-1', 'r968-portrait-6', 'r968-poster-05-story', 'r968-poster-05-square', 'r968-flyer-square-01', 'r968-flyer-story-15', 'r968-flyer-disco-square']) assert.ok(media.includes(id), id);
   assert.deepEqual(t[B + '/media/r968-home-09'], start[B + '/media/r968-home-09'], 'the picture the band had is untouched');
   // Every added picture: the app's own format (an original in parts plus a display version), each part under 1 MB.
   const h = t[B + '/media/r968-home-03'];
   assert.equal(h.kind, 'photo'); assert.equal(h.uploadedBy, 'u-lee'); assert.equal(h.rights, true); assert.equal(h.credit, 'From the original app');
   assert.ok(h.renditions.home && t[B + '/mediaData/' + h.renditions.home]);
   assert.equal(t[B + '/media/r968-portrait-2'].kind, 'portrait');
+  // Poster art: kind 'poster' (the photo choosers don't list it), its original only, at its own size.
+  const ps = t[B + '/media/r968-poster-05-story'];
+  assert.equal(ps.kind, 'poster'); assert.deepEqual(ps.renditions, {}); assert.equal(ps.width, 1080); assert.equal(ps.height, 1920);
   for (const [p, d] of Object.entries(t)) if (p.startsWith(B + '/mediaData/')) {
     assert.ok(typeof d.data === 'string' && d.data.startsWith('data:image/'), p);
     assert.ok(d.data.length <= 1000000, p + ' is under the 1 MB limit');
@@ -114,7 +118,7 @@ test('BIP3 dry run → apply (fingerprint, undo file) → private pictures and p
 
   const rb = run(['rollback', '--project', PROJECT, '--band', BAND, '--undo', undo]);
   assert.equal(rb.code, 0, rb.out);
-  assert.match(rb.out, /ROLLED BACK: 41 pictures/);
+  assert.match(rb.out, /ROLLED BACK: 74 pictures/);
   assert.deepEqual(await exportTree(db, B), start, 'the band is exactly as before');
 });
 
@@ -124,6 +128,6 @@ test('BIP4 a pictures folder that lacks some pictures: the dry run says how many
   fs.copyFileSync(path.join(IMAGES, 'band_group_chat.png'), path.join(part, 'band_group_chat.png'));
   const dry = run(['dry-run', '--project', PROJECT, '--band', BAND, '--images-dir', part]);
   assert.equal(dry.code, 0, dry.out);
-  assert.match(dry.out, /0 Home photos, 0 group images, 1 band chat picture, 0 portraits/);
-  assert.match(dry.out, /Not in the pictures folder \(skipped\): 41\./);
+  assert.match(dry.out, /0 Home photos, 0 group images, 1 band chat picture, 0 portraits, 0 poster art/);
+  assert.match(dry.out, /Not in the pictures folder \(skipped\): 74\./);
 });

@@ -181,7 +181,7 @@ test('TOUR screens for review', async () => {
     await flyerPanel(page, 'photo');
     await page.click('#oot-flyer-panel .fly-upload');
     await page.waitForSelector('#oot-media', { state: 'visible' });
-    await page.setInputFiles('#oot-media .med-file-any', path.join(REPO_ROOT, 'oot-art', 'flyer-05-story.jpg'));
+    await page.setInputFiles('#oot-media .med-file-any', path.join(REPO_ROOT, 'workspace-proof', 'browser', 'fixtures', 'stand-ins', 'poster-story.png')   /* PHOTOS-PRIVATE: a fictional poster */);
     await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
     await page.waitForTimeout(800);
     await shot(page, 'fly-6-poster-after-pick');

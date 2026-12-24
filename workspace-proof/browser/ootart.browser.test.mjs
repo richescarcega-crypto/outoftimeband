@@ -8,7 +8,9 @@
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright;
 //   - the band is designated as Out of Time's by ID the way the staging and production builds do
 //     (window.OOT_R968_BAND_IDS, set here with addInitScript);
-//   - `page.evaluate` reads the editor's last layout (_ootFly.lastLayout) to check the text sits in the art's panel.
+//   - `page.evaluate` reads the editor's last layout (_ootFly.lastLayout) to check the text sits in the art's panel;
+//   - PHOTOS-PRIVATE: the band's poster art is in its private images, copied in by band-images-private.mjs (run here
+//     against the local emulator, as the bandleader runs it on his PC) from FICTIONAL stand-ins, never the real art.
 //
 // Screenshots: OOT_WRITE_OOTART_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/ootart/.
 
@@ -18,6 +20,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import { standInImagesDir, isPrivateBandImage } from '../migration/band-images.mjs';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
@@ -76,6 +80,8 @@ async function pickFlyer05(page) {
   await flyerPanel(page, 'photo');
   await page.waitForSelector('#oot-flyer-panel .fly-art[data-art="oot-05"]');
   assert.match(await page.innerText('#oot-flyer-panel'), /Out of Time poster art/);
+  // Its thumbnail is the band's private copy (a data: image), not a public file.
+  await page.waitForFunction(() => /url\("?data:image/.test(getComputedStyle(document.querySelector('#oot-flyer-panel .fly-art[data-art="oot-05"] .med-thumb')).backgroundImage), null, { timeout: 20000 });
   await page.click('#oot-flyer-panel .fly-art[data-art="oot-05"]');
   await page.waitForSelector('#oot-flyer-panel .fly-art[data-art="oot-05"][aria-pressed="true"]');
   assert.equal(await page.locator('#oot-flyer-panel .fly-zoom').count(), 0, 'no photo framing for poster art');
@@ -99,6 +105,9 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('OA1-rich', [], null, CTX);
   const page = rich.page;
+  const asked = [];
+  const watch = (p) => p.on('request', (r) => { const f = new URL(r.url()).pathname; if (isPrivateBandImage(f)) asked.push(f); });
+  watch(page);
   await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
   // The band's ID, as a bandleader finds it (Home logo → the band ID line); then designate it as the builds do.
   await J.openTab(page, 'home', '#oot-home-logo');
@@ -124,6 +133,22 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   await closeFlyerAndGig(page);
 
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, bandId);
+  await page.reload(); await J.homeShows(page, 'OOT Staging Band');
+  // Designated, but the poster art isn't in the band's private images yet: nothing offered.
+  await openFlyer(page, 1, 7);
+  await editSaved(page);
+  await flyerPanel(page, 'photo');
+  assert.equal(await page.locator('#oot-flyer-panel .fly-art').count(), 0, 'no poster art until the band has it privately');
+  await flyerDone(page);
+  await closeFlyerAndGig(page);
+  // The bandleader copies the poster art into the band's private images (PHOTOS-PRIVATE; fictional stand-ins here).
+  const IMAGES = standInImagesDir();
+  const env = { ...process.env }; delete env.GOOGLE_APPLICATION_CREDENTIALS;
+  const tool = (args) => spawnSync(process.execPath, [path.join(REPO_ROOT, 'workspace-proof', 'migration', 'band-images-private.mjs'), ...args, '--project', PROJECT_ID, '--band', bandId, '--images-dir', IMAGES], { env, encoding: 'utf8', timeout: 600000 });
+  const dry = tool(['dry-run']); assert.equal(dry.status, 0, dry.stdout + dry.stderr);
+  const fp = (/PLAN FINGERPRINT ([0-9a-f]{16})/.exec(dry.stdout) || [])[1];
+  const ap = tool(['apply', '--plan', fp, '--undo', path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oot-oa1-')), 'undo.json')]);
+  assert.equal(ap.status, 0, ap.stdout + ap.stderr);
   await page.reload(); await J.homeShows(page, 'OOT Staging Band');
 
   // ── Choose Flyer 05, edit the public details, preview the three formats ──
@@ -204,6 +229,7 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
 
   // ── Another band (a second leader): the art is never offered ──
   const other = await J.phone('OA1-other', [], null, CTX);
+  watch(other.page);
   // The same build as Out of Time's phones: Out of Time's band ID is designated for every visitor, not this band's.
   await other.page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, bandId);
   await J.startBand(other, 'Dana', 'dana@example.test', 'Night Owls');
@@ -211,4 +237,9 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   await openFlyer(other.page, 1, 7);
   await flyerPanel(other.page, 'photo');
   assert.equal(await other.page.locator('#oot-flyer-panel .fly-art').count(), 0, 'Night Owls: no Out of Time art');
+  // PHOTOS-PRIVATE: Dana can't read Out of Time's poster art either (named shortcut: the app's database handle).
+  const denied = await other.page.evaluate(async (b) => { try { await db.doc('bands/' + b + '/media/r968-poster-05-story').get(); return 'read'; } catch (e) { return e.code; } }, bandId);
+  assert.equal(denied, 'permission-denied');
+  // Nobody's phone asked the site for poster art files: it comes only from the band's private images.
+  assert.deepEqual(asked, [], 'no request for a public poster file');
 });
