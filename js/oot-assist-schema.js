@@ -73,11 +73,13 @@
       case 'str': {
         if (typeof v === 'number' && isFinite(v)) v = String(v);
         if (typeof v !== 'string') return undefined;
-        var s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, spec.max || 500);
+        var s = v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
         if (!s) return undefined;
+        // ASSIST-P3: a date, time or choice is checked whole, before any cut. Cutting first let a broken answer pass:
+        // Llama 3.3 70B sent the date "2027-01-05','start':'19:00'…", which cut to 10 characters looked fine.
         if (spec.enum && spec.enum.indexOf(s) < 0) return undefined;
         if (spec.re && !spec.re.test(s)) return undefined;
-        return s;
+        return s.slice(0, spec.max || 500);
       }
       case 'int': {
         var n = typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v) ? Number(v) : v;
@@ -134,7 +136,7 @@
   }
 
   var api = { ACTIONS: ACTIONS, ORDER: ORDER, LEADERS: LEADERS, MEMBERS: MEMBERS, EVERYONE: EVERYONE, allowedFor: allowedFor, allowed: allowed, fallback: fallback,
-    validate: validate, jsonSchema: jsonSchema, answerSchema: answerSchema, check: check };
+    validate: validate, jsonSchema: jsonSchema, answerSchema: answerSchema, check: check, KINDS: { DAY: DAY, TIME: TIME, CENTS: CENTS } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.OOT_ASSIST_SCHEMA = api;
 })(typeof window !== 'undefined' ? window : null);

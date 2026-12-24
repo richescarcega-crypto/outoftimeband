@@ -1595,7 +1595,11 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   Assistant box with "Fill from a message" (ASSIST-P2), the test set (tools/assist-eval, 197 messages) and five browser
   stories on the emulators. Nothing is deployed to Cloudflare and nothing is in the live app.
 - **Rich's steps (staging/assist-worker/DEPLOY-GUIDE.md):** deploy the worker with `wrangler deploy` (free Workers AI
-  allowance, no provider key), set the GitHub variable `STAGING_ASSIST_URL`; optionally a Workers-AI-only token to
-  score the real model (ASSIST-P3).
-- **Still blocking the beta's assistant:** the real-model score (P3). GIG-OFFER is built on the branch (Dec 24): the
+  allowance, no provider key), set the GitHub variable `STAGING_ASSIST_URL`.
+- **Real-model score (P3, Dec 24, ASSIST-REAL-MODEL.md):** chosen model Llama 3.3 70B (fast), about 33 Neurons a use:
+  free up to roughly 150 bands using it on the same day, then about 2 cents a band a month. No wrong date, time or
+  amount reached a form after the fixes (the worker now keeps only values the words hold, and the rules decide a named
+  action). Left before the live app: the full 197-message run on 70B over two days, a fresh blind test set, and the
+  browser stories on the deployed staging worker.
+- **Still blocking the beta's assistant:** Rich's staging deploy (above). GIG-OFFER is built on the branch (Dec 24): the
   assistant's "Gig offer" opens its form, filled in, and ends on Send to band (its rules wait for Rich's yes). Before the live app: privacy wording, a live worker, spend (ASSIST-P4).

@@ -5,8 +5,9 @@ in. It never sends anything to the band: the person's own tap on the form's butt
 app only** (https://oot-staging.web.app). It refuses the live Firebase project outright.
 
 **Cost: free.** It uses Cloudflare Workers AI through a *binding* on your own Cloudflare account, so there is no AI
-provider key to buy or store. The free allowance is 10,000 "Neurons" a day (roughly 100–200 Assistant uses, depending
-on message length). When it runs out, Cloudflare refuses further AI calls until the next day (UTC). Nothing is billed
+provider key to buy or store. The free allowance is 10,000 "Neurons" a day: about 300 Assistant uses a day on the
+chosen model (Llama 3.3 70B, about 33 Neurons a use, measured Dec 24; see
+docs/audit/2026-11-29-app-audit/ASSIST-REAL-MODEL.md). When it runs out, Cloudflare refuses further AI calls until the next day (UTC). Nothing is billed
 on the Workers Free plan. The app then tells the person "the assistant has used up today's free allowance" and still
 fills the form from the phone's own quick-fill.
 
@@ -27,11 +28,12 @@ You need: your Cloudflare account (the one that already runs `oot-staging-push`)
    (for you, probably `https://oot-staging-assist.rich-escarcega.workers.dev`). In stub mode the worker answers from the
    rules only, so you can check the whole path (sign-in, band, role) without using any AI allowance.
 5. **Turn the AI on:** set `ASSIST_MODE = "ai"` in `wrangler.toml` and run `npx wrangler deploy` again.
-   - `MODEL` is Llama 3.3 70B (fast). To try Llama 4 Scout instead, change `MODEL` to
-     `@cf/meta/llama-4-scout-17b-16e-instruct` and deploy again.
+   - `MODEL` is Llama 3.3 70B (fast), the one scored in ASSIST-REAL-MODEL.md. If the free allowance ever runs short,
+     `@cf/meta/llama-3.1-8b-instruct-fp8-fast` uses about a fifth as much (it was scored too: no wrong dates, times or
+     money reach the form, but more needless questions). Don't switch to a model that hasn't been scored.
    - Optional exact daily limits across Cloudflare's machines: `npx wrangler kv namespace create QUOTA`, then
      uncomment the `[[kv_namespaces]]` block in `wrangler.toml`, paste the id, and deploy again. Without it the limits
-     (25 a person, 60 a band, 90 in all, per day) are counted per worker instance, which is close enough for the beta.
+     (25 a person, 60 a band, 250 in all, per day) are counted per worker instance, which is close enough for the beta.
 
 **Or from the dashboard instead of a terminal:** Workers & Pages → Create → Worker → name it `oot-staging-assist` →
 Deploy → Edit code → paste `worker.mjs` (and the two files it imports, which is why the terminal way is easier) →
@@ -77,12 +79,16 @@ do **only** Workers AI:
 Run (from the repository folder, on your own computer; the token stays there):
 
 ```
-CF_ACCOUNT_ID=<account id> CF_API_TOKEN=<token> node tools/assist-eval/run.mjs --ai --limit 60
+CF_ACCOUNT_ID=<account id> CF_API_TOKEN=<token> node tools/assist-eval/run.mjs --real --limit 60 --json run1.json
 ```
 
-The whole set (about 200 messages) uses more than one day's free allowance, so run it in parts on
-different days: `--limit 60` today, `--skip 60 --limit 60` tomorrow, and so on. `node tools/assist-eval/run.mjs` with no options runs the stub (no
-AI, no token) and is what the automatic tests run.
+On Llama 3.3 70B each message uses about 33 Neurons, so the whole set (about 200 messages and 12 role checks) is about
+7,000: most of a day's free allowance. Run it in parts on different days (`--limit 60` today, `--skip 60 --limit 60`
+tomorrow), or use `--model @cf/meta/llama-3.1-8b-instruct-fp8-fast` (about 1,400 for the whole set). The run stops by
+itself at `--max-neurons` (default 2,500) and at the first 429 or "allowance used up" answer; it never retries.
+`--replay run1.json` re-scores saved answers after a change to the checks, with no new requests. Behind a company proxy,
+Node needs `NODE_USE_ENV_PROXY=1`. `node tools/assist-eval/run.mjs` with no options runs the stub (no AI, no token) and
+is what the automatic tests run.
 
 **Never paste the token into chat, GitHub or the app.** It isn't needed for the app or the worker (they use the binding).
 Delete it in My Profile → API Tokens when you're done.
@@ -101,5 +107,10 @@ Delete it in My Profile → API Tokens when you're done.
   even if the AI picks one; they are offered "Suggest it to the band" instead.
 - Removes phone numbers, emails, birthdays and payment handles again, in case a phone didn't.
 - 4,000 characters at most per message; daily limits per person, per band and in all.
-- Only known fields come back, each checked; anything else the model returns is dropped. Song facts never come from the
-  AI (the app looks them up itself), and questions are answered by the app from the band's own data.
+- Only known fields come back, each checked; anything else the model returns is dropped. A date, time or amount must be
+  one the person's own words hold (the app's rules list every reading), and load-in, sound check and how they pay only
+  when the words say so: the model can choose between readings, never make one up.
+- When the words name the action ("split the $900", "change the Jan 9 gig"), the app's rules decide it, and one the
+  person's role can't use is refused before any AI is used.
+- Song facts never come from the AI (the app looks them up itself), and questions are answered by the app from the
+  band's own data.

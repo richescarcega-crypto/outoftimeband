@@ -22,8 +22,10 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
 2. **Privacy page (answered Dec 24):** create one dedicated email for privacy questions (a free new Gmail is fine)
    and tell Claude the address. Before paid launch, have an attorney read the privacy policy and beta terms; selling
    worldwide makes this more important.
-3. **Cloudflare, for the AI tests:** when Claude asks, create one access token that can only use Workers AI, and
-   paste it into the secure form Claude shows you (never into chat). It costs nothing; it uses the free allowance.
+3. **The AI assistant on staging (scored Dec 24, ASSIST-REAL-MODEL.md):** deploy the assistant worker from your
+   Cloudflare account and set one GitHub variable: staging/assist-worker/DEPLOY-GUIDE.md steps A and B, about 15
+   minutes. It stays on the free allowance (about 300 uses a day). The Workers AI token used for the scoring can stay
+   for re-scoring, or be deleted.
 4. **Pictures:** the Harbor Street Band stage photo, Maya's portrait and the optional Trio photo, made from the
    ChatGPT prompts you have.
 5. **Your band's photos (done Dec 24, level 1):** 75 pictures and flyer posters moved to private band storage.
