@@ -1,18 +1,19 @@
 // Browser story TUT-PUB (TUT-RECUT lesson 13, Dec 12): "Send the setlist to the band", on two phones, in template 2,
 // paced by tutorial-paced.mjs. Made from the first part of the old share-setlist lesson (that test stays for now).
-// Harbor Street Band has its five people, logo and band photo, four songs, the gig Pier Street Social on Saturday Dec 19
-// and its setlist Pier Street Set (all off camera: tutorial-setlistband.mjs).
+// It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its 44 songs and history, Pier Street Social
+// on Saturday Dec 19 and its 12-song Pier Street Set in two sets, not yet sent. Pat is also an Admin in The Low Tide Trio.
 // Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told (all 4 ticked) → Publish revision 1.
 // Sam: Home → the setlist notice → Open the gig → Got it. Ends: "Next: Change a sent setlist and send it again."
 //
-// It also proves what it shows: the published version holds the four songs in order, and Sam's Got it is stored.
+// It also proves what it shows: the published version holds the twelve songs in order, and Sam's Got it is stored.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the band, songs, gig and setlist are made off camera through the app's own screens (tutorial-setlistband.mjs);
-//   - the roster's join-order stamps are rewritten in join order (Sam, Ed, Jo, Dana) with an admin write to the emulator
-//     (joinOrder): the test clock gives each joining phone its own 'now', so the Who list would come out in a random order;
-//     the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones that are closed
-//     straight after; the logo and band photo are set with setInputFiles; the gig is chosen with selectOption;
+//   - SEEDED DATA: the bands' history (songs, gigs, the unsent Pier Street Set, pay, chat, contacts) is written straight
+//     to the emulator database with admin access (lesson-band.mjs seedHistory);
+//   - the roster's join-order stamps are rewritten in join order (Sam, Eli, Jo, Dana) with an admin write to the
+//     emulator (lesson-band.mjs joinOrder): the test clock gives each joining phone its own 'now';
+//     the invitation links are handed between phones by the test; Eli, Jo, Dana and Maya join on phones that are closed
+//     straight after; the logos and photos are handed to the pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -27,7 +28,11 @@ import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tuto
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
-import { SET, SONGS, setlistBand, joinOrder, JOIN_ORDER } from './tutorial-setlistband.mjs';
+import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST } from './lesson-band.mjs';
+
+const SET = SETLISTS.find((x) => x.rid === 'set-pier').name;   // Pier Street Set
+const SONGS = setTitles('set-pier', 1);                        // unsent: revision 1's order, 12 songs
+const JOIN_ORDER = BANDS.harbor.members.slice(1).map((k) => CAST[k].name.split(' ')[0]);   // Sam, Eli, Jo, Dana
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -59,9 +64,9 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   const sam = await J.phone('TUTPUB-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await setlistBand(J, pat, sam, init);
-  await joinOrder(testEnv);   // the roster in join order (see tutorial-setlistband.mjs)
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  void init;
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['set-pier:pub'] });   // Pier Street Set not yet sent
+  const B = bands.harbor;
   // Language review (request 410): the "open" line taps the setlist, so it starts closed, as Setlists opens
   // (SHORTCUT: closed off camera, before the video starts, as in the republish lesson).
   await J.openTab(p, 'sets', '#sll');
@@ -102,10 +107,10 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   R.say(pat, 'publish');
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
-  assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /First published version: 4 songs/);
-  for (const n of ['Sam Okafor', 'Ed Brooks', 'Jo Marsh', 'Dana Reyes']) assert.match(flat(await p.innerText('#oot-pub')), new RegExp(n));
+  assert.match(flat(await p.innerText('#oot-pub .pub-summary')), new RegExp(`First published version: ${SONGS.length} songs`));
+  for (const n of ['Sam Okafor', 'Eli Brooks', 'Jo Marsh', 'Dana Reyes']) assert.match(flat(await p.innerText('#oot-pub')), new RegExp(n));
   assert.equal(await p.locator('#oot-pub .gc-r:checked').count(), 4, 'everyone is ticked');
-  assert.equal(flat(await p.innerText('#oot-pub .pub-summary')), 'First published version: 4 songs');
+  assert.equal(flat(await p.innerText('#oot-pub .pub-summary')), `First published version: ${SONGS.length} songs`, 'TRUTH: the count the summary line says');
   R.say(pat, 'summary');
   // Frame review (Dec 23): the ring had cut through the "What changed" heading as it was named: heading, then the box.
   // Take-2 review: the box's ring still covered the heading's lower half, so the box's own line is ringed instead
@@ -153,8 +158,8 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
   await R.sameLabel(sam, vsl.locator('b'), 'View setlist');
   await P.quick(sam, vsl);
   const rowsS = sp.locator('#sll .setlist-expanded-song');
-  await sp.waitForFunction(() => document.querySelectorAll('#sll .setlist-expanded-song').length === 4, null, { timeout: 15000 });
-  assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), SONGS.map((x) => x[0]));
+  await sp.waitForFunction((n) => document.querySelectorAll('#sll .setlist-expanded-song').length === n, SONGS.length, { timeout: 15000 });
+  assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), SONGS);
   assert.match(flat(await sp.innerText('#sll')), /SET 2/, 'the set break shows');
   R.say(sam, 'songs');
   // Review (Dec 14): one ring on the whole list (songs and the set break), not a two-song tour.
@@ -166,7 +171,7 @@ test('TUT-PUB Send the setlist to the band: Pat publishes the setlist for the gi
 
   // What it left behind: one published version with the four songs; Sam's Got it.
   const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`));
-  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, ['Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road', 'Last Call']]]);
+  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, setRows('set-pier', 1)]]);
   const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind === 'setlist');
   assert.equal(notes.length, 4, 'one notice for each of the four musicians');
   assert.equal(notes.filter((n) => n.ackAt).length, 1, 'Sam said Got it');

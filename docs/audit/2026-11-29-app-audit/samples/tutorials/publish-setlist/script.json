@@ -2,7 +2,7 @@
   "title": "Send the setlist to the band",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
   "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
   "note": "Harbor Street Band's setlist Pier Street Set is built for the gig Pier Street Social (off camera: the lesson Build a timed setlist). Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → What changed (4 songs) and who's told (everyone checked) → Publish revision 1. Sam: Home → the New setlist notice → Open the gig → Got it → View setlist (the songs and the set break). Made from share-setlist lines 1–9 (TUT-RECUT row 13). The button reads 'Publish rev 1'; the line says 'Publish revision 1' (template 2 doesn't say rev). Starts on Home (TUT-RECUT rule 10).",
@@ -44,7 +44,7 @@
     {
       "id": "summary",
       "who": "pat",
-      "text": "What changed shows this is the first published version, with 4 songs."
+      "text": "What changed shows this is the first published version, with 12 songs."
     },
     {
       "id": "who",

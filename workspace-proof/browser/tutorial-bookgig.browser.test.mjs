@@ -1,13 +1,18 @@
 // Browser story TUT-G (VID-4a, recut TUT-RECUT 18): the lesson "Book a gig", on two phones, in template 2.
-// Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos.
-// Pat: Home → Calendar → Saturday Dec 19 → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig
-// with its load-in. The video ends on Help's next lesson, "Change or cancel a gig" (TS1).
+// It starts from the lesson band (lesson-band.mjs) minus what this lesson makes: Harbor Street Band with its history and
+// New Year's Eve booked, but not yet Pier Street Social (nor its setlist or its Dec 15 run-through). The band chat already
+// says "Pier Street Hall wants us Saturday the 19th. Booking it this week." Pat is also an Admin in The Low Tide Trio.
+// Pat: Home (next gig: New Year's Eve) → Calendar → Saturday Dec 19 → Gig → name, venue, load-in, set time → Add gig.
+// Sam: Home's next gig is now Pier Street Social, with its load-in. The video ends on Help's next lesson, "Change or cancel a gig" (TS1).
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/book-gig/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test (a person would text them), off camera; Ed, Jo and
-//     Dana join on phones that are closed straight after (harborStreet);
+//   - SEEDED DATA: the bands' history (songs, past gigs, New Year's Eve, setlists, pay, chat, contacts) is written
+//     straight to the emulator database with admin access (lesson-band.mjs seedHistory), without Pier Street Social,
+//     its setlist and the Dec 15 run-through; join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Eli, Jo, Dana
+//     and Maya join on phones that are closed straight after;
 //   - the band's logo and photo, and the profile photos, are given to the app's pickers with setInputFiles, off camera;
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
@@ -26,7 +31,8 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, clearTapRing, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clearTapRing, FOOTAGE2 } from './tutorial-kit.mjs';
+import { lessonBand, PIER } from './lesson-band.mjs';
 import { typeInLine } from './tutorial-calfind.mjs';   // request 88: typing ends inside its line
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -38,7 +44,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('book-gig', { v2: true });
-const GIG = 'Pier Street Social', DAY = 19;
+const GIG = PIER.name, DAY = PIER.day;   // Pier Street Social, Sat Dec 19
 // Take-3 frame review (Dec 24): the ring went ~0.25 s before its dim at two line ends (the kit's unspot keeps the dim a
 // moment so a following ring doesn't flash bright). Where nothing follows, both go in the same frame (footage only).
 const ringOff = async (s) => { if (RECORD) await s.page.evaluate(() => { clearTimeout(window.__spotOff); const x = document.getElementById('__spot'); if (x) x.remove(); }); };
@@ -66,7 +72,8 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   const sam = await J.phone('TUTG-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
+  // Off camera: the lesson band, without the gig this lesson books (and what hangs off it).
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['pier', 'set-pier', 'reh-dec15'] });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await J.openTab(p, 'home', '#home-menu-btn');
   // Rule 7: every Home on camera has the band's logo and photo.
@@ -79,20 +86,19 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.say(pat, 'hook');
   await R.settle();
   // REQUEST 228 (Rich, Dec 14): Book a gig is on Home only while no gig is booked; after that the button is the next
-  // gig, and more gigs are booked from Calendar.
+  // gig, and more gigs are booked from Calendar. The lesson band has New Year's Eve booked, so Pat books from Calendar.
+  const patNext = flat(await p.innerText('#oot-twin .oot-pill-gig'));
+  assert.ok(patNext.includes("New Year's Eve at The Anchor") && !patNext.includes(GIG), 'TRUTH: before the lesson, Home\'s next gig is New Year\'s Eve, not Pier Street Social: ' + patNext);
   R.say(pat, 'empty');
-  const bookPill = p.locator('#oot-twin .oot-pill-gig.oot-pill-empty');
-  assert.match(flat(await bookPill.innerText()), /^NO GIG YET .* \+ Book a gig$/);
   // Take-1 frame review (Dec 24): 2.8 s of still, unringed Calendar came after this tap (the tap's 2 s hold, then a
   // settle); the next line now starts 1.2 s after the Calendar is up.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-cal.on .dc'); await p.waitForTimeout(1200); });
-  await R.tap(pat, bookPill, 'Book a gig', undefined, bookPill.locator('.op-s'));   // language review: the label is checked   // rule 18: the button the opening line names, ringed, then tapped
+  await R.quick(pat, p.locator('#tb-cal'));
   await p.waitForSelector('#sc-cal.on .dc');
+  // TRUTH: Dec 19 is free before Pat books it (the date the line names has no gig on it yet).
+  const day19 = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
+  assert.equal(await day19.locator('[data-evt="gig"], .cal-evt-gig').count(), 0, 'TRUTH: no gig on Dec 19 yet');
   R.say(pat, 'book');
-  // Language pass (Dec 24): the Calendar tab is ringed as the line names it, then the ring moves to the date at "To set
-  // the day" (the date was ringed from the line's start, under words about the Calendar tab).
-  if (RECORD) await R.spot(pat, p.locator('#tb-cal'));
-  await RR.untilWord(pat, 'book', ' To set the day');
   // No dead air (Rich, Dec 13): "Tap Gig…" starts about 1.9 s after the "What kind of event?" sheet is up.
   // The ripple of the date tap would sit over the sheet's Personal row (Dec 14 review): cleared as the sheet opens.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#evm.on'); await clearTapRing(p); await p.waitForTimeout(1900); });
@@ -243,9 +249,8 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.allQuotedChecked();
 
   // What it left behind: one gig on Dec 19 with its times.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  const gd = Object.values(await listDocs(testEnv, `bands/${B}/gigdetails`));
-  assert.deepEqual(gd.map((x) => x.loadin), ['6:00 PM']);
+  const gd = Object.values(await listDocs(testEnv, `bands/${bands.harbor}/gigdetails`)).filter((x) => x.venue === 'Pier Street Hall');
+  assert.deepEqual(gd.map((x) => x.loadin), [PIER.bookedLoadin], 'one Pier Street Hall gig, booked with its 6:00 PM load-in');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close

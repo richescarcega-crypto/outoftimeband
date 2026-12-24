@@ -2,7 +2,7 @@
  "title": "Book a gig",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
  "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
  "note": "TUT-RECUT 18, from book-gig 1–4. Pat: Home → Calendar → the date → Gig → name, venue, load-in, set time → Add gig. Sam: Home shows the next gig with its load-in. Changing or canceling is the next lesson. Dec 14 re-take: purpose-first opener; no event-type read-out (just \"On this sheet, tap Gig.\"); tap ripples cleared once the screen they were on is gone. Dec 24 language pass: the hook names what booking gets you (no screen named, so nothing to ring); the Calendar tab is ringed as it's named, then the date; the name, venue and times are ringed as they're typed, and the name-and-venue line is long enough to type both in (at 1.6 s they ran past its end); on Sam's phone the Home button line no longer says it read Book a gig (a musician's read See the Calendar; only owners and admins can book). Take-1 frame review (Dec 24): the opener no longer names Home, which it didn't ring (\"With no gig booked yet, tap Book a gig.\"); the more-gigs line moved to Pat's phone, on the Calendar, reworded to \"To book more gigs, use the Calendar tab and tap the date.\" (said over Sam's Home it suggested Sam could book). Take-3 frame review (Dec 24): \"Enter the gig's name\", the screen's own label (Gig name), not \"the show's name\".",
@@ -16,15 +16,15 @@
   {
    "id": "empty",
    "who": "pat",
-   "text": "With no gig booked yet, tap Book a gig.",
+   "text": "Gigs are booked on the Calendar tab. At the bottom, tap Calendar.",
    "taps": [
-    "Book a gig"
+    "Calendar"
    ]
   },
   {
    "id": "book",
    "who": "pat",
-   "text": "Book a gig opens the Calendar tab. To set the day, tap December 19."
+   "text": "To set the day, tap December 19."
   },
   {
    "id": "book2",
