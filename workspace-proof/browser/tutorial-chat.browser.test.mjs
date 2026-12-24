@@ -292,6 +292,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   if (RECORD) await R.spot(pat, p.locator('#app-confirm-card'));
   await untilWordAt(R, 'ok', ' To close');
   if (RECORD) R.afterNextTap(() => p.waitForSelector('#app-confirm', { state: 'hidden' }));
+  if (RECORD && R.earlyNextTap) R.earlyNextTap(0.08);   // take-28 review: OK landed +0.17 s; a little earlier
   await R.quick(pat, p.locator('#app-confirm-ok'));
   await R.settle();
   R.seg.end(g, pat);
@@ -404,14 +405,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // Take-25 review: the row was up only 0.77 s before the tap (0.13 s early). The mark now goes down 0.1 s before
   // the words end, so the press lands on "it" and the row is up about 1 s first.
   const patOpen = patRow2.locator('.chat-thread-open');
-  // Take-27 review: the badge's ring came up only after "red 1" was said and flicked back 0.3 s later. Now: the row for
-  // "Your name, Pat Rivera", the badge for "has a red 1" (from "Rivera," ending), the row again from "red" ending (~1.2 s
-  // before the tap on "it").
+  // Take-27 review: the badge's ring came up only after "red 1" was said and flicked back 0.3 s later.
   if (RECORD) await R.spot(sam, patRow2);
-  await untilWordAt(R, 'sam6', ' has', -0.05);
-  if (RECORD) await R.spot(sam, patBadge);
-  await untilWordAt(R, 'sam6', ' 1. Sam', 0);   // "red" ends: the row (holding the badge) is up ~1.2 s before the tap
-  if (RECORD) { await R.spot(sam, patRow2); await R.untilWords(-0.1); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
+  // Take-28 review: the tap landed +0.19 s late and the row led it by only 1.07 s, and a badge-only ring would be up
+  // under 0.3 s (a flick). Now the row, which holds the red 1, stays ringed for the whole line (~2.8 s before the tap),
+  // and the mark goes down 0.25 s before "it" ends.
+  void patBadge;
+  if (RECORD) { await R.untilWords(-0.25); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
   await patOpen.click();
   await has(sp, REPLY);
   if (RECORD) await R.unspot(sam);
