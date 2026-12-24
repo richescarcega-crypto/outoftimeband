@@ -23,6 +23,8 @@
 //   - the suggestion sheet and the song's page are glided (their scroll position set each frame by page code; a person
 //     would swipe) to "Why this song?", to Suggest song and to Length..recording, so no ring jumps the screen (frame
 //     reviews, Dec 23 and take 21);
+//   - the search box's focus on the sheet's opening is let go at once (a focusin listener, page code) until the find
+//     line rings it, then the typing focuses it (take-24 review: its gold border showed before its ring);
 //   - the search box and the note box are let go with blur() once typed in (take-23 review: a tap on the empty title
 //     row showed on camera; on a phone the keyboard's Done does this, unseen);
 //   - footage only (take-21 review): a plain dim is held from the Suggest a song and Suggest song taps until the new
@@ -40,7 +42,7 @@ import { toastTap, toastLine, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
-import { glide, holdDim, holdDimPrep, holdDimProof, inView } from './tutorial-holddim.mjs';
+import { glide, glideStep, holdDim, holdDimPrep, holdDimProof, inView } from './tutorial-holddim.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -117,40 +119,6 @@ async function musicBrainz(ctx) {
     route.fulfill({ json: { relations: m && m[2] === 'demo-work-neon' ? [{ type: 'lyrics', url: { resource: LYRICS } }] : [] } });
   });
 }
-/** Footage only (page code; a person would swipe): glide the scroll area that holds `first` so `first`..`last` sit
- *  inside its visible part, below a sticky sheet header (.moh) and `margin` px clear of either edge, eased over `ms`
- *  (as tutorial-pay's glide). When `ring` is given the gold ring is put on it in the same frames, so the ring moves
- *  with the content and the dim never lifts. Returns the px moved. */
-async function glideSpan(p, first, last, { ring = null, ms = 320, margin = 24 } = {}) {
-  const lastEl = await last.elementHandle(), ringEl = ring ? await ring.elementHandle() : null;
-  try {
-    return await first.evaluate((el, [lastEl, ringEl, ms, margin]) => {
-      let sc = el.parentElement;
-      for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
-      if (!sc || sc === document.body) sc = document.scrollingElement;
-      const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
-      const head = sc.querySelector('.moh'), hb = head && head.getBoundingClientRect();
-      const lo = Math.max(view.top, hb && hb.bottom > view.top && hb.top < view.bottom ? hb.bottom : view.top) + margin, hi = Math.min(view.bottom, innerHeight) - margin;
-      const a = el.getBoundingClientRect(), b = lastEl.getBoundingClientRect();
-      let dy = a.top < lo ? a.top - lo : b.bottom > hi ? Math.min(b.bottom - hi, a.top - lo) : 0;
-      const s0 = sc.scrollTop;
-      dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
-      if (Math.abs(dy) < 1) return 0;
-      const put = () => { if (ringEl && ringEl.isConnected && window.__spot && document.getElementById('__spot')) window.__spot(ringEl.getBoundingClientRect()); };
-      return new Promise((done) => {
-        let t0 = null;
-        const f = (now) => {
-          if (t0 == null) t0 = now;
-          const k = ms ? Math.min(1, (now - t0) / ms) : 1, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-          sc.scrollTo({ top: s0 + dy * e, behavior: 'instant' });
-          put();
-          if (k < 1) requestAnimationFrame(f); else done(Math.round(dy));
-        };
-        requestAnimationFrame(f);
-      });
-    }, [lastEl, ringEl, ms, margin]);
-  } finally { await lastEl.dispose(); if (ringEl) await ringEl.dispose(); }
-}
 /** Is `loc` wholly in its scroll area's visible part, below a sticky header (so a ring needs no scroll)? */
 const shown = (loc) => loc.evaluate((el) => {
   let sc = el.parentElement;
@@ -215,6 +183,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // take-21 pattern, tutorial-holddim.mjs); the plain run proves no frame goes undimmed.
   if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(sp, sg); }
   await holdDim(sp, '#oot-sugg .sg-find', '#oot-sugg');
+  // Take-24 review: the app focuses the search box as the sheet opens; its gold focus border showed ~3.5 s before its
+  // ring. Until the find line rings it, that focus is let go in the same task (page code, named in the shortcuts).
+  await sp.evaluate(() => { window.__noFindFocus = true; if (!window.__noFindFocusOn) { window.__noFindFocusOn = true; document.addEventListener('focusin', (e) => { if (window.__noFindFocus && e.target && e.target.id === 'sg-find-q') e.target.blur(); }, true); } });
   // Take-23 review (MENU-SHEET-GAP): one frame of the bare Songs page between the menu and the sheet, an app gap; the
   // Songs ⋮ menu now stays up until the sheet is in (js/oot-app.js _ootMenuHandOff). Every frame from the tap until the
   // sheet has been up 5 frames is logged: neither menu nor sheet (bare) and the menu coming back (menuBack) must be 0.
@@ -234,8 +205,10 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
     assert.equal(gl.bare, 0, 'TAKE-23 (MENU-SHEET-GAP): no frame of the bare Songs page between the menu and the sheet: ' + JSON.stringify(gl));
     assert.equal(gl.menuBack, 0, 'the menu does not come back once it has gone: ' + JSON.stringify(gl)); }
   if (!RECORD) await holdDimProof(sp, '#oot-sugg .sg-find', 'Suggest a song', 'TUT-P');
+  assert.notEqual(await sp.evaluate(() => document.activeElement && document.activeElement.id), 'sg-find-q', 'TAKE-24: the search box has no focus border before its ring');
   R.say(sam, 'find');
   if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-find'));   // frame review (Dec 23): ringed from the line's start
+  await sp.evaluate(() => { window.__noFindFocus = false; });
   await R.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
   // Take-22 review: the search box kept the app's gold focus border while Find was ringed (two rings). Take-23 review:
   // the tap on the title row that let it go showed on camera (a tap mark, the dim lifting). The box is let go with
@@ -330,12 +303,18 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // Wording review (Dec 23): "everything was found" rings the look-up panel, which says so; the hidden Find missing
   // details button is not named or ringed, only where a missing detail is added (Songs).
   assert.match(flat(await sp.innerText('#oot-sugg .lk-panel .fr-h')), /^Found it/, 'the panel says everything was found');
+  // Take-24 review: the sheet jumped ~375 px in one frame as the ring moved from the album art up to Found it. The art's
+  // ring gives way to a plain dim (held, tutorial-holddim), the sheet glides up (≤40 px a frame on film, asserted), and
+  // Found it is ringed in place as "later" starts.
+  if (RECORD) { await holdDim(sp, '#oot-sugg .lk-panel .fr-head', '#oot-sugg'); await R.unspot(sam); }
+  console.log('[TUT-P glide up to Found it px]', await glide(sp, foundHead, { ms: RECORD ? 700 : 100, margin: 48 }));
+  await glideStep(sp, RECORD, 'TUT-P', 'Found it');
+  assert.ok(await inView(foundHead), 'Found it is in view before "later" rings it');
   R.say(sam, 'later');
   // Frame review (Dec 23): "added later in Songs" named a place not on screen (Songs lies under the sheet's dark
-  // backdrop); the line now says only that it can be added later, over the panel. The panel stays ringed to the line's
-  // end and the sheet glides to "Why this song?" with the ring moving along (no instant scroll, no undimmed frame).
-  const lkPanel = sp.locator('#oot-sugg .lk-panel');
-  if (RECORD) await R.spot(sam, lkPanel);
+  // backdrop); the line now says only that it can be added later. Found it ("everything was found") stays ringed to the
+  // line's end, then the sheet glides to "Why this song?" (no instant scroll, no undimmed frame).
+  if (RECORD) { await foundHead.evaluate((e) => window.__spot(e.getBoundingClientRect())); R.commit(true); }
   await R.until(1, 0); await P.hold(sam, 300);   // a breath (take 2: 0.08 s)
   // Take-22 review: the ring followed the panel's unclipped box up under the sheet's header during the glide (drawn
   // across "New suggestion", the X and the top bar). The ring now gives way to a plain dim before the glide
@@ -345,7 +324,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // note is typed as its words are said.
   const noteBox = sp.locator('#oot-sugg label.onb-label', { has: sp.locator('.sg-note') });
   assert.match(flat(await noteBox.innerText()), /^Why this song\?/, 'the note box is labelled Why this song?');
-  console.log('[TUT-P glide to Why this song? px]', await glideSpan(sp, noteBox, noteBox, { ms: RECORD ? 360 : 0, margin: 48 }));
+  // Take-24 review: this glide covered ~800 px in 0.47 s (168 px steps); now up to 1.6 s, ≤40 px a frame (asserted).
+  console.log('[TUT-P glide to Why this song? px]', await glide(sp, noteBox, { ms: RECORD ? 1200 : 100, maxMs: 1600, margin: 48 }));
+  await glideStep(sp, RECORD, 'TUT-P', 'Why this song?');
   assert.ok(await shown(noteBox), 'Why this song? is in view before its line');
   R.say(sam, 'note');
   if (RECORD) await R.spot(sam, noteBox);
@@ -387,9 +368,34 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
     requestAnimationFrame(f);
   }));
   R.afterNextTap(async () => { await sentToast.waitFor({ state: 'visible', timeout: 10000 }); if (RECORD) console.log('[TUT-P toast still after ms]', await toastStill()); });
+  // Take-24 review (app gap): after the tap the form snapped back to its top for 4 frames before the list came (the new
+  // suggestion's own arrival re-drew the form). js/oot-app.js now leaves the form as it is while it sends. Every frame
+  // from the tap until the list has been up 5 frames is logged: frames of the form scrolled back up (formTop) must be 0.
+  await sp.evaluate(() => {
+    const scOf = (el) => { let sc = el && el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) return sc; } return document.scrollingElement; };
+    const s0 = scOf(document.querySelector('#oot-sugg .sg-save')).scrollTop;
+    const log = window.__formLog = { frames: 0, formTop: 0, s0: Math.round(s0), done: false }; let up = 0;
+    const tick = () => { log.frames++; const sv = document.querySelector('#oot-sugg .sg-save');
+      if (sv && scOf(sv).scrollTop < s0 - 40) log.formTop++;
+      if (!sv && document.querySelector('#oot-sugg .sg-row') && ++up >= 5) { log.done = true; return; }
+      if (log.frames < 900) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
   await P.tap(sam, save, 'Suggest song');
+  await sp.waitForFunction(() => window.__formLog && window.__formLog.done, null, { timeout: 15000 });
+  { const fl = await sp.evaluate(() => window.__formLog); console.log('[TUT-P form to list frames]', JSON.stringify(fl));
+    assert.ok(fl.s0 > 40, 'the form was scrolled down to Suggest song: ' + JSON.stringify(fl));
+    assert.equal(fl.formTop, 0, 'TAKE-24: no frame of the form back at its top after Suggest song: ' + JSON.stringify(fl)); }
+  // Take-24 review: the new card's own gold outline (2.5 s, then a 1 s fade) read as an unnamed ring beside the toast's.
+  // The toast's line has to come first (the note is up 5 s); the card is named once its outline has gone, ringed.
   await toastLine(R, P, sam, 'sent', SENT);
   if (RECORD) await sp.evaluate(() => window.__holdStop && window.__holdStop());
+  const newCard = sp.locator('#oot-sugg .sg-row').first();
+  assert.match(flat(await newCard.innerText()), /Neon Tide/, 'Sam\'s song is at the top of Song suggestions');
+  R.say(sam, 'sentrow');
+  if (RECORD) await R.spot(sam, newCard);
+  await R.until(1, 0);
+  if (RECORD) { await P.hold(sam, 400); await R.unspot(sam); }
   // Review r1-D: the toast lay over the suggestion card; the card is seen clear before the phone changes.
   // Take-22 review: 3.98 s of quiet here; 0.5 s less before the phone changes (the 1.2 s hold after it stays).
   await toastFaded(sp); await P.hold(sam, 200);
@@ -410,12 +416,14 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   assert.equal(flat(await row.locator('.sg-details').innerText()), 'Length 4:14 (MusicBrainz) · 118 BPM (Deezer) · Lyrics ↗ · video runs 4:14');
   R.say(pat, 'see3');
   // NO RE-WALK (Rich, request 75): Sam's phone already walked the details; Pat's card is rung as a whole.
-  await P.show(pat, row);
+  // Take-24 review: the card's ring came off, the dim held 0.23 s, then lifted ~0.7 s before the art was ringed. The
+  // card's ring stays up to the line's end and moves straight to the art; the art's stays up into the thumbs-up tap.
+  await row.locator('.sg-art .song-cover-box.has-art').waitFor({ timeout: 10000 });   // the album art, not the video frame
+  if (RECORD) { await R.spot(pat, row); await Promise.all([R.until(1, 0), pp.waitForTimeout(1500)]); await pp.waitForTimeout(300); }
   // The album art opens the recording on YouTube (outside the app), so it is pointed at, not tapped.
   assert.equal(await row.locator('.sg-art.sg-listen').getAttribute('aria-label'), 'Listen to Neon Tide on YouTube');
-  await row.locator('.sg-art .song-cover-box.has-art').waitFor({ timeout: 10000 });   // the album art, not the video frame
   R.say(pat, 'listen');
-  await RR.along(pat, 'listen', [[row.locator('.sg-art.sg-listen'), 'album art']]);
+  if (RECORD) { await R.spot(pat, row.locator('.sg-art.sg-listen')); await Promise.all([R.until(1, 0), pp.waitForTimeout(1200)]); await pp.waitForTimeout(300); }
   // Calsongs review: "Pat taps thumbs up" was said while the ring was on the picture; the tap has its own line and ring.
   R.say(pat, 'vote');
   await P.quick(pat, row.locator('.sg-yes'));
@@ -440,7 +448,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   // what it rings into view its own way). The glide (tutorial-holddim, below the pinned header and above any pinned
   // foot) brings the YouTube link up first, then the rings go up where the boxes are, with no scroll; the page's scroll
   // position must not change through the line (asserted).
-  console.log('[TUT-P glide to the song page details px]', await glide(pp, pg[2], { ms: RECORD ? 400 : 100, margin: 64 }));
+  // Take-24 review: an 88 px step in this glide; slower now, ≤40 px a frame (asserted).
+  console.log('[TUT-P glide to the song page details px]', await glide(pp, pg[2], { ms: RECORD ? 900 : 100, margin: 64 }));
+  await glideStep(pp, RECORD, 'TUT-P', 'song page');
   assert.deepEqual(await Promise.all(pg.map(inView)), [true, true, true], 'Length, BPM and the recording are in view as the line names them');
   const pageTop = () => pg[0].evaluate((el) => { let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; } return Math.round((sc && sc !== document.body ? sc : document.scrollingElement).scrollTop); });
   const top0 = await pageTop();

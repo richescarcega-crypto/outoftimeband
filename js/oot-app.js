@@ -13093,7 +13093,10 @@ function _ootListenSuggestions(){
       _ootRenderSuggestionNotice();
       // A suggestion reminder that arrived before the list did is shown now (request 149).
       try { if(_ootRehStoreInstance) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}
-      if(document.getElementById('oot-sugg')) _ootRenderSuggestions();
+      // Propose-song take-24 frame review (Dec 24): the new suggestion arrives here (a local write) before Suggest song's
+      // save resolves; re-rendering the form then put it back at its top for ~4 frames before the list came. While it
+      // sends, the form is left as it is; the save's own render brings the list (as _ootMenuHandOff does for menus).
+      if(document.getElementById('oot-sugg') && !(_ootSugg.form && _ootSugg.sending)) _ootRenderSuggestions();
     }, function(){
       if(gen !== _ootBandListenerGen) return;
       _ootSugg.list = [];
@@ -13378,18 +13381,18 @@ function _ootRenderSuggestions(){
     if(!String(d.title || '').trim()){ toast('Give the song a title', {tone:'info'}); return; }
     // A link typed or pasted but never looked up still counts as the recording.
     var link = d.pick ? d.pick.url : (S.youtubeId(d.find) ? S.watchUrl(S.youtubeId(d.find)) : (/^https?:\/\//i.test(String(d.find || '').trim()) ? String(d.find).trim() : ''));
-    sv.disabled = true;
+    sv.disabled = true; _ootSugg.sending = true;
     var lkSrc = _ootLkSources(d.lk, { title: d.title, artist: d.artist, dur: d.dur, bpm: d.bpm, lyrics: d.lyrics });
     S.suggest(db, bandId, { title: d.title, artist: d.artist, version: d.version, ref: link, refTitle: d.pick ? d.pick.title : '', refChannel: d.pick ? d.pick.channel : '', note: d.note, by: ME, byName: myName,
       dur: d.dur, bpm: d.bpm, lyrics: d.lyrics, ytLen: d.lk && d.lk.res && d.lk.res.runtime ? d.lk.res.runtime.value : (d.pick && d.pick.runtime) || '', src: lkSrc }).then(function(made){
       // Back to the list, at the new suggestion.
       _ootBeta('suggestion.sent');
       if(made && made.id) _ootPushEvent('suggestion-posted', 'suggestionId', made.id);
-      _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = made && made.id ? made.id : '';
+      _ootSugg.sending = false; _ootSugg.form = false; _ootSugg.direct = false; _ootSugg.draft = null; _ootSugg.view = 'pending'; _ootSugg.focusId = made && made.id ? made.id : '';
       _ootRenderSuggestions();
       var fr = ov.querySelector('.sg-row.sg-focus'); if(fr) try { fr.scrollIntoView({ block: 'center' }); } catch(e){}
       toast(solo ? 'Suggested. You\'re the only member, so it\'s ready for Accept into Songs.' : 'Suggested — your bandmates can listen and vote.', {tone:'success'});
-    }, function(err){ sv.disabled = false; toast('Not saved — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
+    }, function(err){ _ootSugg.sending = false; sv.disabled = false; toast('Not saved — ' + _ootOnbSetupErrText(err), {tone:'error'}); });
   };
   if(ov.querySelector('.sg-art, .sg-pv-art')) try { _hydrateSongArtwork(); } catch(e){}   // SUGG-ART: album art, as on Songs
   ov.querySelectorAll('.sg-row').forEach(function(el){

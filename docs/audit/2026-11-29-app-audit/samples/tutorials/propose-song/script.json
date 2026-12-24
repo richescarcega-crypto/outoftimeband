@@ -121,6 +121,11 @@
    "text": "A green note says Suggested: your bandmates can listen and vote."
   },
   {
+   "id": "sentrow",
+   "who": "sam",
+   "text": "Your song is now at the top of Song suggestions."
+  },
+  {
    "id": "see",
    "who": "pat",
    "text": "On Pat's phone, a banner on Home asks for a vote. Pat taps the banner."
