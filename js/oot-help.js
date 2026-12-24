@@ -137,7 +137,7 @@
         // 'start-band' (Create your band) retired Dec 13: only someone already in a band opens Help; starting another band is in second-band.
         // 'invited' (Got an invite? Join your band) retired Dec 13: its join steps are part of Invite your musicians.
         { id: 'alerts', title: 'Get alerts on your phone', aud: ALL },
-        { id: 'notifications', title: 'Notifications and reminders', aud: ALL, file: 'tutorials/notifications', len: '2:06', rev: '72790221', burned: false },
+        { id: 'notifications', title: 'Notifications and reminders', aud: ALL, file: 'tutorials/notifications', len: '2:15', rev: '8f705f73', burned: false },
         { id: 'quick-start', title: 'Bandleader quick start: songs, first gig, invites', aud: LEADER },
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:21', rev: 'e74af4d9', burned: false },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
