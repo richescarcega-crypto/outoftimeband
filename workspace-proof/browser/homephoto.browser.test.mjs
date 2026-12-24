@@ -100,6 +100,9 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   const fc = rich.page.waitForEvent('filechooser');
   await rich.page.click('#oot-media .pc-pick-choose');
   await fc;   // the chooser Chrome would show; nothing is picked
+  // PICKER-HINT-BLIP: the hint waits ~0.6 s (a quick pick never flashes it), then shows while Files is open.
+  assert.equal(await rich.page.isVisible('#oot-media .pc-hint'), false, 'no hint the instant the picker opens');
+  await rich.page.locator('#oot-media .pc-hint').waitFor({ state: 'visible', timeout: 3000 });
   assert.equal(await rich.page.innerText('#oot-media .pc-hint'), 'Files → ☰ → Gallery\nTo leave without picking: ☰ → Recent, then swipe back.');
   await rich.page.locator('#oot-media .pc-file-choose').dispatchEvent('cancel');   // SHORTCUT: the cancel event Chrome fires when the picker closes without a file
   assert.equal(await rich.page.isVisible('#oot-media .pc-hint'), false, 'back from Files without a file: the hint is gone');

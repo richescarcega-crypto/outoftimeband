@@ -13,9 +13,9 @@
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //     a plain dim held from the Choose a photo and Done taps until the next ring, and the app's jump to the picked photo
-//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe); the app's picker hint kept out of the
-//     sheet from the Choose a photo press until the photo is in (a page style; CHECKLIST PICKER-HINT-BLIP: the app shows
-//     it on the press, so a quick pick blinks it), the list left still; the sheet glided to Save before its ring;
+//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe); the picker hint and the Choose a photo
+//     row logged each frame from the press (measurement only; the app now waits ~0.6 s before the hint, PICKER-HINT-BLIP);
+//     the sheet glided to Save before its ring;
 //     slides and drags marked as gestures (tutorial-action.mjs gesture()), so the ring stays and the finger dot follows them.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -133,20 +133,16 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   // list ~144 px down and back. Take-3 review: the near-black cover then put over the whole sheet snapped on in one frame
   // and held 0.47 s, the finger dot on an empty panel. The app shows the hint the moment Choose a photo is pressed and
   // hides it when the photo comes back (js/oot-photo-choices.js), so it can't be timed from here; CHECKLIST
-  // PICKER-HINT-BLIP has the app fix (the hint only after the picker has been open ~0.5 s). Footage only: from the press
-  // until the hint has gone, a page style keeps the hint out of the sheet, as that fix would for a quick pick, so the list
-  // stays still and in view under the dim; nothing is covered. Logged each frame: frames with the hint on screen (none),
-  // and the Choose a photo row's largest move from one frame to the next (the list kept still).
+  // PICKER-HINT-BLIP (app fix, js/oot-photo-choices.js): the hint waits ~0.6 s after the press, so a quick pick never shows
+  // it and the list stays still in view under the dim. Logged each frame from the press (page code, measurement only):
+  // frames with the hint on screen (none) and the Choose a photo row's largest move from one frame to the next.
   await sp.evaluate(() => {
     const row = document.querySelector('#oot-media .pc-pick-choose');
     const log = window.__hintLog = { frames: 0, hintShown: 0, rowMove: 0, up: false };
     let on = true, last = null;
     const hintUp = () => [...document.querySelectorAll('#oot-media .pc-hint')].some((h) => !h.hidden && h.getClientRects().length > 0);
-    addEventListener('pointerdown', () => {
-      const st = document.createElement('style'); st.id = '__nohint'; st.textContent = '#oot-media .pc-hint{display:none !important}';
-      document.head.appendChild(st); log.up = true;
-    }, { capture: true, once: true });
-    window.__hintOff = () => { on = false; const st = document.getElementById('__nohint'); if (st) st.remove(); return log; };
+    addEventListener('pointerdown', () => { log.up = true; }, { capture: true, once: true });
+    window.__hintOff = () => { on = false; return log; };
     const tick = () => {
       if (!on) return; log.frames++;
       if (hintUp()) log.hintShown++;
@@ -160,11 +156,11 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await picked;
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await sp.waitForFunction(() => window.__stageScroll === 1, null, { timeout: 10000 });
-  // The app has hidden its hint (hidden set again) before the page style comes off, so taking it off changes nothing.
+  // The hint is hidden (the quick pick came back before it was due).
   await sp.waitForFunction(() => [...document.querySelectorAll('#oot-media .pc-hint')].every((h) => h.hidden), null, { timeout: 8000 });
   { const log = await sp.evaluate(() => window.__hintOff());
     console.log('[TUT-PROFILE picker hint]', JSON.stringify(log));
-    assert.ok(log.up, 'the hint was kept out from the press');
+    assert.ok(log.up, 'logged from the press');
     assert.equal(log.hintShown, 0, 'TAKE-2: the picker hint is never on film');
     assert.ok(log.rowMove <= 40, 'TAKE-3: the list stays still while the photo comes in (no cover over it): ' + JSON.stringify(log)); }
   { const stg = sp.locator('#oot-media .med-stage');

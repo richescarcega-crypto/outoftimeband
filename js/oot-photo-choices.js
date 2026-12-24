@@ -27,7 +27,7 @@
   'use strict';
 
   var ACCEPT_CHOOSE = 'image/*,application/pdf', ACCEPT_PHOTO = 'image/*';
-  var HINT = 'Files → ☰ → Gallery', HINT_LEAVE = 'To leave without picking: ☰ → Recent, then swipe back.', HINT_MS = 5000;
+  var HINT = 'Files → ☰ → Gallery', HINT_LEAVE = 'To leave without picking: ☰ → Recent, then swipe back.', HINT_MS = 5000, SHOW_MS = 600;
   var RETURN_MS = 1000;   // back in the app with no file within this long: treated as a cancel
   var NOT_PHOTO = 'Please pick a photo (JPG, PNG or WebP).';
   var ROWS = [
@@ -80,8 +80,9 @@
     var hideHint = function () { if (timer) clearTimeout(timer); timer = null; if (hint) hint.hidden = true; };
     var choose = root.querySelector('.pc-pick-choose');
     if (choose && hint) choose.addEventListener('click', function () {
-      hint.hidden = false; if (timer) clearTimeout(timer);
-      timer = setTimeout(hideHint, HINT_MS);
+      // PICKER-HINT-BLIP: the hint waits SHOW_MS, so a quick pick never flashes it (and the sheet doesn't grow then shrink).
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { hint.hidden = false; timer = setTimeout(hideHint, HINT_MS); }, SHOW_MS);
     });
     // Which input has a picker open: set when its row is tapped, cleared by change or cancel.
     var open = null, backTimer = null, win = doc.defaultView || window;
@@ -124,5 +125,5 @@
     return { hideHint: hideHint, stop: stop };
   }
 
-  return { ROWS: ROWS, HINT: HINT, HINT_LEAVE: HINT_LEAVE, RETURN_MS: RETURN_MS, HINT_MS: HINT_MS, NOT_PHOTO: NOT_PHOTO, ACCEPT_CHOOSE: ACCEPT_CHOOSE, notPhoto: notPhoto, html: html, wire: wire };
+  return { ROWS: ROWS, HINT: HINT, HINT_LEAVE: HINT_LEAVE, RETURN_MS: RETURN_MS, HINT_MS: HINT_MS, SHOW_MS: SHOW_MS, NOT_PHOTO: NOT_PHOTO, ACCEPT_CHOOSE: ACCEPT_CHOOSE, notPhoto: notPhoto, html: html, wire: wire };
 });

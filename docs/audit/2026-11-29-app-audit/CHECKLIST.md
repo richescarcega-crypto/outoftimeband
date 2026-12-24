@@ -4525,13 +4525,16 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   every lesson ring inside it). No app change made (a visual change needs the bandleader's yes); the Notifications lesson
   says "The song opens, highlighted in gold." meanwhile. Proposed fix: let the highlight fade after ~2 s. Proof: a browser
   test opening a suggestion from its reminder finds no gold border on the card 3 s later, in light and dark.
-- [ ] **PICKER-HINT-BLIP** (band-look take-1 frame review, Dec 24): right after Choose a photo opens the phone's picker,
+- [x] **PICKER-HINT-BLIP** (band-look take-1 frame review, Dec 24): right after Choose a photo opens the phone's picker,
   the editor shows its picker hint at once, then hides it and the sheet shrinks and regrows when the picker returns, so
   a quick pick flashes the hint for 1–2 frames and the sheet jumps 120–150 px (once an A-B-A flash). Who sees it: anyone
   adding a logo, band photo or profile photo, on every pick. The lessons hold a plain dim over it meanwhile. Fix: show
   the hint only after the picker has been open ~0.5 s, and keep the sheet's size when the picker returns. Proof: a
   browser test that taps Choose a photo and answers the picker at once, logging every frame: no frame with the hint, and
   no frame-to-frame shift of the sheet over 40 px at 30 fps.
+  Done Dec 24: the hint waits 0.6 s after Choose a photo (js/oot-photo-choices.js SHOW_MS), so a quick pick never shows
+  it. Proof: homephoto.browser.test.mjs (no hint the instant the picker opens, then shown while Files is open) and the
+  profile-photo lesson's per-frame log (no hint frame, the row still). The sheet's own resize on return is unchanged.
 - [ ] **BANDVIEW-SAVE-LOADING** (profile-photo take-3 frame review, Dec 24): right after Save in My profile photo, the
   "How your bandmates see you" card on Mates shows the member's initials and "Loading your photo…" for ~2 frames before
   the photo just saved appears, though the phone already has that picture. Who sees it: any member saving a profile
