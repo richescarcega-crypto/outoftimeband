@@ -1014,3 +1014,6 @@ it in other places too: sentence structure and word choice.
   lyrics and click cue… the menu should allow a selection between visual and audio click." Sent to the design team
   (three designers, each covering every element). Fixed requirement: the stage shows lyrics and the click cue; the
   click choice (visual, audio) lives in the menu.
+- "don't need time, key, etc... unless the design team thinks there's real value... i don't use anymore, but maybe
+  other musicians would like it." Default: key, BPM and time signature off the stage screen; the design team decides
+  whether an optional "show song info" setting is worth offering.
