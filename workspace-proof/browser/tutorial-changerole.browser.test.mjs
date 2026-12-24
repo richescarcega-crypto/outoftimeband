@@ -137,9 +137,10 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   const edInv = e.locator('#band-roster-action-sheet .rm-invite');
   await edInv.waitFor({ state: 'visible', timeout: 10000 });
   // Request 345 (Dec 20): the menu line was said earlier in this lesson, so it isn't said again; the menu stays
-  // open a moment so the viewer sees it, then the next line taps the item.
-  if (RECORD) await new Promise((r) => setTimeout(r, 1200));
-  await P.settle(ed);
+  // open a moment so the viewer sees it, then the next line taps the item. The kit's tap already holds the menu 2 s;
+  // review Dec 24: a 1.2 s wait and a settle on top of it left 5 s of a still menu with no voice, so one short hold.
+  await R.until(1, 0);
+  await P.hold(ed, 600);
   R.say(ed, 'edinvite');
   await P.tap(ed, edInv, 'Invite a musician', edInv.locator('.songs-sheet-btn-label'));
   await e.waitForSelector('#oot-invite .inv-create');
