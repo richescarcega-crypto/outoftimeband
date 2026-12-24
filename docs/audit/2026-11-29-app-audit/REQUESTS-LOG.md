@@ -910,3 +910,11 @@ it in other places too: sentence structure and word choice.
   members' cuts, in Pay, gig details, payout sheets, history, reports, shares or exports. Leaders (owners/admins) see
   everything. Built on the branch with emulator rules. The production rules change and the live-data move still need
   Rich's yes at publish.
+
+## 428 — Dec 24: Rich: "two other items… just go with your best judgment"
+- Decided on Rich's behalf (requests 425 and 427):
+  - (1) Payment terms are stored leader-only in gigPrivate.terms, which needs a rules change. It is built on the branch
+    with emulator rules. Going live is still part of a publish, which Rich triggers.
+  - (2) An optional per-gig line shows each member their OWN pay ("Your pay: $240 · paid night of"). It is off by
+    default, and it never shows the fee or other members' pay.
+- Build order: payment terms on the gig side now; Pay's "To be paid" after PAY-PRIVATE lands; then GIG-OFFER.
