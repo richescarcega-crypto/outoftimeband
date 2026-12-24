@@ -35,6 +35,7 @@ import { RECORD, lesson, recorder, cut2, flat, CTX2 } from './tutorial-kit.mjs';
 import { lessonBand, BUSY, PIER, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { keepCut } from './tutorial-recut.mjs';
+import { glide } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
 const require = createRequire(import.meta.url);
@@ -221,13 +222,15 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   await sheet.locator('.ss-chat').waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#oot-schedshare', 'schedshare');
   R.say(sam, 'sendto');
-  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'Harbor Street Band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text message'], [sheet.locator('.ss-email'), 'email']]);
+  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'Harbor Street Band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text message', () => glide(sp, sheet.locator('.ss-email'), { margin: 24, ms: 700 })], [sheet.locator('.ss-email'), 'email']]);
   R.say(sam, 'files');
-  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'Share calendar file'], [sheet.locator('.ss-icsdl'), 'Download calendar file']]);
+  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'Share calendar file', () => glide(sp, sheet.locator('.ss-icsdl'), { margin: 24, ms: 700 })], [sheet.locator('.ss-icsdl'), 'Download calendar file']]);
   const once = sheet.locator('.ss-ics-note');
   assert.equal(flat(await once.innerText()), 'Calendar files: one-time copy. Future changes won’t update automatically.');
   R.say(sam, 'onetime');
-  await RR.along(sam, 'onetime', [[once, 'one-time copy']]);
+  // Take-40 review (Dec 24): the kit's rings scrolled this sheet a row in one frame (148 px, 114 px); each part below
+  // the fold now glides up just before its word.
+  await RR.along(sam, 'onetime', [[once, 'one-time copy', () => glide(sp, once, { margin: 24, ms: 700 })]]);
   await P.settle(sam);
   R.say(sam, 'nclose');
   await P.quick(sam, sheet.locator('.ss-close'));
