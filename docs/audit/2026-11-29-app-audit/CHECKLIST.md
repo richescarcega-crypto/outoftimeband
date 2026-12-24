@@ -4534,7 +4534,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   no frame-to-frame shift of the sheet over 40 px at 30 fps.
 - [ ] **HOME-IMAGE-SAVE-LAG** (band-look take-1 frame review, Dec 24): after Save in the logo or band photo editor, Home
   shows the old "+ Add your logo" / "Add a band photo" state for 6–7 frames before the new image appears. Who sees it:
-  every bandleader saving their first logo or band photo. Fix: put the saved image (already in memory) on Home before the
+  every bandleader saving their first logo or band photo. Where: Home's logo panel ("+ Add your logo") and band-photo panel
+  ("Add a band photo"), as the editor sheet slides away after Save from those Add buttons; the "saved" toast is already
+  fading in over the old state. Take-2 frame review measured it again: logo 66.33–66.53 s, photo 99.43–99.60 s (~0.2 s,
+  6 frames each). The band-look lesson holds a plain dim over it (footage only) until the picture is in; the app gap stays
+  open. Fix: put the saved image (already in memory) on Home before the
   editor closes, instead of waiting for the stored copy to load. Proof: a browser test that saves a logo and logs each
   frame from Save until the editor is gone: no frame shows the Add button once the editor has started closing.
 - [ ] **EMPTY-GIG-QUIP-TRUTH** (band-look take-1 frame review, Dec 24): on a new band's Home, the empty-gig card's quip
