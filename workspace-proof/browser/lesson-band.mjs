@@ -86,8 +86,8 @@ export const CAST = {
   maya: { name: 'Maya Torres', email: 'maya@lowtidetrio.com', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' }
 };
 /** The portraits (overview/art). Eli uses the drummer's portrait file (named ed-portrait.jpg before the rename).
- *  Maya has none yet: her bubble shows initials until an image tool makes one in the same style. */
-export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', eli: 'ed-portrait.jpg', jo: 'jo-portrait.jpg', dana: 'dana-portrait.jpg', rosa: 'rosa-portrait.jpg' };
+ *  Maya's portrait was added Dec 24. */
+export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', eli: 'ed-portrait.jpg', jo: 'jo-portrait.jpg', dana: 'dana-portrait.jpg', rosa: 'rosa-portrait.jpg', maya: 'maya-portrait.jpg' };
 
 export const BANDS = {
   harbor: {
@@ -686,7 +686,7 @@ export async function lessonBand(J, testEnv, phones, opts = {}) {
     const maya = await J.phone('lb-maya', [], init, CTX2);
     await freshenInvites();
     await J.join(maya, link, CAST.maya.name, CAST.maya.email, T.name);
-    // Maya reads the "Add a profile photo" card and taps Not now (she has no portrait yet).
+    await myPhoto(J, maya.page, 'maya');   // Maya adds her own portrait on her own phone
     await maya.ctx.close();
     await makeAdmin(J, d, CAST.pat.name);
     await setInstruments(J, d, 'trio');
