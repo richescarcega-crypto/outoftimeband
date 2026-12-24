@@ -25,7 +25,8 @@
 //     the lookup takes its own few seconds);
 //   - the form is glided (its scroll position set each frame by page code; a person would swipe) to Length before its
 //     line and to Title..Length before the save line, so no ring jumps the form (frame review, Dec 23);
-//   - the Key box is left by tapping the empty middle of its row (a real tap; on a phone it closes the keyboard);
+//   - the Key box is let go with blur() once A is in (take-23 review: a tap on its row showed on camera; on a phone the
+//     keyboard's Done does this, unseen);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -37,7 +38,7 @@ import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
-import { holdDim, holdDimProof } from './tutorial-holddim.mjs';
+import { glide, holdDim, holdDimProof } from './tutorial-holddim.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { SONGS as BAND_SONGS } from './tutorial-setlistband.mjs';
@@ -230,8 +231,24 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await P.settle(pat);
   const addItem = sheetBtn(p, 'Add new song');
   R.say(pat, 'tapadd');
+  // Take-23 review (MENU-SHEET-GAP): one frame of the bare Songs page between the menu and the Add new song sheet, an
+  // app gap; the Songs ⋮ menu now stays up until the sheet is in (js/oot-app.js _ootMenuHandOff). Every frame from the
+  // tap until the sheet has been up 5 frames is logged: neither (bare) and the menu coming back (menuBack) must be 0.
+  await p.evaluate(() => {
+    const log = window.__gapLog = { frames: 0, bare: 0, menuBack: 0, done: false }; let gone = false, up = 0;
+    const tick = () => { log.frames++; const m = document.getElementById('songs-action-backdrop'), sh = document.querySelector('#song-info-modal.on');
+      if (!m) gone = true; else if (gone) log.menuBack++;
+      if (!m && !sh) log.bare++;
+      if (sh && ++up >= 5) { log.done = true; return; }
+      if (log.frames < 600) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
   await P.tap(pat, addItem, 'Add new song', addItem.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
+  await p.waitForFunction(() => window.__gapLog && window.__gapLog.done, null, { timeout: 10000 });
+  { const gl = await p.evaluate(() => window.__gapLog); console.log('[TUT-ADD menu to sheet frames]', JSON.stringify(gl));
+    assert.equal(gl.bare, 0, 'TAKE-23 (MENU-SHEET-GAP): no frame of the bare Songs page between the menu and Add new song: ' + JSON.stringify(gl));
+    assert.equal(gl.menuBack, 0, 'the menu does not come back once it has gone: ' + JSON.stringify(gl)); }
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the Find tap has its own line, said as Find is ringed,
   // so the ring-hold before the tap is spoken over; the typing (28 keys at 50 ms) ends inside its line (request 88).
   R.say(pat, 'find');
@@ -254,7 +271,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
     'The Tidewaters - Saltwater Shuffle (Live at the Pier) Pier Street Sessions 4:18']);
   R.say(pat, 'versions');
   // Review r1-B: the three together (one version ringed alone read as "this one"; the first is picked later).
-  await RR.along(pat, 'versions', [[p.locator('#si-find .af-results'), 'three versions']]);
+  // Take-23 review: the ring dropped 4 frames between the list and the first play button; it stays up and moves.
+  await walk(R, pat, 'versions', [[p.locator('#si-find .af-results'), 'three versions']]);
   // REQUEST 138 (Rich): picking a version is a process: listen to each, then come back and pick. Calsongs review
   // (Dec 14): "Each play button opens it on YouTube", and show it. Each play button is rung; the first is tapped and
   // the page it opens is filmed on Pat's phone (a neutral stand-in, named in the shortcuts), then back to the app.
@@ -300,6 +318,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   mbHold = gate();
   const busy = p.locator('#si-find .lk-panel[data-state="busy"]');
   R.afterNextTap(() => busy.waitFor({ state: 'visible', timeout: 10000 }));
+  // Take-23 review: the lookup card showed undimmed for a frame before its ring; a plain dim is held from the tap until
+  // the card is ringed (tutorial-holddim.mjs).
+  if (RECORD) await holdDim(p, '#si-find .lk-panel[data-state="busy"]', '#song-info-modal');
   await P.quick(pat, p.locator('#si-find .af-result').first());
   await busy.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await busy.locator('.fr-h').innerText()), 'Looking it up online', 'the card the line names');
@@ -349,8 +370,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const runtime = p.locator('#si-find .lk-runtime');
   await walk(R, pat, 'runtime', [[runtime, 'The video runs 3:41']], { tail: 200 });
   // Frame review (Dec 23): Length was jumped to from the Found it panel; the form glides there first (footage only).
-  // Take-21 review: the dim lifted during that glide; the runtime's ring now stays up and moves with the form.
-  if (RECORD) console.log('[TUT-ADD glide to Length px]', await glideSpan(p, p.locator('#si-dur'), p.locator('#si-dur'), { margin: 64, ring: runtime }));
+  // Take-23 review: that scroll still snapped (80–140 px a frame) and the runtime's ring rode over the sheet's header.
+  // The ring gives way to a plain dim (held until Length is ringed), and the form glides 0.7 s (tutorial-holddim).
+  if (RECORD) { await holdDim(p, '#si-dur', '#song-info-modal'); await R.unspot(pat); }
+  console.log('[TUT-ADD glide to Length px]', await glide(p, p.locator('#si-dur'), { margin: 64, ms: RECORD ? 700 : 100 }));
   R.say(pat, 'length');
   assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
   await walk(R, pat, 'length', [[p.locator('#si-dur'), 'Length']]);
@@ -360,7 +383,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(await key.inputValue(), '', 'the Key box is empty');
   R.say(pat, 'miss');
   // Take-21 review: the Key box's ring blinked off and on between this line and the next; it now stays up.
-  await walk(R, pat, 'miss', [[key, 'key']], { tail: 200 });
+  // Take-23 review: the ring stayed on Length (3:29) through "its box stays empty"; it moves to the empty Key box there.
+  await walk(R, pat, 'miss', [[key, 'its box stays empty']], { tail: 200 });
   // REQUEST 139 (Rich): an empty box can be typed in. The Key box is tapped, "A" is typed inside the line
   // (TYPE-IN-LINE) and the box is rung with what's in it; the saved song carries key A (asserted below).
   // The kit's tap presses at the end of its line, which put the typing after the words (4.4 s of dead air); here the
@@ -377,11 +401,11 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await RR.untilWord(pat, 'typein', ' A.');
   await R.type(pat, key, 'A', 120);
   assert.equal(await key.inputValue(), 'A', 'the Key box now says A');
-  // Frame review (Dec 23): the app's gold focus outline stayed on the box through the tempo line (a second ring). As
-  // a person does, the empty middle of the Key row is tapped once A is in, so the box lets go (keyboard closed).
-  const keyRow = key.locator('xpath=..'), kb = await keyRow.boundingBox();
+  // Frame review (Dec 23): the app's gold focus outline stayed on the box through the tempo line (a second ring).
+  // Take-23 review: the tap on the empty Key row that let it go showed on camera, unnamed; it is let go with blur()
+  // (a phone's Done key, unseen; named in the shortcuts).
   if (RECORD) await p.waitForTimeout(150);
-  await keyRow.click({ position: { x: Math.round(kb.width / 2), y: Math.round(kb.height / 2) } });
+  await key.blur();
   assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'si-key', 'the Key box is let go before the tempo line');
   assert.equal(await key.inputValue(), 'A', 'the Key box still says A');
   await R.until(1, 0); await P.hold(pat, 300);   // the ring moves on to the BPM box (take 21: no dim lift between)
@@ -389,7 +413,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const tt = p.locator('#si-tap-tempo');
   assert.equal(await p.inputValue('#si-bpm'), '', 'no tempo was found');
   assert.equal(flat(await tt.innerText()).replace(/^\W+/, ''), 'Tap tempo');   // the button rung as the line is said
-  await walk(R, pat, 'tempo', [[p.locator('#si-bpm'), 'beats per minute box'], [tt, 'Tap tempo']], { tail: 150 });   // language review: the empty box, then Tap tempo
+  // Take-23 review: Tap tempo was ringed only 0.77 s before its first tap; it is ringed from "so use Tap tempo" (just
+  // after "empty too"), over 1 s before.
+  await walk(R, pat, 'tempo', [[p.locator('#si-bpm'), 'beats per minute box'], [tt, 'so use Tap tempo']], { tail: 150 });   // language review: the empty box, then Tap tempo
   // NO DEAD AIR (lead, Dec 13): the taps have their own line, said while they run.
   R.say(pat, 'tapping');
   R.commit();   // Tap tempo is still ringed from the line before (take 21: it blinked off and on): the voice starts now
