@@ -1,6 +1,6 @@
 // Browser story TUT-FLY (TUT-RECUT 21, from gig-flyer and photos-images 21–23): the lesson "Make and share a gig flyer",
-// on two phones, in template 2. Harbor Street Band has its five people, its logo and band photo, the profile photos,
-// and a gig on Saturday Dec 19 (booked off camera).
+// on two phones, in template 2. It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its history,
+// and Pier Street Social on Saturday Dec 19 at Pier Street Hall, Harbor City, with no flyer yet.
 // Trimmed for request 269 (Dec 15, the bandleader's outline). Pat: Calendar → Dec 19 → the card's Make flyer (ringed)
 // → the gig's details → Make flyer → Use a photo → Choose a photo → a busy photo, swapped with Choose a different photo
 // → Fill & reposition → Zoom → Use this image → Save flyer → Share (its sizes described) → Send to band chat; one line on
@@ -9,9 +9,10 @@
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/flyer/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
-//   - the gig is added off camera through Calendar (the lesson "Book a gig" shows that);
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
+//     database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the flyer's photos: Choose a photo and Choose a different photo are tapped on camera, and Playwright hands the file
 //     to the chooser each opens (fileChooser.setFiles; a person picks it from their phone). The two photos are tutorial
 //     art Rich supplied (fixtures/media/flyer-stage-crowd-busy.jpg; flyer-waterfront-singer.jpg, made from the image prompt Rich approved Dec 23);
@@ -27,7 +28,8 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, BAND, PIER } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, BAND } from './tutorial-kit.mjs';
+import { lessonBand, PIER, CITY } from './lesson-band.mjs';
 import { editFromCard } from './journeys.mjs';
 
 // FLYSHOTS=<dir> (plain runs only): dark and light screenshots of the flyer screens, for the text-size before/after.
@@ -98,8 +100,10 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   const sam = await J.phone('TUTFLY-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
-  await J.addGig(p, { months: 0, ...PIER });   // review r1-D: every detail filled, so Gig details never reads "Not set"
+  const { bands } = await lessonBand(J, testEnv, { pat, sam });
+  // TRUTH: no flyer yet for the gig, and the gig is in Harbor City (content audit: "Port Fiction" on the old flyer).
+  assert.equal(Object.keys(await listDocs(testEnv, `bands/${bands.harbor}/flyers`)).length, 0);
+  assert.equal(PIER.city, CITY);
   await J.closeOverlays(p);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
@@ -385,7 +389,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   R.allQuotedChecked();
 
   // What it left behind: the gig's flyer, version 1, on Pat's photo, posted to band chat.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const B = bands.harbor;
   const fl = Object.values(await listDocs(testEnv, `bands/${B}/flyers`));
   assert.deepEqual(fl.map((x) => [x.version, x.design, x.text && x.text.date, x.text && x.text.time, x.text && x.text.venue, !!x.archivedAt]), [[1, 'band-photo', LONG, 'Show 8:00 PM', VENUE, false]]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
