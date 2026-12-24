@@ -13596,7 +13596,9 @@ function _ootAnnCardHtml(a, idx, count){
 function _ootWireAnnCard(host, mine, idx){
   var c = host.querySelector('.ann-b-card'); if(!c) return;
   var id = c.getAttribute('data-id');
-  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnPeekSeen(id); var r = c.cloneNode(true), at = c.getBoundingClientRect(); _ootAnnDismiss(id, true); _ootAnnFlyFrom(r, at); };
+  // ANNOUNCE-TUCK-JUMP: the flying copy is up in the same frame as the tap, before the card leaves Home (it used to
+  // vanish for a frame, then come back as the copy).
+  c.querySelector('.ann-b-x').onclick = function(e){ e.stopPropagation(); _ootAnnPeekSeen(id); _ootAnnFly(c); _ootAnnDismiss(id, true); };
   var m = c.querySelector('.ann-b-more'); if(m) m.onclick = function(e){ e.stopPropagation(); _ootOpenAnnouncements(); };
   c.querySelector('.ann-b-open').onclick = function(){ _ootOpenAnnouncements(); };
   c.querySelectorAll('.ann-b-step').forEach(function(btn){
@@ -13622,6 +13624,7 @@ function _ootRenderAnnHome(){
   if(T.open && !tucked.some(function(a){ return String(a.id) === T.open; })) _ootAnnTuckClose(true);
   var ti = Math.max(0, tucked.findIndex(function(a){ return String(a.id) === T.open; }));
   var out = place === 'home' && T.open ? _ootAnnTuckedHtml(tucked[ti], ti, tucked.length) : '';
+  var space = card ? _ootAnnSpaceOf(card) : 0;   // ANNOUNCE-TUCK-JUMP: the room it takes on Home before this change
   if(card){
     if(place === 'home' && (mine.length || out)){
       card.innerHTML = out + (mine.length ? _ootAnnCardHtml(mine[idx], idx, mine.length) : ''); card.style.display = 'block'; card.setAttribute('data-band-ann', '1');
@@ -13629,6 +13632,7 @@ function _ootRenderAnnHome(){
       if(out) _ootWireAnnTucked(card, tucked, ti);
     }
     else { card.innerHTML = ''; card.style.display = 'none'; card.removeAttribute('data-band-ann'); }
+    _ootAnnSpaceGlide(card, space);
   }
   _ootRenderAnnMegaphone();
   var pin = document.getElementById('oot-ann-pin');
@@ -13704,8 +13708,11 @@ function _ootAnnFly(cardEl){
   ghost.querySelectorAll('button').forEach(function(b){ b.tabIndex = -1; });
   ghost.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;z-index:9000;pointer-events:none;transform-origin:0 0;transition:transform .48s cubic-bezier(.5,0,.2,1),opacity .48s ease-in,border-radius .48s;';
   document.body.appendChild(ghost);
+  var tries = 0;
   var land = function(){
     var m = document.querySelector('#oot-band-bar .bb-ann');
+    // From Home's ×, 📣 comes with the saved change: the copy waits where the card was (up to a second) until it's there.
+    if(!m && tries++ < 20){ setTimeout(land, 50); return; }
     var t = m ? m.getBoundingClientRect() : { left: innerWidth - 60, top: 8, width: 40, height: 28 };
     var sx = Math.max(.04, t.width / r.width), sy = Math.max(.04, t.height / r.height);
     ghost.style.transform = 'translate(' + (t.left - r.left) + 'px,' + (t.top - r.top) + 'px) scale(' + sx + ',' + sy + ')';
@@ -13714,18 +13721,58 @@ function _ootAnnFly(cardEl){
   };
   requestAnimationFrame(function(){ requestAnimationFrame(land); });
 }
-/** × on a card already tucked (peeking or opened from 📣): back into 📣, nothing saved. */
-/** The card is gone from Home by the time 📣 appears, so fly a copy from where it was. */
-function _ootAnnFlyFrom(copy, at){
-  var tries = 0, holder = document.createElement('div');
-  holder.style.cssText = 'position:fixed;left:' + at.left + 'px;top:' + at.top + 'px;width:' + at.width + 'px;visibility:hidden;';
-  holder.appendChild(copy); document.body.appendChild(holder);
-  (function wait(){
-    if(!document.querySelector('#oot-band-bar .bb-ann') && tries++ < 20){ setTimeout(wait, 50); return; }
-    var fake = { getBoundingClientRect: function(){ return at; }, cloneNode: function(){ return copy; } };
-    holder.remove(); copy.style.visibility = ''; _ootAnnFly(fake);
-  })();
+/* ── ANNOUNCE-TUCK-JUMP (announcement lesson frame reviews, Dec 24): Home jumped ~170 px up in one frame when a notice
+ *  was tucked into 📣, and ~250 px down (with a blank card frame) when it came back. The room the notice takes on Home
+ *  now closes and opens over ~280 ms, so everything under it glides; the card is drawn in full from its first frame.
+ *  Closing, a plain spacer holds the room and shrinks (the notice itself has already left, or is flying to 📣).
+ *  Under reduced motion it changes at once, the card and 📣 in the same frame. Same colours, borders and sizes. ── */
+var OOT_ANN_SPACE_MS = 280;
+/** Gentle ease: no frame moves Home much more than the average (a 260 px card: ~20 px a frame at 60 fps). */
+function _ootAnnEase(k){ return 0.6 * k + 0.2 * (1 - Math.cos(Math.PI * k)); }
+/** The room the card takes on Home now (0 when it's hidden, Home isn't showing, or motion is reduced). */
+function _ootAnnSpaceOf(card){
+  if(_ootAnnReduced() || card.style.display === 'none' || !card.getClientRects().length) return 0;
+  var cs = getComputedStyle(card);
+  return card.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
 }
+/** Runs `apply(px)` each frame from `from` to `to` px, then `done`. A newer glide on the same element stops this one. */
+function _ootAnnGlide(el, from, to, apply, done){
+  var tok = {}, t0 = 0; el._annGlide = tok;
+  apply(from);
+  requestAnimationFrame(function step(now){
+    if(el._annGlide !== tok) return;
+    if(!t0) t0 = now;
+    var k = Math.min(1, (now - t0) / OOT_ANN_SPACE_MS);
+    apply(from + (to - from) * _ootAnnEase(k));
+    if(k < 1) requestAnimationFrame(step); else { el._annGlide = null; if(done) done(); }
+  });
+}
+function _ootAnnSpaceGlide(card, before){
+  var sp = card.previousElementSibling; if(sp && !sp.classList.contains('ann-space')) sp = null;
+  var held = sp ? sp.getBoundingClientRect().height : 0;   // a closing still under way
+  var stopHost = function(){ card._annGlide = null; card.style.height = ''; card.style.marginBottom = ''; };
+  if(_ootAnnReduced()){ if(sp) sp.remove(); stopHost(); return; }
+  var shown = card.style.display !== 'none' && card.getClientRects().length > 0;
+  if(!shown && before > 0){
+    // Closing: a plain spacer keeps the room, then shrinks it.
+    stopHost();
+    if(!sp){ sp = document.createElement('div'); sp.className = 'ann-space'; sp.setAttribute('aria-hidden', 'true'); sp.style.cssText = 'flex:0 0 auto;margin:0;padding:0;border:0;overflow:hidden;pointer-events:none;'; card.parentNode.insertBefore(sp, card); }
+    var s = sp;
+    _ootAnnGlide(s, held + before, 0, function(v){ s.style.height = v + 'px'; }, function(){ s.remove(); });
+    return;
+  }
+  if(shown && before === 0 && !card._annGlide){
+    // Opening: the card is drawn in full and the room around it grows (from a closing's spacer, if one is still there).
+    if(sp) sp.remove();
+    stopHost();
+    var cs = getComputedStyle(card), h = card.getBoundingClientRect().height, mb = parseFloat(cs.marginBottom) || 0, total = h + mb;
+    if(total <= 0) return;
+    _ootAnnGlide(card, Math.min(held, total), total, function(v){ var f = v / total; card.style.height = (h * f) + 'px'; card.style.marginBottom = (mb * f) + 'px'; }, stopHost);
+  }
+}
+/** Is the room for the notice still opening or closing on Home? */
+function _ootAnnGliding(){ var c = document.getElementById('announce-card'); return !!(c && (c._annGlide || document.querySelector('#sc-home > .ann-space'))); }
+/** × on a card already tucked (peeking or opened from 📣): back into 📣, nothing saved. */
 function _ootAnnTuckAway(cardEl){
   var id = _ootAnnTuck.open; if(id) _ootAnnPeekSeen(id);
   var r = cardEl; _ootAnnTuckClose(true); _ootAnnFly(r); _ootRenderAnnHome();
@@ -13756,7 +13803,13 @@ function _ootAnnMegaphoneTap(){
   _ootAnnTuck.open = String(tucked[0].id); _ootAnnTuck.mode = 'pin';
   _ootRenderAnnHome();
   var c2 = document.querySelector('#announce-card .ann-tucked');
-  if(c2){ c2.classList.add('is-drop'); try { c2.scrollIntoView({ block: 'nearest', behavior: _ootAnnReduced() ? 'auto' : 'smooth' }); } catch(e){} }
+  // ANNOUNCE-TUCK-JUMP: while its room opens on Home, the card is drawn in full (no fade-in from blank), and it's
+  // brought into view once the room has opened.
+  if(c2){
+    var gl = _ootAnnGliding(); if(!gl) c2.classList.add('is-drop');
+    var into = function(){ try { c2.scrollIntoView({ block: 'nearest', behavior: _ootAnnReduced() ? 'auto' : 'smooth' }); } catch(e){} };
+    if(gl) setTimeout(function(){ if(c2.isConnected) into(); }, OOT_ANN_SPACE_MS + 20); else into();
+  }
 }
 /** Every few seconds: if Home is free and a tucked announcement is due a look, it peeks. */
 function _ootAnnPeekTick(){
@@ -13765,7 +13818,7 @@ function _ootAnnPeekTick(){
   _ootAnnPeekSeen(a.id);
   _ootAnnTuck.open = String(a.id); _ootAnnTuck.mode = 'peek';
   _ootRenderAnnHome();
-  var c = document.querySelector('#announce-card .ann-tucked'); if(c) c.classList.add('is-drop');
+  var c = document.querySelector('#announce-card .ann-tucked'); if(c && !_ootAnnGliding()) c.classList.add('is-drop');
   _ootAnnTuck.timer = setTimeout(function(){
     if(_ootAnnTuck.mode !== 'peek') return;
     _ootAnnTuckAway(document.querySelector('#announce-card .ann-tucked'));

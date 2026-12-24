@@ -4559,9 +4559,25 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   TR-CONFIRM-DARK (the Confirm rehearsal dialog). Fix: the same dim as other sheets, faded in and out over ~200 ms.
   Proof: a browser test that opens and closes the dialog, logging every frame: the backdrop's opacity steps through at
   least 3 frames each way, and its colour matches the sheets' dim.
-- [ ] **ANNOUNCE-TUCK-JUMP** (announcement take-1 frame review, Dec 24): when a notice is tucked into the 📣 (its X),
+- [x] **ANNOUNCE-TUCK-JUMP** (announcement take-1 frame review, Dec 24): when a notice is tucked into the 📣 (its X),
   Home jumps up ~170 px in one frame as the card leaves; when it's brought back, Home jumps ~250 px back with one blank
   pale-blue card frame. Who sees it: every member, each time a notice is tucked or restored. Fix: animate the space
   closing and opening over ~250 ms together with the card's flight, and draw the card's content in its first frame.
   Proof: a browser test that tucks and restores a notice, logging every frame: no frame-to-frame shift of Home over
   40 px at 30 fps and no blank card frame.
+  Seen again in the take-2 review (Dec 24): ≥140 px up in one frame, and one frame with the banner gone before its
+  flying copy appeared. **Done (Dec 24):** js/oot-app.js: the flying copy is put up in the same frame as the X tap;
+  the room the notice takes on Home closes (a plain spacer) and opens (the card clipped, drawn in full from its first
+  frame, no fade-in from blank) over ~280 ms with a gentle ease; under reduced motion it changes at once, the card and
+  📣 in the same frame. No restyle. Proof: workspace-proof/browser/anntuck.browser.test.mjs logs every
+  requestAnimationFrame (page.evaluate, named) around Pat's X, Pat's 📣 and Sam's X with reduced motion: no Home
+  landmark (the ⋮ row, the social row) moves over 40 px in one frame; every frame has the notice, its flying copy, or
+  📣 after the flight; while the card's room shows, the card is fully drawn (opacity ≥ 0.9).
+- [ ] **ANNOUNCE-POST-JUMP** (announcement take-2 frame review, Dec 24): in the Announcements sheet, after Post to the
+  band the sheet grows ~150 px for 3 frames, then drops ~560 px in one frame as the form closes. Also, More actions
+  moves the rows ~55 px in one frame as it opens, and Take down for everyone → its confirm shows one near-black frame
+  (CONFIRM-BACKDROP-CUT may cover this last one). Who sees it: owners and admins posting or taking down a notice; on
+  film each reads as a jump cut. Fix: close the form and open More actions with the same ~250 ms height glide as
+  ANNOUNCE-TUCK-JUMP, and fade the confirm in over the sheets' dim. Proof: a browser test that posts, opens More actions
+  and takes the notice down, logging every frame: the sheet's top and rows move at most 40 px a frame, and the confirm's
+  backdrop steps through at least 3 frames with no near-black frame.
