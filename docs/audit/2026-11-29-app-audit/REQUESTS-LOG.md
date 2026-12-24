@@ -894,3 +894,8 @@ it in other places too: sentence structure and word choice.
 - Not to build now. Design team review: three reviewers (product design, AI/platform engineering, business),
   each covering all eight areas (value, scope options, how to build on this stack, cost, risks, effort,
   competitive note, verdict); side-by-side comparison and one recommendation to Rich.
+
+## 425 — Dec 24: Rich: payment terms on a gig, linked to Pay
+- Capture the negotiated price and payment terms in the gig's details, and link the gig to the Pay tab so Pay knows a
+  gig is waiting to be paid out. Design team review first (three reviewers, each covering every area), then a
+  recommendation with pictures for Rich before building.
