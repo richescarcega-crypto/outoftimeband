@@ -448,6 +448,18 @@ service cloud.firestore {
         && (!('note' in d) || (d.note is string && d.note.size() <= 300))
         && (!('shareWith' in d) || (d.shareWith is list && d.shareWith.size() <= 20));
     }
+    // TERMS-AT-SIGNUP (Dec 24): the account's own record holds which version of the Terms and Privacy policy it agreed
+    // to and when (server time). Only that account reads, writes or deletes it (account deletion removes it); no one
+    // lists accounts. Nothing else may be stored on it yet.
+    match /users/{uid} {
+      allow get, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['termsV', 'termsAt'])
+        && request.resource.data.termsV is string
+        && request.resource.data.termsV.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z0-9-]{0,12}$')
+        && request.resource.data.termsAt == request.time;
+      allow list: if false;
+    }
     match /users/{uid}/personal/{entryId} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid && validPersonal();
