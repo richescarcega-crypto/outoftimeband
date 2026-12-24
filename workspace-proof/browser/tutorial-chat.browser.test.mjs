@@ -248,7 +248,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // unnamed). Then Save and notify 4 has its own line, ringed and tapped on "4".
   // Chat take-41 review: the ring on the preview jumped the sheet 272 px in a frame; the sheet glides there first, the
   // load-in's ring moving with it (footage only, page code; a person would swipe).
-  await RR.along(pat, 'saveit', [[lf, 'Load-in'], [preview, 'The preview', () => glide(p, preview, { ring: lf, margin: 24, ms: 600 })]]);
+  // Take-42 review: the glide stopped at the preview, so Save and notify 4's ring jumped the sheet 40 px; it glides on to
+  // Save (just below the preview), both in view.
+  await RR.along(pat, 'saveit', [[lf, 'Load-in'], [preview, 'The preview', () => glide(p, save, { ring: lf, margin: 16, ms: 600 })]]);
   R.say(pat, 'savego');
   const saved = p.locator('#app-toast').filter({ hasText: /^Change saved — notice sent to 4/ });
   if (RECORD) R.afterNextTap(() => saved.waitFor({ state: 'visible', timeout: 10000 }));   // a toast tap: its line starts as it's up
