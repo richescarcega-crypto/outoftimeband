@@ -7,17 +7,18 @@ Bring the live app fully up to date (lessons re-filmed, fixes published). At the
 on **staging only** and test it hard. **The beta waits for the AI** (your decision, Dec 24).
 
 ## Waiting on you (short, in order)
-1. **Say "publish"** when Claude says the next live update is ready. It brings:
+1. **Say "publish"** when Claude says the next live update is ready. It's all on one page,
+   [RELEASE-NEXT.md](RELEASE-NEXT.md). It brings:
    - the lesson fixes, the app polish and the chat fixes;
-   - members seeing only their own pay;
-   - payment terms on gigs;
+   - "Who sees the band's money", your band's choice;
+   - payment terms on gigs, and gig offers;
+   - the Terms agreement at sign-up;
    - your band's photos served privately (the public copies stop working).
 
-   Claude then shows you the database permission changes it needs, in plain words, for a yes:
-   - leader-only payment terms;
-   - pay shares per member;
-   - the band's time zone;
-   - the booking contact rule (GCH-2).
+   GitHub then asks you to approve the database permission changes. Each is one plain sentence on that page. The
+   booking contact rule (GCH-2) is already live since Dec 21.
+
+   Right after the publish, on your phone: Pay ⋮ → Who sees the band's money → "Bandmates see the band's money".
 2. **Privacy page (answered Dec 24):** create one dedicated email for privacy questions (a free new Gmail is fine)
    and tell Claude the address. Before paid launch, have an attorney read the privacy policy and beta terms; selling
    worldwide makes this more important.

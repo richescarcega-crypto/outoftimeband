@@ -19,6 +19,10 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, startWatchedPage } from './app-page.mjs';
 import { openDb, exportRootCollections } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource } from '../migration/migrate-r968.mjs';
+import { standInImagesDir } from '../migration/band-images.mjs';
+// PHOTOS-PRIVATE: the band's pictures are fictional stand-ins (same names and sizes); the real ones are not in the
+// repository (on the bandleader's PC they are in ~/oot-private/band-images, which a test machine doesn't have).
+process.env.OOT_BAND_IMAGES_DIR = standInImagesDir();
 import { FAMILIAR } from '../migration/representative-r968.mjs';
 import { buildRules, R968_LIVE_COLLECTIONS } from '../../production/build-rules.mjs';
 

@@ -186,7 +186,9 @@ async function linkAndVerify({ user, bandId, setName, show, ownMarkers, otherMar
 
   // 3) Linked-gig label on the setlist card; banner no longer lists the linked show.
   const fmt = await fmtDate(s.page, SHOW_DATE);
-  const expectedLabel = `${show.title} · ${show.venue} · ${show.city} · ${fmt}`;
+  // SETLIST-SUB-CUT (Dec 24): a gig named after its venue ("Copper Hall Countdown" at Copper Hall) doesn't say the venue twice.
+  const named = show.title.toLowerCase().includes(show.venue.toLowerCase());
+  const expectedLabel = [show.title, named ? '' : show.venue, show.city, fmt].filter(Boolean).join(' · ');
   await waitForCardLabel(s.page, setName, expectedLabel);
   assert.ok(!(await bannerText(s.page)).includes(show.title), 'linked show leaves the banner');
   assertNone(await screenText(s.page), [...otherMarkers, ...SHARED_MARKERS], 'screen after linking');
@@ -353,7 +355,7 @@ test('GB4 switching bands in the same page never leaves the previous band\'s sho
   const toB = await switchTo(BAND_B, A_MARKERS);
   assertNone(toB.immediately, A_MARKERS, 'right after switching to Band B');
   assert.ok(toB.pickerGone, 'Band A editor closed on switch');
-  await waitForCardLabel(s.page, 'Spring Showcase', `Copper Hall Countdown · Copper Hall · Mill Valley · ${fmt}`);
+  await waitForCardLabel(s.page, 'Spring Showcase', `Copper Hall Countdown · Mill Valley · ${fmt}`);
   await waitForBanner(s.page, 'Static Spring Preview');
   await s.page.waitForTimeout(1500);
   assert.deepEqual(await s.page.evaluate(() => window.__seen), [], 'Band A text never appeared after the switch');
@@ -385,7 +387,7 @@ test('GB5 switching accounts in the same browser profile does not carry the prev
   await waitForCardLabel(s.page, 'Friday at the Pier', 'New Year Harbor Bash · Harbor Room');
   await s.page.evaluate(() => firebase.auth().signOut());
   await openSetlists(s.page, bandQuery(BAND_B, USERS.b1));
-  await waitForCardLabel(s.page, 'Spring Showcase', `Copper Hall Countdown · Copper Hall · Mill Valley · ${fmt}`);
+  await waitForCardLabel(s.page, 'Spring Showcase', `Copper Hall Countdown · Mill Valley · ${fmt}`);
   assertNone(await screenText(s.page), [...A_MARKERS, ...SHARED_MARKERS], 'Band B after account switch');
   // Still signed in as the Band B musician, Band A's workspace is refused with no gigs shown.
   await openSetlists(s.page, bandQuery(BAND_A));

@@ -100,7 +100,10 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await agenda(page);
   await page.click('#cal-agenda .ag-add');
   await page.waitForSelector('#evm.on button[data-type]');
-  assert.deepEqual(sorted(await pickerMarks(page)), sorted(expected()), 'the picker: one icon and one name per type');
+  // GIG-OFFER (Dec 24): a leader's picker also offers Gig offer, drawn with the calendar's own gold "?" mark (not an
+  // event type: an offer isn't booked yet, so it has no type symbol).
+  assert.deepEqual(sorted(await pickerMarks(page)), sorted([...expected(), ['gigoffer', null, 'Gig offer']]), 'the picker: one icon and one name per type, then Gig offer');
+  assert.equal(await page.$eval('#evm button[data-type="gigoffer"] .gof-pip', (e) => e.textContent.trim()), '?', 'Gig offer: the calendar\'s gold "?"');
   await shot(page, 'et1-picker-dark');
   await page.locator('#evm.on [onclick="clM(\'evm\')"]').first().click();
 
@@ -257,7 +260,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await lp.click('#ag-filter-sheet .agf-close');
   await lp.click('#cal-agenda .ag-add');
   await lp.waitForSelector('#evm.on button[data-type]');
-  assert.deepEqual(sorted(await pickerMarks(lp)), sorted(expected()));
+  assert.deepEqual(sorted(await pickerMarks(lp)), sorted([...expected(), ['gigoffer', null, 'Gig offer']]));
   await shot(lp, 'et1-picker-light');
   for (const s of [rich, dana, light]) await s.ctx.close();
 });

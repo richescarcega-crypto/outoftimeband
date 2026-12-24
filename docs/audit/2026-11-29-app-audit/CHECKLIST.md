@@ -5105,3 +5105,43 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
   the card's height while it loads. Proof: a frame check of the open shows no shift.
 - [ ] **TONIGHT-OPEN-SHIFT** *(gig-day take 40, minor)* Tonight's page draws its first frame without the date line, then
   shifts the grid down about 20 px. Fix: render the date line with the first paint. Proof: a 15 fps strip of the open.
+
+### Release prep for the next live update (Dec 24)
+
+Proof runs: the full suite on the committed version in a clean checkout, local emulators, fictional bands. The release
+summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
+- [x] **SHARD-U1 / SW-U3 (Dec 24)** The browser list had `payterms` twice and a unit test
+  (`test/help.unit.test.mjs`) in it, and `production/firestore.r968-closed.rules` was behind the tested band rules.
+  - **Who got stuck:** the bandleader at publish time. The checks job failed on every commit, so `publish-live.mjs`
+    refused to publish anything.
+  - **Done:** the duplicate and the closed rules were fixed in 718a4bc. The stray unit test is now out of the browser
+    list.
+  - **Checked:** the live closed rules (from `e3f64e4`) equal `e3f64e4`'s band rules plus the closed block. So the
+    diff in RELEASE-NEXT.md is exactly what the rules step would deploy.
+  - **Proof:** SHARD-U1, SUITE-GAP and SW-U3.
+- [x] **WN-STAMP** *(found Dec 24 while writing the release notes)* The What's New entry published live on Dec 24
+  (Stage mode, Print gig sheet …) was still `unreleased` on the branch, and nothing described this update.
+  - **Who got stuck:** every bandmate. The next publish would have shown last update's 15 notes again as new, and
+    nothing about private pay, payment terms or gig offers.
+  - **Done:** that entry is dated 2026-12-24, as published. A new `unreleased` entry has 9 plain notes for this
+    update (`js/oot-release-notes.js`).
+  - **Proof:** `release-notes.unit.test.mjs` and `whatsnew.browser.test.mjs`.
+  - **Note:** the publish procedure's last step ("commit the date") was missed after `e3f64e4`.
+  - **Fix when proven:** `publish-live.mjs` refuses a build whose newest dated entry is older than the live copy's.
+    Proof: a unit case with a live copy dated after the branch.
+- [x] **Browser tests behind the app (found by the full suite and CI on `bd1f5ba`; all outdated tests, no app bug)**:
+  - `upgrade` UPG1–UPG11, `r968closed` CLOSE1, `rehearsepref` REH-P1: the r968 copy now reads the band's pictures from
+    the private folder (PHOTOS-PRIVATE), which a test machine doesn't have. These tests now use the fictional
+    stand-ins, as `migration` does (`OOT_BAND_IMAGES_DIR`).
+  - `gigs` GB2/GB4/GB5: "Copper Hall Countdown" at Copper Hall is labelled without the venue twice (SETLIST-SUB-CUT).
+  - `galaxyreview` GR1: the gig picker says the date in words (GIG-DATE-WORDS).
+  - `galaxyreview` and `rehearsalflow` RF1: a leader's Calendar ⋮ also has Gig offer (GIG-OFFER).
+  - `eventtypes` ET1: a leader's "What kind of event?" lists Gig offer, with the calendar's gold "?" (not a type
+    symbol).
+  - `assist` ASSIST-P0: the registry has `gigOffer`.
+  - `chat` CL1: legacy mode shows Jim's initials where the original app showed his bundled portrait
+    (PHOTOS-PRIVATE).
+  - `fixedheaders` FH4: the gig page's Payment card title is a card title, like Notes.
+  - `homereminders` HR3: a new band without a setlist has 6 encouragement lines, not 8 (NOGIG-TRUE).
+  - `rehearsals` RS4 failed by time of day: a phone on the real clock after 9:33 AM sent the reminder early. Every
+    phone in the story now reads the same morning.

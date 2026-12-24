@@ -288,6 +288,7 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   // way (6 → 6:00 PM) and private like load-in. Dana's notice says it; the flyer isn't flagged again.
   await J.openGig(avery.page, F);
   await gigMenu(avery.page, 'Send a gig change');
+  await avery.page.waitForSelector('#oot-gc .gc-f[data-k="sc"]');   // the sheet opens a task after the tap ($$eval doesn't wait)
   assert.deepEqual(await avery.page.$$eval('#oot-gc .gc-f', (els) => els.map((e) => e.getAttribute('data-k')).slice(0, 3)), ['loadin', 'sc', 'settime'], 'Sound check sits between Load-in and Show time');
   assert.match(await avery.page.locator('#oot-gc label', { has: avery.page.locator('.gc-f[data-k="sc"]') }).innerText(), /^Sound check · musicians only, never printed/);
   await avery.page.click('#oot-gc .gc-close');

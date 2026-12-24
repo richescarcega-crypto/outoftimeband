@@ -193,7 +193,7 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   await shot(page, 'gr1-c-needs-setlist');
   await page.locator('#sll .oot-needsl .nsl-row', { hasText: 'November Party' }).locator('.nsl-add').click();
   await page.waitForSelector('#r636-setlist-gig');
-  assert.equal(await page.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), `${ymd(g1)} · November Party · The Test Venue`, 'the gig is preselected');
+  assert.equal(await page.$eval('#r636-setlist-gig', (s) => s.options[s.selectedIndex].textContent), `${g1.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · November Party · The Test Venue`, 'the gig is preselected (GIG-DATE-WORDS: the date in words)');
   await page.fill('#r636-setlist-name', 'November Party set');
   await page.click('#r636-create-save');
   await waitForToast(page, (t) => t.text === 'Linked setlist created');
@@ -296,7 +296,7 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
 
   // ── 7. One member: Calendar ⋮ → New rehearsal proposal → "Ready to confirm" (his yes is automatic). ──
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
+  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'gigoffer', 'share'], 'GIG-OFFER: a leader\'s Calendar ⋮ has Gig offer');
   await page.click('#cal-more-menu [data-k="newprop"]');
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Solo Run-through');

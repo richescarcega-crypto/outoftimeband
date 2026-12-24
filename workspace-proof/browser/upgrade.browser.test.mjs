@@ -30,6 +30,10 @@ import { configureHarness, startWatchedPage, pageErrors } from './app-page.mjs';
 import { journeys, editFromCard } from './journeys.mjs';
 import { openDb } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
+import { standInImagesDir } from '../migration/band-images.mjs';
+// PHOTOS-PRIVATE: the band's pictures are fictional stand-ins (same names and sizes); the real ones are not in the
+// repository (on the bandleader's PC they are in ~/oot-private/band-images, which a test machine doesn't have).
+process.env.OOT_BAND_IMAGES_DIR = standInImagesDir();
 import { FAMILIAR } from '../migration/representative-r968.mjs';
 
 const require = createRequire(import.meta.url);

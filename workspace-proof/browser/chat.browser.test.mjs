@@ -368,7 +368,9 @@ test('CL1 legacy mode: a chat message is stored and shown exactly as r968 does (
     await p.page.fill('#cin', 'legacy hello');
     await p.page.click('#send-btn');
     await p.page.waitForFunction(() => document.getElementById('cmsgs').innerText.includes('legacy hello'), null, { timeout: 15000 });
-    const thread = (await visibleText(p.page, '#cmsgs')).replace(/\d{1,2}:\d{2}\s?[AP]M/g, 'T');
+    // PHOTOS-PRIVATE (Dec 24): the original app showed Jim's bundled portrait; the member portraits are no longer public
+    // files, so today's page shows his initials ("JL") in its place. Everything else must match r968 exactly.
+    const thread = (await visibleText(p.page, '#cmsgs')).replace(/\d{1,2}:\d{2}\s?[AP]M/g, 'T').replace(/ JL (?=Jim )/, ' ');
     const rows = Object.values(await listDocs(testEnv, 'messages')).filter((m) => m.txt === 'legacy hello');
     await p.ctx.close();
     const m = rows[0];

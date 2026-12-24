@@ -261,6 +261,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   // COLOUR-E's section titles (css/oot-colour-e.css section 6) are capitals by design; every other shared label is not.
   // (.r366-gig-label stays checked: a field label in an edit form is sentence case; only the gig page's read-only fields are titles.)
+  // PAY-TERMS (Dec 24): the gig page's Payment card title sits in a head row beside its pill; it is a card title like Notes.
   const SECTION_TITLES = ['.r366-gig-kicker', '.sd-fact > span', '#oot-show .sv-grid span', '#oot-show .sv-sec > span', '.gd-q-txt small', '#pay-balances .pb-title', '.oot-pay-sheet th'];
   const labelsCss = (await page.evaluate(() => (window._ootFixedHeads || {}).labels || [])).filter((sel) => !SECTION_TITLES.includes(sel));
   assert.ok(labelsCss.length > 10);
@@ -269,7 +270,7 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
     await hideToasts(page); await page.waitForTimeout(300);
     const r = await page.evaluate((labels) => {
       const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
-      const caps = []; for (const sel of labels) for (const e of document.querySelectorAll(sel)) if (vis(e) && !e.matches('.r366-gig-field > .r366-gig-label, .r366-gig-notes-card > .r366-gig-label') && getComputedStyle(e).textTransform === 'uppercase') caps.push(sel + ': ' + e.textContent.trim().slice(0, 40));
+      const caps = []; for (const sel of labels) for (const e of document.querySelectorAll(sel)) if (vis(e) && !e.matches('.r366-gig-field > .r366-gig-label, .r366-gig-notes-card > .r366-gig-label, .r366-gig-notes-card > .pt-card-head > .r366-gig-label') && getComputedStyle(e).textTransform === 'uppercase') caps.push(sel + ': ' + e.textContent.trim().slice(0, 40));
       return { text: document.body.innerText, caps };
     }, labelsCss);
     assert.deepEqual(r.caps, [], `${where}: no shared label draws capitals`);

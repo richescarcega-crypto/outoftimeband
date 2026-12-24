@@ -149,7 +149,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no action button before anything is proposed');
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'share']);
+  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'gigoffer', 'share'], 'GIG-OFFER (Dec 24): a leader\'s Calendar ⋮ also has Gig offer');
   await shot(page, 'rf1-a-calendar-menu');
   await page.click('#cal-more-menu [data-k="newprop"]');   // Calendar ⋮ → New rehearsal proposal
   await page.waitForSelector('#reh-sheet .reh-field-title');

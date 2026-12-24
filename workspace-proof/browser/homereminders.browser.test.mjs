@@ -302,8 +302,11 @@ test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Hom
   await dana.page.waitForTimeout(1300);
   let P = await twin(dana.page);
   assert.equal(P.gig.state, 'none');
+  // NOGIG-TRUE (content audit, Dec 24): seven lines, each shown only when it's true for the band. Dana's new band has
+  // no setlist with songs, so "YOUR SETLIST IS READY" sits out: six lines in a turn.
+  const TURN = 6;
   const seen = [P.gig.line];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < TURN; i++) {
     const Q = await step();
     assert.notEqual(Q.gig.line, seen[seen.length - 1], 'the line changes after 10 s (' + Q.gig.line + ')');
     assert.ok(await fits(), 'the whole line shows inside the pill: ' + Q.gig.line);
@@ -313,8 +316,9 @@ test('HR3 the No Gig encouragement rotates every 10 s on the gold pill while Hom
     if (i === 0) await shot(dana.page, 'rotate-1');
     if (i === 1) await shot(dana.page, 'rotate-2');
   }
-  assert.equal(new Set(seen).size, 8, 'eight different lines in a turn');
-  assert.equal(seen[8], seen[0], 'then it starts over');
+  assert.equal(new Set(seen).size, TURN, 'six different lines in a turn');
+  assert.ok(!seen.includes('YOUR SETLIST IS READY'), 'no setlist line without a setlist');
+  assert.equal(seen[TURN], seen[0], 'then it starts over');
   await dana.page.clock.resume();
   // Rehearsal only: the blue pill fills in; the gold line keeps rotating.
   const R = inDays(3);

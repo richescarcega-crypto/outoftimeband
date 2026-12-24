@@ -11,6 +11,10 @@ import path from 'node:path';
 import { PROJECT_ID, FIRESTORE, initTestEnv, clearAuthUsers } from './emulator-helpers.mjs';
 import { rehearse } from '../migration/rehearse-offline.mjs';
 import { buildRepresentativeSnapshot } from '../migration/migrate-r968.mjs';
+import { standInImagesDir } from '../migration/band-images.mjs';
+// PHOTOS-PRIVATE: the band's pictures are fictional stand-ins (same names and sizes); the real ones are not in the
+// repository (on the bandleader's PC they are in ~/oot-private/band-images, which a test machine doesn't have).
+process.env.OOT_BAND_IMAGES_DIR = standInImagesDir();
 import { openDb, exportTree } from '../migration/store.mjs';
 
 let testEnv;

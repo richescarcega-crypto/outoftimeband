@@ -471,7 +471,9 @@ test('RS4 ALPHA automatic reminders on a simulated clock: due at 24 h, someone w
   const proposedAt = +N - 24 * H + 3 * 60 * 1000; // due in 3 minutes
   await resetData([[`bands/${ALPHA}/proposals/${SAME_ID}`, seededProposal(ALPHA, 'a1', 'ALPHA Garage Session', 'ALPHA Loft', [{ date: dayKey(3), startTime: '19:00', endTime: '21:00' }], proposedAt)]]);
   const avery = await musician('RS4-avery', ALPHA, USERS.avery, { clock: +N });
-  const dana = await musician('RS4-dana', ALPHA, USERS.dana);
+  // Every phone in this story reads the same morning: any bandmate's open app sends due reminders, so a phone on the
+  // real clock (after 9:33 AM) would send Blake's reminder before Avery's 24 h mark (it failed by time of day).
+  const dana = await musician('RS4-dana', ALPHA, USERS.dana, { clock: +N });
   await openProposals(avery.page);
   let c = await waitCard(avery.page, SAME_ID, (x) => x.count === '1 of 3 responded');
   assert.match(c.reminders, /next one goes to Blake Alpha · /);
@@ -492,7 +494,7 @@ test('RS4 ALPHA automatic reminders on a simulated clock: due at 24 h, someone w
   await avery.page.waitForTimeout(1500);
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${ALPHA}/reminders`)).length, 1);
   // Blake receives it in the app.
-  const blake = await musician('RS4-blake', ALPHA, USERS.blake);
+  const blake = await musician('RS4-blake', ALPHA, USERS.blake, { clock: +N + 90 * 60 * 1000 });
   await blake.page.waitForFunction(() => /Reminder: Rehearsal proposal waiting for your response/.test(document.getElementById('app-banner-title').innerText), null, { timeout: 10000 });
   const msg = await blake.page.evaluate(() => document.getElementById('app-banner-msg').innerText);
   assert.match(msg, /^ALPHA Garage Session · .* · 7:00 PM–9:00 PM · ALPHA Loft$/);
