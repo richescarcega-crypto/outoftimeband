@@ -5156,10 +5156,10 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
 - [x] **MENU-DOUBLE-TAP** *(interaction IX after MENU-FLASH)* With the gig's ⋮ menu kept up until its option has opened
   the next sheet, a double tap ran the option twice (two calendar files). Fixed in c838c51: the tapped menu runs one
   option once; proof: interaction IX "one tap (even a double tap) → one file" passes again.
-- [ ] **BUSY-CARD-SMALL** *(busy lesson take 1)* The day sheet's busy card says "Only the time is shared. Line up a sub if
+- [x] **BUSY-CARD-SMALL** *(busy lesson take 1; fixed f57bcd6 with the bandleader's standing yes on visual calls: note 13 px, label 12 px; busymark BM1 checks both, dark and light)* The day sheet's busy card says "Only the time is shared. Line up a sub if
   you book this day." in 11 px, under a 9 px label; the gig-offer forms hold 13 px as the floor. Who gets stuck: a
   bandleader reading who is busy on a phone held at arm's length. Fix (visual, needs a yes): 13 px note. Proof: the
   smallText check on #evm .cal-busy-card.
-- [ ] **CONFIRM-SAFE-RED** *(busy lesson take 1)* The "Sam is busy that day" note shows "Choose different date" (the safe
+- [x] **CONFIRM-SAFE-RED** *(busy lesson take 1; fixed f57bcd6: a conflict's safe choice keeps the plain secondary button, the go-ahead isn't red; busymark BM1 checks both buttons, dark and light)* The "Sam is busy that day" note shows "Choose different date" (the safe
   choice) in red, the app's colour for danger, beside a gold "Book anyway". Fix (visual, needs a yes): the plain
   button style for the safe choice. Proof: a frame of the note in dark and light.
