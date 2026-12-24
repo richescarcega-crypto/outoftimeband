@@ -1025,3 +1025,5 @@ it in other places too: sentence structure and word choice.
   then the count in. gotta give the user time to get ready… mostly, will be the drummer." Start = click begins at
   once; default get-ready is one bar in the song's time; then the cue bar and count-in, audible (spoken or tones)
   when the click is set to Audio or Both.
+- Single stomp box mapping approved (Dec 24): before a song, press = Start, hold = next song; during a song, press =
+  next line. Rich: "OK to number 1".
