@@ -28,7 +28,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
-import { glide, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
+import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
@@ -114,15 +114,20 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   // said. The sheet glides to the row first if it must (no one-frame jump), under the held dim. The ring stays up from
   // the row to its Pending to Cancel invitation, so the dim doesn't pulse between the lines (take-21 pattern).
   console.log('[TUT-CANCELINV glide px]', await glide(p, lee, { margin: 120, ms: RECORD ? 600 : 100 }));
-  const badge = lee.locator('.inv-st-pending');
+  await glideStep(p, RECORD, 'TUT-CANCELINV', 'Lee Park');
+  const badge = lee.locator('.inv-st-pending'), revoke = lee.locator('.inv-revoke');
   await badge.waitFor({ state: 'visible' });
+  // Take-22 pattern: everything ringed here is in view below any pinned header, so no ring or tap scrolls the sheet.
+  for (const [n, l] of [['Lee Park\'s row', lee], ['Pending', badge], ['Cancel invitation', revoke]]) assert.ok(await inView(l), n + ' is in view before its ring');
   R.say(pat, 'lee');
   if (RECORD) { await R.spot(pat, lee); await Promise.all([R.until(1, 0), p.waitForTimeout(1500)]); await p.waitForTimeout(300); }
   R.say(pat, 'pending');
   if (RECORD) await R.spot(pat, badge);
   await P.settle(pat);
   R.say(pat, 'cancel');
-  await P.tap(pat, lee.locator('.inv-revoke'), 'Cancel invitation');
+  await frameWatch(revoke);
+  await P.tap(pat, revoke, 'Cancel invitation');
+  await frameStop(p, 'TUT-CANCELINV', 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
