@@ -70,23 +70,37 @@ const marks = (page) => page.evaluate(() => {
 async function waitNote(page) { await page.waitForFunction(() => { const n = document.querySelector('.oot-af-note'); return n && n.offsetParent !== null; }, null, { timeout: 15000 }); }
 /** Home ⋮ → Assistant (as a person would). */
 async function openAssistant(page) {
+  await idle(page);
   await J.closeOverlays(page);
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
   await (await homeMenuItem(page, 'Assistant')).click();
   await page.waitForSelector('#oot-assist .as-text');
 }
+const groups = (page) => page.$$eval('#oot-assist .as-group .as-gh', (h) => h.map((x) => x.textContent.trim()));
+/** The app has finished starting (the opening screen has faded and gone), as a person waits for it. */
+async function idle(page) { await page.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 }); }
+/** "Fill the form" is in view and nothing (the sheet's bottom fade) lies over it. */
+async function goClear(page) {
+  await page.waitForFunction(() => {
+    const sh = document.querySelector('#oot-assist .oot-action-sheet'), b = document.querySelector('#oot-assist .as-go');
+    if (!sh || !b) return false;
+    const r = sh.getBoundingClientRect(), q = b.getBoundingClientRect();
+    return !sh.classList.contains('oot-more-below') && q.top >= r.top && q.bottom <= r.bottom;
+  }, null, { timeout: 5000 });
+}
 const chips = (page) => page.$$eval('#oot-assist .as-chips .as-chip', (b) => b.map((x) => x.textContent.trim()));
 /** Type (the keyboard's mic types the same way) and tap Fill the form / Answer. */
 async function tell(page, words, chip) {
-  if (chip) await page.locator('#oot-assist .as-chips .as-chip', { hasText: chip }).click();
   await page.fill('#oot-assist .as-text', words);
+  if (chip) { await page.locator('#oot-assist .as-chips .as-chip', { hasText: chip }).click(); await goClear(page); }
   await page.click('#oot-assist .as-go');
 }
 const asked = (page) => page.waitForSelector('#oot-assist .as-ask:not([hidden]) .as-q', { timeout: 15000 }).then(() => page.innerText('#oot-assist .as-q'));
 const said = async (page, re) => { await page.waitForFunction((s) => new RegExp(s).test((document.querySelector('#oot-assist .as-msg') || {}).innerText || ''), re.source, { timeout: 15000 }); return flat(await page.innerText('#oot-assist .as-msg')); };
 async function shoot(page, name, sel) {
   if (!SHOTS) return;
+  await idle(page);
   if (sel) await page.evaluate((s) => { const n = document.querySelector(s); if (n) n.scrollIntoView({ block: 'start' }); }, sel);
   for (const theme of ['dark', 'light']) {
     await page.evaluate((t) => { document.body.classList.toggle('light', t === 'light'); const x = document.getElementById('app-toast'); if (x) x.style.display = 'none'; }, theme);   // pictures only
@@ -128,22 +142,38 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   const sam = await phone('AI1-sam'); await J.join(sam, link, 'Sam Okafor', 'sam@ff.example.test', 'Fictional Fridays');
   const eli = await phone('AI1-eli'); await J.join(eli, await J.inviteLink(rich.page), 'Eli Park', 'eli@ff.example.test', 'Fictional Fridays');
   const B = await bandId('Fictional Fridays'), p = rich.page;
+  const t0 = Date.now();
   await rich.page.reload(); await J.homeShows(p, 'Fictional Fridays');
+  await idle(p);
+  console.log('[AI1 opening screen gone after ms]', Date.now() - t0);
 
   // Home ⋮ offers the Assistant first in the band group; the leader's actions as chips.
   assert.ok((await homeMenuLabels(p)).includes('Assistant'));
   await J.closeSheet(p);
   await openAssistant(p);
   assert.equal(await p.getAttribute('#oot-assist .as-text', 'placeholder'), 'Tell me what’s happening… (tap the mic on your keyboard to talk)');
-  assert.deepEqual(await chips(p), ['Book a gig', 'Gig offer', 'Propose rehearsal', 'I’m busy', 'Suggest a song', 'Add songs', 'Change a gig', 'Payment terms', 'Setlist from a description', 'Split gig pay', 'Pay me back', 'Announcement', 'Flyer words', 'Ask about the band']);
+  assert.deepEqual(await chips(p), ['Book a gig', 'Gig offer', 'Change a gig', 'Payment terms', 'Flyer words', 'Propose rehearsal', 'I’m busy', 'Announcement', 'Suggest a song', 'Add songs', 'Setlist from a description', 'Split gig pay', 'Pay me back', 'Ask about the band']);
+  assert.deepEqual(await groups(p), ['Gigs', 'Band', 'Songs', 'Money', 'Ask'], 'the chips in groups, not a wall');
   const data0 = await bandData(B);
   const words = `Maple Hall Social Club wants us ${D.sayFri} or ${D.saySat}. Load in at 6, we play 9 to midnight, $900 flat. Call Pat at 555-201-3344 or pat@maplehall.example.com`;
   await p.fill('#oot-assist .as-text', words);
   await shoot(p, 'assistant-sheet');
+  // Scrolled to its end (a swipe; the wheel here), Fill the form is whole and the bottom fade has gone.
+  const sb = await p.locator('#oot-assist .oot-action-sheet').boundingBox();
+  await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await p.mouse.wheel(0, 2000); await p.waitForTimeout(500);
+  await goClear(p);
+  await shoot(p, 'assistant-sheet-end');
   await p.click('#oot-assist .as-go');
   // One tappable question for the two nights.
   const q = await asked(p);
   console.log('[AI1 question]', q);
+  // The question sits right under the words, above the chips, in view.
+  const geo = await p.evaluate(() => {
+    const a = document.querySelector('#oot-assist .as-ask').getBoundingClientRect(), t = document.querySelector('#oot-assist .as-text').getBoundingClientRect();
+    const g = document.querySelector('#oot-assist .as-group').getBoundingClientRect(), sh = document.querySelector('#oot-assist .oot-action-sheet').getBoundingClientRect();
+    return { underText: a.top >= t.bottom, aboveChips: a.bottom <= g.top, inView: a.top >= sh.top && a.bottom <= sh.bottom };
+  });
+  assert.deepEqual(geo, { underText: true, aboveChips: true, inView: true });
   assert.match(q, new RegExp(D.sayFri.replace(' ', ' ') + '.* or .*' + D.saySat));
   await shoot(p, 'assistant-question');
   await p.locator('#oot-assist .as-opt').first().click();
@@ -191,6 +221,7 @@ test('AI2 a musician proposes a rehearsal by talking: the proposal form filled w
   const s = sam.page;
   await openAssistant(s);
   assert.deepEqual(await chips(s), ['Propose rehearsal', 'I’m busy', 'Suggest a song', 'Add songs', 'Pay me back', 'Ask about the band'], 'a musician sees only her own actions');
+  assert.deepEqual(await groups(s), ['Band', 'Songs', 'Money', 'Ask'], 'only the groups her role allows');
   const data0 = await bandData(B);
   await tell(s, `can we rehearse ${D.sayTue} or ${D.sayWed} 7 to 10 at Sam's garage`);
   await waitNote(s);
@@ -425,6 +456,7 @@ test('AI5 songs added by message, then "a 20-minute set" built by OUR code from 
   await eli.page.waitForFunction(() => /Guest/.test((document.querySelector('#oot-band-bar .bb-role') || {}).textContent || ''), null, { timeout: 20000 });
   await openAssistant(eli.page);
   assert.deepEqual(await chips(eli.page), ['Ask about the band']);
+  assert.deepEqual(await groups(eli.page), ['Ask']);
   await tell(eli.page, 'when do we play next?', 'Ask about the band');
   const ans = await said(eli.page, /Next gig/);
   assert.match(ans, new RegExp('^Next gig: \\w{3} ' + D.sayFri + ' at Maple Hall, set at 9:00 PM\\.'));

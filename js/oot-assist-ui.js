@@ -202,14 +202,22 @@
     X + '#oot-assist .as-sub{margin:2px 0 10px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
     X + '#oot-assist .as-text{width:100%;min-height:132px;resize:vertical;font:500 16px/1.45 "Exo 2",sans-serif;box-sizing:border-box;}',
     X + '#oot-assist .as-count{text-align:right;font:500 11px/1.2 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);margin:4px 2px 0;min-height:13px;}',
-    X + '#oot-assist .as-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px;}',
+    X + '#oot-assist .as-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px;}',
+    X + '#oot-assist .as-group{margin:8px 0 0;}',
+    X + '#oot-assist .as-gh{font:700 11px/1.3 "Exo 2",sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--sh-muted,#d8e4f8);margin:0 2px 2px;}',
+    X + 'body.light #oot-assist .as-gh{color:#4a5a78;}',
+    X + '#oot-assist .as-opt-note{font-weight:500;text-transform:none;letter-spacing:0;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-opt-note{color:#4a5a78;}',
+    X + '#oot-assist .as-ring{animation:as-ring 1.6s ease-out 1;}',
+    '@keyframes as-ring{0%,60%{box-shadow:0 0 0 3px #f5c518}100%{box-shadow:0 0 0 0 rgba(245,197,24,0)}}',
+    '@media (prefers-reduced-motion: reduce){' + X + '#oot-assist .as-ring{animation:none;box-shadow:0 0 0 3px #f5c518;}}',
     X + '#oot-assist .as-chip{min-height:40px;padding:8px 14px !important;border-radius:999px !important;border:1px solid var(--sh-edge,rgba(160,200,255,.35)) !important;background:var(--sh-card,#1f51ab) !important;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;font:600 13.5px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;width:auto !important;margin:0 !important;box-shadow:none !important;cursor:pointer;}',
     X + '#oot-assist .as-chip[aria-pressed="true"]{border-color:var(--sh-title,#f5c518) !important;box-shadow:inset 0 0 0 1px var(--sh-title,#f5c518) !important;}',
     X + 'body.light #oot-assist .as-chip{background:#fff !important;color:#1c2f52 !important;border-color:#9db4d8 !important;}',
     X + 'body.light #oot-assist .as-chip[aria-pressed="true"]{border-color:#b8860b !important;box-shadow:inset 0 0 0 1px #b8860b !important;}',
-    X + '#oot-assist .as-msg{margin:10px 0 0;font:500 14px/1.45 "Exo 2",sans-serif;color:var(--sh-value,#fff);min-height:1px;}',
+    X + '#oot-assist .as-msg{margin:8px 0 0;font:500 14px/1.45 "Exo 2",sans-serif;color:var(--sh-value,#fff);min-height:1px;}',
     X + '#oot-assist .as-msg:empty{display:none;}',
-    X + '#oot-assist .as-ask{margin:12px 0 0;padding:12px;border-radius:12px;background:var(--sh-card,#1f51ab);}',
+    X + '#oot-assist .as-ask{margin:8px 0 0;padding:12px;border-radius:12px;background:var(--sh-card,#1f51ab);}',
     X + 'body.light #oot-assist .as-ask{background:#f3f7fd;}',
     X + '#oot-assist .as-ask[hidden]{display:none;}',
     X + '#oot-assist .as-q{font:700 15px/1.35 "Exo 2",sans-serif;color:var(--sh-value,#fff);margin:0 0 10px;}',
@@ -245,6 +253,14 @@
     return Object.keys(out).map(function (k) { return out[k]; }).slice(0, 40);
   }
 
+  /** The chips, grouped the way a band thinks about them (an action not listed here goes under Ask). */
+  var GROUPS = [
+    { title: 'Gigs', actions: ['gig', 'gigOffer', 'gigChange', 'payTerms', 'flyerWording'] },
+    { title: 'Band', actions: ['rehearsal', 'busy', 'announcement'] },
+    { title: 'Songs', actions: ['suggestSong', 'addSongs', 'setlistFromDescription'] },
+    { title: 'Money', actions: ['paySplit', 'reimbursement'] },
+    { title: 'Ask', actions: ['question'] }
+  ];
   function open(opts) {
     opts = opts || {};
     if (!on()) return;
@@ -262,10 +278,16 @@
       '<label class="onb-label" for="as-text">What\u2019s happening?</label>' +
       '<textarea id="as-text" class="onb-input as-text" maxlength="4000" rows="5" placeholder="Tell me what\u2019s happening\u2026 (tap the mic on your keyboard to talk)"></textarea>' +
       '<div class="as-count" aria-hidden="true"></div>' +
-      '<div class="onb-label" style="margin-top:6px">What should I fill?</div>' +
-      '<div class="as-chips" role="group" aria-label="What should I fill?">' + allowed.map(function (a) {
-        return '<button type="button" class="as-chip" data-a="' + a + '" aria-pressed="' + (a === chip) + '">' + esc(labelOf(a)) + '</button>'; }).join('') + '</div>' +
+      // What the assistant says or asks goes right under the words, where the person is looking.
       '<div class="as-ask" hidden></div><div class="as-msg" role="status" aria-live="polite"></div>' +
+      '<div class="onb-label as-pick" style="margin-top:12px">What should I fill? <span class="as-opt-note">(optional: I can tell from your words)</span></div>' +
+      GROUPS.map(function (gp, gi) {
+        var acts = gi === GROUPS.length - 1 ? gp.actions.concat(allowed.filter(function (a) { return !GROUPS.some(function (x) { return x.actions.indexOf(a) >= 0; }); })) : gp.actions;
+        var mine = acts.filter(function (a) { return allowed.indexOf(a) >= 0; });
+        if (!mine.length) return '';
+        return '<div class="as-group"><div class="as-gh">' + esc(gp.title) + '</div><div class="as-chips" role="group" aria-label="' + esc(gp.title) + '">' + mine.map(function (a) {
+          return '<button type="button" class="as-chip" data-a="' + a + '" aria-pressed="' + (a === chip) + '">' + esc(labelOf(a)) + '</button>'; }).join('') + '</div></div>';
+      }).join('') +
       '<div class="ps-actions"><button type="button" class="onb-primary as-go">' + (chip === 'question' ? 'Answer' : 'Fill the form') + '</button></div></div>';
     doc.body.appendChild(ov);
     S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq };
@@ -281,6 +303,8 @@
         ov.querySelector('.as-go').textContent = S.chip === 'question' ? 'Answer' : 'Fill the form';
         drafts[b] = { text: ta.value, chip: S.chip };
         say('');
+        // The button that uses the choice comes into view whole (the sheet's bottom fade goes once it's at the end).
+        if (S.chip) reveal(ov.querySelector('.ps-actions'), 'end');
       };
     });
     ov.querySelector('.as-close').onclick = function () { close(); };
@@ -299,7 +323,15 @@
   }
   function say(t, html) { if (!S) return; var m = S.ov.querySelector('.as-msg'); if (html) m.innerHTML = t; else m.textContent = t; if (t) reveal(m); }
   /** Bring what the assistant just said or asked into view (the box and chips can fill a small phone's sheet). */
-  function reveal(el) { try { setTimeout(function () { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); } catch (e) {} }
+  function reveal(el, where) {
+    if (!el) return;
+    try { setTimeout(function () {
+      if (where === 'end') { var sh = el.closest('.oot-action-sheet'); if (sh) { sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }); return; } }
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 30); } catch (e) {}
+  }
+  /** A brief gold ring on what needs an answer, so the eye finds it. */
+  function ring(el) { if (!el) return; el.classList.remove('as-ring'); void el.offsetWidth; el.classList.add('as-ring'); setTimeout(function () { el.classList.remove('as-ring'); }, 1700); }
   function busy(b) { if (!S) return; var go = S.ov.querySelector('.as-go'); go.disabled = !!b; go.textContent = b ? 'Reading\u2026' : (S.chip === 'question' ? 'Answer' : 'Fill the form'); }
   function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
 
@@ -391,7 +423,7 @@
   function choose(q, options, then) {
     var box = S.ov.querySelector('.as-ask');
     box.innerHTML = '<div class="as-q">' + esc(q) + '</div><div class="as-opts">' + options.map(function (o, i) { return '<button type="button" class="as-chip as-opt" data-i="' + i + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
-    box.hidden = false; reveal(box);
+    box.hidden = false; reveal(box); ring(box);
     var s = S.seq;
     box.querySelectorAll('.as-opt').forEach(function (b) { b.onclick = function () { if (!alive(s)) return; box.hidden = true; then(options[+b.getAttribute('data-i')].value); }; });
     var first = box.querySelector('.as-opt'); if (first) try { first.focus(); } catch (e) {}
