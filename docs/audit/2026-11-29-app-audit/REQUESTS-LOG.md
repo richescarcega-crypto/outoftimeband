@@ -854,3 +854,9 @@ it in other places too: sentence structure and word choice.
   reduced motion it simply goes at 3.5 s). Long enough to find the card on arrival, short enough not to box what you
   read or point at next. Re-renders (votes coming in) carry on the fade, not restart it. Proof: the push-links browser
   story checks gold on arrival and none 4 s later.
+
+## 419 — Dec 24: Rich: "going live? WHAT DO YOU NEED", then "i approved"
+- Needed: his approval of the publish run's database-rules step (GitHub only takes it from him). He approved it;
+  the run finished green (rules check, rules deploy, app publish). Live now: the work ready at 198e625 (new flyer
+  screen and flyer lesson, earlier lessons and fixes). Next publish: SUB-OWN-PAY (approved, request 414), today's
+  lessons and app fixes, after the full suite on the committed version.
