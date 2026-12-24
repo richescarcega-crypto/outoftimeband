@@ -15568,6 +15568,7 @@ function _ootOpenStageMode(s){
       key: String(s.id) + (pub ? '_r' + pub.rev : '_draft'), band: _ootBandName(), gig: ev ? (ev.title || 'Gig') : s.name,
       revLabel: pub ? _ootPubLabel(pub) : 'Working draft: not published yet',
       songs: pub ? pub.songs : _ootPlaySongs(s.songs), isDivider: SP().isDivider,
+      status: function(){ return _ootOfflineStatus(s.linkedGigId); },   // SHOW-1: "Saved for tonight · no signal needed"
       lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {};
         var l = lid ? (library || []).find(function(e){ return String(e.id) === lid; }) : null;
         return { artist: l ? l.artist : '', key: d.key || (l && l.key) || '', bpm: d.bpm || (l && l.bpm) || '', dur: d.dur || (l && l.dur) || '', bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; }
@@ -15577,7 +15578,6 @@ function _ootOpenStageMode(s){
 }
 /** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
 function _ootOpenStage(s){
-      status: function(){ return _ootOfflineStatus(s.linkedGigId); },   // SHOW-1: "Saved for tonight · no signal needed"
   // SETLIST-DRAFT-VISIBLE: a musician gets the version that was sent, with no Working draft choice. Before the first
   // send (or when the sent versions can't load) it's the draft, labelled as one.
   var editor = _ootSeesSetlistDraft(s);
