@@ -4,7 +4,7 @@
 // type — the calendar key, the picker, Agenda's type chips and the Agenda filter — shows the same word and the same
 // drawing (one SVG <symbol> per type, compared by its id). Filtering by each type shows only that type. A bandmate,
 // on her own phone, sees the gig, the rehearsal, the important date and the leader's unavailable day, and only
-// "Rich · Busy" for his personal appointment: never its title or note, anywhere.
+// "Rich · Busy" (a silver Busy row) for his personal appointment: never its title or note, anywhere.
 // Galaxy width with Chrome's bar (412 × 770), dark; light-mode pictures from a second phone signed in as Rich.
 // Local emulators, a fictional band, fictional people.
 //
@@ -76,7 +76,9 @@ const kinds = (page) => page.$$eval('#cal-agenda .ag-row', (rs) => [...new Set(r
 /** [symbol id, visible name] for each type, as each place draws it. */
 const keyMarks = (page) => page.$$eval('#cal-legend-panel .cal-legend-item[data-evt]', (e) => e.map((x) => [x.getAttribute('data-evt'), x.querySelector('use').getAttribute('href'), x.textContent.trim()]));
 const pickerMarks = (page) => page.$$eval('#evm button[data-type]', (e) => e.map((x) => [x.getAttribute('data-type'), (x.querySelector('svg use') || { getAttribute: () => null }).getAttribute('href'), x.querySelector('.evt-pick-l').textContent.trim()]));
-const filterMarks = (page) => page.$$eval('#ag-filter-sheet .agf-row', (e) => e.map((x) => [x.querySelector('.agf-cb').getAttribute('data-k'), x.querySelector('.agf-ico use').getAttribute('href'), x.querySelector('.agf-name').textContent.trim()]));
+const filterMarks = (page) => page.$$eval('#ag-filter-sheet .agf-row', (e) => e.map((x) => [x.querySelector('.agf-cb').getAttribute('data-k'), (x.querySelector('.agf-ico use') || { getAttribute: () => null }).getAttribute('href'), x.querySelector('.agf-name').textContent.trim()]));
+/** The filter lists the five types, then bandmates' busy time (BUSY-MARK-3: its own silver person, not a type symbol). */
+const filterMarksOk = async (page, msg) => { const fm = await filterMarks(page); assert.deepEqual(fm.slice(0, 5), expected(), msg); assert.deepEqual(fm.slice(5), [['busy', null, 'Busy']], msg + ': then Busy'); };
 const agendaMarks = (page) => page.$$eval('#cal-agenda .ag-row', (rs) => {
   const seen = {};
   rs.forEach((r) => { const k = (r.className.match(/ag-k-(\w+)/) || [])[1]; const c = r.querySelector('.ag-type'); if (k && !seen[k]) seen[k] = [k, c.querySelector('use').getAttribute('href'), c.querySelector('.oot-evt-name').textContent.trim(), c.classList.contains('oot-evt-chip')]; });
@@ -142,6 +144,8 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await page.fill('#oot-personal .ps-title', 'Vet visit (fictional)');
   await page.fill('#oot-personal .ps-start', '10:00 AM'); await page.fill('#oot-personal .ps-end', '11:00 AM');
   await page.fill('#oot-personal .ps-note', "Bring Biscuit's chart");
+  // Sharing busy time starts on (BUSY-MARK-2); Rich keeps it private for now: he unticks the band.
+  for (const box of await page.$$('#oot-personal .ps-band:checked')) await box.uncheck();
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it');
 
@@ -163,7 +167,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   // 4. The filter lists every type with the same icon and name; each one alone shows only that type.
   await page.click('#cal-agenda .ag-filter');
   await page.waitForSelector('#ag-filter-sheet .agf-cb');
-  assert.deepEqual(await filterMarks(page), expected(), 'the filter panel');
+  await filterMarksOk(page, 'the filter panel');
   await shot(page, 'et1-filter-dark');
   await page.click('#ag-filter-sheet .agf-close');
   for (const [k] of TYPES) {
@@ -200,8 +204,8 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await agenda(dana.page);
   await dana.page.waitForFunction(() => document.querySelectorAll('#cal-agenda .ag-row').length >= 5, null, { timeout: 10000 }).catch(() => {});
   const danaRows = await dana.page.$$eval('#cal-agenda .ag-row', (r) => r.map((x) => [(x.className.match(/ag-k-(\w+)/) || [])[1], x.innerText.replace(/\s+/g, ' ').trim()]));
-  assert.deepEqual(danaRows.map((r) => r[0]), ['gig', 'rehearsal', 'blackout', 'custom', 'blackout'], 'Dana: the band’s gig, rehearsal, Rich’s unavailable day, the important date, and Rich busy');
-  assert.match(danaRows[4][1], /Rich · Busy Blackout$/, 'only busy, as a Blackout');
+  assert.deepEqual(danaRows.map((r) => r[0]), ['gig', 'rehearsal', 'blackout', 'custom', 'busy'], 'Dana: the band’s gig, rehearsal, Rich’s unavailable day, the important date, and Rich busy');
+  assert.match(danaRows[4][1], /Rich Busy$/, 'only busy: his name and a silver Busy chip (BUSY-MARK)');
   assert.ok(!danaRows.some((r) => SECRET.test(r[1])), 'no title or note');
   await shot(dana.page, 'et1-dana-agenda-dark');
   // Her filter: Personal shows only her own (none) — never Rich's.
@@ -248,7 +252,7 @@ test('ET1 one name and one icon per event type in the key, + Event, Agenda and t
   await lp.click('#cal-key-sheet .songs-sheet-x');
   await lp.click('#cal-agenda .ag-filter');
   await lp.waitForSelector('#ag-filter-sheet .agf-cb');
-  assert.deepEqual(await filterMarks(lp), expected());
+  await filterMarksOk(lp, 'the filter panel, light');
   await shot(lp, 'et1-filter-light');
   await lp.click('#ag-filter-sheet .agf-close');
   await lp.click('#cal-agenda .ag-add');

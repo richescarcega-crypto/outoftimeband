@@ -96,7 +96,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   // 2. The panel: Rehearsals only → "Rehearsals", gold.
   await page.click('#cal-agenda .ag-filter');
   await page.waitForSelector('#ag-filter-sheet .agf-cb');
-  assert.deepEqual(await page.$$eval('#ag-filter-sheet .agf-name', (e) => e.map((x) => x.textContent)), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal']);
+  assert.deepEqual(await page.$$eval('#ag-filter-sheet .agf-name', (e) => e.map((x) => x.textContent)), ['Gig', 'Rehearsal', 'Blackout', 'Custom', 'Personal', 'Busy'], 'the five types, then bandmates’ busy time (BUSY-MARK-3)');
   await shot(page, 'ag1-b-panel');
   await page.click('#ag-filter-sheet .agf-close');
   await agendaFilter(page, ['rehearsal']);

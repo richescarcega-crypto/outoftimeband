@@ -114,6 +114,8 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
     assert.equal(await page.inputValue('#oot-personal .ps-start'), shown, typed + ' → ' + shown);
   }
   await page.fill('#oot-personal .ps-end', '2'); await page.click('#oot-personal .ps-note');
+  // Sharing busy time starts on (BUSY-MARK-2); this one stays private: untick the band, as a person would.
+  for (const box of await page.$$('#oot-personal .ps-band:checked')) await box.uncheck();
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => t.text === 'Saved — only you see it');
   const stored = Object.values(await listDocs(testEnv, 'users/' + (await page.evaluate(() => firebase.auth().currentUser.uid)) + '/personal'));

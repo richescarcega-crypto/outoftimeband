@@ -1517,42 +1517,52 @@ Phone push and email need the live notification services, which are not configur
   - When Rich shares busy time with Fictional Fridays only: Dana sees "Rich · Busy, 2:00 PM–3:00 PM"; Second Set sees nothing, and Sam gets no conflict.
   - When Rich adds Second Set: Sam's conflict names Rich and the time, never the appointment.
 - [ ] **AG-1:** Rich approves the Agenda layout before it replaces the default.
-- [ ] **PRIV-1:** the busy interval isn't drawn on the month grid yet; it shows in Agenda and conflicts only. Built as BUSY-MARK below (preview); closes when the bandleader approves its pictures.
+- [x] **PRIV-1:** the busy interval is drawn on the Month grid: BUSY-MARK below, on for everyone since Dec 24 (marker A).
 
-## Bandmate busy on everyone's calendar (BUSY-MARK, 2026-12-24, preview behind `&busymark=1`)
+## Bandmate busy on everyone's calendar (BUSY-MARK, 2026-12-24, on for everyone)
 
 The bandleader (Dec 24): when a member has a personal event, the others' calendars shouldn't be blank. They should see
 who (and their part, so whoever books that day knows to line up a sub) and the time if it was shared, never the details.
+Then: "whatever makes this app premium… use what you and your team feel is best": marker A, sharing on by default.
 
 - **Who's helped:** the owner or admin booking a gig, and a musician proposing a rehearsal, on a day a bandmate already
   said they're busy; until now only Agenda and the booking conflict said so, and the Month grid was blank (PRIV-1).
-- **Built, behind `&busymark=1` (`a`, `b` or `c` compares the Month markers), in `js/oot-busy-mark.js`:**
-  - Month: a silver/slate marker on days where any bandmate shared busy time (not violet, red, gold, blue or teal),
-    labelled "Sam (bass) busy". Three options: **a** a silver person in the marker row; **b** a dashed silver outline in
-    the tile; **c** a small silver person in the top-right corner.
+- **Built, in `js/oot-busy-mark.js` (no preview switch since Dec 24; options b and c and their code removed):**
+  - Month: one silver person in a soft round badge in the day's marker row (17 px alone, 14 px beside other markers,
+    the size of the gig ticket and the Personal lock), labelled "Sam (bass) busy"; 2+ bandmates: one badge and a small
+    "2" beside it. Dark: a near-white figure on a faint silver disc with a silver rim; light: a slate figure on a pale
+    disc with a slate rim. Not violet, red, gold, blue or teal.
   - Day view (the day's details and + Event): "Sam Okafor (bass) · busy 2:00–5:00 PM" (or "· busy all day"), with
     "Only the time is shared. Line up a sub if you book this day." No title, note or place.
-  - Agenda: "Sam Okafor (bass) · Busy" with a silver Busy chip (was a red Blackout chip, "Rich · Busy").
+  - Agenda: "Sam Okafor (bass)" with a silver Busy chip (was a red Blackout chip, "Rich · Busy"); the name is no longer
+    followed by "· Busy" as well, which cut it to "Sam Okafor (bass) ·…" at 412 px.
   - Booking or moving a gig, or proposing a rehearsal, that day: "Sam is busy that day" / "Sam (bass) is busy 2–5 PM that
     day. Book anyway, or line up a sub." (proposals: "Propose anyway, or choose another day."). Proposals had no check before.
-  - The member's sheet: under the band ticks, "Bandmates see only that you're busy and when, never what it is."
+  - The member's sheet: the heading over the band ticks reads "Let bandmates see you're busy" (was "Show me as
+    unavailable for (optional)"); under them, "Bandmates see only that you're busy and when, never what it is."
     **Default ON (the bandleader, Dec 24: "make it default"):** a new entry starts shared as busy with every band the
     member is in; they can untick any. Saved entries keep what they were saved with. One constant (`SHARE_BY_DEFAULT`).
-    It ships with the rest of BUSY-MARK, so without the switch a new entry still starts private.
   - The part is the member's instrument in that band's roster (Mates → Edit name & instrument).
-- **Proof:** `browser/busymark.browser.test.mjs` (BM1: two fictional bands, three musicians) and
-  `test/busy-mark.unit.test.mjs` (BUSY-U1–4). No database rules changed (the busy documents were already allowed).
-- [ ] **BUSY-MARK-1:** the bandleader approves the pictures and picks a Month marker (a, b or c); then the switch is
-  removed and PRIV-1 closes.
-- [x] **BUSY-MARK-2:** the bandleader decided (Dec 24): sharing busy time starts ticked for every band. Built; goes live with BUSY-MARK-1.
-- [ ] **BUSY-MARK-4 (lessons):** when BUSY-MARK goes live, the lessons that film the Personal sheet show the old default (box
-  unticked, then ticked): the phone-calendar lesson (`tutorial-phonecalendar`, "not shared yet") and the overview tour's
-  Personal sheet. Re-record them in the same change, and update `privacy`, `calendarviews`, `eventtypes`, `sharesched`
-  and `roster`, which expect a new entry to start private.
-- [ ] **BUSY-MARK-3:** Agenda's filter has no "Busy" type yet; bandmates' busy rows always show. Decide with BUSY-MARK-1.
-- [ ] **BUSY-MARK-5 (found on the way):** the booking-conflict dialog (blackout and busy alike) shows a red trash-can icon,
-  because it's styled as a delete. Nothing is being deleted; a calendar or warning icon would say what it is. Visual change
-  outside the asked area: a proposal for the bandleader.
+- **Proof:** `browser/busymark.browser.test.mjs` (BM1: two fictional bands, three musicians; pictures dark and light at
+  412 px, scale 2) and `test/busy-mark.unit.test.mjs` (BUSY-U1–4). No database rules changed (the busy documents were
+  already allowed).
+- [x] **BUSY-MARK-1:** the bandleader chose marker A (Dec 24); the switch and options b and c are gone; PRIV-1 closed.
+- [x] **BUSY-MARK-2:** the bandleader decided (Dec 24): sharing busy time starts ticked for every band. Live with BUSY-MARK-1.
+- [x] **BUSY-MARK-4 (tests and lessons):** `privacy`, `calendarviews`, `eventtypes`, `sharesched` and `roster` updated
+  for the new default (a private entry is now made by unticking the band, as a person would) and the silver Busy row;
+  `agendafilter` lists Busy. The lessons that film the Personal sheet (`tutorial-phonecalendar`, "not shared yet", and
+  the overview tour) move with the lesson-band change; what they now show was handed to it.
+- [x] **BUSY-MARK-3:** Agenda's filter lists "Busy" after Personal (the silver person); unticking it hides bandmates'
+  busy rows. Month keeps its badge (Month doesn't filter any type).
+- [x] **BUSY-MARK-5:** the booking-conflict dialog (blackout and busy alike) showed a red trash can though nothing is
+  deleted ("red means delete or danger"). It now shows a calendar with a warning mark in the app's warning amber
+  (#ff9f43); deletes keep the red bin, confirms the blue check.
+- [ ] **BUSY-MARK-6 (found on the way):** the calendar key (Calendar ⋮ → key) doesn't list the silver Busy badge yet.
+  Whoever meets the badge first can't look it up. Adding it changes the overview lesson's key shot, so it waits for the
+  lesson-band move; proof: the key lists "Bandmate busy" with the same badge, dark and light.
+- [ ] **BUSY-MARK-7 (found on the way):** the white count bubble on gig and rehearsal markers (2+ events on a day) is cut
+  off at its top by the marker row (`.pips` hides overflow). The busy badge puts its count beside it instead; the
+  others need the same or room above the row. Proof: a day with two gigs shows a whole "2", dark and light.
 - [ ] **BUSY-MARK-P1 (Galaxy):** the marker on Rich's real phone, dark and light.
 
 ## Calendar: Month | Agenda as one calendar (CV-*, 2026-12-01, approved on Rich's Galaxy)

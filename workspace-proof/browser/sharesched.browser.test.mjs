@@ -119,7 +119,8 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.locator('#evm button[data-type="personal"]').click();
   await page.fill('#oot-personal .ps-title', 'Dentist (fictional)');
   await page.fill('#oot-personal .ps-start', '1'); await page.fill('#oot-personal .ps-end', '2');
-  await page.locator('#oot-personal .ps-band').first().check();
+  // Sharing busy time starts on for a new entry (BUSY-MARK-2): the band is already ticked.
+  assert.equal(await page.locator('#oot-personal .ps-band').first().isChecked(), true, 'shared as busy by default');
   await page.click('#oot-personal .ps-save');
   await waitForToast(page, (t) => /^Saved — only you see it/.test(t.text));
   await J.closeOverlays(page);

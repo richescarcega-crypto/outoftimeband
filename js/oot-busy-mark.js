@@ -1,20 +1,16 @@
 /**
- * BUSY-MARK (the bandleader, Dec 24; closes PRIV-1 once he approves the pictures): when a bandmate has shared busy time
- * with this band (a Personal · Only me entry with "Show me as unavailable for" ticked), the other members' calendars
- * aren't blank. They see WHO, and their part, and the time if one was given, so whoever books that day knows to line
- * up a sub. They never see the title, the note or the place: the band only ever holds
+ * BUSY-MARK (the bandleader, Dec 24; closes PRIV-1): when a bandmate has shared busy time with this band (a Personal ·
+ * Only me entry with "Let bandmates see you're busy" ticked for it), the other members' calendars aren't blank. They see
+ * WHO, and their part, and the time if one was given, so whoever books that day knows to line up a sub. They never see
+ * the title, the note or the place: the band only ever holds
  * bands/{b}/busy/{uid}__{id} = { memberId, date, start, end } (the rules deny anything else, R-PERS.2).
  *
- * Behind a preview switch until approved: add &busymark=1 to the address (or &busymark=a|b|c to compare the three Month
- * markers). Without it nothing here changes what the band sees.
- *
- *   Marker a  "Silver person":  a silver head-and-shoulders glyph in the day's marker row (a count when 2+ bandmates).
- *   Marker b  "Silver outline": a dashed silver outline inside the day tile; the marker row stays for band events.
- *   Marker c  "Corner person":  a small silver person in the tile's top-right corner (birthday and holiday use the
- *                                bottom corners), with a count when 2+.
+ * Month marker (the bandleader chose "a", Dec 24): a silver person in a soft round badge in the day's marker row, the
+ * same size as the gig, rehearsal and Personal markers beside it; one badge per day with a count when 2+ bandmates.
  *
  * Silver/slate on purpose: not violet (your own Personal), red (Blackout), gold (Gig), blue (Rehearsal) or teal
- * (Custom). Dark #cfd6e0 on the navy tiles; light #5a6678 on the white tiles (5.6:1).
+ * (Custom). Dark: a #e6ebf2 figure on a faint silver disc with a silver rim on the navy tiles; light: a #3c4757 figure
+ * on a pale slate disc with a #5a6678 rim on the white tiles.
  *
  * Pure helpers (no Firebase): the app passes the members list and the busy docs in, so the unit test reads them directly.
  */
@@ -24,20 +20,13 @@
   /** Whether a new Personal entry starts shared as busy with every band the member is in (they can untick any).
    *  ON: the bandleader's decision, Dec 24 ("make it default"). Saved entries keep what they were saved with. */
   var SHARE_BY_DEFAULT = true;
-  /** The plain line under "Show me as unavailable for" (preview wording). */
+  /** The heading over the band ticks, and the plain line under them. */
+  var SHARE_HEADING = 'Let bandmates see you\u2019re busy';
   var SHARE_LINE = 'Bandmates see only that you\u2019re busy and when, never what it is.';
 
   var SILVER = '#cfd6e0', SLATE = '#5a6678';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-
-  /** '' when the preview is off; else 'a', 'b' or 'c' (&busymark=1 means a). */
-  function variant(search) {
-    var s = search != null ? String(search) : ((root.__ootLaunchSearch || '') + '&' + ((root.location && root.location.search) || ''));
-    var m = /[?&]busymark=(1|a|b|c)(?:&|$)/.exec(s);
-    return m ? (m[1] === '1' ? 'a' : m[1]) : '';
-  }
-  function on(search) { return !!variant(search); }
 
   /** The part as a sentence reads it: "Bass" → "bass", "Lead Guitar" → "lead guitar"; "B3 organ", "DJ" stay. */
   function part(inst) {
@@ -108,21 +97,27 @@
 
   // ── Drawing ──
   var S = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
-  /** A head and shoulders: "a bandmate". */
+  /** A head and shoulders, outlined: "a bandmate" (day cards, the Agenda chip, the filter). */
   function glyph(size, cls) {
     var sz = size || 14;
     return '<svg class="oot-busy-ico' + (cls ? ' ' + cls : '') + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
       '<circle ' + S + ' cx="12" cy="8.2" r="4.2"/><path ' + S + ' d="M4.2 20.6c.9-4.3 4-6.6 7.8-6.6s6.9 2.3 7.8 6.6"/></svg>';
   }
-  /** What a Month tile gets for n bandmates busy that day: { pip (in the marker row), cls (on the tile), corner (absolute), label }. */
-  function cell(n, names, v, compact) {
-    v = v || variant();
-    if (!n || !v) return { pip: '', cls: '', corner: '', label: '' };
+  /** The Month marker: a solid head and shoulders in a soft round badge, drawn as one SVG so it stays crisp at 14-17 px.
+   *  The shoulders end on an arc inside the rim, like a portrait in a medallion. */
+  function badge(size) {
+    var sz = size || 16;
+    return '<svg class="oot-busy-badge" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<circle class="bm-disc" cx="12" cy="12" r="10.9"/>' +
+      '<g class="bm-fig"><circle cx="12" cy="8.9" r="3.6"/><path d="M6.3 19.6c.8-3.5 3.1-5.3 5.7-5.3s4.9 1.8 5.7 5.3a9.5 9.5 0 0 1-11.4 0z"/></g></svg>';
+  }
+  /** What a Month tile gets for n bandmates busy that day: { pip (in the marker row), cls (on the tile), label }.
+   *  compact: other markers share the row (they shrink to 12-13 px there too). */
+  function cell(n, names, compact) {
+    if (!n) return { pip: '', cls: '', label: '' };
     var label = (names && names.length ? names.join(', ') : n + ' bandmate' + (n === 1 ? '' : 's')) + ' busy';
     var count = n > 1 ? '<span class="busy-pip-count">' + n + '</span>' : '';
-    if (v === 'a') return { pip: '<div class="cal-pip-busy" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + glyph(compact ? 12 : 15) + count + '</div>', cls: ' has-busy busy-a', corner: '', label: label };
-    if (v === 'b') return { pip: '', cls: ' has-busy busy-b', corner: '<span class="busy-ring" title="' + esc(label) + '" aria-label="' + esc(label) + '"></span>', label: label };
-    return { pip: '', cls: ' has-busy busy-c', corner: '<span class="busy-corner" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + glyph(10) + count + '</span>', label: label };
+    return { pip: '<div class="cal-pip-busy" role="img" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + badge(compact ? 14 : 17) + count + '</div>', cls: ' has-busy', label: label };
   }
   /** A day-view card: "Sam Okafor (bass) · busy 2:00–5:00 PM", with the line under it saying what it means. */
   function dayCard(m, b) {
@@ -133,21 +128,22 @@
   /** The Agenda chip for a busy row (silver, not the red Blackout chip). */
   function chip(cls) { return '<span class="oot-busy-chip' + (cls ? ' ' + cls : '') + '">' + glyph(13) + '<span>Busy</span></span>'; }
 
-  var G = '#sc-cal #cgrid-wrap #cgrid', L = 'body.light ';
+  var L = 'body.light ', G = '#sc-cal #cgrid-wrap #cgrid';
   var CSS = [
     '.oot-busy-ico{display:inline-block;flex:0 0 auto;vertical-align:-.2em;color:' + SILVER + '}',
     L + '.oot-busy-ico{color:' + SLATE + '}',
-    // a: in the marker row
-    '.cal-pip-busy{position:relative;display:inline-flex;align-items:center;justify-content:center;line-height:1}',
-    '.cal-pip-busy .oot-busy-ico{filter:drop-shadow(0 0 2px rgba(207,214,224,.35))}' + L + '.cal-pip-busy .oot-busy-ico{filter:none}',
-    '.busy-pip-count{position:absolute;top:-5px;right:-6px;background:#fff;color:#000;font-size:6px;font-weight:700;border-radius:50%;width:10px;height:10px;display:flex;align-items:center;justify-content:center;line-height:1}',
-    L + '.busy-pip-count{background:' + SLATE + ';color:#fff}',
-    // b: a dashed outline inside the tile
-    G + ' .dc.busy-b .busy-ring{position:absolute;inset:2px;border:1.5px dashed ' + SILVER + ';border-radius:5px;pointer-events:none;opacity:.9}',
-    L + G + ' .dc.busy-b .busy-ring{border-color:' + SLATE + '}',
-    // c: top-right corner
-    G + ' .dc.busy-c .busy-corner{position:absolute;top:2px;right:3px;line-height:1;pointer-events:none;display:inline-flex}',
-    G + ' .dc.busy-c .busy-corner .busy-pip-count{top:-3px;right:-7px;width:9px;height:9px;font-size:5.5px}',
+    // The Month marker: a silver figure in a soft disc (dark), a slate figure in a pale disc (light).
+    // 2+ bandmates: the count sits beside the badge, not over its corner (the marker row clips what overflows it, .pips).
+    '.cal-pip-busy{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;line-height:1;gap:1px}',
+    '.oot-busy-badge{display:block;flex:0 0 auto;overflow:visible}',
+    '.oot-busy-badge .bm-disc{fill:rgba(207,214,224,.20);stroke:rgba(226,232,240,.82);stroke-width:1.5}',
+    '.oot-busy-badge .bm-fig{fill:#eef2f7}',
+    G + ' .cal-pip-busy .oot-busy-badge{filter:drop-shadow(0 0 2.5px rgba(207,214,224,.35))}',
+    L + '.oot-busy-badge .bm-disc{fill:#e4e9f0;stroke:' + SLATE + '}',
+    L + '.oot-busy-badge .bm-fig{fill:#3c4757}',
+    L + G + ' .cal-pip-busy .oot-busy-badge{filter:none}',
+    '.busy-pip-count{font:800 9.5px/1 "Exo 2",system-ui,sans-serif;color:#eef2f7;margin-bottom:-1px;font-variant-numeric:tabular-nums}',
+    L + '.busy-pip-count{color:#3c4757}',
     // the day view (drawer and + Event): one quiet card per bandmate
     '.cal-busy-card{display:flex;align-items:flex-start;gap:9px;padding:8px 12px;border-radius:8px;margin-bottom:6px;' +
       'background:linear-gradient(135deg,rgba(207,214,224,.16) 0%,rgba(207,214,224,.04) 55%,#0a1628 100%);border:1px solid rgba(207,214,224,.42)}',
@@ -162,7 +158,10 @@
     '.oot-busy-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 5px;border-radius:999px;border:1px solid ' + SILVER + ';background:rgba(207,214,224,.14);color:#e6eaf0;font-weight:700;line-height:1.25;white-space:nowrap;font-size:12px}',
     L + '.oot-busy-chip{border-color:' + SLATE + ';background:rgba(90,102,120,.10);color:#2f3a4a}',
     'body.oot-band-mode #cal-agenda .ag-dhead.ag-busy{background:#aeb8c6;color:#0f1a2c}' + L + '.oot-band-mode #cal-agenda .ag-dhead.ag-busy{background:' + SLATE + ';color:#fff}',
+    '#cal-agenda .ag-dhead .oot-busy-ico.oot-evt-inherit{color:inherit;width:17px;height:17px}',
     '#cal-agenda .ag-k-busy .ag-t{color:#dfe4ea}' + L + '#cal-agenda .ag-k-busy .ag-t{color:#3d4757}',
+    // Agenda's filter panel (a dark card in both modes): the Busy row's icon, silver like the others' bright colours
+    '#ag-filter-sheet .agf-ico .oot-busy-ico{width:22px;height:22px;color:' + SILVER + '}',
     // the member's side: the plain line under the band ticks
     '#oot-personal .ps-share-line{margin:10px 0 14px !important;font-size:12.5px;line-height:1.4}'
   ].join('\n');
@@ -173,15 +172,15 @@
     var st = doc.createElement('style'); st.id = 'oot-busy-css'; st.textContent = CSS; doc.head.appendChild(st);
   }
 
-  var api = { SHARE_BY_DEFAULT: SHARE_BY_DEFAULT, SHARE_LINE: SHARE_LINE, variant: variant, on: on, part: part, who: who, memberOf: memberOf,
+  var api = { SHARE_BY_DEFAULT: SHARE_BY_DEFAULT, SHARE_HEADING: SHARE_HEADING, SHARE_LINE: SHARE_LINE, COLOR: SILVER, part: part, who: who, memberOf: memberOf,
     range: range, when: when, rowText: rowText, conflictLine: conflictLine, advice: advice, confirmText: confirmText, conflictText: conflictText,
-    conflictOf: conflictOf, glyph: glyph, cell: cell, dayCard: dayCard, chip: chip, install: install };
+    conflictOf: conflictOf, glyph: glyph, badge: badge, cell: cell, CSS: CSS, dayCard: dayCard, chip: chip, install: install };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else {
     root.OOT_BUSY_MARK = api;
     if (typeof document !== 'undefined') {
-      if (document.head && variant()) install(document);
-      else if (variant()) document.addEventListener('DOMContentLoaded', function () { install(document); });
+      if (document.head) install(document);
+      else document.addEventListener('DOMContentLoaded', function () { install(document); });
     }
   }
 })(typeof window !== 'undefined' ? window : this);

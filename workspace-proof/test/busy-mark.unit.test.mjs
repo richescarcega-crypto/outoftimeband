@@ -7,12 +7,12 @@ const require = createRequire(import.meta.url);
 const B = require('../../js/oot-busy-mark.js');
 const sam = { id: 'u-sam', name: 'Sam Okafor', inst: 'Bass' };
 
-test('BUSY-U1 the preview switch: off unless &busymark=1 (or a, b, c) is in the address', () => {
-  assert.equal(B.variant('?accounts=1'), '');
-  assert.equal(B.variant('?accounts=1&busymark=1'), 'a');
-  assert.equal(B.variant('?busymark=c&accounts=1'), 'c');
-  assert.equal(B.variant('?busymark=10'), '');
+test('BUSY-U1 on for everyone: no preview switch; sharing starts on; the heading and the plain line', () => {
+  assert.equal(B.variant, undefined, 'no preview switch (BUSY-MARK-1: marker A chosen, Dec 24)');
+  assert.equal(B.on, undefined);
   assert.equal(B.SHARE_BY_DEFAULT, true, 'sharing busy time is on by default for new entries (the bandleader, Dec 24)');
+  assert.equal(B.SHARE_HEADING, 'Let bandmates see you’re busy');
+  assert.equal(B.SHARE_LINE, 'Bandmates see only that you’re busy and when, never what it is.');
 });
 
 test('BUSY-U2 the lines: name and part, the time when given, “busy all day” when not', () => {
@@ -37,13 +37,17 @@ test('BUSY-U3 the conflict: names and parts, what to do by what is being booked,
   assert.equal(B.confirmText('gig', 'open', [c, { person: 'Dana', title: 'Dana unavailable' }]), null, 'a blackout keeps the blackout wording');
 });
 
-test('BUSY-U4 the Month markers: three options, labelled with who; silver, never a type colour', () => {
-  for (const v of ['a', 'b', 'c']) {
-    const m = B.cell(1, ['Sam (bass)'], v);
-    assert.match(m.cls, new RegExp('has-busy busy-' + v));
-    assert.match(m.pip + m.corner, /aria-label="Sam \(bass\) busy"/);
-  }
-  assert.match(B.cell(2, ['Sam (bass)', 'Dana'], 'a').pip, /busy-pip-count">2</);
-  assert.deepEqual(B.cell(0, [], 'a'), { pip: '', cls: '', corner: '', label: '' });
+test('BUSY-U4 the Month marker: one silver badge per day, labelled with who, a count for 2+; silver, never a type colour', () => {
+  const one = B.cell(1, ['Sam (bass)']);
+  assert.equal(one.cls, ' has-busy');
+  assert.match(one.pip, /^<div class="cal-pip-busy" role="img" title="Sam \(bass\) busy" aria-label="Sam \(bass\) busy"><svg class="oot-busy-badge" width="17" height="17"/);
+  assert.doesNotMatch(one.pip, /busy-pip-count/, 'no count for one bandmate');
+  const two = B.cell(2, ['Sam (bass)', 'Dana'], true);
+  assert.match(two.pip, /aria-label="Sam \(bass\), Dana busy"/);
+  assert.match(two.pip, /width="14" height="14"/, 'compact beside other markers');
+  assert.match(two.pip, /<span class="busy-pip-count">2<\/span>/);
+  assert.deepEqual(B.cell(0, []), { pip: '', cls: '', label: '' });
   assert.match(B.glyph(14), /currentColor/);
+  assert.equal(B.COLOR, '#cfd6e0');
+  for (const c of ['#f5c518', '#4a9eff', '#ff4757', '#06d6a0', '#b9a3ff']) assert.ok(!B.CSS.toLowerCase().includes(c), 'no type colour ' + c);
 });

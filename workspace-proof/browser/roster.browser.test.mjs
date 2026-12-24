@@ -117,6 +117,8 @@ async function rm1(sender) {
   await dp.locator('#evm button[data-type="personal"]').click();
   await dp.fill('#oot-personal .ps-title', 'Dentist (fictional)');
   await dp.fill('#oot-personal .ps-start', '9'); await dp.fill('#oot-personal .ps-end', '10');
+  // Sharing busy time starts on (BUSY-MARK-2); this one stays private: Dana unticks her band, as a person would.
+  for (const box of await dp.$$('#oot-personal .ps-band:checked')) await box.uncheck();
   await dp.click('#oot-personal .ps-save');
   await waitForToast(dp, (t) => /^Saved — only you see it/.test(t.text));
   await J.closeOverlays(dp);

@@ -36,7 +36,7 @@ function appConfirm(opts){
       cancelBtn.style.color = '#8aa8d6';
       cancelBtn.style.boxShadow = 'none';
       iconWrap.style.background = 'rgba(255,71,87,.12)';
-      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.setAttribute('d', 'M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z'); }   // a bin: this removes something
+      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.removeAttribute('fill-rule'); _ip.setAttribute('d', 'M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z'); }   // a bin: this removes something
     } else {
       okBtn.style.background = '#4a9eff';
       okBtn.style.borderColor = '#4a9eff';
@@ -50,7 +50,16 @@ function appConfirm(opts){
       cancelBtn.style.color = '#8aa8d6';
       cancelBtn.style.boxShadow = 'none';
       iconWrap.style.background = 'rgba(74,158,255,.12)';
-      var _ip2 = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip2){ _ip2.setAttribute('fill', '#4a9eff'); _ip2.setAttribute('d', 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z'); }   // a check: Send, Confirm, Save (a bin read as Delete)
+      var _ip2 = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip2){ _ip2.setAttribute('fill', '#4a9eff'); _ip2.removeAttribute('fill-rule'); _ip2.setAttribute('d', 'M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z'); }   // a check: Send, Confirm, Save (a bin read as Delete)
+    }
+    // BUSY-MARK-5: a scheduling conflict deletes nothing, so it shows a calendar with a warning mark in the app's warning
+    // amber, not the red bin ("red means delete or danger"). The buttons keep their safety-first look (preferCancel).
+    if(iconWrap){
+      var _ipc = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path');
+      if(opts.icon === 'conflict'){
+        iconWrap.style.background = 'rgba(255,159,67,.14)';
+        if(_ipc){ _ipc.setAttribute('fill', '#ff9f43'); _ipc.setAttribute('fill-rule', 'evenodd'); _ipc.setAttribute('d', 'M7 2.5h2v2h6v-2h2v2h1.5A2.5 2.5 0 0 1 21 7v12a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 19V7a2.5 2.5 0 0 1 2.5-2.5H7zM5 9.5V19a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5V9.5zM11 11h2v4.6h-2zM11 16.6h2v2h-2z'); }
+      }
     }
     // r173: allow safety-first confirmations where Cancel is the visually primary/default action.
     if(opts.preferCancel){
@@ -8484,7 +8493,7 @@ function _ootListenBandChat(){
     }
     members = JSON.parse(JSON.stringify(st.roster()));
     _ootApplyMemberContacts();
-    try { if(window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() && (_ootBusy || []).length && document.getElementById('sc-cal').classList.contains('on') && _ootCalView === 'month') rCal(); } catch(e){}   // BUSY-MARK: names and parts for markers drawn before the roster arrived
+    try { if(window.OOT_BUSY_MARK && (_ootBusy || []).length && document.getElementById('sc-cal').classList.contains('on') && _ootCalView === 'month') rCal(); } catch(e){}   // BUSY-MARK: names and parts for markers drawn before the roster arrived
     _ootRefreshBandThreadSub();   // band chat opened from an alert before the roster loaded showed "0 members"
     try { if(_ootRehStoreInstance && members.length) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}   // reminders that waited for names
     try {
@@ -21129,15 +21138,15 @@ function rCal() {
     // This account's own Personal entries (never loaded for anyone else): the lavender calendar-with-person marker.
     var mine = (typeof _ootPersonalOn === 'function') ? _ootPersonalOn(ds) : [];
     if(mine.length) pp += '<div class="cal-pip-personal" style="position:relative;display:inline-flex;align-items:center;justify-content:center;" title="Personal">' + _ootPersonalIcon(markerTypes.length ? 13 : 16) + (mine.length > 1 ? '<span class="cal-pip-count">' + mine.length + '</span>' : '') + '</div>';
-    // BUSY-MARK (preview, &busymark=1): bandmates who shared busy time that day — who, never what (js/oot-busy-mark.js).
-    var bm = (window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() && _ootIsBandMode()) ? _ootBusyMarkCell(ds, markerTypes.length || mine.length) : null;
+    // BUSY-MARK: bandmates who shared busy time that day — who, never what (js/oot-busy-mark.js); one silver badge, a count for 2+.
+    var bm = (window.OOT_BUSY_MARK && _ootIsBandMode()) ? _ootBusyMarkCell(ds, markerTypes.length || mine.length) : null;
     if(bm) pp += bm.pip;
     var busyCount = markerTypes.length + (mine.length ? 1 : 0) + (bm && bm.pip ? 1 : 0) + bdayMembers.length + (holiday?1:0);
     var busyClass = busyCount >= 3 ? ' stage-busy-3' : (busyCount === 2 ? ' stage-busy-2' : (busyCount === 1 ? ' stage-busy' : ''));
     var blackoutClass = eventTypes.indexOf('blackout') >= 0 ? ' has-blackout' : '';
     // Gold Leaf (js/oot-cal-month.js): has-gig, has-rehearsal, past, wkend.
     var lookClass = window.OOT_CAL_MONTH ? OOT_CAL_MONTH.dayClasses({ year: CY, month: CM, day: d, col: (fd + d - 1) % 7, today: _r248Now, types: eventTypes.filter(function(t){ return cxTypes.indexOf(t) < 0; }) }).map(function(c){ return ' ' + c; }).join('') + (cxTypes.length ? ' has-canceled' : '') : '';
-    h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+lookClass+(bm ? bm.cls : '')+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+(bm ? bm.corner : '')+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div></div>';
+    h+='<div class="dc'+(td?' td':'')+busyClass+blackoutClass+lookClass+(bm ? bm.cls : '')+'" style="position:relative;" onclick="oDy('+d+')">'+flag+cake+'<span class="dn">'+d+'</span><div class="pips">'+pp+'</div></div>';
   }
   // r308: keep every calendar month at a fixed 6-week height.
   // The app always renders 42 day slots (7 days x 6 rows): actual leading blanks + dates + invisible trailing placeholders.
@@ -21650,11 +21659,13 @@ var OOT_FUNNEL = '<svg class="ag-funnel" viewBox="0 0 24 24" width="16" height="
 /** Agenda's event types, in the order the filter lists them (Personal: this account's Only-me entries). */
 function _ootAgendaTypes(){
   // Private bands: each type's one name (the panel's rows) and its plural (the summary: "Gigs + Rehearsals").
-  if(_ootIsBandMode()) return OOT_EVT.TYPES.map(function(x){ return { key: x.key, name: x.name, label: x.plural, color: x.color }; });
+  // BUSY-MARK-3: bandmates' shared busy time is its own type, after Personal ("Busy": who and when, never what).
+  if(_ootIsBandMode()) return OOT_EVT.TYPES.map(function(x){ return { key: x.key, name: x.name, label: x.plural, color: x.color }; })
+    .concat(window.OOT_BUSY_MARK ? [{ key: 'busy', name: 'Busy', label: 'Busy', color: OOT_BUSY_MARK.COLOR }] : []);
   return [{ key: 'gig', label: 'Gigs', color: '#f5c518' }, { key: 'rehearsal', label: 'Rehearsals', color: '#4a9eff' },
     { key: 'blackout', label: 'Blackouts', color: '#ff4757' }, { key: 'custom', label: 'Custom', color: '#06d6a0' }];
 }
-function _ootAgendaTypeIcon(k){ return OOT_EVT.icon(k, 22); }
+function _ootAgendaTypeIcon(k){ return k === 'busy' && window.OOT_BUSY_MARK ? OOT_BUSY_MARK.glyph(22) : OOT_EVT.icon(k, 22); }
 /** "Filter" (everything showing), one type's name, "Gigs + Rehearsals" when two names fit, else "N event types" (categories, not events). */
 function _ootAgendaFilterLabels(){
   var types = _ootAgendaTypes(), on = types.filter(function(t){ return _evlFilters[t.key] !== false; });
@@ -21730,7 +21741,7 @@ function _ootRenderAgenda(opts){
       var allCx = g.rows.every(function(r){ return r.canceled; });
       var lead = g.rows.some(function(r){ return r.kind === 'gig' && !r.canceled; }) ? 'gig' : (g.rows.some(function(r){ return r.kind === 'rehearsal' && (allCx || !r.canceled); }) ? 'rehearsal' : g.rows[0].kind);
       // One header per date (weekday, date, how far away), then one short row per event: time · name · type.
-      return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + OOT_EVT.icon(lead, 17, 'oot-evt-inherit') + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
+      return '<div class="ag-day" data-date="' + g.date + '"' + (allCx ? ' data-canceled="1"' : '') + '><div class="ag-dhead ag-' + lead + '"' + (g.date === _ootTodayIso() ? ' data-today="1"' : '') + (g.date === _ootCalSelDate ? ' data-sel="1"' : '') + '><b>' + (lead === 'busy' && window.OOT_BUSY_MARK ? OOT_BUSY_MARK.glyph(17, 'oot-evt-inherit') : OOT_EVT.icon(lead, 17, 'oot-evt-inherit')) + _ootE(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + '</b><span class="ag-rel">' + _ootE(_ootAgendaRel(g.date)) + '</span></div><div class="ag-rows">' +
         g.rows.map(function(r, i){
           var tm = _ootAgendaTime(r.time);
           return '<button type="button" class="ag-row ag-k-' + r.kind + '" data-i="' + g.date + ':' + i + '"' + (r.canceled ? ' data-canceled="1"' : '') + ' aria-label="' + _ootE([r.title, r.time, OOT_AGENDA_KIND[r.kind] || 'Event', r.sub || '', r.canceled ? 'canceled' : ''].filter(Boolean).join(', ')) + '"><span class="ag-t"><b>' + _ootE(tm.clock) + '</b>' + (tm.note ? '<small>' + _ootE(tm.note) + '</small>' : '') + '</span><span class="ag-n"><b>' + _ootE(r.title) + '</b>' + (r.canceled ? '<span class="dl-cx">CANCELED</span>' : '') + (r.hold && !r.canceled ? '<span class="ag-hold">On hold</span>' : '') + (r.badge && r.kind !== 'personal' ? '<span class="ag-badge">' + _ootE(r.badge) + '</span>' : '') + (r.kind === 'personal' && /busy/i.test(r.sub || '') ? '<span class="ag-busy">Busy shared</span>' : '') + '</span>' + (r.chip || (OOT_EVT.get(r.kind) ? OOT_EVT.chip(r.kind, 'ag-type', 15) : '<span class="ag-type">Event</span>')) + '</button>';
@@ -22108,7 +22119,7 @@ function _ootListenBusy(){
   _ootListenScoped('busy', function(col){ return col.onSnapshot(function(snap){
     _ootBusy = []; snap.forEach(function(d){ _ootBusy.push(Object.assign({ id: d.id }, d.data())); });
     try { _ootRenderAgenda(); } catch(e){}
-    try { if(window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() && document.getElementById('sc-cal').classList.contains('on') && _ootCalView === 'month') rCal(); } catch(e){}
+    try { if(window.OOT_BUSY_MARK && document.getElementById('sc-cal').classList.contains('on') && _ootCalView === 'month') rCal(); } catch(e){}
   }, function(){ _ootBusy = []; }); });
 }
 /** My own Personal entries on a date (this account only). */
@@ -22133,12 +22144,11 @@ _ootAgendaSources.push(function(){
   });
   var others = (_ootBusy || []).filter(function(b){ return String(b.memberId) !== String(me); }).map(function(b){
     var who = (members || []).find(function(x){ return String(x.id) === String(b.memberId); });
-    // BUSY-MARK (preview): "Sam Okafor (bass) · Busy" in silver, not a red Blackout; who and when, never what.
-    if(window.OOT_BUSY_MARK && OOT_BUSY_MARK.on()) return { id: 'b-' + b.id, date: b.date, kind: 'busy', title: OOT_BUSY_MARK.who(who) + ' \u00b7 Busy', chip: OOT_BUSY_MARK.chip('ag-type'),
+    // BUSY-MARK: "Sam Okafor (bass)" with a silver Busy chip, not a red Blackout; who and when, never what. Its own type in
+    // the filter. (The chip says Busy, so the name isn't followed by "· Busy" too: it was cut to "Sam Okafor (bass) ·…".)
+    return { id: 'b-' + b.id, date: b.date, kind: 'busy', title: OOT_BUSY_MARK.who(who), chip: OOT_BUSY_MARK.chip('ag-type'),
       time: b.start ? b.start + (b.end ? '–' + b.end : '') : 'All day', min: _ootTimeMin(b.start || ''), sub: 'Only the time is shared',
       open: function(){ toast(OOT_BUSY_MARK.rowText(who, b) + '. They shared only that they\'re busy.', {tone:'info', duration:4500}); } };
-    return { id: 'b-' + b.id, date: b.date, kind: 'blackout', title: (who && who.name ? who.name : 'A bandmate') + ' · Busy', time: b.start ? b.start + (b.end ? '–' + b.end : '') : 'All day', min: _ootTimeMin(b.start || ''),
-      sub: 'Shared availability only', open: function(){ toast(_ootRehName(b.memberId) + ' is busy then. They chose to share only that they\'re busy.', {tone:'info', duration:4500}); } };
   });
   return mine.concat(others);
 });
@@ -22147,18 +22157,17 @@ function _ootBusyOn(dateStr){
   var me = firebase.auth().currentUser ? firebase.auth().currentUser.uid : '';
   return (_ootBusy || []).filter(function(b){ return b.date === dateStr && String(b.memberId) !== String(me); });
 }
-/** BUSY-MARK (preview): a Month tile's marker for bandmates busy that day (one per bandmate, however many entries). */
+/** BUSY-MARK: a Month tile's marker for bandmates busy that day (one per bandmate, however many entries). */
 function _ootBusyMarkCell(ds, compact){
   var ids = []; _ootBusyOn(ds).forEach(function(b){ if(ids.indexOf(String(b.memberId)) < 0) ids.push(String(b.memberId)); });
   if(!ids.length) return null;
-  return OOT_BUSY_MARK.cell(ids.length, ids.map(function(id){ return OOT_BUSY_MARK.who(OOT_BUSY_MARK.memberOf(members, id), true); }), null, !!compact);
+  return OOT_BUSY_MARK.cell(ids.length, ids.map(function(id){ return OOT_BUSY_MARK.who(OOT_BUSY_MARK.memberOf(members, id), true); }), !!compact);
 }
 function _ootOpenPersonalSheet(dateStr, existing){
   var u = firebase.auth().currentUser; if(!u){ toast('Sign in to keep personal events.', {tone:'error'}); return; }
-  var _bmOn = !!(window.OOT_BUSY_MARK && OOT_BUSY_MARK.on());
   // BUSY-MARK (the bandleader, Dec 24: "make it default"): a NEW entry starts shared as busy with every band the member is
-  // in; they can untick any. Saved entries keep what they were saved with. Ships with the rest of BUSY-MARK (the preview switch).
-  var _bmShare = _bmOn && OOT_BUSY_MARK.SHARE_BY_DEFAULT ? (OOT_ONB.bands || []).filter(function(b){ return b && b.bandId; }).map(function(b){ return b.bandId; }) : [];
+  // in; they can untick any. Saved entries keep what they were saved with.
+  var _bmShare = OOT_BUSY_MARK.SHARE_BY_DEFAULT ? (OOT_ONB.bands || []).filter(function(b){ return b && b.bandId; }).map(function(b){ return b.bandId; }) : [];
   var p = existing || { date: dateStr, title: '', start: '', end: '', note: '', shareWith: _bmShare };
   var ov = document.getElementById('oot-personal');
   if(!ov){ ov = document.createElement('div'); ov.id = 'oot-personal'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
@@ -22169,9 +22178,9 @@ function _ootOpenPersonalSheet(dateStr, existing){
     '<label class="onb-label">Date<input class="onb-input ps-date" type="date" value="' + _ootE(p.date) + '"></label>' +
     '<div class="fly-row"><label class="onb-label" style="flex:1">From<input class="onb-input ps-start" placeholder="2:00 PM" value="' + _ootE(p.start) + '"></label><label class="onb-label" style="flex:1">TO<input class="onb-input ps-end" placeholder="3:00 PM" value="' + _ootE(p.end) + '"></label></div>' +
     '<label class="onb-label">Note (only you)<input class="onb-input ps-note" maxlength="300" value="' + _ootE(p.note) + '"></label>' +
-    '<div class="onb-label">Show me as unavailable for (optional)</div>' + (_bmOn ? '' : '<div class="onb-muted" style="margin-bottom:4px">The band sees only that you\'re busy then — never what it is.</div>') +
+    '<div class="onb-label ps-share-head">' + _ootE(OOT_BUSY_MARK.SHARE_HEADING) + '</div>' +
     bands.map(function(b){ return '<label class="med-check"><input type="checkbox" class="ps-band" value="' + _ootE(b.bandId) + '"' + ((p.shareWith || []).indexOf(b.bandId) >= 0 ? ' checked' : '') + '> ' + _ootE(b.name || 'Band') + '</label>'; }).join('') +
-    (_bmOn ? '<div class="onb-muted ps-share-line">' + _ootE(OOT_BUSY_MARK.SHARE_LINE) + '</div>' : '') +
+    '<div class="onb-muted ps-share-line">' + _ootE(OOT_BUSY_MARK.SHARE_LINE) + '</div>' +
     '<button type="button" class="onb-primary ps-save">Save</button>' + (existing ? '<button type="button" class="onb-secondary ps-delete">Delete</button>' : '') + '</div>';
   ov.style.display = 'flex';
   var q = function(s){ return ov.querySelector(s); };
@@ -22309,8 +22318,8 @@ function _renderSpecialDayNotes(eexEl, ds, opts){
   var bdayMembers = getMembersBornOn(ds);
   var holiday = getHolidayOn(ds);
   var impDates = opts.skipImportant ? [] : getImportantDatesOn(ds);
-  // BUSY-MARK (preview): bandmates who shared busy time that day, at the top of the day (who and when, never what).
-  var busyDay = (window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() && _ootIsBandMode() && typeof _ootBusyOn === 'function') ? _ootBusyOn(ds) : [];
+  // BUSY-MARK: bandmates who shared busy time that day, at the top of the day (who and when, never what).
+  var busyDay = (window.OOT_BUSY_MARK && _ootIsBandMode() && typeof _ootBusyOn === 'function') ? _ootBusyOn(ds) : [];
   if(!bdayMembers.length && !holiday && !impDates.length && !busyDay.length) return;
   busyDay.forEach(function(b){
     var w = document.createElement('div');
@@ -22806,8 +22815,8 @@ function _renderEventTypeChooser(host){
   if(_ootIsBandMode() && !_ootIsBandAdmin()){
     types = types.filter(function(t){ return t && t.key !== 'gig' && t.key !== 'rehearsal'; });
     types.unshift({key:'propose', icon:'\uD83D\uDDF3', label:'Propose rehearsal', sub:'Suggest this date; the band votes', color:'#4a9eff', open:function(){
-      var date = fD(CY, CM, sDay), go = function(){ clM('evm'); _ootRehOpenForm(null, { date: date }); };
-      if(window.OOT_BUSY_MARK && OOT_BUSY_MARK.on()) _confirmBlackoutConflictBeforeOpen('propose', date, go); else go();   // BUSY-MARK: say who's busy before proposing
+      var date = fD(CY, CM, sDay);
+      _confirmBlackoutConflictBeforeOpen('propose', date, function(){ clM('evm'); _ootRehOpenForm(null, { date: date }); });   // BUSY-MARK: say who's busy before proposing
     }});
   }
   // Private bands: a personal entry only this account sees (optionally shared as busy, never its details).
@@ -23703,9 +23712,7 @@ function _blackoutConflictsForDate(dateStr){
     seen[key] = true;
     return {person:person, title:String(e.title || '').trim(), note:note, memberId:member ? member.id : null};
   }).filter(Boolean).concat((typeof _ootBusyOn === 'function' && _ootIsBandMode() ? _ootBusyOn(dateStr) : []).map(function(b){
-    if(window.OOT_BUSY_MARK && OOT_BUSY_MARK.on()) return OOT_BUSY_MARK.conflictOf(members, b);   // BUSY-MARK: name, part and time
-    var who = (members || []).find(function(x){ return String(x.id) === String(b.memberId); });
-    return {person:(who && who.name ? who.name : 'A bandmate'), title:'Busy', note:'busy ' + (b.start ? b.start + (b.end ? '–' + b.end : '') : 'all day'), memberId:b.memberId};
+    return OOT_BUSY_MARK.conflictOf(members, b);   // BUSY-MARK: name, part and time
   }));
 }
 var _blackoutConflictAck = {};
@@ -23715,7 +23722,7 @@ function _ackBlackoutConflict(kind, dateStr){ _blackoutConflictAck[_blackoutConf
 function _confirmBlackoutConflictBeforeOpen(kind, dateStr, onProceed){
   var conflicts = _blackoutConflictsForDate(dateStr);
   if(!conflicts.length){ onProceed(); return; }
-  var bt = window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() ? OOT_BUSY_MARK.confirmText(kind, 'open', conflicts) : null;   // BUSY-MARK: only bandmates' busy time
+  var bt = OOT_BUSY_MARK.confirmText(kind, 'open', conflicts);   // BUSY-MARK: only bandmates' busy time
   appConfirm({
     title:bt ? bt.title : 'Blackout conflict — choose another date',
     message:_blackoutConflictMessage(kind, dateStr, conflicts, 'open'),
@@ -23730,12 +23737,13 @@ function _confirmBlackoutConflictBeforeOpen(kind, dateStr, onProceed){
 function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed){
   var conflicts = _blackoutConflictsForDate(dateStr);
   if(!conflicts.length || _blackoutConflictWasAcked(kind, dateStr)){ onProceed(); return; }
-  var bt = window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() ? OOT_BUSY_MARK.confirmText(kind, 'save', conflicts) : null;   // BUSY-MARK: only bandmates' busy time
+  var bt = OOT_BUSY_MARK.confirmText(kind, 'save', conflicts);   // BUSY-MARK: only bandmates' busy time
   appConfirm({
     title:bt ? bt.title : 'Blackout conflict — choose another date',
     message:_blackoutConflictMessage(kind, dateStr, conflicts, 'save'),
     destructive:true,
     preferCancel:true,
+    icon:'conflict',
     okLabel:'Save anyway',
     cancelLabel:'Choose different date'
   }).then(function(ok){
@@ -23751,6 +23759,7 @@ function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed){
 function _ootPastVenues(){
   var seen = {}, out = [];
   (events || []).filter(function(e){ return e && e.type === 'gig'; }).sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).forEach(function(e){
+    icon:'conflict',
     var d = gigDetails[String(e.id)] || {}, v = String(d.venue || '').trim(); if(!v) return;
     var k = v.toLowerCase().replace(/\s+/g, ' '); if(seen[k]) return; seen[k] = 1;
     out.push({ ev: e, det: d, venue: v });
@@ -23874,9 +23883,9 @@ function _ootSaveManyGigs(name, dates){
     var go = function(){ saveGigSheet(null, true, { id: id, quiet: true, noPush: done > 0 }); done++; next(); };   // one phone alert for the run (MULTI-DATE-ALERTS)
     var conflicts = _blackoutConflictsForDate(d);
     if(!conflicts.length || _blackoutConflictWasAcked('gig', d)) return go();
-    var bt = window.OOT_BUSY_MARK && OOT_BUSY_MARK.on() ? OOT_BUSY_MARK.confirmText('gig', 'save', conflicts) : null;   // BUSY-MARK
+    var bt = OOT_BUSY_MARK.confirmText('gig', 'save', conflicts);   // BUSY-MARK
     appConfirm({ title: bt ? bt.title.replace(/ that day$/, ' on ') + fmtGigDateForNotif(d) : 'Blackout conflict on ' + fmtGigDateForNotif(d), message: _blackoutConflictMessage('gig', d, conflicts, 'save'),
-      destructive: true, preferCancel: true, okLabel: 'Save anyway', cancelLabel: 'Skip this date' }).then(function(ok){
+      destructive: true, icon: 'conflict', preferCancel: true, okLabel: 'Save anyway', cancelLabel: 'Skip this date' }).then(function(ok){
       if(ok){ _ackBlackoutConflict('gig', d); go(); } else next();
     });
   }
