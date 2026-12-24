@@ -2,7 +2,7 @@
  "title": "Print or share a setlist",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
  "note": "Pier Street Set was sent to the band, then changed and sent again as revision 2 (off camera: the two lessons before). Pat (a Bandleader lesson, Dec 14 review): Home → Setlists → the setlist → ⋮ → Stage setlist → Version (Published revision 2, Working draft) → Layout and Include → the page's revision → Print and the download buttons → Phone → the X → ⋮ → Share setlist → the message and its nine buttons, named in on-screen order, the headings Send as a message and In the band app ringed on their words → Next: Band chat and direct messages. Made from share-setlist lines 26–35 (TUT-RECUT row 15); the only place sharing a setlist is taught. Starts on Home (TUT-RECUT rule 10).",
@@ -16,7 +16,7 @@
   {
    "id": "open",
    "who": "pat",
-   "text": "Pier Street Set is already open, with its four songs."
+   "text": "To open Pier Street Set, its twelve songs, tap it."
   },
   {
    "id": "dots",
@@ -96,7 +96,7 @@
   {
    "id": "message",
    "who": "pat",
-   "text": "Here's the message it sends, every song in order."
+   "text": "Here's the message it sends, with the first songs in order."
   },
   {
    "id": "ways2",

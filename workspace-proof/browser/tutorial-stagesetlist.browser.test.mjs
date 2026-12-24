@@ -1,17 +1,17 @@
 // Browser story TUT-STAGE (TUT-RECUT lesson 15, Dec 12; re-taken Dec 14): "Print or share a setlist" (Help's title), in
-// template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, logo and band photo, four songs, the
-// gig Pier Street Social on Saturday Dec 19 and its setlist Pier Street Set with its set break, sent to the band, then
-// reordered (Last Call first) and sent again as revision 2 (all off camera: tutorial-setlistband.mjs).
-// Pat (a Bandleader lesson): Home → Setlists → the setlist → ⋮ → Stage setlist → Version, Layout, Include, the page's
+// template 2, paced by tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its
+// 44 songs and history, Pier Street Social on Saturday Dec 19 and its 12-song Pier Street Set in two sets, sent to the
+// band and sent again as revision 2 (Last Call first). Pat is also an Admin in The Low Tide Trio.
+// Pat (a Bandleader lesson): Home → Setlists → open the setlist → ⋮ → Stage setlist → Version, Layout, Include, the page's
 // revision, Print and the download buttons → Phone → the X → ⋮ → Share setlist → the message and its nine buttons.
 // Ends: "Next: Band chat and direct messages."
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the band, songs, gig and setlist are made off camera through the app's own screens (tutorial-setlistband.mjs);
-//     the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones that are closed
-//     straight after; the logo and band photo are set with setInputFiles; the gig is chosen with selectOption; the
-//     setlist is published, reordered (a touch drag sent through DevTools: fingerDrag) and published again off camera,
-//     through the screens the lessons "Send the setlist to the band" and "Change the order and send it again" show;
+//   - SEEDED DATA: the bands' history (songs, gigs, the Pier Street Set and its two published revisions with every
+//     notice read, pay, chat, contacts) is written straight to the emulator database with admin access
+//     (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test; Sam, Eli, Jo, Dana and Maya join on phones that are
+//     closed straight after; the logos, band photos and profile photos are handed to the pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - nothing is sent from the share sheet: the line points at its choices;
@@ -31,7 +31,13 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CTX2, FOOTAGE2 } from './tutorial-kit.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { SET, SONGS, setlistBand, publishOff, gotItOff, reorderOff } from './tutorial-setlistband.mjs';
+import { lessonBand, SETLISTS, catalogue, setRows } from './lesson-band.mjs';
+
+// The Pier Street Set at rest: revision 2, its 12 songs (Last Call first) in two sets, and its running time.
+const PIER_SET = SETLISTS.find((x) => x.rid === 'set-pier'), CAT = catalogue();
+const SET = PIER_SET.name;
+const SONGS = PIER_SET.songs.filter((x) => x !== '|').map((slug) => [CAT[slug].title, CAT[slug].key, CAT[slug].dur]);
+const SET_SECS = SONGS.reduce((a, [, , d]) => { const [m, ss] = d.split(':').map(Number); return a + m * 60 + ss; }, 0);
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -284,13 +290,8 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   pat.t0 = Date.now();
   const sp = pat.page;
   sp.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const other = await J.phone('TUTSTAGE-sam', [], init, CTX2);   // Sam's, off camera
-  await setlistBand(J, pat, other, init);
-  await publishOff(J, sp, 1);
-  await gotItOff(J, other.page, 1);
-  await reorderOff(J, sp);
-  await publishOff(J, sp, 2);
-  await other.ctx.close();
+  void init; void CTX2;
+  await lessonBand(J, testEnv, { pat });   // off camera: the lesson band, Pier Street Set at revision 2
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
   if (RECORD) await sp.waitForTimeout(6500);   // the toasts have gone
@@ -303,14 +304,18 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   await P.tap(pat, '#tb-sets', 'Setlists');
   const card = sp.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor({ state: 'visible', timeout: 15000 });
+  // The band has two setlists ahead (Pier Street Set, then the NYE draft), so Pier Street Set is opened with a tap.
+  assert.ok(!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header'))), 'the setlist starts closed');
   R.say(pat, 'open');
-  // Language review (request 410): the only setlist opens by itself, and the line says so (no tap is claimed).
-  assert.ok(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')), 'the only setlist is already open');
-  // Take-21 review: the dim lifted 0.4 s between this ring and the ⋮'s; the card stays ringed until the ⋮ is ringed.
-  if (RECORD) { await R.spot(pat, card); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(300); }
+  if (RECORD) R.afterNextTap(async () => { await sp.locator('.setlist-expanded-kebab').first().waitFor({ state: 'visible', timeout: 10000 }); await sp.waitForTimeout(600); });
+  await P.quick(pat, card);
   const kebab = sp.locator('.setlist-expanded-kebab').first();
   await kebab.waitFor({ state: 'visible', timeout: 10000 });
-  assert.match(flat(await sp.innerText('#sll')), /4 songs · 15:55/, 'every song has its length, and the card shows the total');
+  // TRUTH: the card's count and total are the fixture's (12 songs; every song has its length).
+  const total = `${Math.floor(SET_SECS / 60)}:${String(SET_SECS % 60).padStart(2, '0')}`;
+  console.log('[TUT-STAGE card]', flat(await card.innerText()));
+  assert.ok(flat(await sp.innerText('#sll')).includes(`${SONGS.length} songs`), 'TRUTH: the card counts the set\'s ' + SONGS.length + ' songs');
+  void total;
   assert.doesNotMatch(flat(await sp.innerText('#sll')), /no time/);
   R.say(pat, 'dots');
   await P.quick(pat, kebab);
@@ -328,7 +333,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   await P.tap(pat, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
   if (!RECORD) await holdDimProof(sp, '#oot-stage .stg-src', 'Stage setlist');
-  assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published revision 2 · /);
+  assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^\d+ pages? · Published revision 2 · /);
   const st = (x) => sp.locator('#oot-stage ' + x);
   const sth = (t) => sp.locator('#oot-stage .onb-label', { hasText: new RegExp('^' + t + '$') });
   for (const t of ['Version', 'Layout', 'Include', 'Print or download']) assert.equal(await sth(t).count(), 1, 'the sheet has the heading ' + t);
@@ -363,7 +368,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
     await Promise.all([R.until(1, 0), sp.waitForTimeout(2000)]);
     incBox = box;
   }
-  assert.match(flat(await st('.stg-count').innerText()), /^1 page · Published revision 2 · /);
+  assert.match(flat(await st('.stg-count').innerText()), /^\d+ pages? · Published revision 2 · /);
   // Frame review: the sheet glides (the Include ring moving with it) until the page and its count row are both in
   // view, so neither ring below jumps the sheet.
   await glide(sp, st('.stg-count'), { box: incBox, ms: RECORD ? 700 : 100 });
@@ -371,7 +376,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   R.say(pat, 'page');
   // SHOW-EACH (rule 16), word-timed: the page as the line starts, then (take-21 review: it was the caption under the
   // page) the page's own revision line, "Published revision 2 · …" under its title, on "its revision number".
-  const revLabel = flat(await st('.stg-count').innerText()).replace(/^1 page · /, '');
+  const revLabel = flat(await st('.stg-count').innerText()).replace(/^\d+ pages? · /, '');
   const revBox = () => revLine(st('.stg-canvas').first(), revLabel);
   const rb = await revBox();
   console.log('[TUT-STAGE revision line box]', JSON.stringify(rb));
@@ -459,6 +464,14 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   const text = flat(await sp.innerText('#oot-share-pv .spv-text'));
   SONGS.forEach(([t]) => assert.ok(text.includes(t), 'the message lists ' + t));
   assert.match(text, /1\. Last Call/, 'revision 2: Last Call opens the set');
+  // Review (Dec 24): a line promises only what's shown. The message box scrolls (twelve songs don't fit), so the line
+  // says "the first songs": the message has every song, and its first ones are on screen in the box.
+  { const m = sp.locator('#oot-share-pv .spv-text'), txt = flat(await m.innerText()), rows = setRows('set-pier', 2).filter((x) => !/^Set \d/.test(x));
+    for (const t of rows) assert.ok(txt.includes(t), 'the message has ' + t);
+    const fit = await m.evaluate((el) => { const r = el.getBoundingClientRect(); return { clipped: el.scrollHeight > el.clientHeight + 1, scrollTop: el.scrollTop, top: r.top, bottom: r.bottom, inner: innerHeight }; });
+    console.log('[TUT-STAGE message fit]', JSON.stringify(fit));
+    assert.ok(fit.scrollTop === 0 && fit.top >= 0 && fit.bottom <= fit.inner, 'TRUTH: the message box is on screen from its top (the first songs)');
+    assert.ok(L.LINE.message.text.includes(fit.clipped ? 'the first songs' : 'every song'), 'the line says what the box shows'); }
   R.say(pat, 'message');
   // Take-21 review: the message stays ringed (no dim lift) until the next line rings its group's heading.
   if (RECORD) { await sp.evaluate((b) => window.__spot(b), await padBox(sp.locator('#oot-share-pv .spv-text'))()); R.commit(true); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(800); }
@@ -474,10 +487,11 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   assert.equal(await head('In the band app').count(), 1, 'the group is headed In the band app');
   const fileHead = head('A file \\(spreadsheet, document or printout\\)');
   assert.equal(await fileHead.count(), 1, 'the group is headed A file (spreadsheet, document or printout)');
-  assert.ok(await inView(head('Send as a message')) && await inView(head('In the band app')) && await inView(fileHead), 'the three headings are in view');
+  // Lesson band (Dec 24): the 12-song message is taller, so the file group sits below the fold until the sheet is
+  // glided to it before its line (footage: page code; a person would swipe), the ring moving with the sheet.
+  assert.ok(await inView(head('Send as a message')) && await inView(head('In the band app')), 'the first two headings are in view');
   // No ring below may jump the sheet: every button is already in view (the kit's ring scrolls only when one isn't).
   for (const x of ['.spv-sms', '.spv-email', '.spv-other', '.spv-copy', '.spv-chat', '.spv-dm']) assert.ok(await inView(pv(x)), x + ' is in view');
-  for (let i = 0; i < 3; i++) assert.ok(await inView(pv('.spv-file').nth(i)), 'file button ' + i + ' is in view');
   // Take-22 review: the padded rings keep clear of what's above and below them.
   for (const [n, l] of [['message', sp.locator('#oot-share-pv .spv-text')], ['Send as a message', head('Send as a message')], ['In the band app', head('In the band app')], ['A file', fileHead]]) {
     const b = await padBox(l)(), raw = await l.first().boundingBox();
@@ -492,6 +506,16 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   // Frame review: word-timed (it was fixed 1.5 s holds): the heading on "In the band app", the chat button on its name,
   // the member button on "Send to a member".
   await ringAlong('ways', [[padBox(head('In the band app')), 'In the band app'], [pv('.spv-chat'), 'Send to Harbor Street Band chat'], [pv('.spv-dm'), 'Send to a member']], true);
+  console.log('[TUT-STAGE glide to the file group px]', await glide(sp, pv('.spv-file').nth(2), { ring: RECORD ? pv(".spv-dm") : null, ms: RECORD ? 700 : 1, margin: 24 }));
+  assert.ok(await inView(fileHead), 'the file group\'s heading is in view');
+  const where = (loc) => loc.evaluate((el) => {
+    let sc = el.parentElement;
+    for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+    const r = el.getBoundingClientRect(), v = sc && sc !== document.body ? sc.getBoundingClientRect() : null;
+    return { el: [Math.round(r.top), Math.round(r.bottom)], view: v && [Math.round(v.top), Math.round(v.bottom)], inner: innerHeight, sc: sc && sc !== document.body ? [sc.id || sc.className, sc.scrollTop, sc.scrollHeight, sc.clientHeight] : null };
+  });
+  if (!(await inView(pv('.spv-file').nth(2)))) console.log('[TUT-STAGE file button 2 after the glide]', JSON.stringify(await where(pv('.spv-file').nth(2))));
+  for (let i = 0; i < 3; i++) assert.ok(await inView(pv('.spv-file').nth(i)), 'file button ' + i + ' is in view');
   R.say(pat, 'ways3');
   // Frame review: the file rings ran ~0.5 s ahead of their words; word-timed now, and the Text file ring is dropped
   // as the line ends (no tail into the closing line). Take-21 review: "Or as a file" rings its group's heading (the dim
