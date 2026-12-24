@@ -34,7 +34,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { toastTap, keepCut } from './tutorial-recut.mjs';
+import { toastTap, toastLine, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
@@ -218,7 +218,16 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   if (!RECORD) await holdDimProof(sp, '#oot-sugg .sg-find', 'Suggest a song', 'TUT-P');
   R.say(sam, 'find');
   if (RECORD) await R.spot(sam, sp.locator('#oot-sugg .sg-find'));   // frame review (Dec 23): ringed from the line's start
-  await RR.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
+  await R.type(sam, '#oot-sugg .sg-find', 'neon tide tidewaters');
+  // Take-22 review: the search box kept the app's gold focus border while Find was ringed (two rings). As a person
+  // does, the empty right of the sheet's "New suggestion" title row is tapped once the words are in, so the box lets go
+  // (keyboard closed); the box stays ringed with what's in it, and the ring moves straight on to Find (no dim lift).
+  const brand = sp.locator('#oot-sugg .sg-card .onb-brand').first(), bb = await brand.boundingBox();
+  if (RECORD) await sp.waitForTimeout(150);
+  await brand.click({ position: { x: Math.round(bb.width - 12), y: Math.round(bb.height / 2) } });
+  assert.notEqual(await sp.evaluate(() => document.activeElement && document.activeElement.id), 'sg-find-q', 'the search box is let go before Find is ringed');
+  assert.equal(await sp.inputValue('#oot-sugg .sg-find'), 'neon tide tidewaters', 'the words typed are still in the box');
+  if (RECORD) { await R.spot(sam, sp.locator('#oot-sugg .sg-find')); await sp.waitForTimeout(1200); }
   await R.until(1, 0);   // NO DEAD AIR (first take, Dec 14: 3.8 s here): the Find line follows the typing at once
   // Calsongs review (Dec 14): "Type…, then tap Find" was two actions in one line; Find now has its own line and ring.
   R.say(sam, 'go');
@@ -239,7 +248,9 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await sp.waitForFunction(() => document.querySelectorAll('#oot-sugg .sg-result').length === 6 && document.querySelectorAll('#oot-sugg .af-rlen').length === 6, null, { timeout: 10000 });
   // NO DEAD AIR (take 2, Dec 14: 5.8 s here): the three new versions are said as they're rung.
   R.say(sam, 'more2');
-  await R.showEach(sam, [3, 4, 5].map((i) => sp.locator('#oot-sugg .sg-result').nth(i)), 900);
+  // Take-22 review: one undimmed frame between the last new version and the 4:14 card (showEach takes the ring away);
+  // the rings move without it, and the tap's ring moves straight from the last.
+  for (const i of [3, 4, 5]) { const v = sp.locator('#oot-sugg .sg-result').nth(i); await v.waitFor({ state: 'visible' }); if (RECORD) { await R.spot(sam, v); await sp.waitForTimeout(900); } }
   await R.until(1, 0);
   // Wording review (Dec 23): "at 4:14" is said, so the version tapped shows 4:14.
   assert.equal(flat(await sp.locator('#oot-sugg .sg-result').nth(1).locator('.af-rlen').innerText()), '4:14', 'the version picked runs 4:14');
@@ -251,7 +262,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   mbHold = gate();
   const busy = sp.locator('#oot-sugg .lk-panel[data-state="busy"]');
   R.afterNextTap(() => busy.waitFor({ state: 'visible', timeout: 10000 }));
-  await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14 (the tap scrolls back to it)
+  await P.quick(sam, sp.locator('#oot-sugg .sg-result').nth(1));   // the studio recording, 4:14 (near the top, in view)
   await busy.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(flat(await busy.locator('.fr-h').innerText()), 'Looking it up online', 'the lookup card is up as its line starts');
   // NO DEAD AIR (first take, Dec 14: 4.2 s here): a short line while the look-up runs, as in Add a song.
@@ -283,7 +294,22 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.hold(sam, 300);   // a breath between the two look-up lines, Found it ringed
   assert.deepEqual(await Promise.all(['.sg-title', '.sg-artist', '.sg-dur', '.sg-bpm', '.sg-lyrics'].map((c) => sp.inputValue('#oot-sugg ' + c))), ['Neon Tide', ART, '4:14', '118', LYRICS]);
   R.say(sam, 'filled');
-  await RR.along(sam, 'filled', [[foundHead, 'The app fills in'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="dur"]'), 'length'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="bpm"]'), 'beats per minute'], [sp.locator('#oot-sugg .lk-panel .lk-row[data-f="lyrics"]'), 'lyrics page'], [sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art'), 'album art']]);
+  // Take-22 review: Length was ringed only 6 frames before BPM. The ring moves from Found it to Length as "fills in"
+  // ends, holds there at least 0.5 s, then BPM, lyrics page and album art go up on their words; the last stays up and
+  // moves to the panel on the next line.
+  const filledRings = [['dur', ' beats per minute'], ['bpm', ' lyrics page'], ['lyrics', ' and album art']].map(([f, w]) => [sp.locator(`#oot-sugg .lk-panel .lk-row[data-f="${f}"]`), w]);
+  const artBox = sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art');
+  for (const l of [foundHead, ...filledRings.map((x) => x[0]), artBox]) await l.waitFor({ state: 'visible', timeout: 15000 });
+  R.commit();   // Found it is ringed from the line before: the voice starts now
+  await untilWordAt(R, 'filled', ' its length', 0.02);
+  let ringAt = Date.now();
+  if (RECORD) await R.spot(sam, filledRings[0][0]);
+  for (let k = 0; k < filledRings.length; k++) {
+    await untilWordAt(R, 'filled', filledRings[k][1], 0.03);
+    if (k === 0 && RECORD) { const left = 500 - (Date.now() - ringAt); if (left > 0) await sp.waitForTimeout(left); }
+    if (RECORD) await R.spot(sam, k + 1 < filledRings.length ? filledRings[k + 1][0] : artBox);
+  }
+  await R.until(1, 0); await P.hold(sam, 300);
   // A detail the look-up can't find (not every recording has a tempo) is added later (the bandleader, Dec 14).
   // Wording review (Dec 23): "everything was found" rings the look-up panel, which says so; the hidden Find missing
   // details button is not named or ringed, only where a missing detail is added (Songs).
@@ -295,11 +321,15 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const lkPanel = sp.locator('#oot-sugg .lk-panel');
   if (RECORD) await R.spot(sam, lkPanel);
   await R.until(1, 0); await P.hold(sam, 300);   // a breath (take 2: 0.08 s)
+  // Take-22 review: the ring followed the panel's unclipped box up under the sheet's header during the glide (drawn
+  // across "New suggestion", the X and the top bar). The ring now gives way to a plain dim before the glide
+  // (tutorial-holddim.mjs, held until "Why this song?" is ringed as its line starts).
+  if (RECORD) { await holdDim(sp, '#oot-sugg .sg-note', '#oot-sugg'); await R.unspot(sam); }
   // Wording review (Dec 23): the field is named by its label (Why this song?), ringed from the line's start, and the
   // note is typed as its words are said.
   const noteBox = sp.locator('#oot-sugg label.onb-label', { has: sp.locator('.sg-note') });
   assert.match(flat(await noteBox.innerText()), /^Why this song\?/, 'the note box is labelled Why this song?');
-  console.log('[TUT-P glide to Why this song? px]', await glideSpan(sp, noteBox, noteBox, { ring: RECORD ? lkPanel : null, ms: RECORD ? 360 : 0, margin: 48 }));
+  console.log('[TUT-P glide to Why this song? px]', await glideSpan(sp, noteBox, noteBox, { ms: RECORD ? 360 : 0, margin: 48 }));
   assert.ok(await shown(noteBox), 'Why this song? is in view before its line');
   R.say(sam, 'note');
   if (RECORD) await R.spot(sam, noteBox);
@@ -325,11 +355,24 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(sam, 'tapsend');
   // Take-21 review: after the tap the form snapped back to its top for 0.3 s before Song suggestions replaced it; the
   // plain dim is held from the tap until the next ring (the Suggested note's) goes up.
+  // Take-22 review: the new pending card was ringed ~0.35 s (unnamed) before the toast took the ring: the toast was
+  // ringed where it was while still sliding in. Its line now starts once the toast has stopped moving, and the plain
+  // dim is held until then.
   if (RECORD) await holdDim(sp, '#oot-sugg .sg-row', '#oot-sugg');
-  await toastTap(R, P, sam, save, 'Suggest song', 'sent', /^Suggested — your bandmates can listen and vote\.$/);
+  const SENT = /^Suggested — your bandmates can listen and vote\.$/, sentToast = sp.locator('#app-toast').filter({ hasText: SENT });
+  const toastStill = () => sp.evaluate(() => new Promise((done) => {
+    const t = document.getElementById('app-toast'); let last = '', n = 0; const t0 = performance.now();
+    const f = () => { const r = t.getBoundingClientRect(), k = [r.x, r.y, r.width, r.height].map(Math.round).join() + getComputedStyle(t).opacity + getComputedStyle(t).transform;
+      n = k === last ? n + 1 : 0; last = k; if (n >= 3 || performance.now() - t0 > 2000) done(Math.round(performance.now() - t0)); else requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }));
+  R.afterNextTap(async () => { await sentToast.waitFor({ state: 'visible', timeout: 10000 }); if (RECORD) console.log('[TUT-P toast still after ms]', await toastStill()); });
+  await P.tap(sam, save, 'Suggest song');
+  await toastLine(R, P, sam, 'sent', SENT);
   if (RECORD) await sp.evaluate(() => window.__holdStop && window.__holdStop());
   // Review r1-D: the toast lay over the suggestion card; the card is seen clear before the phone changes.
-  await toastFaded(sp); await P.hold(sam, 700);   // frame review (Dec 23): 4.8 s of quiet here; 0.8 s less
+  // Take-22 review: 3.98 s of quiet here; 0.5 s less before the phone changes (the 1.2 s hold after it stays).
+  await toastFaded(sp); await P.hold(sam, 200);
   R.seg.end(g, sam);
 
   // ── Pat sees it, votes and accepts. ──
