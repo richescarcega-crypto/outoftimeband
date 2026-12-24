@@ -13,9 +13,10 @@
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //     a plain dim held from the Choose a photo and Done taps until the next ring, and the app's jump to the picked photo
-//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe); a dark cover over the sheet from the
-//     Choose a photo press until the photo is in and the picker hint has gone; slides and drags marked as gestures
-//     (tutorial-action.mjs gesture()), so the ring stays and the finger dot follows them.
+//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe); the app's picker hint kept out of the
+//     sheet from the Choose a photo press until the photo is in (a page style; CHECKLIST PICKER-HINT-BLIP: the app shows
+//     it on the press, so a quick pick blinks it), the list left still; the sheet glided to Save before its ring;
+//     slides and drags marked as gestures (tutorial-action.mjs gesture()), so the ring stays and the finger dot follows them.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -28,7 +29,7 @@ import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS, FOOTAGE2 } from '
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof, stillFor } from './tutorial-holddim.mjs';
 import { gesture } from './tutorial-action.mjs';
 
 const require = createRequire(import.meta.url);
@@ -129,24 +130,29 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await holdDim(sp, '#oot-media .med-stage', '#oot-media');
   await sp.evaluate(() => { const o = Element.prototype.scrollIntoView; window.__stageScroll = 0; Element.prototype.scrollIntoView = function (a) { if (this.classList && this.classList.contains('med-stage')) { window.__stageScroll++; Element.prototype.scrollIntoView = o; return; } return o.call(this, a); }; });
   // Take-2 review (blocker): the app's picker hint ("Files → ☰ → Gallery…") still read under the plain dim and pushed the
-  // list ~144 px down and back. Footage only: from the press on Choose a photo, a near-opaque dark cover lies over the
-  // sheet (kept on the sheet's box each frame) until the photo is in and the hint has gone, then fades (0.3 s) before the glide; the dim stays throughout.
-  // Logged each frame: frames with the hint up and no cover must be none.
+  // list ~144 px down and back. Take-3 review: the near-black cover then put over the whole sheet snapped on in one frame
+  // and held 0.47 s, the finger dot on an empty panel. The app shows the hint the moment Choose a photo is pressed and
+  // hides it when the photo comes back (js/oot-photo-choices.js), so it can't be timed from here; CHECKLIST
+  // PICKER-HINT-BLIP has the app fix (the hint only after the picker has been open ~0.5 s). Footage only: from the press
+  // until the hint has gone, a page style keeps the hint out of the sheet, as that fix would for a quick pick, so the list
+  // stays still and in view under the dim; nothing is covered. Logged each frame: frames with the hint on screen (none),
+  // and the Choose a photo row's largest move from one frame to the next (the list kept still).
   await sp.evaluate(() => {
-    const card = document.querySelector('#oot-media .oot-sheet-card') || document.querySelector('#oot-media').firstElementChild;
-    const log = window.__coverLog = { frames: 0, hintCovered: 0, hintUncovered: 0, up: false };
-    let cov = null, on = true;
+    const row = document.querySelector('#oot-media .pc-pick-choose');
+    const log = window.__hintLog = { frames: 0, hintShown: 0, rowMove: 0, up: false };
+    let on = true, last = null;
     const hintUp = () => [...document.querySelectorAll('#oot-media .pc-hint')].some((h) => !h.hidden && h.getClientRects().length > 0);
-    const put = () => {
-      if (cov) return; const r = card.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom);
-      cov = document.createElement('div'); cov.id = '__cover';
-      cov.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + t + 'px;width:' + r.width + 'px;height:' + (b - t) + 'px;border-radius:16px;background:rgba(8,16,34,.94);z-index:2147483644;pointer-events:none;transition:opacity .3s ease-out';
-      document.body.appendChild(cov); log.up = true;
+    addEventListener('pointerdown', () => {
+      const st = document.createElement('style'); st.id = '__nohint'; st.textContent = '#oot-media .pc-hint{display:none !important}';
+      document.head.appendChild(st); log.up = true;
+    }, { capture: true, once: true });
+    window.__hintOff = () => { on = false; const st = document.getElementById('__nohint'); if (st) st.remove(); return log; };
+    const tick = () => {
+      if (!on) return; log.frames++;
+      if (hintUp()) log.hintShown++;
+      if (log.up && row.isConnected) { const y = row.getBoundingClientRect().top; if (last != null) log.rowMove = Math.max(log.rowMove, Math.round(Math.abs(y - last))); last = y; }
+      requestAnimationFrame(tick);
     };
-    addEventListener('pointerdown', put, { capture: true, once: true });
-    window.__coverOff = () => new Promise((done) => { on = false; if (!cov) return done(); cov.style.opacity = '0'; setTimeout(() => { cov.remove(); done(); }, 320); });
-    const fit = () => { if (!cov) return; const r = card.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom); Object.assign(cov.style, { left: r.left + 'px', top: t + 'px', width: r.width + 'px', height: Math.max(0, b - t) + 'px' }); };
-    const tick = () => { if (!on) return; fit(); log.frames++; if (hintUp()) { if (cov) log.hintCovered++; else log.hintUncovered++; } requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   });
   if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' }); });
@@ -154,12 +160,13 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await picked;
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await sp.waitForFunction(() => window.__stageScroll === 1, null, { timeout: 10000 });
-  await sp.waitForFunction(() => ![...document.querySelectorAll('#oot-media .pc-hint')].some((h) => !h.hidden && h.getClientRects().length > 0), null, { timeout: 8000 });
-  if (RECORD) await sp.waitForTimeout(250);
-  { const log = await sp.evaluate(() => window.__coverOff().then(() => window.__coverLog));
-    console.log('[TUT-PROFILE hint cover]', JSON.stringify(log));
-    assert.ok(log.up, 'the cover went up with the press');
-    assert.equal(log.hintUncovered, 0, 'TAKE-2: the picker hint is never on film uncovered'); }
+  // The app has hidden its hint (hidden set again) before the page style comes off, so taking it off changes nothing.
+  await sp.waitForFunction(() => [...document.querySelectorAll('#oot-media .pc-hint')].every((h) => h.hidden), null, { timeout: 8000 });
+  { const log = await sp.evaluate(() => window.__hintOff());
+    console.log('[TUT-PROFILE picker hint]', JSON.stringify(log));
+    assert.ok(log.up, 'the hint was kept out from the press');
+    assert.equal(log.hintShown, 0, 'TAKE-2: the picker hint is never on film');
+    assert.ok(log.rowMove <= 40, 'TAKE-3: the list stays still while the photo comes in (no cover over it): ' + JSON.stringify(log)); }
   { const stg = sp.locator('#oot-media .med-stage');
     // Where the app's scroll would have put it: the photo just below the sheet's pinned header, the Zoom bar still in view.
     const dy = await stg.evaluate((el) => {
@@ -172,8 +179,11 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
       // the header), not the photo's top at the header; the photo's top only if the two can't both fit.
       return Math.round(low > top ? top : Math.max(0, low));
     });
-    // Take-2 review: 14 frames moved over 40 px; ~1.7 s now (the helper's own pace is ~2 ms a px, up to 1.2 s).
-    console.log('[TUT-PROFILE photo glide px]', await glide(sp, stg, { by: dy, ms: RECORD ? 1700 : 100, maxMs: 1800 }));
+    // Take-2 review: 14 frames moved over 40 px; ~1.7 s then (the helper's own pace is ~2 ms a px, up to 1.2 s).
+    // Take-3 review: 1.5 s on film, and two frames stepped 44 and 46 px where the recorder repeats a frame (every 6th,
+    // so that step carries two frames' travel). ~2.2 s now: the eased peak is ~16 px a frame, ~32 px on a repeated one.
+    // The 0.57 s the cover took (its 0.25 s hold and 0.32 s fade) is gone, so "Slide Zoom" starts about when it did.
+    console.log('[TUT-PROFILE photo glide px]', await glide(sp, stg, { by: dy, ms: RECORD ? 2200 : 100, maxMs: 2300 }));
     await glideStep(sp, RECORD, 'TUT-PROFILE', 'photo'); }
   { const pv = await inView(sp.locator('#oot-media .med-preview').first()), zw = await inView(sp.locator('#oot-media .med-zoom-wrap'));
     console.log('[TUT-PROFILE in view after the glide]', JSON.stringify({ photo: pv, zoom: zw }));
@@ -209,10 +219,15 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await dragBy(sp, stage, 0, 0.18);
   await R.until(1, 0); await P.hold(sam, 300);   // take-2 review: 0.3 s still after the drag line, not 3.2 s, the ring kept on
   // Rich: before Save, ring what the preview shows and hold it. Language pass (Dec 24): both previews ringed on "The
-  // previews", then In Chat on "Chat" and On Mates on "Mates" (a 1.8 s clock ran them off their words). Both are in
-  // view here (no scroll).
+  // previews", then In Chat on "Chat" and On Mates on "Mates" (a 1.8 s clock ran them off their words). The previews
+  // are in view after the photo glide; Save is not (below the fold).
   // Take-2 review (blocker): a bright frame at the hand-off from On Mates to Save; the ring now stays up from the photo
   // to the previews, and from On Mates straight on to Save.
+  // Take-3 review (blocker): as the ring went from On Mates to Save, the kit's scroll-into-view jumped the sheet ~210 px
+  // in one frame, with a stray ring box. In the quiet after "Mates." the sheet is glided to Save (≥0.6 s on film, no
+  // frame over 40 px), the On Mates ring and dim kept up and moved with it; Save is checked in view and still before the
+  // next line rings it (the kit's tap then has nothing to scroll), ~2 s before its tap.
+  const save = sp.locator('#oot-media .med-save');
   { const sizes = sp.locator('#oot-media .med-portrait-sizes'), inChat = sp.locator('#oot-media .med-mini-chat').locator('xpath=..'), onMates = sp.locator('#oot-media .med-mini-mates').locator('xpath=..');
     R.say(sam, 'save');
     if (RECORD) await R.spot(sam, sizes);
@@ -220,9 +235,22 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
     if (RECORD) await R.spot(sam, inChat);
     await ringAhead('save', ' Mates');
     if (RECORD) await R.spot(sam, onMates);
-    await R.until(1, 0); await P.hold(sam, 300); }
+    await R.untilWords();
+    // ~210 px at ~4 ms a px: ~0.9 s, an eased peak of ~16 px a frame (~31 px on a repeated frame).
+    const g0 = Date.now(), px = await glide(sp, save, { ring: RECORD ? onMates : null, ms: RECORD ? 900 : 100 }), gms = Date.now() - g0;
+    console.log('[TUT-PROFILE Save glide]', JSON.stringify({ px, ms: gms }));
+    if (RECORD && px !== 0) assert.ok(gms >= 600, `TAKE-3: the glide to Save takes ≥0.6 s on film: ${gms} ms`);
+    await glideStep(sp, RECORD, 'TUT-PROFILE', 'Save');
+    await stillFor(sp, save, 300);
+    const sv = await inView(save), sheetStill = await save.evaluate((el) => new Promise((done) => {
+      const y0 = el.getBoundingClientRect().top; requestAnimationFrame(() => requestAnimationFrame(() => done(Math.abs(el.getBoundingClientRect().top - y0) < 0.5)));
+    }));
+    console.log('[TUT-PROFILE Save before its ring]', JSON.stringify({ inView: sv, still: sheetStill }));
+    assert.ok(sv, 'TAKE-3: Save is in view before the ring moves to it (no scroll-into-view jump)');
+    assert.ok(sheetStill, 'TAKE-3: the sheet is still before the ring moves to Save');
+    await R.until(1, 0); }
   R.say(sam, 'savetap');   // its own line, Save ringed and tapped (review, Dec 14)
-  await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
+  await toastTap(R, P, sam, save, 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
   // After Save, Mates shows "How your bandmates see you" (BANDVIEW): their card with the new photo.
   const bv = sp.locator('#oot-bv-card');

@@ -4532,6 +4532,12 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   the hint only after the picker has been open ~0.5 s, and keep the sheet's size when the picker returns. Proof: a
   browser test that taps Choose a photo and answers the picker at once, logging every frame: no frame with the hint, and
   no frame-to-frame shift of the sheet over 40 px at 30 fps.
+- [ ] **BANDVIEW-SAVE-LOADING** (profile-photo take-3 frame review, Dec 24): right after Save in My profile photo, the
+  "How your bandmates see you" card on Mates shows the member's initials and "Loading your photo…" for ~2 frames before
+  the photo just saved appears, though the phone already has that picture. Who sees it: any member saving a profile
+  photo. Fix: show the just-saved photo in the card straight away (from the picture the editor already holds), with no
+  loading state. Proof: a browser test that saves a profile photo and logs every frame of the card from the Save tap
+  until Done: no frame with initials or "Loading your photo…", the photo in the card's first frame.
 - [ ] **HOME-IMAGE-SAVE-LAG** (band-look take-1 frame review, Dec 24): after Save in the logo or band photo editor, Home
   shows the old "+ Add your logo" / "Add a band photo" state for 6–7 frames before the new image appears. Who sees it:
   every bandleader saving their first logo or band photo. Where: Home's logo panel ("+ Add your logo") and band-photo panel
