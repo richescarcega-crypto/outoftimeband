@@ -1502,3 +1502,31 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 - Passing gigs to other bands.
 
 **Note:** email reminders, the welcome email and accept-by-email need a way to send email. On the free plan that means a design that sends email without server jobs, or waiting for the paid plan. This is to be designed before stage 3.
+
+## AI helper ("describe it, we fill the form"): after beta (request 424, Dec 24)
+Design team (product, AI engineering, business) agreed independently. Not approved to build; Rich decides.
+- **First:** "Gig from a message". A leader pastes or dictates a venue's text, and the normal gig sheet opens pre-filled,
+  with AI-filled fields tinted. The app's own code runs the conflict check (including bandmates' busy time). Nothing is
+  saved or sent until the leader taps Save and notify or Save only. Members can only suggest.
+- **Then:** paste/photo-anything setup import into the existing Quick Paste preview (songs and roster slots; no contacts).
+- **Never:** an autonomous agent that books or notifies by itself.
+- **Rules to decide now for the privacy draft:**
+  - no bandmates' phone numbers, emails or birthdays are sent to the AI (masked on the device);
+  - nothing goes to the band without a person's tap.
+- **Build:** a route on the existing Cloudflare helper. It checks the sign-in token and quota, and the key stays there.
+  The AI returns JSON only and never writes. Saves use existing paths and rules. Song facts come only from our lookup.
+- **Cost (published rates, recheck):**
+
+  | Item | Small model | Mid model |
+  |---|---|---|
+  | Per gig fill | ~$0.001 | ~$0.02 |
+  | Per band per month at weekly use | ~$0.03 | ~$0.34 |
+  | Setup, one-time | under $0.01 | ~$0.07–0.20 |
+
+  Real scale probably needs the $5/month Workers plan, because of KV write limits.
+- **Effort:** about 12–16 working days for both parts. It comes after billing, terms/privacy and the hosting move.
+- **Approvals needed:**
+  - an AI provider account and spending cap;
+  - the privacy policy change;
+  - the helper deploy.
+- **Open:** nothing public was found on the competitor's assistant. Ask for the video link.
