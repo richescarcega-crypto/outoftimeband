@@ -2,20 +2,26 @@
 // calendar", live in template 2, paced by tutorial-paced.mjs. The id stays phone-calendar so Help links survive. Sam (a
 // musician) tours the band app's Calendar: the key (Gig, Rehearsal, Blackout, Custom, Personal, Holiday, Birthday, in
 // on-screen order); the gig on Dec 19 found from its date (its setlist, venue, address and load-in); Sam's own personal
-// event (Dentist, Dec 17), opened, Harbor Street Band checked and saved so the band sees only that Sam is busy; then the
+// event (Cousin's birthday dinner, Fri Dec 18, 6–9 PM), opened, its "Let bandmates see you're busy" with Harbor Street
+// Band already checked (BUSY-MARK, Dec 24: new personal events start shared as busy; the lesson band's busy time at rest
+// is this one), closed with its X; then the
 // Calendar's ⋮ → Share band schedule (who to send it to, the calendar files, the one-time-copy note), closed, and
-// "Next: Find a rehearsal date everyone can make."
+// "Next: Find a rehearsal date everyone can make." It starts from the lesson band (lesson-band.mjs): Harbor Street Band
+// with its history, Pier Street Social on Sat Dec 19 and its setlist, and the Run-through for Pier Street on Dec 15.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
-//   - off camera through the app's own screens: Pat adds four songs, the gig, its setlist (the gig chosen with
-//     selectOption), the rehearsal and a blackout date (Calendar → Blackout); Sam adds a personal event (Dentist)
-//     through the day's Personal · only me sheet; times are typed with fill();
+//   - SEEDED DATA: the bands' history (songs, gigs, rehearsals, setlists, pay, chat, contacts; not Sam's busy time,
+//     which Sam adds off camera here) is written straight to the emulator database with admin access (lesson-band.mjs
+//     seedHistory, without busy-sam-dec18); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
+//   - off camera through the app's own screens: Pat marks a blackout date (Calendar → Blackout); Sam adds a personal
+//     event (Cousin's birthday dinner) through the day's Personal sheet, left as it starts (shared as busy with Harbor
+//     Street Band); times are typed with fill();
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - what bandmates see of a personal event shared as busy (a "Sam Okafor · Busy" row in their List view) is said, not
-//     shown: only Sam's phone is filmed (Sam's box is checked and saved on camera);
+//   - what bandmates see of it (a silver busy badge on Dec 18, "Sam Okafor (bass)" with a Busy chip in their Agenda) is
+//     neither said nor shown: only Sam's phone is filmed, and the lines say only what Sam's sheet shows;
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut; a toast is waited out, never
 //     hidden.
 import { test, before, after } from 'node:test';
@@ -25,9 +31,9 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, PIER_REH } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2 } from './tutorial-kit.mjs';
+import { lessonBand, BUSY, PIER, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { setlistBand, GIG, SET } from './tutorial-setlistband.mjs';
 import { keepCut } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -36,7 +42,9 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('phone-calendar', { v2: true });
-const REH = 'Run-through for Pier Street';
+const GIG = PIER.name;
+// Sam's own plan, the night before the gig (lesson-band.mjs BUSY): made off camera; new personal events start shared.
+const MINE = BUSY.find((b) => b.rid === 'busy-sam-dec18'), MINE_DAY = D(MINE.n).day;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -65,9 +73,8 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const sam = await J.phone('TUTCAL-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  // Off camera: the band, four songs, the gig on Dec 19 and its setlist (tutorial-setlistband.mjs).
-  await setlistBand(J, pat, sam, init, { city: 'Harbor City' });   // review r1-B: a real-sounding fictional city, as in the overview
-  await J.addRehearsal(p, { months: 0, day: 15, title: REH, loc: 'The Garage', start: '7:00 PM', end: '9:00 PM', ...PIER_REH });   // a focus and notes: never "No focus, songs or notes yet"
+  // Off camera: the lesson band, without Sam's busy time (Sam adds it off camera below).
+  await lessonBand(J, testEnv, { pat, sam }, { without: [MINE.rid] });
   await J.closeOverlays(p);
   // Off camera: Pat can't play on Dec 22 (Calendar → the day → Blackout → Mark unavailable).
   await J.openTab(p, 'cal', '#sc-cal .dc');
@@ -77,23 +84,24 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   await p.locator('#evm button[data-type="blackout"]').click();
   const ED = '#gd-body[data-av-editor] ';
   await p.waitForSelector(ED + '.av-note');
-  await p.fill(ED + '.av-note', 'Family wedding');
+  await p.fill(ED + '.av-note', 'Out of town');
   await p.click(ED + '.av-save');
   await waitForToast(p, (t) => t.text === 'Saved — you\'re marked unavailable');
   await J.closeOverlays(p);
   await pat.ctx.close();
-  // Off camera: Sam's own personal event on Dec 17, through the day's Personal · only me sheet.
+  // Off camera: Sam's own personal event on Dec 18, through the day's Personal sheet (sharing left as it starts).
   await J.openTab(sp, 'cal', '#sc-cal .dc');
   const dayOf = (n) => cellOf(sp, n);
-  await dayOf(17).click();
+  await dayOf(MINE_DAY).click();
   await sp.waitForSelector('#evm.on');
   await sp.locator('#evm button[data-type="personal"]').click();   // its label reads Personal
   await sp.waitForSelector('#oot-personal .ps-title');
-  await sp.fill('#oot-personal .ps-title', 'Dentist');
-  await sp.fill('#oot-personal .ps-start', '2:00 PM'); await sp.locator('#oot-personal .ps-start').blur();
-  await sp.fill('#oot-personal .ps-end', '3:00 PM'); await sp.locator('#oot-personal .ps-end').blur();
+  await sp.fill('#oot-personal .ps-title', MINE.title);
+  await sp.fill('#oot-personal .ps-start', MINE.start); await sp.locator('#oot-personal .ps-start').blur();
+  await sp.fill('#oot-personal .ps-end', MINE.end); await sp.locator('#oot-personal .ps-end').blur();
   await sp.click('#oot-personal .ps-save');
-  await waitForToast(sp, (t) => /^Saved — only you see it/.test(t.text));
+  // TRUTH (BUSY-MARK default): a new personal event starts shared as busy with the band.
+  await waitForToast(sp, (t) => /^Saved — only you see it\. Harbor Street Band sees only that you're busy\.$/.test(t.text));
   await J.closeOverlays(sp);
   await sp.waitForSelector('#sc-cal .dc.has-blackout', { timeout: 20000 });   // Pat's date has reached Sam's phone
   await J.openTab(sp, 'home', '#home-menu-btn');
@@ -159,43 +167,41 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   R.say(sam, 'dayclose');
   await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
   await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
-  // A personal event (Sam's dentist visit): opened, the band checked, Save lights up and is tapped (calsongs review:
+  // A personal event (Sam's cousin's birthday dinner): opened, the band checked, Save lights up and is tapped (calsongs review:
   // "check your band here" was rung but never checked, and Save stayed grey).
-  assert.ok(await dayOf(17).evaluate((el) => /personal/.test(el.className + el.innerHTML)), 'Dec 17 shows the personal event');
+  assert.ok(await dayOf(MINE_DAY).evaluate((el) => /personal/.test(el.className + el.innerHTML)), 'Dec 18 shows the personal event');
   // REQUEST 222 (Rich, Dec 14): say what the personal calendar is (inside the band calendar, both seen together) and
-  // that its details are never shared, before the dentist visit is opened.
+  // that its details are never shared, before the dinner is opened.
   // Take-1 review (Dec 23): the abstract "personal calendar" line (nothing to look at for 9 s) is cut; the two that
   // stay ring what they name.
   R.say(sam, 'persb');
-  await RR.along(sam, 'persb', [[dayOf(19), "band's bookings"], [dayOf(17), 'personal plans']]);
+  await RR.along(sam, 'persb', [[dayOf(19), "band's bookings"], [dayOf(MINE_DAY), 'personal plans']]);
   R.say(sam, 'persc');
-  await RR.along(sam, 'persc', [[dayOf(17), 'Their details']]);
+  await RR.along(sam, 'persc', [[dayOf(MINE_DAY), 'Their details']]);
   R.say(sam, 'pers');
-  await P.quick(sam, dayOf(17));
-  const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: 'Dentist' }).first();
+  await P.quick(sam, dayOf(MINE_DAY));
+  const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: MINE.title }).first();
   await persTitle.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'pers2');
   await P.quick(sam, persTitle);
   const ps = sp.locator('#oot-personal');
   await ps.locator('.ps-title').waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(await ps.locator('.ps-title').inputValue(), 'Dentist');
+  assert.equal(await ps.locator('.ps-title').inputValue(), MINE.title);
   const bandBox = ps.locator('label.med-check', { hasText: 'Harbor Street Band' }).first();
   const save = ps.locator('.ps-save');
   await bandBox.scrollIntoViewIfNeeded();
-  assert.equal(await bandBox.locator('input.ps-band').isChecked(), false, 'not shared yet');
-  assert.equal(await save.isDisabled(), true, 'Save is dimmed until something changes');
+  assert.equal(await bandBox.locator('input.ps-band').isChecked(), true, 'TRUTH: already shared with the band (the line says so)');
+  assert.equal(await save.isDisabled(), true, 'nothing to save: Save stays dimmed');
+  const shareHead = ps.locator('.ps-share-head'), shareLine = ps.locator('.ps-share-line');
+  assert.equal(flat(await shareHead.innerText()), 'Let bandmates see you\u2019re busy', 'the heading the line names');
+  assert.equal(flat(await shareLine.innerText()), 'Bandmates see only that you\u2019re busy and when, never what it is.');
   R.say(sam, 'pers3');
-  await P.quick(sam, bandBox);
-  assert.equal(await bandBox.locator('input.ps-band').isChecked(), true, 'the band is checked');
-  await sp.waitForFunction(() => { const b = document.querySelector('#oot-personal .ps-save'); return b && !b.disabled; }, null, { timeout: 5000 });
-  R.say(sam, 'psave');
-  const savedNote = sp.locator('#app-toast').filter({ hasText: /sees only that you're busy/ });
-  R.afterNextTap(() => savedNote.waitFor({ state: 'visible', timeout: 10000 }));
-  await P.tap(sam, save, 'Save');
-  assert.match(flat(await savedNote.innerText()), /^Saved — only you see it\. Harbor Street Band sees only that you're busy\.$/);
+  await RR.along(sam, 'pers3', [[shareHead, "Let bandmates see you're busy"], [bandBox, 'Harbor Street Band']]);
   R.say(sam, 'psaved');
-  await RR.along(sam, 'psaved', [[savedNote, 'green note']]);
-  await P.settle(sam);
+  await RR.along(sam, 'psaved', [[shareLine, 'Bandmates see']]);
+  R.say(sam, 'psclose');
+  await P.quick(sam, ps.locator('.ps-close'));
+  await ps.waitFor({ state: 'detached', timeout: 10000 });
   R.say(sam, 'pdayclose');
   await P.quick(sam, sp.locator('#cal-drawer .cal-drawer-head button.oot-close'));
   await sp.waitForFunction(() => { const d = document.getElementById('cal-drawer'); return !d || getComputedStyle(d).display === 'none'; }, null, { timeout: 10000 });
