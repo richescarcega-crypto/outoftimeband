@@ -349,7 +349,11 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   await sp.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 20000 });
   if (RECORD) await sp.waitForTimeout(1000);
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1200);   // the screen is up before its line is said (the kit's hold after a phone change)
+  // Take-3 film (NO-SPLASH abort, 7.3% "covered" 2.2 s into Sam's section): nothing was drawn over Sam's phone. The cut and
+  // the raw recording were compared at the very frame the ring moved from the logo to the photo, and a one-frame
+  // alignment difference counted the moving dim as cover. Held 0.3 s longer, so the logo's ring (~1.1 s) and the hand-off
+  // to the photo (~2.5 s) fall clear of the check's samples (0.6, 1.4, 2.2 s).
+  await P.hold(sam, 1500);   // the screen is up before its line is said (the kit's hold after a phone change)
   R.say(sam, 'sam');
   // Take-1 review: only the logo was ringed in the line, then the dim lifted and the photo was ringed in silence. Now
   // the logo, then the photo, each on its words, the ring handed straight from one to the other.
