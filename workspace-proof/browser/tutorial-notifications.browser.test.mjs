@@ -24,6 +24,7 @@
 //     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
 //   - YouTube is not reached: the pasted link's oEmbed answer and its thumbnail are fixtures (page.route);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - Pat's Song suggestions is opened off camera (Songs tab → ⋮ → Song suggestions) before his segment;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //     a plain dim held from the My notifications tap until its sheet is open, and the sheet glided to a row below the
 //     fold (tutorial-holddim.mjs; a person would swipe).
@@ -220,8 +221,13 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   upAt = Date.now();
   bannerFits('sugtap', upAt);
   R.say(sam, 'sugtap');
-  await P.quick(sam, banner);
   const sgRow = sp.locator('#oot-sugg .sg-row.sg-focus');
+  // Take-3 review: the app's reminder highlight is gold for 2.5 s from the song's opening, then fades over 1 s; the
+  // opening is timed here so the gold is checked gone before the lesson's ring goes inside the card.
+  let openAt = null;
+  if (RECORD) R.afterNextTap(async () => { await sgRow.waitFor({ state: 'visible', timeout: 15000 }); openAt = Date.now(); await sp.waitForTimeout(2000); });
+  await P.quick(sam, banner);
+  if (!RECORD) openAt = Date.now();
   await sgRow.waitFor({ state: 'visible', timeout: 15000 });
   const owed = sgRow.locator('.sg-owed'), next = sgRow.locator('.sg-rem');
   assert.match(flat(await sgRow.innerText()), new RegExp(SONG));
@@ -232,9 +238,17 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   // clock ran the second ring ahead of "the next reminder").
   // Take-1 frame review: the app keeps a gold border on a song opened from a reminder (~20 s), so later rings sat inside a
   // second gold box. The app's look is the bandleader's call (CHECKLIST: let it fade); the video says what it is.
+  // Take-3 review: with the fade, "highlighted in gold" came after the gold had gone. The line now says where the song
+  // opens and why, and the card is ringed from "opens".
   R.say(sam, 'sugopen');
+  R.commit();
+  await RR.untilWord(sam, 'sugopen', ' opens');
   if (RECORD) await R.spot(sam, sgRow);
   await R.until(1, 0); await P.hold(sam, 300);   // the ring goes straight on to Still to vote (no dim drop)
+  // Take-3 review: the gold outline is gone (≥ 3.6 s after opening) before the lesson's ring goes inside the card.
+  { const left = openAt + 3600 - Date.now(); if (left > 0) await sp.waitForTimeout(left); }
+  const goldOff = (row) => row.evaluate((el) => { const cs = getComputedStyle(el); const a = (cs.outlineColor.match(/rgba?\(([^)]*)\)/) || [, '0,0,0,1'])[1].split(',').map(Number); return cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0 || (a.length === 4 && a[3] === 0); });
+  assert.ok(await goldOff(sgRow), 'TAKE-3: the gold highlight is gone before the ring goes inside the card');
   R.say(sam, 'sugcard');
   await RR.along(sam, 'sugcard', [[owed, "who's still to vote"], [next, 'the next reminder']]);
   await R.settle();
@@ -258,8 +272,10 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await patRem.waitFor({ timeout: 15000 });
   assert.match(flat(await patRem.innerText()), /· Your call Wed, Dec 16\b/);   // review r2-B: the line says the date it shows
   if (RECORD) await p.waitForTimeout(800);
+  // Take-3 review: Pat's card, opened off camera, shows no gold on his segment.
+  await p.waitForFunction((t) => { const el = [...document.querySelectorAll('#oot-sugg .sg-row')].find((r) => r.textContent.includes(t)); if (!el) return false; const cs = getComputedStyle(el); const a = (cs.outlineColor.match(/rgba?\(([^)]*)\)/) || [, '0,0,0,1'])[1].split(',').map(Number); return cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0 || (a.length === 4 && a[3] === 0); }, SONG, { timeout: 6000 });
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await P.hold(pat, 1700);   // take-3 review: Pat's phone held ~1.2 s after the switch (0.73 s with 1.2 s here)
   R.say(pat, 'lead');
   await P.show(pat, patRem);
   await R.settle();
@@ -268,7 +284,10 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   { const card = p.locator('#oot-sugg .sg-row', { hasText: SONG }).first();
     const accept = card.locator('.sg-accept'), decline = card.locator('.sg-decline');
     await R.sameLabel(pat, accept, 'Accept into Songs'); await R.sameLabel(pat, decline, 'Decline');
-    await RR.along(pat, 'lead2', [[accept, 'Accept into Songs'], [decline, 'Decline']]); }
+    // Take-3 review: Still to vote is ringed on "After a week, or once everyone votes" (nothing was ringed there).
+    const owedP = card.locator('.sg-owed');
+    assert.match(flat(await owedP.innerText()), /^Still to vote: /);
+    await RR.along(pat, 'lead2', [[owedP, 'After a week'], [accept, 'Accept into Songs'], [decline, 'Decline']]); }
   R.seg.end(g, pat);
 
   // ── Sam: My notifications. ──
