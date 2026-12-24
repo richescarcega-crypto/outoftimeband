@@ -31,7 +31,7 @@
   {
    "id": "send",
    "who": "pat",
-   "text": "Type your message: Load-in is 5:30 on Saturday. Bring the long cables!"
+   "text": "Type your message: Load-in is 5:30 next Saturday. Bring the long cables!"
   },
   {
    "id": "send2",
@@ -86,7 +86,7 @@
   {
    "id": "seen",
    "who": "pat",
-   "text": "Back on your phone, the eye under the message turns green."
+   "text": "Back on your phone, Sam's thumbs up shows, and the eye is green."
   },
   {
    "id": "who",
@@ -116,7 +116,7 @@
   {
    "id": "dmsend",
    "who": "sam",
-   "text": "Sam types: can I borrow your tuner on Saturday?"
+   "text": "Sam types: can I borrow your tuner next Saturday?"
   },
   {
    "id": "dmsend2",
