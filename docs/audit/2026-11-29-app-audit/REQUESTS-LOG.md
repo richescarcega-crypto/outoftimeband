@@ -839,3 +839,8 @@ it in other places too: sentence structure and word choice.
 
 ## 415 — Dec 23: Rich: "contact buttons the icons are good enough"
 - CONTACT-ICON-LABELS closed with no change: Text, Call and Email stay icons only.
+
+## 416 — Dec 24: Rich: "I authorized you to approve" (the publish's rules step)
+- Tried it: GitHub refuses the approval from this session ("Resource not accessible by integration"). The live-rules
+  step only takes a person signed in to GitHub, which is the safeguard, so it stays that way.
+- Rich: "Keep working I'll approve it when I get home." Lesson work carries on; the publish finishes after his tap.
