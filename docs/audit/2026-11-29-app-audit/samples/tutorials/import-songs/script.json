@@ -2,7 +2,7 @@
  "title": "Import or paste songs",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
  "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs ⋮ → Import or paste songs (every option named and rung, review r1 Dec 17) → the box (paste a list, one song per line) → Choose a file (.csv) → the phone's file picker (off camera: the test hands it harbor-street-songs.csv) → the preview of four songs → a check mark cleared and set again → the details box, checked by default (recording, length, BPM, lyrics page) → Add 4 songs → the green note (recordings found) → the details sheet checks the four songs, saving each detail as it goes (request 327) → See what's left → Still missing names the one detail not found (Harbor Lights' BPM) → X → Songs shows Find missing details (1), where the Find missing details lesson starts (Rich, REQUESTS-LOG 213–214). Sam: the four songs. Ends: \"Next: Add a song with its recording and lyrics.\" (Rich, REQUESTS-LOG 47: a CSV file is the main path, paste the alternative.) Dec 14 (calsongs review): one name for the menu item, its sheet and this lesson; the lesson moves to Songs & setlists, after Add a song. FIND-COUNT (Dec 17): after the import every song has been looked up, so Find missing details is gone and the line under the search reads \"✓ Lookup done · 15 of 16 details filled · See what's left\".",
@@ -126,7 +126,7 @@
   {
    "id": "sam",
    "who": "sam",
-   "text": "Everyone in the band gets all four songs. Here they are on Sam's phone."
+   "text": "Everyone in the band gets all four. Sam's Songs now shows 44 songs."
   },
   {
    "id": "next",
