@@ -974,3 +974,12 @@ it in other places too: sentence structure and word choice.
 - Rich made the app's support and privacy address: giglinesupport@gmail.com. It is now the privacy contact in the
   app's pages (js/oot-legal.js CONFIG.privacyEmail), the privacy policy draft and the beta terms.
 - Band badge for "Out of Time": Rich chose OT (the current default, "The" and "of" skipped). No change needed.
+
+## 436 — Dec 24: Rich: on-stage lyrics that scroll in time with the song, and tablets
+- "we should build in showing lyrics and scrolling during a performance… the challenge is getting the scroll timing
+  right… the first time you set up scrolling on a song, it plays the song and the user taps the beginning of each
+  lyric line… each line gets highlighted as the song plays… if you look away and back… you have to find your spot."
+- "i use a tablet for my lyrics… is gigline designed to work on ipad and android tablet."
+- "run by design team… don't just build what i described… figure out the best way… using AI maybe?"
+- Sent to the design team (three designers, each covering every area independently): sync method, setup, the stage
+  screen, tablets, where it lives in the app, cost and lyric rights. Recommendation comes back to Rich first.
