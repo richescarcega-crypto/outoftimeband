@@ -24949,15 +24949,41 @@ function _ootMenuHandOff(bdId, close, sel, fn){ _ootMenuGo(bdId, close, fn, sel)
 // runs, and goes in the first frame after it is done: at once for an action that opens its sheet straight away, once
 // its promise settles for one that loads first (Publish, Stage mode, Stage setlist return theirs), or as soon as the
 // sheet `sel` is in the page or a note (toast) shows. So the dim never drops between the two. At most 1.5 s.
+// MENU-REOPEN (Dec 24): while a menu hands off it is still in the page (no pointer events). Any press, the next ⋮
+// included, finishes the hand-off first, so a toggle never finds the old menu and closes it instead of opening.
+var _ootMenuGoing = null;
+function _ootMenuGoFinish(){ var g = _ootMenuGoing; _ootMenuGoing = null; if(g && document.getElementById(g.id) === g.bd){ try { g.close(); } catch(e){} } }
+if(typeof document !== 'undefined' && document.addEventListener){
+  ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(function(t){ document.addEventListener(t, function(){ if(_ootMenuGoing) _ootMenuGoFinish(); }, true); });
+}
+function _ootMenuOverlays(){
+  return Array.prototype.filter.call(document.querySelectorAll('.oot-sheet-ov, .ov.on, #reh-sheet, #share-chooser-overlay, [role="dialog"]'), function(e){
+    return !e.closest('.oot-action-backdrop') && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  });
+}
 function _ootMenuGo(bdId, close, fn, sel){
   var bd = document.getElementById(bdId);
   if(!bd || typeof requestAnimationFrame !== 'function'){ close(); setTimeout(fn, 0); return; }
+  if(_ootMenuGoing) _ootMenuGoFinish();
   bd.style.pointerEvents = 'none';
-  var t0 = Date.now();
-  setTimeout(function(){ try { fn(); } catch(e){ close(); throw e; } }, 0);
+  _ootMenuGoing = { id: bdId, bd: bd, close: close };
+  var t0 = Date.now(), ran = false, busy = false, tst = document.getElementById('app-toast');
+  var toast0 = tst ? tst.textContent + '|' + tst.style.display : '';
+  var ov0 = _ootMenuOverlays();
+  var shut = function(){ if(_ootMenuGoing && _ootMenuGoing.bd === bd) _ootMenuGoing = null; close(); };
+  setTimeout(function(){
+    var r;
+    try { r = fn(); } catch(e){ shut(); throw e; }
+    ran = true;
+    if(r && typeof r.then === 'function'){ busy = true; r.then(function(){ busy = false; }, function(){ busy = false; }); }
+  }, 0);
   (function wait(){
-    if(document.getElementById(bdId) !== bd) return;
-    if(document.querySelector(sel) || Date.now() - t0 > 1500){ close(); return; }
+    if(document.getElementById(bdId) !== bd){ if(_ootMenuGoing && _ootMenuGoing.bd === bd) _ootMenuGoing = null; return; }
+    var toasted = tst && tst.style.display !== 'none' && (tst.textContent + '|' + tst.style.display) !== toast0;
+    // Done when the item's sheet is in: the one named, or any new sheet or dialog (not only when its promise settles).
+    var opened = ran && _ootMenuOverlays().some(function(e){ return ov0.indexOf(e) < 0; });
+    var done = sel ? !!document.querySelector(sel) : (ran && (!busy || opened));
+    if(done || toasted || Date.now() - t0 > 1500){ shut(); return; }
     requestAnimationFrame(wait);
   })();
 }
@@ -26035,7 +26061,7 @@ function commitImportSongs(){
   var addedMsg = parts.join(' · ');
   if(lookup && newSongs.length && window.OOT_YT_SEARCH_KEY){
     var ids = newSongs.map(function(s){ return String(s.id); });
-    _ootPasteLookup(newSongs.slice(), 0, function(){ _ootOpenBulkMissing(true, false, ids); }, addedMsg);
+    _ootPasteLookup(newSongs.slice(), 0, function(){ _ootOpenBulkMissing(true, false, ids); closeImportSongsModal(); }, addedMsg, closeImportSongsModal);
   } else {
     toast(addedMsg, {tone:'success', duration:4000});
     if(lookup && newSongs.length){

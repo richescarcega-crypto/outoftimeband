@@ -435,7 +435,9 @@ test('HL1 legacy mode: the same journey shows the shared show and matches the or
   // The setlist button now reads "View setlist" (its name moved to the accessible name: SETLIST-PILL-NAME), checked above.
   // On the drawer text, the current button's words are read as r968's (the setlist's name).
   // The tab headers' ✦ rule is gone (MENU-CONSISTENCY: no r968 decorations), so r968's ✦ is left out of the comparison.
-  const same = (o, pillWords) => JSON.parse(JSON.stringify({ ...o, pill: undefined, pillName: undefined }), (k, v) => (typeof v === 'string' ? (pillWords ? v.replace(pillWords, SHOWS.shared.setlist) : v).replace(/Not set/g, '—').replace(/ ✦/g, '').toUpperCase() : v));
+  // The Setlists header's count lost its leading dash on purpose (HERO-COUNT-DASH: "2 setlists", not "— 2 setlists"),
+  // so r968's "PERFORMANCE RUNS — 2 SETLISTS" is read without that dash.
+  const same = (o, pillWords) => JSON.parse(JSON.stringify({ ...o, pill: undefined, pillName: undefined }), (k, v) => (typeof v === 'string' ? (pillWords ? v.replace(pillWords, SHOWS.shared.setlist) : v).replace(/Not set/g, '—').replace(/ ✦/g, '').toUpperCase().replace(/PERFORMANCE RUNS — /g, 'PERFORMANCE RUNS ') : v));
   assert.deepEqual(same(current, /View setlist/g), same(original));
 });
 

@@ -9,8 +9,8 @@
 // PROPOSAL-LIGHT-CONTRAST (Dec 24, a live-app bug): in light mode the rehearsal card on Proposal status stayed a see-through
 // dark purple and its Nudge, Vote / Change vote and Confirm rehearsal buttons took navy ink on it; on the Vote sheet an
 // unchosen gold Maybe was faint on its grey row. Pat proposes a date; Pat's Proposal status, Sam's (before and after
-// voting) and Sam's Vote sheet with Maybe chosen: every text and button reads at 4.5:1 in light mode (dark mode, whose
-// look is unchanged, is held at 3:1 and anything under 4.5:1 is logged).
+// voting) and Sam's Vote sheet with Maybe chosen: every text and button reads at 4.5:1 in both modes (PROPOSAL-DARK-INK lifted
+// dark mode's two lower inks).
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the accounts and band are made through the app's own sign-up in the emulator; the invitation link is handed from
@@ -275,11 +275,9 @@ for (const mode of ['dark', 'light']) {
     if (await sp.locator('#reh-sheet .reh-card').count()) all['sam-status-voted'] = await sheetInk(sp, mode + '-sam-status-voted');
     await patStatus('pat-status-voted');
     console.log('[PLC ' + mode + ']', JSON.stringify(all));
-    // Light mode: 4.5:1 for every text and button. Dark mode keeps its look (unchanged by this fix): held at 3:1, and
-    // anything under 4.5:1 there is logged (PROPOSAL-DARK-INK in the CHECKLIST).
-    const min = mode === 'light' ? 4.5 : 3;
+    // Both modes: 4.5:1 for every text and button (PROPOSAL-DARK-INK, Dec 24, lifted dark's two lower inks; it was 3:1).
+    const min = 4.5;
     const low = (lim) => Object.entries(all).flatMap(([k, v]) => v.filter((x) => x.cr < lim).map((x) => k + ': "' + x.text + '" ' + x.color + ' on ' + x.bg + ' = ' + x.cr));
-    if (mode === 'dark') console.log('[PLC dark under 4.5:1]', JSON.stringify(low(4.5)));
     assert.deepEqual(low(min), [], 'PROPOSAL-LIGHT-CONTRAST: every text and button reads at ' + min + ':1 or better (' + mode + ')');
     await pat.ctx.close(); await sam.ctx.close();
   });

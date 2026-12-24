@@ -5026,11 +5026,20 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
   or better in light mode (dark, unchanged, is held at 3:1 and its lower readings are logged), measured against the
   paint behind the text with the text hidden. Light also gives the Vote sheet's "Answer every date…" line a readable ink.
   Pictures: scratchpad/polish/plc-{before,after}/.
-- [ ] **PROPOSAL-DARK-INK** (found by the PROPOSAL-LIGHT-CONTRAST check, Dec 24; not changed, dark look frozen): in dark
-  mode the Vote sheet's "Answer every date…" line (#8aa8d6 on the blue sheet, 3.75:1) and an unchosen "Can't" (#ff4757
-  on its row, 3.45:1) are under 4.5:1. Who gets stuck: a member with low vision voting at night in dark mode. A fix is a
-  visual change in dark mode (needs the bandleader's yes). Proof when fixed: raise the dark floor in proposal-ink's
-  PROPOSAL-LIGHT-CONTRAST dark test from 3 to 4.5.
+- [x] **PROPOSAL-DARK-INK** (found by the PROPOSAL-LIGHT-CONTRAST check, Dec 24): in dark mode the Vote sheet's "Answer
+  every date…" line (#8aa8d6 on the blue sheet, 3.75:1) and an unchosen "Can't" (#ff4757 on its row, 3.45:1) were under
+  4.5:1. Who was stuck: a member with low vision voting at night in dark mode. **Done Dec 24** (the coordinator's yes, on
+  the bandleader's standing authority; css/oot-menu-consistency.css): the same hues, only lighter (#a6bde0, #ff7f8a,
+  4.7:1); borders and everything else unchanged. Proof: proposal-ink PROPOSAL-LIGHT-CONTRAST dark now holds 4.5:1 (was
+  3:1). Pictures: scratchpad/polish/dark-ink-{before,after}-vote.png and dark-ink-side-by-side.png.
+- [x] **MENU-REOPEN** (regression from MENU-DIM-FLASH, found Dec 24 by gigsheet and pay-contacts PC5): a ⋮ menu stays
+  up (no pointer events) until the sheet its item opens is in; a ⋮ tapped again in that moment, or while an item's
+  loading kept the menu waiting, found the old menu and closed it, so "Publish for the gig" or "Share Pay log" never
+  appeared. Who was stuck: anyone reopening a menu quickly, e.g. a bandleader sharing the Pay log twice. **Done**
+  (js/oot-app.js _ootMenuGo): any press finishes a hand-off first, and the hand-off also ends as soon as any new sheet or
+  dialog is in, not only when the item's loading settles. Proof: menureopen.browser.test.mjs (Pay, Songs, Setlists,
+  Band: each ⋮ opens after tapping outside, after ×, after an item's sheet, and after a second ⋮ tap mid hand-off);
+  gigsheet and pay-contacts pass again.
 - [x] **ASSIST-P0** *(Rich, Dec 24, requests 424 / 429 / 430: "the AI assistant would pass out the information and start filling things in")* The groundwork for the band assistant, with no AI and no spend: every form it will fill can now open already filled in. Who was stuck: nobody yet (no entry point is shown); P1 (a rules quick-fill) and the AI phases had nothing to hand their result to, and GIG-OFFER's Confirm had no way to open a booked gig pre-filled.
   - **Done:** js/oot-assist.js, `window.OOT_ASSIST`: `register(action, { roles, open(prefill), button, sends, deny, suggest })`, `list(role)`, `open(action, prefill)`. `open` checks the person's live band role first: a musician asking for a leaders' form gets the app's own wording ("Only the bandleader (owner or admin) can book gigs.") and nothing opens; where a suggest path exists for their role (`suggest`), the refusal offers it instead.
   - Registered: gig (New gig), payTerms (Edit gig → Payment · private, or New gig with terms), gigChange, rehearsal, suggestSong, addSongs (Quick Paste), busy (Mark unavailable), announcement, flyer (the words only: catchphrase, message, doors, cover, tickets; date, time and place stay the gig's own). Prefill hooks added to `openGigSheet(ev, { prefill })`, `openNewProposalModal(prefill)`, `openSongSuggestModal(prefill)`, `openAnnouncementsModal(prefill)` (private bands; the shared-app paths are unchanged). Fields are set only through each form's own inputs and buttons; no new write path.
