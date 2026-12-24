@@ -171,6 +171,11 @@ test('BM1 Sam shares only “busy” with Fictional Fridays (on by default; he u
   await dayTile(rich.page, thu).click();
   await rich.page.waitForSelector('#evm.on');
   assert.equal((await rich.page.innerText('#evm .cal-busy-card .cal-busy-row')).trim(), 'Sam Okafor (bass) · busy 2:00–5:00 PM');
+  // BUSY-CARD-SMALL: reading text at 13 px or more, the label at 12 px or more.
+  const px = (sel) => rich.page.$eval(sel, (e) => parseFloat(getComputedStyle(e).fontSize));
+  assert.ok(await px('#evm .cal-busy-card .cal-busy-sub') >= 13, 'the card’s note is 13 px or more');
+  assert.ok(await px('#evm .cal-busy-card .cal-busy-row') >= 13, 'the busy line is 13 px or more');
+  assert.ok(await px('#evm .cal-busy-card .cal-busy-k') >= 12, 'the card’s label is 12 px or more');
   await shot(rich.page, 'bm-day-add-event-dark');
   // Booking a gig that day: the conflict names Sam and his part, and what to do; a calendar icon, not a red bin.
   await rich.page.locator('#evm button', { hasText: 'Show, performance' }).click();
@@ -183,6 +188,12 @@ test('BM1 Sam shares only “busy” with Fictional Fridays (on by default; he u
   const icon = await rich.page.$eval('#app-confirm-icon svg path', (p) => [p.getAttribute('d'), p.getAttribute('fill')]);
   assert.notEqual(icon[0], BIN, 'BUSY-MARK-5: nothing is deleted, so no bin');
   assert.equal(icon[1], '#ff9f43', 'the warning amber, not the delete red');
+  // CONFIRM-SAFE-RED: the safe choice is the plain secondary button, not the danger red; Book anyway isn't red either.
+  const RED = /rgb\((255, 71, 87|200, 32, 47|217, 38, 56)\)/;
+  const btnBg = (sel) => rich.page.$eval(sel, (b) => getComputedStyle(b).backgroundColor);
+  assert.equal((await rich.page.innerText('#app-confirm-cancel')).trim(), 'Choose different date');
+  assert.doesNotMatch(await btnBg('#app-confirm-cancel'), RED, 'Choose different date is not red');
+  assert.doesNotMatch(await btnBg('#app-confirm-ok'), RED, 'Book anyway is not red');
   await shot(rich.page, 'bm-conflict-gig-dark');
   await rich.page.click('#app-confirm-ok');
   await rich.page.waitForSelector('#gd-name');
@@ -241,6 +252,22 @@ test('BM1 Sam shares only “busy” with Fictional Fridays (on by default; he u
   assert.notEqual(await dana.page.getAttribute('#app-confirm-icon svg path', 'd'), BIN);
   await shot(dana.page, 'bm-conflict-propose-dark');
   await dana.page.click('#app-confirm-cancel');
+  // CONFIRM-SAFE-RED in light mode too: the same question, its safe choice not red.
+  await setLight(dana.page, true);
+  await openIn(dana.page, 'Fictional Fridays');
+  await toMonthOf(dana.page, thu);
+  await dayTile(dana.page, thu).click();
+  await dana.page.waitForSelector('#cal-drawer .cal-busy-card, #evm.on .cal-busy-card');
+  if (!(await dana.page.locator('#evm.on').count())) { await dana.page.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await dana.page.waitForSelector('#evm.on'); }
+  assert.ok(await dana.page.$eval('#evm .cal-busy-card .cal-busy-sub', (e) => parseFloat(getComputedStyle(e).fontSize)) >= 13, 'light: the note is 13 px or more');
+  await shot(dana.page, 'bm-day-add-event-light');
+  await dana.page.locator('#evm button[data-type="propose"]').click();
+  await dana.page.waitForSelector('#app-confirm', { state: 'visible' });
+  for (const sel of ['#app-confirm-cancel', '#app-confirm-ok']) assert.doesNotMatch(await dana.page.$eval(sel, (b) => getComputedStyle(b).backgroundColor), /rgb\((255, 71, 87|200, 32, 47|217, 38, 56)\)/, sel + ' is not red (light)');
+  await shot(dana.page, 'bm-conflict-propose-light');
+  await dana.page.click('#app-confirm-cancel');
+  await setLight(dana.page, false);
+  await openIn(dana.page, 'Fictional Fridays');
   assert.equal(await leaks(dana.page), false, 'no title or note on Dana’s phone');
 
   // Second Set (Sam didn't choose it): Dana sees no marker, no line, no row, and booking raises nothing.

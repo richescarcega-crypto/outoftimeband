@@ -62,7 +62,11 @@ function appConfirm(opts){
       }
     }
     // r173: allow safety-first confirmations where Cancel is the visually primary/default action.
-    if(opts.preferCancel){
+    // CONFIRM-SAFE-RED (busy lesson review, Dec 24): a date conflict deletes nothing, so its safe choice ("Choose
+    // different date") keeps the plain secondary look; red stays for danger.
+    if(opts.preferCancel && opts.icon === 'conflict'){
+      okBtn.style.background = '#4a9eff'; okBtn.style.borderColor = '#4a9eff'; okBtn.style.color = '#060e1c'; okBtn.style.boxShadow = 'none';
+    } else if(opts.preferCancel){
       cancelBtn.style.background = '#ff4757';
       cancelBtn.style.borderColor = '#ff4757';
       cancelBtn.style.color = '#fff';

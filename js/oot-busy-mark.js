@@ -149,9 +149,10 @@
       'background:linear-gradient(135deg,rgba(207,214,224,.16) 0%,rgba(207,214,224,.04) 55%,#0a1628 100%);border:1px solid rgba(207,214,224,.42)}',
     '.cal-busy-card>.oot-busy-ico{margin-top:2px}',
     '.cal-busy-txt{flex:1;min-width:0}',
-    '.cal-busy-k{font-family:"Russo One",sans-serif;font-size:9px;letter-spacing:1.5px;color:' + SILVER + ';text-transform:uppercase}',
+    // BUSY-CARD-SMALL (busy lesson review, Dec 24): the app's floor is 13 px for reading text, 12 px for labels.
+    '.cal-busy-k{font-family:"Russo One",sans-serif;font-size:12px;letter-spacing:1.5px;color:' + SILVER + ';text-transform:uppercase}',
     '.cal-busy-row{font-size:13px;color:#fff;font-weight:600;margin-top:1px}',
-    '.cal-busy-sub{font-size:11px;color:#aab6c8;margin-top:2px;line-height:1.35}',
+    '.cal-busy-sub{font-size:13px;color:#aab6c8;margin-top:2px;line-height:1.35}',
     L + '.cal-busy-card{background:linear-gradient(135deg,#eef1f5 0%,#f7f8fa 60%,#ffffff 100%);border-color:rgba(90,102,120,.45)}',
     L + '.cal-busy-k{color:' + SLATE + '}' + L + '.cal-busy-row{color:#1a2233}' + L + '.cal-busy-sub{color:#4a5566}',
     // Agenda: silver chip and a silver day header for a day with only bandmates' busy time
