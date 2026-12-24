@@ -232,7 +232,7 @@ test('LB1 the written history has the shapes the app itself writes', { timeout: 
   console.log('[LB1 written documents checked, by collection]', JSON.stringify(checked));
   assert.deepEqual(problems.slice(0, 30), [], 'every written document has the app\'s own shape');
   // Every collection the lesson band writes was compared.
-  for (const c of ['library', 'songdetails', 'events', 'gigdetails', 'gigPrivate', 'agendas', 'setlists', 'setlistPubs', 'gigChanges', 'gigNotices', 'pay', 'contacts', 'messages', 'reactions', 'dms/*/messages', 'announcements', 'busy', 'members/*/settings']) assert.ok(checked['bands/*/' + c] > 0, 'compared ' + c);
+  for (const c of ['library', 'songdetails', 'events', 'gigdetails', 'gigPrivate', 'agendas', 'setlists', 'setlistPubs', 'gigChanges', 'gigNotices', 'pay', 'payShares', 'contacts', 'messages', 'reactions', 'dms/*/messages', 'announcements', 'busy', 'members/*/settings']) assert.ok(checked['bands/*/' + c] > 0, 'compared ' + c);
   assert.ok(checked['users/*/personal'] > 0, 'compared users/personal');
   await pat.ctx.close(); await sam.ctx.close();
 });

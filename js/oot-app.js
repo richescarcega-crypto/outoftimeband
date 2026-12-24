@@ -9286,6 +9286,14 @@ function listenMembers(){
   if(_ootIsBandMode()){ members = []; return; } // roster arrives with the chat store
   db.collection('members').onSnapshot(function(snap){
     var seenIds = {};
+  // PAY-PRIVATE (Dec 24): owners and admins read the pay log; a musician reads only their own pay (js/oot-pay.js).
+  if(_ootIsBandMode() && window.OOT_PAY_UI && window.OOT_PAY_UI.listen){
+    _ootListenScoped('pay', function(col){ return window.OOT_PAY_UI.listen(col, function(){
+      if(document.getElementById('sc-pay').classList.contains('on'))rPay();
+      try { window.OOT_PAY_UI.onPay(); _ootRenderNoticeBadges(); } catch(e){}
+    }); });
+    return;
+  }
     var docsToMigrate = [];
     snap.forEach(function(doc){
       var d = doc.data() || {};
@@ -9477,8 +9485,41 @@ function _saveDebriefField(eid, field, value){
   var current = _getDebrief(k);
   current[field] = value;
   current.lastEditedBy = ME;
+    _ootDebriefPayMove();
   current.lastEditedAt = Date.now();
   _ootBandScopedCollection('gigdebriefs').doc(k).set(current).catch(function(){});
+  // PAY-PRIVATE (Dec 24): a debrief's payment notes can name the fee, so in a private band they live in
+  // bands/{b}/debriefPay/{gigId}, which only owners and admins read; musicians don't see the field.
+  if(_ootIsBandMode()) _ootListenScoped('gigdebriefs', function(){
+    if(!_ootIsBandAdmin()) return function(){};
+    return _ootDebriefPayCol().onSnapshot(function(snap){
+      _ootDebriefPay = {}; _ootDebriefPayReady = true;
+      snap.forEach(function(doc){ _ootDebriefPay[doc.id] = doc.data() || {}; });
+      _ootDebriefPayMove();
+    }, function(){ _ootDebriefPayReady = false; });
+  });
+}
+var _ootDebriefPay = {}, _ootDebriefPayReady = false;
+function _ootDebriefPayCol(){ return db.collection(window.OOT_BAND_ACCESS.paths.band(_ootSetlistStore().bandId) + '/debriefPay'); }
+/** Payment notes are the leaders' in a private band (PAY-PRIVATE). */
+function _ootDebriefPayVisible(){ return !_ootIsBandMode() || _ootIsBandAdmin(); }
+function _ootDebriefPayNote(eid){
+  var k = String(eid), p = _ootDebriefPay[k];
+  return (p && typeof p.payment === 'string') ? p.payment : ((gigDebriefs[k] && gigDebriefs[k].payment) || '');
+}
+/** A leader's app moves payment notes saved on the band-wide debrief (before Dec 24) to debriefPay, then blanks them. */
+function _ootDebriefPayMove(){
+  if(!_ootIsBandMode() || !_ootDebriefPayReady) return;
+  try { if(!_ootIsBandAdmin()) return; } catch(e){ return; }
+  Object.keys(gigDebriefs).forEach(function(k){
+    var d = gigDebriefs[k] || {};
+    if(!d.payment || (_ootDebriefPay[k] && _ootDebriefPay[k].payment)) return;
+    var b = db.batch();
+    b.set(_ootDebriefPayCol().doc(k), { payment: String(d.payment).slice(0, 2000), lastEditedBy: String(d.lastEditedBy || ME || ''), lastEditedAt: Number(d.lastEditedAt) || Date.now() });
+    b.update(_ootBandScopedCollection('gigdebriefs').doc(k), { payment: '' });
+    _ootDebriefPay[k] = { payment: d.payment };
+    b.commit().catch(function(){ delete _ootDebriefPay[k]; });
+  });
 }
 
 // ── REHEARSAL PROPOSALS ────────────────────────────────────────────────────
@@ -9489,6 +9530,16 @@ var _knownPropIds = {};
 function listenProposals(){
   // Private-band mode: the band's proposals, reminders and activity (js/oot-rehearsal.js).
   if(_ootIsBandMode()){ _ootListenBandRehearsals(); return; }
+  if(field === 'payment' && _ootIsBandMode()){
+    // PAY-PRIVATE: the leaders' own record; the band-wide debrief keeps none.
+    var rec = { payment: String(value || '').slice(0, 2000), lastEditedBy: String(ME), lastEditedAt: Date.now() };
+    _ootDebriefPay[k] = rec;
+    var b = db.batch();
+    b.set(_ootDebriefPayCol().doc(k), rec);
+    if(gigDebriefs[k] && gigDebriefs[k].payment) b.update(_ootBandScopedCollection('gigdebriefs').doc(k), { payment: '' });
+    b.commit().catch(function(){});
+    return;
+  }
   db.collection('proposals').orderBy('proposedAt','desc').onSnapshot(function(snap){
     var newOnes = [];
     proposals = [];
@@ -23531,10 +23582,10 @@ function openGigSheet(ev){
         ta.className = 'mi';
         ta.style.cssText = 'width:100%;margin:0;resize:vertical;min-height:'+(height||'48px')+';font-family:Exo 2,sans-serif;';
         ta.placeholder = placeholder;
-        ta.value = dbf[fieldKey] || '';
+        ta.value = fieldKey === 'payment' ? _ootDebriefPayNote(evId) : (dbf[fieldKey] || '');
         ta.rows = 2;
         ta.onblur = function(){
-          if(ta.value !== (_getDebrief(evId)[fieldKey]||'')){
+          if(ta.value !== (fieldKey === 'payment' ? _ootDebriefPayNote(evId) : (_getDebrief(evId)[fieldKey]||''))){
             _saveDebriefField(evId, fieldKey, ta.value);
           }
         };
@@ -23544,7 +23595,7 @@ function openGigSheet(ev){
       }
       sect.appendChild(debriefField('WHAT WENT WELL', 'well', 'Songs that landed, audience reactions, etc.'));
       sect.appendChild(debriefField('WHAT DIDN’T', 'poorly', 'Sound issues, set list problems, etc.'));
-      sect.appendChild(debriefField('PAYMENT NOTES', 'payment', 'Paid same night cash, check pending, etc.'));
+      if(_ootDebriefPayVisible()) sect.appendChild(debriefField('PAYMENT NOTES', 'payment', 'Paid same night cash, check pending, etc.'));   // PAY-PRIVATE: leaders only in a private band
 
       // Footer: last edited by
       if(dbf.lastEditedBy){
@@ -27920,6 +27971,8 @@ function _ootFlyerMsgState(m){
   if(det.canceled) return { state: 'canceled', gigId: gigId, text: 'This gig was canceled.' };
   if(date && ev.date && ev.date !== date) return { state: 'moved', gigId: gigId, text: 'The gig moved to ' + nice(ev.date) + ' — this flyer shows the old date.' };
   return { state: 'current', gigId: gigId, text: 'Current flyer · ' + nice(ev.date) + (ver > 1 ? ' · version ' + ver : '') };
+  // PAY-PRIVATE (Dec 24): a musician's Share Pay log holds only their own pay.
+  try { if(window.OOT_PAY_UI && OOT_PAY_UI.privateView && OOT_PAY_UI.privateView()) return OOT_PAY_UI.myLogText(opts); } catch(e){}
 }
 function _isExportChatMessage(m){
   if(m && m.shareType && String(m.shareType).indexOf('flyer:') === 0) return false;   // a flyer is an image: tap it to view, share or save
@@ -28421,6 +28474,8 @@ function exportData(type){
     return text;
   }
   // Build format menu per type
+  // PAY-PRIVATE (Dec 24): a musician's .csv holds only their own pay.
+  try { if(window.OOT_PAY_UI && OOT_PAY_UI.privateView && OOT_PAY_UI.privateView()) return OOT_PAY_UI.myLogCsv(); } catch(e){}
   var formats;
   if(type==='events'){
     formats = [
@@ -33496,7 +33551,9 @@ function rGigHistory(target){
     var venue = det.venue || ev.title || 'Untitled';
     // Try to match a pay log entry by venue substring + date
     var matchedPay = _ootPayFor(ev, venue);
-    var net = matchedPay ? window.OOT_MONEY.netCents(matchedPay) : null;
+    // PAY-PRIVATE: a musician's phone has only their own part of each payout, so it shows their pay, never the net.
+    var mineOnly = !!(matchedPay && matchedPay.kind === 'share');
+    var net = matchedPay ? (mineOnly ? (typeof matchedPay.pay === 'number' ? matchedPay.pay : 0) : window.OOT_MONEY.netCents(matchedPay)) : null;
     // Pretty date
     var dateLabel = ev.date;
     var dateObj = null;
@@ -33527,7 +33584,7 @@ function rGigHistory(target){
     '</div>';
     var rightCol = '<div style="text-align:right;flex-shrink:0;">' +
       (net !== null ? '<div style="font-family:Russo One,sans-serif;font-size:13px;color:#f5c518;">' + window.OOT_MONEY.format(net) + '</div>' : '') +
-      (net !== null ? '<div style="font-size:10px;color:#8aa8d6;">net</div>' : '<div style="font-size:10px;color:#8aa8d6;font-style:italic;">no pay</div>') +
+      (net !== null ? '<div style="font-size:10px;color:#8aa8d6;">' + (mineOnly ? 'your pay' : 'net') + '</div>' : '<div style="font-size:10px;color:#8aa8d6;font-style:italic;">no pay</div>') +
     '</div>';
     card.innerHTML = leftCol + midCol + rightCol;
     card.onclick = (function(date, evid){ return function(){
@@ -33535,6 +33592,9 @@ function rGigHistory(target){
       _gotoTab('cal');
       // Set view to that month if needed
       try {
+  // PAY-PRIVATE (Dec 24): a musician's Pay tab shows only their own pay (js/oot-pay.js renderMine).
+  try { if(window.OOT_PAY_UI && OOT_PAY_UI.privateView && OOT_PAY_UI.privateView()){ OOT_PAY_UI.renderMine(); return; } } catch(e){ try { console.warn('[pay] mine', e); } catch(_){} }
+  try { if(window.OOT_PAY_UI && OOT_PAY_UI.leaderCards && _ootIsBandMode()) OOT_PAY_UI.leaderCards(); } catch(e){}
         var dd = new Date(date + 'T00:00:00');
         if(!isNaN(dd.getTime())){
           if(typeof CY !== 'undefined' && typeof CM !== 'undefined'){
@@ -33564,7 +33624,7 @@ function _ootPayPastGigs(){
 /** The pay entry logged for a gig: by the gig it was logged against, else (older entries) the same date and venue. */
 function _ootPayFor(ev, venue){
   return (typeof pay !== 'undefined' ? pay : []).find(function(p){
-    if(!window.OOT_MONEY.isGig(p)) return false;   // payments and paid-back requests are not gig pay
+    if(!window.OOT_MONEY.isGig(p) && p.kind !== 'share') return false;   // payments and paid-back requests are not gig pay (PAY-PRIVATE: a musician's own part is)
     if(p.gigId) return String(p.gigId) === String(ev.id);
     if(p.date !== ev.date) return false;
     var pv = (p.venue||'').toLowerCase(), v = String(venue||'').toLowerCase();

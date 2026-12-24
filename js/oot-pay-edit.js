@@ -155,6 +155,7 @@
   }
   function played(g) {
     var mine = me();
+    if (g && g.kind === 'share') return String(g.to) === mine;   // PAY-PRIVATE: a musician's own part of the payout
     if ((g.lineup || []).some(function (r) { return r && String(r.id) === mine; })) return true;
     if (!M().hasLineup(g) && centsOf(g)[mine]) return true;
     return (g.edits || []).some(function (e) { return e && e.cents && Object.prototype.hasOwnProperty.call(e.cents, mine); });

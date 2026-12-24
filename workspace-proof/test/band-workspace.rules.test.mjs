@@ -550,7 +550,10 @@ describe('R9 band pay and contacts', () => {
   }
   test('R9.1 same record id in two bands: each band reads only its own pay and contacts', async () => {
     await seedSame();
-    assert.equal((await assertSucceeds(dbAs(A).doc(payPath(NEON)).get())).data().venue, 'Harbor Room');
+    // PAY-PRIVATE (Dec 24): the pay log is the leaders'; R9.8 covers what a musician reads.
+    assert.equal((await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(payPath(NEON)).get())).data().venue, 'Harbor Room');
+    await assertFails(dbAs(MEMBERS.nlAdmin).doc(payPath(VELVET)).get());
+    await assertFails(dbAs(MEMBERS.nlAdmin).collection(paths.bandCollection(VELVET, 'pay')).get());
     await assertFails(dbAs(A).doc(payPath(VELVET)).get());
     await assertFails(dbAs(A).collection(paths.bandCollection(VELVET, 'pay')).get());
     await assertFails(dbAs(A).doc(conPath(VELVET)).get());
@@ -726,6 +729,92 @@ describe('R9 band pay and contacts', () => {
     await assertSucceeds(dbAs(A).doc(col + '/pc-9').delete());
     await assertSucceeds(dbAs(A).doc(col + '/pc-10').set(c('pc-10')));
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(col + '/pc-10').update({ status: 'fixed', decidedBy: MEMBERS.nlOwner.memberId, decidedByName: 'Owner', decidedAt: 6, editAt: 6 }));
+  });
+  // PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay"). A payout holds the gross, the expenses and
+  // everyone's part: only owners and admins read it. A musician reads the pay entries made out to them and their own
+  // part of each payout (payShares/{payId}_{memberId}); nobody else's. Setup shortcut: the payouts are seeded.
+  test('R9.8 members see only their own pay: the pay log is the leaders\'; each part is its person\'s', async () => {
+    const pay = paths.bandCollection(NEON, 'pay'), parts = paths.band(NEON) + '/payShares';
+    const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin, G = MEMBERS.nlGuest;
+    const payout = { id: 71, date: '2026-12-12', venue: 'Pier Street Hall', gross: 800, exp: 60, v: 2, createdBy: OWNER.memberId, createdAt: 1,
+      lineup: [{ id: A.memberId, name: 'A', shares: 1.5, note: 'PA + sound' }, { id: B.memberId, name: 'B', shares: 1 }] };
+    const part = (who, extra = {}) => ({ payId: '71', to: who.memberId, toName: 'Player', sub: false, date: '2026-12-12', venue: 'Pier Street Hall', tracked: true, pay: 44400, shares: '1 share', note: '', reimb: [], edits: [], createdAt: 1, createdBy: OWNER.memberId, v: 1, ...extra });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(pay + '/71').set(payout);
+      await db.doc(pay + '/pm-71a').set({ id: 'pm-71a', kind: 'payment', to: A.memberId, toName: 'A', cents: 20000, method: 'venmo', forPay: '71', date: '2026-12-13', venue: 'Payment to A', gross: 0, exp: 0 });
+      await db.doc(pay + '/pm-71b').set({ id: 'pm-71b', kind: 'payment', to: B.memberId, toName: 'B', cents: 29600, method: 'cash', forPay: '71', date: '2026-12-13', venue: 'Payment to B', gross: 0, exp: 0 });
+      await db.doc(pay + '/pm-71g').set({ id: 'pm-71g', kind: 'payment', to: G.memberId, toName: 'G', cents: 15000, method: 'cash', date: '2026-12-13', venue: 'Payment to G', gross: 0, exp: 0 });
+      await db.doc(parts + '/71_' + A.memberId).set(part(A, { pay: 44400, shares: '1.5 shares', note: 'PA + sound' }));
+      await db.doc(parts + '/71_' + B.memberId).set(part(B, { pay: 29600 }));
+      await db.doc(parts + '/71_' + G.memberId).set(part(G, { pay: 15000, shares: 'Flat $150.00', sub: true }));
+    });
+    // A musician reading the whole payout (the gross, the expenses, everyone's part) is denied; so is the log.
+    await assertFails(dbAs(A).doc(pay + '/71').get(), 'a musician can\'t read the payout');
+    await assertFails(dbAs(A).collection(pay).get(), 'nor list the pay log');
+    await assertFails(dbAs(A).collection(pay).where('to', '==', B.memberId).get(), 'nor list a bandmate\'s pay');
+    await assertFails(dbAs(A).doc(pay + '/pm-71b').get(), 'nor a bandmate\'s payment');
+    // A musician reading another member's part is denied.
+    await assertFails(dbAs(A).doc(parts + '/71_' + B.memberId).get(), 'not a bandmate\'s part');
+    await assertFails(dbAs(A).collection(parts).get(), 'not every part');
+    await assertFails(dbAs(A).collection(parts).where('payId', '==', '71').get(), 'not a payout\'s parts');
+    await assertFails(dbAs(MEMBERS.vsMember).doc(parts + '/71_' + A.memberId).get(), 'not another band');
+    // A musician reading their own part, and the pay made out to them, is allowed.
+    assert.equal((await assertSucceeds(dbAs(A).doc(parts + '/71_' + A.memberId).get())).data().pay, 44400);
+    assert.deepEqual((await assertSucceeds(dbAs(A).collection(parts).where('to', '==', A.memberId).get())).docs.map((d) => d.id), ['71_' + A.memberId]);
+    assert.deepEqual((await assertSucceeds(dbAs(A).collection(pay).where('to', '==', A.memberId).get())).docs.map((d) => d.id), ['pm-71a']);
+    await assertSucceeds(dbAs(A).doc(pay + '/pm-71a').get());
+    // A sub with an account (a guest) sees only their own part and payment.
+    await assertSucceeds(dbAs(G).doc(parts + '/71_' + G.memberId).get(), 'a sub reads their own part');
+    await assertSucceeds(dbAs(G).collection(pay).where('to', '==', G.memberId).get(), 'and their own payments');
+    await assertFails(dbAs(G).doc(parts + '/71_' + A.memberId).get(), 'not a bandmate\'s');
+    await assertFails(dbAs(G).doc(pay + '/71').get(), 'nor the payout');
+    // Leaders read everything.
+    for (const L of [OWNER, ADMIN]) {
+      await assertSucceeds(dbAs(L).doc(pay + '/71').get());
+      await assertSucceeds(dbAs(L).collection(pay).get());
+      await assertSucceeds(dbAs(L).collection(parts).get());
+      await assertSucceeds(dbAs(L).doc(parts + '/71_' + B.memberId).get());
+    }
+    // Leaders keep the parts; a musician can't write, change or remove one…
+    await assertSucceeds(dbAs(ADMIN).doc(parts + '/71_' + B.memberId).set(part(B, { pay: 29700 })));
+    await assertFails(dbAs(ADMIN).doc(parts + '/71_' + B.memberId).set(part(B, { pay: 297.5 })), 'whole cents');
+    await assertFails(dbAs(ADMIN).doc(parts + '/71_x' + B.memberId).set(part(B)), 'the id is payId_person');
+    await assertFails(dbAs(ADMIN).doc(parts + '/71_' + B.memberId).set(part(B, { gross: 800 })), 'no payout totals on a part');
+    await assertFails(dbAs(A).doc(parts + '/71_' + A.memberId).set(part(A, { pay: 99900 })), 'not even their own');
+    await assertFails(dbAs(A).doc(parts + '/71_' + A.memberId).delete());
+    await assertSucceeds(dbAs(OWNER).doc(parts + '/71_' + G.memberId).delete());
+    // …except the parts of a payout they are logging, in the same batch, as new parts.
+    const log = (id, by, withParts, extra = {}) => {
+      const db = dbAs(by), bt = db.batch();
+      bt.set(db.doc(pay + '/' + id), { id: Number(id), date: '2026-12-19', venue: 'Back Porch', gross: 300, exp: 0, v: 2, createdBy: by.memberId, createdAt: 2, lineup: [{ id: A.memberId, name: 'A', shares: 1 }, { id: B.memberId, name: 'B', shares: 1 }], ...extra });
+      withParts.forEach((w) => bt.set(db.doc(parts + '/' + id + '_' + w.memberId), part(w, { payId: id, pay: 15000, createdBy: by.memberId })));
+      return bt.commit();
+    };
+    await assertSucceeds(log('81', A, [A, B]), 'a musician logs a payout with its parts');
+    await assertFails(dbAs(A).doc(parts + '/81_' + B.memberId).get(), 'and still reads only their own part');
+    await assertFails(log('81', A, [A]), 'not a second time (the payout is there already)');
+    await assertFails(log('82', A, [A], { createdBy: B.memberId }), 'only for a payout they are adding');
+    await assertFails(dbAs(A).doc(parts + '/83_' + A.memberId).set(part(A, { payId: '83' })), 'not without the payout');
+    await assertFails(log('84', G, [G]), 'a guest doesn\'t log pay');
+  });
+  // PAY-PRIVATE (Dec 24): a debrief's payment notes can name the fee; they are the leaders' (debriefPay).
+  test('R9.9 debrief payment notes: only owners and admins read or write them; the band-wide debrief keeps none', async () => {
+    const deb = paths.bandCollection(NEON, 'gigdebriefs'), dp = paths.band(NEON) + '/debriefPay';
+    await assertSucceeds(dbAs(A).doc(deb + '/e9').set({ vibe: 'good', well: 'the horns', payment: '', lastEditedBy: A.memberId, lastEditedAt: 1 }));
+    await assertFails(dbAs(A).doc(deb + '/e9').set({ vibe: 'good', payment: '$800 cash, Joe paid', lastEditedBy: A.memberId }), 'no payment notes on the band-wide debrief');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(deb + '/e9').set({ vibe: 'good', payment: '$800 cash' }), 'not even from a leader');
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(dp + '/e9').set({ payment: '$800 cash, Joe paid', lastEditedBy: MEMBERS.nlOwner.memberId, lastEditedAt: 2 }));
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(dp + '/e9').get());
+    await assertFails(dbAs(A).doc(dp + '/e9').get(), 'a musician can\'t read them');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(dp + '/e9').get());
+    await assertFails(dbAs(A).doc(dp + '/e9').set({ payment: 'x' }), 'nor write them');
+    await assertFails(dbAs(MEMBERS.nlOwner).doc(dp + '/e9').set({ payment: 'x', fee: 800 }), 'only these fields');
+    // Notes saved on a debrief before Dec 24 stay until a leader's app moves them: kept as they are, or blanked.
+    await testEnv.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(deb + '/e10').set({ vibe: 'meh', payment: 'Check pending $600' }); });
+    await assertSucceeds(dbAs(A).doc(deb + '/e10').set({ vibe: 'good', payment: 'Check pending $600' }), 'a musician\'s save keeps old notes as they are');
+    await assertFails(dbAs(A).doc(deb + '/e10').set({ vibe: 'good', payment: 'Check pending $700' }), 'but can\'t change them');
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(deb + '/e10').update({ payment: '' }), 'a leader\'s app blanks them once moved');
   });
   test('R9.4 how to pay me: only the musician writes theirs; only they and the band\'s owners/admins read it', async () => {
     const hp = (m) => paths.band(NEON) + '/payHandles/' + m;
@@ -1262,6 +1351,42 @@ describe('R14 create a band, invite and join through the rules', () => {
     // All 8 taken: the clock's pick again.
     assert.equal(SETUP.distinctColor(['#4a9eff', '#06d6a0', '#f5c518', '#c47dff', '#ff8a5c', '#ff6b9a', '#5ce1e6', '#a3e635'], now), SETUP.joinColor(now));
     assert.equal(SETUP.distinctColor(['#4A9EFF'], now), '#06d6a0', 'case does not matter');
+  });
+
+  // BAND-TIMEZONE (Dec 24): automatic reminders keep to the band's waking hours on the band's own clock. A new band takes
+  // its creator's phone zone; a band made before that gets it from the first owner or admin to open the app.
+  test('R14.16 BAND-TIMEZONE: a new band stores its zone; an older band gets one filled in by an owner or admin, never by a musician', async () => {
+    if (/r968-closed/.test(process.env.OOT_RULES_FILE || '') && !fs.readFileSync(process.env.OOT_RULES_FILE, 'utf8').includes('bandZoneOk')) {
+      // Production rules from before BAND-TIMEZONE (the app may be published first): a band still starts, without its
+      // zone, and the owner's next open fills it in (the owner may change the band record).
+      const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Low Tide Trio', displayName: 'Rich', timeZone: 'America/Los_Angeles' });
+      assert.equal((await read(`bands/${bandId}`)).timeZone, undefined, 'started without the zone');
+      await assertSucceeds(as(RICH).doc(`bands/${bandId}`).update({ timeZone: 'America/Los_Angeles' }));
+      return;
+    }
+    const made = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Low Tide Trio', displayName: 'Rich', timeZone: 'America/Los_Angeles' });
+    assert.equal((await read(`bands/${made.bandId}`)).timeZone, 'America/Los_Angeles');
+    // Without one given, the creating device's zone (here, this test's).
+    const dflt = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Second Trio', displayName: 'Rich' });
+    assert.equal((await read(`bands/${dflt.bandId}`)).timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    // A malformed zone is refused at create (written by hand).
+    await assertFails(as(MARY).doc('bands/bad-zone').set({ bandId: 'bad-zone', name: 'x', ownerUid: MARY, createdAt: 1, createdBy: MARY, timeZone: 'Not a zone; drop' }));
+    // An older band with no zone: an admin fills it in once; a musician can't; an admin can't change it after.
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Old Band', displayName: 'Rich', timeZone: '' });
+    assert.equal((await read(`bands/${bandId}`)).timeZone, undefined, 'made before: no zone');
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Old Band', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Jo' });
+    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Old Band', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(MARY), { bandId, token: inv2.token, uid: MARY, displayName: 'Sam' });
+    await (await ACCESS.openBand(as(RICH), { bandId, uid: RICH })).setMemberRole(MARY, 'admin');
+    await assertFails(as(DRUM).doc(`bands/${bandId}`).update({ timeZone: 'America/New_York' }), 'a musician can\'t set it');
+    await assertFails(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'x'.repeat(65) }), 'too long');
+    await assertFails(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'America/Chicago', name: 'Renamed' }), 'an admin fills in the zone only');
+    await assertSucceeds(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'America/Chicago' }));
+    await assertFails(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'America/Denver' }), 'an admin can\'t change it once set');
+    // The owner can correct it (the band's settings are the owner's), but only to a zone-shaped name.
+    await assertSucceeds(as(RICH).doc(`bands/${bandId}`).update({ timeZone: 'America/Denver' }));
+    await assertFails(as(RICH).doc(`bands/${bandId}`).update({ timeZone: 42 }));
   });
 
   test('R14.2 invitations: owner creates; the link holder sees the band name; join once; expired/revoked refused', async () => {
@@ -2659,7 +2784,9 @@ describe('R26 GUEST-UI: what a guest is no longer shown is what the rules refuse
     for (const col of ['pay', 'proposals', 'contacts', 'memberContacts']) {
       const p = col === 'proposals' ? `bands/${NEON}/proposals` : paths.bandCollection(NEON, col);
       await assertFails(dbAs(G).collection(p).get(), 'guest lists ' + col);
-      await assertSucceeds(dbAs(M).collection(p).get(), 'musician lists ' + col);
+      // PAY-PRIVATE (Dec 24): a musician lists only the pay made out to them (R9.8).
+      if (col === 'pay') await assertSucceeds(dbAs(M).collection(p).where('to', '==', M.memberId).get(), 'musician lists their own pay');
+      else await assertSucceeds(dbAs(M).collection(p).get(), 'musician lists ' + col);
     }
   });
 });

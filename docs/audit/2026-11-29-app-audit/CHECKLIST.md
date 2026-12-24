@@ -4843,3 +4843,34 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
   the lessons in Help order, who sees details appear between the two videos. *Fix:* add them in one lesson where a leader
   would (Book a gig would grow by two lines, so a short "Add the booking contact and notes" line there, or a fill-in in
   Change or cancel a gig). *Proof:* book-gig's stored gig equals PIER field by field, contact and notes included.
+
+- [x] **PAY-PRIVATE** *(Rich, Dec 24: "Members should only see their own pay")* Every musician could see the band's whole money picture.
+  - **Who was exposed:** every "member" in a band. Guests could not read pay.
+    - The Pay header showed the **Band total**.
+    - Each payout's sheet showed the **gross, the expenses (with labels), the split, and every bandmate's and sub's amount** and whether they were paid.
+    - The Pay log showed each payout's **net**, and Share Pay log gave all of it as text or CSV.
+    - Calendar → Past gigs showed each gig's **net**.
+    - The gig debrief's **PAYMENT NOTES** ("$600 cash from Joe…") were shown to everyone.
+    - The **database** let any member read the whole pay log directly, whatever the screens showed.
+  - **Fixed (built and tested locally; NOT live):**
+    - The pay log is owners' and admins' only. Each person reads only their own part of each payout (`payShares`) and the entries made out to them.
+    - Payment notes moved to the leaders-only `debriefPay`.
+    - A musician's Pay shows "This year", "Your cut", their own pay per gig, their own line on a payout, their balance, their report and their own Share Pay log.
+    - Leaders' screens are unchanged.
+    - Design, rules diff, migration and decisions: [PAY-PRIVATE.md](PAY-PRIVATE.md).
+  - **Proof:**
+    - rules R9.8 and R9.9 (`band-workspace.rules.test.mjs`): a member reading the payout, a bandmate's part or a bandmate's payment is denied; reading their own is allowed; leaders read all;
+    - unit tests PP1–PP3 (`pay-ledger.unit.test.mjs`): a musician's own view gives the leader's numbers, and a part holds nothing else;
+    - migration PPM1–PPM3 (`pay-private.emulator.test.mjs`): local only, dry run, apply, idempotent, rollback;
+    - browser PP-B1 (`payprivate.browser.test.mjs`): a new band from sign-up. Sam's and Eli's phones each show only their own pay, never the gross or a bandmate's amount (checked every frame), and a direct read of the payout is refused;
+    - `payshares` and `pay-contacts` are updated.
+  - **Needs Rich's yes:** the production rules change (publish the app first), and moving a live band's data. A leader's first open does it, or the tool's live version, which is not built.
+  - **Follow-ups:**
+    - The r968 switch-over copies payment notes into `gigdebriefs` and writes no parts until Rich first opens the app (PAY-PRIVATE.md §4).
+    - Guests could see their own pay (a proposal).
+    - `production/firestore.r968-closed.rules` needs regenerating at publish (`node production/build-rules.mjs`; SW-U3 fails until then, by design).
+  - **Lessons to re-film** (a musician's Pay now looks different):
+    - **Getting paid (pay-me):** Sam's log, payout and header;
+    - **Settle up:** Sam's payout sheet shows only his line;
+    - **Pay:** if it shows Sam's phone.
+    - Also check **pay-reports** and **reimburse**.

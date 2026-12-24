@@ -299,14 +299,22 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await openPay(sp);
   await openLog(sp);
   await row(sp, 'Pier Street Hall').waitFor();
-  assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /Owed \$75\.71 \$700\.00 You: \$235\.71$/);
+  // PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay"): Sam's row is his pay, never the gig's net.
+  assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /Owed \$75\.71 \$235\.71 Your pay$/);
+  assert.doesNotMatch(flat(await sp.innerText('#oot-pay-log')), /\$700\.00|\$800\.00|Dee Lane|Ana Cruz|Pat Rivera/, 'no net, gross or bandmates\' pay');
   assert.equal(flat(await sp.innerText('#mc2')), '$235.71');
+  assert.equal(flat(await sp.innerText('#bt')), gd.getFullYear() === new Date().getFullYear() ? '$235.71' : '$0.00', 'his own pay this year, not the band total');
+  assert.deepEqual([flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcl')), flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcs'))], ['This year', String(new Date().getFullYear())]);
   assert.match(flat(await sp.innerText('#pay-balances .pb-mybal')), /^Your balance · Band owes you \$75\.71 ›$/);   // Dec 11: the title inside the pill
   await shot(sp, 'pay-tab-member');
   await row(sp, 'Pier Street Hall').click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
   assert.match(flat(await splitLine(sp, 'Sam Okafor').innerText()), /^Sam Okafor \(you\) 1\.5 shares Why: PA \+ sound \+ \$40\.00 paid back \(Gas for the PA run\) \$235\.71 \$75\.71 still owed$/);
   assert.equal(await sp.locator('#oot-pay-split .ps-mark, #oot-pay-split .ps-remove, #oot-pay-split .ps-markall').count(), 0, 'musicians don\'t mark paid or remove');
+  // PAY-PRIVATE: his own line only: no gross, no expenses, no bandmate's or sub's amount.
+  assert.equal(await sp.locator('#oot-pay-split .ps-row').count(), 1, 'only Sam\'s own line');
+  assert.doesNotMatch(flat(await sp.innerText('#oot-pay-split')), /Gross|expenses|Bar tab|\$700\.00|\$800\.00|\$60\.00|Dee Lane|Ana Cruz|Pat Rivera|\$150\.00|\$157\.1/);
+  assert.match(flat(await sp.innerText('#oot-pay-split .ps-basis')), /^Your own pay on this gig\. Only the band’s owners and admins see the whole payout\.$/);
   await sp.click('#oot-pay-split .ps-close');
   await closeLog(sp);
   await sp.click('#pay-balances .pb-mybal .pb-row');
@@ -596,6 +604,11 @@ test('PAYS2 Sam asks to be paid back for a PA cable (receipt photo); Pat approve
   await shot(sp, 'pay-log-member');
   await sp.click('#pf button.sb');
   await waitForToast(sp, (t) => /Back Porch Session logged/.test(t.text));
+  // PAY-PRIVATE: the payout leaves Sam's phone; his own part of it shows at once (written with it), nobody else's.
+  await openLog(sp);
+  await row(sp, 'Back Porch Session').waitFor();
+  assert.match(flat(await row(sp, 'Back Porch Session').innerText()), /\$100\.00 Your pay$/);
+  await closeLog(sp);
   const porch = Object.values(await listDocs(testEnv, `bands/${S.bandId}/pay`)).find((d) => d.venue === 'Back Porch Session');
   assert.deepEqual(porch.lineup.map((x) => Object.keys(x).sort().join('+') + ':' + x.shares), ['id+name+shares:1', 'id+name+shares:1', 'id+name+shares:1']);
   assert.equal(porch.costs, undefined);

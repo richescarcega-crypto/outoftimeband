@@ -43,6 +43,7 @@ import { REPO_ROOT } from './test-app-server.mjs';
 
 const require = createRequire(import.meta.url);
 const PUBLISH = require(path.join(REPO_ROOT, 'js', 'oot-setlist-publish.js'));
+const PAY_LEDGER = require(path.join(REPO_ROOT, 'js', 'oot-pay-ledger.js'));
 
 // ── Clock and dates ──────────────────────────────────────────────────────────────────────────────────────────────
 export const CLOCK = '2026-12-10T18:20:00-06:00';   // Thursday, Dec 10, 6:20 PM in Chicago
@@ -469,6 +470,13 @@ export function historyDocs(ctx) {
       const id = `pm-${paid}-${i + 1}`;
       put(`${B(p.band)}/pay/${id}`, { id, kind: 'payment', to: U(k), toName: CAST[k].name, cents: each, method: METHOD[k], date: D(p.paid[0]).ymd, forPay: logged, note: '', venue: 'Payment to ' + CAST[k].name, gross: 0, exp: 0, createdBy: by, createdByName: byName, createdAt: paid });
     });
+  }
+  // PAY-PRIVATE (Dec 24): a musician reads only their own part of each payout (payShares), as a leader's app (or the
+  // migration tool, workspace-proof/migration/pay-private.mjs) writes them from the pay log.
+  for (const b of Object.keys(BANDS)) {
+    const pays = out.filter(([p]) => p.startsWith(`${B(b)}/pay/`)).map(([, d]) => d);
+    const parts = PAY_LEDGER.shareDocs(pays, members(b).map((k) => ({ id: U(k), name: CAST[k].name })));
+    for (const [id, d] of Object.entries(parts)) put(`${B(b)}/payShares/${id}`, d);
   }
   // Contacts.
   for (const c of CONTACTS) {

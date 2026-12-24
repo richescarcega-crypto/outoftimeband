@@ -25,6 +25,7 @@ import {
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const EXPORT_DIR = process.env.OOT_EXPORT_DIR || '';
+const PAY_LEDGER = require('../../js/oot-pay-ledger.js');
 
 let testEnv, server, browser;
 
@@ -63,6 +64,13 @@ async function resetData(extra = []) {
   ];
   for (const [band, list] of Object.entries(ROSTER)) {
     list.forEach(([id, name, inst], i) => w.push([`bands/${band}/members/${id}`, { name, inst, color: '#4a9eff', status: 'active', order: i }]));
+  }
+  // PAY-PRIVATE (Dec 24): a musician reads only their own part of each payout (bands/{b}/payShares). Seeded as the
+  // migration tool (workspace-proof/migration/pay-private.mjs) makes them from the seeded payouts: a setup shortcut.
+  for (const band of Object.keys(ROSTER)) {
+    const pays = [...w, ...extra].filter(([path]) => path.startsWith(`bands/${band}/pay/`)).map(([, d]) => d);
+    const parts = PAY_LEDGER.shareDocs(pays, ROSTER[band].map(([id, name]) => ({ id, name })));
+    for (const [id, d] of Object.entries(parts)) w.push([`bands/${band}/payShares/${id}`, d]);
   }
   for (const u of Object.values(USERS)) {
     u.uid = await createUser(u.email);
@@ -135,7 +143,8 @@ async function openContactsExport(page) {
 }
 async function payScreen(page) {
   await page.click('#tb-pay');
-  await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0 && /members?$/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
+  // A leader's card counts the members; a musician's (PAY-PRIVATE) says "all gigs".
+  await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0 && /members?$|all gigs$/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
   // The band Pay tab keeps the log behind the "Pay log" pill; open it the way a bandmate would.
   const pill = page.locator('#pay-balances .pb-log-open');
   if (await pill.isVisible().catch(() => false)) { await pill.click(); await page.waitForSelector('#oot-pay-log #pl .pay-log-row'); }
@@ -199,12 +208,16 @@ test('PC1 ALPHA (3 members): $100.10 − $90.05 shows $10.05; a new $100 gig spl
   await shot(a1.page, 'pc1-alpha-pay');
   await assertNoSharedPayContacts(a1.page, 'ALPHA owner');
   assert.deepEqual(await forbiddenSeen(a1.page), []);
+  // PAY-PRIVATE: the owner's phone writes each bandmate's part of the new payout (payShares) before it closes.
+  for (let i = 0; i < 50 && !Object.keys(await listDocs(testEnv, `bands/${ALPHA}/payShares`)).some((k) => k.endsWith('_a2') && !k.startsWith(SAME_ID)); i++) await a1.page.waitForTimeout(200);
   await a1.ctx.close();
-  // Second member in roster order gets $33.33 of the $100 gig.
+  // Second member in roster order gets $33.33 of the $100 gig. PAY-PRIVATE (Rich, Dec 24): a musician sees only their
+  // own pay: this year's and all of it on top, never the band's total; each row is their pay, not the gig's net.
   const a2 = await newMusicianPage('PC1-a2', server.origin);
   await openApp(a2.page, q(ALPHA, USERS.a2), server.origin);
   p = await payScreen(a2.page);
-  assert.deepEqual([p.total, p.mine], ['$110.05', '$36.68']);
+  assert.deepEqual([p.total, p.mine, p.size], ['$36.68', '$36.68', 'all gigs']);
+  assert.deepEqual(p.rows.map((r) => r.replace(/ [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}(, \d{4})?/, '')), ['$ ALPHA Pier Night · Owed $33.33 $33.33 Your pay', '$ ALPHA Harbor Room $3.35 Your pay']);
   await a2.ctx.close();
   assert.deepEqual(await sharedSnap(), before, 'shared pay and contacts untouched');
 });
@@ -269,12 +282,22 @@ test('PC4 switching bands in one browser shows each band\'s pay, totals, contact
   await openApp(s.page, q(ALPHA, USERS.both), server.origin);
   await s.page.evaluate((m) => { window.__forbiddenMarkers = m; }, [...SHARED, ...B_MARKS, ...OOT_ROSTER]);
   let p = await payScreen(s.page);
-  assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$3.35', '/ 3 members']);
+  // PAY-PRIVATE (Dec 24): Dana is a musician in both bands: her own pay only (this year's, then all of it).
+  assert.deepEqual([p.total, p.mine, p.size], ['$3.35', '$3.35', 'all gigs']);
   assert.deepEqual(await contactNames(s.page), ['ALPHA Pat Promoter']);
   await s.page.evaluate((m) => { ootSwitchBand('bravo-unit'); window.__forbiddenSeen = []; window.__forbiddenMarkers = m; }, [...SHARED, ...A_MARKS, ...OOT_ROSTER]);
   await s.page.waitForFunction(() => String(ME) === 'b4', null, { timeout: 15000 });
   p = await payScreen(s.page);
-  assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$2.51', '/ 4 members'], 'fourth in roster order gets $2.51');
+  assert.deepEqual([p.total, p.mine, p.size], ['$2.51', '$2.51', 'all gigs'], 'fourth in roster order gets $2.51');
+  // Her Share Pay log is her own pay only: no gross, no expenses, no bandmate's cut.
+  await openPayExport(s.page);
+  await sheetRows(s.page);
+  await s.page.locator('#share-chooser-overlay [data-export="save:txt"]').click();
+  await waitFiles(s, 1);
+  const mine = s.files.shift();
+  assert.equal(mine.name, 'BRAVO-Unit-PayLog.txt');
+  assert.match(mine.text, /^BRAVO Unit — my pay log\n\nBRAVO Copper Hall \(2026-11-21\)\n  Your pay: \$2\.51 \(Equal split\)\n\nYour total: \$2\.51\n/);
+  assert.doesNotMatch(mine.text, /Gross|Expenses|Net|\$10\.05|\$100\.10|Emery|Finley|Gray|\$2\.52/);
   assert.deepEqual(await contactNames(s.page), ['BRAVO Sam Sound']);
   await openContactsExport(s.page);
   await sheetRows(s.page);

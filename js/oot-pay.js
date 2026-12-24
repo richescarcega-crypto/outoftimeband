@@ -768,6 +768,7 @@
     return bits.join(' + ');
   }
   function reopenBreakdown(id) {
+    if (privateView()) { partSheet(id); return; }
     var rost = roster(), po = M().payout(entries(), rost);
     var r = po.entries.find(function (x) { return String(x.entry.id) === String(id); });
     if (r && r.basis === 'lineup') breakdown(r, rost);
@@ -1114,6 +1115,7 @@
     var since = seenSince(), mine = me();
     entries().forEach(function (e) {
       if (!e || e.kind === 'payment' || e.kind === 'request' || String(e.createdBy) === mine || !(e.createdAt > since)) return;
+      if (e.kind === 'share') { if (String(e.to) === mine && typeof e.pay === 'number') out.push(e); return; }   // PAY-PRIVATE: my part of a new payout
       if (Array.isArray(e.lineup) && e.lineup.some(function (x) { return x && String(x.id) === mine; })) out.push(e);
     });
     if (admin()) waitingRequests().forEach(function (r) { if (String(r.createdBy) !== mine && r.createdAt > since) out.push(r); });
@@ -1163,6 +1165,7 @@
   /** The pay log changed: tell a musician about a new outcome while the app is open. */
   function onPay() {
     watchSeen();
+    scheduleSync();
     var sc = document.getElementById('sc-pay');
     if (sc && sc.classList.contains('on') && !document.hidden) markTabSeen();   // on screen: it's seen as it arrives
     if (!on() || admin()) return;
@@ -1239,6 +1242,8 @@
   function afterRender(po, rost) {
     if (!on()) return;
     injectCss();
+    ensureFeed();
+    scheduleSync();
     var all = entries(), led = L().ledger(all, rost), mine = me(), canPay = admin();
     // Each payout logged with who played: your part (or that you didn't play) and whether it's paid.
     po.entries.forEach(function (row) {
@@ -1355,16 +1360,229 @@
    */
   function save(p) {
     if (!on() || !p || !p.v) return false;
+    if (!admin()) { savePlain(p); return true; }
     var reqIds = (p.costs || []).filter(function (k) { return k.requestId; }).map(function (k) { return k.requestId; });
     var upd = requests().filter(function (r) { return reqIds.indexOf(String(r.id)) >= 0; }).map(function (r) { return Object.assign({}, r, { status: 'added', inPay: String(p.id), addedAt: Date.now() }); });
     writeAll([p].concat(upd), function () { toast(p.venue + ' logged. Tap it to mark people paid.', { tone: 'success' }); });
     return true;
   }
 
+
+  // ── PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay") ──────────────────────────────────────────
+  // A payout holds the gross, the expenses and everyone's part, so only owners and admins read the pay log. Their
+  // phones keep each person's part (bands/{b}/payShares/{payId}_{personId}, js/oot-pay-ledger.js shareDocs) in step
+  // with it. A musician's phone reads only their own: the pay entries made out to them (payments, reimbursements,
+  // paid-back requests) and their parts, which `pay` holds as entries of kind 'share'. Balances, Mark paid's
+  // statuses, requests, notices and the report work out from those exactly as before, for that one person.
+  // If the live database rules don't know payShares yet, a musician's phone reads the pay log as it used to.
+  var feed = { mode: '', col: null, changed: null, gen: 0, unsubs: [], own: [], parts: [], have: {}, payReady: false, partsReady: false, fellBack: false, syncT: 0, id: "", retries: 0 };
+  function privateView() { return on() && !admin() && feed.mode !== 'all'; }
+  function sharesCol() { return db.collection('bands/' + bandId() + '/payShares'); }
+  function myParts() { var mine = who(); return entries().filter(function (e) { return e && e.kind === 'share' && String(e.to) === mine; }); }
+  /** Who I am in this band, from the band session (ME can still be another band's id, or unset, while a band opens). */
+  function who() { return feedId() || me(); }
+  function feedId() { try { var s = _ootSetlistStore().session(); if (s && s.memberId) return String(s.memberId); } catch (e) {} return ''; }
+  function warnFeed(err) { try { console.warn('[pay] ' + (err && err.code || err)); } catch (e) {} }
+  function stopFeed() { feed.unsubs.forEach(function (u) { try { u(); } catch (e) {} }); feed.unsubs = []; clearTimeout(feed.syncT); }
+  function docs(snap) { var l = []; snap.forEach(function (d) { l.push(Object.assign({ id: d.id }, d.data())); }); return l; }
+  function publish() {
+    if (feed.mode === 'mine') {
+      var list = feed.own.concat(feed.parts.map(L().shareEntry));
+      list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(a.id).localeCompare(String(b.id)); });
+      window.pay = list;
+    }
+    if (typeof feed.changed === 'function') feed.changed();
+  }
+  /** listenPay (js/oot-app.js) in a private band: col is bands/{b}/pay; changed() redraws Pay. Returns the unsubscribe. */
+  function listen(col, changed) {
+    stopFeed();
+    var gen = ++feed.gen;
+    feed.col = col; feed.changed = changed; feed.mode = ''; feed.fellBack = false; feed.retries = 0;
+    (function start(tries) {
+      if (gen !== feed.gen) return;
+      var role = null; try { role = _ootMyBandRole(); } catch (e) {}
+      if ((!role || !feedId()) && tries < 80) { setTimeout(function () { start(tries + 1); }, 250); return; }
+      attach(role === 'owner' || role === 'admin' ? 'all' : 'mine');
+    })(0);
+    return function () { feed.gen++; stopFeed(); feed.mode = ''; feed.col = null; };
+  }
+  function attach(mode) {
+    stopFeed();
+    feed.mode = mode; feed.own = []; feed.parts = []; feed.have = {}; feed.payReady = false; feed.partsReady = false; feed.id = feedId();
+    var gen = feed.gen;
+    var live = function (fn) { return function (x) { if (gen === feed.gen && feed.mode === mode) fn(x); }; };
+    try {
+      if (mode === 'all') {
+        // A musician here only because their own pay was refused (older rules let them read the whole log). If this is
+        // refused too, the newer rules are in place: back to their own pay, a few times at most.
+        var allDenied = live(function (err) {
+          warnFeed(err);
+          if (!admin() && feed.fellBack && err && err.code === 'permission-denied' && (feed.retries = (feed.retries || 0) + 1) <= 3) {
+            feed.fellBack = false; setTimeout(live(function () { attach('mine'); }), 500 * feed.retries);
+          }
+        });
+        feed.unsubs.push(feed.col.orderBy('date', 'desc').onSnapshot(live(function (snap) { window.pay = docs(snap); feed.payReady = true; publish(); scheduleSync(); }), allDenied));
+        if (admin()) feed.unsubs.push(sharesCol().onSnapshot(live(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); feed.have = h; feed.partsReady = true; scheduleSync(); }), warnFeed));
+      } else {
+        var mine = feed.id || me();
+        var fallBack = live(function (err) {
+          if (!err || err.code !== 'permission-denied' || feed.fellBack) { warnFeed(err); return; }
+          feed.fellBack = true; attach('all');
+        });
+        feed.unsubs.push(feed.col.where('to', '==', mine).onSnapshot(live(function (snap) { feed.own = docs(snap); feed.payReady = true; publish(); }), fallBack));
+        feed.unsubs.push(sharesCol().where('to', '==', mine).onSnapshot(live(function (snap) { feed.parts = docs(snap).map(function (d) { delete d.id; return d; }); feed.partsReady = true; publish(); }), fallBack));
+      }
+    } catch (e) { warnFeed(e); }
+  }
+  /** My role changed while the app was open (made an admin, or no longer one): read what the new role reads. */
+  function ensureFeed() {
+    if (!feed.col || !feed.mode || !on()) return;
+    var want = admin() ? 'all' : 'mine';
+    if (want !== feed.mode && !(want === 'mine' && feed.fellBack)) attach(want);
+    else if (feed.mode === 'mine' && feedId() && feedId() !== feed.id) attach('mine');   // the band session says who I am now
+  }
+  function scheduleSync() {
+    if (feed.mode !== 'all' || !admin()) return;
+    clearTimeout(feed.syncT);
+    feed.syncT = setTimeout(syncShares, 700);
+  }
+  /** Owners and admins: write the parts that differ from the pay log, remove the ones it no longer has. */
+  function syncShares() {
+    if (feed.mode !== 'all' || !admin() || !feed.payReady || !feed.partsReady || !bandId()) return;
+    var rost = roster(); if (!rost.length) return;
+    var want = L().shareDocs(entries(), rost), have = feed.have, ops = [];
+    Object.keys(want).forEach(function (k) { if (!L().sameShare(want[k], have[k])) ops.push([k, want[k]]); });
+    Object.keys(have).forEach(function (k) { if (!want[k]) ops.push([k, null]); });
+    for (var i = 0; i < ops.length; i += 400) {
+      var b = db.batch();
+      ops.slice(i, i + 400).forEach(function (op) { if (op[1]) b.set(sharesCol().doc(op[0]), op[1]); else b.delete(sharesCol().doc(op[0])); });
+      b.commit().catch(warnFeed);   // quiet: the next change tries again
+    }
+  }
+  /** A musician's payout: it and each player's part in one batch, so each bandmate sees their part at once. */
+  function savePlain(p) {
+    var parts = L().shareDocs([p], roster());
+    var write = function (withParts) {
+      var b = db.batch();
+      b.set(col().doc(String(p.id)), p);
+      if (withParts) Object.keys(parts).forEach(function (k) { b.set(sharesCol().doc(k), parts[k]); });
+      return b.commit();
+    };
+    var w = write(true).catch(function (err) { if (err && err.code === 'permission-denied') return write(false); throw err; });
+    _ootAfterWrite(_ootBandWrite(function () { return w; }, 'pay log'), function () { toast(p.venue + ' logged. Your part is on Pay; the bandleader sees the whole payout.', { tone: 'success' }); });
+  }
+
+  // ── A musician's Pay tab: only their own pay ───────────────────────────────────────────────────────────────────
+  function card(id, label, value, sub, subId) {
+    var el = document.getElementById(id); if (!el) return;
+    var c = el.parentNode, l = c.querySelector('.fcl'), s = subId ? document.getElementById(subId) : c.querySelector('.fcs');
+    if (l && label != null) l.textContent = label;
+    el.textContent = value;
+    if (s && sub != null) s.textContent = sub;
+  }
+  /** rPay for owners and admins: the two totals keep their usual titles (a musician made an admin mid-session). */
+  function leaderCards() {
+    var bt = document.getElementById('bt'), mc = document.getElementById('mc2');
+    if (bt) { var l = bt.parentNode.querySelector('.fcl'), s = bt.parentNode.querySelector('.fcs'); if (l) l.textContent = 'Band total'; if (s) s.textContent = 'all gigs'; }
+    if (mc) { var l2 = mc.parentNode.querySelector('.fcl'); if (l2) l2.textContent = 'Your cut'; }
+  }
+  function partStatus(g, led) {
+    var st = (led.pays[String(g.id)] || { people: [] }).people.find(function (x) { return x.id === me(); });
+    return st || { status: 'none', due: 0, paid: 0 };
+  }
+  function backLabel(r, g) {
+    var t = String(r.label || ''), tail = ' \u00b7 ' + (g.venue || 'Gig');
+    return t.slice(-tail.length) === tail ? t.slice(0, -tail.length) : t;
+  }
+  /** rPay for a musician: this year's and all their pay on top; the log lists only their own parts. */
+  function renderMine() {
+    injectCss();
+    var all = entries(), rost = roster(), mine = who(), led = L().ledger(all, rost), parts = myParts();
+    var yr = String(new Date().getFullYear()), total = 0, year = 0;
+    L().movements(all, rost).forEach(function (x) { if (x.personId !== mine || x.type !== 'pay') return; total += x.cents; if (String(x.date || '').slice(0, 4) === yr) year += x.cents; });
+    card('bt', 'This year', fmt(year), yr);
+    card('mc2', 'Your cut', fmt(total), 'all gigs', 'cs');
+    var pl = document.getElementById('pl');
+    if (pl) {
+      pl.innerHTML = parts.length ? parts.map(function (g) {
+        var st = partStatus(g, led), played = typeof g.pay === 'number';
+        var tag = st.status === 'paid' ? '<span class="pl-status pl-paid"><span class="pl-dot"></span>You’re paid</span>'
+          : (st.status === 'owed' || st.status === 'part') ? '<span class="pl-status pl-owed"><span class="pl-dot"></span>Owed ' + fmt(st.due - st.paid) + '</span>' : '';
+        return '<div class="pay-log-row" data-pay-id="' + esc(String(g.id)) + '" data-basis="share" role="button" tabindex="0" style="background:#101e34;border-radius:8px;padding:9px 11px;margin-bottom:6px;display:flex;align-items:center;gap:10px;">' +
+          '<div class="pay-log-icon" style="width:30px;height:30px;border-radius:7px;background:rgba(245,197,24,.1);color:#f5c518;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">$</div>' +
+          '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;">' + esc(g.venue || 'Gig') + '</div><div style="font-size:11px;color:#aaa;margin-top:2px;">' + esc(dateLabel(g.date)) + (tag ? ' · ' + tag : '') + '</div></div>' +
+          '<div style="text-align:right;flex-shrink:0;"><div style="font-family:Russo One,sans-serif;font-size:15px;color:#f5c518;" data-pay-net>' + (played ? fmt(g.pay) : '—') + '</div><div style="font-size:10px;color:#4a9eff;">' + (played ? 'Your pay' : (g.reimb && g.reimb.length ? 'Paid back only' : 'Not in the lineup now')) + '</div></div>' +
+          '</div>';
+      }).join('') : '<div class="pay-empty" style="color:#dbe6f7;padding:10px 8px;">No activity to report yet.</div>';
+      Array.prototype.forEach.call(pl.querySelectorAll('.pay-log-row[data-pay-id]'), function (el) { el.onclick = function () { partSheet(el.getAttribute('data-pay-id')); }; });
+    }
+    afterRender({ entries: parts.map(function (g) { return { entry: g, basis: 'share' }; }) }, rost);
+  }
+  /** A musician taps one of their payouts: their pay on it, why, paid back, Paid · Venmo or Owed. Nobody else's. */
+  function partSheet(id) {
+    var g = myParts().find(function (x) { return String(x.id) === String(id); }); if (!g) return;
+    var all = entries(), led = L().ledger(all, roster()), mine = who(), st = partStatus(g, led);
+    var stx = Object.assign({}, st, { method: st.status === 'paid' ? methodFor(g.id, mine) : '' });
+    var played = typeof g.pay === 'number', back = (g.reimb || []).filter(function (r) { return r && r.cents; });
+    var backSum = back.reduce(function (a, r) { return a + r.cents; }, 0);
+    var name = (roster().find(function (m) { return String(m.id) === mine; }) || {}).name || g.toName || 'You';
+    var row = '<div class="ps-row" data-member="' + esc(mine) + '"><div><div class="ps-who">' + esc(name) + ' (you)' + (g.sub ? ' (sub)' : '') + '</div><div class="ps-how">' + (played ? esc(g.shares || '') + (g.note ? '</div><div class="ps-how ps-why">Why: ' + esc(g.note) : '') : 'Not in the lineup now') + '</div>' +
+      (backSum ? '<div class="ps-back">+ ' + fmt(backSum) + ' paid back (' + esc(back.map(function (r) { return backLabel(r, g); }).join(', ')) + ')</div>' : '') + '</div>' +
+      '<div class="ps-right"><b>' + fmt(played ? g.pay : 0) + '</b>' + (editHook('rowStatus', g, mine, st) || statusHtml(stx)) + '</div></div>';
+    var body = '<div class="onb-muted" style="margin:4px 0 8px">' + esc(dateLabel(g.date || '')) + '</div>' +
+      (editHook('bannerHtml', g) || '') +
+      '<div class="ps-basis" data-basis="share">Your own pay on this gig. Only the band’s owners and admins see the whole payout.</div>' +
+      '<div class="ps-rows">' + row + '</div>' +
+      '<div class="ps-actions"><button type="button" class="onb-secondary ps-share">Share as text</button></div>' +
+      (editHook('reportHtml', g) || '');
+    var ov = sheet('oot-pay-split', g.venue || 'Payout', body);
+    ov.setAttribute('data-pay-id', String(g.id));
+    editHook('wireBreakdown', ov, g);
+    ov.querySelector('.ps-share').onclick = function () {
+      var t = (g.venue || 'Gig') + ' · ' + dateLabel(g.date) + '\n' +
+        (played ? 'Your pay: ' + fmt(g.pay) + ' (' + (g.shares || '') + (g.note ? ', ' + g.note : '') + ')\n' : '') +
+        (backSum ? '+ ' + fmt(backSum) + ' paid back (' + back.map(function (r) { return backLabel(r, g); }).join(', ') + ')\n' : '') +
+        (stx.status === 'paid' ? 'Paid' + (stx.method ? ' · ' + L().methodLabel(stx.method) : '') + '\n' : (stx.status === 'owed' || stx.status === 'part') ? fmt(stx.due - stx.paid) + ' still owed\n' : '');
+      shareText((g.venue || 'Payout') + '.txt', t);
+    };
+  }
+  /** Pay ⋮ → Share Pay log, for a musician: their own pay only (as text or a .csv). */
+  function myLogText(opts) {
+    var chat = !!(opts && opts.chat), all = entries(), rost = roster(), led = L().ledger(all, rost), mine = who(), parts = myParts();
+    var t = chat ? 'My pay · ' + parts.length + (parts.length === 1 ? ' gig' : ' gigs') + '\n\n' : (function () { try { return _ootExportBandLabel(); } catch (e) { return 'Band'; } })() + ' — my pay log\n\n';
+    if (!parts.length) return t + 'No pay entries found.' + (chat ? '' : '\n');
+    var total = 0;
+    parts.forEach(function (g) {
+      var st = partStatus(g, led), back = (g.reimb || []).reduce(function (a, r) { return a + (r.cents || 0); }, 0);
+      t += (g.venue || 'Gig') + (g.date ? ' (' + g.date + ')' : '') + '\n';
+      if (typeof g.pay === 'number') { t += '  Your pay: ' + fmt(g.pay) + (g.shares ? ' (' + g.shares + (g.note ? ', ' + g.note : '') + ')' : '') + '\n'; total += g.pay; }
+      if (back) t += '  Paid back: ' + fmt(back) + '\n';
+      if (st.status === 'paid') t += '  Paid' + (methodFor(g.id, mine) ? ' · ' + L().methodLabel(methodFor(g.id, mine)) : '') + '\n';
+      else if (st.status === 'owed' || st.status === 'part') t += '  Still owed: ' + fmt(st.due - st.paid) + '\n';
+      t += '\n';
+    });
+    t += 'Your total: ' + fmt(total) + '\n';
+    if (led.byId[mine]) t += 'Now: ' + L().balanceText(led.byId[mine], true) + '\n';
+    return chat ? t.replace(/\n+$/, '') : t;
+  }
+  function myLogCsv() {
+    var all = entries(), led = L().ledger(all, roster()), mine = who();
+    var c = function (v) { var x = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    var rows = [['Date', 'Venue', 'Your pay', 'Shares', 'Paid back', 'Status']];
+    myParts().forEach(function (g) {
+      var st = partStatus(g, led), back = (g.reimb || []).reduce(function (a, r) { return a + (r.cents || 0); }, 0);
+      rows.push([c(g.date || ''), c(g.venue || ''), typeof g.pay === 'number' ? M().plain(g.pay) : '', c(g.shares || ''), back ? M().plain(back) : '',
+        st.status === 'paid' ? 'Paid' + (methodFor(g.id, mine) ? ' (' + L().methodLabel(methodFor(g.id, mine)) + ')' : '') : (st.status === 'owed' || st.status === 'part') ? 'Owed ' + M().plain(st.due - st.paid) : '']);
+    });
+    return '\uFEFF' + rows.map(function (r) { return r.join(','); }).join('\r\n') + '\r\n';
+  }
+
   window.OOT_PAY_UI = { formOpened: formOpened, gigPicked: gigPicked, decorate: decorate, save: save, breakdown: breakdown, afterRender: afterRender, personSheet: personSheet, reportSheet: reportSheet, adjustSheet: adjustSheet, markPaid: markPaid,
     newOnPay: newOnPay, markTabSeen: markTabSeen,
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
     openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown,
+    // PAY-PRIVATE (Dec 24): who reads what; a musician's own Pay tab, payout sheet and Share Pay log.
+    listen: listen, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
     // For js/oot-pay-edit.js (Edit payout reuses this form, its sums and its sheets).
     _k: { getForm: function () { return form; }, setForm: function (f) { form = f; }, compute: compute, drawForm: drawForm, decorate: decorate, sheet: sheet, esc: esc, fmt: fmt, col: col, entries: entries, roster: roster,
       admin: admin, me: me, on: on, today: today, dateLabel: dateLabel, shortDate: shortDate, newId: newId, blackoutOn: blackoutOn, bandId: bandId, injectCss: injectCss, labelFields: labelFields, personSheet: personSheet, methodFor: methodFor } };

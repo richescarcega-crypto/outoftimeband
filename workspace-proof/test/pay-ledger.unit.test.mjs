@@ -276,3 +276,69 @@ test('PS12 pay links: Venmo, Cash App and PayPal with the person, amount and not
   assert.deepEqual(L.payLinks({ zelle: 'sam@example.test' }, 100, ''), []);
   assert.equal(L.methodLabel('cashapp'), 'Cash App');
 });
+
+// ── PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay") ───────────────────────────────────────────
+// Each person's phone reads only their own parts (payShares) and the pay made out to them; from those alone it must
+// work out exactly what the bandleader's phone shows for them, and nothing about anyone else.
+function bandLog() {
+  return [
+    harbor({ createdBy: 'rich', createdAt: 10 }),
+    { id: 'old1', date: '2026-10-03', venue: 'Elks Lodge', gross: 400, exp: 0 },   // before who-played: today's roster, untracked
+    { id: 'pm1', kind: 'payment', to: 'sam', toName: 'Sam', cents: 20000, method: 'cash', forPay: 'g1', date: '2026-11-29', venue: 'Payment to Sam', gross: 0, exp: 0 },
+    { id: 'pm2', kind: 'payment', to: 'sub-dee', toName: 'Dee', cents: 15000, method: 'venmo', forPay: 'g1', date: '2026-11-29', venue: 'Payment to Dee', gross: 0, exp: 0 },
+    { id: 'aj1', kind: 'adjust', type: 'reimb', to: 'amy', toName: 'Amy', cents: 2500, label: 'Strings', venue: 'Strings', date: '2026-12-01', gross: 0, exp: 0 },
+    { id: 'rq1', kind: 'request', status: 'approved', to: 'jo', toName: 'Jo', cents: 1850, label: 'Cable', venue: 'Paid back: Cable', date: '2026-12-02', gross: 0, exp: 0 },
+    { id: 'g2', date: '2026-12-05', venue: 'Pier Street', gross: 300, exp: 0, v: 2, createdBy: 'rich', createdAt: 20,
+      lineup: [{ id: 'rich', name: 'Rich', shares: 1 }, { id: 'amy', name: 'Amy', shares: 1 }],
+      edits: [{ at: 30, by: 'rich', byName: 'Rich', reason: 'Sam left early', changes: { gross: [400, 300] }, cents: { sam: [13333, null], amy: [13333, 15000] } }] }
+  ];
+}
+function ownView(all, personId) {
+  const parts = Object.values(L.shareDocs(all, ROSTER)).filter((d) => d.to === personId).map(L.shareEntry);
+  return all.filter((e) => e.to === personId).concat(parts);
+}
+
+test('PP1 each person\'s own parts and payments give the bandleader\'s numbers for them, to the cent', () => {
+  const all = bandLog(), full = L.ledger(all, ROSTER);
+  for (const id of ['rich', 'amy', 'sam', 'jo', 'sub-dee']) {
+    const mine = L.ledger(ownView(all, id), ROSTER).byId[id], lead = full.byId[id];
+    for (const k of ['pay', 'reimb', 'paid', 'balance']) assert.equal(mine[k], lead[k], id + ' ' + k);
+    assert.deepEqual(mine.items.map((i) => [i.payId, i.due, i.paid, i.status, i.shares || '', i.why || '']), lead.items.map((i) => [i.payId, i.due, i.paid, i.status, i.shares || '', i.why || '']), id + ' items');
+    const yr = 2026, a = L.report(ownView(all, id), ROSTER, { year: yr, personId: id }).people[0], b = L.report(all, ROSTER, { year: yr, personId: id }).people[0];
+    assert.deepEqual(a, b, id + ' report');
+  }
+  assert.equal(full.byId.sam.balance, 23571 + 4000 - 20000, 'Sam: 1.5 shares + gas paid back − $200 cash');
+});
+
+test('PP2 a part holds one person\'s own pay and never the gross, the expenses or anyone else\'s amount', () => {
+  const docs = L.shareDocs(bandLog(), ROSTER);
+  const sam = docs['g1_sam'];
+  assert.deepEqual(Object.keys(sam).sort(), ['createdAt', 'createdBy', 'date', 'edits', 'note', 'pay', 'payId', 'reimb', 'shares', 'sub', 'to', 'toName', 'tracked', 'v', 'venue']);
+  assert.equal(sam.pay, 23571); assert.equal(sam.shares, '1.5 shares'); assert.equal(sam.note, 'PA + sound');
+  assert.deepEqual(sam.reimb, [{ label: 'Gas for the PA run · Harbor Hall', cents: 4000 }]);
+  for (const d of Object.values(docs)) {
+    const t = JSON.stringify(d);
+    assert.ok(!/"gross"|"exp"|"lineup"|"costs"|"split"/.test(t), d.payId + '_' + d.to + ': nothing of the payout\'s totals');
+    for (const other of ROSTER.map((m) => m.id).concat('sub-dee').filter((x) => x !== d.to)) assert.ok(!t.includes('"' + other + '"') || d.createdBy === other || (d.edits || []).some((e) => e.by === other), d.payId + '_' + d.to + ' names ' + other + ' only as who logged or changed it');
+  }
+  // The Bar tab ($60, taken off the top) is in nobody's part.
+  assert.ok(!JSON.stringify(docs).includes('Bar tab'));
+  // An older payout: everyone on today's roster has a part, untracked (paid before tracking began), as Pay showed it.
+  assert.deepEqual(['rich', 'amy', 'sam', 'jo'].map((id) => [docs['old1_' + id].pay, docs['old1_' + id].tracked]), [[10000, false], [10000, false], [10000, false], [10000, false]]);
+  // A change that took Sam off a payout reaches him: a part with no pay and only his own line of the change.
+  assert.equal(docs['g2_sam'].pay, null);
+  assert.deepEqual(docs['g2_sam'].edits, [{ at: 30, by: 'rich', byName: 'Rich', reason: 'Sam left early', cents: { sam: [13333, null] } }]);
+  assert.deepEqual(docs['g2_amy'].edits[0].cents, { amy: [13333, 15000] }, 'Amy sees her own change, not Sam\'s');
+  assert.equal(docs['g2_jo'], undefined, 'Jo wasn\'t on it');
+  // Payments, reimbursements and requests are not parts (each person reads their own directly).
+  assert.ok(!Object.keys(docs).some((k) => /^(pm|aj|rq)/.test(k)));
+});
+
+test('PP3 a part read back from the database is the same part (no endless rewrites); a changed one is not', () => {
+  const d = L.shareDocs(bandLog(), ROSTER)['g1_sam'];
+  const back = JSON.parse(JSON.stringify(d)); back.reimb = back.reimb.map((r) => ({ cents: r.cents, label: r.label }));
+  assert.ok(L.sameShare(d, Object.fromEntries(Object.entries(back).reverse())));
+  assert.ok(!L.sameShare(d, { ...back, pay: 23572 }));
+  assert.ok(!L.sameShare(d, undefined));
+  assert.equal(L.shareEntry(d).id, 'g1'); assert.equal(L.shareEntry(d).kind, 'share');
+});
