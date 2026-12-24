@@ -5003,7 +5003,14 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
   white and unchosen answers take deeper inks of their colours. Dark mode unchanged. Who was stuck: every member using
   light mode to vote or confirm a rehearsal. Proof: proposal-ink.browser.test.mjs PROPOSAL-LIGHT-CONTRAST, dark and light:
   every text and button on Proposal status (Pat's and Sam's, before and after voting) and the Vote sheet reads at 4.5:1
-  or better against the pixels behind it. Pictures: scratchpad/polish/plc-{before,after}/.
+  or better in light mode (dark, unchanged, is held at 3:1 and its lower readings are logged), measured against the
+  paint behind the text with the text hidden. Light also gives the Vote sheet's "Answer every date…" line a readable ink.
+  Pictures: scratchpad/polish/plc-{before,after}/.
+- [ ] **PROPOSAL-DARK-INK** (found by the PROPOSAL-LIGHT-CONTRAST check, Dec 24; not changed, dark look frozen): in dark
+  mode the Vote sheet's "Answer every date…" line (#8aa8d6 on the blue sheet, 3.75:1) and an unchosen "Can't" (#ff4757
+  on its row, 3.45:1) are under 4.5:1. Who gets stuck: a member with low vision voting at night in dark mode. A fix is a
+  visual change in dark mode (needs the bandleader's yes). Proof when fixed: raise the dark floor in proposal-ink's
+  PROPOSAL-LIGHT-CONTRAST dark test from 3 to 4.5.
 - [x] **ASSIST-P0** *(Rich, Dec 24, requests 424 / 429 / 430: "the AI assistant would pass out the information and start filling things in")* The groundwork for the band assistant, with no AI and no spend: every form it will fill can now open already filled in. Who was stuck: nobody yet (no entry point is shown); P1 (a rules quick-fill) and the AI phases had nothing to hand their result to, and GIG-OFFER's Confirm had no way to open a booked gig pre-filled.
   - **Done:** js/oot-assist.js, `window.OOT_ASSIST`: `register(action, { roles, open(prefill), button, sends, deny, suggest })`, `list(role)`, `open(action, prefill)`. `open` checks the person's live band role first: a musician asking for a leaders' form gets the app's own wording ("Only the bandleader (owner or admin) can book gigs.") and nothing opens; where a suggest path exists for their role (`suggest`), the refusal offers it instead.
   - Registered: gig (New gig), payTerms (Edit gig → Payment · private, or New gig with terms), gigChange, rehearsal, suggestSong, addSongs (Quick Paste), busy (Mark unavailable), announcement, flyer (the words only: catchphrase, message, doors, cover, tickets; date, time and place stay the gig's own). Prefill hooks added to `openGigSheet(ev, { prefill })`, `openNewProposalModal(prefill)`, `openSongSuggestModal(prefill)`, `openAnnouncementsModal(prefill)` (private bands; the shared-app paths are unchanged). Fields are set only through each form's own inputs and buttons; no new write path.
