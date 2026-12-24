@@ -146,7 +146,7 @@
       { id: 'gigs', title: 'Gigs & rehearsals', lessons: [
         { id: 'gig-day', title: 'It\'s gig day: what do I open?', aud: ALL, file: 'tutorials/gig-day', len: '0:53', rev: '8cead703', burned: false },
         // Plan: "Book a gig, send changes, or cancel it" (with the new Cancel gig and banner).
-        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:02', rev: '1292eb29', burned: false },
+        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '0:58', rev: '0a3be598', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14, joins the menu.
         { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:21', rev: '0dd5899e', burned: false },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:56', rev: 'd795eebb', burned: false },
