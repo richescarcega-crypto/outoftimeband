@@ -13,7 +13,10 @@
 //   - Sam's Announcements sheet is opened and closed off camera to check what a musician is offered;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
+//     the dim held from the Announcements tap through its sheet's opening until New announcement is ringed; the sheet
+//     glided to its top before its X (tutorial-holddim.mjs; the plain run proves it
+//     with the kit's ring put up by the test).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -21,7 +24,8 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER, FOOTAGE2 } from './tutorial-kit.mjs';
+import { holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
@@ -92,16 +96,29 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   R.say(pat, 'opts');
   await R.settle();
   R.say(pat, 'menu');
+  // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the Announcements sheet's
+  // opening, until the next line rings New announcement as it starts (no bright frame of Home, no ring before its line).
+  if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, item); }
+  await holdDim(p, '#oot-ann .ann-composer summary', '#oot-ann');
   await P.tap(pat, item, 'Announcements', item.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-ann .ann-composer');
+  if (!RECORD) await holdDimProof(p, '#oot-ann .ann-composer summary', 'Announcements', 'TUT-ANN');
   R.say(pat, 'new');
   await P.tap(pat, '#oot-ann .ann-composer summary', 'New announcement');
   R.say(pat, 'type');
+  // Dec 24 wording pass (say it = show it): the message is quoted in the line, and typed as its words are said.
+  assert.ok(L.LINE.type.text.endsWith(': ' + MSG), 'the line quotes the message typed');
+  await RR.untilWord(pat, 'type', ' Saturday');
   await typeInLine(R, L, pat, '#oot-ann .ann-new', MSG);
   await R.showEach(pat, [p.locator('#oot-ann .ann-new')], 900);   // Rich, Dec 13: what was typed, held and ringed, before Post
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   // ANN-END (REQUEST 241, Rich Dec 15): it's about Saturday's gig, so it ends by itself after Saturday.
   R.say(pat, 'until');
+  // Dec 24 wording pass: Show until is ringed as it's named (it never was), then the ring moves to the choice.
+  const untilBox = p.locator('#oot-ann label.onb-label', { has: p.locator('.ann-until') });
+  assert.match(flat(await untilBox.innerText()), /^Show until/);
+  if (RECORD) await R.spot(pat, untilBox);
+  await RR.untilWord(pat, 'until', ' choose');
   const gigOpt = await p.locator('#oot-ann .ann-until option').evaluateAll((os) => os.map((o) => o.textContent));
   const want = gigOpt.find((t) => t.startsWith('The day of ' + PIER.name));
   assert.ok(want, 'the gig is offered: ' + gigOpt.join(' | '));
@@ -119,13 +136,15 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await tapToast(R, pat, '#oot-ann .ann-post', 'Post to the band', 'posted', /^Posted to the band\.$/, P);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
   await p.waitForSelector('#oot-ann .ann-row');
   R.say(pat, 'close');
-  await P.quick(pat, p.locator('#oot-ann .ann-close'));
+  // Take-21 pattern: the sheet is at its top before the X is ringed, and doesn't move while it's ringed and tapped.
+  const annX = p.locator('#oot-ann .ann-close');
+  await xStill(p, annX, () => P.quick(pat, annX), { record: RECORD, tag: 'TUT-ANN' });
   R.say(pat, 'banner');
   const banner = (pg) => pg.locator('#announce-card .ann-b-card');
   assert.equal(flat(await banner(p).locator('.ann-b-text').innerText()), MSG);
   assert.match(flat(await banner(p).locator('.ann-b-meta').innerText()), /· Until Sat, Dec 19$/);
-  await P.show(pat, banner(p), 1200);
-  await P.show(pat, banner(p).locator('.ann-b-meta'), 1200);
+  // Dec 24 wording pass: the line names the last day the banner shows; each ringed on its words.
+  await RR.along(pat, 'banner', [[banner(p), 'across the top'], [banner(p).locator('.ann-b-meta'), 'until Saturday, December 19']]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.seg.end(g, pat);
 
@@ -165,6 +184,11 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   await p.waitForSelector('#oot-ann .ann-hidden[open] .ann-row');
   const row = p.locator('#oot-ann .ann-hidden .ann-row').first();
   R.say(pat, 'more');
+  // Dec 24 wording pass: "Hidden for me" is ringed as it's named (it never was), then More actions.
+  const hiddenHead = p.locator('#oot-ann .ann-hidden > summary');
+  assert.match(flat(await hiddenHead.innerText()), /^Hidden for me/);
+  if (RECORD) await R.spot(pat, hiddenHead);
+  await RR.untilWord(pat, 'more', ' since');
   await P.tap(pat, row.locator('.ann-manage summary'), 'More actions');
   R.say(pat, 'down');
   await P.tap(pat, row.locator('.ann-down'), 'Take down for everyone');

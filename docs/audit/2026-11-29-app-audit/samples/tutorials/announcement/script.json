@@ -42,7 +42,7 @@
   {
    "id": "type",
    "who": "pat",
-   "text": "Type your message. This one says load-in moved, and to bring long cables."
+   "text": "Type your message: Saturday load-in moved to 5:30 PM. Bring the long cables!"
   },
   {
    "id": "until",
@@ -65,7 +65,7 @@
   {
    "id": "posted",
    "who": "pat",
-   "text": "Posted for the whole band."
+   "text": "A green note says Posted to the band."
   },
   {
    "id": "close",
@@ -75,7 +75,7 @@
   {
    "id": "banner",
    "who": "pat",
-   "text": "It's now across the top of Home, with its last day."
+   "text": "It's now across the top of Home, until Saturday, December 19."
   },
   {
    "id": "sam",
