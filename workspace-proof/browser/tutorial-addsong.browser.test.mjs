@@ -3,34 +3,38 @@
 // It starts from the lesson band (lesson-band.mjs): Harbor Street Band's five people with photos, its 44 songs and its
 // history; Saltwater Shuffle becomes song 45. Pat is also an Admin in The Low Tide Trio.
 // Pat: Songs → ⋮ (the menu seen, not listed: HARD RULE 1) → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
-// times → the first play button opens that version outside the app (filmed) → back in the app, the official video → title,
-// artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart →
-// the key typed in → Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details (autofill and Tap tempo)."
+// times → the play buttons ringed (each opens that version on YouTube, outside the band app; not tapped: take-20 review,
+// nothing outside the app is filmed) → the official video picked → title, artist, length for setlists and lyrics page fill
+// in with their sources, the video's own running time kept apart, the length the studio recording's → the key typed in →
+// Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details (autofill and Tap tempo)."
 //
 // It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
 // lyrics page and the recording, which is also the practice reference (LOOK-4).
 //
-// Demo data only: The Tidewaters and their songs are made up, and so is every video, length and lyrics address.
+// Demo data only: The Tidewaters and their songs are made up, and so is every video, length and lyrics address (the
+// lyrics page is on the band's own fictional site, as lesson-band.mjs gives every song's: harborstreetband.com/charts/…).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
 //     machine; the YouTube search key is injected (addInitScript) as a build configures it;
-//   - the page a play button opens is a neutral stand-in page answered by the test (no YouTube page is filmed): on a
-//     phone the YouTube app or site opens there, with that version playing;
 //   - SEEDED DATA: the bands' history (the 44 songs, gigs, setlists, pay, chat, contacts) is written straight to the
 //     emulator database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
 //   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
 //     that are closed straight after; the logos, band photos and profile photos are handed to the app's pickers
 //     (setInputFiles);
-//   - the song list is glided (page code; a person would swipe) to Saltwater Shuffle before it's named, on both phones;
+//   - the song list is glided (page code; a person would swipe) to Saltwater Shuffle before it's named, on both phones,
+//     on camera (take-20 review: Sam's list snapped in one frame);
+//   - the Add new song sheet is held where it is while a box has focus (a style rule, footage and plain run alike): the
+//     app's keyboard layout (#song-info-modal:has(input:focus)) moved the sheet 6 px up and back on each focus in a window
+//     with no on-screen keyboard (take-20 review); on a phone the keyboard comes up there and the sheet makes room;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the test holds the lookup's last MusicBrainz answer (the work's lyrics page) until "The app looks the song up
 //     online." has been said, so the "Looking it up online" card is seen and ringed while the line names it (on a phone
 //     the lookup takes its own few seconds);
 //   - the form is glided (its scroll position set each frame by page code; a person would swipe) to Length before its
 //     line and to Title..Length before the save line, so no ring jumps the form (frame review, Dec 23);
-//   - the Key box is let go with blur() once A is in (take-23 review: a tap on its row showed on camera; on a phone the
-//     keyboard's Done does this, unseen);
+//   - the Key box is let go with blur() once A is in and ringed (take-23 review: a tap on its row showed on camera; on a
+//     phone the keyboard's Done does this, unseen);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -38,10 +42,10 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { toastTap, keepCut } from './tutorial-recut.mjs';
+import { keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, FOOTAGE2 } from './tutorial-kit.mjs';
 import { lessonBand, HARBOR_SONGS } from './lesson-band.mjs';
 import { glide, holdDim, holdDimProof } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -53,8 +57,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('add-song', { v2: true });
 const ART = 'The Tidewaters';
-// Content audit (Dec 24): no real lyrics site for a made-up song; the lyrics page is on the (fictional) band's own site.
-const LYRICS = 'https://thetidewaters.com/lyrics/saltwater-shuffle';
+// Content audit (Dec 24): no real lyrics site for a made-up song. Take-20 review: thetidewaters.com could be a real
+// site; the lyrics page is the band's own chart page on its own fictional site, as lesson-band.mjs gives every song's.
+const LYRICS = 'https://harborstreetband.com/charts/saltwater-shuffle';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -89,19 +94,6 @@ async function musicBrainz(ctx) {
     }
     if (m && m[1] === 'recording') return route.fulfill({ json: { id: m[2], relations: [{ type: 'performance', work: { id: 'demo-work-salt', title: 'Saltwater Shuffle' } }] } });
     route.fulfill({ json: { relations: m && m[2] === 'demo-work-salt' ? [{ type: 'lyrics', url: { resource: LYRICS } }] : [] } });
-  });
-}
-// The page a play button opens: a neutral stand-in for a video page (no logo, no YouTube look), answered by the test.
-// It shows the version's own picture, title and channel, and a playing bar. Filmed on Pat's phone with Pat's badge.
-async function videoStandIn(ctx) {
-  const v = Object.fromEntries(YT[0].list.map((x) => [x.id, x]));
-  await ctx.route('https://www.youtube.com/watch**', (route) => {
-    const x = v[new URL(route.request().url()).searchParams.get('v')] || YT[0].list[0];
-    route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${x.yt}</title>
-<style>html,body{margin:0;background:#0f0f10;color:#f1f1f1;font:16px/1.4 -apple-system,system-ui,sans-serif}#standin-player{position:relative;margin-top:96px;aspect-ratio:16/9;background:#000}
-#standin-player img{width:100%;height:100%;object-fit:cover;display:block}.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
-.bar i{display:block;height:100%;width:0;background:#f5c518;animation:p 60s linear forwards}@keyframes p{to{width:100%}}h1{font-size:19px;font-weight:600;margin:14px 16px 4px}p{margin:0 16px;color:#aaa;font-size:14px}</style></head>
-<body><div id="standin-player"><img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt=""><div class="bar"><i></i></div></div><h1>${x.yt}</h1><p>${x.channel} · ${x.len.replace(/^PT(\d+)M(\d+)S$/, (m, a, b) => a + ':' + b.padStart(2, '0'))}</p></body></html>` });
   });
 }
 /** Footage only (page code; a person would swipe): glide the scroll area that holds `first` so `first`..`last` sit
@@ -177,6 +169,36 @@ async function tapAt(R, p, loc, at) {
   if (RECORD) { await R.untilWords(at - 0.12); const b = await loc.boundingBox(); await p.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await p.waitForTimeout(120); }
   await loc.click();
 }
+/** Take-20 review: the sheet moved ~6 px up when a box took focus and back when it let go (Find typed, Find tapped, the
+ *  Key box). The app's keyboard layout (#song-info-modal:has(input:focus): less padding above, a taller sheet) is for a
+ *  phone whose keyboard comes up; this window has none. With the sheet open and nothing in it focused, its unfocused
+ *  padding and height are read and held for the focused state too (a style rule; named in the shortcuts). */
+async function pinSheet(p) {
+  const r = await p.evaluate(() => {
+    const ov = document.getElementById('song-info-modal'), mo = ov && ov.querySelector('.mo'), a = document.activeElement;
+    if (!mo) return 'no sheet';
+    if (a && ov.contains(a) && a.matches('input, textarea, select')) return 'a box has focus';
+    const o = getComputedStyle(ov), m = getComputedStyle(mo), has = '#song-info-modal.ov:has(input:focus, textarea:focus, select:focus)';
+    const st = document.createElement('style'); st.id = '__pinsheet';
+    st.textContent = `${has}{padding-top:${o.paddingTop} !important;padding-bottom:${o.paddingBottom} !important}` +
+      `${has} .mo{max-height:${m.maxHeight} !important;padding-bottom:${m.paddingBottom} !important}`;
+    document.head.appendChild(st);
+    return 'held';
+  });
+  assert.equal(r, 'held', 'the sheet\'s unfocused layout is read with nothing in it focused');
+}
+/** The sheet's top and height, every frame from sheetWatch() to sheetStill(): neither may change (take-20 review). */
+const sheetWatch = (p) => p.evaluate(() => {
+  const mo = document.querySelector('#song-info-modal .mo'), r0 = mo.getBoundingClientRect();
+  const w = window.__sw = { on: true, frames: 0, max: 0 };
+  const f = () => { if (!w.on) return; const r = mo.getBoundingClientRect(); w.max = Math.max(w.max, Math.abs(r.top - r0.top), Math.abs(r.height - r0.height)); w.frames++; requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+});
+async function sheetStill(p, what) {
+  const w = await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => { window.__sw.on = false; r(window.__sw); })));
+  console.log(`[TUT-ADD sheet move px, ${what}]`, JSON.stringify(w));
+  assert.ok(w.max <= 0.5, `TAKE-20: the sheet does not move ${what}: ` + JSON.stringify(w));
+}
 const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has: page.locator('.songs-sheet-btn-label', { hasText: new RegExp('^' + label + '$') }) }).first();
 
 test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions, picks one, the blanks fill with their sources, saves the band\'s tempo; Sam has it', { timeout: 480000 }, async () => {
@@ -185,10 +207,6 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const pat = await J.phone('TUTADD-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);   // SHORTCUT: the lookups answered by the test
-  await videoStandIn(pat.ctx);   // SHORTCUT: the page a play button opens is a stand-in answered by the test
-  // The opened page gets the same footage helpers (ring, ripple, clock) as the app's page; only that page.
-  if (L.INIT) await pat.ctx.addInitScript({ content: 'if (location.hostname === "www.youtube.com") {\n' + L.INIT + '\n}' });
-  CAST.patyt = { ...CAST.pat };   // the opened page is on Pat's phone: Pat's badge
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTADD-sam', [], L.INIT, L.VCTX);
@@ -239,8 +257,11 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
       if (log.frames < 600) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   });
+  // Take-20 review: the tap's mark landed 0.23 s before "Add new song" ended; it is armed 0.2 s later.
+  R.earlyNextTap(-0.2);
   await P.tap(pat, addItem, 'Add new song', addItem.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#song-info-modal.on #si-find .af-q');
+  await pinSheet(p);   // SHORTCUT (named above): the sheet stays put when a box takes focus
   await p.waitForFunction(() => window.__gapLog && window.__gapLog.done, null, { timeout: 10000 });
   { const gl = await p.evaluate(() => window.__gapLog); console.log('[TUT-ADD menu to sheet frames]', JSON.stringify(gl));
     assert.equal(gl.bare, 0, 'TAKE-23 (MENU-SHEET-GAP): no frame of the bare Songs page between the menu and Add new song: ' + JSON.stringify(gl));
@@ -248,6 +269,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the Find tap has its own line, said as Find is ringed,
   // so the ring-hold before the tap is spoken over; the typing (28 keys at 50 ms) ends inside its line (request 88).
   R.say(pat, 'find');
+  await sheetWatch(p);   // take-20 review: the sheet moved ~4 px as the typing started, and ~6 px as the results came
   // Frame review (Dec 23): the search box is ringed while the song is typed; the ring moves straight on to Find.
   if (RECORD) await R.spot(pat, p.locator('#si-find .af-q'));
   await R.type(pat, p.locator('#si-find .af-q'), 'saltwater shuffle tidewaters', 50);
@@ -258,8 +280,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const findBtn = p.locator('#si-find .af-go');
   await R.sameLabel(pat, findBtn, 'Find');
   if (RECORD) await R.spot(pat, findBtn);
+  // Take-20 review: the screen went bright between the tap on Find and the results. The tap takes the ring away; a
+  // plain dim is held from then until the next line rings the results, as they land (tutorial-holddim.mjs).
+  if (RECORD) await holdDim(p, '#si-find .af-results', '#song-info-modal');
   await tapAt(R, p, findBtn, 0.03);   // the mark ~0.1 s before the word's end (take 21: 0.22 s before), the press 0.03 s after
-  if (RECORD) await R.unspot(pat);
   await p.waitForFunction(() => document.querySelectorAll('#si-find .af-result').length === 3 && Array.from(document.querySelectorAll('#si-find .af-rlen')).every((s) => /^\d+:\d\d$/.test(s.textContent)), null, { timeout: 10000 });
   assert.deepEqual((await p.locator('#si-find .af-result').allInnerTexts()).map(flat), [
     'The Tidewaters - Saltwater Shuffle (Official Video) Tidewaters Official 3:41',
@@ -268,48 +292,21 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   R.say(pat, 'versions');
   // Review r1-B: the three together (one version ringed alone read as "this one"; the first is picked later).
   // Take-23 review: the ring dropped 4 frames between the list and the first play button; it stays up and moves.
-  await walk(R, pat, 'versions', [[p.locator('#si-find .af-results'), 'three versions']]);
-  // REQUEST 138 (Rich): picking a version is a process: listen to each, then come back and pick. Calsongs review
-  // (Dec 14): "Each play button opens it on YouTube", and show it. Each play button is rung; the first is tapped and
-  // the page it opens is filmed on Pat's phone (a neutral stand-in, named in the shortcuts), then back to the app.
+  // Take-20 review: the results are ringed as they land (the line starts then), taking over from the held dim.
+  await walk(R, pat, 'versions', [[p.locator('#si-find .af-results'), 'The app finds']]);
+  await sheetStill(p, 'from the typing to the results');
+  // REQUEST 138 (Rich): picking a version is a process: listen, then pick. Take-20 review: the page a play button
+  // opens is not filmed (it is outside the band app); each play button is ringed as the line says what it does, and
+  // none is tapped. The pick follows.
   await R.until();
-  R.say(pat, 'listen');
+  R.say(pat, 'plays');
   const plays = p.locator('#si-find .af-rlisten');
-  // Take-21 review: the dim lifted between the third play button and the tap on the first; the rings now move without
-  // being taken away, and the tap's ring moves from the last.
-  for (let i = 0, n = Math.min(3, await plays.count()); i < n; i++) { await plays.nth(i).waitFor({ state: 'visible' }); if (RECORD) { await R.spot(pat, plays.nth(i)); await p.waitForTimeout(1000); } }
-  await R.until(1, 0);   // NO DEAD AIR: the three rings fit inside the line (a 4 s gap in the first take)
-  R.say(pat, 'tapplay');
-  const opened = pat.ctx.waitForEvent('page', { timeout: 15000 });
-  // Take-21 review: the app sat 2.5 s unchanged after this tap; the opened page is cut to as soon as it's there.
-  if (RECORD) R.afterNextTap(async () => { const pg = await opened; await pg.waitForSelector('#standin-player', { timeout: 15000 }); });
-  await P.quick(pat, plays.first());
-  const pop = await opened;
-  const yt = { page: pop, ctx: pat.ctx, t0: Date.now() };
-  await pop.waitForSelector('#standin-player', { timeout: 15000 });
-  assert.match(pop.url(), /^https:\/\/www\.youtube\.com\/watch\?v=J0LZUAevhoh/, 'the play button opens that version on YouTube');
-  // TRUTH (content audit, Dec 24): the line names what the page shows (the version's picture, title and channel), and
-  // claims no playback.
-  assert.equal(flat(await pop.innerText('h1')), YT[0].list[0].yt);
-  R.seg.end(g, pat);
-  g = R.seg.start(yt, 'patyt');
-  // VIDEO-DRIFT (take 22 abort): the kit's splice needs ~1.2 s after a segment's start; the cut to YouTube comes sooner
-  // by the wait before it (the play-button tap's hold ends as soon as the page is up), not by this hold.
-  await P.hold(yt, 1200);
-  R.say(yt, 'yt');
-  await RR.along(yt, 'yt', [[pop.locator('#standin-player'), 'That version'], [pop.locator('h1'), 'title']]);
-  await R.until(1, 0);
-  await P.hold(yt, 500);
-  R.seg.end(g, yt);
-  if (RECORD) await pop.waitForTimeout(1500);   // its end marker is painted before the page closes
-  const vy = RECORD ? await pop.video().path() : null;
-  await pop.close();
-  // Take-21 review asked for the line to start with the cut back to the app; the kit's VIDEO-DRIFT rule (take 22 abort)
-  // needs ~1.2 s after the segment's start, so the app shows 1.2 s before it. The results' ring stays up into the pick.
-  g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);   // VIDEO-DRIFT (take 22 abort): ~1.2 s after a segment's start, for the kit's splice
-  R.say(pat, 'back');
-  await walk(R, pat, 'back', [[p.locator('#si-find .af-results'), 'right where']]);
+  assert.equal(await plays.count(), 3, 'a play button on each version');
+  assert.deepEqual(await plays.evaluateAll((b) => b.map((x) => x.getAttribute('aria-label'))), YT[0].list.map((v) => 'Listen on YouTube: ' + v.yt), 'each play button opens that version on YouTube');
+  // Take-21 review: the dim lifted between rings; they move without being taken away, the last left up for the pick.
+  await untilWordAt(R, 'plays', ' play button', -0.05);
+  for (let i = 0; i < 3; i++) { await plays.nth(i).waitFor({ state: 'visible' }); if (RECORD) { await R.spot(pat, plays.nth(i)); await p.waitForTimeout(900); } }
+  await R.until(1, 0);   // NO DEAD AIR: the three rings fit inside the line
   R.say(pat, 'pick');
   // Frame review (Dec 23): the "lookup" line rang nothing (the "Looking it up online" card had gone by then). The
   // lookup's last answer is held (mbHold, named in the shortcuts) and the line starts as soon as the card is up, so
@@ -333,7 +330,10 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await holdDim(p, '#si-find .lk-panel[data-state="done"] .fr-head', '#song-info-modal');
   await p.evaluate(() => {
     const host = document.getElementById('si-find'); if (!host) return;
-    const mo = new MutationObserver(() => { if (host.querySelector('.lk-panel[data-state="done"]')) { mo.disconnect(); if (document.getElementById('__spot')) window.__spot(null); } });
+    // Take-20 review: a pale frame the size of the old card showed 0.3 s around Found it. It was this ring: the kit's
+    // __spot(null) drops the outline but keeps the ring's box (its dim, with the old card's hole) 260 ms. The ring is
+    // removed outright here, and the held dim covers the whole screen in the same frame.
+    const mo = new MutationObserver(() => { if (host.querySelector('.lk-panel[data-state="done"]')) { mo.disconnect(); clearTimeout(window.__spotOff); const sp = document.getElementById('__spot'); if (sp) sp.remove(); } });
     mo.observe(host, { childList: true, subtree: true });
   });
   const heldAt = Date.now(); mbHold.open(); mbHold = null;
@@ -371,7 +371,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // Frame review (Dec 23): Length was jumped to from the Found it panel; the form glides there first (footage only).
   // Take-23 review: that scroll still snapped (80–140 px a frame) and the runtime's ring rode over the sheet's header.
   // The ring gives way to a plain dim (held until Length is ringed), and the form glides 0.7 s (tutorial-holddim).
-  if (RECORD) { await holdDim(p, '#si-dur', '#song-info-modal'); await R.unspot(pat); }
+  // Take-20 review (as Found it): the kit's unspot keeps the ring's box, with its hole, 260 ms; it is removed outright.
+  if (RECORD) { await holdDim(p, '#si-dur', '#song-info-modal'); await p.evaluate(() => { clearTimeout(window.__spotOff); const sp = document.getElementById('__spot'); if (sp) sp.remove(); }); }
   // Take-24 review: the kit's ring then scrolled the form a further ~254 px in one frame. The glide is slower (≤ ~25 px
   // a frame) and Length is ringed where the glide left it (`here`), with the form's scroll checked unchanged.
   console.log('[TUT-ADD glide to Length px]', await glide(p, p.locator('#si-dur'), { margin: 64, ms: RECORD ? 1700 : 100, maxMs: 1800 }));
@@ -396,20 +397,26 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.equal(await p.locator('#song-info-modal .si-flabel', { hasText: /^Key$/ }).count(), 1, 'the box is labelled Key');
   R.say(pat, 'typein');
   R.commit();   // the Key box is still ringed from the line before: the voice starts now
+  await sheetWatch(p);   // take-20 review: the sheet moved ~4 px up and back as the Key box took focus and let it go
   // Frame review (Dec 23): the tap landed 0.20 s after "Key box" (the click lands ~0.3 s after it's issued under the
   // recorder). As P.tap does (tutorial-action.mjs), the mark goes down on the box 0.3 s before "box" ends (__premark,
   // footage only) and the press follows 0.12 s later. Take-21 review: that landed 0.18 s early; now 0.18 s before.
   await untilWordAt(R, 'typein', ' and type', -0.18);
+  // Take-20 review: the dim lifted for the tap (the tap takes the ring away). A plain dim is held from the tap until the
+  // typed A is ringed (tutorial-holddim.mjs).
+  if (RECORD) await holdDim(p, '#si-key', '#song-info-modal');
   if (RECORD) { const b = await key.boundingBox(); await p.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await p.waitForTimeout(120); }
   await key.click();
   await RR.untilWord(pat, 'typein', ' A.');
   await R.type(pat, key, 'A', 120);
   assert.equal(await key.inputValue(), 'A', 'the Key box now says A');
+  // Take-20 review: the typed A is ringed (where it is: no scroll) and held about 1.5 s before the ring moves to BPM.
+  if (RECORD) { await key.evaluate((e) => window.__spot(e.getBoundingClientRect())); await p.waitForTimeout(1500); }
   // Frame review (Dec 23): the app's gold focus outline stayed on the box through the tempo line (a second ring).
   // Take-23 review: the tap on the empty Key row that let it go showed on camera, unnamed; it is let go with blur()
   // (a phone's Done key, unseen; named in the shortcuts).
-  if (RECORD) await p.waitForTimeout(150);
   await key.blur();
+  await sheetStill(p, 'as the Key box takes focus and lets it go');
   assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), 'si-key', 'the Key box is let go before the tempo line');
   assert.equal(await key.inputValue(), 'A', 'the Key box still says A');
   await R.until(1, 0); await P.hold(pat, 300);   // the ring moves on to the BPM box (take 21: no dim lift between)
@@ -430,10 +437,14 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   { const t0 = Date.now(); for (let i = 0; i < TAPS; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await p.mouse.click(ttBox.x + ttBox.width / 2, ttBox.y + ttBox.height / 2); } }
   const bpm = Number(await p.inputValue('#si-bpm'));
   console.log('[TUT-ADD tapped BPM]', bpm);
-  assert.ok(bpm >= 93 && bpm <= 99, 'Tap tempo filled in about 96 BPM: ' + bpm);
-  await R.until(1, 0); await P.hold(pat, 300);
-  R.say(pat, 'bpm');
-  await walk(R, pat, 'bpm', [[p.locator('#si-bpm'), 'beats per minute box']], { tail: 200 });   // the BPM it filled in, ringed as it's said
+  // Take-20 review: the value didn't change between taps, so the line no longer says it does; it says 96, and the box
+  // must say 96 on film. (The plain run's clicks aren't paced by a recorder; there, about 96.)
+  if (RECORD) assert.equal(bpm, 96, 'TRUTH: "the tempo shows 96", as the box says');
+  else assert.ok(bpm >= 93 && bpm <= 99, 'Tap tempo filled in about 96 BPM: ' + bpm);
+  // The BPM box, with 96 in it, is ringed as "the tempo shows 96" is said (once the taps are done).
+  await untilWordAt(R, 'tapping', ' the tempo', -0.05);
+  if (RECORD) { await p.locator('#si-bpm').evaluate((e) => window.__spot(e.getBoundingClientRect())); R.commit(true); }
+  await R.until(1, 0); await P.hold(pat, 600);
   // Frame review (Dec 23): the save line scrolled the form four times in 1.3 s under 0.3–0.5 s rings. The form glides
   // once, before the line, to where Title..Length are all in view (asserted in the plain run too); then each ring
   // moves on its word with nothing scrolling.
@@ -466,13 +477,24 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   else await walk(R, pat, 'save', [[saveRows[0], 'Title'], [saveRows[1], 'artist'], [saveRows[2], 'key'], [saveRows[3], 'tempo'], [saveRows[4], 'length']]);   // the plain run: the words are said, the things shown
   assert.equal(await formTop(), top0, 'TAKE-21: the form does not scroll from the glide\'s end to Save');
   R.say(pat, 'tapsave');
-  await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
+  // As toastTap (tutorial-recut.mjs): the green note's line starts as it shows, ringed while said, and checked still up
+  // 0.3 s after its words. Take-20 review: 3.7 s of silence followed (the kit's clip tail and its 0.8 s settle, then a
+  // 0.9 s glide); the list now glides as soon as the note's words are checked.
+  const added = p.locator('#app-toast').filter({ hasText: /^Saltwater Shuffle added · 3:29$/ });
+  R.afterNextTap(() => added.waitFor({ state: 'visible', timeout: 10000 }));
+  await P.tap(pat, '#si-save-btn', 'Save');
+  await added.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'added');
+  if (RECORD) {
+    await R.spot(pat, added); await R.untilWords(); await R.unspot(pat); await p.waitForTimeout(300);
+    assert.ok(await added.isVisible(), 'TOAST-HELD: the green note is still up 0.3 s after its line');
+  }
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await card.waitFor({ state: 'attached', timeout: 10000 });
   // 45 songs: the new one is mid-list, so the list glides to it before it's named (a person would swipe; R2).
   assert.equal(await p.locator('#library-list .song-lib-card').count(), SONGS_AT_REST + 1, 'TRUTH: song 45 is in Songs');
-  await glide(p, card, { ms: RECORD ? 900 : 0, margin: 120, maxMs: 1200 });
+  console.log('[TUT-ADD Pat list glide px]', await glide(p, card, { ms: RECORD ? 900 : 0, margin: 120, maxMs: 1200 }));
   await card.waitFor({ state: 'visible', timeout: 10000 });
   assert.match(flat(await card.innerText()), /Saltwater Shuffle/);
   R.say(pat, 'result');
@@ -484,11 +506,14 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const scard = sp.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
   await scard.waitFor({ state: 'attached', timeout: 20000 });
   assert.equal(await sp.locator('#library-list .song-lib-card').count(), SONGS_AT_REST + 1, 'TRUTH: Sam has the same 45 songs');
-  await glide(sp, scard, { ms: 0, margin: 120 });   // off camera: Sam's list is where the new song is when Sam's phone is shown
-  await scard.waitFor({ state: 'visible', timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'sam');
+  R.commit();   // the voice starts now; the list glides under "Everyone gets it in Songs."
+  // Take-20 review: Sam's list snapped to the new song in one frame (an off-camera jump caught by the cut's pre-roll).
+  // It glides on camera, as Pat's does, and the song is ringed at "Here it is".
+  console.log('[TUT-ADD Sam list glide px]', await glide(sp, scard, { ms: RECORD ? 700 : 0, margin: 120, maxMs: 900 }));
+  await scard.waitFor({ state: 'visible', timeout: 20000 });
   await RR.along(sam, 'sam', [[scard, 'Here it is']]);
   await P.settle(sam);
   await R.closing(sam, 'next');
@@ -510,8 +535,8 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
-  const vp = RECORD ? await p.video().path() : null, vy2 = vy, vs = RECORD ? await sp.video().path() : null;
+  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
   await pat.ctx.close(); await sam.ctx.close();
-  if (RECORD) keepCut(L, { pat: vp, patyt: vy2, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
-  if (RECORD) console.log('[TUT-ADD cut]', JSON.stringify(cut2(L, { pat: vp, patyt: vy2, sam: vs }, R.cues, R.segs, R.zooms)));
+  if (RECORD) keepCut(L, { pat: vp, sam: vs }, R);   // the footage and cut plan, kept for a later re-cut (recut-kept.mjs)
+  if (RECORD) console.log('[TUT-ADD cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
 });

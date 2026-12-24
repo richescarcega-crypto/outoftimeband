@@ -4784,3 +4784,15 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
   Home ⋮ → Switch band still open the chooser. Proof: browser/onboarding.browser.test.mjs OB4: Rich (in two bands)
   reopens into Mary's band (last opened), no chooser; Switch opens it; after picking Out of Time a reopen lands there;
   with a remembered band he's not in (SHORTCUT, named: set through page.evaluate) he gets "Choose a band".
+- [ ] **ADDSONG-COPY** (add-song take-20 review, Dec 24; app copy, not fixed in the lesson). Four lines in Songs ⋮ → Add
+  new song read wrong or unfinished on camera: (1) the Key box's "e.g. Am" placeholder sits in a box the lesson calls
+  empty ("its box stays empty"), so a first-time viewer sees text where they're told there's none; (2) the lookup path
+  carries the "Create one song manually" subtitle although the song is being looked up, not typed in by hand; (3) the
+  search box's "e.g. Now The Plimsouls" placeholder reads as a run-on (song and artist with nothing between them);
+  (4) the Found it panel's subtitle "filled in below · nothing is saved until you tap Save" starts lowercase, unlike the
+  sheet's other sentences. Who gets stuck: every bandleader adding a song, and every viewer of the add-song lesson.
+  Fix: placeholders that read as hints ("e.g. Am" only where a box is described as a hint, or a clearer empty state),
+  the subtitle matched to the path ("Look a song up, or fill it in yourself"), "e.g. Now, The Plimsouls" or "e.g. Now –
+  The Plimsouls", and "Filled in below. Nothing is saved until you tap Save." Wording needs the bandleader's yes (visible
+  copy). Proof: a browser test opens Add new song, reads each placeholder and subtitle on both paths (lookup and manual)
+  and the Found it subtitle, and pictures before and after, dark and light.

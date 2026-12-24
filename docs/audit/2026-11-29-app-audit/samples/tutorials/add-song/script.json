@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional; lesson-band.mjs): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs (the band's four songs, added off camera) → the three dots (the menu seen, its options neither listed nor ringed: HARD RULE 1) → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times → the first play button opens that version on YouTube (a neutral stand-in page, filmed on Pat's phone) → back in the band app, the version the band will cover → title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → the key typed in → Tap tempo on the beat (96 BPM) → Save. Sam: the song is in their Songs. Ends: \"Next: Fill in missing song details (autofill and Tap tempo).\" The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
+ "note": "Starts on Home (TUT-RECUT rule 10). Pat: Songs (the band's 44 songs, from the lesson band, lesson-band.mjs, added off camera) → the three dots (the menu seen, its options neither listed nor ringed: HARD RULE 1) → Add new song → Find \"saltwater shuffle tidewaters\" → three versions with their running times → each play button ringed (it opens that version on YouTube, outside the band app; not tapped, nothing outside the app is filmed) → the version the band will cover → title, artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart → the length is the studio recording's 3:29 → the key typed in → Tap tempo on the beat (96 BPM) → Save. Sam: the song is in their Songs (song 45). Ends: \"Next: Fill in missing song details (autofill and Tap tempo).\" The songs, artists and recordings are fictional; YouTube and the song lookup are answered by the test.",
  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
  "lines": [
   {
@@ -52,24 +52,9 @@
    "text": "The app finds up to three versions, each with how long it runs."
   },
   {
-   "id": "listen",
+   "id": "plays",
    "who": "pat",
-   "text": "Each play button opens that version on YouTube."
-  },
-  {
-   "id": "tapplay",
-   "who": "pat",
-   "text": "To listen to the first one, tap its play button."
-  },
-  {
-   "id": "yt",
-   "who": "patyt",
-   "text": "That version opens outside the band app, with its picture, title and channel."
-  },
-  {
-   "id": "back",
-   "who": "pat",
-   "text": "After listening, go back to the band app. You're right where you left off."
+   "text": "Each play button opens that version on YouTube, outside the band app."
   },
   {
    "id": "pick",
@@ -99,7 +84,7 @@
   {
    "id": "length",
    "who": "pat",
-   "text": "Length is 3:29, the recording's. Change it if your band plays it longer or shorter."
+   "text": "Length is 3:29, the studio recording's. Change it if your band plays it differently."
   },
   {
    "id": "miss",
@@ -119,12 +104,7 @@
   {
    "id": "tapping",
    "who": "pat",
-   "text": "Tap along on the beat. The tempo updates with each tap."
-  },
-  {
-   "id": "bpm",
-   "who": "pat",
-   "text": "The beats per minute box now shows the tempo you tapped."
+   "text": "Tap along on the beat. After a few taps, the tempo shows 96."
   },
   {
    "id": "save",
