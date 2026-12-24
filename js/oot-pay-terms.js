@@ -279,7 +279,7 @@
     '#gd-body .oot-pt .pt-how{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}',
     // Balance: two by two, so "Check mailed" reads whole at 14 px (SEG-TEXT-SIZE).
     '#gd-body .oot-pt .pt-bal{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}',
-    ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #gig-detail-modal #gd-body .oot-pt .pt-seg{row-gap:6px !important;}',
+    ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #gig-detail-modal #gd-body .oot-pt .pt-seg{row-gap:6px !important;margin-bottom:12px !important;}',
     ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6) #gig-detail-modal #gd-body .oot-pt .pt-seg button{margin:0 !important;}',
     '#gd-body .oot-pt .pt-own{display:none;margin-top:4px;}',
     '#gd-body .oot-pt[data-own="1"] .pt-own{display:grid;}',
