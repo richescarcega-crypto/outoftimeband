@@ -28,10 +28,13 @@ export async function glide(p, loc, { ring = null, ms = 600, margin = 24, by = n
       for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
       if (!sc || sc === document.body) sc = document.scrollingElement;
       const view = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), r = el.getBoundingClientRect();
-      // The pinned header's bottom (a sticky child of the scroll area), or the area's own top.
-      const headBottom = () => Math.max(view.top, ...[...sc.children].filter((c) => getComputedStyle(c).position === 'sticky').map((c) => c.getBoundingClientRect().bottom));
+      // The pinned header's bottom (a sticky child of the scroll area, pinned at its top: a bar pinned at the bottom,
+      // like the logo editor's Use this framing, is not a header), or the area's own top.
+      const headBottom = () => Math.max(view.top, ...[...sc.children].filter((c) => (getComputedStyle(c).position === 'sticky' && getComputedStyle(c).top !== 'auto')).map((c) => c.getBoundingClientRect().bottom));
+      // A bar pinned at the bottom covers the area's bottom the same way.
+      const footTop = Math.min(view.bottom, ...[...sc.children].filter((c) => getComputedStyle(c).position === 'sticky' && getComputedStyle(c).bottom !== 'auto' && !c.contains(el)).map((c) => c.getBoundingClientRect().top));
       const top = headBottom(), s0 = sc.scrollTop;
-      let dy = to != null ? to - s0 : by != null ? by : r.bottom > view.bottom - margin ? r.bottom - (view.bottom - margin) : r.top < top + margin ? r.top - (top + margin) : 0;
+      let dy = to != null ? to - s0 : by != null ? by : r.bottom > footTop - margin ? r.bottom - (footTop - margin) : r.top < top + margin ? r.top - (top + margin) : 0;
       dy = Math.max(-s0, Math.min(sc.scrollHeight - sc.clientHeight - s0, dy));
       if (Math.abs(dy) < 1) return 0;
       if (ms >= 300) ms = Math.min(1200, Math.max(ms, 2 * Math.abs(dy)));
@@ -68,9 +71,11 @@ export const inView = (loc) => loc.evaluate((el) => {
   let sc = el.parentElement;
   for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
   const v = !sc || sc === document.body ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect(), r = el.getBoundingClientRect();
-  const heads = sc && sc !== document.body ? [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky') : [];
+  const heads = sc && sc !== document.body ? [...sc.children].filter((c) => (getComputedStyle(c).position === 'sticky' && getComputedStyle(c).top !== 'auto')) : [];
   const top = heads.some((h) => h.contains(el)) ? v.top : Math.max(v.top, ...heads.map((h) => h.getBoundingClientRect().bottom));
-  return r.top >= top - 0.5 && r.bottom <= v.bottom + 0.5 && r.bottom <= innerHeight + 0.5;
+  const feet = sc && sc !== document.body ? [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky' && getComputedStyle(c).bottom !== 'auto' && !c.contains(el)) : [];
+  const bottom = Math.min(v.bottom, ...feet.map((c) => c.getBoundingClientRect().top));
+  return r.top >= top - 0.5 && r.bottom <= bottom + 0.5 && r.bottom <= innerHeight + 0.5;
 });
 
 /** Footage check: the largest move of `loc` from one frame to the next, from frameWatch() until frameStop(). Take-22
