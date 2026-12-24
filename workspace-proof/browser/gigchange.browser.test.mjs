@@ -7,6 +7,7 @@
 //   - `?accounts=1` and the emulator test build;
 //   - Calendar months change with a mouse drag (a swipe on phones);
 //   - "offline" is Playwright's context.setOffline (the phone losing signal);
+//   - GC2's sound-check step reads the saved gig with the emulator's admin access (listDocs);
 //   - the flyer image fixture is handed to the file picker with setInputFiles (not used here:
 //     the flyer starts from the plain design).
 //
@@ -282,6 +283,25 @@ test('GC2 a second change replaces the first (old Got it doesn\'t count); a retr
   assert.equal(flyers[flyerId + '__v1'].export, approved[flyerId].export, 'the approved export is preserved');
   assert.equal(flyers[flyerId + '__v1'].text.time, 'Show 8:00 PM');
   await avery.page.click('#oot-flyer .fly-close');
+
+  // 3b) GIG-CHANGE-SOUNDCHECK (Dec 24): the sheet has a Sound check box between Load-in and Show time, read the same
+  // way (6 → 6:00 PM) and private like load-in. Dana's notice says it; the flyer isn't flagged again.
+  await J.openGig(avery.page, F);
+  await gigMenu(avery.page, 'Send a gig change');
+  assert.deepEqual(await avery.page.$$eval('#oot-gc .gc-f', (els) => els.map((e) => e.getAttribute('data-k')).slice(0, 3)), ['loadin', 'sc', 'settime'], 'Sound check sits between Load-in and Show time');
+  assert.match(await avery.page.locator('#oot-gc label', { has: avery.page.locator('.gc-f[data-k="sc"]') }).innerText(), /^Sound check · musicians only, never printed/);
+  await avery.page.click('#oot-gc .gc-close');
+  t0 = await now(avery.page);
+  const scBtn = await change('sc', '6');
+  assert.equal(await avery.page.inputValue('#oot-gc .gc-f[data-k="sc"]'), '6:00 PM', 'the time is read like load-in');
+  assert.match(await avery.page.innerText('#oot-gc .gc-preview'), /Sound check: 6:00 PM/);
+  assert.doesNotMatch(await avery.page.innerText('#oot-gc .gc-preview'), /\(public\)/, 'a sound check is for the band only');
+  await scBtn.click();
+  await toastSince(avery.page, t0, (t) => t.text.startsWith('Change saved — notice sent to 2'));
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  await dana.page.waitForFunction(() => /Sound check/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 30000 });
+  const detSc = (await listDocs(testEnv, `bands/${A}/gigdetails`))[latest.gigId];
+  assert.equal(detSc.sc, '6:00 PM', 'saved on the gig');
 
   // 4) Cancel: two of Avery's screens confirm at once → one cancellation; the gig leaves Home.
   const second = await avery.ctx.newPage();

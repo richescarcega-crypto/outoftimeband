@@ -239,7 +239,9 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   // What's left to add comes back after the Save, with nothing left.
   const smDone = p.locator('#oot-still .sm-done');
   await smDone.waitFor({ state: 'visible', timeout: 15000 });
-  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Every song has its details\.$/);
+  // FILL-DETAILS-TRUTH (Dec 24): the headline names what is checked; Key and lead vocal are said to be optional.
+  assert.match(flat(await p.innerText('#oot-still .sm-head')), /^Every song has its artist, length, BPM and lyrics page\.$/);
+  assert.match(flat(await smDone.innerText()), /^Key and lead vocal are up to you/);
   R.say(pat, 'back');
   // Take-8 review: the headline "Every song has its details." is ringed while those words are said; "the list" rings
   // the sheet's title.

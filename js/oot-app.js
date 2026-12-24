@@ -14793,12 +14793,13 @@ var _ootFlyerCache = {};
 function _ootOpenGigChange(ev, opts){
   opts = opts || {};
   var det = gigDetails[String(ev.id)] || {};
-  var cur = { loadin: det.loadin || '', settime: det.settime || '', venue: det.venue || '', street: det.street || '', city: det.city || '', dayContact: det.dayContact || '' };
+  // GIG-CHANGE-SOUNDCHECK (Dec 24): the sound check is changed here like load-in and show time (OOT_GIG_CHANGE's 'sc').
+  var cur = { loadin: det.loadin || '', sc: det.sc || '', settime: det.settime || '', venue: det.venue || '', street: det.street || '', city: det.city || '', dayContact: det.dayContact || '' };
   var next = Object.assign({}, cur, opts.prefill || {});
   var st = { ev: ev, cancel: !!opts.cancel, changeId: GC().newId(), expect: det.lastChange ? det.lastChange.id : null, sourceMessageId: opts.sourceMessageId || null };
   var prevRecipients = null, who = null;   // Who needs to know: js/oot-pickers.js
   var ov = document.getElementById('oot-gc'); if(!ov){ ov = document.createElement('div'); ov.id = 'oot-gc'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov); }
-  var F = [['loadin', 'Load-in · musicians only, never printed'], ['settime', 'Show time · public, on flyers'], ['venue', 'Venue · public'], ['street', 'Street · public'], ['city', 'City · public'], ['dayContact', 'Day-of contact · the band only']];
+  var F = [['loadin', 'Load-in · musicians only, never printed'], ['sc', 'Sound check · musicians only, never printed'], ['settime', 'Show time · public, on flyers'], ['venue', 'Venue · public'], ['street', 'Street · public'], ['city', 'City · public'], ['dayContact', 'Day-of contact · the band only']];
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">' + (st.cancel ? 'Cancel gig' : 'Change the gig') + '</div>' + _ootCloseBtn('inv-close gc-close') + '</div>' +
     '<div class="gc-gig"><b>' + _ootE(ev.title || 'Gig') + '</b> · ' + _ootE(_ootNoticeDate(ev.date)) + (det.venue ? ' · ' + _ootE(det.venue) : '') + '<br><span class="onb-muted">' + _ootE(_ootBandName()) + '</span></div>' +
     (st.cancel ? '<div class="onb-muted">The gig stays on the calendar marked <b>Canceled</b>, with its history. It leaves Home\'s next-gig card. The people below get a notice.</div>'
@@ -14818,7 +14819,7 @@ function _ootOpenGigChange(ev, opts){
     if(!s.exists) return; prevRecipients = s.data().recipients || [];
     who.tick(prevRecipients);
   }, function(){});
-  function values(){ var v = {}; ov.querySelectorAll('.gc-f').forEach(function(i){ var k = i.getAttribute('data-k'); v[k] = (k === 'loadin' || k === 'settime') && i.value.trim() ? GC().normTime(i.value) : i.value.trim(); }); return v; }
+  function values(){ var v = {}; ov.querySelectorAll('.gc-f').forEach(function(i){ var k = i.getAttribute('data-k'); v[k] = (k === 'loadin' || k === 'sc' || k === 'settime') && i.value.trim() ? GC().normTime(i.value) : i.value.trim(); }); return v; }
   function recipients(){ return who ? who.recipients() : []; }
   function upd(){
     var ch = st.cancel ? null : GC().diff(cur, values());
@@ -14834,7 +14835,7 @@ function _ootOpenGigChange(ev, opts){
     b.disabled = !(st.cancel || ch.length);
     b.textContent = OOT_PICKERS.whoButton(st.cancel ? 'cancel-gig' : 'change', r.length, !!(who && who.havePeople()));
   }
-  ov.querySelectorAll('.gc-f, .gc-note').forEach(function(i){ i.oninput = upd; i.onblur = function(){ if(/loadin|settime/.test(i.getAttribute('data-k') || '') && i.value.trim()) i.value = GC().normTime(i.value); upd(); }; });
+  ov.querySelectorAll('.gc-f, .gc-note').forEach(function(i){ i.oninput = upd; i.onblur = function(){ if(/^(loadin|sc|settime)$/.test(i.getAttribute('data-k') || '') && i.value.trim()) i.value = GC().normTime(i.value); upd(); }; });
   upd();
   q('.gc-save').onclick = function(){
     var btn = q('.gc-save'); btn.disabled = true;
@@ -25406,7 +25407,7 @@ function toggleSongsMenu(ev){
   }
   if(_ootIsBandMode() && _ootMyBandRole() !== 'guest'){
     var nMiss = 0; try { nMiss = _ootBulkCandidates().length; } catch(e){}
-    var fm = btn('Find missing details', nMiss ? nMiss + ' song' + (nMiss === 1 ? ' has' : 's have') + ' a blank length, BPM, artist or lyrics page' : 'Every song has its details', '🔎', function(){ _ootOpenBulkMissing(); });
+    var fm = btn('Find missing details', nMiss ? nMiss + ' song' + (nMiss === 1 ? ' has' : 's have') + ' a blank length, BPM, artist or lyrics page' : 'Every song has its artist, length, BPM and lyrics page',   /* FILL-DETAILS-TRUTH */ '🔎', function(){ _ootOpenBulkMissing(); });
     fm.classList.add('ss-findmissing'); sheet.appendChild(fm);
   }
   try { if(window.OOT_SONG_FIXES) OOT_SONG_FIXES.menu(sheet, btn, sheet.querySelector('.ss-findmissing')); } catch(e){}   // Still missing (N), Fix capitals (N)

@@ -284,7 +284,7 @@
     function render() {
       var ov = D.getElementById('oot-still'); if (!ov || !SM) return;
       var st = state(), n = st.miss.length;
-      var head = (SM.headline ? SM.headline + ' · ' : '') + (n ? plural(n, 'song has', 'songs have') + ' details left to add.' : 'every song has its details.');
+      var head = (SM.headline ? SM.headline + ' · ' : '') + (n ? plural(n, 'song has', 'songs have') + ' details left to add.' : 'every song has its artist, length, BPM and lyrics page.');   // FILL-DETAILS-TRUTH: what is checked
       var fewN = st.miss.filter(function (it) { return it.blanks.length <= 2; }).length;
       var sub = (n === 1 ? '' : fewN * 2 >= n ? 'Most need just one or two details, like the BPM or a lyrics page. ' : 'Each song shows only what it still needs. ') + 'Tap a detail to add it yourself, or Find missing details below checks ' + (n === 1 ? 'it' : 'all ' + n) + ' online.';
       head = head.charAt(0).toUpperCase() + head.slice(1);
@@ -300,7 +300,7 @@
             '<button type="button" class="sm-fill" data-id="' + esc(it.s.id) + '" aria-label="Search online again for ' + esc(it.s.title) + '">Find online</button>' +
             '<span class="sm-f">' + it.blanks.map(function (f) { return '<button type="button" class="sm-chip" data-id="' + esc(it.s.id) + '" data-f="' + f + '" aria-label="Add ' + esc(LABELS[f]) + ' for ' + esc(it.s.title) + '"><span class="sm-cl">' + esc(LABELS[f]) + '</span>' + (f === 'bpm' ? ' <small>· Tap tempo</small>' : '') + '</button>'; }).join('') + '</span></div>';
         }).join('') + '</div>' + ('<button type="button" class="onb-secondary sm-again">Find missing details (' + n + ')</button>')
-          : '<div class="sm-done">Every song has its artist, length, BPM and lyrics page.</div><button type="button" class="onb-primary sm-ok">Done</button>') + '</div>';
+          : '<div class="sm-done">Key and lead vocal are up to you: add them on a song when the band settles them.</div><button type="button" class="onb-primary sm-ok">Done</button>') + '</div>';
       var nl = ov.querySelector('.sm-list'); if (nl) nl.scrollTop = sc;
       var card = ov.querySelector('.oot-sheet-card'); if (card) card.scrollTop = cardSc;
       ov.querySelector('.sm-close').onclick = close;

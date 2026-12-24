@@ -5005,10 +5005,19 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
   row is dragged, by finger or mouse, holding it near the top or bottom of the list's scroll area scrolls it smoothly,
   faster the closer to the edge, only toward where the row is heading. Proof: dragscroll.browser.test.mjs (14 songs at
   412×860: the last song dragged to first place by finger, then by mouse, the list scrolling itself to the top).
-- [ ] **GIG-CHANGE-SOUNDCHECK**: the Change the gig sheet has no sound-check field, though a gig has one (Edit gig).
+- [x] **GIG-CHANGE-SOUNDCHECK**: the Change the gig sheet has no sound-check field, though a gig has one (Edit gig).
   Who gets stuck: a bandleader whose venue moves the sound check: they must edit the gig instead, so the band gets no
-  change notice and no Got it for it. Proof when built: gigchange.browser test changing only the sound check, with the
-  musician's notice reading "Sound check: 6:30 PM → 6:00 PM".
+  change notice and no Got it for it. **Done Dec 24** (js/oot-app.js _ootOpenGigChange): a "Sound check · musicians only,
+  never printed" box between Load-in and Show time, read the same way (6 → 6:00 PM); the preview, notice and Got it use
+  the gig-change wording already there ("Sound check: 6:00 PM", or "Sound check changed: … → …"); private, so no flyer
+  review. Proof: gigchange.browser.test.mjs GC2 step 3b (box order and label, 6 → 6:00 PM, preview without "(public)",
+  the musician's Home notice, the saved gig).
+- [x] **FILL-DETAILS-TRUTH** (lesson move, Dec 24): Find missing details said "Every song has its details" while Key and
+  Lead vocal were still empty: it checks only artist, length, BPM and lyrics page. Who was stuck: a bandleader trusting
+  the line and leaving keys blank, then a member finding no key at the gig. **Done**: Songs ⋮ and What's left to add say
+  "Every song has its artist, length, BPM and lyrics page."; the all-done note under it says "Key and lead vocal are up
+  to you: add them on a song when the band settles them." Proof: tutorial-filldetails.browser.test.mjs (headline and
+  note); the fill-details lesson's narration ("every song has its details") needs the new words.
 - [x] **PROPOSAL-LIGHT-CONTRAST** (live-app bug): in light mode the rehearsal card on Proposal status stayed a
   see-through dark purple and its Nudge, Vote / Change vote and Confirm rehearsal buttons took navy ink on it, almost
   unreadable; on the Vote sheet an unchosen gold Maybe was faint on its grey row. **Done** (css/oot-menu-consistency.css;
