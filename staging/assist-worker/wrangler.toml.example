@@ -1,0 +1,28 @@
+# The band assistant worker — STAGING ONLY. Copy to wrangler.toml (not committed) and check the values. See DEPLOY-GUIDE.md.
+# There is NO secret: Workers AI is reached through the AI binding below, on your own Cloudflare account.
+name = "oot-staging-assist"
+main = "worker.mjs"
+compatibility_date = "2024-11-01"
+
+# Workers AI, through a binding (no provider key). Free allowance: 10,000 Neurons a day; when it runs out, requests
+# fail (the app then says so and the rules quick-fill still works). Nothing is billed on the Workers Free plan.
+[ai]
+binding = "AI"
+
+[vars]
+FIREBASE_PROJECT_ID = "oot-staging"                 # the worker refuses the live project (outoftimeband-27c19)
+ALLOWED_ORIGIN = "https://oot-staging.web.app"
+ASSIST_MODE = "ai"                                  # "stub" answers from the rules only (no AI); handy for a first try
+MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"  # or "@cf/meta/llama-4-scout-17b-16e-instruct"
+PER_PERSON_DAY = "25"
+PER_BAND_DAY = "60"
+WORKER_DAY = "90"                                   # about the free daily allowance; recheck on the Workers AI dashboard
+
+# Optional: exact quotas across worker instances (Workers KV, free tier). Create it with
+# `npx wrangler kv namespace create QUOTA` and paste the id it prints. Without it, quotas are kept per instance.
+# [[kv_namespaces]]
+# binding = "QUOTA"
+# id = "<kv-namespace-id>"
+
+[observability]
+enabled = true

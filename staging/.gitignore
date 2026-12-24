@@ -9,3 +9,6 @@ oot-band.json
 firebase-web-config.json
 bpm.json
 lyrics.json
+assist-worker/wrangler.toml
+assist-worker/.wrangler/
+assist.json
