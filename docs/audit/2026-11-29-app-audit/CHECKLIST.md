@@ -4874,3 +4874,24 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
     - **Settle up:** Sam's payout sheet shows only his line;
     - **Pay:** if it shows Sam's phone.
     - Also check **pay-reports** and **reimburse**.
+
+- [x] **PAY-TERMS** *(Rich, Dec 24, requests 425 / 427 / 428: "when you set up a gig and you negotiate a price or payment terms that needs to be captured in the gig detail… the pay tab knows that there's a gig to be paid out")* A bandleader had nowhere to keep what a venue agreed to pay, so a deposit or a late payment lived in their head.
+  - **Who got stuck:** a leader on the phone with a venue (no fee, deposit or "paid night of" field); the same leader a week after the gig (nothing said the venue hadn't paid); a player who wanted to know their pay before the gig (only the whole band's money, or nothing).
+  - **Built (phase 1, the gig side; locally tested, NOT live):**
+    - Edit gig and New gig: **Payment · private** under Booking, leaders only, collapsed to "+ Add payment terms" when empty: fee (Flat · Each · Door % · No fee · TBD), collects, deposit (amount, due, ✓ Received), balance (Night of · Net N · Check mailed · Other), how (Cash · Check · Venmo · Zelle · Invoice · Other), Payment notes, and its own row "Show each player their own pay" with an amount per player.
+    - Gig details (leaders): a **Payment** card with a worked-out pill (TBD · Agreed · Deposit in · Waiting on venue · Overdue · Received · Paid out), a summary, **Mark payment received** (part payments allowed; everything in sets the booking to Paid) and Edit.
+    - Gig details (a player): **Your pay · $180 · paid night of**, only when the leader turned it on; never the fee or anyone else's.
+    - Home → Needs my attention (leaders): "<venue> hasn't paid — $700, due <date>" and "Deposit due from <venue>". In-app only (Spark has no scheduled pushes).
+    - Cancel gig with a deposit in asks Kept / Refunded / Cancellation fee; Delete gig with money received offers Cancel gig instead; date moves keep the terms; a multi-date New gig copies them.
+    - Stored in `gigPrivate/{gigId}.terms` (through `_ootGigDetailsGuard`, never on `gigdetails`) and `gigPay/{gigId}_{memberId}` (that player and leaders only). Design and the rules diff: [PAY-TERMS.md](PAY-TERMS.md).
+  - **Proof:**
+    - unit PT-U1–PT-U9 (`pay-terms.unit.test.mjs`): due dates in four time zones, across the new year, daylight saving and a leap day; every pill; part sums; normalize against the rules' keys; player lines; Needs my attention; the Split gig pay pre-fill;
+    - rules H7.1–H7.3 (`rules-hardening.rules.test.mjs`): members and subs can't read or write terms, terms can't go on `gigdetails`, bad shapes are refused, a player reads only their own line;
+    - browser PAYTERMS1 (`payterms.browser.test.mjs`): Lantern Row from sign-up, no seeded pay. Pat books The Anchor ($900 flat, $200 deposit, night of, Sam $180, Eli $240); Sam's and Eli's phones show only their own line and never the fee (checked every frame); deposit in; two days after the gig (shortcut: the phone's clock is moved) Home says "The Anchor hasn't paid — $700"; Mark received → Received and Paid. Pictures: dark and light, 412 px.
+    - browser PAYTERMS2 (same file): two dates in one New gig each get the terms and Sam's line; moving a date keeps them; Delete with $100 received offers Cancel gig instead; Cancel asks about the deposit (Refunded is kept); deleting the other date removes its terms and Sam's line; no `gigdetails` record ever holds `terms` (read with the emulator's rules off).
+  - **Needs Rich's yes:** the production rules change in PAY-TERMS.md §4 (with the next publish).
+  - **Still open:**
+    - Phase 2, Pay → **"To collect"** (leaders): past gigs with terms and no payout, Mark received / Split gig pay pre-filled by gig id (fixes PAY-2's date + venue match). Waits for PAY-PRIVATE to land (PAY-TERMS.md §5). *Proof:* PAYTERMS1 step 7: To collect → Split pre-filled → Save → Sam sees his own pay.
+    - The gig page from Home (#oot-show) doesn't show the Payment card or "Your pay" yet; Gig details does. *Who's stuck:* a leader who opens the gig from Home's next-gig card. *Proof:* PAYTERMS1 also opens the gig from Home.
+    - Payments received are kept with the terms only; they don't enter the Pay log until a payout is split (by design, v1).
+    - `production/firestore.r968-closed.rules` needs regenerating at publish (`node production/build-rules.mjs`).

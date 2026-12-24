@@ -7,6 +7,7 @@
 // (the suggestion and blackout shapes come from the app's own modules, js/oot-suggestions.js and js/oot-availability.js).
 
 import { test, describe, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -19,6 +20,7 @@ const require = createRequire(import.meta.url);
 const { paths } = require('../../js/oot-band-access.js');
 const SUGGESTIONS = require('../../js/oot-suggestions.js');
 const AVAILABILITY = require('../../js/oot-availability.js');
+const PAY_TERMS = require('../../js/oot-pay-terms.js');
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
   throw new Error('FIRESTORE_EMULATOR_HOST is not set. Run inside firebase emulators:exec so only the local emulator is used.');
@@ -278,5 +280,60 @@ describe('H6 chat image size', () => {
     await assertSucceeds(col.add(msg(url(1000000))));
     await assertFails(col.add(msg(url(1000001))));
     await assertFails(col.add(msg(['not', 'text'])));
+  });
+});
+
+// ── H7. PAY-TERMS (Dec 24): payment terms and each player's own pay line ─────────
+describe('H7 payment terms are owners\' and admins\' only; a player reads only their own pay line', () => {
+  const GP = (id) => B_PATH + '/gigPrivate/' + id, GD = (id) => B_PATH + '/gigdetails/' + id, LINE = (g, m) => B_PATH + '/gigPay/' + g + '_' + m;
+  // The shape the app saves (js/oot-pay-terms.js normalize): $900 flat, $200 deposit, night of, cash, Blake's line $180.
+  const terms = () => PAY_TERMS.normalize({ fee: 'flat', cents: 90000, depCents: 20000, depDue: '2027-01-02', bal: 'night', how: 'cash', collects: OWNER.memberId,
+    notes: 'Meal included', showOwn: true, own: { [A.memberId]: 18000 } });
+  const line = () => PAY_TERMS.lineDocs('g1', terms())[A.memberId];
+
+  test('H7.1 owners and admins save, read and remove terms; the shape is checked', async () => {
+    await assertSucceeds(dbAs(OWNER).doc(GP('g1')).set({ contact: 'Dee 555-0199', terms: terms() }));
+    await assertSucceeds(dbAs(ADMIN).doc(GP('g1')).set({ terms: Object.assign(terms(), { done: true }) }, { mergeFields: ['terms'] }));
+    await assertSucceeds(dbAs(ADMIN).doc(GP('g1')).get());
+    await assertSucceeds(dbAs(OWNER).doc(GP('g2')).set({ terms: terms() }, { mergeFields: ['terms'] }), 'terms alone, no contact yet (a new gig)');
+    const FVx = await fieldValue();
+    await assertSucceeds(dbAs(OWNER).doc(GP('g2')).set({ terms: FVx.delete() }, { mergeFields: ['terms'] }), 'Remove payment terms');
+    // Bad shapes are refused.
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: 'nine hundred' }), 'not a map');
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { fee: 'barter' }) }), 'unknown fee type');
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { cents: '900' }) }), 'amount not whole cents');
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { notes: long(501) }) }), 'notes over 500');
+    await assertSucceeds(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { notes: long(500) }) }), 'notes at 500');
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: Object.assign(terms(), { secret: 1 }) }), 'unknown key');
+    await assertFails(dbAs(OWNER).doc(GP('g1')).set({ terms: terms(), extra: 'x' }), 'contact and terms only');
+  });
+
+  test('H7.2 members and subs can\'t read or write terms; terms never go on the band-wide gig record', async () => {
+    await seedDoc(GP('g1'), { contact: 'Dee', terms: terms() });
+    for (const who of [A, B, MEMBERS.nlGuest]) {
+      await assertFails(dbAs(who).doc(GP('g1')).get(), who.displayName + ' reads no terms');
+      await assertFails(dbAs(who).collection(B_PATH + '/gigPrivate').get(), 'nor as a list');
+      await assertFails(dbAs(who).doc(GP('g1')).set({ terms: terms() }, { mergeFields: ['terms'] }), who.displayName + ' writes no terms');
+    }
+    await assertSucceeds(dbAs(OWNER).doc(GD('g1')).set({ venue: 'The Anchor' }));
+    await assertFails(dbAs(OWNER).doc(GD('g1')).set({ venue: 'The Anchor', terms: terms() }), 'not on gigdetails, which every bandmate reads');
+    await assertFails(dbAs(OWNER).doc(GD('g1')).set({ terms: terms() }, { merge: true }), 'nor merged onto it');
+  });
+
+  test('H7.3 a player reads only their own pay line; leaders write them', async () => {
+    await assertSucceeds(dbAs(OWNER).doc(LINE('g1', A.memberId)).set(line()));
+    await assertSucceeds(dbAs(A).doc(LINE('g1', A.memberId)).get(), 'Blake reads his own');
+    await assertSucceeds(dbAs(A).collection(B_PATH + '/gigPay').where('to', '==', A.memberId).get(), 'his own, as the app asks');
+    assert.equal((await dbAs(A).doc(LINE('g1', A.memberId)).get()).data().cents, 18000);
+    await assertFails(dbAs(B).doc(LINE('g1', A.memberId)).get(), 'Casey can\'t read Blake\'s');
+    await assertFails(dbAs(B).collection(B_PATH + '/gigPay').get(), 'nor list everyone\'s');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(LINE('g1', A.memberId)).get(), 'nor a sub');
+    await assertSucceeds(dbAs(ADMIN).collection(B_PATH + '/gigPay').where('gigId', '==', 'g1').get(), 'leaders list a gig\'s lines');
+    await assertFails(dbAs(A).doc(LINE('g1', A.memberId)).set(Object.assign(line(), { cents: 99900 })), 'a player can\'t change their own');
+    await assertFails(dbAs(A).doc(LINE('g1', A.memberId)).delete());
+    await assertFails(dbAs(OWNER).doc(LINE('g1', B.memberId)).set(line()), 'the id must be the gig and the player');
+    await assertFails(dbAs(OWNER).doc(LINE('g1', A.memberId)).set(Object.assign(line(), { gross: 90000 })), 'no fee or gross on a line');
+    await assertFails(dbAs(OWNER).doc(LINE('g1', A.memberId)).set(Object.assign(line(), { cents: 180.5 })), 'whole cents');
+    await assertSucceeds(dbAs(OWNER).doc(LINE('g1', A.memberId)).delete());
   });
 });

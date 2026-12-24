@@ -49,6 +49,16 @@ service cloud.firestore {
     function myMemberId(bandId) {
       return membership(bandId).memberId;
     }
+    // PAY-TERMS (Dec 24): a gig's payment terms (js/oot-pay-terms.js normalize), checked shallowly.
+    function validPayTerms(t) {
+      return t is map
+        && t.keys().hasOnly(['v', 'fee', 'cents', 'players', 'pct', 'depCents', 'depDue', 'depIn', 'bal', 'net', 'how', 'collects', 'notes', 'showOwn', 'own', 'recv', 'done', 'cancel', 'updatedAt', 'updatedBy'])
+        && t.get('fee', 'flat') in ['flat', 'each', 'door', 'none', 'tbd']
+        && t.get('cents', 0) is int && t.get('depCents', 0) is int
+        && t.get('notes', '') is string && t.get('notes', '').size() <= 500
+        && t.get('own', {}) is map && t.get('own', {}).size() <= 40
+        && t.get('recv', []) is list && t.get('recv', []).size() <= 20;
+    }
 
     // SETLIST-MEMBER-EDIT (Dec 14): "Who can change setlists", a band setting (bands/{b}.setlistEdit). 'everyone' lets
     // musicians make, change and delete (their own) setlists; missing or 'admins' means owners and admins only.
@@ -761,14 +771,33 @@ service cloud.firestore {
         allow read: if activeMember(bandId);
         allow create, update: if hasRole(bandId, ['owner', 'admin'])
           && (!('contact' in request.resource.data) || request.resource.data.contact == ''
-              || (resource != null && 'contact' in resource.data && request.resource.data.contact == resource.data.contact));
+              || (resource != null && 'contact' in resource.data && request.resource.data.contact == resource.data.contact))
+          && !('terms' in request.resource.data);   // PAY-TERMS: payment terms only ever in gigPrivate
         allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
+      // PAY-TERMS (Dec 24; needs Rich's yes before it goes live): a gig's payment terms (fee, deposit, balance, how,
+      // who collects, notes, payments received, each player's own figure) sit with the booking contact, owners and
+      // admins only. A shallow check: known keys, a fee type, notes up to 500 characters, bounded lists.
       match /gigPrivate/{eventId} {
         allow read, delete: if hasRole(bandId, ['owner', 'admin']);
         allow create, update: if hasRole(bandId, ['owner', 'admin'])
-          && request.resource.data.keys().hasOnly(['contact'])
-          && request.resource.data.contact is string && request.resource.data.contact.size() <= 500;
+          && request.resource.data.keys().hasOnly(['contact', 'terms'])
+          && (!('contact' in request.resource.data)
+              || (request.resource.data.contact is string && request.resource.data.contact.size() <= 500))
+          && (!('terms' in request.resource.data) || validPayTerms(request.resource.data.terms));
+      }
+      // PAY-TERMS: one player's own pay for one gig (gigPay/{gigId}_{memberId}), shown only when the leader turns on
+      // "Show each player their own pay". Only that player and the band's owners and admins read it; leaders write it.
+      match /gigPay/{lineId} {
+        allow get, list: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.to == myMemberId(bandId));
+        allow create, update: if hasRole(bandId, ['owner', 'admin'])
+          && request.resource.data.keys().hasOnly(['gigId', 'to', 'cents', 'when', 'v'])
+          && request.resource.data.gigId is string && request.resource.data.to is string && request.resource.data.to.size() > 0
+          && lineId == request.resource.data.gigId + '_' + request.resource.data.to
+          && request.resource.data.cents is int && request.resource.data.cents > 0 && request.resource.data.cents <= 100000000
+          && request.resource.data.get('when', '') is string && request.resource.data.get('when', '').size() <= 60;
+        allow delete: if hasRole(bandId, ['owner', 'admin']);
       }
 
       // Rehearsal agendas and gig debriefs, keyed by the band's event id.

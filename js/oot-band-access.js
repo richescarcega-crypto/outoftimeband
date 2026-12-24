@@ -451,6 +451,8 @@
             Object.keys(raw).forEach(function (id) {
               var d = {}; for (var k in raw[id]) { if (Object.prototype.hasOwnProperty.call(raw[id], k)) d[k] = raw[id][k]; }
               if (priv[id] && typeof priv[id].contact === 'string') d.contact = priv[id].contact;
+              // PAY-TERMS (Dec 24): leaders also see each gig's payment terms (js/oot-pay-terms.js).
+              if (priv[id] && priv[id].terms && typeof priv[id].terms === 'object') d.terms = priv[id].terms;
               map[id] = d;
             });
             details = map;

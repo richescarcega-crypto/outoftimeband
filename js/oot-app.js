@@ -5159,6 +5159,11 @@ function _ootEventWhen(e){
 }
 /** Delete, asking first by name and date. A gig's setlist and flyer are kept. */
 function _ootConfirmDeleteEvent(e, after){
+  // PAY-TERMS: a gig with money received warns first and offers Cancel gig instead.
+  if(window.OOT_PAY_TERMS && e && e.type === 'gig' && !e._ptAsked && OOT_PAY_TERMS.received(OOT_PAY_TERMS.termsOf(e.id))){
+    OOT_PAY_TERMS.confirmDelete(e).then(function(go){ if(go) _ootConfirmDeleteEvent(Object.assign({}, e, { _ptAsked: true }), after); });
+    return;
+  }
   var kind = e.type === 'gig' ? 'gig' : 'rehearsal';
   var det = gigDetails[String(e.id)] || {};
   var where = e.type === 'gig' ? (det.venue || e.note || '') : (e.note || '');
@@ -8341,6 +8346,7 @@ function _ootListenBandCalendar(){
       }
     } catch(e){}
     try { _ootMarkSynced(); _ootLoadTonight(); _ootRenderShow(); } catch(e){}
+    try { if(window.OOT_PAY_TERMS) _ootRenderNoticeBadges(); } catch(e){}   // PAY-TERMS: overdue / deposit due follow the gigs
   }
   _ootBandListenerUnsubs.push(gs.listen(apply));
   if(gs.status() === 'ready') apply();
@@ -14263,6 +14269,7 @@ function _ootOpenNotices(){
 function _ootRenderNoticeBadges(){
   var open = _ootOpenNotices();
   try { if(window.OOT_PAY_UI) open = open.concat(window.OOT_PAY_UI.attention()); } catch(e){}
+  try { if(window.OOT_PAY_TERMS) open = open.concat(window.OOT_PAY_TERMS.attention()); } catch(e){}   // PAY-TERMS: overdue / deposit due (leaders)
   // Request 167: the red dot on Pay: something new there since I last opened it (on any of my phones).
   try { tabActivity.pay = (window.OOT_PAY_UI && _ootIsBandMode()) ? window.OOT_PAY_UI.newOnPay().length : 0; rTabBadges(); } catch(e){}
   var bar = document.getElementById('oot-band-bar');
@@ -14310,6 +14317,7 @@ function _ootOpenNoticeSheet(refresh){
       (isOpen ? '<button type="button" class="onb-secondary ns-open" style="margin-top:6px">Open the ' + (n.eventType === 'rehearsal' ? 'rehearsal' : 'gig') + ' in ' + _ootE(n.bandName) + '</button>' : '') + '</div>';
   };
   var payRows = ''; try { if(window.OOT_PAY_UI) payRows = window.OOT_PAY_UI.attentionHtml(); } catch(e){}
+  try { if(window.OOT_PAY_TERMS) payRows += window.OOT_PAY_TERMS.attentionHtml(); } catch(e){}   // PAY-TERMS
   ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Needs my attention</div>' + _ootCloseBtn('inv-close ns-close') + '</div>' + payRows +
     (open.length || payRows ? open.map(function(n){ return row(n, true); }).join('') : '<div class="onb-muted ns-empty">Nothing needs your answer right now.</div>') +
     (done.length ? '<div class="onb-label">Acknowledged</div>' + done.slice(0, 5).map(function(n){ return row(n, false); }).join('') : '') +
@@ -14317,6 +14325,7 @@ function _ootOpenNoticeSheet(refresh){
   ov.querySelector('.ns-close').onclick = function(){ ov.remove(); };
   ov.querySelectorAll('.ns-open').forEach(function(b){ b.onclick = function(){ var it = b.closest('.ns-item'); _ootOpenNotice(it.getAttribute('data-band'), it.getAttribute('data-notice')); }; });
   try { if(window.OOT_PAY_UI) window.OOT_PAY_UI.wireAttention(ov); } catch(e){}
+  try { if(window.OOT_PAY_TERMS) window.OOT_PAY_TERMS.wireAttention(ov); } catch(e){}
 }
 function _ootNoticeBy(n){
   // The sender's name in that band (my roster when it's the band on screen).
@@ -14759,12 +14768,14 @@ function _ootOpenGigChange(ev, opts){
     (st.cancel ? '<div class="onb-muted">The gig stays on the calendar marked <b>Canceled</b>, with its history. It leaves Home\'s next-gig card. The people below get a notice.</div>'
       : F.map(function(f){ return '<label class="onb-label">' + f[1] + '<input class="onb-input gc-f" data-k="' + f[0] + '" value="' + _ootE(next[f[0]]) + '"></label>'; }).join('') +
         '<div class="onb-muted" style="margin-top:8px">The booking contact stays with leaders and is never sent.</div>') +
+    (st.cancel && window.OOT_PAY_TERMS ? OOT_PAY_TERMS.cancelHtml(ev) : '') +   // PAY-TERMS: a deposit that was in
     '<label class="onb-label">Note (optional)<input class="onb-input gc-note" maxlength="300" placeholder="' + (st.cancel ? 'e.g. Venue closed for repairs' : 'e.g. Use the side entrance') + '" value="' + _ootE(opts.note || '') + '"></label>' +
     '<div class="gc-who-box"></div>' +
     '<div class="onb-label">Preview</div><div class="gc-preview"></div><div class="onb-error gc-err" style="display:none"></div>' +
     '<button type="button" class="onb-primary gc-save' + (st.cancel ? ' oot-danger-btn' : '') + '" disabled>' + (st.cancel ? 'Cancel this gig' : 'Save change') + '</button></div>';
   var q = function(s){ return ov.querySelector(s); };
   q('.gc-close').onclick = function(){ ov.remove(); };
+  try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireCancel(ov); } catch(e){}
   who = OOT_PICKERS.who(q('.gc-who-box'), { cls: 'gc-r', onChange: function(){ upd(); } });
   // Prefill recipients from the previous change on this gig, if any.
   if(det.lastChange) _ootBandScopedCollection('gigChanges').doc(det.lastChange.id).get().then(function(s){
@@ -14816,6 +14827,7 @@ function _ootOpenGigChange(ev, opts){
         e.textContent = _ootRehName(res.conflict.by) + ' changed this gig a moment ago. Nothing was saved — close this and review the gig again.';
         return;
       }
+      try { if(st.cancel && window.OOT_PAY_TERMS) OOT_PAY_TERMS.cancelSave(ev, ov); } catch(e){}   // PAY-TERMS: Kept / Refunded / fee
       ov.remove();
       var n = built.change.recipients.length;
       _ootPushGigChange(ev, built, { venue: det.venue }).then(function(push){
@@ -20240,11 +20252,18 @@ function _ootGigDetailsGuard(col, bandId){
         id: ref.id, path: ref.path,
         get: function(){ return ref.get(); },
         set: function(data, opts){
-          var d = Object.assign({}, data || {}), writes = [];
+          var d = Object.assign({}, data || {}), writes = [], priv = {}, keys = [];
           if(Object.prototype.hasOwnProperty.call(d, 'contact')){
-            var c = d.contact == null ? '' : String(d.contact);
+            priv.contact = d.contact == null ? '' : String(d.contact); keys.push('contact');
             d.contact = '';
-            if(_ootIsBandAdmin()) writes.push(privRef().set({ contact: c }, { merge: true }));
+          }
+          // PAY-TERMS (Dec 24): payment terms never go on the band-wide record; a leader's save writes them here, whole.
+          var hasTerms = Object.prototype.hasOwnProperty.call(d, 'terms'), terms = hasTerms && window.OOT_PAY_TERMS ? OOT_PAY_TERMS.normalize(d.terms) : null;
+          delete d.terms;
+          if(hasTerms && (terms || data.terms === null)){ priv.terms = terms || firebase.firestore.FieldValue.delete(); keys.push('terms'); }
+          if(keys.length && _ootIsBandAdmin()){
+            writes.push(privRef().set(priv, { mergeFields: keys }));
+            if(hasTerms) writes.push(OOT_PAY_TERMS.syncLines(bandId, String(id), terms));   // each player's own pay line
           }
           writes.unshift(opts ? ref.set(d, opts) : ref.set(d));
           return Promise.all(writes).then(function(){});
@@ -20252,6 +20271,7 @@ function _ootGigDetailsGuard(col, bandId){
         delete: function(){
           var writes = [ref.delete()];
           if(_ootIsBandAdmin()) writes.push(privRef().delete());
+          if(_ootIsBandAdmin() && window.OOT_PAY_TERMS) writes.push(OOT_PAY_TERMS.syncLines(bandId, String(id), null));   // PAY-TERMS: its players' pay lines go too
           return Promise.all(writes).then(function(){});
         }
       };
@@ -23260,7 +23280,9 @@ function _r366OpenGigReadOnly(ev){
   html += _r366FieldHtml('Sound check', d.sc);
   html += _r366FieldHtml('Set time', d.settime, {big:true});
   html += _r366FieldHtml('Contact', d.contact);
+  try { if(window.OOT_PAY_TERMS) html += OOT_PAY_TERMS.ownFieldHtml(ev); } catch(e){}   // PAY-TERMS: a player's own pay, when shown
   html += '</div>';
+  try { if(window.OOT_PAY_TERMS) html += OOT_PAY_TERMS.cardHtml(ev); } catch(e){}   // PAY-TERMS: leaders' Payment card
   html += '<div class="r366-gig-notes-card"><div class="r366-gig-label">Notes</div><div class="r366-gig-notes' + (d.notes ? '">' + _r366Esc(d.notes) : ' oot-empty">Not set') + '</div></div>';
   html += '<div class="r366-gig-actions">';
   html += '<button type="button" id="r366-gig-map" class="r366-gig-action-btn">Open in Maps</button>';
@@ -23272,6 +23294,7 @@ function _r366OpenGigReadOnly(ev){
     html += '<div class="r366-gig-flyer-card" id="r366-gig-flyer-card"><img src="' + _r366Esc(_flyerPreviewSrcForDetails(d)) + '" alt="Gig flyer"><div><div class="r366-gig-label">Gig flyer</div><div class="r366-gig-value">Tap to open flyer editor</div></div></div>';
   }
   b.innerHTML = html;
+  try { if(window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireCard(b, ev); } catch(e){}   // PAY-TERMS
   _ootEditorCtx = null;
   // The calendar line shows only once this phone has a calendar file for the gig (current, or out of date); a first download is in ⋮.
   try { if(_ootIsBandMode() && window.OOT_ICS && _ootCalStatus(ev)){ var _ca = b.querySelector('.r366-gig-actions'); if(_ca) _ca.parentNode.insertBefore(_ootCalBlock(ev), _ca.nextSibling); } } catch(e){}
@@ -23305,6 +23328,7 @@ function _r366OpenGigEdit(ev){
   html += '<div class="r366-gig-sub">Make changes, then Save changes.</div>';
   html += '</div>';
   if(_ootIsBandMode()) html += _ootBookingPickerHtml(_ootBookingOf(ev.id));   // GIG-STATUS
+  try { if(window.OOT_PAY_TERMS) html += OOT_PAY_TERMS.formHtml(ev.id); } catch(e){}   // PAY-TERMS: leaders only
   html += '<div class="r366-gig-edit-grid">';
   html += _r366InputHtml('Date','gd-date',d.date,'','date');
   html += _r366InputHtml('Gig name','gd-name',d.title,'e.g. Trip, Venice Beach Festival','text');
@@ -23325,6 +23349,7 @@ function _r366OpenGigEdit(ev){
   b.innerHTML = html;
   ['gd-loadin','gd-sc','gd-settime'].forEach(function(id){ var el=document.getElementById(id); if(el) attachTimeMask(el); });
   _ootBookingWire(b);
+  try { if(window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireForm(b); } catch(e){}   // PAY-TERMS
   document.getElementById('r366-gig-save').onclick = function(){ _r366SaveGigEdit(ev); };
   _ootEditorOpened(ev, 'gig');
   opM('gig-detail-modal');
@@ -23367,6 +23392,7 @@ function _r366SaveGigEdit(ev){
   // Private bands: everything else the gig carries (cancel state, venue link, change history…) is kept.
   if(_ootIsBandMode()) det = Object.assign({}, existing, det);
   var _bk = _ootIsBandMode() ? _ootBookingRead() : null; if(_bk) det.booking = _bk;   // GIG-STATUS
+  var _pt = window.OOT_PAY_TERMS ? OOT_PAY_TERMS.readForm(evId) : undefined; if(_pt !== undefined) det.terms = _pt;   // PAY-TERMS (to gigPrivate)
   if(existing.flyerData)        det.flyerData = existing.flyerData;
   if(existing.venueId)          det.venueId = existing.venueId;
   if(existing.flyerTemplateKey) det.flyerTemplateKey = existing.flyerTemplateKey;
@@ -23465,6 +23491,7 @@ function openGigSheet(ev){
   if(isNew){ var _pv = _ootPastVenuesPicker(); if(_pv) b.appendChild(_pv); }   // GIG-TEMPLATE
   b.appendChild(makeField('GIG NAME','gd-name', ev ? ev.title : '','e.g. Trip, Venice Beach Festival','text'));
   if(_ootIsBandMode()){ var _bkw = document.createElement('div'); _bkw.innerHTML = _ootBookingPickerHtml(isNew ? 'confirmed' : _ootBookingOf(evId)); b.appendChild(_bkw.firstChild); _ootBookingWire(b); }   // GIG-STATUS
+  try { if(_ootIsBandMode() && window.OOT_PAY_TERMS){ var _ptw = document.createElement('div'); _ptw.innerHTML = OOT_PAY_TERMS.formHtml(isNew ? null : evId); if(_ptw.firstChild){ b.appendChild(_ptw.firstChild); OOT_PAY_TERMS.wireForm(b); } } } catch(e){}   // PAY-TERMS: leaders only
   b.appendChild(makeField('VENUE','gd-venue',det.venue,'e.g. The Roxy Theater','text'));
   // r37: split into Street + City. If migration hasn't run yet (or this is a
   // legacy record with `address` but no split fields), parse on the fly.
@@ -23908,6 +23935,7 @@ function saveGigSheet(evId, isNew, opts){
     notes: document.getElementById('gd-notes').value
   };
   var _bk2 = _ootIsBandMode() ? _ootBookingRead() : null; if(_bk2) det.booking = _bk2;   // GIG-STATUS
+  var _pt2 = window.OOT_PAY_TERMS ? OOT_PAY_TERMS.readForm(isNew ? null : evId) : undefined; if(_pt2) det.terms = _pt2;   // PAY-TERMS (to gigPrivate; each date of a multi-date run gets a copy)
   // Preserve existing flyer data if any (don't lose it on edit)
   var existing = gigDetails[String(evId || '')] || {};
   if(existing.flyerData)        det.flyerData = existing.flyerData;

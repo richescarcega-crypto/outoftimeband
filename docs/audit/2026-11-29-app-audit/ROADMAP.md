@@ -1503,6 +1503,16 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
 
 **Note:** email reminders, the welcome email and accept-by-email need a way to send email. On the free plan that means a design that sends email without server jobs, or waiting for the paid plan. This is to be designed before stage 3.
 
+## Payment terms on a gig (requests 425, 427, 428; Dec 24)
+- **Phase 1, built on the branch (not live):** Payment · private in Edit / New gig, the leaders' Payment card with
+  Mark payment received, each player's own optional pay line, Needs my attention for overdue and deposit due, and
+  cancel / delete / date-move handling. Stored leader-only in `gigPrivate.terms`, player lines in `gigPay`.
+  Details and the rules diff: [PAY-TERMS.md](PAY-TERMS.md); checklist item PAY-TERMS.
+- **Phase 2, next, after PAY-PRIVATE lands:** Pay → "To collect" (leaders): past gigs with terms and no payout,
+  Mark received, and Split gig pay pre-filled by gig id. About 1–1.5 days.
+- **Then GIG-OFFER** (request 426), which reuses the terms form for an offer's fee.
+- **Needs Rich's yes:** the rules change, with the next publish.
+
 ## AI helper ("describe it, we fill the form"): after beta (request 424, Dec 24)
 Design team (product, AI engineering, business) agreed independently. Not approved to build; Rich decides.
 - **First:** "Gig from a message". A leader pastes or dictates a venue's text, and the normal gig sheet opens pre-filled,
