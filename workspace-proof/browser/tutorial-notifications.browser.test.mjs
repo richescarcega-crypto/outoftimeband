@@ -38,7 +38,8 @@ import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK,
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { glide, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { glide, glideStep, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
+import { TITLES } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -46,10 +47,13 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('notifications', { v2: true });
 const TUE = '2026-12-08T18:20:00-06:00';    // Pat proposes the rehearsal
-const WED = '2026-12-09T18:30:00-06:00';    // Pat suggests a song
+// Take-1 frame review (Dec 24): every time the screens show reads 6:20 PM, as Sam's clock does (the reminders read
+// 6:22 and 6:41, the next one Fri 6:41, Pat's call Wed 6:30). The suggestion is posted at 6:20:20 (its first seconds
+// on Pat's running clock), so the 6:20:00 check isn't due for it yet and the 6:20:50 one is.
+const WED = '2026-12-09T18:20:20-06:00';    // Pat suggests a song
 const THU0 = '2026-12-10T18:15:00-06:00';   // Pat's chat message
-const THU1 = '2026-12-10T18:22:00-06:00';   // the rehearsal reminder is due (24 h on); the suggestion's isn't yet
-const THU2 = '2026-12-10T18:41:00-06:00';   // the suggestion reminder is due (1 day on); the rehearsal's next is 10 h on
+const THU1 = '2026-12-10T18:20:00-06:00';   // the rehearsal reminder is due (24 h on); the suggestion's isn't yet
+const THU2 = '2026-12-10T18:20:50-06:00';   // the suggestion reminder is due (1 day on); the rehearsal's next is 10 h on
 const SONG = 'Lantern Bay';
 
 before(async () => {
@@ -86,7 +90,17 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   assert.match(await clockOf(p), /^Tuesday 6:2\d PM$/);
   assert.match(await clockOf(sp), /^Thursday 6:2\d PM$/);
 
-  // ── Off camera, through the app's own screens. Tuesday: Pat proposes a rehearsal, two dates next week. ──
+  // ── Off camera, through the app's own screens. Tuesday: Pat adds the band's songs (take-1 frame review: Sam's Songs
+  // page showed "No songs yet" behind the suggestion), then proposes a rehearsal, two dates next week. ──
+  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await p.click('#songs-menu-btn');
+  await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
+  await p.fill('#import-songs-textarea', TITLES.map((t) => t + ' - The Tidewaters').join('\n'));
+  await p.click('#import-songs-preview-btn');
+  await p.click('#import-songs-commit-btn');
+  // eslint-disable-next-line no-undef
+  await p.waitForFunction((t) => (typeof library !== 'undefined' ? library : []).some((x) => x.title === t), TITLES[3], { timeout: 20000 });
+  await J.closeOverlays(p);
   await J.openTab(p, 'cal', '#calendar-hero');
   await p.click('#cal-viewbar .cal-more');
   await p.click('#cal-more-menu [data-k="newprop"]');
@@ -131,6 +145,9 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await calMark.waitFor({ timeout: 20000 });
   await chatMark.waitFor({ timeout: 20000 });
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/reminders`)).length, 0, 'no reminder before the cue');
+  // The songs Pat added put no red mark anywhere else (the line names only Calendar and Chat).
+  console.log('[TUT-NOTIF tab marks]', JSON.stringify(await sp.evaluate(() => [...document.querySelectorAll('[id^="tb-"]')].filter((t) => t.querySelector('.tact-dot, .proposal-tab-badge, .tab-badge, .badge')).map((t) => t.id))));
+  assert.equal(await sp.locator('#tb-songs .tact-dot, #tb-songs .proposal-tab-badge').count(), 0, 'no red mark on Songs');
   await artShows(sp);
   if (RECORD) await sp.waitForTimeout(6500);   // the join and "saved" toasts have gone
 
@@ -145,10 +162,15 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await P.settle(sam);
 
   // ── The rehearsal reminder: two days on, the app's reminder check runs (on Pat's phone, off camera). ──
+  // Take-1 frame review: this line rang nothing over a still Home. The REHEARSAL VOTE tile is ringed on its words.
+  const voteTile = sp.locator('#oot-twin .oot-pill-reh.oot-pill-vote').first();
+  assert.match(flat(await voteTile.innerText()), /REHEARSAL VOTE .*2 dates to choose from .*Your vote needed/);
   R.say(sam, 'reh');
-  await R.until(1, 0);
+  await RR.along(sam, 'reh', [[voteTile, 'proposed a rehearsal']]);
   await p.evaluate(clockScript(THU1));   // SHORTCUT: time passes on Pat's phone
   await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now instead of on its timer
+  { const rem = Object.values(await listDocs(testEnv, `bands/${B}/reminders`));
+    assert.equal(rem.filter((r) => r.suggestionId).length, 0, 'the suggestion is not due at the rehearsal reminder'); }
   const banner = sp.locator('#app-banner');
   await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /^Reminder: /.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
   assert.match(flat(await sp.innerText('#app-banner-title')), /^Reminder: /);
@@ -169,15 +191,20 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'rehwhen');
   await P.show(sam, remLine);
   await R.settle();
+  // Take-1 frame review: 9.4 s of still screen across these two lines. "You haven't responded yet" and Vote are ringed on
+  // "once you answer", and the suggestion's banner comes in as "Pat suggested a song yesterday" is said.
+  const mine = rehCard.locator('.reh-mine');
+  assert.match(flat(await mine.innerText()), /^You haven't responded yet\.$/);
   R.say(sam, 'rehstop');
-  await R.until(1, 0.4);
+  await RR.along(sam, 'rehstop', [[[mine, vote], 'once you answer']]);
 
   // ── The song-suggestion reminder: a day after Pat posted it. ──
   R.say(sam, 'sug');
-  await R.until(1, 0);
+  await RR.untilWord(sam, 'sug', ' Pat suggested');
   await p.evaluate(clockScript(THU2));   // SHORTCUT: time passes on Pat's phone
   await p.evaluate(() => _ootRehSweepNow());   // SHORTCUT: the app's reminder check, run now
   await sp.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && b.style.display === 'block' && /Song suggestion/.test(document.getElementById('app-banner-title').textContent); }, null, { timeout: 15000 });
+  await R.until(1, 0);
   R.say(sam, 'sugtap');
   await P.quick(sam, banner);
   const sgRow = sp.locator('#oot-sugg .sg-row.sg-focus');
@@ -189,8 +216,13 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await sp.waitForTimeout(600);
   // Language pass (Dec 24): the card, Still to vote and the next reminder each ringed on their own words (a 1.5 s
   // clock ran the second ring ahead of "the next reminder").
+  // Take-1 frame review: the app keeps a gold border on a song opened from a reminder (~20 s), so later rings sat inside a
+  // second gold box. The app's look is the bandleader's call (CHECKLIST: let it fade); the video says what it is.
+  R.say(sam, 'sugopen');
+  if (RECORD) await R.spot(sam, sgRow);
+  await R.until(1, 0); await P.hold(sam, 300);   // the ring goes straight on to Still to vote (no dim drop)
   R.say(sam, 'sugcard');
-  await RR.along(sam, 'sugcard', [[sgRow, "The song's card"], [owed, "who's still to vote"], [next, 'the next reminder']]);
+  await RR.along(sam, 'sugcard', [[owed, "who's still to vote"], [next, 'the next reminder']]);
   await R.settle();
   // The bandleader's note (Dec 14): say that the YouTube picture plays the song. Shown, not tapped (it leaves the app).
   const listen = sgRow.locator('.sg-listen');
@@ -198,8 +230,8 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'suglisten');
   await R.show(sam, listen);
   await R.settle();
-  R.say(sam, 'sugwhen');
-  await R.until(1, 0.4);
+  R.say(sam, 'sugwhen');   // take-1 frame review: the next-reminder line ringed again while its rule is said
+  await R.show(sam, next);
   R.say(sam, 'sugx');
   await P.quick(sam, sp.locator('#oot-sugg .sg-close'));
   R.seg.end(g, sam);
@@ -270,8 +302,10 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'quiet2');   // the Quiet hours row's own words: only schedule changes interrupt
   await P.show(sam, row('schedule'));   // review r1-B: the Schedule changes row, ringed while it's said
   await R.settle();
+  // Take-1 frame review: the sheet snapped ~86 px to its top in one frame as the X was ringed (the X is in its pinned
+  // header). It's glided to its top first, and must not move while the X is ringed and tapped (xStill).
   R.say(sam, 'close');
-  await P.quick(sam, sp.locator('#oot-prefs .np-close'));
+  await xStill(sp, sp.locator('#oot-prefs .np-close'), () => P.quick(sam, sp.locator('#oot-prefs .np-close')), { record: RECORD, tag: 'TUT-NOTIF' });
   await sp.waitForSelector('#oot-prefs', { state: 'detached' });
   await R.closing(sam, 'next');
   R.seg.end(g, sam);

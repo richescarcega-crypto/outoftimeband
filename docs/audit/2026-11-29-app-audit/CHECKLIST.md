@@ -4512,3 +4512,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   sheet, frames with neither the menu nor the sheet (bare = 0) and the menu coming back (menuBack = 0), for both items.
   Other ⋮ items that open a sheet after loading (Publish for the gig, Stage mode) still close first; check them the same
   way.
+- [ ] **REMINDER-HIGHLIGHT-STAYS** (notifications take-1 frame review, Dec 24): a song suggestion opened from its
+  reminder banner keeps the app's gold "opened from a reminder" border for ~20 s (and Pat's card showed one for ~13 s), so
+  anything pointed at inside the card sits in a second gold box. Who sees it: anyone opening a card from a reminder (and
+  every lesson ring inside it). No app change made (a visual change needs the bandleader's yes); the Notifications lesson
+  says "The song opens, highlighted in gold." meanwhile. Proposed fix: let the highlight fade after ~2 s. Proof: a browser
+  test opening a suggestion from its reminder finds no gold border on the card 3 s later, in light and dark.
