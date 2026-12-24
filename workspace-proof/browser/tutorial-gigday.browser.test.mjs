@@ -132,7 +132,9 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   assert.ok(L.LINE.change0.text.includes(SC_FROM.replace(' PM', '')) && L.LINE.change0.text.includes(SC_TO.replace(' PM', '')), 'the line says the same times');
   // Gig-day take-40 review: the ring on the change jumped the page 255 px in a frame; it glides there first, change and
   // Got it in view (footage only, page code; a person would swipe).
-  if (RECORD) await glide(sp, sp.locator('#oot-show .gc-mine').first(), { margin: 24, ms: 600 });
+  // Take-42 review: the "Acknowledged" note (bottom of the screen) covered half of the ringed "You acknowledged this";
+  // the change card glides up far enough (150 px clear of the bottom) that the note comes up below it.
+  if (RECORD) await glide(sp, sp.locator('#oot-show .gc-mine').first(), { margin: 150, ms: 700 });
   R.say(sam, 'change0');
   await R.showEach(sam, [sp.locator('#oot-show .gc-mine .gc-line').first()]);
   await R.settle();
