@@ -27,7 +27,7 @@ import { typeInLine } from './tutorial-calfind.mjs';   // request 88: typing end
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -76,9 +76,11 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   R.say(pat, 'empty');
   const bookPill = p.locator('#oot-twin .oot-pill-gig.oot-pill-empty');
   assert.match(flat(await bookPill.innerText()), /^NO GIG YET .* \+ Book a gig$/);
+  // Take-1 frame review (Dec 24): 2.8 s of still, unringed Calendar came after this tap (the tap's 2 s hold, then a
+  // settle); the next line now starts 1.2 s after the Calendar is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-cal.on .dc'); await p.waitForTimeout(1200); });
   await R.tap(pat, bookPill, 'Book a gig', undefined, bookPill.locator('.op-s'));   // language review: the label is checked   // rule 18: the button the opening line names, ringed, then tapped
   await p.waitForSelector('#sc-cal.on .dc');
-  await R.settle();
   R.say(pat, 'book');
   // Language pass (Dec 24): the Calendar tab is ringed as the line names it, then the ring moves to the date at "To set
   // the day" (the date was ringed from the line's start, under words about the Calendar tab).
@@ -101,6 +103,9 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // two sheets, and no ring before its line); that line starts 0.3 s after the sheet has stopped.
   if (!RECORD) { await p.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(p, gigBtn); }
   await holdDim(p, '#gd-name', '#gig-detail-modal');
+  // Take-1 frame review: Gig was ringed 0.58 s before its line (the kit's lead for a short line) and tapped ~0.2 s
+  // before "Gig" ended. Ringed as the line starts, the kit's tap then lands on the word's end (the ring is up ~1.3 s).
+  if (RECORD) await R.spot(pat, gigBtn);
   if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => window.__holdLog && window.__holdLog.sheetUp, null, { timeout: 15000 }); await p.waitForTimeout(300); });
   await R.quick(pat, gigBtn);
   if (!RECORD) await holdDimProof(p, '#gd-name', 'Gig', 'TUT-G');
@@ -116,25 +121,54 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   assert.deepEqual(await p.evaluate(() => ['gd-loadin', 'gd-sc', 'gd-settime'].map((id) => document.getElementById(id).placeholder)), ['e.g. 5:30 PM', 'e.g. 6:30 PM', 'e.g. 8:00 PM']);
   assert.equal(flat(await p.innerText('#gig-detail-modal.on .oot-time-tip')), 'Tip: type 530 for 5:30 PM, 530a for AM.');
   await R.settle();
-  // Language pass (Dec 24, say it = show it): each box is ringed while it's typed in, inside its line (the rings came
-  // only after the words), the venue from "then the venue"; the last one is held 0.9 s after the line. The line is
-  // ~3 s, so both are typed at a readable pace before it ends (at 1.6 s they ran past it). Rich, Dec 13: what was typed, held and ringed.
+  // Language pass (Dec 24, say it = show it): each box is ringed while it's typed in, inside its line, the venue from
+  // "then the venue". Rich, Dec 13: what was typed, held and ringed.
+  // Take-1 frame review: the app's gold focus border read as a second, unexplained ring (the venue kept it after its ring
+  // went, and two gold boxes showed as the ring moved). As a person does, each box is let go by a tap on the empty right
+  // of its own label (a label with no "for": it focuses nothing) before the ring moves on; the ring then stays up from
+  // box to box, and across the line breaks to Add gig, so the dim never drops between them.
+  const letGo = async (id) => {
+    const lb = p.locator('#' + id).locator('xpath=preceding-sibling::label[1]'), bb = await lb.boundingBox();
+    if (RECORD) await p.waitForTimeout(150);
+    await lb.click({ position: { x: Math.round(bb.width - 10), y: Math.round(bb.height / 2) } });
+    assert.notEqual(await p.evaluate(() => document.activeElement && document.activeElement.id), id, `the ${id} box is let go before the ring moves`);
+  };
   R.say(pat, 'details');
   if (RECORD) await R.spot(pat, p.locator('#gd-name'));
   await typeInLine(R, L, pat, '#gd-name', GIG, 0.5);
+  await letGo('gd-name');
   await RR.untilWord(pat, 'details', ' then the venue');
   if (RECORD) await R.spot(pat, p.locator('#gd-venue'));
   await typeInLine(R, L, pat, '#gd-venue', 'Pier Street Hall');
-  await R.until(1, 0); await P.hold(pat, 900); await R.unspot(pat);
-  await R.settle();
+  await letGo('gd-venue');
+  await R.until(1, 0); await P.hold(pat, 900);
+  await R.settle();   // the venue stays ringed into the next line
   R.say(pat, 'times');
-  if (RECORD) await R.spot(pat, p.locator('#gd-loadin'));
-  await typeInLine(R, L, pat, '#gd-loadin', '6:00', 0.5); await p.locator('#gd-loadin').blur();
+  const loadin = p.locator('#gd-loadin'), settime = p.locator('#gd-settime');
+  if (RECORD) await R.spot(pat, loadin);
+  await typeInLine(R, L, pat, '#gd-loadin', '6:00', 0.5);
+  await letGo('gd-loadin');
+  // Take-1 frame review: as the set-time box took focus the sheet snapped ~380 px in one frame (the ring and the first
+  // "8" in that same frame). The sheet is glided first (footage only, a person would swipe), the ring on load-in moving
+  // with it; the set-time box is then in view, so neither the ring nor the focus scrolls it, and it is watched for any
+  // one-frame move over 40 px while it's ringed and typed in.
+  console.log('[TUT-G set time glide px]', await glide(p, settime, { ring: loadin, margin: 64, ms: RECORD ? 600 : 100 }));
+  await glideStep(p, RECORD, 'TUT-G', 'set time');
+  assert.ok(await inView(settime), 'the set-time box is in view before its ring');
   await RR.untilWord(pat, 'times', ', set time');
-  if (RECORD) await R.spot(pat, p.locator('#gd-settime'));
-  await typeInLine(R, L, pat, '#gd-settime', '8:00'); await p.locator('#gd-settime').blur();
+  await frameWatch(settime);
+  if (RECORD) await R.spot(pat, settime);
+  await typeInLine(R, L, pat, '#gd-settime', '8:00');
+  await letGo('gd-settime');
+  await frameStop(p, 'TUT-G', 'the set-time box');
   assert.deepEqual([await p.inputValue('#gd-loadin'), await p.inputValue('#gd-settime')], ['6:00 PM', '8:00 PM']);
-  await R.until(1, 0); await P.hold(pat, 900); await R.unspot(pat);
+  await R.until(1, 0); await P.hold(pat, 900);
+  // Take-1 frame review: the sheet jumped ~40 px to Add gig as it was ringed. It's glided there first, under the ring on
+  // the set-time box, so the kit's ring and tap find it in view.
+  const addGig = p.locator('#gig-detail-modal #gd-body button.sb');
+  console.log('[TUT-G Add gig glide px]', await glide(p, addGig, { ring: settime, ms: RECORD ? 600 : 100 }));
+  await glideStep(p, RECORD, 'TUT-G', 'Add gig');
+  assert.ok(await inView(addGig), 'Add gig is in view before its ring');
   await R.settle();
   R.say(pat, 'add');
   // No dead air (Dec 13 review: 3.2 s of still Calendar before the ticket line): the next line starts ~1.2 s after the sheet closes.
@@ -145,8 +179,14 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   // The Calendar key's gig mark, on the new gig's date (Rich, Dec 13: the key is explained in the next lesson).
   const day = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
   await day.locator('[data-evt="gig"], .cal-evt-gig, svg').first().waitFor({ state: 'attached', timeout: 10000 });
+  // Take-1 frame review: the more-gigs line was said over Sam's Home (Sam can't book). It's said here, on Pat's
+  // Calendar: the Calendar tab, then a date, ringed on their words; the ring on the new gig stays up into it.
   R.say(pat, 'mark');
-  await R.showEach(pat, [day]);
+  if (RECORD) { await R.spot(pat, day); await Promise.all([R.until(1, 0), p.waitForTimeout(1800)]); }
+  await R.settle();
+  const other = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: /^26$/ }) }).first();   // Saturday Dec 26, open
+  R.say(pat, 'more');
+  await RR.along(pat, 'more', [[p.locator('#tb-cal'), 'Calendar tab'], [other, 'the date']]);
   await R.settle();
   R.seg.end(g, pat);
 
@@ -160,14 +200,13 @@ test('TUT-G Book a gig: Pat adds a gig from Calendar, Sam\'s Home shows it with 
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   R.say(sam, 'sees'); await R.until(1, 0.3);   // request 96: every bandmate gets it, then Sam's phone
+  // Take-1 frame review: the Next gig card was let go and ringed again between these two lines (0.6 s undimmed); one ring
+  // now stays on it across both.
   R.say(sam, 'sees2');
-  await R.show(sam, next);
+  if (RECORD) { await R.spot(sam, next); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); }
   await R.settle();
-  R.say(sam, 'pillnow');
-  await R.show(sam, next);
-  await R.settle();
-  R.say(sam, 'more');
-  await R.show(sam, sp.locator('#tb-cal'));
+  R.say(sam, 'pillnow'); R.commit();   // the card is still ringed: the voice starts now
+  await R.until(1, 0); await P.hold(sam, 400); await R.unspot(sam);
   await R.settle();
   await R.closing(sam, 'next');   // language pass (Dec 24): no ring on the band photo, which the line doesn't name
   R.seg.end(g, sam);
