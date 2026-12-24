@@ -115,7 +115,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
-  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Notes'], [['det1', 4, ['flyer', 'setlist', 'date', 'venue']], ['det2', 5, ['street address', 'city', 'load-in', 'sound check', 'set time']], ['det3', 2, ['booking contact', 'notes']]], 650, RR.along);
+  await gigDetails(R, pat, ['Flyer', 'Setlist', 'Date', 'Venue', 'Street address', 'City', 'Load-in', 'Sound check', 'Set time', 'Booking contact (leaders only)', 'Payment · private', 'Notes'], [['det1', 4, ['flyer', 'setlist', 'date', 'venue']], ['det2', 5, ['street address', 'city', 'load-in', 'sound check', 'set time']], ['det3', 3, ['booking contact', 'payment terms', 'notes']]], 650, RR.along);
   R.say(pat, 'change3');
   await R.quick(pat, kebab);
   await p.waitForSelector('#detail-action-sheet .songs-sheet-btn');
