@@ -1530,3 +1530,34 @@ Design team (product, AI engineering, business) agreed independently. Not approv
   - the privacy policy change;
   - the helper deploy.
 - **Open:** nothing public was found on the competitor's assistant. Ask for the video link.
+
+### Update (request 429, Dec 24): the assistant across the whole app
+The three reviewers agreed independently.
+- **What it does.** It fills forms everywhere; our code owns facts, checks and saves; nothing is sent without a tap.
+  - **Top uses:**
+    - gig / gig offer / payment terms from a venue's text;
+    - propose rehearsal (free slots come from oot-find-times);
+    - busy time;
+    - add or suggest songs (facts from our lookup);
+    - change gig;
+    - setlist from a description (our library only; our code adds the times);
+    - pay split and after-gig wrap-up;
+    - flyer wording (the catchphrase, offered as choices; date, venue and address come only from the gig record;
+      picture and layout stay with the person).
+  - **Gimmicks to avoid:** a chat persona, AI artwork, auto-send.
+- **Entry points.** One "Assistant" box (Home ⋮) plus "Fill from a message" in the heavy forms (gig, offer,
+  rehearsal, songs). Members only see actions their role allows, and the server enforces that.
+- **Free route.** Cloudflare Workers AI's free allowance is 10,000 Neurons/day. Per Cloudflare's docs it doesn't train
+  on content and doesn't keep inputs. It runs on our own Cloudflare account through a binding, so there's no provider
+  key to protect.
+  - Covers about 40–50 active bands on a 70B model, more on smaller ones.
+  - When the allowance runs out, requests fail instead of billing.
+  - Google's free tier is rejected: the provider may use the data.
+  - On-device models are rejected: no phone support.
+- **Paid later.** About $8/month for 100 bands, about $65/month for 1,000 (Workers Paid $5 + usage). Rates to recheck.
+- **Order.**
+  - **P0, now, no spend:** a prefill registry and `open(prefill)` on every form, the "filled" tint, Clear fills,
+    emulator tests. GIG-OFFER needs this anyway.
+  - **P1, now, no spend, optional:** a rules quick-fill for rehearsal, busy time, songs and simple gigs.
+  - **P2–P4, after beta, need Rich's yes on privacy wording and the helper deploy:** the AI itself.
+  - About 22–29 days in total, of which P0–P1 is about 8–10.
