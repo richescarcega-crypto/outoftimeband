@@ -5145,3 +5145,13 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   - `homereminders` HR3: a new band without a setlist has 6 encouragement lines, not 8 (NOGIG-TRUE).
   - `rehearsals` RS4 failed by time of day: a phone on the real clock after 9:33 AM sent the reminder early. Every
     phone in the story now reads the same morning.
+- [x] **MENU-DOUBLE-TAP** *(interaction IX after MENU-FLASH)* With the gig's ⋮ menu kept up until its option has opened
+  the next sheet, a double tap ran the option twice (two calendar files). Fixed in c838c51: the tapped menu runs one
+  option once; proof: interaction IX "one tap (even a double tap) → one file" passes again.
+- [ ] **BUSY-CARD-SMALL** *(busy lesson take 1)* The day sheet's busy card says "Only the time is shared. Line up a sub if
+  you book this day." in 11 px, under a 9 px label; the gig-offer forms hold 13 px as the floor. Who gets stuck: a
+  bandleader reading who is busy on a phone held at arm's length. Fix (visual, needs a yes): 13 px note. Proof: the
+  smallText check on #evm .cal-busy-card.
+- [ ] **CONFIRM-SAFE-RED** *(busy lesson take 1)* The "Sam is busy that day" note shows "Choose different date" (the safe
+  choice) in red, the app's colour for danger, beside a gold "Book anyway". Fix (visual, needs a yes): the plain
+  button style for the safe choice. Proof: a frame of the note in dark and light.
