@@ -906,6 +906,11 @@
   function nudge() {}   // Dec 10: the "Add how bandmates can pay you" line was removed (How to pay me is in Pay ⋮)
   /** Pay ⋮: the less frequent jobs that used to be buttons at the bottom of Pay. */
   function menuItems() {
+    // SUB-OWN-PAY: a sub's menu is their own report and how to pay them (subs don't log pay or ask to be paid back).
+    if (on() && role() === 'guest') return [
+      { label: 'My pay report', sub: 'Your pay and payments', ico: '📄', action: function () { reportSheet(who()); } },
+      { label: 'How to pay me', sub: 'Your Venmo, Cash App, PayPal or Zelle', ico: '💳', action: handlesSheet, cls: 'pay-menu-handles' }
+    ];
     var canPay = admin(), mine = me(), out = [
       { label: canPay ? 'Pay report' : 'My pay report', sub: canPay ? 'Everyone’s pay, paid back and payments' : 'Your pay, paid back and payments', ico: '📄', action: function () { reportSheet(canPay ? null : mine); } },
       { label: 'My reimbursement requests', sub: 'Everything you’ve asked to be paid back for', ico: '🧾', action: myRequestsSheet },
@@ -1514,9 +1519,15 @@
     var bt = document.getElementById('bt'), mc = document.getElementById('mc2');
     if (bt) { var l = bt.parentNode.querySelector('.fcl'), s = bt.parentNode.querySelector('.fcs'); if (l) l.textContent = 'Band total'; if (s) s.textContent = 'all gigs'; }
     if (mc) { var l2 = mc.parentNode.querySelector('.fcl'); if (l2) l2.textContent = 'Your cut'; }
+    heroCount('Band total · member cuts');
   }
+  /** The line under the Pay title: the band's totals for owners and admins, your own pay for everyone else. */
+  function heroCount(t) { var h = document.querySelector('#pay-hero .oot-hero-count'); if (h && h.textContent !== t) h.textContent = t; }
+  function role() { try { return _ootMyBandRole() || ''; } catch (e) { return ''; } }
+  /** SUB-OWN-PAY (Dec 24): a sub (a guest) who has played a paid gig has a Pay tab with their own pay on it. */
+  function hasOwnPay() { return on() && feed.mode === 'mine' && myParts().some(function (g) { return typeof g.pay === 'number'; }); }
   function partStatus(g, led) {
-    var st = (led.pays[String(g.id)] || { people: [] }).people.find(function (x) { return x.id === me(); });
+    var mine = who(), st = (led.pays[String(g.id)] || { people: [] }).people.find(function (x) { return x.id === mine; });
     return st || { status: 'none', due: 0, paid: 0 };
   }
   function backLabel(r, g) {
@@ -1529,6 +1540,7 @@
     var all = entries(), rost = roster(), mine = who(), led = L().ledger(all, rost), parts = myParts();
     var yr = String(new Date().getFullYear()), total = 0, year = 0;
     L().movements(all, rost).forEach(function (x) { if (x.personId !== mine || x.type !== 'pay') return; total += x.cents; if (String(x.date || '').slice(0, 4) === yr) year += x.cents; });
+    heroCount('Your pay');
     card('bt', 'This year', fmt(year), yr);
     card('mc2', 'Your cut', fmt(total), 'all gigs', 'cs');
     var pl = document.getElementById('pl');
@@ -1611,7 +1623,7 @@
     askSheet: askSheet, requestSheet: requestSheet, handlesSheet: handlesSheet, attention: attention, attentionHtml: attentionHtml, wireAttention: wireAttention, openRequest: openRequest, onPay: onPay, menuItems: menuItems, toggleNew: toggleNew, owedSheet: owedSheet, openFormSheet: openFormSheet, closeFormSheet: closeFormSheet,
     openLogSheet: openLogSheet, reopenBreakdown: reopenBreakdown,
     // PAY-PRIVATE (Dec 24): who reads what; a musician's own Pay tab, payout sheet and Share Pay log.
-    listen: listen, partOps: partOps, writeParts: writeParts, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
+    listen: listen, hasOwnPay: hasOwnPay, partOps: partOps, writeParts: writeParts, privateView: privateView, renderMine: renderMine, leaderCards: leaderCards, partSheet: partSheet, myLogText: myLogText, myLogCsv: myLogCsv, syncShares: syncShares,
     // For js/oot-pay-edit.js (Edit payout reuses this form, its sums and its sheets).
     _k: { getForm: function () { return form; }, setForm: function (f) { form = f; }, compute: compute, drawForm: drawForm, decorate: decorate, sheet: sheet, esc: esc, fmt: fmt, col: col, entries: entries, roster: roster,
       admin: admin, me: me, on: on, today: today, dateLabel: dateLabel, shortDate: shortDate, newId: newId, blackoutOn: blackoutOn, bandId: bandId, injectCss: injectCss, labelFields: labelFields, personSheet: personSheet, methodFor: methodFor } };

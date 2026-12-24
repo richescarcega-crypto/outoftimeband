@@ -124,3 +124,20 @@ test('MAP-U7 suggestions open in the band with who suggested and who voted; a re
   assert.equal(ao.active, false, 'six months old: kept, not shown on Home');
   assert.equal(byPath(mapR968(SNAP, { ...OPTS, at: Number(SNAP.collections.announcements.a01.id) + 86400000 }))['bands/oot/announcements/a01'].data.active, true, 'a day old: still on Home');
 });
+
+// PAY-PRIVATE (Dec 24): the switch-over copy writes each musician's own line of each payout and puts the debrief's
+// payment notes with the leaders, so a musician signing in first never sees the fee or a bandmate's pay.
+test('MAP-U8 payment notes go to the leaders\' record (debriefPay); each musician gets their own line of each payout (payShares)', () => {
+  const r = mapR968(SNAP, { ...OPTS, rosterSince: '2026-01-01' }), P = byPath(r);
+  const [gid, deb] = Object.entries(SNAP.collections.gigdebriefs).find(([, d]) => d.payment);
+  assert.equal(P[`bands/oot/gigdebriefs/${gid}`].data.payment, '', 'the band-wide debrief keeps no payment notes');
+  assert.equal(P[`bands/oot/gigdebriefs/${gid}`].data.well, deb.well, 'the rest of the debrief moves as it was');
+  assert.deepEqual(P[`bands/oot/debriefPay/${gid}`].data, { payment: deb.payment, lastEditedBy: 'uRich', lastEditedAt: deb.lastEditedAt });
+  const harbor = Object.entries(SNAP.collections.pay).find(([, p]) => p.venue === 'Harbor Days Festival')[0];
+  const lines = Object.entries(P).filter(([p]) => p.startsWith(`bands/oot/payShares/${harbor}_`)).map(([, o]) => o.data);
+  assert.deepEqual(lines.map((d) => [d.to, d.toName, d.pay]), [['r968-1', 'Jim Loughrie', 13542], ['uAmy', 'Amy Eisenberg Ritz', 13542], ['uRich', 'Rich Escarcega', 13542], ['r968-4', 'Ed Escarcega', 13542], ['r968-5', 'Rachel Cervantes', 13541], ['r968-6', 'Zach Dennert', 13541]]);
+  assert.ok(lines.every((d) => d.payId === harbor && !('gross' in d) && !('split' in d)), 'a line holds no payout totals');
+  const spring = Object.entries(SNAP.collections.pay).find(([, p]) => p.venue === 'Spring Fling')[0];
+  assert.equal(Object.keys(P).filter((p) => p.startsWith(`bands/oot/payShares/${spring}_`)).length, 0, 'a split "not on record" has no lines (as the app shows it)');
+  assert.equal(r.report.moved.debriefPay, 1); assert.ok(r.report.moved.payShares >= 6);
+});

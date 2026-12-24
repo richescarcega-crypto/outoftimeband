@@ -4421,8 +4421,21 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   as "Schedule · Dec 15, 2026 · 1 event". It should read as a rehearsal. Proof: a chat test reads the card's heading.
 - [ ] **TWO-PROMPTS-ONE-VOTE** (propose-rehearsal review, Dec 23): Sam's Home shows both "1 rehearsal response needed"
   and the REHEARSAL VOTE pill for the same vote. Decide whether one is redundant; proof is a Home test with one prompt.
-- [ ] **SUB-OWN-PAY** (sub-gig review, Dec 23): a sub can't see what they're owed, though Split the gig pay includes
-  them. Needs a database-rules change, so it needs the bandleader's yes. Proof: a guest sees only their own payout lines.
+- [x] **SUB-OWN-PAY** (sub-gig review, Dec 23; built Dec 24 after PAY-PRIVATE, on the branch): a sub couldn't see what
+  they're owed, though Split the gig pay includes them.
+  - **Now:** a sub (Guest) gets the Pay tab with their first paid gig (no paid gig, no tab, as before). It shows only
+    their own pay: This year, Your cut, their balance, their own line of each payout (Owed, then Paid · Cash), their own
+    "Something's wrong with this payout?" report, My pay report, How to pay me and their own Share Pay log. No New pay
+    entry, no Past gigs, no band totals, no bandmates. Leaders' screens are unchanged. A musician's hero line reads
+    "Your pay" (was "Band total · member cuts").
+  - **Proof:** rules R9.10; browser SUBPAY1 (`subpay.browser.test.mjs`), from sign-up: Lee logs Elks Lodge with Rosa
+    $150 flat; Rosa's phone shows only her line, then Paid after Mark paid, files a report Lee receives, never shows the
+    band's totals or a bandmate's pay (every frame), and a direct read of Sam's line, Lee's line or the payout is refused.
+    Shots: `samples/sub-own-pay/` (before/after, sub and member, dark and light, 412 px).
+  - **Needs Rich's yes:** the payCorrections rules hunk (PAY-PRIVATE.md §5), published with the PAY-PRIVATE rules.
+  - **Lesson wording to revisit (not re-filmed):** Add a sub for one gig still passes (Rosa has no paid gig there, so no
+    Pay tab), but its lines "not proposals or pay" and "Rosa doesn't see Pay, but you can pay Rosa" will read as dated:
+    suggested "…and once you pay her, Rosa sees her own pay, nobody else's." A script change, so it waits for Rich.
 - [ ] **SHARE-FROM-HOME-REHEARSAL** (proposal, Dec 23): Share rehearsal lives only in the Calendar day card's ⋮; the
   rehearsal opened from Home has none (one place by design). A proposal for the bandleader.
 - [x] **SETLIST-ACTIONS-OFFSCREEN** (publish-setlist frame review, Dec 23): the Setlist actions sheet is taller than a
@@ -4909,8 +4922,8 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
     - `payshares` and `pay-contacts` are updated.
   - **Needs Rich's yes:** the production rules change (publish the app first), and moving a live band's data. A leader's first open does it, or the tool's live version, which is not built.
   - **Follow-ups:**
-    - The r968 switch-over copies payment notes into `gigdebriefs` and writes no parts until Rich first opens the app (PAY-PRIVATE.md §4).
-    - Guests could see their own pay (a proposal).
+    - [x] The r968 switch-over copied payment notes into `gigdebriefs` and wrote no parts until Rich first opened the app. Fixed Dec 24: the copy writes the notes to `debriefPay` and each musician's lines to `payShares`; the back-port merges a changed note back into r968's debrief (MAP-U8, SW1; emulator only).
+    - [x] Guests see their own pay: SUB-OWN-PAY.
     - `production/firestore.r968-closed.rules` needs regenerating at publish (`node production/build-rules.mjs`; SW-U3 fails until then, by design).
   - **Lessons to re-film** (a musician's Pay now looks different):
     - **Getting paid (pay-me):** Sam's log, payout and header;

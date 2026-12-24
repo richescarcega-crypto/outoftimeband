@@ -450,7 +450,7 @@
     if (key === corr.key) return;
     if (corr.unsub) { try { corr.unsub(); } catch (e) {} corr.unsub = null; }
     corr.key = key; corr.list = []; corr.ready = false;
-    if (role !== 'owner' && role !== 'admin' && role !== 'member') return;
+    if (role !== 'owner' && role !== 'admin' && role !== 'member' && role !== 'guest') return;   // SUB-OWN-PAY: a sub's own reports too
     var q = admin() ? corrCol() : corrCol().where('to', '==', m);
     try {
       corr.unsub = q.onSnapshot(function (snap) {

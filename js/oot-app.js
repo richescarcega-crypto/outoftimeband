@@ -6766,7 +6766,7 @@ function _ootLinkifyInto(el, text){
 // TAB NAVIGATION
 function go(id, btn) {
   // GUEST-UI: Pay isn't a guest's (the rules deny the read); any route there (a restored tab, a link) lands on Home.
-  if(id === 'pay' && typeof _ootCan === 'function' && !_ootCan('pay.read')){ id = 'home'; btn = document.getElementById('tb-home'); }
+  if(id === 'pay' && typeof _ootCan === 'function' && !_ootCanPay()){ id = 'home'; btn = document.getElementById('tb-home'); }
   if(id === 'cal'){ setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 60); setTimeout(function(){ try { _ootSizeAgendaList(); } catch(e){} }, 450); }
   // r42: track tab views (debounced 30s per tab inside _trackActivity)
   try { _trackActivity('view_tab', id); } catch(e){}
@@ -9292,6 +9292,7 @@ function listenPay(){
     _ootListenScoped('pay', function(col){ return window.OOT_PAY_UI.listen(col, function(){
       if(document.getElementById('sc-pay').classList.contains('on'))rPay();
       try { window.OOT_PAY_UI.onPay(); _ootRenderNoticeBadges(); } catch(e){}
+      try { _ootApplyCan(); } catch(e){}   // SUB-OWN-PAY: a sub's Pay tab appears with their first paid gig
     }); });
     return;
   }
@@ -12502,13 +12503,19 @@ function _ootCan(action, resource){
 function _ootApplyCan(){
   var A = window.OOT_BAND_ACCESS; if(!A || !A.PERMISSIONS) return;
   if(window._ootEnteringBand && !_ootIsBandMode()) return;   // joining: keep Pay hidden until the band (and my role) is on
-  var cant = _ootIsBandMode() ? Object.keys(A.PERMISSIONS).filter(function(a){ return !_ootCan(a); }) : [];
+  var cant = _ootIsBandMode() ? Object.keys(A.PERMISSIONS).filter(function(a){ return a === 'pay.read' ? !_ootCanPay() : !_ootCan(a); }) : [];
   // GUEST-PAY-FLASH: before my role in this band has arrived, Pay and contacts stay hidden (not shown, then taken away).
   if(_ootIsBandMode() && !((typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null)) cant = ['pay.read', 'contacts.read'];
   else if(_ootIsBandMode()) window._ootEnteringBand = false;
   if(cant.length) document.body.setAttribute('data-cant', cant.join(' ')); else document.body.removeAttribute('data-cant');
   var sp = document.getElementById('sc-pay');
-  if(sp && sp.classList.contains('on') && !_ootCan('pay.read')) go('home', document.getElementById('tb-home'));
+  if(sp && sp.classList.contains('on') && !_ootCanPay()) go('home', document.getElementById('tb-home'));
+}
+/** SUB-OWN-PAY (Dec 24): Pay is a musician's (their own pay), and a sub's once they have played a paid gig (their own
+ *  line of each payout, bands/{b}/payShares, which the rules let only them and the leaders read). */
+function _ootCanPay(){
+  if(_ootCan('pay.read')) return true;
+  try { return _ootIsBandMode() && _ootMyBandRole() === 'guest' && !!(window.OOT_PAY_UI && OOT_PAY_UI.hasOwnPay && OOT_PAY_UI.hasOwnPay()); } catch(e){ return false; }
 }
 function _ootE(v){ return _ootRehEsc(v); }
 

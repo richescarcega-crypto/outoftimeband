@@ -911,10 +911,14 @@ service cloud.firestore {
       //    something's wrong (a note of up to 140 characters). Only the band's owners and admins and the musician who
       //    reported it can read it (it is not in pay, which every bandmate reads). The musician edits or withdraws it
       //    while it waits; owners and admins decide once: 'fixed' (the payout was edited) or 'declined' with a reply. ──
+      //    SUB-OWN-PAY (Dec 24; needs Rich's yes, with PAY-PRIVATE): a sub (guest) reports on a payout they have a line
+      //    on (their part in payShares), and reads, edits and withdraws only their own report.
       match /payCorrections/{correctionId} {
         allow get, list: if hasRole(bandId, ['owner', 'admin'])
-          || (hasRole(bandId, ['member']) && resource.data.to == myMemberId(bandId));
-        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+          || (hasRole(bandId, ['member', 'guest']) && resource.data.to == myMemberId(bandId));
+        allow create: if (hasRole(bandId, ['owner', 'admin', 'member'])
+            || (hasRole(bandId, ['guest']) && request.resource.data.payId is string
+              && exists(/databases/$(database)/documents/bands/$(bandId)/payShares/$(request.resource.data.payId + '_' + myMemberId(bandId)))))
           && request.resource.data.keys().hasOnly(['id', 'kind', 'payId', 'venue', 'date', 'to', 'toName', 'note', 'status', 'createdBy', 'createdAt', 'updatedAt'])
           && request.resource.data.kind == 'correction' && request.resource.data.status == 'waiting'
           && request.resource.data.id == correctionId
@@ -926,7 +930,7 @@ service cloud.firestore {
           && request.resource.data.payId is string
           && exists(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId));
         allow update: if resource.data.status == 'waiting'
-          && ((hasRole(bandId, ['owner', 'admin', 'member']) && resource.data.to == myMemberId(bandId)
+          && ((hasRole(bandId, ['owner', 'admin', 'member', 'guest']) && resource.data.to == myMemberId(bandId)
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
                 && correctionNoteOk(request.resource.data.note))
               || (hasRole(bandId, ['owner', 'admin'])
@@ -937,7 +941,7 @@ service cloud.firestore {
                 && request.resource.data.get('decidedByName', '') is string && request.resource.data.get('decidedByName', '').size() <= 80
                 && (request.resource.data.status != 'declined' || request.resource.data.get('reply', '').size() > 0)));
         allow delete: if resource.data.status == 'waiting'
-          && hasRole(bandId, ['owner', 'admin', 'member']) && resource.data.to == myMemberId(bandId);
+          && hasRole(bandId, ['owner', 'admin', 'member', 'guest']) && resource.data.to == myMemberId(bandId);
       }
       // ── How to pay me (PAY-HANDLES, Dec 9): Venmo, Cash App, PayPal.me, Zelle and a preferred way. Only the
       //    musician and the band's owners and admins read it; only the musician writes their own. ──

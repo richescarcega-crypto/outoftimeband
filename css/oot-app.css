@@ -15,6 +15,9 @@ body[data-cant~="pay.read"] #tb-pay,
 body[data-cant~="contacts.read"] #mates-contacts-heading,
 body[data-cant~="contacts.read"] #contacts-pill,
 body[data-cant~="contacts.read"] #contacts-list{display:none !important;}
+/* SUB-OWN-PAY (Dec 24): a sub's Pay is their own pay; subs don't log pay (the rules refuse it). */
+body[data-band-role="guest"] #pay-actions,
+body[data-band-role="guest"] #pay-more{display:none !important;}
 
 /* r52: Edit-Tabs mode (long-press to enter) */
 #tabs.edit-mode .tb{

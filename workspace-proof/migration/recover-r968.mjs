@@ -44,9 +44,14 @@ function numberMap(tree, B) {
 }
 
 /** The r968 document for a band document, or { lost: why }. */
-function toR968(p, d, B, num) {
+function toR968(p, d, B, num, tree = {}) {
   const rest = p.slice(B.length + 1).split('/');
   const col = rest[0];
+  // PAY-PRIVATE (Dec 24): each musician's own line of a payout is worked out from the payout (which goes back itself).
+  if (col === 'payShares') return { skip: true };
+  // The debrief's payment notes live with the leaders (debriefPay); r968 keeps them on the debrief: a changed note goes
+  // back as that debrief with its note.
+  if (rest.length === 2 && col === 'debriefPay') return toR968(`${B}/gigdebriefs/${rest[1]}`, { ...(tree[`${B}/gigdebriefs/${rest[1]}`] || {}), payment: String(d.payment || '') }, B, num, {});
   if (rest.length === 2 && BACK.includes(col)) {
     const x = JSON.parse(JSON.stringify(d));
     for (const k of ['createdBy', 'updatedBy', 'addedBy', 'lastEditedBy', 'memberId']) if (x[k] != null && typeof x[k] === 'string' && num(x[k]) != null) x[k] = num(x[k]);
@@ -55,7 +60,8 @@ function toR968(p, d, B, num) {
       keep.songs = (keep.songs || []).map((r) => (r && r.divider ? SET_BREAK(r) : r));
       return { path: `setlists/${rest[1]}`, data: keep };
     }
-    if (col === 'pay') delete x.split;   // r968 works the split out from its roster; the stored split stays in the band
+    if (col === 'pay') delete x.split;
+    if (col === 'gigdebriefs' && tree[`${B}/debriefPay/${rest[1]}`]) x.payment = String(tree[`${B}/debriefPay/${rest[1]}`].payment || '');   // r968 works the split out from its roster; the stored split stays in the band
     return { path: `${col}/${rest[1]}`, data: x };
   }
   if (rest.length === 2 && col === 'messages') {
@@ -114,13 +120,14 @@ export async function planRecovery(db, { bandId, manifest, final }) {
     let why;
     if (w) { const cur = forCompare(p, w.fields ? pick(d, w.fields) : d); if (hash(cur) === w.hash) continue; why = 'changed in the new app'; }
     else why = 'added in the new app';
-    const r = toR968(p, d, B, num);
+    const r = toR968(p, d, B, num, tree);
     if (r.skip) continue;
     if (r.lost) { if (why === 'added in the new app' || !/^(members|branding)$/.test(p.split('/')[2])) plan.lost.push({ path: p, what: label(p, d), why: r.lost, change: why }); continue; }
     const r968Id = r.path;
     if (lateIds.has(r968Id)) { plan.conflicts.push({ path: p, r968: r968Id, what: label(p, d), band: d, r968Then: (finalC[r968Id.split('/')[0]] || {})[r968Id.split('/')[1]] || null, r968Now: (r968Now[r968Id.split('/')[0]] || {})[r968Id.split('/')[1]] || null }); continue; }
     const cur = (r968Now[r968Id.split('/')[0]] || {})[r968Id.split('/')[1]];
     if (cur && same(cur, r.data)) continue;
+    if (plan.backport.some((b) => b.path === r968Id)) continue;   // a debrief and its payment notes: one r968 debrief
     plan.backport.push({ path: r968Id, data: r.data, from: p, what: label(p, d), why });
   }
   // 3. Deleted in the band since the copy (r968 still has them; reopening r968 brings them back).

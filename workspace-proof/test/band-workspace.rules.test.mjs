@@ -701,7 +701,7 @@ describe('R9 band pay and contacts', () => {
     await assertFails(dbAs(A).doc(col + '/pc-5').set(c('pc-5', { note: '' })), 'a note');
     await assertFails(dbAs(A).doc(col + '/pc-6').set(c('pc-6', { payId: 'nope' })), 'a payout that exists');
     await assertFails(dbAs(A).doc(col + '/pc-7').set(c('pc-7', { reply: 'x' })), 'only the report fields');
-    await assertFails(dbAs(MEMBERS.nlGuest).doc(col + '/pc-8').set(c('pc-8', { to: MEMBERS.nlGuest.memberId, createdBy: MEMBERS.nlGuest.memberId })), 'guests don\'t');
+    await assertFails(dbAs(MEMBERS.nlGuest).doc(col + '/pc-8').set(c('pc-8', { to: MEMBERS.nlGuest.memberId, createdBy: MEMBERS.nlGuest.memberId })), 'not a sub with no line on it (R9.10)');
     // Who can read it: the reporter and the leaders; not a bandmate, not another band.
     await assertSucceeds(dbAs(A).doc(col + '/pc-1').get());
     await assertSucceeds(dbAs(A).collection(col).where('to', '==', A.memberId).get());
@@ -815,6 +815,42 @@ describe('R9 band pay and contacts', () => {
     await assertSucceeds(dbAs(A).doc(deb + '/e10').set({ vibe: 'good', payment: 'Check pending $600' }), 'a musician\'s save keeps old notes as they are');
     await assertFails(dbAs(A).doc(deb + '/e10').set({ vibe: 'good', payment: 'Check pending $700' }), 'but can\'t change them');
     await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(deb + '/e10').update({ payment: '' }), 'a leader\'s app blanks them once moved');
+  });
+  // SUB-OWN-PAY (Dec 24): a sub (a guest) has their own pay: their line of each payout and their own reports on it.
+  test('R9.10 a sub reads only their own line and payments, and reports, edits and withdraws only on a payout they played', async () => {
+    const pay = paths.bandCollection(NEON, 'pay'), parts = paths.band(NEON) + '/payShares', col = paths.band(NEON) + '/payCorrections';
+    const G = MEMBERS.nlGuest, OWNER = MEMBERS.nlOwner;
+    const line = (who, extra = {}) => ({ payId: '91', to: who.memberId, toName: 'Player', sub: false, date: '2026-12-20', venue: 'Elks Lodge', tracked: true, pay: 15000, shares: '1 share', note: '', reimb: [], edits: [], createdAt: 1, createdBy: OWNER.memberId, v: 1, ...extra });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc(pay + '/91').set({ id: 91, date: '2026-12-20', venue: 'Elks Lodge', gross: 600, exp: 0, v: 2, createdBy: OWNER.memberId, createdAt: 1, lineup: [{ id: A.memberId, name: 'A', shares: 1 }, { id: G.memberId, name: 'G', sub: true, flat: 15000 }] });
+      await db.doc(pay + '/92').set({ id: 92, date: '2026-12-21', venue: 'Pier', gross: 300, exp: 0 });
+      await db.doc(parts + '/91_' + A.memberId).set(line(A, { pay: 45000 }));
+      await db.doc(parts + '/91_' + G.memberId).set(line(G, { sub: true, shares: 'Flat $150.00' }));
+      await db.doc(pay + '/pm-91g').set({ id: 'pm-91g', kind: 'payment', to: G.memberId, toName: 'G', cents: 15000, method: 'cash', forPay: '91', date: '2026-12-21', venue: 'Payment to G', gross: 0, exp: 0 });
+    });
+    // Their own line and payment: yes. A bandmate's line, the payout, the log, another payout's lines: no.
+    assert.equal((await assertSucceeds(dbAs(G).collection(parts).where('to', '==', G.memberId).get())).docs.map((d) => d.data().pay).join(), '15000');
+    assert.deepEqual((await assertSucceeds(dbAs(G).collection(pay).where('to', '==', G.memberId).get())).docs.map((d) => d.id), ['pm-91g']);
+    await assertFails(dbAs(G).doc(parts + '/91_' + A.memberId).get(), 'not a bandmate\'s line');
+    await assertFails(dbAs(G).collection(parts).where('payId', '==', '91').get(), 'not the payout\'s lines');
+    await assertFails(dbAs(G).doc(pay + '/91').get(), 'not the payout');
+    await assertFails(dbAs(G).collection(pay).get(), 'not the log');
+    // A report on the payout they played: filed, read, edited, withdrawn by them; not on one they didn't play.
+    const c = (id, extra = {}) => ({ id, kind: 'correction', payId: '91', venue: 'Elks Lodge', date: '2026-12-20', to: G.memberId, toName: 'G', note: 'We agreed $175', status: 'waiting', createdBy: G.memberId, createdAt: 1, ...extra });
+    await assertSucceeds(dbAs(G).doc(col + '/pg-1').set(c('pg-1')), 'a sub reports on a payout they played');
+    await assertFails(dbAs(G).doc(col + '/pg-2').set(c('pg-2', { payId: '92', venue: 'Pier' })), 'not on one they didn\'t play');
+    await assertFails(dbAs(G).doc(col + '/pg-3').set(c('pg-3', { to: A.memberId })), 'only for themselves');
+    await assertSucceeds(dbAs(G).doc(col + '/pg-1').get());
+    await assertSucceeds(dbAs(G).collection(col).where('to', '==', G.memberId).get());
+    await assertFails(dbAs(G).collection(col).get(), 'not everyone\'s reports');
+    await assertFails(dbAs(A).doc(col + '/pg-1').get(), 'a bandmate can\'t read it');
+    await assertSucceeds(dbAs(OWNER).doc(col + '/pg-1').get(), 'the leaders can');
+    await assertSucceeds(dbAs(G).doc(col + '/pg-1').update({ note: 'We agreed $175, cash', updatedAt: 2 }));
+    await assertFails(dbAs(G).doc(col + '/pg-1').update({ status: 'fixed' }), 'a sub doesn\'t decide');
+    await assertSucceeds(dbAs(G).doc(col + '/pg-1').delete(), 'withdrawn while it waits');
+    // Still no logging pay or writing lines.
+    await assertFails(dbAs(G).doc(parts + '/91_' + G.memberId).set(line(G, { pay: 99900 })), 'not their own line');
   });
   test('R9.4 how to pay me: only the musician writes theirs; only they and the band\'s owners/admins read it', async () => {
     const hp = (m) => paths.band(NEON) + '/payHandles/' + m;

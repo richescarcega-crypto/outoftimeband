@@ -16,6 +16,7 @@ import { classifyMembers } from './members-r968.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FLYER = require(path.join(ROOT, 'js', 'oot-band-flyer.js'));
+const PAY_LEDGER = require(path.join(ROOT, 'js', 'oot-pay-ledger.js'));
 
 // activity: r968's per-member usage counters (rollout tracking), not band history; the new app keeps its own.
 export const ARCHIVED = ['activity', 'announcements', 'suggestions', 'notiflog', 'notifprefs', 'availability'];
@@ -208,8 +209,26 @@ export function mapR968(snap, opts) {
     report.payouts.push({ id, date: x.date, venue: x.venue, split: sp.status === 'unestablished' ? 'not on record: ' + sp.reason : sp.count + ' ways, ' + sp.shares.map((s) => s.cents).join('/') + ' cents' });
     put(`${B}/pay/${safeId(id)}`, d); count('moved', 'pay');
   }
+  // PAY-PRIVATE (Dec 24): each musician's own line of each payout (payShares/{payId}_{memberId}), worked out by the
+  // app's own code (js/oot-pay-ledger.js shareDocs) from the payouts above and today's roster in r968's order, so a
+  // musician sees their pay from their first sign-in (the leaders' phones keep them in step after that).
+  {
+    const payDocs = ops.filter((o) => o.set.startsWith(`${B}/pay/`) && o.set.split('/').length === 4).map((o) => ({ ...o.data, id: o.set.split('/').pop() }));
+    const today = roster.filter((m) => R968_CURRENT_IDS.indexOf(Number(m.id)) >= 0).map((m) => ({ id: mid(m.id), name: ((opts.joinedRoster || {})[mid(m.id)] || {}).name || m.name }));
+    for (const [sid, doc] of Object.entries(PAY_LEDGER.shareDocs(payDocs, today))) { put(`${B}/payShares/${sid}`, doc); count('moved', 'payShares'); }
+  }
   for (const col of ['contacts', 'agendas', 'importantDates']) for (const [id, x] of Object.entries(C[col] || {})) { put(`${B}/${col}/${safeId(id)}`, clone(x)); count('moved', col); }
-  for (const [id, x] of Object.entries(C.gigdebriefs || {})) { const d = clone(x); if (d.lastEditedBy != null) d.lastEditedBy = mid(d.lastEditedBy); put(`${B}/gigdebriefs/${safeId(id)}`, d); count('moved', 'gigdebriefs'); }
+  // PAY-PRIVATE (Dec 24): a debrief's payment notes can name the fee and every bandmate reads the debrief, so they go to
+  // the leaders' own record (debriefPay); the debrief keeps the rest.
+  for (const [id, x] of Object.entries(C.gigdebriefs || {})) {
+    const d = clone(x); if (d.lastEditedBy != null) d.lastEditedBy = mid(d.lastEditedBy);
+    const note = typeof d.payment === 'string' ? d.payment : '';
+    if (note) {
+      put(`${B}/debriefPay/${safeId(id)}`, { payment: note.slice(0, 2000), lastEditedBy: String(d.lastEditedBy == null ? '' : d.lastEditedBy), lastEditedAt: Number(d.lastEditedAt) || 0 });
+      d.payment = ''; count('moved', 'debriefPay');
+    }
+    put(`${B}/gigdebriefs/${safeId(id)}`, d); count('moved', 'gigdebriefs');
+  }
 
   // ── Rehearsal proposals: an open r968 vote (one date, yes/maybe/no) becomes the band's proposal with that one date
   //    and everyone's answers; it is voted on, confirmed or canceled as any other. Closed ones are archived. ──

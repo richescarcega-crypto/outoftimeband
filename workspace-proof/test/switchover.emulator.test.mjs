@@ -125,6 +125,17 @@ test('SW1 the whole switch-over in order, on a stand-in for the live project: lo
   assert.ok(fs.existsSync(manifest), 'the manifest is kept outside the repo');
   assert.ok(fs.readdirSync(out).some((f) => /^live-copy-applied-.*\.md$/.test(f)), 'an audit report of what was written');
   assert.deepEqual(await r968Now(), beforeLock, 'the copy only read r968');
+  // PAY-PRIVATE (Dec 24): the debrief's payment notes went to the leaders' record, and each musician has their own line
+  // of each payout, so a musician signing in before Rich opens the app sees neither the fee nor a bandmate's pay.
+  const debOf = Object.entries(exported.collections.gigdebriefs || {}).filter(([, d]) => d.payment);
+  assert.ok(debOf.length > 0, 'the stand-in has a payment note to move');
+  for (const [id, d] of debOf) {
+    assert.equal(after1[`bands/${BAND}/debriefPay/${id}`].payment, d.payment);
+    assert.equal(after1[`bands/${BAND}/gigdebriefs/${id}`].payment, '');
+  }
+  const lines = Object.keys(after1).filter((k) => k.startsWith(`bands/${BAND}/payShares/`));
+  assert.ok(lines.length >= 6, 'each musician\'s own lines: ' + lines.length);
+  assert.ok(lines.every((k) => !('gross' in after1[k]) && !('split' in after1[k])));
 
   // REPEAT-SAFE: the dry run again shows nothing to do; applying it writes nothing new and duplicates nothing.
   r = run('live-copy.mjs', base);
@@ -144,6 +155,10 @@ test('SW1 the whole switch-over in order, on a stand-in for the live project: lo
   r = run('live-copy.mjs', [...base, '--apply', '--plan', fp(r.out), '--confirm', `${PROJECT}/${BAND}`]);
   assert.equal(r.code, 0, r.out);
   assert.equal((await db.doc(evPath).get()).data().venue, 'The Moved Venue', 'the band\'s edit stands');
+
+  // PAY-PRIVATE: a leader changes a debrief's payment notes in the new app (they live in debriefPay now).
+  const [noteId] = debOf[0];
+  await db.doc(`bands/${BAND}/debriefPay/${noteId}`).update({ payment: 'Cash on the night, $50 short' });
 
   // ROLLBACK REPORT (live path): reads only, names the project, prints a back-port fingerprint; writing needs both.
   const rec = path.join(PRIV, 'recovery');
@@ -165,6 +180,9 @@ test('SW1 the whole switch-over in order, on a stand-in for the live project: lo
   assert.equal(r.code, 0, r.out);
   const back = await r968Now();
   assert.equal(Object.values(back.events).filter((e) => e.venue === 'The Moved Venue').length, 1, 'the moved gig went back to r968, and only that');
+  // The changed note went back onto r968's debrief, with the rest of the debrief as it was; no other debrief changed.
+  assert.deepEqual(back.gigdebriefs[noteId], { ...beforeLock.gigdebriefs[noteId], payment: 'Cash on the night, $50 short' });
+  for (const id of Object.keys(beforeLock.gigdebriefs)) if (id !== noteId) assert.deepEqual(back.gigdebriefs[id], beforeLock.gigdebriefs[id]);
 
   // Rollback never reopens r968 (SWITCHOVER.md "Going back"): with the closed rules its phones can neither read nor write.
   await loadRules(buildRules('closed'));

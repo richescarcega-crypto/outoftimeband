@@ -159,12 +159,29 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node workspace-proof/migration/pay-privat
 
 **A live version is NOT built.** It would use `migration/live-db.mjs` as the switch-over tools do. It needs Rich's yes and a reviewed change.
 
-**For the r968 switch-over:** `map-r968.mjs` still copies debriefs, payment notes included, into `gigdebriefs`, and writes no parts. Rich's first open of the app after the copy moves the notes and writes the parts. Until then, a musician who signs in first sees r968's payment notes and an empty Pay log. Recommended: run the live version of this tool right after the copy, or have Rich open the app before inviting the band.
+**For the r968 switch-over (fixed Dec 24):** `map-r968.mjs` now writes each debrief's payment notes to `debriefPay/{gigId}` (leaders only) and leaves `payment` blank on the debrief, and writes every musician's own line of every payout to `payShares`, worked out by the app's own `shareDocs` from today's roster in r968's order. A musician who signs in before Rich opens the app sees their own pay and no fee. A payout whose split is "not on record" gets no lines, as the app shows it. The rollback back-port (`recover-r968.mjs`) puts a changed payment note back on r968's debrief and skips the lines. Proved on the emulator only: MAP-U8 (`migration-map.unit.test.mjs`) and SW1 (`switchover.emulator.test.mjs`).
 
 ## 5. Decisions for Rich
 
 1. **Payment notes (debrief):** made leaders-only. They often name the fee ("$600 cash, $100 to sound"). Recommendation: keep them leaders-only.
-2. **Guests (subs with accounts):** the rules now let a guest read their own parts and payments, but their Pay tab stays hidden. Proposal: show a sub their own pay. That is a visible change, so it needs a yes.
+2. **Guests (subs with accounts), SUB-OWN-PAY (built Dec 24 on the branch):** a sub gets the Pay tab once they have a paid gig, showing only their own pay, and can report a problem with a payout they played. It needs one more rules hunk (below), published with this one.
+   ```diff
+   @@ match /payCorrections/{correctionId}
+            allow get, list: if hasRole(bandId, ['owner', 'admin'])
+   -          || (hasRole(bandId, ['member']) && resource.data.to == myMemberId(bandId));
+   -        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+   +          || (hasRole(bandId, ['member', 'guest']) && resource.data.to == myMemberId(bandId));
+   +        allow create: if (hasRole(bandId, ['owner', 'admin', 'member'])
+   +            || (hasRole(bandId, ['guest']) && request.resource.data.payId is string
+   +              && exists(/databases/$(database)/documents/bands/$(bandId)/payShares/$(request.resource.data.payId + '_' + myMemberId(bandId)))))
+   @@ allow update
+   -          && ((hasRole(bandId, ['owner', 'admin', 'member']) && resource.data.to == myMemberId(bandId)
+   +          && ((hasRole(bandId, ['owner', 'admin', 'member', 'guest']) && resource.data.to == myMemberId(bandId)
+   @@ allow delete
+   -          && hasRole(bandId, ['owner', 'admin', 'member']) && resource.data.to == myMemberId(bandId);
+   +          && hasRole(bandId, ['owner', 'admin', 'member', 'guest']) && resource.data.to == myMemberId(bandId);
+   ```
+   A sub still can't log pay, write a line, or read the payout, the log or a bandmate's line (R9.10).
 3. **Members' header label "Band total" → "This year":** the only wording change on a musician's Pay header. Same card, same look.
 
 ## 6. Proof
@@ -179,5 +196,6 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node workspace-proof/migration/pay-privat
   - A new band from sign-up, with no seeded pay. Lee logs Elks Lodge, $600 gross with $60 off the top, Sam on 1.5 shares, and marks Sam paid by Venmo.
   - Sam's phone shows only his $231.43 and Eli's only his $154.28. Neither phone ever shows the gross, the net, the expenses or a bandmate's amount (checked every frame).
   - A direct read of the payout from Sam's phone is refused.
+- **Subs (SUB-OWN-PAY):** rules R9.10 and browser SUBPAY1 (`subpay.browser.test.mjs`); shots in `samples/sub-own-pay/`.
 - **Updated:** `payshares`, `pay-contacts` and `lesson-band` (the lesson band now has each person's parts, as the migration tool writes them).
 - **Tutorials to re-film:** **Pay** (Sam's view, if shown), **Getting paid / pay-me** (Sam's log and payout sheet show only his line; the header reads "This year"), and **Settle up** (Sam's payout sheet shows only his line). Also check **pay-reports** and **reimburse** if they show a musician's Pay.
