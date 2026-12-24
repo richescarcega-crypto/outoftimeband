@@ -2,10 +2,10 @@
   "title": "Split the gig pay",
   "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
   "voice": "af_bella (voice two)",
-  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. An earlier gig at Pier Street Hall (Sat Dec 5); the phones' clock reads Thu Dec 10. Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Ed's check mark → Sam + + (1.5 shares) and why → + Add a sub who played → Rosa (a sub, on a flat fee) → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at. Rich's note: the opener says what Pay does; Tap Pay on its own.",
+  "note": "TUT-RECUT 25, from pay 1–15 and sub-gig 17–19. Last Saturday's Pier Street Social at Pier Street Hall (Sat Dec 19); the phones' clock reads Mon Dec 21, 7:00 PM (lesson band). Pat: Pay → New pay entry → Split gig pay → $1,200 and $150 expenses → Change → clear Eli's check mark → Sam + + (1.5 shares) and why → + Add a sub who played → Rosa (a sub, on a flat fee) → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at. Rich's note: the opener says what Pay does; Tap Pay on its own.",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
   "lines": [
     {
@@ -61,7 +61,7 @@
     {
       "id": "ed",
       "who": "pat",
-      "text": "Ed didn't play this gig, so clear Ed's check mark."
+      "text": "Eli didn't play this gig, so clear Eli's check mark."
     },
     {
       "id": "plus",
@@ -81,7 +81,7 @@
     {
       "id": "tick",
       "who": "pat",
-      "text": "Your sub Rosa covered for Ed. Tap Add a sub who played."
+      "text": "Your sub Rosa covered for Eli. Tap Add a sub who played."
     },
     {
       "id": "pick",

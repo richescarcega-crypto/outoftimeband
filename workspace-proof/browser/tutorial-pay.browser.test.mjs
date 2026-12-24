@@ -1,8 +1,9 @@
 // Browser story TUT-PAY (recut TUT-RECUT 25, from pay 1–15 and sub-gig's flat fee): the lesson "Split the gig pay", on
-// Pat's phone, in template 2. Harbor Street Band has its five people, its logo and band photo, the profile photos, Rosa
-// as a guest (she subbed for Ed), and last Saturday's gig (Dec 5) at Pier Street Hall.
+// Pat's phone, in template 2. It starts from the lesson band (lesson-band.mjs) on Monday Dec 21, 7:00 PM: Harbor Street
+// Band with its history (every earlier gig paid out), last Saturday's Pier Street Social (Dec 19) at Pier Street Hall,
+// and Rosa, the band's sub drummer, as a guest (she covered for Eli, who was at his sister's wedding).
 // Pat: Home → Pay → New pay entry → Split gig pay → the form has picked the gig and filled its venue → $1,200 gross and
-// $150 expenses → Change → Ed didn't play (clear Ed's check mark) → Sam brought the sound gear (+ + : 1.5 shares) and why → check Rosa →
+// $150 expenses → Change → Eli didn't play (clear Eli's check mark) → Sam brought the sound gear (+ + : 1.5 shares) and why → check Rosa →
 // Flat amount → $150 and why → Add → Pay log → the gig → each person's pay and why; Edit payout is pointed at.
 // How to pay me and Settle up are the next two lessons.
 //
@@ -12,12 +13,15 @@
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/pay/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test (a person would text them), off camera; Ed, Jo and
-//     Dana join on phones that are closed straight after (harborStreet); Rosa joins off camera (J.join) and Pat makes
-//     her a guest off camera (Mates → her ⋮ → Change role… → Guest: the lesson "Bring in a sub for a gig");
+//   - SEEDED DATA: the bands' history to Dec 21 (songs, gigs, setlists, every earlier payout and payment, chat,
+//     contacts) is written straight to the emulator database with admin access (lesson-band.mjs seedHistory); join
+//     stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Eli, Jo, Dana
+//     and Maya join on phones that are closed straight after; Rosa joins off camera (J.join) and Pat makes her a guest
+//     off camera (Mates → her ⋮ → Change role… → Guest: the lesson "Bring in a sub for a gig");
 //   - the art and profile photos are given to the app's pickers with setInputFiles, off camera;
-//   - the past gig is added off camera through Calendar (the lesson "Book a gig" shows that);
-//   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
+//   - the phones' clock is set to Monday Dec 21, 7:00 PM by an init script (template 2's Thursday, moved on), in the
+//     plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - the reasons are picked with selectOption (a phone shows its own list for the menu);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -33,7 +37,9 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, myPhoto, PORTRAITS, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, CTX2, FOOTAGE2 } from './tutorial-kit.mjs';
+import { lessonBand, myPhoto, setInstruments, CAST, BANDS, PIER, D } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -43,7 +49,10 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('pay', { v2: true });
-const GIG = 'Pier Street Social', VENUE = 'Pier Street Hall', DATE = '2026-12-05', SHORT = 'Sat, Dec 5';
+// Last Saturday's gig, from the Monday after (the lesson band's PAYDAY: D(11), 7:00 PM).
+const PAYDAY = D(11).ymd + 'T19:00:00-06:00';
+const GIG = PIER.name, VENUE = PIER.venue, DATE = D(9).ymd, SHORT = 'Sat, Dec ' + PIER.day;
+const SUB_FOR = CAST.eli.name;   // Eli Brooks sat this one out; Rosa covered
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -129,23 +138,23 @@ const ringOnBox = (loc) => loc.evaluate((b) => {
   return { ok: ix * iy >= 0.95 * g.width * g.height && Math.abs(r.top + 7 - g.top) < 2, ring: [r.left, r.top, r.width, r.height].map(Math.round), box: [g.left, g.top, g.width, g.height].map(Math.round) };
 });
 
-test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {
+test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, Sam 1.5 shares and why, Rosa a flat fee) and opens the payout', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R);
-  const init = clockScript(CLOCK);
-  const pat = await J.phone('TUTPAY-pat', [], L.INIT, L.VCTX);
+  const init = clockScript(PAYDAY);
+  const pat = await J.phone('TUTPAY-pat', [], L.INIT + '\n' + init, L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
   const sam = await J.phone('TUTPAY-sam', [], init, CTX2);   // not filmed in this lesson
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  // Off camera: Rosa joins and is made a guest; she plays bass.
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { at: PAYDAY });
+  // Off camera: Rosa joins and is made a guest; she plays drums (the band's sub drummer).
   const rosa = await J.phone('TUTPAY-rosa', [], init, CTX2);
   await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
-  if (PORTRAITS.rosa) await myPhoto(J, rosa.page, 'rosa');
+  await myPhoto(J, rosa.page, 'rosa');
   await rosa.ctx.close();
-  await setInstruments(J, p, [CAST.rosa.name]);
+  await setInstruments(J, p, 'harbor');   // Rosa's instrument too (Drums)
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
   await rosaRow.waitFor({ timeout: 15000 });
@@ -154,12 +163,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
   await waitForToast(p, (t) => /^Role updated$/);
   await J.closeOverlays(p);
-  await J.addGig(p, { months: 0, day: 5, name: GIG, venue: VENUE, settime: '8:00 PM' });
-  await J.closeOverlays(p);
   await J.openTab(p, 'home', '#home-menu-btn');
-  // HOME-NOGIG-PAST (request 413): the band played Pier Street Hall on Dec 5 and has no gig booked since, so Home says
-  // NO GIG BOOKED, not NO GIG YET (read-only check).
-  await p.waitForFunction(() => /^NO GIG BOOKED$/.test((document.querySelector('#oot-twin .oot-pill-gig .op-k') || {}).textContent || ''), null, { timeout: 15000 });
+  // TRUTH: on Monday Dec 21, Home's next gig is New Year's Eve (Pier Street Social was last Saturday).
+  await p.waitForFunction(() => /New Year's Eve/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).textContent || ''), null, { timeout: 15000 });
   await artShows(p);   // rule 7: the band's logo and photo on the filmed Home
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
   // Take-12 review: the NO GIG BOOKED pill's tagline rotates every 10 s (js/oot-app.js OOT_NO_GIG_LINES, from the clock)
@@ -178,7 +184,15 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await R.until(1, 0.3);
   R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(pat, p.locator('#tb-pay'));
-  await p.locator('#pay-balances .pb-log-open', { hasText: 'Pay log · nothing logged yet' }).waitFor();
+  await p.locator('#pay-balances .pb-log-open').waitFor();
+  // The lesson band's pay log already has the past gigs' entries; this split adds one.
+  const logCount = (t) => { const m = /Pay log · (\d+) entr(?:y|ies)/.exec(flat(t)); return m ? Number(m[1]) : NaN; };
+  const LOG0 = logCount(await p.locator('#pay-balances .pb-log-open').innerText());
+  assert.ok(LOG0 > 0, 'TRUTH: the pay log has the past gigs');
+  const money = (t) => Number(flat(t).replace(/[^0-9.]/g, ''));
+  const CUT0 = money(await p.innerText('#mc2'));   // Pat's cut from the past gigs
+  // TRUTH: every earlier gig is paid out, so nobody is owed before this payout.
+  assert.doesNotMatch(flat(await p.innerText('#pay-balances')), /owed \$[1-9]/i);
   // TR-PAY-COUNT (Dec 20): five members; Rosa, a guest, isn't counted as one.
   assert.equal((await p.innerText('#cs')).trim(), '/ 5 members');
   R.say(pat, 'new');
@@ -196,7 +210,9 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
   // PAY-GIG: the form starts on the gig, its venue filled in.
   assert.equal(await p.inputValue('#pv'), VENUE);
-  assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT, 'Not on the calendar (dated today)']);
+  const gigOpts = await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent));
+  console.log('[TUT-PAY gig options]', JSON.stringify(gigOpts));
+  assert.equal(await p.$eval('#pgig', (s) => s.options[s.selectedIndex].textContent), VENUE + ' · ' + SHORT, 'TRUTH: the most recent gig, last Saturday\'s, is picked');
   R.say(pat, 'split2');
   // Take-9 review: the gig ringed until "gig" ends, then the venue for "fills in the venue" (it jumped 0.6 s early).
   if (RECORD) {
@@ -261,11 +277,11 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   // after a line now ends with a ~300 ms glide that brings the next target into view, done before its line and ring.
   const settleTo = async (loc) => { await R.until(1, 0); if (RECORD) { await p.waitForTimeout(500); await glide(p, loc); } };
   const ringNow = async (locs, ms = 900) => { if (!RECORD) return; for (const l of locs) { await R.spot(pat, l); await p.waitForTimeout(ms); } await R.unspot(pat); };
-  await row('Ed Brooks').waitFor({ state: 'visible' });
+  await row(SUB_FOR).waitFor({ state: 'visible' });
   R.say(pat, 'ed');
-  await quickNow(row('Ed Brooks').locator('label.psx-name'));
-  assert.equal(await row('Ed Brooks').locator('.psx-on').isChecked(), false);
-  await ringNow([row('Ed Brooks')]);
+  await quickNow(row(SUB_FOR).locator('label.psx-name'));
+  assert.equal(await row(SUB_FOR).locator('.psx-on').isChecked(), false);
+  await ringNow([row(SUB_FOR)]);
   R.say(pat, 'plus');
   await P.quick(pat, row('Sam Okafor').locator('.psx-plus'));
   R.say(pat, 'plus2');
@@ -358,11 +374,11 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   R.say(pat, 'logged2');
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await R.until(1, 0.2);
-  const logPill = p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry · last / });
+  const logPill = p.locator('#pay-balances .pb-log-open', { hasText: new RegExp('Pay log · ' + (LOG0 + 1) + ' entries · last ') });
   await logPill.waitFor();
   R.say(pat, 'log');
   console.log('[TUT-PAY totals]', flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')));
-  assert.equal(flat(await p.innerText('#mc2')), '$200.00', 'Pat\'s cut');
+  assert.equal(money(await p.innerText('#mc2')), CUT0 + 200, 'Pat\'s cut grows by his $200 share');
   // Rich's rule: what Pay shows, top to bottom, each ringed as it's named; the tap gets its own line.
   assert.deepEqual(await p.locator('#pay-balances .pb-pill .pb-pill-t').evaluateAll((els) => els.map((e) => e.innerText.trim())), ['Who’s owed', 'Pay log'], 'Pat\'s Pay shows Who’s owed and the Pay log');
   // Take-9 review: showEach lifted the dim between this line's Pay log ring and the next line's (a 2-frame flicker);
@@ -382,13 +398,13 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await P.quick(pat, logPill);
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
   R.say(pat, 'row');
-  await P.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row').first());
+  await P.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first());
   await p.waitForSelector('#oot-pay-split .ps-row');
   const lines = await p.$$eval('#oot-pay-split .ps-row', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   console.log('[TUT-PAY rows]', JSON.stringify(lines));
   assert.match(lines.find((x) => x.startsWith('Sam Okafor')), /1\.5 shares Why: Brought the PA \/ gear \$300\.00/);
   assert.match(lines.find((x) => x.startsWith('Rosa Diaz')), /\$150\.00/);
-  assert.ok(!lines.some((x) => x.startsWith('Ed Brooks') && /\$[1-9]/.test(x)), 'Ed is paid nothing');
+  assert.ok(!lines.some((x) => x.startsWith(SUB_FOR) && /\$[1-9]/.test(x)), 'Eli is paid nothing');
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
   // Take-12 review: the expenses taken off the top read "Expenses: $150.00", not "Expenses: Expenses $150.00".
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-costs')), 'Expenses: $150.00');
@@ -407,7 +423,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
 
   // Off camera, PAY-FIX: Sam (a musician) has no Remove and no Edit payout.
   await J.openPayLog(sp);
-  await sp.locator('#pl .pay-log-row').first().click();
+  await sp.locator('#pl .pay-log-row', { hasText: VENUE }).first().click();
   await sp.waitForSelector('#oot-pay-split .ps-row');
   assert.equal(await sp.locator('#oot-pay-split .ps-remove').count(), 0, 'a musician has no Remove');
   assert.equal(await sp.locator('#oot-pay-split .ps-edit').count(), 0, 'a musician has no Edit payout');
@@ -415,7 +431,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await J.closePayLog(p);
   await J.closeOverlays(p);
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
-  assert.deepEqual(await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent)), [VENUE + ' · ' + SHORT + ' (pay logged)', 'Not on the calendar (dated today)'], 'the paid gig is marked');
+  assert.ok((await p.$$eval('#pgig option', (o) => o.map((x) => x.textContent))).includes(VENUE + ' · ' + SHORT + ' (pay logged)'), 'the paid gig is marked');
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => t.text === 'Add the venue');
   await p.fill('#pv', 'Harbor Pub');
@@ -423,16 +439,16 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Ed sat out, Sa
   await waitForToast(p, (t) => t.text === 'Add the gross pay');
   await p.click('#oot-pay-new .ps-close');
 
-  // What it left behind: one payout logged against the gig with its date: Ed not paid, Sam 1.5 shares and why, Rosa $150 flat.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // What it left behind: one payout logged against the gig with its date: Eli not paid, Sam 1.5 shares and why, Rosa $150 flat.
+  const B = bands.harbor;
   const docs = Object.values(await listDocs(testEnv, `bands/${B}/pay`));
-  const gig = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.type === 'gig');
-  const payout = docs.find((x) => x.kind !== 'payment');
+  const gig = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e.type === 'gig' && e.date === DATE);
+  const payout = docs.find((x) => x.kind !== 'payment' && x.date === DATE);
   assert.deepEqual([payout.venue, payout.gross, payout.exp, payout.date, payout.gigId], [VENUE, 1200, 150, DATE, String(gig[1].id != null ? gig[1].id : gig[0])]);
   const by = Object.fromEntries(payout.lineup.map((x) => [x.name, x]));
   assert.deepEqual([by['Sam Okafor'].shares, by['Sam Okafor'].cents, by['Sam Okafor'].note], [1.5, 30000, 'Brought the PA / gear']);
   assert.deepEqual([by['Rosa Diaz'].flat, by['Rosa Diaz'].cents, by['Rosa Diaz'].note], [15000, 15000, 'Agreed flat rate']);
-  assert.ok(!by['Ed Brooks'] || !by['Ed Brooks'].cents, 'Ed is paid nothing');
+  assert.ok(!by[SUB_FOR] || !by[SUB_FOR].cents, 'Eli is paid nothing');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
