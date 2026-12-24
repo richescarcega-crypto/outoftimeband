@@ -117,8 +117,12 @@
 
   /**
    * Create a band and become its owner (one batch: band, owner membership, roster profile).
-   * opts: { uid, bandName, displayName, now, rand }  -> { bandId, name }
+   * opts: { uid, bandName, displayName, now, rand, timeZone? (default: this device's) }  -> { bandId, name }
    */
+  /** BAND-TIMEZONE (Dec 24): the creator's device zone, an IANA name ("America/Los_Angeles"), or ''. */
+  function deviceZone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
+  /** A plausible IANA zone name (the shape the rules accept). */
+  function zoneName(tz) { return typeof tz === 'string' && tz.length > 0 && tz.length <= 64 && /^[A-Za-z0-9_+\-\/]+$/.test(tz); }
   function createBand(db, opts) {
     opts = opts || {};
     if (!opts.uid) return Promise.reject(setupError('not-signed-in', 'Sign in to create a band'));
@@ -134,12 +138,24 @@
       var n = r[0] && r[0].exists ? Number((r[0].data() || {}).n) || 0 : 0;
       var lifted = !!(r[1] && r[1].exists);
       if (n >= BAND_START_CAP && !lifted) throw setupError('band-cap', 'Each account can start up to ' + BAND_START_CAP + ' bands for now');
-      var batch = db.batch();
-      batch.set(db.doc(bandPath(bandId)), { bandId: bandId, name: name, ownerUid: uid, createdAt: now, createdBy: uid });
-      batch.set(db.doc(bandPath(bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'owner', status: 'active', displayName: display, joinedAt: now });
-      batch.set(db.doc(bandPath(bandId) + '/members/' + uid), { name: display, inst: '', color: COLORS[0], status: 'active', order: 0, role: 'owner', uid: uid });
-      batch.set(db.doc('bandStarts/' + uid), { n: n + 1, last: bandId, at: now });
-      return batch.commit().then(function () { return { bandId: bandId, name: name }; });
+      var tz = opts.timeZone !== undefined ? opts.timeZone : deviceZone();
+      function commit(withZone) {
+        var batch = db.batch();
+        var band = { bandId: bandId, name: name, ownerUid: uid, createdAt: now, createdBy: uid };
+        if (withZone) band.timeZone = str(tz);   // BAND-TIMEZONE: the band's clock for reminders' waking hours
+        batch.set(db.doc(bandPath(bandId)), band);
+        batch.set(db.doc(bandPath(bandId) + '/memberships/' + uid), { uid: uid, memberId: uid, role: 'owner', status: 'active', displayName: display, joinedAt: now });
+        batch.set(db.doc(bandPath(bandId) + '/members/' + uid), { name: display, inst: '', color: COLORS[0], status: 'active', order: 0, role: 'owner', uid: uid });
+        batch.set(db.doc('bandStarts/' + uid), { n: n + 1, last: bandId, at: now });
+        return batch.commit();
+      }
+      var withZone = zoneName(tz);
+      return commit(withZone).catch(function (e) {
+        // Rules from before BAND-TIMEZONE refuse the extra field: start the band without it (the owner's next open
+        // fills it in, js/oot-app.js _ootBandZoneSeen), so the app never depends on the rules being published first.
+        if (withZone && e && /permission/i.test(String(e.code || e.message || ''))) return commit(false);
+        throw e;
+      }).then(function () { return { bandId: bandId, name: name }; });
     });
   }
 

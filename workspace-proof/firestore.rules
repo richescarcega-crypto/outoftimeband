@@ -624,7 +624,8 @@ service cloud.firestore {
       // membership and its band count (js/oot-band-setup.js createBand). Ownership moves only by OWNER-HANDOVER below.
       allow create: if mayStartBand(bandId)
         && bandId.matches('^[a-z0-9][a-z0-9-]{1,39}$')
-        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy'])
+        && request.resource.data.keys().hasOnly(['bandId', 'name', 'ownerUid', 'createdAt', 'createdBy', 'timeZone'])
+        && bandZoneOk()
         && request.resource.data.bandId == bandId
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.createdBy == request.auth.uid
@@ -643,8 +644,21 @@ service cloud.firestore {
             && request.resource.data.ownerUid is string && request.resource.data.ownerUid != request.auth.uid
             && handoverBatch(bandId, request.resource.data.ownerUid))
           || (hasRole(bandId, ['admin'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit'])))
-        && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone'];
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['setlistEdit']))
+          // BAND-TIMEZONE (Dec 24; needs Rich's yes before it goes live): a band made before the band's time zone was
+          // stored gets it the first time an owner or admin opens the app. An admin may only fill it in, never change it.
+          || (hasRole(bandId, ['admin'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['timeZone'])
+            && !('timeZone' in resource.data)))
+        && request.resource.data.get('setlistEdit', 'admins') in ['admins', 'everyone']
+        && bandZoneOk();
+
+      // BAND-TIMEZONE: the band's clock for automatic reminders' waking hours, an IANA name ("America/Los_Angeles").
+      // Optional (bands made before it have none).
+      function bandZoneOk() {
+        return !('timeZone' in request.resource.data)
+          || (request.resource.data.timeZone is string && request.resource.data.timeZone.matches('^[A-Za-z0-9_+/-]{1,64}$'));
+      }
 
       // OWNER-HANDOVER: after this batch, newOwner is the band's owner (active) and the account handing over is an
       // active admin. The new owner must have been an active admin before it.

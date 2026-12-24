@@ -37,7 +37,21 @@
   var BODY = '"Exo 2",Arial,sans-serif';
 
   function str(v) { return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); }
-  function initials(name) { return str(name).split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || '♪'; }
+  /**
+   * A band's two-letter mark (BAND-MARK-THE, Dec 24): "The Low Tide Trio" is LT, not TL; "Mary and the Mavericks" is
+   * MM, not MA. A leading The/A/An and the small joining words after the first word (and, the, of, &, 'n') are
+   * skipped; a one-word name keeps its word ("The" is T). Used for every band mark: band bar, tab headers, Choose a band, flyer logo art.
+   */
+  var MARK_LEAD = { the: 1, a: 1, an: 1 };
+  var MARK_JOIN = { and: 1, the: 1, of: 1, '&': 1, '+': 1, 'n': 1, "'n'": 1, "n'": 1, "'n": 1 };
+  function initials(name) {
+    var all = str(name).split(/\s+/).filter(Boolean);
+    var w = all.slice();
+    if (w.length > 1 && MARK_LEAD[w[0].toLowerCase()]) w.shift();
+    w = w.filter(function (x, i) { return i === 0 || !MARK_JOIN[x.toLowerCase()]; });
+    if (!w.length) w = all;
+    return w.slice(0, 2).map(function (x) { var c = x.replace(/^[^0-9A-Za-z\u00C0-\uFFFF]+/, '').charAt(0) || x.charAt(0); return c.toUpperCase(); }).join('') || '♪';
+  }
   /** 'finished': a poster the band already made, used as it is (nothing drawn over it); not one of the four looks. */
   function designOf(d) { return d === 'finished' ? 'finished' : (d === 'custom' ? 'band-photo' : (DESIGNS[d] ? d : 'band-photo')); }
 

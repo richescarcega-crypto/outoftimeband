@@ -12,13 +12,20 @@
 //   ONB-BRANDED       a canceled invitation and Choose a band carry the app's logo; the button says where it goes;
 //                     Choose a band shows each band's logo
 //   PROFILE-ONE-FACE  Sam's profile photo follows him into his second band; his instrument is offered, not copied
+//   CHAT-LOGO-CROP    the band's wide logo shows whole in the chat header (contain, as on the tab headers)
+//   BAND-MARK-THE     "The Low Tide Trio" is marked LT, not TL
+//   BAND-TIMEZONE     a new band keeps its creator's zone (Sam's phone is in Los Angeles); an older band gets its
+//                     owner's zone the next time they open the app
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1`, the emulator test build and Playwright's emulated phones;
 //   - files are handed to the photo pickers with setInputFiles;
 //   - NOGIG-TRUE reads the app's line list and measures each line in the pill with page.evaluate (a person would wait
 //     10 s per line); light mode is switched with page.evaluate for the pictures;
-//   - the Calendar key's label is read with getAttribute (a screen reader would say it).
+//   - the Calendar key's label is read with getAttribute (a screen reader would say it);
+//   - BAND-TIMEZONE: Sam's phone is put in Los Angeles with Playwright's timezoneId; the band records are read straight
+//     from the emulator, and Harbor Street's zone is removed by hand (as for a band made before the change);
+//   - CHAT-LOGO-CROP: how the logos are fitted is read with getComputedStyle (the pictures show it).
 //
 // Pictures: AUDITFIX_SHOTS=<dir> writes them (dark and light, 412 px) as <scene>-<tag>-<theme>.png, AUDITFIX_TAG=before
 // runs the same walk on an older build without failing on what it doesn't have yet.
@@ -202,6 +209,12 @@ test('AUDIT-FIX the screens a paying bandleader sees are true and finished', { t
   const times = (await p.innerText('#cmsgs')).match(/\b\d{1,2}:\d{2} [AP]M\b/g) || [];
   assert.ok(times.length >= 2, 'the messages show their times: ' + times.join(', '));
   for (const t of times) assert.doesNotMatch(t, /^0\d:/, 'no leading zero: ' + t);
+  // CHAT-LOGO-CROP: the band's logo in the conversation header is shown whole, the same way as on the tab headers.
+  const fit = await p.evaluate(() => {   // PROBE (read-only): how the two logos are fitted
+    const th = document.querySelector('#thread-av img'), tab = document.querySelector('#sc-chat .oot-hero-logo');
+    return { thread: th && getComputedStyle(th).objectFit, tab: tab && getComputedStyle(tab).objectFit, logo: !!(th && th.classList.contains('oot-thread-logo')) };
+  });
+  assert.deepEqual(fit, { thread: 'contain', tab: 'contain', logo: true }, 'the wide ALPHA logo is not cropped in the chat header');
   await shots(p, '06-chat-share-and-time');
 
   // ── ONB-BRANDED: a canceled invitation, opened on a new phone. ──
@@ -224,7 +237,8 @@ test('AUDIT-FIX the screens a paying bandleader sees are true and finished', { t
 
   // ── PROFILE-ONE-FACE: Sam joins, adds his photo and instrument, then starts his own trio. ──
   const link = await J.inviteLink(p);
-  const sam = await J.phone('AF-sam', [], null, PHONE);
+  // BAND-TIMEZONE: Sam's phone is in Los Angeles (whatever this machine's zone is); the band he starts keeps its clock.
+  const sam = await J.phone('AF-sam', [], null, Object.assign({ timezoneId: 'America/Los_Angeles' }, PHONE));
   const s = sam.page;
   await J.join(sam, link, 'Sam Okafor', 'sam@example.test', BAND);
   await J.openTab(s, 'band', '#band-roster-menu-btn');
@@ -269,9 +283,25 @@ test('AUDIT-FIX the screens a paying bandleader sees are true and finished', { t
     assert.equal(await s.locator('#oot-onboard .onb-logo').count(), 1, 'the app\'s logo on Choose a band');
     const hs = s.locator('#oot-onboard .onb-band', { hasText: BAND });
     await hs.locator('.onb-band-mark img').waitFor({ timeout: 15000 });
-    assert.equal(flat(await s.locator('#oot-onboard .onb-band', { hasText: BAND2 }).locator('.onb-band-mark').innerText()), 'TL', 'no logo yet: its initials (as on the band bar)');
+    assert.equal(flat(await s.locator('#oot-onboard .onb-band', { hasText: BAND2 }).locator('.onb-band-mark').innerText()), 'LT', 'no logo yet: its initials, without the leading "The" (BAND-MARK-THE; as on the band bar)');
   });
   await shots(s, '09-choose-band');
+
+  // ── BAND-TIMEZONE: a new band takes its creator's zone; a band made before that gets its owner's zone on the next open. ──
+  const bandDoc = async (id) => { let d = null; await testEnv.withSecurityRulesDisabled(async (ctx) => { const x = await ctx.firestore().doc('bands/' + id).get(); d = x.exists ? x.data() : null; }); return d; };
+  const trioId = await s.evaluate(() => (OOT_ONB.bands || []).find((b) => b.name === 'The Low Tide Trio').bandId);   // PROBE (read-only): the trio's id
+  assert.equal((await bandDoc(trioId)).timeZone, 'America/Los_Angeles', 'Sam\'s trio keeps Los Angeles time');
+  const harborId = await p.evaluate(() => _ootBandIdNow());   // PROBE (read-only)
+  const patZone = await p.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+  assert.equal((await bandDoc(harborId)).timeZone, patZone, 'Harbor Street Band has Pat\'s zone from the start');
+  // SHORTCUT: the zone is removed by hand, as for a band made before this change; Pat opens the app again.
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { const ref = ctx.firestore().doc('bands/' + harborId); const d = (await ref.get()).data(); delete d.timeZone; await ref.set(d); });
+  await p.reload(); await J.homeShows(p, BAND);
+  let filled;
+  for (let i = 0; i < 40 && !(filled = (await bandDoc(harborId)).timeZone); i++) await p.waitForTimeout(500);
+  assert.equal(filled, patZone, 'the owner\'s open filled it in');
+  await p.waitForFunction((z) => OOT_ASKS.getBandZone() === z, patZone, { timeout: 15000 });
+  assert.equal(await p.evaluate(() => OOT_ASKS.getBandZone()), patZone, 'and the reminders use it');   // PROBE (read-only)
   await sam.ctx.close();
   await pat.ctx.close();
 });

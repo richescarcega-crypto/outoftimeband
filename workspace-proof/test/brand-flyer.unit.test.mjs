@@ -91,7 +91,18 @@ test('BF-U3 text that can\'t fit is shortened with an ellipsis and a warning, ne
 });
 
 test('BF-U4 initials monogram for a band with no photo', () => {
-  assert.equal(F.initials('The Quinn Quartet'), 'TQ');
+  // BAND-MARK-THE (Dec 24): a leading The/A/An and small joining words are skipped ("TL" for The Low Tide Trio read wrong).
+  assert.equal(F.initials('The Quinn Quartet'), 'QQ');
+  assert.equal(F.initials('The Low Tide Trio'), 'LT');
+  assert.equal(F.initials('Mary and the Mavericks'), 'MM');
+  assert.equal(F.initials('A Night of Strings'), 'NS');
+  assert.equal(F.initials('An Evening & Co'), 'EC');
+  assert.equal(F.initials('Simon & Garfunkel'), 'SG');
+  assert.equal(F.initials('Guns N\' Roses'), 'GR');
+  assert.equal(F.initials('Harbor Street Band'), 'HS');
+  assert.equal(F.initials('Of Monsters and Men'), 'OM', 'only a leading The/A/An is skipped');
+  assert.equal(F.initials('The'), 'T', 'a one-word name keeps its word');
+  assert.equal(F.initials('  night   owls '), 'NO');
   assert.equal(F.initials('Saxton Six'), 'SS');
   assert.equal(F.initials(''), '♪');
 });

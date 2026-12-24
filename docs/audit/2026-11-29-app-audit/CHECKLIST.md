@@ -4776,7 +4776,47 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
   automatic reminder goes to …". Proof: test/suggestions.unit.test.mjs ASK-U9 (4:20 AM → 9 AM; 9 PM → next day; the
   6:20 PM proposal's chain), rehearsal.unit.test.mjs RH4/RH5; rehearsals.browser.test.mjs and
   tutorial-notifications.browser.test.mjs read the new line. *Still open:* the backend scheduler (not switched on) reads
-  the server's clock zone; before it is, the band's own time zone has to be stored and used there.
+  the server's clock zone; before it is, the band's own time zone has to be stored and used there. *(Done: BAND-TIMEZONE.)*
+- [x] **BAND-TIMEZONE** (follows REMINDER-AWAKE). Waking hours were read on the clock of whichever phone or server ran the
+  check, not the band's.
+  - **Who got stuck:** a band in California with one bandmate in New York could be nudged at 3 AM. The backend scheduler,
+    if it were switched on, runs in UTC and would nudge them at 1 AM.
+  - **Who sends:** today the phones send these reminders. An open app's `sweep` writes them, and the push worker
+    (`staging/push-worker`) only delivers what a phone wrote. The Cloud Function `bandProposalReminderSweep` isn't scheduled.
+  - **Done:**
+    - `bands/{b}.timeZone` (IANA) is stored from the creator's phone when a band is made (`js/oot-band-setup.js`).
+    - A band made before this gets it from the first owner or admin to open the app (`js/oot-app.js _ootBandZoneSeen`).
+    - `js/oot-asks.js awake` and `functions/src/bandProposalReminderSweep.js` use it for waking hours. The backend also
+      uses it for "dates passed".
+    - If the app is published before the rules, a band still starts without the zone, and the owner's next open fills it in.
+  - **Rules (emulator only):** admins may fill in a missing zone, and only a zone-shaped name is accepted.
+  - **Proof:**
+    - ASK-U10 covers zones and daylight-saving changes, with every hour of two years in four zones.
+    - RH5b checks that the app and the backend agree.
+    - Rules test R14.16 covers both the new rules and the current production rules.
+    - AUDIT-FIX: Sam's Los Angeles phone stores "America/Los_Angeles". Harbor Street Band's zone is removed by hand, and
+      Pat's next open fills it in.
+  - **Needs Rich's yes:** the production rules diff in [BAND-TIMEZONE.md](BAND-TIMEZONE.md).
+- [x] **BAND-MARK-THE**. A band's initials mark read "TL" for "The Low Tide Trio", "MA" for "Mary and the Mavericks" and
+  "TE" for "The Extraordinarily Long-Named…".
+  - **Who got stuck:** every band whose name starts with "The" or has "and" in it. The wrong letters showed on the band
+    bar, all six tab headers, Choose a band and the flyer's logo art until the band added a logo.
+  - **Done:** `js/oot-band-flyer.js initials`, the one helper every band mark uses, skips a leading The/A/An and the small
+    joining words (and, the, of, &, 'n). The marks are now LT, MM and EL, and "Out of Time" is OT. A one-word name keeps
+    its word.
+  - **Proof:**
+    - brand-flyer.unit.test.mjs BF-U4;
+    - AUDIT-FIX: Choose a band shows "LT";
+    - multiband MB2 shows "EL";
+    - onboarding shows "MM … OT".
+- [x] **CHAT-LOGO-CROP**. In a band conversation, the round band logo in the header used "cover", so a wide logo was cut:
+  "ALPHA" showed as "ALP".
+  - **Who got stuck:** every band with a wide wordmark logo, in the band chat they open most.
+  - **Done:** `js/oot-app.js` shows a band's logo the way the tab headers do: whole ("contain"), with navy behind it and
+    3px inside the round frame. The group photo (Out of Time) still fills the circle.
+  - **Proof:**
+    - AUDIT-FIX checks the fit of the chat header logo against the Chat tab header logo;
+    - before and after pictures at 412 px, dark and light, are in the scratchpad `polish/` folder (`chat-logo-*`).
 - [x] **PROFILE-ONE-FACE** (second-band 222.75 s). In his second band Sam showed as initials with "+ Add your
   instrument" and an "Add a profile photo" card, though he has a photo and plays bass in Harbor Street. Why: each band's
   images are private to it (bands/{band}/media), and the member profile is per band. A person has one face, so the photo

@@ -371,7 +371,7 @@ test('OB4 someone in two bands reopens into the band last opened, gets a chooser
   await p2.click('#oot-band-bar .bb-switch');
   await waitOnb(p2, 'choose-band');
   // ONB-BRANDED: each band carries its mark (its initials until it has a logo).
-  assert.match(await cardText(p2), /Choose a band You're in 2 bands\. MA Mary and the Mavericks Musician · last opened OO Out of Time Owner/);
+  assert.match(await cardText(p2), /Choose a band You're in 2 bands\. MM Mary and the Mavericks Musician · last opened OT Out of Time Owner/);
   await shot(p2, 'ob4-chooser');
   await p2.locator('#oot-onboard .onb-band', { hasText: 'Out of Time' }).click();
   await p2.waitForFunction(() => (document.querySelector('#sc-home .hero-tagline') || {}).textContent === 'Out of Time', null, { timeout: 15000 });

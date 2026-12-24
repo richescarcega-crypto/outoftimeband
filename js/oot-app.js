@@ -20195,9 +20195,11 @@ function _ootBandName(){
         if(_ootBandName._loading !== forBand) return;
         try { if(_ootBandName._unsub) _ootBandName._unsub(); } catch(e){}
         _ootBandName._unsub = db.doc('bands/' + forBand).onSnapshot(function(snap){
+        try { if(window.OOT_ASKS && OOT_ASKS.setBandZone) OOT_ASKS.setBandZone(''); } catch(e){}   // BAND-TIMEZONE: until this band's record arrives
           if(_ootBandName._loading !== forBand) return;
           var d = snap && snap.exists ? snap.data() : null;
           var name = (d && d.name) ? String(d.name) : forBand;
+          try { _ootBandZoneSeen(forBand, d); } catch(e){}
           if(name === _ootBandNameCache) return;
           _ootBandNameCache = name;
           try { (OOT_ONB.bands || []).forEach(function(b){ if(b && String(b.bandId) === String(forBand)) b.name = name; }); } catch(e){}
@@ -20213,6 +20215,30 @@ function _ootBandName(){
   } catch(e){ return 'Band'; }
 }
 /** OV-4: the owner renames the band. bands/{band}.name is the one place the name lives; every bandmate's app follows it
+/**
+ * BAND-TIMEZONE (Dec 24): automatic reminders keep to the band's waking hours (js/oot-asks.js awake), on the band's own
+ * clock, bands/{b}.timeZone: every phone that sweeps, wherever it is, and the backend use the same zone. A band made
+ * before this had none: the first time its owner or an admin opens the app, their phone's zone is stored (once).
+ */
+var _ootBandZoneFilled = {};
+function _ootDeviceZone(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){ return ''; } }
+function _ootBandZoneSeen(bandId, d){
+  if(!window.OOT_ASKS || !OOT_ASKS.setBandZone) return;
+  var tz = d && d.timeZone ? String(d.timeZone) : '';
+  OOT_ASKS.setBandZone(tz);   // '' (none stored yet, or unknown here): this phone's own clock, as before
+  if(tz || !d || _ootBandZoneFilled[bandId] || String(_ootBandIdNow()) !== String(bandId)) return;
+  var role = (typeof _ootMyBandRole === 'function') ? _ootMyBandRole() : null;
+  if(!role){   // my role hasn't arrived yet: look again shortly
+    var n = (_ootBandZoneSeen._tries = (_ootBandZoneSeen._tries || 0) + 1);
+    if(n <= 20) setTimeout(function(){ _ootBandZoneSeen(bandId, d); }, 1500);
+    return;
+  }
+  if(role !== 'owner' && role !== 'admin') return;
+  var mine = _ootDeviceZone();
+  if(!OOT_ASKS.validZone(mine)) return;
+  _ootBandZoneFilled[bandId] = true;
+  db.doc('bands/' + bandId).update({ timeZone: mine }).catch(function(){ _ootBandZoneFilled[bandId] = false; });
+}
  *  live (_ootBandName's listener). Files and flyers made from now on use the new name. */
 function _ootRenameBand(){
   var b = _ootBandIdNow(); if(!b || !_ootCan('band.update')) return;
@@ -28904,7 +28930,12 @@ function openThread(id){
   if(id==='band'){
     threadColor = '#f5c518';
     avEl.style.background = 'rgba(5,15,34,.72)';
-    avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'band1.png')+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+    // CHAT-LOGO-CROP (Dec 24): a band's logo is shown whole, as on the tab headers (navy behind it, 3px inside the round
+    // frame, contain); "cover" cut a wide wordmark to "ALP". The group photo (Out of Time) still fills the circle.
+    var _bandLogo = _ootIsBandMode() && _ootBrand && (_ootBrand.iconSrc || _ootBrand.logoSrc);
+    avEl.innerHTML = '<img src="'+((typeof _resolveBandGroupImg === 'function') ? _resolveBandGroupImg() : 'logo.jpg')+'" alt=""' + (_bandLogo
+      ? ' class="oot-thread-logo" style="width:100%;height:100%;object-fit:contain;object-position:center;padding:3px;box-sizing:border-box;background:#06142e;border-radius:50%;">'
+      : ' style="width:100%;height:100%;object-fit:cover;border-radius:50%;">');
     avEl.classList.add('chat-photo-avatar');
     _ootPortraitTapTarget(avEl, null);
     nameEl.textContent = _ootIsBandMode() ? _ootBandName() + ' chat' : 'Band Chat';

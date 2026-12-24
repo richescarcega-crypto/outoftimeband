@@ -30,7 +30,12 @@ const POLICY_TAG = '24h-then-10h-r114';
 
 function str(v) { return v == null ? '' : String(v); }
 
-function todayKey(nowMs) {
+/** Today's date (YYYY-MM-DD) on the band's clock (tz), or the server's when the band has none stored. */
+function todayKey(nowMs, tz) {
+  if (validZone(tz)) {
+    const p = zoneParts(Number(nowMs), tz);
+    return p.y + '-' + String(p.mo).padStart(2, '0') + '-' + String(p.d).padStart(2, '0');
+  }
   const d = new Date(nowMs);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
@@ -50,30 +55,62 @@ function owedIds(p, voterIds) {
 
 /**
  * Same rule as OOT_ASKS.awake (REMINDER-AWAKE, Dec 24): never overnight; before 9 AM waits until 9 AM, 9 PM or later
- * until 9 AM the next day. It reads the server's clock zone: before this scheduler is ever switched on, the band's own
- * time zone has to be stored and used here (CHECKLIST REMINDER-AWAKE).
+ * until 9 AM the next day. BAND-TIMEZONE (Dec 24): on the band's own clock, bands/{b}.timeZone (an IANA name), never
+ * the server's (Cloud Functions run in UTC: a California band would have been nudged at 1 AM). A band with no zone
+ * stored yet (its owner or an admin hasn't opened the app since) falls back to the server's clock, as before.
+ * Unit-tested for parity with OOT_ASKS.awake across zones and daylight-saving changes (rehearsal.unit.test.mjs RH5b).
  */
-function awake(ms) {
+const AWAKE_FROM = 9, AWAKE_TO = 21;
+const fmtCache = new Map();
+function formatter(tz) {
+  if (fmtCache.has(tz)) return fmtCache.get(tz);
+  let f = null;
+  try {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  } catch (e) { f = null; }
+  fmtCache.set(tz, f);
+  return f;
+}
+function validZone(tz) { return !!tz && typeof tz === 'string' && tz.length <= 64 && !!formatter(tz); }
+function zoneParts(ms, tz) {
+  const out = {};
+  formatter(tz).formatToParts(new Date(ms)).forEach((p) => { if (p.type !== 'literal') out[p.type] = Number(p.value); });
+  return { y: out.year, mo: out.month, d: out.day, h: out.hour === 24 ? 0 : out.hour, mi: out.minute, s: out.second };
+}
+function zoneOffset(ms, tz) {
+  const p = zoneParts(ms, tz);
+  return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000;
+}
+function zoneTime(y, mo, d, h, tz) {
+  const guess = Date.UTC(y, mo - 1, d, h, 0, 0, 0);
+  return guess - zoneOffset(guess - zoneOffset(guess, tz), tz);
+}
+function awake(ms, tz) {
   ms = Number(ms) || 0;
   if (!ms) return 0;
+  if (validZone(tz)) {
+    const p = zoneParts(ms, tz);
+    if (p.h >= AWAKE_FROM && p.h < AWAKE_TO) return ms;
+    return zoneTime(p.y, p.mo, p.d + (p.h >= AWAKE_TO ? 1 : 0), AWAKE_FROM, tz);
+  }
   const d = new Date(ms), h = d.getHours();
-  if (h >= 9 && h < 21) return ms;
-  if (h >= 21) d.setDate(d.getDate() + 1);
-  d.setHours(9, 0, 0, 0);
+  if (h >= AWAKE_FROM && h < AWAKE_TO) return ms;
+  if (h >= AWAKE_TO) d.setDate(d.getDate() + 1);
+  d.setHours(AWAKE_FROM, 0, 0, 0);
   return d.getTime();
 }
 
-/** Same rule as OOT_REHEARSAL.reminderDue (unit-tested for parity). */
-function bandReminderDue(p, memberId, nowMs, rosterIds) {
+/** Same rule as OOT_REHEARSAL.reminderDue (unit-tested for parity). tz: the band's time zone (see awake). */
+function bandReminderDue(p, memberId, nowMs, rosterIds, tz) {
   const mid = str(memberId);
   if (!p || p.status !== 'open') return null;
-  if (p.date && str(p.date) < todayKey(nowMs)) return null;
+  if (p.date && str(p.date) < todayKey(nowMs, tz)) return null;
   if (owedIds(p, rosterIds).indexOf(mid) < 0) return null;
   const base = Math.max(Number(p.proposedAt || 0), Number(p.reopenedAt || 0));
   if (!base) return null;
   const st = (p.reminderState || {})[mid] || {};
   const last = Number(st.lastSentAt || 0);
-  const dueAt = awake(last >= base ? last + PROPOSAL_REMINDER_REPEAT_MS : base + PROPOSAL_REMINDER_FIRST_MS);
+  const dueAt = awake(last >= base ? last + PROPOSAL_REMINDER_REPEAT_MS : base + PROPOSAL_REMINDER_FIRST_MS, tz);
   if (Number(nowMs) < dueAt) return null;
   return { reminderNumber: Number(st.count || 0) + 1, dueAt };
 }
@@ -99,6 +136,15 @@ async function loadVoters(db, bandId) {
   return ids;
 }
 
+/** BAND-TIMEZONE: the band's IANA time zone (bands/{b}.timeZone), or '' when it has none (or one this server doesn't know). */
+async function loadBandZone(db, bandId) {
+  try {
+    const snap = await db.doc('bands/' + bandId).get();
+    const tz = snap.exists ? (snap.data() || {}).timeZone : '';
+    return validZone(tz) ? String(tz) : '';
+  } catch (e) { return ''; }
+}
+
 /**
  * options: { db, nowMs, env, sendPush?(outbox) }
  * Returns { mode, push, scanned, sent:[...], skipped:[...] }.
@@ -116,13 +162,16 @@ async function runBandProposalReminderSweep(options) {
   const docs = [];
   qs.forEach((d) => { const where = bandFromPath(d.ref.path); if (where) docs.push({ where, data: Object.assign({}, d.data(), { id: d.id }) }); });
   const rosters = {};
+  const zones = {};
 
   for (const { where, data } of docs) {
     out.scanned++;
     if (!rosters[where.bandId]) rosters[where.bandId] = await loadVoters(db, where.bandId);
     const roster = rosters[where.bandId];
+    if (!(where.bandId in zones)) zones[where.bandId] = await loadBandZone(db, where.bandId);
+    const tz = zones[where.bandId];
     for (const mid of owedIds(data, roster)) {
-      if (!bandReminderDue(data, mid, nowMs, roster)) continue;
+      if (!bandReminderDue(data, mid, nowMs, roster, tz)) continue;
       const ref = db.doc('bands/' + where.bandId + '/proposals/' + where.proposalId);
       const result = await db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
@@ -134,7 +183,7 @@ async function runBandProposalReminderSweep(options) {
         const prof = await tx.get(db.doc('bands/' + where.bandId + '/members/' + mid));
         const pd = prof.exists ? (prof.data() || {}) : null;
         if (!pd || (pd.status && pd.status !== 'active') || pd.role === 'guest') return { send: false, reason: 'cannot-vote' };
-        const due = bandReminderDue(fresh, mid, nowMs, roster);
+        const due = bandReminderDue(fresh, mid, nowMs, roster, tz);
         if (!due) return { send: false, reason: 'not-due' };
         const id = bandReminderId(fresh.id, mid, due.reminderNumber);
         const outRef = db.doc('bands/' + where.bandId + '/reminders/' + id);
@@ -181,4 +230,6 @@ module.exports = {
   owedIds,
   loadVoters,
   todayKey,
+  awake,
+  loadBandZone,
 };

@@ -171,7 +171,7 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await J.homeShows(dana.page, LONG);
   await dana.page.waitForFunction((n) => document.querySelector('#oot-band-bar .bb-name').textContent === n && /Owner/.test(document.getElementById('oot-band-bar').innerText), LONG, { timeout: 15000 });
   b = await bar(dana.page);
-  assert.equal(b.title, LONG); assert.equal(b.clipped, true, 'long name shortened with an ellipsis'); assert.equal(b.mark, 'TE'); assert.equal(b.addLogo, true, 'the owner sees the add-logo badge');
+  assert.equal(b.title, LONG); assert.equal(b.clipped, true, 'long name shortened with an ellipsis'); assert.equal(b.mark, 'EL', 'BAND-MARK-THE: no leading "The"'); assert.equal(b.addLogo, true, 'the owner sees the add-logo badge');
   assert.match(await dana.page.getAttribute('#oot-band-bar', 'aria-label'), /Current band: The Extraordinarily Long-Named Fictional Harbor Collective \(Owner\)/);
   await shot(dana.page, 'mb2-long-name-bar');
   for (const s of [avery, emery, dana]) await s.ctx.close();

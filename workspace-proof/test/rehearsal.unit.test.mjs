@@ -127,6 +127,33 @@ test('RH5 the app and the backend agree on timing and reminder ids', () => {
   assert.equal(BACKEND.bandReminderId('1700000000001', 'a2', 3), R.reminderId('1700000000001', 'a2', 3));
 });
 
+// BAND-TIMEZONE (Dec 24): the backend (Cloud Functions run in UTC) and every phone use the band's own clock for waking
+// hours, so they agree wherever the sweeping phone or server is.
+test('RH5b the app and the backend agree on waking hours on the band\'s clock, across zones and daylight-saving changes', () => {
+  const ASKS = require(path.join(__dirname, '../../js/oot-asks.js'));
+  const zones = ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Australia/Sydney', 'UTC', '', 'Not/AZone'];
+  // Hourly (at :17) through the US and European clock changes of spring and autumn 2026, and the Sydney ones.
+  const spans = [[Date.UTC(2026, 2, 6), Date.UTC(2026, 2, 31)], [Date.UTC(2026, 3, 3), Date.UTC(2026, 3, 6)], [Date.UTC(2026, 9, 2), Date.UTC(2026, 10, 3)]];
+  for (const tz of zones) {
+    for (const [a, b] of spans) {
+      for (let t = a + 17 * 60 * 1000; t < b; t += H) assert.equal(BACKEND.awake(t, tz), ASKS.awake(t, tz), `${tz || '(none)'} @ ${new Date(t).toISOString()}`);
+    }
+  }
+  // Due times through the whole chain, with a zone: the same in the app and the backend.
+  const LA = 'America/Los_Angeles';
+  try {
+    ASKS.setBandZone(LA);   // the app uses the open band's zone
+    for (const p of [base(), apply(base(), { reminderState: { a2: { count: 2, lastSentAt: T0 + 40 * H } } })]) {
+      for (let h = 0; h <= 90; h += 1) {
+        for (const mid of IDS) assert.deepEqual(BACKEND.bandReminderDue(p, mid, T0 + h * H, IDS, LA), R.reminderDue(p, mid, T0 + h * H, IDS), `${mid} @${h}h`);
+      }
+    }
+  } finally { ASKS.setBandZone(''); }
+  // The backend's "dates passed" uses the band's date too: 6 PM in LA on Dec 4 is already Dec 5 in UTC.
+  assert.equal(BACKEND.todayKey(Date.UTC(2026, 11, 5, 2), LA), '2026-12-04');
+  assert.equal(BACKEND.todayKey(Date.UTC(2026, 11, 5, 2), 'UTC'), '2026-12-05');
+});
+
 test('RH6 reminder plan re-checks at send time and refuses duplicates', () => {
   let p = base();
   const at = T0 + 25 * H;

@@ -183,3 +183,54 @@ test('ASK-U9 automatic reminders keep to waking hours (9 AM to 9 PM, the phone\'
   assert.equal(ASKS.nextDue(R, base, { lastSentAt: at(11, 18, 20) }), at(12, 9));
   assert.equal(ASKS.nextDue(R, base, { lastSentAt: at(12, 9) }), at(12, 19));
 });
+
+// BAND-TIMEZONE (Dec 24): waking hours are the band's, not the clock of whichever phone or server does the sweep. A band in
+// Los Angeles was nudged at 1 AM because a New York phone (or a UTC server) read 4 AM as 9 AM-ish. Times below are fixed
+// UTC moments, so the result doesn't depend on this machine's own zone.
+test('ASK-U10 waking hours on the band\'s clock, across time zones and daylight-saving changes', () => {
+  const U = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi);
+  const LA = 'America/Los_Angeles', NY = 'America/New_York';
+  // 1 AM in Los Angeles (4 AM New York, 9 AM UTC): the band waits until 9 AM its own time, whoever's clock runs the sweep.
+  assert.equal(ASKS.awake(U(2026, 12, 11, 9), LA), U(2026, 12, 11, 17), '1 AM PST waits until 9 AM PST');
+  assert.equal(ASKS.awake(U(2026, 12, 11, 9), 'UTC'), U(2026, 12, 11, 9), 'the same moment is 9 AM for a UTC band');
+  assert.equal(ASKS.awake(U(2026, 12, 11, 18), NY), U(2026, 12, 11, 18), '1 PM in New York is waking hours');
+  // 9 PM and later waits until 9 AM the next day there; 8:59 PM doesn't.
+  assert.equal(ASKS.awake(U(2026, 12, 12, 5), LA), U(2026, 12, 12, 17), '9 PM PST → 9 AM PST next day');
+  assert.equal(ASKS.awake(U(2026, 12, 12, 4, 59), LA), U(2026, 12, 12, 4, 59), '8:59 PM PST goes now');
+  // Half-hour and far-east zones: Kolkata (+5:30) 3 AM → 9 AM; Sydney (+11 in December) 11 PM → 9 AM the next day.
+  assert.equal(ASKS.awake(U(2026, 12, 10, 21, 30), 'Asia/Kolkata'), U(2026, 12, 11, 3, 30));
+  assert.equal(ASKS.awake(U(2026, 12, 10, 12), 'Australia/Sydney'), U(2026, 12, 10, 22));
+  // Daylight saving starts (US, Sun Mar 8 2026, 2 AM → 3 AM): 1:30 AM PST waits until 9 AM PDT (16:00 UTC, not 17:00).
+  assert.equal(ASKS.awake(U(2026, 3, 8, 9, 30), LA), U(2026, 3, 8, 16));
+  // 9:30 PM PST the night before: 9 AM PDT next morning, 10.5 h later on the wall clock but 9.5 h by the clock.
+  assert.equal(ASKS.awake(U(2026, 3, 8, 5, 30), LA), U(2026, 3, 8, 16));
+  // Daylight saving ends (Sun Nov 1 2026, 2 AM → 1 AM): 1:30 AM happens twice; both wait until 9 AM PST (17:00 UTC).
+  assert.equal(ASKS.awake(U(2026, 11, 1, 8, 30), LA), U(2026, 11, 1, 17), 'first 1:30 AM (PDT)');
+  assert.equal(ASKS.awake(U(2026, 11, 1, 9, 30), LA), U(2026, 11, 1, 17), 'second 1:30 AM (PST)');
+  // Southern hemisphere (Sydney ends DST Sun Apr 5 2026, 3 AM → 2 AM): 2:30 AM AEST waits until 9 AM AEST.
+  assert.equal(ASKS.awake(U(2026, 4, 4, 16, 30), 'Australia/Sydney'), U(2026, 4, 4, 23));
+  // The reminder chain on the band's clock: proposed Thu 6:20 PM in LA; 24 h, then 10 h is 4:20 AM, so 9 AM, then 7 PM.
+  const R = ASKS.POLICY.rehearsal, base = U(2026, 12, 11, 2, 20);   // Thu Dec 10, 6:20 PM PST
+  assert.equal(ASKS.nextDue(R, base, {}, LA), U(2026, 12, 12, 2, 20));
+  assert.equal(ASKS.nextDue(R, base, { lastSentAt: U(2026, 12, 12, 2, 20) }, LA), U(2026, 12, 12, 17));
+  assert.equal(ASKS.nextDue(R, base, { lastSentAt: U(2026, 12, 12, 17) }, LA), U(2026, 12, 13, 3));
+  // The open band's zone (setBandZone) is used when no zone is passed; unknown names fall back to this device's clock.
+  try {
+    assert.equal(ASKS.setBandZone(LA), LA);
+    assert.equal(ASKS.awake(U(2026, 12, 11, 9)), U(2026, 12, 11, 17));
+    assert.deepEqual(ASKS.reminderDue(R, { status: 'open', proposedAt: base }, 'b', U(2026, 12, 12, 3)), { reminderNumber: 1, dueAt: U(2026, 12, 12, 2, 20) });
+    assert.equal(ASKS.setBandZone('Mars/Olympus_Mons'), '', 'an unknown zone is not kept');
+    assert.equal(ASKS.validZone('Not a zone'), false);
+    const local = new Date(2026, 11, 11, 4, 20).getTime();
+    assert.equal(ASKS.awake(local), new Date(2026, 11, 11, 9).getTime(), 'no band zone: this device\'s clock, as before');
+    assert.equal(ASKS.awake(local, 'Mars/Olympus_Mons'), new Date(2026, 11, 11, 9).getTime());
+  } finally { ASKS.setBandZone(''); }
+  // Through every hour of two years, in four zones: never overnight there, never earlier than asked, and at most 12 h
+  // later (13 h across the night the clocks go back: 9:17 PM PDT waits until 9 AM PST).
+  for (const tz of [LA, NY, 'Europe/London', 'Australia/Sydney']) {
+    for (let t = U(2026, 1, 1, 0, 17); t < U(2028, 1, 1, 0); t += 3600 * 1000) {
+      const a = ASKS.awake(t, tz), h = ASKS.zoneParts(a, tz).h;
+      assert.ok(h >= 9 && h < 21 && a >= t && a - t <= 13 * 3600 * 1000, tz + ' ' + new Date(t).toISOString() + ' → ' + new Date(a).toISOString());
+    }
+  }
+});

@@ -1353,6 +1353,42 @@ describe('R14 create a band, invite and join through the rules', () => {
     assert.equal(SETUP.distinctColor(['#4A9EFF'], now), '#06d6a0', 'case does not matter');
   });
 
+  // BAND-TIMEZONE (Dec 24): automatic reminders keep to the band's waking hours on the band's own clock. A new band takes
+  // its creator's phone zone; a band made before that gets it from the first owner or admin to open the app.
+  test('R14.16 BAND-TIMEZONE: a new band stores its zone; an older band gets one filled in by an owner or admin, never by a musician', async () => {
+    if (/r968-closed/.test(process.env.OOT_RULES_FILE || '') && !fs.readFileSync(process.env.OOT_RULES_FILE, 'utf8').includes('bandZoneOk')) {
+      // Production rules from before BAND-TIMEZONE (the app may be published first): a band still starts, without its
+      // zone, and the owner's next open fills it in (the owner may change the band record).
+      const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Low Tide Trio', displayName: 'Rich', timeZone: 'America/Los_Angeles' });
+      assert.equal((await read(`bands/${bandId}`)).timeZone, undefined, 'started without the zone');
+      await assertSucceeds(as(RICH).doc(`bands/${bandId}`).update({ timeZone: 'America/Los_Angeles' }));
+      return;
+    }
+    const made = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Low Tide Trio', displayName: 'Rich', timeZone: 'America/Los_Angeles' });
+    assert.equal((await read(`bands/${made.bandId}`)).timeZone, 'America/Los_Angeles');
+    // Without one given, the creating device's zone (here, this test's).
+    const dflt = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Second Trio', displayName: 'Rich' });
+    assert.equal((await read(`bands/${dflt.bandId}`)).timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    // A malformed zone is refused at create (written by hand).
+    await assertFails(as(MARY).doc('bands/bad-zone').set({ bandId: 'bad-zone', name: 'x', ownerUid: MARY, createdAt: 1, createdBy: MARY, timeZone: 'Not a zone; drop' }));
+    // An older band with no zone: an admin fills it in once; a musician can't; an admin can't change it after.
+    const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Old Band', displayName: 'Rich', timeZone: '' });
+    assert.equal((await read(`bands/${bandId}`)).timeZone, undefined, 'made before: no zone');
+    const inv = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Old Band', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(DRUM), { bandId, token: inv.token, uid: DRUM, displayName: 'Jo' });
+    const inv2 = await SETUP.createInvite(as(RICH), { bandId, bandName: 'Old Band', inviterName: 'Rich', memberId: RICH });
+    await SETUP.joinBand(as(MARY), { bandId, token: inv2.token, uid: MARY, displayName: 'Sam' });
+    await (await ACCESS.openBand(as(RICH), { bandId, uid: RICH })).setMemberRole(MARY, 'admin');
+    await assertFails(as(DRUM).doc(`bands/${bandId}`).update({ timeZone: 'America/New_York' }), 'a musician can\'t set it');
+    await assertFails(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'x'.repeat(65) }), 'too long');
+    await assertFails(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'America/Chicago', name: 'Renamed' }), 'an admin fills in the zone only');
+    await assertSucceeds(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'America/Chicago' }));
+    await assertFails(as(MARY).doc(`bands/${bandId}`).update({ timeZone: 'America/Denver' }), 'an admin can\'t change it once set');
+    // The owner can correct it (the band's settings are the owner's), but only to a zone-shaped name.
+    await assertSucceeds(as(RICH).doc(`bands/${bandId}`).update({ timeZone: 'America/Denver' }));
+    await assertFails(as(RICH).doc(`bands/${bandId}`).update({ timeZone: 42 }));
+  });
+
   test('R14.2 invitations: owner creates; the link holder sees the band name; join once; expired/revoked refused', async () => {
     const { bandId } = await SETUP.createBand(as(RICH), { uid: RICH, bandName: 'Out of Time', displayName: 'Rich' });
     await assertFails(as(DRUM).doc(`bands/${bandId}/invites/${'y'.repeat(24)}`).set({ bandId, bandName: 'x', invitedByName: 'x', createdBy: DRUM, createdAt: 1, expiresAt: Date.now() + 1000, status: 'active', role: 'member' }), 'non-members cannot invite');
