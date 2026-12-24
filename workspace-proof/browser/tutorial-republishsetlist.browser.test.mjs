@@ -1,8 +1,8 @@
 // Browser story TUT-REPUB (TUT-RECUT lesson 14, Dec 12): "Change the order and send it again", on two phones, in
 // template 2, paced by tutorial-paced.mjs. Made from the middle of the old share-setlist lesson and the end of the old
-// build-setlist lesson (those tests stay for now). Harbor Street Band has its five people, logo and band photo, four
-// songs, the gig Pier Street Social on Saturday Dec 19 and its setlist Pier Street Set, published once and acknowledged
-// by Sam (all off camera: tutorial-setlistband.mjs).
+// build-setlist lesson (those tests stay for now). It starts from the lesson band (lesson-band.mjs): Harbor Street Band
+// with its 44 songs and history, Pier Street Social on Saturday Dec 19 and its 12-song Pier Street Set, sent once as
+// revision 1 (Last Call sixth) and acknowledged by everyone. Pat is also an Admin in The Low Tide Trio.
 // Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig →
 // "Last Call moved to the opener" → Who needs to know (all 4 ticked; Dana unticked: 3 of 4) → Publish revision 2. Sam: Home → the notice says what moved → Open the gig → Got it.
 // Ends: Sam taps View setlist and sees Last Call open the set; "Next: It's gig day: what do I open?"
@@ -10,12 +10,11 @@
 // It also proves what it shows: the second published version opens with Last Call, and Sam's Got it is stored.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the band, songs, gig and setlist are made off camera through the app's own screens (tutorial-setlistband.mjs);
-//   - the roster's join-order stamps are rewritten in join order (Sam, Ed, Jo, Dana) with an admin write to the emulator
-//     (joinOrder): the test clock gives each joining phone its own 'now', so the Who list would come out in a random order;
-//     the invitation links are handed between phones by the test; Ed, Jo and Dana join on phones that are closed
-//     straight after; the logo and band photo are set with setInputFiles; the gig is chosen with selectOption; the
-//     first version is published and acknowledged off camera, through the same screens the lesson before shows;
+//   - SEEDED DATA: the bands' history (songs, gigs, the Pier Street Set with revision 1 published and every notice
+//     acknowledged, pay, chat, contacts) is written straight to the emulator database with admin access (lesson-band.mjs
+//     seedHistory); the roster's join stamps rewritten in join order, Sam, Eli, Jo, Dana (joinOrder);
+//     the invitation links are handed between phones by the test; Eli, Jo, Dana and Maya join on phones that are
+//     closed straight after; the logos and photos are handed to the pickers with setInputFiles;
 //   - the reorder is a touch drag on the grip sent through the browser's DevTools protocol (fingerDrag: a finger on a phone);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -31,7 +30,12 @@ import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK } from './tuto
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
-import { SET, SONGS, setlistBand, publishOff, gotItOff, joinOrder, JOIN_ORDER, fingerDrag } from './tutorial-setlistband.mjs';
+import { fingerDrag } from './tutorial-setlistband.mjs';
+import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST } from './lesson-band.mjs';
+
+const SET = SETLISTS.find((x) => x.rid === 'set-pier').name;   // Pier Street Set
+const REV1 = setRows('set-pier', 1), REV2 = setRows('set-pier', 2);   // 12 songs and the break; Last Call sixth, then first
+const JOIN_ORDER = BANDS.harbor.members.slice(1).map((k) => CAST[k].name.split(' ')[0]);   // Sam, Eli, Jo, Dana
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -63,11 +67,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   const sam = await J.phone('TUTREPUB-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await setlistBand(J, pat, sam, init);
-  await joinOrder(testEnv);   // the roster in join order (see tutorial-setlistband.mjs)
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  await publishOff(J, p, 1);
-  await gotItOff(J, sp, 1);
+  void init;
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['set-pier:pub2'] });   // revision 1 sent
+  const B = bands.harbor;
   await artShows(sp);
   // Off camera: Sam has the setlist open on Setlists, as it was sent.
   await J.openTab(sp, 'sets', '#sll');
@@ -86,8 +88,9 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // ── Pat changes the order. ──
   let g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  R.say(pat, 'hook');
-  await P.show(pat, p.locator('#tb-sets'));   // rule 18: the opening rings the button the next line taps
+  R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
+  await P.settle(pat);
+  R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
   await P.settle(pat);
   R.say(pat, 'tab');
   await P.quick(pat, p.locator('#tb-sets'));
@@ -110,11 +113,18 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await P.quick(pat, ro);
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   // Review (Dec 14): the drag itself is shown. Last Call's handle is ringed, then the row lifts and slides up past
-  // the set break and three songs over about 1.5 s, the way a finger moves it (fingerDrag).
-  assert.equal((await p.locator('#ssl .sr').count()), 5, 'four songs and the set break');
-  assert.match(flat(await p.locator('#ssl .sr').nth(4).innerText()), /Last Call/);
+  // five songs over about 1.5 s, the way a finger moves it (fingerDrag).
+  assert.equal((await p.locator('#ssl .sr').count()), REV1.length, 'twelve songs and the set break');
+  const LAST = REV1.indexOf('Last Call');
+  assert.match(flat(await p.locator('#ssl .sr').nth(LAST).innerText()), /Last Call/);
+  // Lesson band (Dec 24): the app's drag doesn't scroll the list, so the drag must stay on one screen: Last Call is
+  // sixth in revision 1, and both it and the first row are on screen as the list opens (checked here).
+  const span = await p.evaluate((n) => { const rows = [...document.querySelectorAll('#ssl .sr')], a = rows[0].getBoundingClientRect(), b = rows[n].getBoundingClientRect(), bar = document.getElementById('tb-sets');
+    return { first: Math.round(a.top), last: Math.round(b.bottom), bar: bar ? Math.round(bar.getBoundingClientRect().top) : innerHeight }; }, LAST);
+  console.log('[TUT-REPUB rows on screen]', JSON.stringify(span));
+  assert.ok(span.first >= 0 && span.last <= span.bar, 'TRUTH: the first row and Last Call are both on screen for the drag');
   R.say(pat, 'drag');
-  const grip = p.locator('#ssl .sr .grip').nth(4);
+  const grip = p.locator('#ssl .sr .grip').nth(LAST);
   if (RECORD) { await R.spot(pat, grip); await P.hold(pat, 1300); await R.unspot(pat); }
   await fingerDrag(p, grip, p.locator('#ssl .sr').nth(0), RECORD ? 1500 : 300);   // SHORTCUT: a touch drag sent through DevTools
   assert.match(flat(await p.locator('#ssl .sr').first().innerText()), /Last Call/);
@@ -134,7 +144,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await editing.waitFor({ state: 'visible', timeout: 15000 });
   assert.equal(flat(await editing.innerText()), "Pat is editing — you're seeing revision 1 until the changes are sent.");
   const firstSong = sp.locator('#sll .setlist-expanded-song').first();
-  assert.match(flat(await firstSong.innerText()), new RegExp(SONGS[0][0]));
+  assert.match(flat(await firstSong.innerText()), new RegExp(REV1[0]), 'TRUTH: the song the line names (revision 1\'s opener) opens Sam\'s set');
+  assert.ok(L.LINE.samdraft.text.includes(REV1[0]), 'the line names revision 1\'s opener: ' + REV1[0]);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   // REQUEST 136 (Rich): the order Sam sees and the editing note are two lines, each rung as it's said.
@@ -245,8 +256,8 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await R.sameLabel(sam, vsl.locator('b'), 'View setlist');
   await P.quick(sam, vsl);
   const rowsS = sp.locator('#sll .setlist-expanded-song');
-  await sp.waitForFunction(() => document.querySelectorAll('#sll .setlist-expanded-song').length === 4, null, { timeout: 15000 });
-  assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Salt Road']);
+  await sp.waitForFunction((n) => document.querySelectorAll('#sll .setlist-expanded-song').length === n, setTitles('set-pier').length, { timeout: 15000 });
+  assert.deepEqual((await rowsS.locator('.setlist-expanded-title').allInnerTexts()).map(flat), setTitles('set-pier'));
   R.say(sam, 'opener');
   await R.showEach(sam, [rowsS.nth(0)]);
   await R.closing(sam, 'next');   // take-2 review: nothing named, so nothing ringed
@@ -256,9 +267,11 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
 
   // What it left behind: two published versions, Last Call first in the second; Sam acknowledged both.
   const pubs = Object.values(await listDocs(testEnv, `bands/${B}/setlistPubs`)).sort((a, b) => a.rev - b.rev);
-  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, ['Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road', 'Last Call']], [2, ['Last Call', 'Harbor Lights', 'Midnight Ferry', 'Set 2', 'Salt Road']]]);
+  // The drag on camera gives the fixture's revision 2 (the one every other lesson starts from).
+  assert.deepEqual(pubs.map((x) => [x.rev, x.songs.map((s) => s.t)]), [[1, REV1], [2, REV2]]);
   const notes = Object.values(await listDocs(testEnv, `bands/${B}/gigNotices`)).filter((n) => n.kind === 'setlist');
-  assert.equal(notes.filter((n) => n.ackAt).length, 2, 'Sam said Got it to both');
+  assert.equal(notes.filter((n) => /revision 1/.test(n.title || '') && n.ackAt).length, 4, 'revision 1: everyone said Got it (history)');
+  assert.equal(notes.filter((n) => /revision 2/.test(n.title || '') && n.ackAt).length, 1, 'revision 2: Sam said Got it');
   const r2 = notes.filter((n) => /revision 2/.test(n.title || ''));
   assert.equal(r2.length, 3, 'revision 2 went to the 3 ticked bandmates, not Dana');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

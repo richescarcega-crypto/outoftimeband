@@ -2,16 +2,21 @@
  "title": "Change a sent setlist and send it again",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call by its handle, past the set break, to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it → View setlist: Last Call opens the set. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'. Starts on Home (TUT-RECUT rule 10).",
+ "note": "Pier Street Set was sent to the band and Sam said Got it (off camera: the lesson Send the setlist to the band). Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call (sixth in revision 1) by its handle to the top → Save order → ⋮ → Publish for the gig → 'Last Call moved to the opener' → Publish. Sam: Home → the notice says what moved → Open the gig → Got it → View setlist: Last Call opens the set. Made from share-setlist lines 10–24 and build-setlist lines 20–21 (TUT-RECUT row 14). The button reads 'Publish rev 2'; the line says 'the Publish button'. Starts on Home (TUT-RECUT rule 10).",
  "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
  "lines": [
   {
    "id": "hook",
    "who": "pat",
    "text": "Change the order of a sent setlist, then send the band revision 2."
+  },
+  {
+   "id": "lead",
+   "who": "pat",
+   "text": "Only owners and admins can change setlists, unless the band lets everyone."
   },
   {
    "id": "tab",
@@ -68,7 +73,7 @@
   {
    "id": "samdraft",
    "who": "sam",
-   "text": "On Sam's phone, Harbor Lights still opens the set, as in revision 1."
+   "text": "On Sam's phone, September still opens the set, as in revision 1."
   },
   {
    "id": "samnote",
@@ -97,7 +102,7 @@
   {
    "id": "who",
    "who": "pat",
-   "text": "Under Who needs to know, Sam, Ed, Jo and Dana start checked."
+   "text": "Under Who needs to know, Sam, Eli, Jo and Dana start checked."
   },
   {
    "id": "untick",
@@ -115,7 +120,7 @@
    "taps": [
     "Publish revision 2"
    ],
-   "text": "To send it to Sam, Ed and Jo, tap Publish revision 2."
+   "text": "To send it to Sam, Eli and Jo, tap Publish revision 2."
   },
   {
    "id": "sent",
