@@ -117,5 +117,7 @@ made out to them. Tests: workspace-proof/test/rules-hardening.rules.test.mjs H7.
   which opens the existing form with the gig, venue and gross filled in from `OOT_PAY_TERMS.prefill` (received, else
   agreed) and "✓ From the gig's payment terms · $X received". Once the payout is logged the gig leaves the list.
   "To collect" keeps it apart from "Who's owed" (money the band owes its players). Players never see it.
-- **Still to build:** a warning on a second payout for the same gig.
+- **Built (Dec 24):** Split gig pay for a gig whose pay is already logged asks "Pay for <venue> is already logged.
+  Open it instead?" (Open it / Log another); the To collect card says money received shows in the Pay log once it's
+  split; the gig page from Home shows the same Payment card to leaders and "Your pay" to players.
 - Phone alerts for overdue payments need a scheduled job (Blaze plan); today it is in-app only.

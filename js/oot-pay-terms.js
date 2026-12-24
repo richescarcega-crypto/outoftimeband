@@ -295,6 +295,13 @@
     'body.light .oot-booking-pill[data-v="overdue"]{color:#7a4a00;background:#fff3dc;border-color:#c98a00;}',
     '.oot-booking-pill[data-v="waiting"],.oot-booking-pill[data-v="tbd"]{border-color:rgba(169,201,242,.7);color:#d6e4f7;background:transparent;}',
     'body.light .oot-booking-pill[data-v="waiting"],body.light .oot-booking-pill[data-v="tbd"]{border-color:#7b93b8;color:#1e3f74;background:#fff;}',
+    // The gig page from Home: the section's label row holds the pill; buttons stacked like Gig details.
+    '#oot-show .pt-show{position:relative;}',
+    '#oot-show .pt-show>.pt-pill{position:absolute;top:8px;right:10px;font-style:normal;font-size:13px;}',
+    '#oot-show .pt-show .pt-sum b{display:block;}',
+    '#oot-show .pt-show .pt-sum div{margin-top:2px;}',
+    '#oot-show .pt-show .pt-acts{display:grid;gap:8px;margin-top:10px;}',
+    '#oot-show .pt-show .pt-acts button{min-height:44px;width:100%;margin:0;font-size:14px;}',
     // Mark payment received sheet
     '#oot-pt-recv .pt-done{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:15px;cursor:pointer;}',
     '#oot-pt-recv .pt-done input{width:22px;height:22px;flex:0 0 auto;margin:1px 0 0;accent-color:#f5c518;}',
@@ -308,6 +315,8 @@
     'body.light #pay-balances .pt-collect .pt-ch{color:#0b1830;}',
     '#pay-balances .pt-collect .pt-ch .pb-pill-t{color:inherit;font-weight:700;}',
     '#pay-balances .pt-collect .pt-n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font:700 12px/22px "Exo 2",sans-serif;text-align:center;box-sizing:border-box;}',
+    '#pay-balances .pt-chint{font-size:13px;line-height:1.35;color:#c3d3ec;margin:0 0 6px;}',
+    'body.light #pay-balances .pt-chint{color:#4a5d7e;}',
     '#pay-balances .pt-crow{padding:10px 0;border-top:1px solid rgba(255,255,255,.08);}',
     'body.light #pay-balances .pt-crow{border-top-color:#e1e9f5;}',
     '#pay-balances .pt-crow .pt-ct{display:flex;align-items:baseline;gap:10px;font:700 15px "Exo 2",sans-serif;color:#fff;}',
@@ -470,10 +479,10 @@
     } catch (e) {}
   }
   function paintOwn() {
-    document.querySelectorAll('#gd-body .pt-ownfield').forEach(function (el) {
+    document.querySelectorAll('#gd-body .pt-ownfield, #oot-show .pt-ownfield').forEach(function (el) {
       var x = mine.byGig[el.getAttribute('data-gig')];
       el.hidden = !x;
-      var v = el.querySelector('.r366-gig-value'); if (v) v.textContent = x ? ownText(x.cents, { bal: '' }) + (x.when ? ' · ' + x.when : '') : '';
+      var v = el.querySelector('.r366-gig-value, b'); if (v) v.textContent = x ? ownText(x.cents, { bal: '' }) + (x.when ? ' · ' + x.when : '') : '';
     });
   }
   /** Gig details grid: "Your pay" for a player whose leader turned it on (filled in when their line arrives). */
@@ -482,6 +491,42 @@
     watchMine();
     var x = mine.byGig[String(ev.id)];
     return '<div class="r366-gig-field pt-ownfield" data-gig="' + esc(ev.id) + '"' + (x ? '' : ' hidden') + '><div class="r366-gig-label">Your pay</div><div class="r366-gig-value">' + (x ? esc(money(x.cents) + (x.when ? ' · ' + x.when : '')) : '') + '</div></div>';
+  }
+
+  // ── The gig page from Home (#oot-show): the same two things, in the page's own section style ──
+  function showOwnHtml(ev) {
+    if (!on() || leader() || !ev) return '';
+    watchMine();
+    var x = mine.byGig[String(ev.id)];
+    return '<div class="sv-sec pt-ownfield" data-gig="' + esc(ev.id) + '"' + (x ? '' : ' hidden') + '><span>Your pay</span><b>' + (x ? esc(money(x.cents) + (x.when ? ' · ' + x.when : '')) : '') + '</b></div>';
+  }
+  function showCardHtml(ev) {
+    if (!leader() || !ev) return '';
+    inject();
+    var t = termsOf(ev.id), gig = gigOf(ev);
+    if (!t) return '<div class="sv-sec oot-pt-card pt-show" data-gig="' + esc(ev.id) + '"><span>Payment · private</span><div class="oot-empty">No payment terms yet</div><div class="pt-acts"><button type="button" class="gc-btn pt-edit">+ Add payment terms</button></div></div>';
+    var ctx = { gigDay: gig.date, today: todayKey(), paidOut: paidOut(ev.id) };
+    var st = status(t, ctx), lines = summary(t, ctx, names());
+    var canMark = !gig.canceled && st && st.key !== 'received' && st.key !== 'paidout' && st.key !== 'nofee';
+    return '<div class="sv-sec oot-pt-card pt-show" data-gig="' + esc(ev.id) + '"><span>Payment · private</span>' +
+      (st && st.key !== 'nofee' ? '<i class="oot-booking-pill pt-pill" data-v="' + (st.key === 'received' || st.key === 'paidout' ? 'paid' : st.key) + '" data-status="' + st.key + '">' + (st.key === 'received' || st.key === 'paidout' ? '✓ ' : '') + esc(st.label) + '</i>' : '') +
+      '<div class="pt-sum">' + lines.map(function (l, i) { return i ? '<div>' + esc(l) + '</div>' : '<b>' + esc(l) + '</b>'; }).join('') + '</div>' +
+      '<div class="pt-acts">' + (canMark ? '<button type="button" class="onb-primary pt-mark">Mark payment received</button>' : '') +
+      '<button type="button" class="gc-btn pt-edit">Edit</button></div></div>';
+  }
+  function wireShow(root, ev) {
+    var card = root && root.querySelector('.oot-pt-card.pt-show'); if (!card) return;
+    var e = card.querySelector('.pt-edit');
+    if (e) e.onclick = function () {
+      W._ootEditReturn = { id: ev.id, to: 'show' }; W._ootEditFollow = null;
+      call('_r366OpenGigEdit', ev);
+      setTimeout(function () {
+        var box = document.querySelector('#gd-body .oot-pt'); if (!box) return;
+        if (box.getAttribute('data-open') !== '1') { var a = box.querySelector('.pt-add'); if (a) a.click(); }
+        try { box.scrollIntoView({ block: 'start' }); } catch (x) {}
+      }, 0);
+    };
+    var m = card.querySelector('.pt-mark'); if (m) m.onclick = function () { receivedSheet(ev); };
   }
 
   // ── Gig details card (leaders) ──
@@ -560,6 +605,7 @@
       try { var m = document.getElementById('gig-detail-modal'); if (m && m.classList.contains('on') && document.querySelector('#gd-body .oot-pt-card[data-gig="' + id + '"]')) call('_r366OpenGigReadOnly', ev); } catch (e) {}
       try { call('_ootRenderNoticeBadges'); } catch (e) {}
       try { renderCollect(); } catch (e) {}
+      try { if (document.querySelector('#oot-show .pt-show[data-gig="' + id + '"]')) call('_ootRenderShow'); } catch (e) {}
     });
   }
 
@@ -649,6 +695,7 @@
   }
   function collectHtml(rows) {
     return '<div class="pb-card pt-collect" role="group" aria-label="To collect"><div class="pt-ch"><span class="pb-pill-t">To collect</span><span class="pt-n" aria-label="' + rows.length + ' gigs">' + rows.length + '</span></div>' +
+      '<div class="pt-chint">Money received shows in the Pay log once you split it.</div>' +
       rows.map(function (r) {
         var ready = r.st.key === 'received';
         var pill = ready ? 'Ready' : r.st.label;
@@ -694,7 +741,31 @@
     }
   }
 
+  /**
+   * Split gig pay → Add for a gig whose pay is already logged: "Pay for X is already logged. Open it instead?"
+   * Open it → that payout; Log another → go on (resolves true); closed any other way → back to the form.
+   */
+  function secondPayout(gig) {
+    if (!gig || typeof appConfirm !== 'function') return Promise.resolve(true);
+    var venue = gig.venue || 'this gig', another = false;
+    var cb = document.getElementById('app-confirm-cancel');
+    var mark = function () { another = true; };
+    if (cb) cb.addEventListener('click', mark, true);
+    return appConfirm({ title: 'Pay for ' + venue + ' is already logged', message: 'Open it instead? Logging another adds a second payout for this gig.', okLabel: 'Open it', cancelLabel: 'Log another', destructive: false, icon: false }).then(function (open) {
+      if (cb) cb.removeEventListener('click', mark, true);
+      if (open) {
+        var e = ((typeof pay !== 'undefined' && pay) || []).find(function (x) { return x && x.gigId != null && String(x.gigId) === String(gig.id) && (!x.kind || x.kind === 'gig'); });
+        try { if (W.OOT_PAY_UI && OOT_PAY_UI.closeFormSheet) OOT_PAY_UI.closeFormSheet(); } catch (x) {}
+        try { if (e && W.OOT_PAY_UI && OOT_PAY_UI.reopenBreakdown) OOT_PAY_UI.reopenBreakdown(e.id); else if (W.OOT_PAY_UI && OOT_PAY_UI.openLogSheet) OOT_PAY_UI.openLogSheet(); } catch (x) {}
+        return false;
+      }
+      return another;
+    });
+  }
+
   root.OOT_PAY_TERMS = Object.assign(api, {
+    secondPayout: secondPayout,
+    showOwnHtml: showOwnHtml, showCardHtml: showCardHtml, wireShow: wireShow,
     renderCollect: renderCollect, collectRows: collectRows, splitFor: splitFor,
     formHtml: formHtml, wireForm: wireForm, readForm: readForm, writeTerms: writeTerms, syncLines: syncLines, termsOf: termsOf, paidOut: paidOut,
     ownFieldHtml: ownFieldHtml, cardHtml: cardHtml, wireCard: wireCard, receivedSheet: receivedSheet, markReceived: markReceived,

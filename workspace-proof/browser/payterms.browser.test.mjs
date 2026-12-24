@@ -15,7 +15,10 @@
 //      Received, the booking pill reads Paid, and the notice is gone.
 //   7. Pay → To collect reads Ready · Received · $900 → Split gig pay opens with the gig, The Anchor and $900 filled
 //      in ("From the gig's payment terms · $900 received") → Add: the gig leaves To collect; the Pay log has 1 entry.
-//      Sam's Pay has no To collect.
+//      Sam's Pay has no To collect. The To collect card says money received shows in the Pay log once it's split.
+//   8. Split gig pay for The Anchor again warns "Pay for The Anchor is already logged" (Open it / Log another):
+//      Open it shows the payout and logs nothing; Log another adds a second payout.
+//   Also: the gig page opened from Home's gig pill shows Pat the same Payment card, and Sam only "Your pay".
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - accounts, the band and the gig are made through the app's own screens in the local emulator, with fill();
@@ -150,6 +153,15 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   }
   await scrollTo(sam.page, '#gd-body .pt-ownfield');
   await shot(sam.page, '3-gig-details-player');
+  // 2b. The gig page from Home (Home's gig pill): Sam's own line there too, nothing else.
+  await J.closeOverlays(sam.page);
+  await J.openTab(sam.page, 'home', '#oot-twin .oot-pill-gig');
+  await sam.page.click('#oot-twin .oot-pill-gig');
+  await sam.page.waitForFunction(() => { const f = document.querySelector('#oot-show .pt-ownfield'); return f && !f.hidden; }, null, { timeout: 15000 });
+  assert.match(await sam.page.locator('#oot-show .pt-ownfield').innerText(), /Your pay\s*\$180 · paid night of/i);
+  assert.equal(await sam.page.locator('#oot-show .oot-pt-card').count(), 0, 'no Payment card for a player');
+  await scrollTo(sam.page, '#oot-show .pt-ownfield');
+  await shot(sam.page, '9b-home-gig-page-player');
 
   // 3. The deposit comes in: Edit → Deposit ✓ Received → Save changes.
   await card(p).locator('.pt-edit').click();
@@ -161,6 +173,15 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   assert.match(await card(p).innerText(), /Deposit \$200 ✓ \w{3} \d+ · balance \$700/);
   await scrollTo(p, '#gd-body .oot-pt-card');
   await shot(p, '2-gig-details-leader');
+  // 3b. The gig page from Home: the same Payment card, Deposit in.
+  await J.closeOverlays(p);
+  await J.openTab(p, 'home', '#oot-twin .oot-pill-gig');
+  await p.click('#oot-twin .oot-pill-gig');
+  await p.waitForSelector('#oot-show .oot-pt-card .pt-pill[data-status="deposit"]', { timeout: 15000 });
+  assert.match(await p.locator('#oot-show .oot-pt-card').innerText(), /\$900 flat · paid night of · cash[\s\S]*Collects: Pat[\s\S]*Mark payment received/);
+  await scrollTo(p, '#oot-show .oot-pt-card');
+  await shot(p, '9-home-gig-page-leader');
+  await J.closeOverlays(p);
 
   // 4. Two days after the gig (shortcut: this phone's clock, named above).
   await p.clock.install({ time: LATER.d });   // the clock then runs on from there
@@ -180,6 +201,7 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   assert.equal(await crow.getAttribute('data-status'), 'overdue');
   assert.match(await crow.innerText(), /The Anchor · \w{3} \d+\s+\$700[\s\S]*Overdue[\s\S]*Waiting on venue[\s\S]*Mark received/);
   assert.match(await p.locator('#pay-balances .pt-collect .pt-ch').innerText(), /To collect\s*1/);
+  assert.equal(await p.locator('#pay-balances .pt-collect .pt-chint').innerText(), 'Money received shows in the Pay log once you split it.');
   await shot(p, '4-pay-to-collect');
   await J.openTab(p, 'home', '#oot-home-needs, #oot-home-notices');
 
@@ -218,6 +240,32 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   await p.click('#pf button.sb');
   await p.waitForFunction(() => !document.querySelector('#pay-balances .pt-collect'), null, { timeout: 15000 });
   await p.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
+
+
+  // 8. Split gig pay again for The Anchor: "Pay for The Anchor is already logged" → Open it shows the payout;
+  //    again → Log another adds a second one.
+  const splitAgain = async () => {
+    await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
+    await p.waitForSelector('#pgig');
+    await p.selectOption('#pgig', { label: await p.locator('#pgig option', { hasText: 'The Anchor' }).first().innerText() });
+    await p.fill('#pg', '50');
+    await p.click('#pf button.sb');
+    await p.waitForSelector('#app-confirm-ok', { state: 'visible' });
+    assert.equal(await p.locator('#app-confirm-title').innerText(), 'Pay for The Anchor is already logged');
+    assert.equal(await p.locator('#app-confirm-message').innerText(), 'Open it instead? Logging another adds a second payout for this gig.');
+    assert.deepEqual([await p.locator('#app-confirm-ok').innerText(), await p.locator('#app-confirm-cancel').innerText()].map((x) => x.trim().toLowerCase()), ['open it', 'log another']);
+  };
+  await splitAgain();
+  await shot(p, '10-second-payout-warning');
+  await p.click('#app-confirm-ok');
+  await p.waitForFunction(() => /\$900/.test(Array.from(document.querySelectorAll('.oot-action-sheet, .oot-sheet-card')).map((x) => x.innerText).join(' ')), null, { timeout: 10000 });
+  assert.match(await p.locator('#pay-balances .pb-log-open').innerText(), /1 entry/, 'Open it logs nothing');
+  await shot(p, '10b-second-payout-open-it');
+  await p.locator('.oot-pay-sheet .ps-close').first().click();
+  await p.waitForFunction(() => !document.querySelector('.oot-pay-sheet'), null, { timeout: 5000 });
+  await splitAgain();
+  await p.click('#app-confirm-cancel');
+  await p.waitForFunction(() => /2 entries/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
 
   // Sam's Pay: his own pay only; no To collect.
   await J.openTab(sam.page, 'pay', '#pay-balances');

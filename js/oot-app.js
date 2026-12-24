@@ -15096,6 +15096,7 @@ function _ootRenderShow(){
     (det.dayContact ? '<div class="sv-sec"><span>Day-of contact</span><b>' + _ootE(det.dayContact) + '</b></div>' : '') +
     // Booking contact is private: leaders see it here as in Calendar; musicians and subs never do.
     ((det.contact && _ootIsBandAdmin()) ? '<div class="sv-sec sv-booking"><span>Booking contact (leaders only)</span><b>' + _ootE(det.contact) + '</b></div>' : '') +
+    (window.OOT_PAY_TERMS ? (function(){ try { return OOT_PAY_TERMS.showCardHtml(ev) + OOT_PAY_TERMS.showOwnHtml(ev); } catch(e){ return ''; } })() : '') +   // PAY-TERMS
     (mine ? '<div class="gc-mine" data-state="' + GC().state(mine) + '"><div class="gc-kicker">Latest change · from ' + _ootE(_ootRehName(mine.by)) + '</div>' + (mine.lines || []).map(function(l){ return '<div class="gc-line">' + _ootE(l) + '</div>'; }).join('') + (mine.note ? '<div class="ns-note">“' + _ootE(mine.note) + '”</div>' : '') +
       (mine.ackAt ? '<div class="gc-acked">✓ You acknowledged this</div>' : '<button type="button" class="onb-primary sv-ack" style="margin-top:8px">Got it</button>') + '</div>' : '') +
     (det.notes ? '<div class="sv-sec"><span>For this show</span><div class="sv-note">' + _ootE(det.notes) + '</div></div>' : '') +
@@ -15113,6 +15114,7 @@ function _ootRenderShow(){
   ov.style.display = 'flex';
   ov.querySelector('.sv-close').onclick = _ootCloseShow;
   try { OOT_EVENT_CANCEL.decorateShow(ov, ev); } catch(e){}   // leaders: ⋮ Edit / Send a gig change / Cancel gig / Share
+  try { if(window.OOT_PAY_TERMS) OOT_PAY_TERMS.wireShow(ov, ev); } catch(e){}   // PAY-TERMS
   // A future gig keeps its live countdown here (Home's pill is compact): to load-in, or to the show without one.
   try {
     if(ev.date > _ootTodayIso() && !(ev.canceled || det.canceled)){
@@ -33815,6 +33817,8 @@ function adPay(){
   var v=document.getElementById('pv').value.trim(),g=parseFloat(document.getElementById('pg').value)||0,e=parseFloat(document.getElementById('pe').value)||0;
   if(!v||!g){ toast(!v ? 'Add the venue' : 'Add the gross pay', {tone:'error'}); return; }
   var sel = document.getElementById('pgig'), gig = sel && sel.value ? _ootPayPastGigs().find(function(x){ return x.id === sel.value; }) : null;
+  // PAY-TERMS: a gig whose pay is already logged asks first (Open it / Log another).
+  if(gig && gig.paid && window.OOT_PAY_TERMS && !adPay._again){ OOT_PAY_TERMS.secondPayout(gig).then(function(go){ if(go){ adPay._again = true; try { adPay(); } finally { adPay._again = false; } } }); return; }
   // PAY-GIG: pay is dated with the gig it was for (it used to take today's date, so the gig never showed as paid).
   // Not on the calendar: the local date (r968 used the UTC date, which is tomorrow on US evenings).
   var p={id:Date.now(),date:gig ? gig.date : _ootLocalDateKey(new Date()),venue:v,gross:g,exp:e};
