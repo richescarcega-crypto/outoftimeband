@@ -1004,3 +1004,8 @@ it in other places too: sentence structure and word choice.
   flashing boxes and an optional audio click for headphones (also for songs without lyrics); the timing map runs on
   the same clock as the metronome; the current line and the next ones are never off the screen; the pedal changes
   songs only between songs; ChordPro import with bold, highlighted lines and performer notes (chords kept for later).
+- Count-in follow-ups (Dec 24): a settle-in time after Start, then a cue bar on the beat ("READY · SET · 3 · 4"),
+  then his count-in counting UP ("1 · 2 · 3 · 4"); every phase on the song's own tempo and time signature (settle in
+  whole bars); time signature per song (3/4, 6/8 big-pulse count, 5/4…). Missing tempo: a quiet, dismissible setlist
+  line with a Fix list (Find tempos lookup first, tap tempo as fallback), a prompt in Set the timing, a note and "Tap
+  tempo for tonight" (this device only) in Stage mode, and a count in the Ready for the gig check. Rich: "doit".
