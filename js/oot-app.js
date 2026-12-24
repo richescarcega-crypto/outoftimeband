@@ -23298,6 +23298,7 @@ function _r379DetailOptionButton(label, sub, iconText, danger, action){
   b.onclick = function(e){
     if(e) e.stopPropagation();
     var menu = document.getElementById('detail-action-backdrop');   // this menu only: an action may open another
+    if(menu){ if(menu._ootChosen) return; menu._ootChosen = true; }   // a double tap runs the option once
     setTimeout(function(){ try { action(); } finally { if(menu) menu.remove(); } }, 0);
   };
   return b;
