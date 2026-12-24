@@ -1,7 +1,8 @@
 // Browser story TUT-FILL (TUT-RECUT lesson 11, Dec 12): "Fill in missing details", on two phones, in template 2, paced
 // by tutorial-paced.mjs. One video from the old find-recording (its second half) and import-songs (its second half).
-// Harbor Street Band has its five people, its logo and band photo, and four songs imported off camera through Import
-// or paste songs, as that lesson ends (REQUEST 214): every detail found except Harbor Lights' tempo.
+// It starts from the lesson band (lesson-band.mjs) before its four newest songs: Harbor Street Band with its history and
+// 40 songs (the Pier Street Set, which uses the new ones, is left out); then the four are imported off camera through
+// Import or paste songs, as that lesson ends (REQUEST 214): every detail found except Harbor Lights' tempo.
 // Pat: Songs → "· 1 needs details" at the top, "Find missing details (1)" and "See what's left" (FIND-COUNT, ONE-COUNT),
 // explained → See what's left → BPM on Harbor Lights' row opens the song at its empty BPM box → Tap tempo → Save → back
 // in What's left to add, nothing left → Done → the count and the button are gone. Sam: Harbor Lights has the tapped BPM.
@@ -17,8 +18,11 @@
 //   - a detail that isn't found: the GetSongBPM stand-in has no tempo for Harbor Lights (songStandIns noTempo), so
 //     What's left to add lists it and its BPM box stays empty; Pat fills it with Tap tempo on camera;
 //   - the four songs are imported off camera through the app's own Import or paste songs (the list is filled in by the test);
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - SEEDED DATA: the bands' history (40 songs, gigs, setlists but the Pier Street Set, pay, chat, contacts) is written
+//     straight to the emulator database with admin access (lesson-band.mjs seedHistory); join stamps and colours
+//     rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
@@ -30,7 +34,8 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { keepCut } from './tutorial-recut.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { lessonBand, NEW_BATCH, HARBOR_SONGS } from './lesson-band.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { SONGS, songStandIns } from './tutorial-songfakes.mjs';
@@ -80,8 +85,12 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   sam.t0 = Date.now();
   await songStandIns(sam.ctx, NO_TEMPO);
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p);
+  void init;
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: [...NEW_BATCH.map((x) => 'harbor-song:' + x), 'set-pier'] });
+  // TRUTH: the band has its other 40 songs, every detail filled, and none of the four yet.
+  { const lib0 = Object.values(await listDocs(testEnv, `bands/${bands.harbor}/library`));
+    assert.equal(lib0.length, HARBOR_SONGS.length - NEW_BATCH.length);
+    assert.ok(!lib0.some((x) => SONGS.some((s) => s.title === x.title)), 'the four are new'); }
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   // Off camera: the four songs, through Import or paste songs, as that lesson ends (REQUEST 214): every detail found
@@ -253,12 +262,12 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   assert.equal(await p.locator('#songs-find-missing').isVisible(), false);
   assert.doesNotMatch(flat(await p.innerText('#lib-count')), /needs details/, 'the count is gone too (the gone line says so)');
   R.say(pat, 'gone');
-  await RR.along(pat, 'gone', [[p.locator('#lib-count'), 'Every detail']]);
+  await RR.along(pat, 'gone', [[p.locator('#lib-count'), 'Nothing is left']]);
   await P.settle(pat);
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
-  await sp.waitForFunction(() => /4 songs/.test(document.getElementById('sc-songs').innerText), null, { timeout: 20000 });
+  await sp.waitForFunction((n) => new RegExp('\\b' + n + ' songs').test(document.getElementById('sc-songs').innerText), HARBOR_SONGS.length, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   // Take-9 review: the cut switched to Sam's phone 0.7 s before this line. The footage starts 0.1 s after the start
   // marker is gone (cut2), and the line must come at least 0.3 s into it: it now comes 0.45 s after the marker goes.
@@ -287,10 +296,10 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   console.log('[TUT-FILL taps]', JSON.stringify(P.taps()));
 
   // What it left behind: four songs, each with its recording, length, BPM and lyrics page.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const B = bands.harbor;
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const det = await listDocs(testEnv, `bands/${B}/songdetails`);
-  assert.equal(lib.length, 4);
+  assert.equal(lib.length, HARBOR_SONGS.length, 'the 40 and the four');
   for (const s of SONGS) {
     const row = lib.find((x) => x.title === s.title);
     assert.ok(row, s.title + ' added');

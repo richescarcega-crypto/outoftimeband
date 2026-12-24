@@ -2,7 +2,7 @@
  "title": "Fill in missing details",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (Voice two: every recut video, TUT-RECUT rule 5)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
  "note": "Starts where Import or paste songs ends (REQUEST 214, Rich, Dec 14): Harbor Street Band's four songs were imported off camera with every detail found except Harbor Lights' BPM. FIND-COUNT (Rich, Dec 17): every song has been looked up, so Songs shows \"✓ Lookup done · 15 of 16 details filled · See what's left\" instead of the button. Pat: Songs → the line, explained → See what's left → What's left to add lists Harbor Lights' BPM → BPM opens the song at its empty BPM box → Tap tempo (96 BPM) → Save → back in the list: every song has its details → Done → the line is gone. Sam's phone has every detail. The songs and artists are fictional; MusicBrainz, GetSongBPM and YouTube are answered by the test. Starts on Home (TUT-RECUT rule 10).",
@@ -81,7 +81,7 @@
   {
    "id": "gone",
    "who": "pat",
-   "text": "Every detail is filled in, so the count and the button are gone."
+   "text": "Nothing is left to look up, so the count and the button are gone."
   },
   {
    "id": "sam",
