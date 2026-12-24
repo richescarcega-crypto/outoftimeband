@@ -104,9 +104,26 @@ function mark(x, y, el) {
 // Lesson review r10 (Dec 23): the mark is drawn a few frames BEFORE the press (__premark), on the button the line names,
 // over the screen it's on. Drawn on pointerdown, it first showed in the same frame as the new screen, on another control.
 window.__premark = function (x, y) { var el = document.elementFromPoint(x, y); window.__pre = { x: x, y: y, at: performance.now() }; mark(x, y, el); };
+// GESTURE (profile-photo take-2 review, Dec 24): a slide or drag isn't a tap. While a test has set window.__gesture
+// (gesture(page, true), footage only), a press keeps the ring and dim, and its finger dot follows the pointer for the
+// whole gesture, fading only once it lifts (it faded 0.5 s in, and the ring dropped, as if the control moved by itself).
+function follow(e) {
+  var d = document.createElement('div');
+  d.className = '__ripple __finger';
+  d.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;left:' + (e.clientX - ${size / 2}) + 'px;top:' + (e.clientY - ${size / 2}) + 'px;width:${size}px;height:${size}px;border-radius:50%;background:${fill};border:${border};box-shadow:0 0 0 2px rgba(10,22,48,.9);transition:opacity .3s ease-out;';
+  (document.body || document.documentElement).appendChild(d);
+  function mv(ev) { d.style.left = (ev.clientX - ${size / 2}) + 'px'; d.style.top = (ev.clientY - ${size / 2}) + 'px'; }
+  function up() { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); d.style.opacity = '0'; setTimeout(function () { d.remove(); }, 320); }
+  addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}
 addEventListener('pointerdown', function (e) {
+  if (window.__gesture) { window.__pre = null; follow(e); return; }
   var p = window.__pre; window.__pre = null;
   if (p && performance.now() - p.at < 700 && Math.abs(p.x - e.clientX) < 40 && Math.abs(p.y - e.clientY) < 40) return;
   mark(e.clientX, e.clientY, e.target);
 }, true);
 })();`;
+
+/** GESTURE: footage only. Between gesture(page, true) and gesture(page, false), a press is a slide or drag: the ring and
+ *  dim stay up and the finger dot follows the pointer until it lifts (tapRipple). No effect without the footage script. */
+export const gesture = (page, on) => page.evaluate((v) => { window.__gesture = v; }, !!on);

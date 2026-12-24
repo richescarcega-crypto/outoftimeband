@@ -13,7 +13,9 @@
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
 //     a plain dim held from the Choose a photo and Done taps until the next ring, and the app's jump to the picked photo
-//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe).
+//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe); a dark cover over the sheet from the
+//     Choose a photo press until the photo is in and the picker hint has gone; slides and drags marked as gestures
+//     (tutorial-action.mjs gesture()), so the ring stays and the finger dot follows them.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -27,6 +29,7 @@ import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
+import { gesture } from './tutorial-action.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -94,13 +97,22 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   // Language pass (Dec 24): each ring starts on its own words (it ran on a 1.5 s clock, ahead of or behind the voice).
   // Take-1 frame review (blocker): the ring was let go after Recent photos and the sheet showed bright for 2 frames before
   // Choose a photo was ringed. The ring now goes straight from Recent photos to Choose a photo across the line break.
+  /** Waits until `lead` s before the word after `before` in line `id` starts (measured word times; by characters
+   *  otherwise). */
+  const ringAhead = async (id, before, lead = 0.25) => {
+    const text = L.LINE[id].text, i = text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
+    const t = L.wordEnd ? L.wordEnd(id, i) : null;
+    await R.until(Math.max(0, (t != null ? t : L.dur(id) * i / text.length) - lead) / L.dur(id), 0);
+  };
   R.say(sam, 'choices');
   { const pick = (k) => sp.locator('#oot-media .pc-pick-' + k);
     for (const [k, t] of [['choose', 'Choose a photo'], ['camera', 'Take a new photo'], ['recent', 'Recent photos']]) await R.sameLabel(sam, pick(k).locator('.med-pick-t'), t);
+    // Take-2 review: Recent photos was ringed ~0.4 s after its word began; each ring now goes up 0.25 s before its
+    // word's measured start (the ring's own move takes a frame or two).
     if (RECORD) await R.spot(sam, pick('choose'));
-    await RR.untilWord(sam, 'choices', ' Take a new photo');
+    await ringAhead('choices', ' Take a new photo');
     if (RECORD) await R.spot(sam, pick('camera'));
-    await RR.untilWord(sam, 'choices', ' Recent photos');
+    await ringAhead('choices', ' Recent photos');
     if (RECORD) await R.spot(sam, pick('recent'));
     await R.until(1, 0); await P.hold(sam, 400); }
   R.say(sam, 'choose');
@@ -116,11 +128,38 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(sp, choose); }
   await holdDim(sp, '#oot-media .med-stage', '#oot-media');
   await sp.evaluate(() => { const o = Element.prototype.scrollIntoView; window.__stageScroll = 0; Element.prototype.scrollIntoView = function (a) { if (this.classList && this.classList.contains('med-stage')) { window.__stageScroll++; Element.prototype.scrollIntoView = o; return; } return o.call(this, a); }; });
-  if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' }); await sp.waitForTimeout(300); });
+  // Take-2 review (blocker): the app's picker hint ("Files → ☰ → Gallery…") still read under the plain dim and pushed the
+  // list ~144 px down and back. Footage only: from the press on Choose a photo, a near-opaque dark cover lies over the
+  // sheet (kept on the sheet's box each frame) until the photo is in and the hint has gone, then fades (0.3 s) before the glide; the dim stays throughout.
+  // Logged each frame: frames with the hint up and no cover must be none.
+  await sp.evaluate(() => {
+    const card = document.querySelector('#oot-media .oot-sheet-card') || document.querySelector('#oot-media').firstElementChild;
+    const log = window.__coverLog = { frames: 0, hintCovered: 0, hintUncovered: 0, up: false };
+    let cov = null, on = true;
+    const hintUp = () => [...document.querySelectorAll('#oot-media .pc-hint')].some((h) => !h.hidden && h.getClientRects().length > 0);
+    const put = () => {
+      if (cov) return; const r = card.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom);
+      cov = document.createElement('div'); cov.id = '__cover';
+      cov.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + t + 'px;width:' + r.width + 'px;height:' + (b - t) + 'px;border-radius:16px;background:rgba(8,16,34,.94);z-index:2147483644;pointer-events:none;transition:opacity .3s ease-out';
+      document.body.appendChild(cov); log.up = true;
+    };
+    addEventListener('pointerdown', put, { capture: true, once: true });
+    window.__coverOff = () => new Promise((done) => { on = false; if (!cov) return done(); cov.style.opacity = '0'; setTimeout(() => { cov.remove(); done(); }, 320); });
+    const fit = () => { if (!cov) return; const r = card.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom); Object.assign(cov.style, { left: r.left + 'px', top: t + 'px', width: r.width + 'px', height: Math.max(0, b - t) + 'px' }); };
+    const tick = () => { if (!on) return; fit(); log.frames++; if (hintUp()) { if (cov) log.hintCovered++; else log.hintUncovered++; } requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' }); });
   await P.tap(sam, choose, 'Choose a photo', choose.locator('.med-pick-t'));
   await picked;
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await sp.waitForFunction(() => window.__stageScroll === 1, null, { timeout: 10000 });
+  await sp.waitForFunction(() => ![...document.querySelectorAll('#oot-media .pc-hint')].some((h) => !h.hidden && h.getClientRects().length > 0), null, { timeout: 8000 });
+  if (RECORD) await sp.waitForTimeout(250);
+  { const log = await sp.evaluate(() => window.__coverOff().then(() => window.__coverLog));
+    console.log('[TUT-PROFILE hint cover]', JSON.stringify(log));
+    assert.ok(log.up, 'the cover went up with the press');
+    assert.equal(log.hintUncovered, 0, 'TAKE-2: the picker hint is never on film uncovered'); }
   { const stg = sp.locator('#oot-media .med-stage');
     // Where the app's scroll would have put it: the photo just below the sheet's pinned header, the Zoom bar still in view.
     const dy = await stg.evaluate((el) => {
@@ -129,9 +168,12 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
       const head = Math.max(v.top, ...(sc && sc !== document.body ? [...sc.children] : []).filter((c) => getComputedStyle(c).position === 'sticky' && getComputedStyle(c).top !== 'auto').map((c) => c.getBoundingClientRect().bottom));
       const pv = el.querySelector('.med-preview').getBoundingClientRect(), zw = el.querySelector('.med-zoom-wrap').getBoundingClientRect();
       const top = pv.top - (head + 12), low = zw.bottom - (Math.min(v.bottom, innerHeight) - 12);
-      return Math.round(low > top ? low : top);
+      // Take-2 review: the least travel that shows both (the Zoom bar's bottom just in view, the photo's top still below
+      // the header), not the photo's top at the header; the photo's top only if the two can't both fit.
+      return Math.round(low > top ? top : Math.max(0, low));
     });
-    console.log('[TUT-PROFILE photo glide px]', await glide(sp, stg, { by: dy, ms: RECORD ? 700 : 100 }));
+    // Take-2 review: 14 frames moved over 40 px; ~1.7 s now (the helper's own pace is ~2 ms a px, up to 1.2 s).
+    console.log('[TUT-PROFILE photo glide px]', await glide(sp, stg, { by: dy, ms: RECORD ? 1700 : 100, maxMs: 1800 }));
     await glideStep(sp, RECORD, 'TUT-PROFILE', 'photo'); }
   { const pv = await inView(sp.locator('#oot-media .med-preview').first()), zw = await inView(sp.locator('#oot-media .med-zoom-wrap'));
     console.log('[TUT-PROFILE in view after the glide]', JSON.stringify({ photo: pv, zoom: zw }));
@@ -148,6 +190,10 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   // out (smaller) while it's said. The ring stays on the photo into the drag line (no dim drop), and each line is
   // followed by 0.8 s, not 2 s (a 3.8 s still hold before).
   const stage = sp.locator('#oot-media .med-preview').first();
+  // Take-2 review: the ring and dim dropped as each slide or drag began (the tap mark's rule), so the bar went unringed
+  // through its words and the photo's ring was a 3-frame blink. slide() and dragBy() now press as gestures (the kit's
+  // gesture(): the ring and dim stay, the finger dot follows the pointer until it lifts). The bar is ringed through
+  // "Slide Zoom to make your photo bigger or smaller", the photo from "and watch" through the drag line.
   R.say(sam, 'zoom');
   if (RECORD) { await R.spot(sam, zoom.locator('xpath=..')); await sp.waitForTimeout(700); }
   await slide(sp, zoom, [0.6]);   // in: bigger
@@ -157,17 +203,24 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   assert.ok(Number(await zoom.inputValue()) > 1.4, 'the photo is zoomed in');
   await R.until(1, 0);
   await R.settle();
-  R.say(sam, 'frame');
-  if (RECORD) { await R.spot(sam, stage); await sp.waitForTimeout(600); }
+  R.say(sam, 'frame');   // the photo is still ringed from the line before
+  R.commit();
+  if (RECORD) await sp.waitForTimeout(600);
   await dragBy(sp, stage, 0, 0.18);
-  await R.until(1, 0); await P.hold(sam, 400); if (RECORD) await R.unspot(sam);
-  await R.settle();
+  await R.until(1, 0); await P.hold(sam, 300);   // take-2 review: 0.3 s still after the drag line, not 3.2 s, the ring kept on
   // Rich: before Save, ring what the preview shows and hold it. Language pass (Dec 24): both previews ringed on "The
   // previews", then In Chat on "Chat" and On Mates on "Mates" (a 1.8 s clock ran them off their words). Both are in
   // view here (no scroll).
-  { const inChat = sp.locator('#oot-media .med-mini-chat').locator('xpath=..'), onMates = sp.locator('#oot-media .med-mini-mates').locator('xpath=..');
+  // Take-2 review (blocker): a bright frame at the hand-off from On Mates to Save; the ring now stays up from the photo
+  // to the previews, and from On Mates straight on to Save.
+  { const sizes = sp.locator('#oot-media .med-portrait-sizes'), inChat = sp.locator('#oot-media .med-mini-chat').locator('xpath=..'), onMates = sp.locator('#oot-media .med-mini-mates').locator('xpath=..');
     R.say(sam, 'save');
-    await RR.along(sam, 'save', [[[inChat, onMates], 'The previews'], [inChat, 'Chat'], [onMates, 'Mates']]); }
+    if (RECORD) await R.spot(sam, sizes);
+    await ringAhead('save', ' Chat');
+    if (RECORD) await R.spot(sam, inChat);
+    await ringAhead('save', ' Mates');
+    if (RECORD) await R.spot(sam, onMates);
+    await R.until(1, 0); await P.hold(sam, 300); }
   R.say(sam, 'savetap');   // its own line, Save ringed and tapped (review, Dec 14)
   await toastTap(R, P, sam, '#oot-media .med-save', 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
@@ -228,6 +281,7 @@ async function slide(page, input, stops) {
   const b = await input.boundingBox(), y = b.y + b.height / 2;
   const min = Number(await input.getAttribute('min')), max = Number(await input.getAttribute('max'));
   let x = b.x + 10 + (b.width - 20) * ((Number(await input.inputValue()) - min) / (max - min));
+  await gesture(page, true);   // footage: a slide, not a tap (the ring and dim stay; the finger dot follows)
   await page.mouse.move(x, y); await page.mouse.down();
   for (const f of stops) {
     const to = b.x + 10 + (b.width - 20) * f;
@@ -235,12 +289,15 @@ async function slide(page, input, stops) {
     x = to; if (RECORD) await page.waitForTimeout(350);
   }
   await page.mouse.up();
+  await gesture(page, false);
 }
 /** A real pointer drag inside an element, by a fraction of its width and height, from its middle. */
 async function dragBy(page, el, fx, fy) {
   await el.scrollIntoViewIfNeeded();
   const b = await el.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await gesture(page, true);   // footage: a drag, not a tap
   await page.mouse.move(x, y); await page.mouse.down();
   for (let i = 1; i <= 24; i++) { await page.mouse.move(x + b.width * fx * i / 24, y + b.height * fy * i / 24); await page.waitForTimeout(RECORD ? 26 : 5); }
   await page.mouse.up();
+  await gesture(page, false);
 }
