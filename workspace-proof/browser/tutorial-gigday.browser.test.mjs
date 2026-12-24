@@ -149,6 +149,8 @@ test('TUT-D It\'s gig day: Sam opens Tonight from Home and finds the times, the 
   const sv2 = flat(await sp.innerText('#oot-show'));
   assert.match(sv2, /For this show Use the side door on Pier Road/i);
   assert.match(sv2, SETRE);
+  // Take-41 review: the ring on Pat's note jumped the page 132 px in a frame; it glides there first (footage only).
+  if (RECORD) await glide(sp, sp.locator('#oot-show .sv-note'), { margin: 24, ms: 600 });
   R.say(sam, 'note');
   await R.show(sam, sp.locator('#oot-show .sv-note'));
   await R.settle();
