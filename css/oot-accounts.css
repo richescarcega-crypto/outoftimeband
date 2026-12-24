@@ -1838,6 +1838,12 @@ body.light #oot-onboard .onb-or::before,body.light #oot-onboard .onb-or::after{b
 #gd-body .oot-booking{margin:12px 0 10px;}
 #gd-body .oot-booking .ob-label{display:block;margin-bottom:4px;}
 #gd-body .oot-booking .ob-seg button{min-height:40px;font-size:13px;}
+/* SEG-TEXT-SIZE (Dec 24, screenshot review): the gig form's pill rows (Booking; Payment · private's fee, deposit,
+   balance and how) read about 9-10 px at 412 px wide, under the app's 13 px floor (smaller rules for the gig modal's
+   buttons, such as the compact rehearsal sheet's, can reach them). They take the sheets' segmented-control text (Exo 2 14px, 600) and wrap onto a
+   second row rather than shrink. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #gig-detail-modal #gd-body :is(.oot-booking .ob-seg, .oot-pt .pt-seg){flex-wrap:wrap !important;row-gap:6px !important;}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #gig-detail-modal #gd-body :is(.oot-booking .ob-seg, .oot-pt .pt-seg) button{font-family:'Exo 2',sans-serif !important;font-size:14px !important;font-weight:600 !important;line-height:1.2 !important;letter-spacing:0 !important;padding:8px 10px !important;min-height:40px !important;white-space:nowrap;}
 .r366-gig-booking{position:relative;margin-top:9px;}
 .oot-booking-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.3px;border:1px solid #06d6a0;color:#5ff0c4;background:rgba(6,214,160,.1);}
 .oot-booking-pill[data-v="hold"]{border-color:#ffb020;color:#ffc45c;background:rgba(255,176,32,.12);}

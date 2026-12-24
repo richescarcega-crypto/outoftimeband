@@ -22,7 +22,8 @@
 //   - step 4 moves this phone's clock with Playwright's page.clock.install and reloads the app (a person waits
 //     two days); the dates are worked out in the test from the computer's clock;
 //   - light-mode pictures (OOT_PAYTERMS_SHOTS only) call the app's toggleDarkMode (a person uses the menu's Light mode switch);
-//   - text and the pill's status are read with innerText / getAttribute; the picked gig's id is read from the app's
+//   - text and the pill's status are read with innerText / getAttribute; the pills' text size is measured with
+//     page.evaluate (getComputedStyle), a check only; the picked gig's id is read from the app's
 //     events list with page.evaluate, to compare with the form's choice.
 // OOT_PAYTERMS_SHOTS=<dir> saves 412 px wide pictures of each new screen, <name>-dark.png and <name>-light.png.
 import { test, before, after } from 'node:test';
@@ -121,6 +122,11 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   await shot(p, '1a-new-gig-payment');
   await scrollTo(p, '#pt-showown');
   await shot(p, '1b-new-gig-payment-lower');
+  // SEG-TEXT-SIZE: every pill in Booking and Payment reads at 13 px or more and its label fits (measured, a check only).
+  const segs = await p.evaluate(() => [...document.querySelectorAll('#gd-body .oot-booking .ob-seg button, #gd-body .oot-pt .pt-seg button')]
+    .filter((b) => b.getClientRects().length).map((b) => ({ t: b.innerText.trim(), px: parseFloat(getComputedStyle(b).fontSize), fits: b.scrollWidth <= b.clientWidth + 1 })));
+  assert.ok(segs.length >= 15, 'the pill rows are on screen: ' + segs.length);
+  assert.deepEqual(segs.filter((x) => x.px < 13 || !x.fits), [], 'pills at 13 px or more, labels whole');
   await p.click('#gig-detail-modal #gd-body button.sb');
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
 
