@@ -1,8 +1,6 @@
 // Browser story TUT-NOTIF (request 147): the lesson "Notifications and reminders", for everyone, on two phones, in
 // template 2, paced by tutorial-paced.mjs; the last line names the next lesson in Help ("Make it your band: logo and band photo").
-// It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its history and its 44 songs. Pat proposes a
-// New Year's Eve run-through (Mon Dec 28 or Tue Dec 29, after the Pier Street run-through already booked for Dec 15)
-// and suggests Lantern Bay by June Calloway.
+// Harbor Street Band has its five people, its logo and band photo, and the profile photos.
 // The rules it teaches come from js/oot-asks.js (POLICY): a rehearsal proposal reminds whoever hasn't answered 24 h after
 // it is proposed, then every 10 h, until they answer or a date is confirmed; a song suggestion reminds whoever hasn't
 // voted 1 day after it is posted, then 1 day later, no more; the bandleader's call comes after a week, or once everyone
@@ -22,12 +20,9 @@
 //     days a reminder waits for are stood in for by moving Pat's clock on (page.evaluate) and running the app's own
 //     reminder check at once (page.evaluate(_ootRehSweepNow), which the app runs every 30 minutes and on opening);
 //     Sam's phone stays on Thursday 6:20 PM (template 2's init script), in the plain run too;
-//   - SEEDED DATA: the bands' history (songs, gigs, rehearsals, setlists, pay, chat, contacts) is written straight to
-//     the emulator database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten;
-//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
-//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
-//   - YouTube is not reached: the pasted link's oEmbed answer and its thumbnail (a made-up cover) are fixtures
-//     (page.route);
+//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
+//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
+//   - YouTube is not reached: the pasted link's oEmbed answer and its thumbnail are fixtures (page.route);
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - Pat's Song suggestions is opened off camera (Songs tab → ⋮ → Song suggestions) before his segment;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
@@ -40,8 +35,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, clockScript, FOOTAGE2 } from './tutorial-kit.mjs';
-import { lessonBand, HARBOR_SONGS } from './lesson-band.mjs';
+import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, FOOTAGE2 } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -61,11 +55,7 @@ const WED = '2026-12-09T18:20:20-06:00';    // Pat suggests a song
 const THU0 = '2026-12-10T18:15:00-06:00';   // Pat's chat message
 const THU1 = '2026-12-10T18:20:00-06:00';   // the rehearsal reminder is due (24 h on); the suggestion's isn't yet
 const THU2 = '2026-12-10T18:20:50-06:00';   // the suggestion reminder is due (1 day on); the rehearsal's next is 10 h on
-const SONG = 'Lantern Bay', SONG_BY = 'June Calloway';   // made up; June Calloway is one of the lesson world's artists
-// The made-up video's thumbnail: a cover, not a plain block (content audit, Dec 24: "a generic play icon").
-const THUMB = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a4a"/><stop offset=".62" stop-color="#3b5b8c"/><stop offset=".62" stop-color="#173052"/><stop offset="1" stop-color="#0d1c33"/></linearGradient></defs><rect width="480" height="360" fill="url(#s)"/><circle cx="350" cy="96" r="38" fill="#f6e7b4"/><rect x="0" y="222" width="480" height="3" fill="#f6e7b4" opacity=".35"/><rect x="96" y="150" width="10" height="72" fill="#0d1c33"/><rect x="86" y="138" width="30" height="16" rx="3" fill="#ffcf6b"/><text x="240" y="292" text-anchor="middle" font-family="Georgia,serif" font-size="38" letter-spacing="6" fill="#fff4d6">LANTERN BAY</text><text x="240" y="328" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="20" letter-spacing="3" fill="#c9d6ee">JUNE CALLOWAY</text></svg>';
-// The rehearsal Pat proposes: New Year's Eve prep, after the Pier Street run-through (Dec 15) the band already has.
-const REH_TITLE = "New Year's Eve run-through", REH_DAYS = [28, 29];
+const SONG = 'Lantern Bay';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -85,6 +75,7 @@ const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-suggestion reminder that open what they remind about, the leader\'s call, My notifications', { timeout: 600000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
+  const init = clockScript(CLOCK);
   const pat = await J.phone('TUTNF-pat', [], L.INIT + '\n' + clockScript(TUE), L.VCTX);
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
   const p = pat.page;
@@ -92,24 +83,30 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   const sam = await J.phone('TUTNF-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);
   const sp = sam.page;
-  await p.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: SONG + ' (Official Audio)', author_name: SONG_BY, thumbnail_url: 'https://i.ytimg.com/vi/LanternBay1/hqdefault.jpg', type: 'video' } }));
-  await p.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: THUMB }));
-  const { bands } = await lessonBand(J, testEnv, { pat, sam });
-  const B = bands.harbor;
-  // lessonBand reloads the phones; Pat's clock goes back to Tuesday, Sam's stays on Thursday.
-  await p.evaluate(clockScript(TUE));
+  await p.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ json: { title: SONG + ' (Official Audio)', author_name: 'The Fictionals', thumbnail_url: 'https://i.ytimg.com/vi/LanternBay1/hqdefault.jpg', type: 'video' } }));
+  await p.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#2a3550"/></svg>' }));
+  await harborStreet(J, pat, sam, { init });
+  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   const clockOf = (pg) => pg.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }));
   assert.match(await clockOf(p), /^Tuesday 6:2\d PM$/);
   assert.match(await clockOf(sp), /^Thursday 6:2\d PM$/);
 
-  // ── Off camera, through the app's own screens. Tuesday: Pat proposes a rehearsal, two dates after Christmas. ──
-  // TRUTH: the band's songs are there behind the suggestion (take-1 frame review: "No songs yet" showed).
-  assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/library`)).length, HARBOR_SONGS.length);
+  // ── Off camera, through the app's own screens. Tuesday: Pat adds the band's songs (take-1 frame review: Sam's Songs
+  // page showed "No songs yet" behind the suggestion), then proposes a rehearsal, two dates next week. ──
+  await J.openTab(p, 'songs', '#songs-menu-btn');
+  await p.click('#songs-menu-btn');
+  await p.locator('.songs-sheet-btn', { hasText: 'Import or paste songs' }).first().click();
+  await p.fill('#import-songs-textarea', TITLES.map((t) => t + ' - The Tidewaters').join('\n'));
+  await p.click('#import-songs-preview-btn');
+  await p.click('#import-songs-commit-btn');
+  // eslint-disable-next-line no-undef
+  await p.waitForFunction((t) => (typeof library !== 'undefined' ? library : []).some((x) => x.title === t), TITLES[3], { timeout: 20000 });
+  await J.closeOverlays(p);
   await J.openTab(p, 'cal', '#calendar-hero');
   await p.click('#cal-viewbar .cal-more');
   await p.click('#cal-more-menu [data-k="newprop"]');
-  await p.fill('#reh-sheet .reh-field-title', REH_TITLE);
-  for (const [i, day] of REH_DAYS.entries()) {
+  await p.fill('#reh-sheet .reh-field-title', 'Rehearsal');
+  for (const [i, day] of [[0, 15], [1, 17]]) {
     if (i) await p.click('#reh-sheet .reh-add-date');
     const row = p.locator('#reh-sheet .reh-date-row').nth(i);
     await row.locator('.reh-date').fill(ymd(new Date(2026, 11, day, 12)));
@@ -131,7 +128,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   await p.waitForSelector('#oot-sugg .sg-preview');
   await p.waitForFunction(() => (document.querySelector('#oot-sugg .sg-title') || {}).value, null, { timeout: 10000 });
   await p.fill('#oot-sugg .sg-title', SONG);
-  if (!(await p.inputValue('#oot-sugg .sg-artist'))) await p.fill('#oot-sugg .sg-artist', SONG_BY);
+  if (!(await p.inputValue('#oot-sugg .sg-artist'))) await p.fill('#oot-sugg .sg-artist', 'The Fictionals');
   await p.click('#oot-sugg .sg-save');
   await p.locator('#oot-sugg .sg-row', { hasText: SONG }).waitFor();
   await p.click('#oot-sugg .sg-close');
@@ -352,8 +349,8 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   // it), and one automatic suggestion reminder for each who hadn't voted (not Pat, who suggested it).
   const rem = Object.values(await listDocs(testEnv, `bands/${B}/reminders`));
   const reh = rem.filter((r) => r.proposalId), sug = rem.filter((r) => r.suggestionId);
-  assert.equal(reh.length, 4, 'a rehearsal reminder for Sam, Eli, Jo and Dana');
-  assert.equal(sug.length, 4, 'a suggestion reminder for Sam, Eli, Jo and Dana');
+  assert.equal(reh.length, 4, 'a rehearsal reminder for Sam, Ed, Jo and Dana');
+  assert.equal(sug.length, 4, 'a suggestion reminder for Sam, Ed, Jo and Dana');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 
   if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
