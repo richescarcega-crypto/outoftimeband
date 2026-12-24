@@ -20,7 +20,7 @@
 
 **1. Who runs the beta.** Rich Escarcega runs the GigLine beta ("Rich", "we"). The beta is a test of an app that is still being built. It is free.
 
-**2. Joining is personal.** Each musician joins for themselves, on their own account. A bandleader can put the band forward for the beta, but cannot accept these terms for anyone else. If you decline, nothing about you is recorded, and the band stays closed on your phone until you join.
+**2. Joining is personal.** Each musician joins for themselves, on their own account. A bandleader can put the band forward for the beta, but cannot accept these terms for anyone else. You must be 18 or older to join. If you decline, nothing about you is recorded, and the band stays closed on your phone until you join.
 
 **3. Usage reporting is a condition of the beta.** While you're in the beta, the app reports to Rich:
 - your name and band;
@@ -52,8 +52,11 @@ It never collects message text, anything else you type, pay amounts, contacts, y
 
 ## Open questions for Rich (and an attorney)
 
-- Your contact address for privacy questions (a dedicated address, not your personal one).
-- Whether testers under 18 can join. If not, add an age line to point 2.
-- How long usage reports are kept after the beta ends. Suggestion: delete them 90 days after the beta closes.
-- Which state's law governs, and whether any tester's state privacy law requires more (for example, a right-to-know request process).
-- Whether point 10's disclaimer wording is enough where you live.
+Answered by Rich on Dec 24 (request 434):
+- **Age:** 18 and older. Point 2 gains: "You must be 18 or older to join."
+- **Usage reports:** deleted 90 days after the beta closes.
+- **Governing law:** California, with the California rights section in [PRIVACY-POLICY-DRAFT.md](PRIVACY-POLICY-DRAFT.md).
+
+Still open:
+- The contact address for privacy questions (a dedicated email Rich creates).
+- Whether point 10's disclaimer wording is enough (attorney, before paid launch).

@@ -958,3 +958,11 @@ it in other places too: sentence structure and word choice.
 - Decision: one band setting, "Bandmates see the band's money", for owners to change. On: every member sees the payment
   terms and the whole pay log. Off: each member sees only their own pay. New bands start Off, and the owner sees the
   choice when the band is set up and in band settings. Rich's band is switched On.
+
+## 434 — Dec 24: Rich answers the privacy blanks
+- "use your suggestions, my state is California." Feedback kept 90 days after a fix; beta usage reports deleted 90 days
+  after the beta; deleted accounts removed within 30 days; 18 and older; California law, with a California rights and
+  Do Not Track section. Left: the dedicated privacy email (Rich creates it) and the go-live date.
+- Then: "the app should be sold anywhere in the world or to anyone who operates anywhere in the world." Added a
+  section for people outside the US (EU, UK, Canada, Australia): transfer to the US, legal basis, rights, complaint to
+  a local authority, 30-day answers. Worldwide sales make an attorney's review before paid launch more important.

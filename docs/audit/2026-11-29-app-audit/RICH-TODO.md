@@ -18,14 +18,9 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
    - pay shares per member;
    - the band's time zone;
    - the booking contact rule (GCH-2).
-2. **Privacy page: 5 blanks** in `PRIVACY-POLICY-DRAFT.md`:
-   - go-live date;
-   - privacy contact address;
-   - how long feedback is kept;
-   - age limit;
-   - which state's law applies.
-
-   They unblock the Terms checkbox at sign-up, and the AI wording ("the text you type is sent to Cloudflare to fill in the form").
+2. **Privacy page (answered Dec 24):** create one dedicated email for privacy questions (a free new Gmail is fine)
+   and tell Claude the address. Before paid launch, have an attorney read the privacy policy and beta terms; selling
+   worldwide makes this more important.
 3. **Cloudflare, for the AI tests:** when Claude asks, create one access token that can only use Workers AI, and
    paste it into the secure form Claude shows you (never into chat). It costs nothing; it uses the free allowance.
 4. **Pictures:** the Harbor Street Band stage photo, Maya's portrait and the optional Trio photo, made from the
@@ -56,7 +51,7 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
 
 ## Before the beta opens
 - The AI assistant, tested and on staging, then live with your yes.
-- Terms checkbox at sign-up (needs the privacy blanks).
+- Terms checkbox at sign-up (needs only the privacy email now).
 - Leave a band, delete my account, catch app errors automatically.
 - Gig sheet: print, PDF and a link for the venue with no sign-in.
 - Excel and Word song import (approved Dec 14).
