@@ -932,3 +932,14 @@ it in other places too: sentence structure and word choice.
   - Every assistant action ends on that feature's own send step. One tap ("Send to band", "Save and notify",
     "Publish") sends the notice, opens the responses, and starts the usual reminders.
   - There's no separate manual work after the assistant, and nothing goes out before that one tap.
+
+## 431 — Dec 24: Rich: "let's go with your plan"; can people just talk to it in normal English?
+- The assistant plan is approved as the direction:
+  - P0 and P1 now;
+  - the AI after beta on the Cloudflare free allowance, still needing his yes on the privacy wording and the helper deploy.
+- Answered: speak naturally through the keyboard mic. The text fills the right form, which asks on screen when
+  unsure. The one box takes any supported action, plus "who/what" questions answered by our code. It doesn't talk back
+  by voice, and it isn't an open chat.
+- Added to the P2 plan: a test set of real spoken-style messages (rambling, "um", wrong day names, two details in one
+  breath), scored before launch. If the free model gets a gig's date, time or money wrong more than 1 time in 20,
+  switch to a stronger model before beta users see it.
