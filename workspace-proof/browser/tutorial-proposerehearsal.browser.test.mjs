@@ -1,8 +1,10 @@
 // Browser story TUT-R (TUT-RECUT lesson 16, Dec 12): "Find a rehearsal date everyone can make", on two phones, in
-// template 2, paced by tutorial-paced.mjs. Harbor Street Band has its five people, its logo and band photo.
+// template 2, paced by tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs) on Thursday Dec 10: Harbor
+// Street Band with its history and Pier Street Social on Saturday Dec 19, with no rehearsal booked before it (the
+// Run-through for Pier Street is left out: this lesson makes it).
 // Pat: Calendar ⋮ → New rehearsal proposal → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post
-// proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. Ed, Jo and Dana
-// vote off camera (Monday: Ed Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal pill (REHEARSAL VOTE,
+// proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. Eli, Jo and Dana
+// vote off camera (Monday: Eli Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal pill (REHEARSAL VOTE,
 // All in · pick the date) → the proposal → Monday's and Tuesday's answers, each rung → Confirm rehearsal → Tuesday →
 // Confirm rehearsal, back on Home. Sam: Home shows NEXT REHEARSAL with Tuesday's date and 7:00 PM.
 // Ends: "Next: Share a rehearsal."
@@ -17,9 +19,13 @@
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/propose-rehearsal/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test (a person would text them), off camera; Ed, Jo and
-//     Dana vote off camera on their own phones, through the same screens Sam uses on camera;
-//   - the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
+//   - SEEDED DATA: the bands' history (songs, gigs, past rehearsals, setlists, pay, chat, contacts) is written straight
+//     to the emulator database with admin access (lesson-band.mjs seedHistory, without reh-dec15); join stamps and
+//     colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Eli, Jo, Dana
+//     and Maya join on phones that are closed straight after; the art and profile photos go to the app's pickers with
+//     setInputFiles; Eli, Jo and Dana sign in again on new phones off camera and vote through the same screens Sam uses
+//     on camera (Dana, in two bands, switches to Harbor Street Band first if her phone opens on the Trio);
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - whether a tap on the Home cue reaches it is read in the page (page.evaluate, elementFromPoint);
@@ -32,7 +38,9 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys, PW } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, clockScript, CLOCK, CAST, CTX2, BAND, setInstruments, bandArt as kitArt, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2 } from './tutorial-kit.mjs';
+import { lessonBand, CAST, BANDS } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { toastTap, keepCut } from './tutorial-recut.mjs';
@@ -78,8 +86,17 @@ async function signInOff(J, page, email) {
   await page.fill('#oot-onboard .onb-email', email);
   await page.fill('#oot-onboard .onb-password', PW);
   await page.click('#oot-onboard .onb-submit');
-  await J.waitOnb(page, 'none');
-  await J.homeShows(page, BAND);
+  // A bandmate in two bands (Dana) may be asked which band, or open on the other one.
+  await page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); const st = o && o.getAttribute('data-step'); return !o || !st || st === 'none' || st === 'choose-band' || getComputedStyle(o).display === 'none'; }, null, { timeout: 20000 }).catch(() => {});
+  // Dana (in two bands) gets "Choose a band" a moment after signing in: waited for briefly, then Harbor Street Band.
+  const pick = page.locator('#oot-onboard .onb-band', { hasText: BAND });
+  if (email === CAST.dana.email) { if (await pick.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) await pick.click(); }   // the app may open her last band straight away instead
+  else if (await pick.isVisible().catch(() => false)) await pick.click();
+  try { await J.waitOnb(page, 'none'); } catch (e) {
+    console.log('[TUT-R sign-in stuck]', email, JSON.stringify(await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return { step: o && o.getAttribute('data-step'), text: o ? o.innerText.slice(0, 400) : null }; })));
+    throw e;
+  }
+  try { await J.homeShows(page, BAND); } catch { await J.switchBand(page, BAND); }
 }
 
 /** Off camera, on a bandmate's own phone: Home → the cue → Vote → an answer for each date → Save vote. */
@@ -106,20 +123,10 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   const sam = await J.phone('TUTR-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  // Off camera: Harbor Street Band (as harborStreet() makes it, but Ed, Jo and Dana keep their phones, to vote).
-  await J.startBand(pat, CAST.pat.name, CAST.pat.email, BAND);
-  await kitArt(J, p);
-  await myPhoto(J, p, 'pat');   // rule 9: Pat, Sam and Ed add their own profile photos, each on their own phone
-  for (const k of ['sam', 'ed', 'jo', 'dana']) {
-    const link = await J.inviteLink(p);
-    const s = k === 'sam' ? sam : await J.phone('cast-' + k, [], init, CTX2);
-    await J.join(s, link, CAST[k].name, CAST[k].email, BAND);
-    if (PORTRAITS[k]) await myPhoto(J, s.page, k);
-    if (k !== 'sam') await s.ctx.close();   // VIDEO-DRIFT (Dec 13): a voter's phone (no video) is closed until it votes
-  }
-  await setInstruments(J, p);
-  await bandArt(J, p);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  // Off camera: the lesson band, with no rehearsal booked before Pier Street Social (this lesson books it).
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['reh-dec15'] });
+  const B = bands.harbor;
+  void init;
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -261,7 +268,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
   // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the count, then who still has to answer, each rung.
   // The three who haven't answered, A to Z by name (they followed the members' ids, so the order was random).
-  assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Ed Brooks, Jo Marsh(?:\n|$)/);
+  assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Eli Brooks, Jo Marsh(?:\n|$)/);
   R.say(sam, 'count');
   await RR.along(sam, 'count', [[sp.locator('#reh-sheet').getByText(/2 of 5 responded/).first(), '2 of 5']]);
   R.say(sam, 'answers');
@@ -271,7 +278,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await P.quick(sam, sp.locator('#reh-sheet button[aria-label^="Close"]').first());
   const samPill = sp.locator('#oot-twin .oot-pill-reh[data-state="vote"]');
   await samPill.waitFor({ state: 'visible', timeout: 10000 }).catch(async (e) => { console.log('# TWIN', JSON.stringify(await sp.evaluate(() => [location.hash, document.querySelector('.scr.on, .screen.on') && (document.querySelector('.scr.on, .screen.on').id), (document.getElementById('oot-twin') || {}).outerHTML, (document.getElementById('oot-vote-strip') || {}).outerHTML]))); throw e; });
-  assert.equal(flat(await samPill.innerText()), 'REHEARSAL VOTE 2 dates to choose from Waiting on Dana, Ed and Jo');
+  assert.equal(flat(await samPill.innerText()), 'REHEARSAL VOTE 2 dates to choose from Waiting on Dana, Eli and Jo');
   R.say(sam, 'stays');
   await RR.along(sam, 'stays', [[samPill, 'vote']]);
   R.say(sam, 'stays2');
@@ -279,9 +286,9 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await RR.along(sam, 'stays2', [[samPill, 'waiting']], 200);   // NO DEAD AIR: Pat's footage follows straight on
   R.seg.end(g, sam);
 
-  // Off camera: Ed, Jo and Dana answer on their own phones; Tuesday works for everyone. Each phone (no video) is
+  // Off camera: Eli, Jo and Dana answer on their own phones; Tuesday works for everyone. Each phone (no video) is
   // opened only now, after Sam's footage, signs in through the app, votes, and closes (VIDEO-DRIFT: less load).
-  for (const [k, answers] of [['ed', ['yes', 'yes']], ['jo', ['maybe', 'yes']], ['dana', ['no', 'yes']]]) {
+  for (const [k, answers] of [['eli', ['yes', 'yes']], ['jo', ['maybe', 'yes']], ['dana', ['no', 'yes']]]) {
     const s = await J.phone('vote-' + k, [], init, CTX2);
     await signInOff(J, s.page, CAST[k].email);
     await voteOff(s.page, answers);
@@ -374,7 +381,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   console.log('[TUT-R taps]', JSON.stringify(P.taps()));
 
   // What it left behind: one rehearsal on the Calendar, on Tuesday, and the proposal confirmed for it.
-  const evs = Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e.type === 'rehearsal');
+  const evs = Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e.type === 'rehearsal' && e.date >= '2026-12-10');
   assert.deepEqual(evs.map((e) => [e.title, e.date]), [[TITLE, TUE.ymd]]);
   const props = Object.values(await listDocs(testEnv, `bands/${B}/proposals`));
   assert.deepEqual(props.map((x) => x.status), ['confirmed']);
