@@ -9186,6 +9186,7 @@ function ootSwitchBand(bandId){
   _ootRehSeenReminders = null;
   try { _ootRehCloseSheet(); } catch(e){}
   try { var _rn = document.getElementById('reh-notice'); if(_rn) _rn.remove(); } catch(e){}
+  try { if(window.OOT_GIG_OFFER_UI) OOT_GIG_OFFER_UI.reset(); } catch(e){}   // GIG-OFFER: the previous band's offers
   _activityCache = {};
   _ootRosterSig = '';
   _ootAvEditor = null;
@@ -9556,7 +9557,7 @@ var _proposalsHasInit = false;
 var _knownPropIds = {};
 function listenProposals(){
   // Private-band mode: the band's proposals, reminders and activity (js/oot-rehearsal.js).
-  if(_ootIsBandMode()){ _ootListenBandRehearsals(); return; }
+  if(_ootIsBandMode()){ _ootListenBandRehearsals(); try { if(window.OOT_GIG_OFFER_UI) OOT_GIG_OFFER_UI.listen(); } catch(e){} return; }   // GIG-OFFER
   db.collection('proposals').orderBy('proposedAt','desc').onSnapshot(function(snap){
     var newOnes = [];
     proposals = [];
@@ -20377,7 +20378,13 @@ function _ootBandWrite(fn, noun){
 // FIREBASE SAVES
 // Events this phone just added: their own "New gig" banner is not shown to the person who added them.
 var _ootMyNewEventIds = {};
-function saveEvent(ev){ if(!(events || []).some(function(x){ return String(x.id) === String(ev.id); })) _ootMyNewEventIds[String(ev.id)] = true; return _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(ev.id)).set(ev); }); }
+function saveEvent(ev){
+  if(!(events || []).some(function(x){ return String(x.id) === String(ev.id); })) _ootMyNewEventIds[String(ev.id)] = true;
+  var w = _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(ev.id)).set(ev); });
+  // GIG-OFFER: a gig saved from an offer's Book it closes that offer (js/oot-gig-offer-ui.js).
+  if(window.OOT_GIG_OFFER_UI && w && w.then) w.then(function(){ try { OOT_GIG_OFFER_UI.afterSave(ev); } catch(e){} }, function(){});
+  return w;
+}
 function deleteEvent(id){
   var ev = _ootIsBandMode() ? (events || []).find(function(x){ return String(x.id) === String(id); }) : null;
   var p = _ootBandWrite(function(){ return _ootBandScopedCollection('events').doc(String(id)).delete(); });
@@ -21294,6 +21301,7 @@ function rCal() {
     // BUSY-MARK: bandmates who shared busy time that day — who, never what (js/oot-busy-mark.js); one silver badge, a count for 2+.
     var bm = (window.OOT_BUSY_MARK && _ootIsBandMode()) ? _ootBusyMarkCell(ds, markerTypes.length || mine.length) : null;
     if(bm) pp += bm.pip;
+    if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()) pp += OOT_GIG_OFFER_UI.pip(ds);   // GIG-OFFER: a dashed "?" (not booked), never a gig's marker
     var busyCount = markerTypes.length + (mine.length ? 1 : 0) + (bm && bm.pip ? 1 : 0) + bdayMembers.length + (holiday?1:0);
     var busyClass = busyCount >= 3 ? ' stage-busy-3' : (busyCount === 2 ? ' stage-busy-2' : (busyCount === 1 ? ' stage-busy' : ''));
     var blackoutClass = eventTypes.indexOf('blackout') >= 0 ? ' has-blackout' : '';
@@ -22202,6 +22210,11 @@ function _ootOpenCalMore(btn){
   if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
   if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
+  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it.
+  if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()){
+    if(_ootIsBandAdmin()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
+    if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in, and history', fn: OOT_GIG_OFFER_UI.openList });
+  }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.setAttribute('data-k', it.k);
@@ -22473,6 +22486,7 @@ function _renderSpecialDayNotes(eexEl, ds, opts){
   var impDates = opts.skipImportant ? [] : getImportantDatesOn(ds);
   // BUSY-MARK: bandmates who shared busy time that day, at the top of the day (who and when, never what).
   var busyDay = (window.OOT_BUSY_MARK && _ootIsBandMode() && typeof _ootBusyOn === 'function') ? _ootBusyOn(ds) : [];
+  try { if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()) OOT_GIG_OFFER_UI.dayNote(eexEl, ds); } catch(e){}   // GIG-OFFER: the offer on this day, not booked
   if(!bdayMembers.length && !holiday && !impDates.length && !busyDay.length) return;
   busyDay.forEach(function(b){
     var w = document.createElement('div');
@@ -22947,6 +22961,9 @@ function _renderEventTypeChooser(host){
     {key:'gig',       icon:'\uD83C\uDFB8', label:'Gig',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
       _confirmBlackoutConflictBeforeOpen('gig', fD(CY, CM, sDay), function(){ clM('evm'); openGigSheet(null); });
     }},
+    (_ootIsBandMode() && window.OOT_GIG_OFFER_UI && _ootIsBandAdmin()) ? {key:'gigoffer', icon:'<span class="gof-pip" style="width:24px;height:24px;font-size:14px;border-width:2px;">?</span>', label:'Gig offer', sub:'A venue offered this date: ask the band first', color:'#f5c518', open:function(){
+      var date = fD(CY, CM, sDay); clM('evm'); OOT_GIG_OFFER_UI.openForm({ date: date });   // GIG-OFFER: In / Maybe / Out before it's booked
+    }} : null,
     {key:'rehearsal', icon:'\uD83C\uDFA4', label:'Rehearsal', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
       _confirmBlackoutConflictBeforeOpen('rehearsal', fD(CY, CM, sDay), function(){ clM('evm'); openRehearsalSheet(null); });
     }},

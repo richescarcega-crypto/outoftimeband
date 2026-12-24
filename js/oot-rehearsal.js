@@ -502,7 +502,14 @@
     'rehearsal.cancel': 'Canceled rehearsal',
     'notice.cancel': 'Cancellation notice',
     'availability.correct': 'Corrected availability',
-    'availability.remove': 'Removed availability'
+    'availability.remove': 'Removed availability',
+    // GIG-OFFER (js/oot-gig-offer.js), in the same band activity list.
+    'offer.create': 'Sent a gig offer',
+    'offer.answer': 'Answered a gig offer',
+    'offer.book': 'Booked a gig offer',
+    'offer.decline': 'Declined a gig offer',
+    'offer.remind': 'Reminded',
+    'offer.autoremind': 'Automatic reminder'
   };
   function clip(s, n) { s = str(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
 

@@ -33,7 +33,10 @@
     // Unchanged since r114: 24 h after proposing, then every 10 h, until a date is confirmed or every date passes.
     rehearsal: { prefix: 'reh', firstMs: 24 * H, repeatMs: 10 * H, maxAuto: 0, tag: '24h-then-10h-r114' },
     // Rich, request 149: after 1 day and after 2 days; the leader decides at 7 days (or as soon as everyone voted).
-    suggestion: { prefix: 'sug', firstMs: DAY, repeatMs: DAY, maxAuto: 2, leaderAfterMs: 7 * DAY, tag: '1d-2d-lead7d-r149' }
+    suggestion: { prefix: 'sug', firstMs: DAY, repeatMs: DAY, maxAuto: 2, leaderAfterMs: 7 * DAY, tag: '1d-2d-lead7d-r149' },
+    // GIG-OFFER (request 426): a venue is waiting, so sooner than a rehearsal: 12 h after it's sent, then once more a day
+    // later. No more than two automatic reminders (no nagging), none after the "answer by" day or the dates.
+    gigOffer: { prefix: 'gof', firstMs: 12 * H, repeatMs: DAY, maxAuto: 2, tag: '12h-1d-max2-r426' }
   };
 
   /** Member ids in `expected` who haven't answered (answered: function(id) or array of ids). */

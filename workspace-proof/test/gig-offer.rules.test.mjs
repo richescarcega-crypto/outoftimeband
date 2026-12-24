@@ -1,0 +1,191 @@
+// GIG-OFFER rules (request 426) — emulator tests.
+// Run with: firebase emulators:exec --only firestore --project demo-oot-workspace "node --test test/gig-offer.rules.test.mjs"
+// (also in npm run test:rules).
+//
+// Leaders create offers; owners, admins and members read them and each writes only their own answer; a guest sees
+// none; the offered fee is leaders-only; reminders go only to bandmates who haven't answered an open offer; a leader
+// books an offer only once its gig exists on one of the offer's dates, or declines it.
+// Every refused write has a matching allowed write shaped by the app's own module (js/oot-gig-offer.js), so a refusal
+// can't pass just because the setup is broken.
+// Shortcuts a customer can't take: memberships, roster entries and the booked gig's event are seeded with rules off.
+import { test, describe, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { PROJECT_ID, BANDS, MEMBERS } from './fixtures.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const { paths } = require('../../js/oot-band-access.js');
+const GO = require('../../js/oot-gig-offer.js');
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('FIRESTORE_EMULATOR_HOST is not set. Run inside firebase emulators:exec.');
+if (!PROJECT_ID.startsWith('demo-')) throw new Error('Refusing to run: project id must start with demo- (emulator-only).');
+
+let testEnv;
+const NEON = BANDS.neon.bandId;
+const OWNER = MEMBERS.nlOwner, ADMIN = MEMBERS.nlAdmin, A = MEMBERS.nlMemberA, B = MEMBERS.nlMemberB, GUEST = MEMBERS.nlGuest, GONE = MEMBERS.nlRemoved;
+const BP = 'bands/' + NEON;
+const VOTERS = [OWNER, ADMIN, A, B].map((m) => m.memberId);
+const NOW = Date.now();
+const DAY = (n) => new Date(NOW + n * 86400e3).toISOString().slice(0, 10);
+let TS = null;   // firebase.firestore.FieldValue (the activity entry's ts must be the server's time)
+
+function dbAs(m) { return testEnv.authenticatedContext(m.uid).firestore(); }
+const offerDoc = (id = 'gof1', extra = {}) => Object.assign(GO.newOffer({ id, by: OWNER.memberId, now: NOW, venue: 'Elks Lodge', street: '12 Lodge Road', city: 'Harbor City',
+  settime: '8:00 PM', dates: [DAY(30), DAY(31)], answerBy: DAY(20), expectedResponderIds: VOTERS }), extra);
+async function seedOffer(o = offerDoc()) { await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(BP + '/gigOffers/' + o.id).set(o); }); return o; }
+const offerRef = (m, id = 'gof1') => dbAs(m).doc(BP + '/gigOffers/' + id);
+
+before(async () => {
+  const fb = (await import('firebase/compat/app')).default;
+  await import('firebase/compat/firestore');
+  TS = fb.firestore.FieldValue;
+  testEnv = await initializeTestEnvironment({ projectId: PROJECT_ID, firestore: { rules: fs.readFileSync(process.env.OOT_RULES_FILE || path.join(__dirname, '..', 'firestore.rules'), 'utf8') } });
+});
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const b of Object.values(BANDS)) await db.doc(paths.band(b.bandId)).set({ bandId: b.bandId, name: b.name, ownerUid: b.ownerUid });
+    for (const m of Object.values(MEMBERS)) {
+      await db.doc(paths.membership(m.bandId, m.uid)).set({ uid: m.uid, memberId: m.memberId, role: m.role, status: m.status, displayName: m.displayName });
+      await db.doc('bands/' + m.bandId + '/members/' + m.memberId).set({ name: m.displayName, inst: '', color: '#4a9eff', status: m.status, order: 0, role: m.role, uid: m.uid });
+    }
+  });
+});
+after(async () => { if (testEnv) await testEnv.cleanup(); });
+
+describe('GO-R1 sending an offer', () => {
+  test('GO-R1.1 an owner or admin sends one (offer, its leaders-only fee and the activity entry, in one batch, as the app writes them)', async () => {
+    const db = dbAs(OWNER), o = offerDoc('gofA');
+    const b = db.batch();
+    b.set(db.doc(BP + '/gigOffers/gofA'), o);
+    b.set(db.doc(BP + '/gigOfferPrivate/gofA'), { terms: { v: 1, fee: 'flat', cents: 90000 } });
+    b.set(db.collection(BP + '/activityLog').doc(), { who: OWNER.memberId, action: 'offer.create', target: 'gofA', summary: 'sent a gig offer', ts: TS.serverTimestamp() });
+    await assertSucceeds(b.commit());
+    const adb = dbAs(ADMIN);
+    await assertSucceeds(adb.doc(BP + '/gigOffers/gofB').set(Object.assign(offerDoc('gofB'), { createdBy: ADMIN.memberId, answers: { [ADMIN.memberId]: { o1: 'in', o2: 'in' } }, answeredAt: { [ADMIN.memberId]: NOW } })));
+  });
+  test('GO-R1.2 a member or guest can\'t send one; nobody sends one with money on it, as someone else, or already answered for others', async () => {
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { createdBy: A.memberId, answers: { [A.memberId]: { o1: 'in', o2: 'in' } }, answeredAt: { [A.memberId]: NOW } })));
+    await assertFails(dbAs(GUEST).doc(BP + '/gigOffers/gofC').set(offerDoc('gofC')));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { fee: 900 })));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { terms: { fee: 'flat', cents: 90000 } })));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { createdBy: ADMIN.memberId })));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { answers: { [OWNER.memberId]: { o1: 'in' }, [A.memberId]: { o1: 'in' } } })));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { status: 'booked' })));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofWRONG').set(offerDoc('gofC')));
+    await assertSucceeds(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(offerDoc('gofC')));
+  });
+});
+
+describe('GO-R2 who reads what', () => {
+  test('GO-R2.1 owners, admins and members read the offer; a guest and a removed member don\'t', async () => {
+    await seedOffer();
+    for (const m of [OWNER, ADMIN, A, B]) await assertSucceeds(offerRef(m).get());
+    await assertSucceeds(dbAs(A).collection(BP + '/gigOffers').get());
+    await assertFails(offerRef(GUEST).get());
+    await assertFails(offerRef(GONE).get());
+  });
+  test('GO-R2.2 the offered fee: owners and admins only', async () => {
+    await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(BP + '/gigOfferPrivate/gof1').set({ terms: { v: 1, fee: 'flat', cents: 90000 } }); });
+    await assertSucceeds(dbAs(OWNER).doc(BP + '/gigOfferPrivate/gof1').get());
+    await assertSucceeds(dbAs(ADMIN).doc(BP + '/gigOfferPrivate/gof1').get());
+    for (const m of [A, B, GUEST]) await assertFails(dbAs(m).doc(BP + '/gigOfferPrivate/gof1').get());
+    await assertFails(dbAs(A).doc(BP + '/gigOfferPrivate/gof2').set({ terms: { v: 1, fee: 'flat', cents: 1 } }));
+    await assertFails(dbAs(OWNER).doc(BP + '/gigOfferPrivate/gof2').set({ terms: { v: 1, fee: 'flat', cents: 1 }, note: 'x' }));
+    await assertSucceeds(dbAs(OWNER).doc(BP + '/gigOfferPrivate/gof2').set({ terms: { v: 1, fee: 'flat', cents: 50000 } }));
+  });
+});
+
+describe('GO-R3 answers', () => {
+  test('GO-R3.1 a member writes only their own answer (In · Maybe · Out), and can change it', async () => {
+    const o = await seedOffer();
+    const step = async (label, p) => { try { await assertSucceeds(p); } catch (e) { throw new Error(label + ': ' + e.message); } };
+    await step('first answer', offerRef(A).update(GO.answerPatch(o, A.memberId, { o1: 'in', o2: 'maybe' }, NOW).patch));
+    let after = (await offerRef(A).get()).data();
+    await step('changed answer', offerRef(A).update(GO.answerPatch(after, A.memberId, { o1: 'out', o2: 'out' }, NOW + 1).patch));
+    after = (await offerRef(A).get()).data();
+    await step('admin answer', offerRef(ADMIN).update(GO.answerPatch(after, ADMIN.memberId, GO.allAnswers(o, 'maybe'), NOW).patch));
+  });
+  test('GO-R3.2 refused: someone else\'s answer, a made-up answer, other fields with it, a guest, a closed offer', async () => {
+    const o = await seedOffer();
+    const forB = GO.answerPatch(o, B.memberId, { o1: 'in', o2: 'in' }, NOW).patch;
+    await assertFails(offerRef(A).update(forB));
+    await assertFails(offerRef(A).update({ answers: Object.assign({}, o.answers, { [A.memberId]: { o1: 'yes', o2: 'in' } }), answeredAt: Object.assign({}, o.answeredAt, { [A.memberId]: NOW }) }));
+    await assertFails(offerRef(A).update(Object.assign({}, GO.answerPatch(o, A.memberId, { o1: 'in', o2: 'in' }, NOW).patch, { venue: 'Somewhere else' })));
+    await assertFails(offerRef(A).update({ status: 'booked' }));
+    await assertFails(offerRef(GUEST).update(GO.answerPatch(o, GUEST.memberId, { o1: 'in', o2: 'in' }, NOW).patch));
+    await seedOffer(offerDoc('gof9', { status: 'declined' }));
+    await assertFails(offerRef(A, 'gof9').update(GO.answerPatch(offerDoc('gof9'), A.memberId, { o1: 'in', o2: 'in' }, NOW).patch));
+  });
+});
+
+describe('GO-R4 reminders', () => {
+  const plan = (o, to, by, mode) => GO.planReminder(o, to, { mode, actionId: mode === 'manual' ? 'n1' : '', now: Date.parse(DAY(1) + 'T15:00:00Z'), by, voters: VOTERS });
+  test('GO-R4.1 an automatic reminder from any bandmate\'s phone, with its bookkeeping, in one transaction; a leader\'s Nudge', async () => {
+    const o = await seedOffer();
+    const p = plan(o, B.memberId, A.memberId, 'auto');
+    assert.equal(p.send, true);
+    const db = dbAs(A);
+    const b = db.batch();
+    b.set(db.doc(BP + '/reminders/' + p.notificationId), p.outbox);
+    b.update(db.doc(BP + '/gigOffers/gof1'), { reminderState: { [B.memberId]: p.reminderState } });
+    await assertSucceeds(b.commit());
+    const n = plan(o, A.memberId, OWNER.memberId, 'manual');
+    await assertSucceeds(dbAs(OWNER).doc(BP + '/reminders/' + n.notificationId).set(n.outbox));
+    await assertSucceeds(dbAs(B).doc(BP + '/reminders/' + p.notificationId).get());
+  });
+  test('GO-R4.2 refused: to someone who answered, to a guest, to yourself, a member\'s Nudge, a closed offer, a rewrite', async () => {
+    const o = await seedOffer();
+    const answered = Object.assign({}, o, GO.answerPatch(o, B.memberId, { o1: 'in', o2: 'in' }, NOW).patch);
+    await seedOffer(answered);
+    const p = plan(o, B.memberId, A.memberId, 'auto');
+    await assertFails(dbAs(A).doc(BP + '/reminders/' + p.notificationId).set(p.outbox));
+    const g = Object.assign({}, plan(o, A.memberId, OWNER.memberId, 'manual').outbox, { to: GUEST.memberId });
+    await assertFails(dbAs(OWNER).doc(BP + '/reminders/gof-gof1-nl5-r1').set(g));
+    const self = Object.assign({}, plan(o, A.memberId, OWNER.memberId, 'manual').outbox, { createdBy: A.memberId });
+    await assertFails(dbAs(A).doc(BP + '/reminders/gof-gof1-nl3-r1').set(self));
+    const nudge = plan(o, ADMIN.memberId, A.memberId, 'manual');
+    await assertFails(dbAs(A).doc(BP + '/reminders/' + nudge.notificationId).set(nudge.outbox));
+    await seedOffer(offerDoc('gof8', { status: 'booked' }));
+    const closed = Object.assign({}, plan(o, ADMIN.memberId, A.memberId, 'auto').outbox, { offerId: 'gof8' });
+    await assertFails(dbAs(A).doc(BP + '/reminders/gof-gof8-nl2-r1').set(closed));
+    const ok = plan(o, ADMIN.memberId, A.memberId, 'auto');
+    await assertSucceeds(dbAs(A).doc(BP + '/reminders/' + ok.notificationId).set(ok.outbox));
+    await assertFails(dbAs(A).doc(BP + '/reminders/' + ok.notificationId).set(ok.outbox), 'never rewritten');
+  });
+});
+
+describe('GO-R5 book it or decline', () => {
+  async function seedGig(id, date, type = 'gig') {
+    await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(BP + '/events/' + id).set({ id, date, type, title: 'Elks Lodge', note: 'Elks Lodge' }); });
+  }
+  const booked = (by, eventId) => ({ status: 'booked', bookedBy: by.memberId, bookedAt: NOW, bookedOptionId: 'o1', bookedEventId: eventId });
+  test('GO-R5.1 a leader books it once its gig is on the Calendar on one of the offer\'s dates', async () => {
+    await seedOffer();
+    await assertFails(offerRef(OWNER).update(booked(OWNER, 'ev1')), 'no gig saved yet');
+    await seedGig('ev1', DAY(30));
+    await assertFails(offerRef(A).update(booked(A, 'ev1')), 'a member can\'t');
+    await assertFails(offerRef(OWNER).update(booked(ADMIN, 'ev1')), 'as someone else');
+    await seedGig('ev2', DAY(40));
+    await assertFails(offerRef(OWNER).update(booked(OWNER, 'ev2')), 'a gig on another date');
+    await seedGig('ev3', DAY(30), 'rehearsal');
+    await assertFails(offerRef(OWNER).update(booked(OWNER, 'ev3')), 'not a gig');
+    await assertSucceeds(offerRef(OWNER).update(booked(OWNER, 'ev1')));
+    await assertFails(offerRef(OWNER).update({ status: 'declined', declinedBy: OWNER.memberId, declinedAt: NOW }), 'closed now');
+  });
+  test('GO-R5.2 a leader declines it (with a short note); a member can\'t', async () => {
+    await seedOffer();
+    await assertFails(offerRef(B).update({ status: 'declined', declinedBy: B.memberId, declinedAt: NOW }));
+    await assertFails(offerRef(ADMIN).update({ status: 'declined', declinedBy: ADMIN.memberId, declinedAt: NOW, declineNote: 'x'.repeat(201) }));
+    await assertSucceeds(offerRef(ADMIN).update({ status: 'declined', declinedBy: ADMIN.memberId, declinedAt: NOW, declineNote: 'They booked a DJ' }));
+    await assertFails(offerRef(A).update(GO.answerPatch(offerDoc(), A.memberId, { o1: 'in', o2: 'in' }, NOW).patch), 'no answers after');
+    await assertFails(offerRef(A).delete());
+    await assertSucceeds(offerRef(OWNER).delete());
+  });
+});

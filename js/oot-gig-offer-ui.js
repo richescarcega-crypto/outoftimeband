@@ -1,0 +1,657 @@
+/**
+ * GIG-OFFER screens (request 426). The data and rules are js/oot-gig-offer.js; this file draws them, in the rehearsal
+ * proposal's own sheet (#reh-sheet, js/oot-app.js _ootRehSheet), so offers look and behave like proposals:
+ *
+ *   Leader   Calendar + → Gig offer (the day picked), or Calendar ⋮ → Gig offer: venue, address, date (up to three
+ *            options), load-in / sound check / set time, "answer by", the offered fee (leaders only) and notes.
+ *            Send to band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
+ *            date, the next automatic reminder, Nudge, Book it and Decline.
+ *   Member   Home: "Gig offer — are you in?" with In · Maybe · Out (one date), or Answer for each date (two or three).
+ *            Calendar: a dashed "?" marker on the date (never a gig's marker); tapping the day shows the offer.
+ *   Everyone A banner while the app is open when an offer arrives, a reminder arrives, or the leader declines; the
+ *            decline also waits on Home until it's read.
+ *
+ * Book it opens the normal New gig form, filled in from the offer (OOT_ASSIST 'gig'), so its own Add gig sends the
+ * usual New gig alert; once that gig is saved on one of the offer's dates the offer closes (Booked). The assistant's
+ * "Gig offer" opens this form, filled in (OOT_ASSIST 'gigOffer'); nothing is sent before Send to band.
+ */
+(function (W) {
+  'use strict';
+  if (!W || !W.document) return;
+  var doc = W.document;
+  var GO = function () { return W.OOT_GIG_OFFER; };
+  function call(name) { var f = W[name]; if (typeof f !== 'function') return undefined; return f.apply(null, [].slice.call(arguments, 1)); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t, tone) { try { call('toast', t, { tone: tone || 'info' }); } catch (e) {} }
+  function members() { return Array.isArray(W.members) ? W.members : []; }
+  function me() { return String(W.ME == null ? '' : W.ME); }
+  function name(id) { try { return call('_ootRehName', id) || String(id); } catch (e) { return String(id); } }
+  function names(ids) { try { return call('_ootRehNames', ids) || ''; } catch (e) { return (ids || []).join(', '); } }
+  function first(id) { return String(name(id)).split(' ')[0]; }
+  function when(ms) { try { return call('_ootRehWhen', ms) || ''; } catch (e) { return ''; } }
+  function voters() { return GO().voterIds(members()); }
+  function leader() { try { return !!call('_ootIsBandAdmin'); } catch (e) { return false; } }
+  function bandOn() { try { return !!call('_ootIsBandMode'); } catch (e) { return false; } }
+  function prettyTime(t) { var R = W.OOT_REHEARSAL; return t && R ? R.prettyTime(t) : ''; }
+  function time24(t) { var A = W.OOT_ASSIST; return t ? (A && A.time24 ? A.time24(t) : '') : ''; }
+  var C = { 'in': '#06d6a0', maybe: '#f5c518', out: '#8aa8d6', none: '#8aa8d6' };   // red only for Decline (and danger)
+  var MARK = { 'in': '✓', maybe: '?', out: '–' };
+
+  // ── Look: the proposal sheet's, plus what an offer adds (13 px and up everywhere) ──
+  var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
+  var css = [
+    '#home-gigoffer{box-sizing:border-box;width:100%;margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(245,197,24,.55);border-left:3px solid #f5c518;background:linear-gradient(135deg,rgba(245,197,24,.14),rgba(6,14,28,.92));color:#fff;font:500 14px/1.35 "Exo 2",sans-serif;flex-shrink:0;}',
+    '#home-gigoffer[hidden]{display:none!important;}',
+    '#home-gigoffer .gof-k{font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#f5c518;}',
+    '#home-gigoffer .gof-what{margin-top:4px;font-weight:700;font-size:15px;color:#fff;}',
+    '#home-gigoffer .gof-sub{margin-top:2px;font-size:13px;color:#c5cee0;}',
+    '#home-gigoffer .gof-rem{margin-top:3px;font-size:13px;color:#f5c518;}',
+    '#home-gigoffer .gof-btns{display:flex;gap:8px;margin-top:9px;}',
+    '#home-gigoffer .gof-btns button{flex:1;min-height:44px;border-radius:12px;background:transparent;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;touch-action:manipulation;}',
+    '#home-gigoffer .gof-open{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:9px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(245,197,24,.6);background:rgba(245,197,24,.08);color:#ffe08a;font:600 14px/1.2 "Exo 2",sans-serif;cursor:pointer;}',
+    '#home-gigoffer.gof-passed{border-color:rgba(138,168,214,.55);border-left-color:#8aa8d6;background:linear-gradient(135deg,rgba(138,168,214,.14),rgba(6,14,28,.92));}',
+    '#home-gigoffer.gof-passed .gof-k{color:#c5d6f0;}',
+    'body.light #home-gigoffer{background:#fff8e1;color:#1a2a4a;border-color:#c99a00;}',
+    'body.light #home-gigoffer .gof-k,body.light #home-gigoffer .gof-rem{color:#7a5600;}',
+    'body.light #home-gigoffer .gof-what{color:#1a2a4a;}',
+    'body.light #home-gigoffer .gof-sub{color:#4a5a78;}',
+    'body.light #home-gigoffer .gof-open{color:#6b4c00;background:#fff3c4;border-color:#c99a00;}',
+    // Light: the answer colours darkened enough to read on cream (In green, Maybe gold, Out slate).
+    'body.light #home-gigoffer .gof-ans[data-answer="in"],body.light #reh-sheet .gof-pick[data-answer="in"][aria-pressed="false"]{color:#047a5a!important;border-color:#06a57c!important;}',
+    'body.light #home-gigoffer .gof-ans[data-answer="maybe"],body.light #reh-sheet .gof-pick[data-answer="maybe"][aria-pressed="false"]{color:#7a5600!important;border-color:#c99a00!important;}',
+    'body.light #home-gigoffer .gof-ans[data-answer="out"],body.light #reh-sheet .gof-pick[data-answer="out"][aria-pressed="false"]{color:#3a4f75!important;border-color:#6f86ad!important;}',
+    'body.light #home-gigoffer.gof-passed{background:#eef3fb;border-color:#8aa0c4;border-left-color:#5a6f94;}',
+    'body.light #home-gigoffer.gof-passed .gof-k{color:#3a4f75;}',
+    // The tentative Calendar marker: a dashed ring with "?", in the gig gold, never the gig's own icon.
+    '.gof-pip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border:1.5px dashed #f5c518;border-radius:50%;color:#f5c518;font:700 10px/1 "Exo 2",sans-serif;box-sizing:border-box;cursor:pointer;opacity:.95;}',
+    'body.light .gof-pip{border-color:#a67c00;color:#a67c00;}',
+    '.gof-daynote{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;padding:9px 12px;margin-bottom:6px;border-radius:8px;border:1px dashed rgba(245,197,24,.7);background:rgba(245,197,24,.07);color:#fff;cursor:pointer;font:500 14px/1.3 "Exo 2",sans-serif;}',
+    '.gof-daynote b{display:block;font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#f5c518;}',
+    'body.light .gof-daynote{background:#fffbea;color:#1a2a4a;border-color:#c99a00;}',
+    'body.light .gof-daynote b{color:#7a5600;}',
+    // In the proposal sheet: the offer card and form keep the proposal's look; only sizes are raised to 13 px.
+    X + '#reh-sheet .gof-card *{font-size:max(13px,1em);}',
+    X + '#reh-sheet .gof-form .oot-form-label{font-size:13px !important;}',
+    X + '#reh-sheet .gof-card .gof-title{font-family:"Russo One",sans-serif;font-size:16px;color:#f5c518;}',
+    // The offer card stays dark in light mode (its inline colours are for a dark card), so its gold and fee lines keep
+    // their dark-mode colours there too.
+    X + 'body.light #reh-sheet .gof-card .gof-title{color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;}',
+    X + 'body.light #reh-sheet .gof-card .gof-fee{color:#ffe08a !important;-webkit-text-fill-color:#ffe08a !important;}',
+    X + '#reh-sheet .gof-note-line{font-size:13px;line-height:1.4;}',
+    X + '#reh-sheet .gof-fee{color:#ffe08a;font-size:13px;border:1px dashed rgba(245,197,24,.55);border-radius:10px;padding:6px 9px;margin-top:8px;}',
+    X + '#reh-sheet .gof-help{font-size:13px;line-height:1.4;margin:0 0 10px;color:#c5cee0;}',
+    X + 'body.light #reh-sheet .gof-help{color:#4a5a78;}',
+    X + '#reh-sheet .gof-acts{display:flex;gap:8px;margin-top:12px;}',
+    X + '#reh-sheet .gof-acts button{flex:1;min-height:46px;border-radius:12px;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    X + '#reh-sheet button.gof-book{background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
+    X + '#reh-sheet button.gof-decline{background:transparent !important;border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
+    X + 'body.light #reh-sheet button.gof-decline{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:#c8102e !important;}',
+    X + '#reh-sheet .reh-answer{font-size:15px !important;}'
+  ].join('\n');
+  function inject() {
+    if (doc.getElementById('oot-gof-style')) return;
+    var st = doc.createElement('style'); st.id = 'oot-gof-style'; st.textContent = css;
+    (doc.head || doc.documentElement).appendChild(st);
+  }
+
+  // ── Store and listeners ──
+  var store = null, gen = 0, known = null, statusSeen = {}, seenRem = null, sweepTimer = null, hooks = false, pending = null, sig = '';
+  function bandKey() { return store ? store.bandId() : ''; }
+  function loadSeen(k) { try { return JSON.parse(W.localStorage.getItem(k + bandKey()) || '{}') || {}; } catch (e) { return {}; } }
+  function saveSeen(k, v) { try { W.localStorage.setItem(k + bandKey(), JSON.stringify(v)); } catch (e) {} }
+  function list() { return store && store.status() === 'ready' ? store.list() : []; }
+  function get(id) { return list().filter(function (o) { return String(o.id) === String(id); })[0] || null; }
+  function live(o) { return GO().isLive(o, Date.now()); }
+  function owesMe(o) { return live(o) && voters().indexOf(me()) >= 0 && !GO().hasAnswered(o, me()); }
+
+  function reset() {
+    gen++;
+    if (store) { try { store.dispose(); } catch (e) {} }
+    store = null; known = null; statusSeen = {}; seenRem = null; pending = null; sig = '';
+    var h = doc.getElementById('home-gigoffer'); if (h) h.remove();
+  }
+  function listen() {
+    reset();
+    if (!bandOn() || !GO() || !W.firebase) return;
+    inject();
+    var g = gen;
+    store = GO().createStore({ getSession: function () { return call('_ootSetlistStore').ready; }, FieldValue: W.firebase.firestore.FieldValue });
+    var un = store.listen(function () { if (g === gen) apply(); });
+    try { W._ootBandListenerUnsubs.push(function () { un(); }); } catch (e) {}
+    store.ready.then(function () { if (g !== gen) return; seenRem = loadSeen('oot_gof_seen_'); setTimeout(function () { if (g === gen) sweepNow(); }, 3000); }, function () {});
+    ensureSweep();
+  }
+  function apply() {
+    if (!store) return;
+    var rows = list();
+    if (store.status() === 'ready') {
+      if (known && members().length) {
+        rows.forEach(function (o) {
+          var was = statusSeen[o.id];
+          if (!known[o.id] && live(o) && String(o.createdBy) !== me()) banner({ title: first(o.createdBy) + ' sent a gig offer', message: GO().headline(o) + ' — are you in?', onTap: function () { openOffer(o.id); } });
+          if (was === 'open' && o.status === 'declined' && String(o.declinedBy) !== me()) { var t = GO().declineText(o); banner({ title: t.title, message: t.message, onTap: function () { call('_gotoTab', 'home'); } }); }
+        });
+      }
+      known = {}; rows.forEach(function (o) { known[o.id] = true; statusSeen[o.id] = o.status; });
+    }
+    deliverReminders();
+    renderHome();
+    var s = rows.filter(live).map(function (o) { return o.id + ':' + (o.dates || []).join(','); }).join('|');
+    if (s !== sig) { sig = s; try { var cal = doc.getElementById('sc-cal'); if (cal && cal.classList.contains('on')) call('rCal'); } catch (e) {} }
+    refreshSheet();
+  }
+  function banner(o) {
+    try { if (call('_ootNotifAllows', 'direct') === false) return; } catch (e) {}
+    try { call('showAppBanner', Object.assign({ icon: '🎸' }, o)); } catch (e) {}
+  }
+  function deliverReminders() {
+    if (!store || !seenRem || !members().length || store.status() !== 'ready') return;
+    var changed = false;
+    store.reminders().forEach(function (r) {
+      if (seenRem[r.id]) return;
+      seenRem[r.id] = Date.now(); changed = true;
+      var o = get(r.offerId);
+      if (!o || !owesMe(o)) return;
+      banner({ icon: '🔔', title: 'Reminder: ' + (r.title || 'Gig offer: are you in?'), message: r.note ? '“' + r.note + '” — ' + name(r.createdBy) : (r.message || GO().headline(o)), onTap: function () { openOffer(o.id); } });
+    });
+    if (changed) saveSeen('oot_gof_seen_', seenRem);
+  }
+  function sweepNow() {
+    if (!store || store.status() !== 'ready' || !members().length) return Promise.resolve([]);
+    var n = {}; members().forEach(function (m) { n[m.id] = m.name; });
+    return store.sweep(voters(), n).catch(function () { return []; });
+  }
+  function ensureSweep() {
+    if (!sweepTimer) sweepTimer = setInterval(sweepNow, GO().SWEEP_EVERY_MS);
+    if (hooks) return; hooks = true;
+    try { doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') setTimeout(sweepNow, 1100); }); } catch (e) {}
+    try { W.addEventListener('online', function () { setTimeout(sweepNow, 1800); }); } catch (e) {}
+  }
+
+  // ── Home ──
+  function homeHost() {
+    var home = doc.getElementById('sc-home'); if (!home) return null;
+    var el = doc.getElementById('home-gigoffer');
+    if (!el) {
+      el = doc.createElement('div'); el.id = 'home-gigoffer'; el.setAttribute('role', 'group'); el.hidden = true;
+      var before = doc.getElementById('home-suggestion-notice') || doc.getElementById('next-gig-countdown');
+      if (before && before.parentNode === home) home.insertBefore(el, before); else home.appendChild(el);
+    }
+    return el;
+  }
+  function passedForMe() {
+    var seen = loadSeen('oot_gof_passed_');
+    return list().filter(function (o) { return o.status === 'declined' && String(o.declinedBy) !== me() && !seen[o.id] && Date.now() - Number(o.declinedAt || 0) < 14 * 864e5; })[0] || null;
+  }
+  var rosterWait = null;
+  function renderHome() {
+    var el = homeHost(); if (!el) return;
+    // Who owes an answer needs the roster: until it has loaded, wait (never "0 of 0 answered").
+    if (!voters().length) { el.hidden = true; if (!rosterWait) rosterWait = setTimeout(function () { rosterWait = null; if (store) apply(); }, 700); return; }
+    var rows = list(), html = '', mode = '';
+    var mine = rows.filter(owesMe)[0];
+    var lead = leader() ? rows.filter(function (o) { return live(o) && !owesMe(o); })[0] : null;
+    var passed = passedForMe();
+    if (mine) {
+      mode = 'answer:' + mine.id;
+      var rem = (store.reminders() || []).filter(function (r) { return String(r.offerId) === String(mine.id); });
+      html = '<div class="gof-k">Gig offer — are you in?</div><div class="gof-what">' + esc(GO().headline(mine)) + '</div>' +
+        '<div class="gof-sub">From ' + esc(first(mine.createdBy)) + (mine.answerBy ? ' · answer by ' + esc(GO().prettyDate(mine.answerBy)) : '') + ' · not booked yet</div>' +
+        (rem.length ? '<div class="gof-rem">🔔 Reminder received ' + esc(when(rem[rem.length - 1].createdAt)) + '</div>' : '') +
+        ((mine.options || []).length === 1
+          ? '<div class="gof-btns">' + GO().ANSWERS.map(function (a) { return '<button type="button" class="gof-ans" data-answer="' + a + '" style="border:1.5px solid ' + C[a] + ';color:' + C[a] + '">' + GO().LABEL[a] + '</button>'; }).join('') + '</div>'
+          : '<button type="button" class="gof-open">Answer for each date <span aria-hidden="true">›</span></button>');
+    } else if (lead) {
+      mode = 'lead:' + lead.id;
+      var s = GO().summarize(lead, members());
+      html = '<div class="gof-k">Gig offer · ' + esc(s.countText) + '</div><div class="gof-what">' + esc(GO().headline(lead)) + '</div>' +
+        '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : 'Everyone has answered: book it or decline.') + '</div>' +
+        '<button type="button" class="gof-open">See who’s in <span aria-hidden="true">›</span></button>';
+    } else if (passed) {
+      mode = 'passed:' + passed.id;
+      var t = GO().declineText(passed);
+      html = '<div class="gof-k">' + esc(t.title) + '</div><div class="gof-sub">' + esc(t.message) + (passed.declineNote ? ' “' + esc(passed.declineNote) + '”' : '') + '</div>' +
+        '<button type="button" class="gof-open gof-ok">OK <span aria-hidden="true">›</span></button>';
+    }
+    el.classList.toggle('gof-passed', mode.indexOf('passed:') === 0);
+    if (el.getAttribute('data-html') !== html) {
+      el.innerHTML = html; el.setAttribute('data-html', html);
+      el.setAttribute('data-mode', mode.split(':')[0]); el.setAttribute('data-offer', mode.split(':')[1] || '');
+      el.setAttribute('aria-label', mode ? (mode.indexOf('answer') === 0 ? 'Gig offer, are you in?' : mode.indexOf('lead') === 0 ? 'Gig offer answers' : 'Gig offer passed') : 'Gig offer');
+      Array.prototype.forEach.call(el.querySelectorAll('.gof-ans'), function (b) {
+        b.onclick = function (e) { e.stopPropagation(); answerAll(mine.id, b.getAttribute('data-answer'), b); };
+      });
+      var op = el.querySelector('.gof-open');
+      if (op) op.onclick = function (e) {
+        e.stopPropagation();
+        if (mode.indexOf('passed:') === 0) { var sn = loadSeen('oot_gof_passed_'); sn[passed.id] = Date.now(); saveSeen('oot_gof_passed_', sn); renderHome(); return; }
+        if (mode.indexOf('answer:') === 0) openAnswer(mine.id); else openOffer(lead.id);
+      };
+    }
+    el.hidden = !mode;
+  }
+  function answerAll(id, a, btn) {
+    if (btn) btn.disabled = true;
+    store.answer(id, a, voters()).then(function () {
+      toast('Answer sent: ' + GO().LABEL[a] + '. It isn’t booked until ' + first((get(id) || {}).createdBy || '') + ' books it.', 'success');
+    }, function (err) { if (btn) btn.disabled = false; fail('Answer not sent', err); });
+  }
+  function fail(prefix, err) {
+    try { console.warn('[gig offer]', prefix, err); } catch (e) {}
+    var code = err && (err.code || (err.cause && err.cause.code));
+    toast(prefix + ' — ' + (code === 'permission-denied' && !(err && /bandleader/.test(err.message)) ? 'You don\u2019t have permission to do that.' : code === 'unavailable' ? 'No connection. Check your signal and try again.' : (err && err.message) || 'Something went wrong.'), 'error');
+  }
+
+  // ── Calendar: the tentative marker and the day's note ──
+  function onDate(ds) { return list().filter(function (o) { return live(o) && (o.dates || []).indexOf(ds) >= 0; }); }
+  function pip(ds) {
+    var on = onDate(ds); if (!on.length) return '';
+    return '<div class="gof-pipwrap" style="position:relative;display:inline-flex;align-items:center;justify-content:center;"><span class="gof-pip" role="img" aria-label="Gig offer, not booked" title="Gig offer · not booked yet" data-offer="' + esc(on[0].id) + '" onclick="event.stopPropagation();OOT_GIG_OFFER_UI.openOffer(\'' + esc(on[0].id) + '\')">?</span></div>';
+  }
+  function dayNote(host, ds) {
+    onDate(ds).forEach(function (o) {
+      var b = doc.createElement('button'); b.type = 'button'; b.className = 'gof-daynote'; b.setAttribute('data-offer', o.id);
+      var mineOwed = owesMe(o);
+      b.innerHTML = '<span aria-hidden="true" class="gof-pip" style="flex:0 0 auto;width:22px;height:22px;font-size:13px;">?</span><span style="flex:1;min-width:0;"><b>Gig offer · not booked yet</b>' + esc(GO().placeOf(o)) + (o.settime ? ' · Set ' + esc(o.settime) : '') + '<br><span style="font-size:13px;color:inherit;opacity:.85;">' + (mineOwed ? 'Tap to answer In, Maybe or Out' : 'Tap to see who’s in') + '</span></span><span aria-hidden="true" style="font-size:18px;">›</span>';
+      b.onclick = function (e) { e.stopPropagation(); try { call('clM', 'evm'); } catch (x) {} if (mineOwed) openAnswer(o.id); else openOffer(o.id); };
+      host.appendChild(b);
+    });
+  }
+
+  // ── The leader's form ──
+  var draft = null;
+  function blankDraft(p) {
+    p = p || {};
+    var d0 = new Date(); d0.setDate(d0.getDate() + 14);
+    var dates = (Array.isArray(p.dates) && p.dates.length ? p.dates : [p.date || call('_ootLocalDateKey', d0)]).slice(0, 3);
+    return { venue: p.venue || '', street: p.street || '', city: p.city || '', dates: dates.map(function (d) { return String(d || ''); }),
+      loadin: time24(p.loadin), sc: time24(p.sc), settime: time24(p.settime), answerBy: p.answerBy || '', fee: '', notes: p.notes || '', title: p.title || '' };
+  }
+  function openForm(opts) {
+    opts = opts || {};
+    if (!leader()) { toast('Only the bandleader (owner or admin) can send gig offers.', 'error'); return; }
+    if (!store) listen();
+    inject();
+    draft = blankDraft({ date: opts.date });
+    render();
+    if (opts.prefill && W.OOT_ASSIST) fillPrefill(opts.prefill);
+  }
+  function render() {
+    var f = draft;
+    call('_ootRehSheet', 'Gig offer', function (box) {
+      box.classList.add('gof-form');
+      var help = doc.createElement('div'); help.className = 'gof-help';
+      help.textContent = 'A venue offered a date? Ask the band first. Each bandmate answers In, Maybe or Out; nothing is booked until you tap Book it.';
+      box.appendChild(help);
+      function field(label, key, opt) {
+        opt = opt || {};
+        var w = doc.createElement('label'); w.className = 'oot-form-label';
+        w.style.cssText = 'display:block;font-size:13px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:.5px;margin-bottom:8px;';
+        w.textContent = label;
+        var i = doc.createElement(opt.area ? 'textarea' : 'input');
+        if (!opt.area) i.type = opt.type || 'text';
+        i.className = 'fi2 gof-f-' + key; i.value = f[key] || ''; i.placeholder = opt.ph || '';
+        if (opt.mode) i.inputMode = opt.mode;
+        i.style.cssText = 'display:block;width:100%;margin-top:3px;';
+        i.oninput = function () { f[key] = i.value; };
+        i.onchange = function () { f[key] = i.value; };
+        w.appendChild(i); box.appendChild(w);
+        return i;
+      }
+      field('Venue', 'venue', { ph: 'Elks Lodge' });
+      field('Street address', 'street', { ph: 'Optional' });
+      field('City', 'city', { ph: 'Optional' });
+      var dl = doc.createElement('div'); dl.className = 'oot-form-label';
+      dl.style.cssText = 'font-size:13px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:.5px;margin:4px 0 6px;';
+      dl.textContent = f.dates.length > 1 ? 'Dates the venue offered' : 'Date';
+      box.appendChild(dl);
+      f.dates.forEach(function (d, idx) {
+        var row = doc.createElement('div'); row.className = 'reh-date-row gof-date-row';
+        row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+        var i = doc.createElement('input'); i.type = 'date'; i.className = 'fi2 gof-date'; i.value = d; i.setAttribute('aria-label', 'Date ' + (idx + 1));
+        i.style.cssText = 'flex:1;min-width:0;margin:0;';
+        i.oninput = i.onchange = function () { f.dates[idx] = i.value; };
+        row.appendChild(i);
+        if (f.dates.length > 1) {
+          var rm = doc.createElement('button'); rm.type = 'button'; rm.className = 'reh-remove-date reh-date-x'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove date ' + (idx + 1));
+          rm.style.cssText = 'width:36px;height:36px;border-radius:50%;border:1px solid #8aa8d6;background:transparent;color:#c5d6f0;cursor:pointer;flex-shrink:0;font-size:18px;';
+          rm.onclick = function () { f.dates.splice(idx, 1); render(); };
+          row.appendChild(rm);
+        }
+        box.appendChild(row);
+      });
+      if (f.dates.length < GO().MAX_DATES) {
+        var add = doc.createElement('button'); add.type = 'button'; add.className = 'reh-add-date gof-add-date'; add.textContent = '+ Add another date option';
+        add.style.cssText = 'border:1px dashed #c47dff;background:transparent;color:#efb7ff;border-radius:10px;padding:8px;width:100%;cursor:pointer;margin-bottom:10px;font-size:14px;';
+        add.onclick = function () { f.dates.push(''); render(); };
+        box.appendChild(add);
+      }
+      var times = doc.createElement('div'); times.style.cssText = 'display:flex;flex-wrap:wrap;column-gap:6px;';
+      box.appendChild(times);
+      [['Load-in', 'loadin'], ['Sound check', 'sc'], ['Set time', 'settime']].forEach(function (t) {
+        var i = field(t[0], t[1], { type: 'time' });
+        var w = i.parentNode; w.style.flex = '1 1 40%'; w.style.minWidth = '0'; times.appendChild(w);   // two to a row, as the rehearsal form's times
+      });
+      field('Answer by (optional)', 'answerBy', { type: 'date' });
+      var fee = field('Offered fee · leaders only', 'fee', { ph: '$ (only owners and admins see it)', mode: 'decimal' });
+      fee.parentNode.classList.add('gof-fee-label');
+      field('Notes', 'notes', { area: true, ph: 'What the venue said (optional)' });
+      var warn = doc.createElement('div'); warn.className = 'reh-sheet-warn gof-warn';
+      warn.style.cssText = 'font-size:13px;color:#ffb4bd;min-height:16px;margin:4px 0;';
+      box.appendChild(warn);
+      var send = doc.createElement('button'); send.type = 'button'; send.className = 'sb reh-sheet-submit gof-send'; send.textContent = 'Send to band';
+      send.style.cssText = 'width:100%;margin-top:8px;';
+      send.onclick = function () { submit(send, warn); };
+      box.appendChild(send);
+    });
+  }
+  function submit(btn, warn) {
+    var f = draft; if (!f) return;
+    var P = W.OOT_PAY_TERMS;
+    var cents = P ? P.toCents(f.fee) : 0;
+    var terms = f.terms && typeof f.terms === 'object' ? f.terms : null;
+    if (cents) terms = P.normalize(Object.assign({}, terms || {}, { fee: 'flat', cents: cents }));
+    else if (terms && P) terms = P.normalize(terms);
+    var fields = { title: f.title, venue: f.venue, street: f.street, city: f.city, dates: f.dates.filter(Boolean), answerBy: f.answerBy, notes: f.notes,
+      loadin: prettyTime(f.loadin), sc: prettyTime(f.sc), settime: prettyTime(f.settime) };
+    try { GO().newOffer(Object.assign({ by: me() || 'x' }, fields)); } catch (err) { warn.textContent = err.message; return; }
+    warn.textContent = '';
+    btn.disabled = true;
+    store.create(fields, voters(), terms).then(function (id) {
+      draft = null;
+      try { if (W.OOT_ASSIST) W.OOT_ASSIST.end(); } catch (e) {}
+      call('_ootRehCloseSheet');
+      var others = voters().filter(function (m) { return m !== me(); });
+      toast('Gig offer sent to ' + (others.length === 1 ? '1 bandmate' : others.length + ' bandmates') + '. Each answers In, Maybe or Out on their phone.', 'success');
+      try { call('_ootBeta', 'offer.sent'); } catch (e) {}
+      setTimeout(function () { openOffer(id); }, 400);
+    }, function (err) { btn.disabled = false; fail('Not sent', err); });
+  }
+  /** The assistant's prefill (OOT_ASSIST 'gigOffer'): through the form's own inputs, marked, with Clear fills. */
+  function fillPrefill(p) {
+    var A = W.OOT_ASSIST; if (!A || !A.isPrefill(p)) return null;
+    var dates = (Array.isArray(p.dates) ? p.dates : (p.date ? [p.date] : [])).slice(0, 3);
+    while (draft.dates.length < dates.length) draft.dates.push('');
+    if (dates.length) render();
+    var box = function (sel) { return function () { return doc.querySelector('#reh-sheet ' + sel); }; };
+    var fields = [];
+    ['venue', 'street', 'city', 'notes'].forEach(function (k) { if (p[k]) fields.push({ key: k, value: p[k], find: box('.gof-f-' + k) }); });
+    dates.forEach(function (d, i) { fields.push({ key: 'date' + i, value: d, find: function () { return doc.querySelectorAll('#reh-sheet .gof-date')[i] || null; } }); });
+    ['loadin', 'sc', 'settime'].forEach(function (k) { var t = time24(p[k]); if (t) fields.push({ key: k, value: t, find: box('.gof-f-' + k) }); });
+    if (p.answerBy) fields.push({ key: 'answerBy', value: p.answerBy, find: box('.gof-f-answerBy') });
+    if (p.terms && p.terms.cents && W.OOT_PAY_TERMS) { fields.push({ key: 'fee', value: W.OOT_PAY_TERMS.inputText(p.terms.cents), find: box('.gof-f-fee') }); draft.terms = p.terms; }
+    if (p.title && p.title !== p.venue) draft.title = p.title;
+    var d0 = draft;
+    return A.fill({
+      fields: fields,
+      required: [{ key: 'venue', find: box('.gof-f-venue'), text: 'Add the venue' }, { key: 'date0', find: function () { return doc.querySelector('#reh-sheet .gof-date'); }, label: function () { var r = doc.querySelector('#reh-sheet .gof-date-row'); return r ? r.previousElementSibling : null; } }],
+      note: function () { var h = doc.querySelector('#reh-sheet .gof-help'); return h ? { parent: h.parentNode, before: h.nextSibling } : null; },
+      alive: function () { return draft === d0 && !!doc.querySelector('#reh-sheet .gof-form'); }
+    });
+  }
+
+  // ── The offer: leader's view (and a member's read of it) ──
+  var openId = null;
+  function card(o) {
+    var G = GO(), s = G.summarize(o, members()), shown = G.displayStatus(o, Date.now()), isOpen = shown === 'open', lead = leader();
+    var color = o.status === 'booked' ? '#06d6a0' : (isOpen ? '#f5c518' : '#8a93a6');
+    var c = doc.createElement('div');
+    c.className = 'proposal-card-premium reh-card gof-card'; c.setAttribute('data-offer-id', o.id); c.setAttribute('data-status', shown);
+    c.style.cssText = 'background:linear-gradient(135deg,rgba(58,42,6,' + (isOpen ? '.55' : '.25') + '),rgba(6,14,28,.92));border:1px solid ' + color + '55;border-left:3px solid ' + color + ';border-radius:12px;padding:12px;margin-bottom:8px;';
+    var badge = { open: 'Offer · not booked', booked: 'Booked', declined: 'Declined', expired: 'Expired' }[shown] || shown;
+    var h = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><div class="reh-title gof-title">' + esc(G.placeOf(o)) + '</div>' +
+      '<div class="reh-meta" style="font-size:13px;color:#c5cee0;margin-top:3px;">' + esc([o.street, o.city].filter(Boolean).join(', ')) + ([o.street, o.city].filter(Boolean).length ? ' · ' : '') + 'From ' + esc(name(o.createdBy)) + '</div></div>' +
+      '<span class="reh-badge gof-badge" role="status" style="flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:' + color + ';"><span aria-hidden="true" style="font-size:13px;">' + (isOpen ? '◌' : '●') + '</span>' + esc(badge) + '</span></div>';
+    var t = G.timesText(o);
+    if (t) h += '<div class="gof-note-line" style="color:#dbe9ff;margin-top:6px;">' + esc(t) + '</div>';
+    if (o.answerBy && isOpen) h += '<div class="gof-note-line gof-answer-by" style="color:#ffe08a;margin-top:3px;">Answer by ' + esc(G.prettyDate(o.answerBy)) + '</div>';
+    if (o.notes) h += '<div class="gof-note-line" style="color:#b8c7e0;margin-top:4px;font-style:italic;">' + esc(o.notes) + '</div>';
+    h += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);"><div class="reh-count gof-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + esc(s.countText) + '</div>' +
+      (isOpen ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;"><span class="reh-owed gof-owed" style="font-size:13px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : 'Everyone has answered') + '</span><span class="gof-nudge-slot"></span></div>' : '') + '</div>';
+    if (o.status === 'booked') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#06d6a0;">✓ Booked by ' + esc(name(o.bookedBy)) + ' for ' + esc(G.prettyDate(((o.options || []).filter(function (x) { return x.id === o.bookedOptionId; })[0] || {}).date)) + ' · on the Calendar.</div>';
+    if (o.status === 'declined') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#c5cee0;">Declined by ' + esc(name(o.declinedBy)) + ' · ' + esc(when(o.declinedAt)) + '. ' + esc(G.declineText(o).message) + '</div>';
+    if (shown === 'expired') h += '<div class="reh-closed gof-closed" style="margin-top:8px;font-size:13px;color:#c5cee0;">Every date passed before it was booked.</div>';
+    c.innerHTML = h;
+    s.options.forEach(function (row) {
+      var r = doc.createElement('div'); r.className = 'reh-opt gof-opt'; r.setAttribute('data-option-id', row.id);
+      r.style.cssText = 'margin-top:8px;padding:8px;border-radius:9px;background:rgba(0,0,0,.18);border:1px solid ' + (o.bookedOptionId === row.id ? '#06d6a0' : 'rgba(255,255,255,.06)') + ';';
+      var people = ['in', 'maybe', 'out', 'none'].map(function (k) {
+        var ids = row[k] || []; if (!ids.length) return '';
+        return '<div class="reh-opt-group gof-group" data-answer="' + k + '" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;"><span style="font-size:13px;color:' + C[k] + ';min-width:84px;font-weight:700;">' + (k === 'none' ? 'No answer' : MARK[k] + ' ' + G.LABEL[k]) + '</span>' +
+          ids.map(function (mid) { return '<span class="reh-person gof-person" data-member="' + esc(mid) + '" data-answer="' + k + '" style="display:inline-flex;align-items:center;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid ' + (k === 'none' ? '#3a4a6a' : C[k]) + ';color:' + C[k] + ';">' + esc(first(mid)) + '</span>'; }).join('') + '</div>';
+      }).join('');
+      r.innerHTML = '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;"><span class="reh-opt-label gof-opt-label" style="font-family:Russo One,sans-serif;font-size:14px;color:#fff;">' + esc(row.label) + '</span></div>' +
+        '<div class="reh-opt-tally gof-tally" style="font-size:13px;color:#c5cee0;margin:4px 0 5px;">' + row['in'].length + ' in · ' + row.maybe.length + ' maybe · ' + row.out.length + ' out · ' + row.none.length + ' no answer</div>' +
+        busyHtml(row.date) + people;
+      c.appendChild(r);
+    });
+    if (s.expected.indexOf(me()) >= 0) {
+      var mine = G.answersFor(o, me()), my = doc.createElement('div'); my.className = 'reh-mine gof-mine';
+      my.style.cssText = 'margin-top:8px;font-size:13px;color:#dbe9ff;';
+      my.textContent = G.hasAnswered(o, me()) ? 'Your answer: ' + s.options.map(function (x) { return (s.options.length > 1 ? x.label + ' ' : '') + G.LABEL[mine[x.id]]; }).join(' · ') : 'You haven\u2019t answered yet.';
+      c.appendChild(my);
+    }
+    if (isOpen && lead) {
+      var next = G.nextReminders(o, voters(), Date.now()).filter(function (r) { return r.memberId !== me(); });
+      var stop = G.reminderStopReason(o, voters(), Date.now());
+      var rl = doc.createElement('div'); rl.className = 'gof-reminders'; rl.style.cssText = 'margin-top:6px;font-size:13px;color:#b8c7e0;';
+      rl.textContent = next.length ? 'Next automatic reminder: ' + name(next[0].memberId) + ' · ' + when(next[0].dueAt) + ' (at most two each)'
+        : stop === 'answer-by-passed' ? 'Automatic reminders stopped: the answer-by day has passed.' : stop === 'everyone-answered' ? 'Everyone has answered.' : 'Both automatic reminders have gone out.';
+      c.appendChild(rl);
+      var fee = doc.createElement('div'); fee.className = 'gof-fee'; fee.hidden = true; c.appendChild(fee);
+      store.readTerms(o.id).then(function (terms) {
+        var P = W.OOT_PAY_TERMS;
+        if (!terms || !P || !terms.cents) return;
+        fee.hidden = false; fee.textContent = 'Offered fee · leaders only: ' + P.money(terms.cents);
+      });
+      var nudgeIds = s.owed.filter(function (id) { return id !== me(); });
+      if (nudgeIds.length) {
+        var nb = call('_ootRehBtn', 'remind', 'Nudge ' + (nudgeIds.length === 1 ? first(nudgeIds[0]) : nudgeIds.length + ' bandmates'), function () { nudge(o.id, nudgeIds, nb); });
+        if (nb) { nb.classList.add('gof-nudge'); nb.style.fontSize = '13px'; c.querySelector('.gof-nudge-slot').appendChild(nb); }
+      }
+    }
+    return c;
+  }
+  function busyHtml(date) {
+    var out = [];
+    try {
+      var A = W.OOT_AVAILABILITY, u = A ? A.unavailableFor({ date: date, startTime: '', endTime: '' }, call('_ootAvEntries') || []) : { byMember: {}, band: [] };
+      (u.band || []).forEach(function () { out.push('Whole band'); });
+      Object.keys(u.byMember || {}).forEach(function (mid) { if (voters().indexOf(String(mid)) >= 0) out.push(name(mid)); });
+    } catch (e) {}
+    try { (call('_ootBusyOn', date) || []).forEach(function (b) { var n = name(b.memberId); if (out.indexOf(n) < 0) out.push(n); }); } catch (e) {}
+    return out.length ? '<div class="reh-unavail gof-busy" style="font-size:13px;color:#ffcf8a;margin:0 0 5px;">Busy that day: ' + esc(out.join(', ')) + '</div>' : '';
+  }
+  function openOffer(id) {
+    var o = get(id);
+    if (!o) { toast('That gig offer is no longer here.', 'info'); return; }
+    inject();
+    openId = o.id;
+    call('_ootRehSheet', 'Gig offer', function (box) {
+      box.classList.add('gof-status');
+      box.setAttribute('data-offer-id', o.id);
+      box.appendChild(card(o));
+      var isOpen = GO().displayStatus(o, Date.now()) === 'open';
+      if (isOpen && owesMeOrAnswered(o)) {
+        var ch = doc.createElement('button'); ch.type = 'button'; ch.className = 'sb gof-answer-btn';
+        ch.textContent = GO().hasAnswered(o, me()) ? 'Change my answer' : 'Answer In, Maybe or Out';
+        ch.style.cssText = 'width:100%;margin-top:10px;';
+        ch.onclick = function () { openAnswer(o.id); };
+        if (!leader()) box.appendChild(ch);
+      }
+      if (isOpen && leader()) {
+        var acts = doc.createElement('div'); acts.className = 'gof-acts';
+        var bk = doc.createElement('button'); bk.type = 'button'; bk.className = 'gof-book'; bk.textContent = 'Book it';
+        bk.onclick = function () { bookIt(o.id); };
+        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline'; dc.textContent = 'Decline';
+        dc.onclick = function () { declineIt(o.id); };
+        acts.appendChild(bk); acts.appendChild(dc); box.appendChild(acts);
+        var tip = doc.createElement('div'); tip.className = 'gof-help'; tip.style.marginTop = '8px';
+        tip.textContent = 'Book it opens New gig filled in from this offer; Add gig puts it on the Calendar and alerts the band. Decline tells the band it isn\u2019t happening.';
+        box.appendChild(tip);
+        if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'reh-status-all gof-mychange'; mc.textContent = 'Change my answer'; mc.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;'; mc.onclick = function () { openAnswer(o.id); }; box.appendChild(mc); }
+      }
+      var all = doc.createElement('button'); all.type = 'button'; all.className = 'reh-status-all gof-all'; all.textContent = 'All gig offers';
+      all.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;';
+      all.onclick = openList;
+      box.appendChild(all);
+    });
+  }
+  function owesMeOrAnswered(o) { return voters().indexOf(me()) >= 0; }
+  function refreshSheet() {
+    var ov = doc.getElementById('reh-sheet'); if (!ov || !openId) return;
+    var box = ov.querySelector('.gof-status');
+    if (box && String(box.getAttribute('data-offer-id')) === String(openId)) {
+      var o = get(openId), old = box.querySelector('.gof-card');
+      if (o && old) { var was = old.getAttribute('data-status'); var nc = card(o); old.replaceWith(nc); if (was !== nc.getAttribute('data-status')) openOffer(o.id); }
+    }
+  }
+
+  // ── A member's answer (Home's In · Maybe · Out covers one date; this sheet covers two or three, and changes) ──
+  function openAnswer(id) {
+    var o = get(id);
+    if (!o || !live(o)) { toast('This gig offer is closed.', 'info'); return; }
+    inject();
+    openId = null;
+    var picks = Object.assign({}, GO().answersFor(o, me()));
+    call('_ootRehSheet', 'Gig offer — are you in?', function (box) {
+      box.classList.add('gof-answer');
+      var info = doc.createElement('div'); info.className = 'gof-help';
+      info.textContent = GO().headline(o) + '. ' + (o.answerBy ? 'Answer by ' + GO().prettyDate(o.answerBy) + '. ' : '') + 'Not booked yet: ' + first(o.createdBy) + ' books it once the band has answered.';
+      box.appendChild(info);
+      (o.options || []).forEach(function (opt) {
+        var row = doc.createElement('div'); row.className = 'reh-vote-row gof-vote-row'; row.setAttribute('data-option-id', opt.id);
+        row.style.cssText = 'padding:8px;border-radius:10px;background:rgba(0,0,0,.2);margin-bottom:6px;';
+        row.innerHTML = '<div style="font-family:Russo One,sans-serif;font-size:14px;margin-bottom:6px;">' + esc(GO().prettyDate(opt.date)) + '</div>';
+        var btns = doc.createElement('div'); btns.style.cssText = 'display:flex;gap:6px;';
+        GO().ANSWERS.forEach(function (a) {
+          var b = doc.createElement('button'); b.type = 'button'; b.className = 'reh-answer gof-pick'; b.setAttribute('data-answer', a); b.textContent = GO().LABEL[a];
+          b._paint = function () { var on = picks[opt.id] === a; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.cssText = 'flex:1;border-radius:12px;min-height:44px;padding:8px 4px;border:1.5px solid ' + C[a] + ';background:' + (on ? C[a] : 'transparent') + ';color:' + (on ? '#061018' : C[a]) + ';font-family:\'Exo 2\',sans-serif;font-size:15px;font-weight:' + (on ? '700' : '600') + ';cursor:pointer;'; };
+          b.onclick = function () { picks[opt.id] = a; btns.querySelectorAll('.gof-pick').forEach(function (x) { x._paint(); }); };
+          b._paint(); btns.appendChild(b);
+        });
+        row.appendChild(btns); box.appendChild(row);
+      });
+      var save = doc.createElement('button'); save.type = 'button'; save.className = 'sb reh-sheet-submit gof-save-answer'; save.textContent = 'Send my answer';
+      save.style.cssText = 'width:100%;margin-top:8px;';
+      save.onclick = function () {
+        if ((o.options || []).some(function (x) { return !picks[x.id]; })) { toast('Answer every date.', 'error'); return; }
+        save.disabled = true;
+        store.answer(o.id, picks, voters()).then(function () {
+          call('_ootRehCloseSheet');
+          toast('Answer sent. It isn\u2019t booked until ' + first(o.createdBy) + ' books it.', 'success');
+        }, function (err) { save.disabled = false; fail('Answer not sent', err); });
+      };
+      box.appendChild(save);
+    });
+  }
+
+  // ── Nudge, Book it, Decline ──
+  function nudge(id, ids, btn) {
+    if (btn) btn.disabled = true;
+    var n = {}; members().forEach(function (m) { n[m.id] = m.name; });
+    store.remind(id, ids, { mode: 'manual', actionId: 'n' + Date.now(), voters: voters(), names: n }).then(function (res) {
+      var sent = res.filter(function (r) { return r.sent; }).map(function (r) { return r.memberId; });
+      toast(sent.length ? 'Reminder sent to ' + names(sent) + '.' : 'No reminder needed: they\u2019ve answered.', sent.length ? 'success' : 'info');
+    }, function (err) { fail('Not sent', err); }).then(function () { if (btn) btn.disabled = false; });
+  }
+  function bookIt(id) {
+    var o = get(id); if (!o || !live(o)) return;
+    var s = GO().summarize(o, members());
+    if ((o.options || []).length > 1) {
+      call('_ootRehSheet', 'Book it — which date?', function (box) {
+        var info = doc.createElement('div'); info.className = 'gof-help'; info.textContent = 'Pick the date to book. The others are let go.';
+        box.appendChild(info);
+        s.options.forEach(function (row) {
+          var b = doc.createElement('button'); b.type = 'button'; b.className = 'reh-confirm-option gof-book-date'; b.setAttribute('data-option-id', row.id);
+          b.style.cssText = 'display:block;width:100%;text-align:left;min-height:52px;margin-bottom:8px;padding:8px 12px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:rgba(6,214,160,.08);color:#e8fff7;font-size:15px;cursor:pointer;';
+          b.innerHTML = '<b>' + esc(row.label) + '</b><br><span style="font-size:13px;">' + row['in'].length + ' in · ' + row.maybe.length + ' maybe · ' + row.out.length + ' out' + '</span>';
+          b.onclick = function () { startBooking(o, row.id); };
+          box.appendChild(b);
+        });
+      });
+      return;
+    }
+    startBooking(o, o.options[0].id);
+  }
+  function startBooking(o, optionId) {
+    var date = ((o.options || []).filter(function (x) { return x.id === optionId; })[0] || {}).date;
+    store.readTerms(o.id).then(function (terms) {
+      pending = { offerId: o.id, date: date, at: Date.now() };
+      call('_ootRehCloseSheet');
+      var A = W.OOT_ASSIST;
+      var pre = GO().gigPrefill(o, optionId, terms);
+      if (A) A.open('gig', pre); else call('openGigSheet', null, { prefill: pre });
+      // The fill's note says where these came from.
+      var tries = 0;
+      (function relabel() { var n = doc.querySelector('#gd-body .oot-af-note .oot-af-from'); if (n) { n.textContent = 'From the gig offer'; return; } if (++tries < 40) setTimeout(relabel, 50); })();
+      toast('Check the details, then tap Add gig. The band gets the usual New gig alert and the offer closes.', 'info');
+    });
+  }
+  /** js/oot-app.js saveEvent: a gig saved on the date being booked closes its offer. */
+  function afterSave(ev) {
+    if (!pending || !ev || ev.type !== 'gig' || ev.date !== pending.date || Date.now() - pending.at > 3 * 3600e3) return;
+    var p = pending; pending = null;
+    store.book(p.offerId, String(ev.id), ev.date).then(function (r) {
+      if (!r.already) toast('Booked. The gig offer is closed; the band has the new gig.', 'success');
+    }, function (err) { fail('The gig is saved, but the offer is still open', err); });
+  }
+  function declineIt(id) {
+    var o = get(id); if (!o) return;
+    var t = GO().declineText(o);
+    Promise.resolve(call('appConfirm', { title: 'Decline this gig offer?', message: GO().headline(o) + '\n\nThe band is told: \u201C' + t.message + '\u201D Reminders stop.', okLabel: 'Decline offer', cancelLabel: 'Keep it', destructive: true })).then(function (ok) {
+      if (!ok) return;
+      store.decline(id).then(function () { toast('Declined. The band has been told.', 'success'); }, function (err) { fail('Not declined', err); });
+    });
+  }
+
+  // ── All offers (Calendar ⋮ → Gig offers) ──
+  function openList() {
+    inject();
+    openId = null;
+    var rows = list(), open = rows.filter(live), past = rows.filter(function (o) { return !live(o); }).slice(0, 5);
+    call('_ootRehSheet', 'Gig offers', function (box) {
+      box.classList.add('gof-list');
+      if (leader()) {
+        var nw = doc.createElement('button'); nw.type = 'button'; nw.className = 'reh-add-date gof-new'; nw.textContent = '+ New gig offer';
+        nw.style.cssText = 'border:1px dashed #f5c518;background:transparent;color:#ffe08a;border-radius:10px;padding:10px;width:100%;cursor:pointer;margin-bottom:10px;font-size:14px;';
+        nw.onclick = function () { openForm({}); };
+        box.appendChild(nw);
+      }
+      if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help'; e.textContent = 'No open gig offers.'; box.appendChild(e); }
+      open.concat(past).forEach(function (o, i) {
+        if (i === open.length && past.length) { var hh = doc.createElement('div'); hh.className = 'gof-help'; hh.style.margin = '12px 2px 6px'; hh.textContent = 'History · booked, declined and expired'; box.appendChild(hh); }
+        var c = card(o); c.style.cursor = 'pointer'; c.onclick = function () { openOffer(o.id); };
+        box.appendChild(c);
+      });
+    });
+  }
+  /** For Calendar ⋮: how many offers wait for me (an answer, or a leader's decision once everyone answered). */
+  function dueCount() {
+    return list().filter(function (o) { return owesMe(o) || (leader() && live(o) && !GO().summarize(o, members()).owed.length); }).length;
+  }
+
+  // ── The assistant ──
+  function register() {
+    var A = W.OOT_ASSIST; if (!A || A.get('gigOffer')) return;
+    var isDay = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); };
+    A.register('gigOffer', {
+      label: 'Gig offer', button: 'Send to band', roles: ['owner', 'admin'], deny: 'Only the bandleader (owner or admin) can send gig offers.',
+      sends: 'Sends the offer to the band: each bandmate answers In, Maybe or Out, reminders follow, then you book it or decline.',
+      clean: function (o) {
+        var p = A.pick(o, ['date', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'notes', 'answerBy'], 1000);
+        if (Array.isArray(o && o.dates)) p.dates = o.dates.map(function (d) { return String(d && typeof d === 'object' ? d.date : d); }).filter(isDay).slice(0, 3);
+        if (p.date && !isDay(p.date)) delete p.date;
+        if (p.answerBy && !isDay(p.answerBy)) delete p.answerBy;
+        if (o && o.terms && typeof o.terms === 'object') p.terms = o.terms;
+        return p;
+      },
+      open: function (p) { openForm({ prefill: p, date: p.date || (p.dates || [])[0] }); }
+    });
+  }
+  register();
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', register);
+
+  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, openForm: openForm, openOffer: openOffer, openAnswer: openAnswer, openList: openList,
+    pip: pip, dayNote: dayNote, afterSave: afterSave, dueCount: dueCount, count: function () { return list().length; }, sweep: sweepNow, renderHome: renderHome };
+})(typeof window !== 'undefined' ? window : null);

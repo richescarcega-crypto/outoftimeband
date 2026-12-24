@@ -135,7 +135,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('AI1 the bandleader tells the Assistant about a gig offer (two possible nights, a phone number and email in it): one question, the New gig form filled On hold, nothing sent before Add gig; Add gig puts it on Sam\'s and Eli\'s phones; no phone or email reached the worker', { timeout: 300000 }, async () => {
+test('AI1 the bandleader tells the Assistant about a gig offer (two possible nights, a phone number and email in it): one question, the Gig offer form filled, nothing sent before Send to band; Send to band asks Sam and Eli on their phones; no phone or email reached the worker', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const D = dates();
   const rich = await phone('AI1-rich');
@@ -183,25 +183,27 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await waitNote(p);
   const m = await marks(p);
   console.log('[AI1 marks]', JSON.stringify(m));
-  assert.equal(m.date, D.fri); assert.equal(m.venue, 'Maple Hall Social Club'); assert.equal(m.loadin, '6:00 PM'); assert.equal(m.settime, '9:00 PM');
-  assert.equal(m.booking, 'hold', 'a gig offer opens On hold');
+  // GIG-OFFER (request 426): the Gig offer form, filled in and marked; its Send to band asks the band In / Maybe / Out.
+  assert.equal(m.date0, D.fri); assert.equal(m.venue, 'Maple Hall Social Club'); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '21:00');
+  assert.equal(await p.textContent('#reh-sheet .gof-send'), 'Send to band', 'it ends on Send to band');
   assert.doesNotMatch(JSON.stringify(m), /555|maplehall\.example/, 'the phone number and email weren\'t put in the form by the worker');
-  await shoot(p, 'assistant-gig-form', '#gd-body');
-  assert.equal(await bandData(B), data0, 'nothing saved before Add gig');
+  await shoot(p, 'assistant-gig-offer-form', '#reh-sheet .reh-sheet-box');
+  assert.equal(await bandData(B), data0, 'nothing saved before Send to band');
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands/' + B + '/gigOffers')).length, 0, 'no offer before Send to band');
   noPersonalData(['555-201-3344', 'pat@maplehall']);
   assert.ok(worker.got.length >= 1 && worker.got[0].reply.status === 200, 'the worker answered');
   assert.equal(worker.got[0].body.bandId, B);
-  // The leader names it and taps Add gig: every bandmate's phone shows it.
-  await p.fill('#gd-name', 'Maple Hall Friday');
-  await p.click('#gig-detail-modal #gd-body button.oot-add-gig-save');
-  await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 10000 });
-  let saved = null;
-  for (let i = 0; i < 40 && !saved; i++) { saved = (await evs(B)).find((e) => e.title === 'Maple Hall Friday'); if (!saved) await p.waitForTimeout(250); }
-  assert.ok(saved && saved.date === D.fri);
-  assert.equal((await listDocs(testEnv, 'bands/' + B + '/gigdetails'))[saved.id].booking, 'hold');
-  for (const x of [sam, eli]) await x.page.waitForFunction(() => events.some((e) => e.title === 'Maple Hall Friday'), null, { timeout: 15000 });
-  await J.openGig(sam.page, { months: D.months, day: D.day });
-  assert.match(await sam.page.innerText('#gd-body'), /Maple Hall Social Club/);
+  // The leader taps Send to band: Sam's and Eli's Home ask "are you in?".
+  await p.click('#reh-sheet .gof-send');
+  let sent = null;
+  for (let i = 0; i < 40 && !sent; i++) { sent = Object.values(await listDocs(testEnv, 'bands/' + B + '/gigOffers'))[0]; if (!sent) await p.waitForTimeout(250); }
+  assert.ok(sent && sent.venue === 'Maple Hall Social Club' && sent.dates[0] === D.fri);
+  assert.ok(!/900|terms|fee/.test(JSON.stringify(sent)), 'no money on the offer bandmates read');
+  for (const x of [sam, eli]) {
+    await J.openTab(x.page, 'home', '#home-menu-btn');
+    await x.page.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden])', { timeout: 15000 });
+    assert.match(flat(await x.page.innerText('#home-gigoffer')), /^Gig offer — are you in\? Maple Hall Social Club/);
+  }
   assert.deepEqual(pageErrors, []);
 });
 

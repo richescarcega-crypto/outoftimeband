@@ -1510,7 +1510,9 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
   Details and the rules diff: [PAY-TERMS.md](PAY-TERMS.md); checklist item PAY-TERMS.
 - **Phase 2, built on the branch (Dec 24, after PAY-PRIVATE landed):** Pay → "To collect" (leaders): gigs up to today
   with terms and no payout, Mark received, and Split gig pay pre-filled by gig id.
-- **Then GIG-OFFER** (request 426), which reuses the terms form for an offer's fee.
+- **GIG-OFFER (request 426), built on the branch Dec 24:** a venue's date the band answers In / Maybe / Out, reminders
+  on the shared ask schedule, Book it (the New gig form filled in, fee included) or Decline; the fee leader-only in
+  `gigOfferPrivate`. Rules diff for Rich's yes: [GIG-OFFER.md](GIG-OFFER.md). Next: phone push for offers (GIG-OFFER-PUSH).
 - **Needs Rich's yes:** the rules change, with the next publish.
 
 ## AI helper ("describe it, we fill the form"): building on staging, the beta waits for it (requests 424, 432)
@@ -1591,5 +1593,5 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
 - **Rich's steps (staging/assist-worker/DEPLOY-GUIDE.md):** deploy the worker with `wrangler deploy` (free Workers AI
   allowance, no provider key), set the GitHub variable `STAGING_ASSIST_URL`; optionally a Workers-AI-only token to
   score the real model (ASSIST-P3).
-- **Still blocking the beta's assistant:** the real-model score (P3) and GIG-OFFER (In/Out answers; until then a gig
-  offer opens as a gig On hold). Before the live app: privacy wording, a live worker, spend (ASSIST-P4).
+- **Still blocking the beta's assistant:** the real-model score (P3). GIG-OFFER is built on the branch (Dec 24): the
+  assistant's "Gig offer" opens its form, filled in, and ends on Send to band (its rules wait for Rich's yes). Before the live app: privacy wording, a live worker, spend (ASSIST-P4).

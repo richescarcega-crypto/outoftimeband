@@ -1,0 +1,177 @@
+# GIG-OFFER: ask the band before booking a venue's date (request 426)
+
+A venue calls the bandleader with a date. The leader sends it to the band as a **gig offer**; each bandmate answers
+**In**, **Maybe** or **Out** on their own phone; the leader sees who's in and taps **Book it** (it becomes a normal
+booked gig, with the usual New gig alert) or **Decline** (the band is told, briefly).
+
+Code: `js/oot-gig-offer.js` (rules of the offer, answers, reminders; the Firestore store) and `js/oot-gig-offer-ui.js`
+(the screens). Reminders use the same schedule machinery as rehearsal proposals (`js/oot-asks.js`, policy
+`gigOffer`: first 12 hours after it's sent, then once a day later, at most two, only 9 AM to 9 PM in the band's time
+zone, never after the "answer by" day or once the dates have passed).
+
+## 1. What the leader does
+
+- **Calendar → tap a day → Gig offer** ("A venue offered this date: ask the band first"), or **Calendar ⋮ → Gig offer**.
+- The form (same sheet as a rehearsal proposal): Venue, Street address, City, Date (up to three, "+ Add another date
+  option"), Load-in, Sound check, Set time, Answer by (optional), **Offered fee · leaders only**, Notes, **Send to band**.
+- After sending: "Gig offer sent to 4 bandmates. Each answers In, Maybe or Out on their phone." The offer's sheet opens:
+  "N of M answered", "Still to answer: …", per date "2 in · 0 maybe · 1 out · 2 no answer" with each name, "Busy that
+  day: …" from the band's availability, the next automatic reminder, **Nudge**, **Book it** and **Decline**.
+- Home: "Gig offer · 3 of 5 answered", "Still to answer: Jo Marsh, Dana Reyes", "See who's in ›".
+- **Book it** (pick the date first if there are several) opens the normal New gig form filled in from the offer ("From
+  the gig offer", Clear fills), fee included in the gig's leader-only payment terms. Its own Add gig saves the gig,
+  sends the usual New gig alert, and closes the offer as Booked.
+- **Decline** asks "Decline this gig offer?" (Decline offer / Keep it). The band's Home then shows "Gig offer passed:
+  Elks Lodge" / "Fri, Jan 15 isn't happening. Thanks for answering." with OK.
+- **Assistant → Gig offer** opens this form filled in from the message (marked, "From your message · Clear fills");
+  nothing is sent before Send to band.
+
+## 2. What a bandmate sees
+
+- Home: **"Gig offer — are you in?"**, the place, date and set time, "From Pat · answer by Sat, Jan 2 · not booked
+  yet", and In · Maybe · Out (one date) or "Answer for each date ›" (two or three).
+- A banner while the app is open when an offer arrives ("Pat sent a gig offer"), when a reminder arrives
+  ("Reminder: Gig offer: are you in?"), and when the leader declines.
+- Calendar: a dashed gold "?" on the date ("Gig offer, not booked"), never a gig's marker; tapping the day shows
+  "Gig offer · not booked yet" with "Tap to answer In, Maybe or Out".
+- **Never any money.** The fee lives in `gigOfferPrivate`, which only owners and admins can read.
+- Guests (subs) don't see offers.
+
+## 3. Where it's kept
+
+| Path | Who reads | Who writes |
+| --- | --- | --- |
+| `bands/{b}/gigOffers/{id}` | owner, admin, member | leaders create, book, decline, delete; each member only their own answer; any bandmate the reminder bookkeeping |
+| `bands/{b}/gigOfferPrivate/{id}` | owner, admin | owner, admin (`{terms}`, the PAY-TERMS shape) |
+| `bands/{b}/reminders/gof-…` | the recipient (existing rule) | any bandmate, automatic; a leader, Nudge |
+| `bands/{b}/activityLog` | existing | `offer.create`, `offer.answer`, `offer.book`, `offer.decline`, `offer.remind`, `offer.autoremind` |
+
+Booking is only accepted once a gig event exists on one of the offer's dates (the rules read the event).
+
+## 4. The production rules diff (needs Rich's yes)
+
+Production rules are built from `workspace-proof/firestore.rules` by `production/build-rules.mjs` at publish time; the
+rules deploy waits for Rich's approval. Nothing is live until he publishes. Tested by
+`workspace-proof/test/gig-offer.rules.test.mjs` (GO-R1 to GO-R5).
+
+```diff
+diff --git a/workspace-proof/firestore.rules b/workspace-proof/firestore.rules
+index 4b71e8c..563cf09 100644
+--- a/workspace-proof/firestore.rules
++++ b/workspace-proof/firestore.rules
+@@ -332,6 +332,58 @@ service cloud.firestore {
+     function proposalAt(bandId, id) {
+       return get(/databases/$(database)/documents/bands/$(bandId)/proposals/$(id)).data;
+     }
++    // ── GIG-OFFER (request 426, Dec 24; needs Rich's yes before it goes live): a venue's offer the band answers
++    //    In / Maybe / Out before a leader books it (js/oot-gig-offer.js). No money on it: the offered fee is in
++    //    gigOfferPrivate (owners and admins only).
++    function gigOfferAt(bandId, id) {
++      return get(/databases/$(database)/documents/bands/$(bandId)/gigOffers/$(id)).data;
++    }
++    function gigOfferText(d, f, n) {
++      return d[f] is string && d[f].size() <= n;
++    }
++    function validGigOffer(d) {
++      return d.keys().hasOnly(['id', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'notes', 'options', 'dates', 'answerBy',
++               'date', 'answers', 'answeredAt', 'expectedResponderIds', 'status', 'createdBy', 'createdAt', 'reminderState'])
++        && gigOfferText(d, 'title', 120) && gigOfferText(d, 'venue', 120) && gigOfferText(d, 'street', 120) && gigOfferText(d, 'city', 60)
++        && gigOfferText(d, 'loadin', 12) && gigOfferText(d, 'sc', 12) && gigOfferText(d, 'settime', 12) && gigOfferText(d, 'notes', 1000)
++        && d.options is list && d.options.size() >= 1 && d.options.size() <= 3
++        && d.dates is list && d.dates.size() == d.options.size()
++        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
++        && d.answerBy is string && (d.answerBy == '' || d.answerBy.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
++        && d.answers is map && d.answeredAt is map && d.reminderState is map
++        && d.expectedResponderIds is list && d.expectedResponderIds.size() <= 50
++        && d.createdAt is int;
++    }
++    function gigOfferUpdateOk(bandId) {
++      let before = resource.data;
++      let after = request.resource.data;
++      let keys = changedKeys();
++      let me = myMemberId(bandId);
++      return before.status == 'open' && (
++        // An answer: only my own entry in answers and answeredAt, In / Maybe / Out for at most three dates.
++        (hasRole(bandId, ['owner', 'admin', 'member'])
++          && keys.hasOnly(['answers', 'answeredAt'])
++          && after.answers.diff(before.answers).affectedKeys().hasOnly([me])
++          && after.answeredAt.diff(before.answeredAt).affectedKeys().hasOnly([me])
++          && after.answers[me] is map && after.answers[me].size() <= 3
++          && after.answers[me].values().hasOnly(['in', 'maybe', 'out'])
++          && after.answeredAt[me] is number)
++        // Reminder bookkeeping (automatic reminders run on any bandmate's phone).
++        || (hasRole(bandId, ['owner', 'admin', 'member']) && keys.hasOnly(['reminderState']) && after.reminderState is map)
++        // Booked: once the leader's New gig form has saved the gig on one of the offer's dates.
++        || (hasRole(bandId, ['owner', 'admin'])
++          && keys.hasOnly(['status', 'bookedBy', 'bookedAt', 'bookedOptionId', 'bookedEventId'])
++          && after.status == 'booked' && after.bookedBy == me && after.bookedEventId is string
++          && exists(/databases/$(database)/documents/bands/$(bandId)/events/$(after.bookedEventId))
++          && get(/databases/$(database)/documents/bands/$(bandId)/events/$(after.bookedEventId)).data.type == 'gig'
++          && get(/databases/$(database)/documents/bands/$(bandId)/events/$(after.bookedEventId)).data.date in before.dates)
++        // Declined: the band's phones say so.
++        || (hasRole(bandId, ['owner', 'admin'])
++          && keys.hasOnly(['status', 'declinedBy', 'declinedAt', 'declineNote'])
++          && after.status == 'declined' && after.declinedBy == me
++          && (!('declineNote' in after) || (after.declineNote is string && after.declineNote.size() <= 200)))
++      );
++    }
+     function rehearsalEventPath(bandId, propId) {
+       return /databases/$(database)/documents/bands/$(bandId)/events/$('reh-' + propId);
+     }
+@@ -1015,6 +1067,19 @@ service cloud.firestore {
+           && !(request.resource.data.to in suggestionAt(bandId, request.resource.data.suggestionId).get('no', []))
+           && (request.resource.data.mode == 'auto'
+               || (request.resource.data.mode == 'manual' && hasRole(bandId, ['owner', 'admin'])));
++        // GIG-OFFER: the same outbox. The recipient is an active bandmate (not a guest) who hasn't answered an open
++        // offer; a manual one (Nudge) is a leader's.
++        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
++          && reminderId.matches('gof-.*')
++          && request.resource.data.keys().hasOnly(['to', 'offerId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
++          && (!('note' in request.resource.data) || (request.resource.data.mode == 'manual' && request.resource.data.note is string && request.resource.data.note.size() <= 200))
++          && request.resource.data.createdBy == myMemberId(bandId)
++          && request.resource.data.to != myMemberId(bandId)
++          && rosterVoter(bandId, request.resource.data.to)
++          && gigOfferAt(bandId, request.resource.data.offerId).status == 'open'
++          && !(request.resource.data.to in gigOfferAt(bandId, request.resource.data.offerId).answers)
++          && (request.resource.data.mode == 'auto'
++              || (request.resource.data.mode == 'manual' && hasRole(bandId, ['owner', 'admin'])));
+         allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
+           && reminderId.matches('reh-.*')
+           && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
+@@ -1283,6 +1348,28 @@ service cloud.firestore {
+           && request.resource.data.date is string;
+         allow delete: if hasRole(bandId, ['owner', 'admin']);
+       }
++      // ── GIG-OFFER (request 426): leaders send an offer; owners, admins and members read it and each writes only their
++      //    own answer; a leader books it (after its gig is saved) or declines it. Guests don't see offers.
++      match /gigOffers/{offerId} {
++        allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
++        allow create: if hasRole(bandId, ['owner', 'admin'])
++          && validGigOffer(request.resource.data)
++          && request.resource.data.id == offerId
++          && request.resource.data.status == 'open'
++          && request.resource.data.createdBy == myMemberId(bandId)
++          && request.resource.data.answers.keys().hasOnly([myMemberId(bandId)])
++          && request.resource.data.answeredAt.keys().hasOnly([myMemberId(bandId)])
++          && request.resource.data.reminderState.size() == 0;
++        allow update: if gigOfferUpdateOk(bandId);
++        allow delete: if hasRole(bandId, ['owner', 'admin']);
++      }
++      // The offered fee (js/oot-pay-terms.js shape), owners and admins only, like gigPrivate.terms.
++      match /gigOfferPrivate/{offerId} {
++        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
++        allow create, update: if hasRole(bandId, ['owner', 'admin'])
++          && request.resource.data.keys().hasOnly(['terms'])
++          && validPayTerms(request.resource.data.terms);
++      }
+       // ── Song suggestions and votes (js/oot-suggestions.js). The band reads them; musicians suggest and
+       //    vote (each moves only their own vote); a leader accepts one into Songs once, or declines it. ──
+       match /suggestions/{sid} {
+```
+
+## 5. Not built yet (follow-ups)
+
+- **Phone push** for offers and their reminders: the push worker (`staging/push-worker/worker.mjs`) only sends
+  reminders that carry a `proposalId` or `suggestionId`, so offer reminders are in-app only (banner and Home). Needs
+  an `offerId` kind in the worker (CHECKLIST GIG-OFFER-PUSH).
+- A notice in the Notifications list on send and decline (today: banner and Home card).
