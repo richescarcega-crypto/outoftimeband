@@ -24555,6 +24555,22 @@ function closeExpandedSetlistMenu(){
   var existing = document.getElementById('setlist-expanded-action-backdrop');
   if(existing) existing.remove();
 }
+// MENU-SHEET-GAP (stage-setlist take-23 frame review, Dec 24): Stage setlist and Share setlist load the sent versions
+// before their sheet opens, so closing the ⋮ menu first left the bare Setlists page on screen for ~0.1-0.15 s between
+// the two. The menu now stays up (no longer tappable) until the sheet `sel` is in the page, and goes in the same frame
+// the sheet is first painted; if no sheet comes (an error toast instead), it goes after 1.5 s.
+function _ootSetlistMenuHandOff(sel, fn){
+  var bd = document.getElementById('setlist-expanded-action-backdrop');
+  if(!bd || typeof requestAnimationFrame !== 'function'){ closeExpandedSetlistMenu(); setTimeout(fn, 0); return; }
+  bd.style.pointerEvents = 'none';
+  var t0 = Date.now();
+  setTimeout(function(){ try { fn(); } catch(e){ closeExpandedSetlistMenu(); throw e; } }, 0);
+  (function wait(){
+    if(document.getElementById('setlist-expanded-action-backdrop') !== bd) return;
+    if(document.querySelector(sel) || Date.now() - t0 > 1500){ closeExpandedSetlistMenu(); return; }
+    requestAnimationFrame(wait);
+  })();
+}
 
 // r292: Remove a song from this setlist only. Does not delete from Songs library.
 function closeSetlistRemoveSongMenu(){
@@ -24738,11 +24754,11 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
   shareBtn.innerHTML = '<span class="songs-sheet-btn-icon">⇧</span><span style="flex:1;"><span class="songs-sheet-btn-label">Share setlist</span><span class="songs-sheet-btn-sub">Export or share this setlist</span></span>';
   shareBtn.onclick = function(e){
     e.stopPropagation();
+    var go = function(){ aSL = s.id; printSL(); };
+    // MENU-SHEET-GAP: in the band app the share sheet (#oot-share-pv) opens over the menu, then the menu goes.
+    if(_ootIsBandMode()){ _ootSetlistMenuHandOff('#oot-share-pv', go); return; }
     closeExpandedSetlistMenu();
-    setTimeout(function(){
-      aSL = s.id;
-      printSL();
-    }, 0);
+    setTimeout(go, 0);
   };
 
   var reorderBtn = document.createElement('button');
@@ -24776,9 +24792,10 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     sheet.appendChild(shareBtn);
     if(_slEdit && (s.songs || []).length) sheet.appendChild(removeBtn);
     if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
-    var _mk = function(label, sub, icon, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
+    // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
+    var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } closeExpandedSetlistMenu(); setTimeout(fn, 0); }; sheet.appendChild(b); };
     if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ _ootOpenStageMode(s); });
-    _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); });
+    _mk('Stage setlist', 'Print or phone version, with its version on every page', '▤', function(){ _ootOpenStage(s); }, '#oot-stage');
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ _ootOpenPublish(s); });
     if(_slEdit){
       _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });

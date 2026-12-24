@@ -147,11 +147,19 @@ const frameWatch = (p, sel) => p.evaluate((sel) => {
 
 /** The box (viewport px) of the revision line the app draws on a stage page, under its title (js/oot-app.js
  *  _ootDrawStagePage: at y = m + 46k, 26k px "Exo 2"), measured with the page's own canvas and font. */
+// Take-23 review: the ring's top edge ran through the page title just above; the box now hugs the revision line's own
+// letters (measured glyph bounds) and its top is kept 8 px below the title's letters, so the ring's line (4-7 px outside
+// the box) clears the title. `titleGap`: px between the title's letters and the ring's outer edge.
 const revLine = (canvas, text) => canvas.evaluate((c, text) => {
-  const W = c.width, k = W / 1080, m = Math.round(60 * k), s = c.getBoundingClientRect().width / W;
-  const x = c.getContext('2d'); x.font = '600 ' + Math.round(26 * k) + 'px "Exo 2",Arial,sans-serif';
-  const w = Math.min(x.measureText(text).width, W - 2 * m), r = c.getBoundingClientRect();
-  return { x: r.left + m * s - 4, y: r.top + (m + Math.round(46 * k)) * s - 4, width: w * s + 8, height: Math.round(30 * k) * s + 8 };
+  const W = c.width, k = W / 1080, m = Math.round(60 * k), s = c.getBoundingClientRect().width / W, r = c.getBoundingClientRect();
+  const x = c.getContext('2d'); x.textBaseline = 'top';
+  x.font = '700 ' + Math.round(34 * k) + 'px "Russo One",Arial,sans-serif';
+  const tm = x.measureText('Harbor Street Band · Pier Street Social · Sat, Dec 19 gjpqy'), titleBottom = r.top + (m + tm.actualBoundingBoxDescent) * s;
+  x.font = '600 ' + Math.round(26 * k) + 'px "Exo 2",Arial,sans-serif';
+  const rm = x.measureText(text), y0 = m + Math.round(46 * k);
+  const w = Math.min(rm.width, W - 2 * m), gTop = r.top + (y0 - rm.actualBoundingBoxAscent) * s, gBottom = r.top + (y0 + rm.actualBoundingBoxDescent) * s;
+  const top = Math.max(gTop - 2, titleBottom + 8), bottom = gBottom + 2;
+  return { x: r.left + m * s - 4, y: top, width: w * s + 8, height: bottom - top, titleGap: Math.round((top - 7 - titleBottom) * 10) / 10, overLetters: Math.round((top - 4 - gTop) * 10) / 10 };
 }, text);
 
 /** Footage only (page code): hold the dim through a change of screen. Frame review (stage-setlist, ~24.5 s and ~72.3 s):
@@ -166,7 +174,7 @@ const revLine = (canvas, text) => canvas.evaluate((c, text) => {
 async function holdDim(p, sheetSel) {
   await p.evaluate((sheetSel) => {
     if (window.__holdStop) window.__holdStop();
-    const log = window.__holdLog = { frames: 0, gaps: 0, dimmed: 0, menuBack: 0, sheetUp: false, released: false };
+    const log = window.__holdLog = { frames: 0, gaps: 0, bare: 0, dimmed: 0, menuBack: 0, sheetUp: false, released: false };
     let seen = !!document.getElementById('__spot'), on = true, raf = 0, last = null, still = 0, menuGone = false, dimAt = null;
     const dimOn = () => { if (document.getElementById('__holddim')) return; if (dimAt == null) dimAt = performance.now(); const d = document.createElement('div'); d.id = '__holddim'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483645;pointer-events:none;background:rgba(0,0,0,.3)'; document.body.appendChild(d); };
     const dimOff = () => { const d = document.getElementById('__holddim'); if (d) d.remove(); };
@@ -190,6 +198,9 @@ async function holdDim(p, sheetSel) {
       if (seen && !s && !d) log.gaps++;
       if (d) log.dimmed++;
       if (!document.getElementById('setlist-expanded-action-backdrop')) menuGone = true; else if (menuGone) log.menuBack++;
+      // MENU-SHEET-GAP (take-23 review): the app's own screen, with or without the footage dim: a frame with neither the
+      // menu nor the new sheet shows the bare Setlists page (what any bandleader would see between the two).
+      if (!document.getElementById('setlist-expanded-action-backdrop') && !document.querySelector(sheetSel)) log.bare++;
       const t = document.querySelector(sheetSel), ov = t && t.closest('.oot-sheet-ov'), card = t && t.closest('.oot-sheet-card');
       if (!log.sheetUp && dimAt != null && t && card) {
         const r = card.getBoundingClientRect(), k = [r.x, r.y, r.width, r.height].map(Math.round).join();
@@ -213,6 +224,8 @@ async function holdDimProof(p, ringSel, label) {
   const log = await p.evaluate(() => ({ ...window.__holdLog, plainDimLeft: !!document.getElementById('__holddim') }));
   console.log('[TUT-STAGE hold dim ' + label + ']', JSON.stringify({ ...log, held }));
   assert.equal(log.gaps, 0, `FRAME-REVIEW: no bright frame between the menu and ${label}: ` + JSON.stringify(log));
+  assert.equal(log.bare, 0, `TAKE-23 (MENU-SHEET-GAP): the menu stays up until ${label}'s sheet is in, no frame of the bare page: ` + JSON.stringify(log));
+  assert.equal(log.menuBack, 0, `TAKE-23: the menu doesn't come back once it has gone (${label}): ` + JSON.stringify(log));
   assert.ok(held, `TAKE-21: the sheet waits under the plain dim, with no ring, until its line (${label})`);
   assert.ok(log.dimmed > 0 && log.released && !log.plainDimLeft, `the dim was held and handed to the next ring (${label}): ` + JSON.stringify(log));
   await p.evaluate(() => window.__spot(null));
@@ -362,7 +375,8 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   const revBox = () => revLine(st('.stg-canvas').first(), revLabel);
   const rb = await revBox();
   console.log('[TUT-STAGE revision line box]', JSON.stringify(rb));
-  assert.ok(rb.width > 40 && rb.height > 6, 'the revision line is found on the page: ' + JSON.stringify(rb));
+  assert.ok(rb.width > 40 && rb.height > 3, 'the revision line is found on the page: ' + JSON.stringify(rb));
+  assert.ok(rb.titleGap >= 1, 'TAKE-23: the revision line\'s ring clears the page title: ' + JSON.stringify(rb));
   await ringAlong('page', [[st('.stg-pages'), 'Every page'], [revBox, 'its revision number']], true);
   await glide(sp, st('.oot-view-actions'), { box: RECORD ? await revBox() : null, ms: RECORD ? 600 : 100 });   // the ring on the revision line moves with the sheet
   assert.ok(await inView(st('.oot-view-actions')), 'Print and the download buttons are in view before their rings');
@@ -393,7 +407,7 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   const phonePage = async () => {
     await sp.waitForSelector('#oot-stage .stg-fmt[data-v="phone"][aria-pressed="true"]');
     if (RECORD) await sp.waitForTimeout(700);
-    console.log('[TUT-STAGE phone page glide px]', await glide(sp, st('.stg-pages'), { ms: RECORD ? 700 : 100 }));
+    console.log('[TUT-STAGE phone page glide px]', await glide(sp, st('.stg-pages'), { ms: RECORD ? 1200 : 100 }));   // take-23 review: ~1.2 s (it ran 0.73 s)
     if (RECORD) await sp.waitForTimeout(500);
   };
   if (RECORD) R.afterNextTap(phonePage);
@@ -407,15 +421,15 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   R.say(pat, 'close');
   await st('.stg-pages').waitFor({ state: 'visible', timeout: 10000 });
   assert.ok(await inView(st('.stg-pages')), 'the phone page is in view before its ring');
-  // Take-22 review: the glide up (now ~1.2 s, so no frame steps far) starts on "fits", with the ring on the phone page
-  // moving with it, so the X is ringed early in "To close this screen".
-  if (RECORD) { await R.spot(pat, st('.stg-pages')); await RR.untilWord(pat, 'close', ' a phone'); }
+  // Take-23 review: the phone page's ring rode the glide through "To close this screen". It's dropped as "a phone" ends
+  // (a plain dim kept up until the X's ring), the sheet glides up (~1 s), then the X is ringed.
+  if (RECORD) { await R.spot(pat, st('.stg-pages')); await RR.untilWord(pat, 'close', ' To close'); await plainDim(sp); }
   // Frame review: the sheet glides back up to its top with the ring on the phone page moving with it, then the X is
   // ringed. Take-21 review: the X's header stays in view while the sheet is scrolled, so a glide "to the X" moved
   // nothing and the tap's scrollIntoViewIfNeeded snapped the sheet to its top in one frame (the ring left 3 frames on
   // its old spot); it now glides to the top itself, and the sheet must not move again before the X is tapped.
   const stageCard = st('.oot-sheet-card').first();
-  console.log('[TUT-STAGE X glide px]', await glide(sp, st('.stg-close').first(), { ring: st('.stg-pages'), to: 0, ms: RECORD ? 1200 : 100 }));
+  console.log('[TUT-STAGE X glide px]', await glide(sp, st('.stg-close').first(), { to: 0, ms: RECORD ? 1000 : 100 }));
   assert.equal(await stageCard.evaluate((c) => c.scrollTop), 0, 'the sheet is at its top before the X is ringed');
   assert.ok(await inView(st('.stg-close').first()), 'the X is in view before its ring');
   await stageCard.evaluate((c) => { window.__xMoved = 0; const s0 = c.scrollTop; c.addEventListener('scroll', () => { window.__xMoved = Math.max(window.__xMoved, Math.abs(c.scrollTop - s0)); }); });

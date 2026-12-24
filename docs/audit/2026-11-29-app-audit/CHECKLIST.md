@@ -4503,3 +4503,12 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   scroll-through stops 11 px short of the end meanwhile. Fix: clip the scroll area under the header (or end the header
   with a solid band over the rounded corners). Proof: a browser test that scrolls the menu to its end and, in that frame,
   finds no option text above the sheet's top edge or behind its header, in light and dark.
+- [x] **MENU-SHEET-GAP** (stage-setlist take-23 frame review, Dec 24): tapping Stage setlist or Share setlist in a
+  setlist's ⋮ menu closed the menu at once, but both sheets wait for the sent versions to load, so the bare Setlists page
+  showed for ~0.1–0.15 s (6–8 frames, measured with a CDP screencast and per-frame DOM log, no footage overlay) before the
+  sheet opened. Every bandleader opening either sheet saw the page flash between the two. Fixed in js/oot-app.js
+  (`_ootSetlistMenuHandOff`): the menu stays up, no longer tappable, until the sheet is in the page and goes in that same
+  frame (after 1.5 s if no sheet comes). Proof: tutorial-stagesetlist's plain run counts, every frame from the tap to the
+  sheet, frames with neither the menu nor the sheet (bare = 0) and the menu coming back (menuBack = 0), for both items.
+  Other ⋮ items that open a sheet after loading (Publish for the gig, Stage mode) still close first; check them the same
+  way.
