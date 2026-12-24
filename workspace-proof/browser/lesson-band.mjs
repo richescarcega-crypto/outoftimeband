@@ -474,6 +474,7 @@ export function historyDocs(ctx) {
   // PAY-PRIVATE (Dec 24): a musician reads only their own part of each payout (payShares), as a leader's app (or the
   // migration tool, workspace-proof/migration/pay-private.mjs) writes them from the pay log.
   for (const b of Object.keys(BANDS)) {
+    if (!ctx.bands[b]) continue;   // a lesson without the trio (trio: false) has no trio members to share pay with
     const pays = out.filter(([p]) => p.startsWith(`${B(b)}/pay/`)).map(([, d]) => d);
     const parts = PAY_LEDGER.shareDocs(pays, members(b).map((k) => ({ id: U(k), name: CAST[k].name })));
     for (const [id, d] of Object.entries(parts)) put(`${B(b)}/payShares/${id}`, d);
