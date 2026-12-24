@@ -11,7 +11,9 @@
 //     for Sam; the band's logo and photo, and Pat's and Ed's profile photos, are handed to the app's pickers the same
 //     way, off camera;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
-//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
+//   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
+//     a plain dim held from the Choose a photo and Done taps until the next ring, and the app's jump to the picked photo
+//     let pass and glided instead (tutorial-holddim.mjs; a person would swipe).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -20,10 +22,11 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS, FOOTAGE2 } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { band, homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
+import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -89,36 +92,76 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await sp.waitForSelector('#oot-media[data-slot="portrait"]');
   // The picker's three choices, top to bottom, each ringed as it's named (Rich, Dec 13); then the one used.
   // Language pass (Dec 24): each ring starts on its own words (it ran on a 1.5 s clock, ahead of or behind the voice).
+  // Take-1 frame review (blocker): the ring was let go after Recent photos and the sheet showed bright for 2 frames before
+  // Choose a photo was ringed. The ring now goes straight from Recent photos to Choose a photo across the line break.
   R.say(sam, 'choices');
   { const pick = (k) => sp.locator('#oot-media .pc-pick-' + k);
     for (const [k, t] of [['choose', 'Choose a photo'], ['camera', 'Take a new photo'], ['recent', 'Recent photos']]) await R.sameLabel(sam, pick(k).locator('.med-pick-t'), t);
-    await RR.along(sam, 'choices', [[pick('choose'), 'Choose a photo'], [pick('camera'), 'Take a new photo'], [pick('recent'), 'Recent photos']]); }
+    if (RECORD) await R.spot(sam, pick('choose'));
+    await RR.untilWord(sam, 'choices', ' Take a new photo');
+    if (RECORD) await R.spot(sam, pick('camera'));
+    await RR.untilWord(sam, 'choices', ' Recent photos');
+    if (RECORD) await R.spot(sam, pick('recent'));
+    await R.until(1, 0); await P.hold(sam, 400); }
   R.say(sam, 'choose');
   // Choose a photo is tapped on camera (review, Dec 14). The phone's own photo picker can't be filmed: Playwright takes
   // the chooser the tap opens (SHORTCUT: fileChooser.setFiles, the bandleader's picture for Sam).
   const choose = sp.locator('#oot-media label.pc-pick-choose');
   // The picked photo loads while the tap's result holds (no extra quiet: silence gate).
   const picked = sp.waitForEvent('filechooser').then((c) => c.setFiles(path.join(ART, PORTRAITS.sam)));
+  // Take-1 frame review: after the tap, the app's picker hint blinked for 3 frames, then the app's own smooth scroll to
+  // the photo moved the sheet up to 288 px in a frame. A plain dim is held from the tap until the zoom line's first ring
+  // (holdDim), and the scroll to the photo is a glide instead (footage only: the app's one scrollIntoView call on the
+  // photo stage is let pass without moving, then the sheet is glided the same way, ≥0.6 s; a person would swipe).
+  if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await holdDimPrep(sp, choose); }
+  await holdDim(sp, '#oot-media .med-stage', '#oot-media');
+  await sp.evaluate(() => { const o = Element.prototype.scrollIntoView; window.__stageScroll = 0; Element.prototype.scrollIntoView = function (a) { if (this.classList && this.classList.contains('med-stage')) { window.__stageScroll++; Element.prototype.scrollIntoView = o; return; } return o.call(this, a); }; });
+  if (RECORD) R.afterNextTap(async () => { await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' }); await sp.waitForTimeout(300); });
   await P.tap(sam, choose, 'Choose a photo', choose.locator('.med-pick-t'));
   await picked;
   await sp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await sp.waitForFunction(() => window.__stageScroll === 1, null, { timeout: 10000 });
+  { const stg = sp.locator('#oot-media .med-stage');
+    // Where the app's scroll would have put it: the photo just below the sheet's pinned header, the Zoom bar still in view.
+    const dy = await stg.evaluate((el) => {
+      let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
+      const v = !sc || sc === document.body ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+      const head = Math.max(v.top, ...(sc && sc !== document.body ? [...sc.children] : []).filter((c) => getComputedStyle(c).position === 'sticky' && getComputedStyle(c).top !== 'auto').map((c) => c.getBoundingClientRect().bottom));
+      const pv = el.querySelector('.med-preview').getBoundingClientRect(), zw = el.querySelector('.med-zoom-wrap').getBoundingClientRect();
+      const top = pv.top - (head + 12), low = zw.bottom - (Math.min(v.bottom, innerHeight) - 12);
+      return Math.round(low > top ? low : top);
+    });
+    console.log('[TUT-PROFILE photo glide px]', await glide(sp, stg, { by: dy, ms: RECORD ? 700 : 100 }));
+    await glideStep(sp, RECORD, 'TUT-PROFILE', 'photo'); }
+  { const pv = await inView(sp.locator('#oot-media .med-preview').first()), zw = await inView(sp.locator('#oot-media .med-zoom-wrap'));
+    console.log('[TUT-PROFILE in view after the glide]', JSON.stringify({ photo: pv, zoom: zw }));
+    assert.ok(zw, 'the Zoom bar is in view before its ring');
+    assert.ok(pv, 'the photo is in view before its ring'); }
+  if (!RECORD) await holdDimProof(sp, '#oot-media .med-zoom', 'Choose a photo', 'TUT-PROFILE');
   // Silence gate (Dec 14 re-take: 5.0 s here): the photo is talked about as soon as it's up; the tap's own hold covers the load.
   // Bandleader's review (Dec 14): Zoom is said and shown working: a real slide of the Zoom bar, the photo growing and
   // shrinking in the preview, then a real drag that moves it (drag only pans once the photo is zoomed in).
   const zoom = sp.locator('#oot-media .med-zoom');
   // The slide and the drag happen while their lines are spoken (ringed as they move), so the voice never stops for them.
+  // Take-1 frame review: the zoom was over well before "watch the picture change", and only the bar was ringed. The bar
+  // is ringed and slid in (bigger); on "and watch the picture change" the ring moves to the photo and the bar slides back
+  // out (smaller) while it's said. The ring stays on the photo into the drag line (no dim drop), and each line is
+  // followed by 0.8 s, not 2 s (a 3.8 s still hold before).
+  const stage = sp.locator('#oot-media .med-preview').first();
   R.say(sam, 'zoom');
   if (RECORD) { await R.spot(sam, zoom.locator('xpath=..')); await sp.waitForTimeout(700); }
-  await slide(sp, zoom, [0.55, 0.3]);   // in, then back out a little: bigger, then smaller
+  await slide(sp, zoom, [0.6]);   // in: bigger
+  await RR.untilWord(sam, 'zoom', ' and watch');
+  if (RECORD) await R.spot(sam, stage);
+  await slide(sp, zoom, [0.3]);   // back out a little: smaller
   assert.ok(Number(await zoom.inputValue()) > 1.4, 'the photo is zoomed in');
-  await R.until(1, 0); if (RECORD) await R.unspot(sam);
-  await P.settle(sam);
-  const stage = sp.locator('#oot-media .med-preview').first();
+  await R.until(1, 0);
+  await R.settle();
   R.say(sam, 'frame');
   if (RECORD) { await R.spot(sam, stage); await sp.waitForTimeout(600); }
   await dragBy(sp, stage, 0, 0.18);
-  await R.until(1, 0); if (RECORD) await R.unspot(sam);
-  await P.settle(sam);
+  await R.until(1, 0); await P.hold(sam, 400); if (RECORD) await R.unspot(sam);
+  await R.settle();
   // Rich: before Save, ring what the preview shows and hold it. Language pass (Dec 24): both previews ringed on "The
   // previews", then In Chat on "Chat" and On Mates on "Mates" (a 1.8 s clock ran them off their words). Both are in
   // view here (no scroll).
@@ -137,8 +180,13 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await R.showEach(sam, [bv], 1500);
   await P.settle(sam);
   R.say(sam, 'donetap');
+  // Take-1 frame review: as the card goes, the app's Mates rows move up ~330 px in one frame. A plain dim is held from
+  // the Done tap until the next line rings Sam's row.
+  if (!RECORD) await holdDimPrep(sp, bv.locator('.oot-bv-done'));   // FOOTAGE2 was added at Choose a photo
+  await holdDim(sp, '#ml', '#sc-band');
   await P.tap(sam, bv.locator('.oot-bv-done'), 'Done');
   await bv.waitFor({ state: 'detached', timeout: 10000 });
+  if (!RECORD) await holdDimProof(sp, '#ml', 'Done', 'TUT-PROFILE');
   const myRow = sp.locator('#ml [data-mid]:has(.oot-pop-kebab)', { hasText: CAST.sam.name }).first();
   await myRow.locator('img').first().waitFor({ state: 'visible', timeout: 20000 });
   R.say(sam, 'done');
@@ -146,7 +194,11 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await P.settle(sam);
   R.say(sam, 'later');
   await R.showEach(sam, [sp.locator('#band-roster-menu-btn')], 1500);
-  await P.settle(sam);
+  await R.settle();
+  // Take-1 frame review: the cut to Pat's phone came 2.6 s before "Here it is on Pat's phone". Sam's Mates stays up for
+  // "Every bandmate sees your new photo." (Sam's row ringed), and the cut comes with "Here it is".
+  R.say(sam, 'everyone');
+  await R.showEach(sam, [myRow], 1500);
   R.seg.end(g, sam);
 
   // ── Pat's phone. ──
@@ -156,7 +208,7 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
   await P.hold(pat, 1200);
   R.say(pat, 'pat');
   await P.show(pat, p.locator('#ml [data-mid]', { hasText: CAST.sam.name }).first());
-  await P.settle(pat);
+  await R.settle();
   await R.closing(pat, 'next');   // language pass (Dec 24): 2 s after the last word, not 3.5 s
   R.seg.end(g, pat);
   R.allQuotedChecked();

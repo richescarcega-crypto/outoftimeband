@@ -3,7 +3,7 @@
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
- "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. Review r1-B (Dec 17): Sam taps the card's own Add photo (what a new member sees first; it opens the same editor as Mates ⋮ → My profile photo, the Show me walkthrough's way, whose three dots the lesson points to for later). Language pass (Dec 24): the hook names what the photo gets you, with no ring; Mates is ringed and tapped on its own line; the way back is the three dots, ringed, not a menu item that isn't on screen.",
+ "note": "TUT-RECUT lesson 2, made from photos-images 14–17, on a musician's phone (Sam), ending on what Pat sees. Review r1-B (Dec 17): Sam taps the card's own Add photo (what a new member sees first; it opens the same editor as Mates ⋮ → My profile photo, the Show me walkthrough's way, whose three dots the lesson points to for later). Language pass (Dec 24): the hook names what the photo gets you, with no ring; Mates is ringed and tapped on its own line; the way back is the three dots, ringed, not a menu item that isn't on screen. Take-1 frame review (Dec 24): \"Every bandmate sees your new photo.\" is said on Sam's Mates, and the cut to Pat's phone comes with \"Here it is on Pat's phone.\" (it came 2.6 s before those words).",
  "lines": [
   {
    "id": "hook",
@@ -91,9 +91,14 @@
    "text": "To change your photo later, start from these three dots."
   },
   {
+   "id": "everyone",
+   "who": "sam",
+   "text": "Every bandmate sees your new photo."
+  },
+  {
    "id": "pat",
    "who": "pat",
-   "text": "Every bandmate sees your new photo. Here it is on Pat's phone."
+   "text": "Here it is on Pat's phone."
   },
   {
    "id": "next",
