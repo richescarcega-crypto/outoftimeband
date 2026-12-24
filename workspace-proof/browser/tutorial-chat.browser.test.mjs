@@ -88,7 +88,26 @@ async function typePaced(R, s, sel, text, lead = 0.6) {
 }
 /** Chat take-21 review: an in-app banner still sliding out (opacity 0 is set as it starts to leave) flashed by at the
  *  phone change. Recording only: wait until it is really gone (display none, set ~0.4 s later). */
-const bannerGone = (page) => page.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || getComputedStyle(b).display === 'none'; }, null, { timeout: 15000 });
+/** Chat take-24 review: Sam's DM banner was still sliding away in the first 2 frames of Pat's segment (the check had
+ *  passed before the banner came up). Recording only: wait for the banner to come (up to 2.5 s; it may have been and
+ *  gone), then until it is display none with no transition running, then two animation frames. */
+async function bannerSettled(page) {
+  await page.waitForFunction(() => { const b = document.getElementById('app-banner'); return b && getComputedStyle(b).display !== 'none' && getComputedStyle(b).opacity !== '0'; }, null, { timeout: 2500 }).catch(() => {});
+  await page.waitForFunction(() => { const b = document.getElementById('app-banner'); return !b || (getComputedStyle(b).display === 'none' && !b.getAnimations().some((a) => a.playState === 'running')); }, null, { timeout: 15000 });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+/** Footage only (page code): keep the kit's ring on `loc` every frame while it changes size (take-24 review: the
+ *  message box grew to two lines and the ring blinked as it was put back). `follow(p, null)` stops it. */
+async function follow(p, loc) {
+  if (!loc) return p.evaluate(() => { if (window.__ootFollowStop) window.__ootFollowStop(); window.__ootFollowStop = null; });
+  await loc.evaluate((el) => {
+    if (window.__ootFollowStop) window.__ootFollowStop();
+    let raf = 0, last = '';
+    const tick = () => { const r = el.getBoundingClientRect(), k = [r.x, r.y, r.width, r.height].map(Math.round).join(); if (k !== last && el.isConnected && window.__spot && document.getElementById('__spot')) { window.__spot(r); last = k; } raf = requestAnimationFrame(tick); };
+    tick();
+    window.__ootFollowStop = () => cancelAnimationFrame(raf);
+  });
+}
 const has = (page, text) => page.waitForFunction((t) => (document.getElementById('cmsgs') || {}).innerText.includes(t), text, { timeout: 15000 });
 
 test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pat sees who read it; Sam sends Pat a direct message and Pat replies', { timeout: 420000 }, async () => {
@@ -110,6 +129,12 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // something to change (review r1-B, Dec 17: with PIER's 5:30 the message changed nothing).
   await J.addGig(p, { months: 0, ...PIER, loadin: '6:00 PM', city: 'Harbor City' });
   await J.closeOverlays(p);
+  // Take-24 review: on Sam's first Chat screen, Dana, Jo and Ed showed initials for 4–5 frames while their photos
+  // loaded (the app loads a portrait the first time a screen shows it). Off camera, Sam looks at Mates once first, as a
+  // person would have, so the photos are loaded before Chat is filmed.
+  await J.openTab(sp, 'band', '#band-roster-menu-btn');
+  await sp.waitForFunction(() => { const im = [...document.querySelectorAll('#sc-band img')]; return im.length > 0 && im.every((i) => i.complete); }, null, { timeout: 15000 }).catch(() => {});
+  await sp.waitForTimeout(1500);
   await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForFunction(() => /Load-in 6:00 PM/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || ''), null, { timeout: 15000 });   // Home's next gig reads 6:00 before the message
@@ -146,9 +171,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(pat, 'send');
   await R.spot(pat, p.locator('#cin'));
+  if (RECORD) await follow(p, p.locator('#cin'));   // take-24 review: the ring grows with the box (no blink)
   await typePaced(R, pat, '#cin', MSG);   // take 22: paced key by key (it ran 1.46 s over at a fixed 43 ms)
-  await R.unspot(pat);
-  await R.showEach(pat, [p.locator('#cin')]);   // Rich, Dec 13: what was typed, held and ringed, before Send
+  // Rich, Dec 13: what was typed, held and ringed, before Send (the same ring, kept up: no blink).
+  if (RECORD) { await Promise.all([R.until(1, 0), p.waitForTimeout(1800)]); await p.waitForTimeout(400); await follow(p, null); }
   R.say(pat, 'send2');   // request 88: the line says what's typed; Send has its own cue
   // SILENCE (chat take, Dec 13: 4.0-5.4 s gaps): a tap before a phone switch, or before a result, waits for that result,
   // not the kit's fixed 2 s; the settle and the next phone's 1.2 s hold follow as before.
@@ -174,11 +200,17 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const samDot = sp.locator('#tb-chat .tact-dot');
   await samDot.waitFor({ state: 'visible', timeout: 15000 });
   R.say(sam, 'dot');
-  await R.showEach(sam, [sp.locator('#tb-chat')], 1500);
+  // Take-24 review: the Chat tab's ring blinked off and on between this line and the next (which taps it); kept up.
+  if (RECORD) { await R.spot(sam, sp.locator('#tb-chat')); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(400); }
   R.say(sam, 'react2');
   if (RECORD) R.afterNextTap(async () => { await sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^1$/ }).waitFor({ state: 'visible', timeout: 15000 }); await sp.waitForTimeout(600); });
   await R.quick(sam, sp.locator('#tb-chat'));
   await sp.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
+  // Take-24 review: the photos are there on the first frame of Chat (no initials that turn into photos later).
+  { const noPhoto = () => sp.$$eval('#chat-threads .chat-member-row', (rs) => rs.filter((r) => !r.querySelector('.chat-thread-art img')).length);
+    const first = await noPhoto(); await sp.waitForTimeout(RECORD ? 0 : 2500); const later = await noPhoto();
+    console.log('[TUT-H chat rows without a photo, first and later]', first, later);
+    assert.equal(first, later, 'TAKE-24: every photo Sam\'s Chat will show is there when it opens'); }
   const samBandBadge = sp.locator('#chat-threads .chat-band-row .chat-thread-art > div', { hasText: /^1$/ });
   await samBandBadge.waitFor({ state: 'visible', timeout: 15000 });
   R.say(sam, 'bandnew');
@@ -303,7 +335,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // ── Pat replies; the tip over the live screen. ──
   // Review (Dec 14): Sam's message banner sat over Pat's header unmentioned; off camera, it has gone first.
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText + ((document.getElementById('app-banner') || {}).innerText || '')), null, { timeout: 15000 }).catch(() => {});
-  if (RECORD) { await bannerGone(p); await p.waitForTimeout(150); }
+  if (RECORD) await bannerSettled(p);
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(pat, 'reply');
@@ -341,12 +373,13 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await sp.locator('#tb-chat .tact-dot').waitFor({ state: 'visible', timeout: 15000 });
   // NO-SPLASH (take 5, Dec 14): with the shorter holds, Pat's reply's 5 s in-app banner was still over Sam's phone at
   // the phone change. Off camera, it has gone before Sam's part starts (the red dot it leaves is the point).
-  if (RECORD) { await bannerGone(sp); await sp.waitForTimeout(150); }
+  if (RECORD) await bannerSettled(sp);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): ~1.2 s after a segment's start, for the kit's splice
   R.say(sam, 'sam3'); await R.until(1, 0.5);   // its caption is up at least 1.5 s (1.40 s at 0.3, Dec 13)
   R.say(sam, 'sam4');
-  await R.showEach(sam, [sp.locator('#tb-chat')], 1500);
+  // Take-24 review: the Chat tab's ring blinked off and on between this line and the next (which taps it); kept up.
+  if (RECORD) { await R.spot(sam, sp.locator('#tb-chat')); await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await sp.waitForTimeout(400); }
   R.say(sam, 'sam5');
   const patRow2 = sp.locator('#chat-threads .chat-member-row', { hasText: 'Pat Rivera' });
   const patBadge = patRow2.locator('.chat-thread-art > div', { hasText: /^1$/ });
@@ -359,10 +392,14 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   // 1.78 s after "it". The red 1 is ringed while "Your name, Pat Rivera, has a red 1" is said, the ring moves to the row
   // as "1." ends, and the tap lands as "it" ends: as P.tap does (tutorial-action.mjs), the mark goes down on the row
   // 0.3 s before the words end (__premark, footage only) and the press follows 0.12 s later.
+  // Take-24 review: "Your name, Pat Rivera" was said with only the badge ringed. Now the row is ringed from the line's
+  // start ("Your name, Pat Rivera"), the badge as "a" ends ("red 1"), and the row again as "1." ends, into the tap.
   const patOpen = patRow2.locator('.chat-thread-open');
+  if (RECORD) await R.spot(sam, patRow2);
+  await untilWordAt(R, 'sam6', ' red 1', 0.02);
   if (RECORD) await R.spot(sam, patBadge);
   await untilWordAt(R, 'sam6', ' Sam taps');
-  if (RECORD) { await R.spot(sam, patOpen); await R.untilWords(-0.3); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
+  if (RECORD) { await R.spot(sam, patRow2); await R.untilWords(-0.3); const b = await patOpen.boundingBox(); await sp.evaluate(([x, y]) => window.__premark && window.__premark(x, y), [b.x + b.width / 2, b.y + b.height / 2]); await sp.waitForTimeout(120); }
   await patOpen.click();
   await has(sp, REPLY);
   if (RECORD) await R.unspot(sam);
