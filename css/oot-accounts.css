@@ -1440,6 +1440,9 @@ body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom
 #oot-twin .oot-pill-gig .op-k{color:#f5c518;}
 #oot-twin .op-m{font-size:15px;font-weight:800;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #oot-twin .op-s{font-size:12px;line-height:1.2;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* TR-HOME-TILE-CUT (lesson reviews, Dec 24): a long event name was cut to one line ("New Year's Eve at The…", "Run-through
+   for Pier …"). It may take two lines, split evenly; the twin pills stay the same height side by side. */
+#oot-twin .oot-pill:not(.oot-pill-empty) .op-m{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;overflow-wrap:anywhere;}
 #oot-twin .oot-pill-empty .op-m{white-space:normal;font-size:12px;line-height:1.1;min-height:2.2em;overflow:visible;text-overflow:clip;}
 #oot-twin .op-x{font-size:11px;color:#ff9aa8;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 body.light #oot-twin .op-x{color:#b4123a;}
@@ -1966,3 +1969,7 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 #oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
 /* FLYER-SAVED-HEAD: "Sent to band chat" takes the Send button's place at its height, so the image below doesn't jump. */
 #oot-flyer .fly-send-offer .fly-send-done{ box-sizing:border-box; min-height:var(--fly-send-h, 48px); display:flex; align-items:center; justify-content:center; }
+
+/* SETLIST-SUB-CUT (Dec 24): the open setlist's gig line ("Pier Street Social · Pier Street Hall · Har…") may take two
+   lines, split evenly, instead of being cut. Closed cards keep one line. */
+body.oot-band-mode #sll .expanded-setlist-header .sl-gig-line{white-space:normal !important;display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;line-height:1.35;}

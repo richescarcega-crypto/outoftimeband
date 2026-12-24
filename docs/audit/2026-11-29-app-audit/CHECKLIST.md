@@ -4068,7 +4068,8 @@ Who got stuck: Add a song said "Next: Fill in missing details" right after showi
 Found by independent reviewers watching every lesson. These are app changes, so each waits for the bandleader's yes; the videos show the app as it is.
 - [ ] **TR-CANT-RED** The "Can't" vote button and pill are red, but red means delete, danger or needs-you. *Who:* every musician voting. *Proof:* a neutral Can't in dark and light shots.
 - [x] **TR-PAY-COUNT** Pay reads "/ 6 members" in a 5-member band (former member or leader counted twice). *Who:* a bandleader checking who's paid. *Proof:* pay test with 5 members reads "/ 5". **Fixed Dec 20 (beta plan):** the sixth was Rosa, a guest (sub). The label now counts members only; guests still appear in each gig's split. *Proof:* TUT-PAY reads "/ 5 members" with Rosa a guest; pay-contacts unchanged.
-- [ ] **TR-TOAST-COVER** Toasts ("Got it", "Marco added", "Band photo saved") sit over the content they confirm. *Proof:* toast placed low, clear of the list, in a screenshot.
+- [x] **TR-TOAST-COVER** Toasts ("Got it", "Marco added", "Band photo saved") sit over the content they confirm. *Proof:* toast placed low, clear of the list, in a screenshot.
+  **Done Dec 24 (app-polish pass):** see ACK-NOTE-WRAP: a note now sits over neutral space, low over the tab bar on a tab, at the top over the dimmed band bar while a sheet is open. Proof: toasttime.browser.test.mjs.
 - [ ] **TR-CONTACT-SELECT** Contacts uses a plain native select for its filter; a segmented control would match the app. *Proof:* screenshot.
 - [ ] **TR-SHOWUNTIL-CUT** Announcement "Show until" select cuts its text ("…Sat, Dec"). *Proof:* full date visible at 360 wide.
 - [ ] **TR-IMPORT-PLACEHOLDER** The Import songs paste box placeholder is cut off. *Proof:* placeholder fits at 360 wide.
@@ -4096,6 +4097,7 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - [ ] **TR-EDIT-VS-SEND** The gig ⋮ has both "Edit gig" and "Send a gig change…"; it's unclear whether Edit gig tells anyone. *Proof:* one path, or Edit gig says who'll be told.
 - [ ] **TR-LOGO-FRAMING** The band logo editor's sticky "Use this framing" button half-covers the Original shape / Circle row where the sheet opens; it looks right only at one scroll position. *Proof:* bottom padding equal to the button, so the row is whole at any scroll. (The band-look lesson scrolls to that position; a named shortcut.)
 - [ ] **TR-BANDS-SWITCH** The top-bar band control reads "Switch" for a leader in 2 bands and "Bands" for Sam, for the same thing. *Proof:* one word in both shots.
+  Checked Dec 24 (no change): the label is deliberate code, "Switch" with two or more bands, "Bands" with one; both open the same band chooser (which also starts or joins a band). Recommendation: "Bands" for everyone. Needs the bandleader's yes (visible wording).
 - [ ] **TR-GUEST-PROPOSE** (check first) A sub (Guest) sees "+ Add event" with "Propose rehearsal", but the invite sheet says subs get "not proposals or pay". *Who:* a bandleader who trusted the sub's limits. *Proof:* a guest test shows no Propose rehearsal, and the database rules refuse a guest's proposal.
 - [ ] **TR-YOU-OVER-LOGO** The "You: <name>" label sits on top of a large band logo (Low Tide Trio). *Proof:* label clear of the logo in shots.
 - [ ] **TR-INVITE-WRAP** The invite list wraps "Dec / 17" onto two lines. *Proof:* one line at 360 wide.
@@ -4104,7 +4106,7 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - [ ] **TR-NOTIF-NOGIG** (video story) The notifications lesson shows "NO GIG YET" on Sam's Home while the overview just before shows Pier Street Social. *Proof:* re-film with the PIER gig seeded.
 - [ ] **TR-GUEST-SUB-LABEL** A sub is "(guest)" in Edit payout but "(sub)" on the payout. *Proof:* one word in both.
 - [ ] **TR-CONFIRM-DARK** The Confirm rehearsal dialog sits on an almost-black backdrop. *Proof:* the same dim as other sheets.
-- [ ] **TR-HOME-TILE-CUT** The Home rehearsal tile cuts the title ("Run-through for Pier …"). *Proof:* two lines or a shorter layout at 360 wide.
+- [x] **TR-HOME-TILE-CUT** The Home rehearsal tile cuts the title ("Run-through for Pier …"). *Proof:* two lines or a shorter layout at 360 wide.
 - Shortcut named: **INVITE-CLOCK** — tutorial filming moves an emulator invite's expiry forward before a join, because the story's clock (Dec 10) is behind the real clock the database rules use. A customer can't do this; it only keeps fictional invites open on camera.
 
 ### Dec 19: feedback alerts (request 325)
@@ -4430,7 +4432,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   Done: every ⋮ sheet (.oot-action-sheet) with rows below its edge shows a soft fade in the sheet's own colour and a
   small chevron on its bottom edge (js/oot-fixed-heads.js; no height, no taps, gone at the end or when the sheet fits);
   proven by workspace-proof/browser/sheetfade.browser.test.mjs (390×844, dark and light) and before/after screenshots.
-- [ ] **ACK-NOTE-WRAP** (publish-setlist frame review, Dec 23): the green note "Acknowledged — Pat Rivera can see you
+- [x] **ACK-NOTE-WRAP** (publish-setlist frame review, Dec 23): the green note "Acknowledged — Pat Rivera can see you
   got it" wraps with a lone last word on a phone. Polish; proven by a screenshot check at 390 px.
 - [x] **CAL-KEY-MARK** (phone-calendar review, Dec 23): the Calendar key's subtitle said "What each mark on the
   calendar means"; the bandleader rejected "mark" for these pictures (request 81) and the lesson says "icon". Now "What
@@ -4459,10 +4461,11 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **TAP-TEMPO-WIDTH** (fill-details frame review, Dec 23): the Tap tempo button changed width with its label
   ("Tap tempo" → "Keep tapping" → "Tap · 96"), sliding up to ~35 px sideways under the finger while tapping. It now keeps
   one width (112 px) for every label. Proven by TUT-FILL asserting its place and width are unchanged after 8 taps.
-- [ ] **SHEET-SCROLL-ABOVE-HEADER** (publish-setlist take-2 review, Dec 23): when the Setlist actions sheet is scrolled,
+- [x] **SHEET-SCROLL-ABOVE-HEADER** (publish-setlist take-2 review, Dec 23): when the Setlist actions sheet is scrolled,
   a clipped option ("Add song to setlist") shows above the sheet's sticky header. Anyone scrolling the menu sees it.
   Proof: a scrolled-sheet screenshot test with nothing above the header.
-- [ ] **IMPORT-LIST-FLASH** (import take-5 review, Dec 23): after Add 4 songs, the full Songs list shows for ~0.3 s
+  **Done Dec 24:** the ⋮ sheets' padding is 14 px but the pinned title bar sat at -12 px, leaving a 2 px strip above it where scrolled rows showed. The bar now sits on the sheet's edge (-14 px), square-cornered inside the sheet's own rounded clip, with a band of its colour above it in case a sheet's padding differs; text stays where it was (js/oot-fixed-heads.js). Proof: sheetfade.browser.test.mjs, dark and light: scrolled to the end, the bar's top is on the sheet's edge and the three pixel rows under the edge are the bar. Pictures: scratchpad/polish/sheet-top-{before,after}-{dark,light}[-zoom].png.
+- [x] **IMPORT-LIST-FLASH** (import take-5 review, Dec 23): after Add 4 songs, the full Songs list shows for ~0.3 s
   before Find missing details opens over it. Polish: open the details sheet straight from the import sheet. Proof: a
   frame strip of that moment with no bright list between the two sheets.
 - [ ] **INVITE-PHONE-CLOCK** (invite lesson, Dec 23): an invitation's expiry is stamped from the inviter's phone clock and
@@ -4543,7 +4546,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   the bandleader's yes. Who sees it: a bandleader splitting pay for a full lineup on a phone, every time the list is
   scrolled. Proof: a browser test that scrolls the split sheet by a few pixels and finds the clipped text under a fade
   (or the body resting on a card's top edge), with the same check on light and dark.
-- [ ] **MENU-SCROLL-TOP-CLIP** (stage-setlist take-22 frame review, Dec 24): in the setlist's ⋮ menu (Setlist actions),
+- [x] **MENU-SCROLL-TOP-CLIP** (stage-setlist take-22 frame review, Dec 24): in the setlist's ⋮ menu (Setlist actions),
   scrolled to its very end, the clipped words of the first option ("Add song to setlist") show above the sheet's rounded
   top edge: the menu's scroll area isn't clipped under its header. Who sees it: anyone who swipes a long ⋮ menu to its
   end on a phone. No app change made (a visual change across the action sheets needs the bandleader's yes); the lesson's
@@ -4895,6 +4898,54 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
     - The gig page from Home (#oot-show) doesn't show the Payment card or "Your pay" yet; Gig details does. *Who's stuck:* a leader who opens the gig from Home's next-gig card. *Proof:* PAYTERMS1 also opens the gig from Home.
     - Payments received are kept with the terms only; they don't enter the Pay log until a payout is split (by design, v1).
     - `production/firestore.r968-closed.rules` needs regenerating at publish (`node production/build-rules.mjs`).
+
+### App polish seen on camera (lesson frame reviews, Dec 24)
+
+Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts are named in each test.
+- [x] **MENU-DIM-FLASH** (publish-setlist frame review): Setlist actions → Publish for the gig showed the page
+  full-bright, undimmed, for ~8 frames between the menu and the sheet (the same gap as MENU-SHEET-GAP and
+  IMPORT-LIST-FLASH). Who saw it: every bandleader publishing a setlist, and every lesson filming one. **Done:** one shared
+  path for every ⋮ menu item, `_ootMenuGo` in js/oot-app.js (Calendar, All events, Setlists, a setlist's actions, Songs,
+  Pay, Mates' band menu, a member's photo menu, Chat): the menu stays up, no longer tappable, while the item's action
+  runs, and goes in the first frame after it is done: at once for a sheet that opens straight away, once its promise
+  settles for one that loads first (Publish for the gig, Stage mode and Stage setlist now return theirs), or as soon as a
+  note shows (at most 1.5 s). MENU-SHEET-GAP's "still closing first" items are covered by it. Proof:
+  setlist-publish.browser.test.mjs logs every frame from the tap on Publish for the gig: no frame with neither the menu,
+  the sheet nor its note.
+- [x] **NOTICE-OPENED-WORDS** (publish-setlist frame review): Needs my attention said "From Pat Rivera · not opened yet"
+  while the musician was looking at it. These are the viewer's own notices, so the opened / not opened words are gone
+  from the list (the sender still sees who opened it on the gig). Who was misled: every musician reading a notice.
+  Proof: eventcancel.browser.test.mjs reads the row as "… From Rory Lane Open the gig in Night Ferry".
+- [x] **SETLIST-SUB-CUT** (stage-setlist frame review): the open setlist's gig line read "Pier Street Social · Pier Street
+  Hall · Har…". It may now take two lines, split evenly, with each short part ("Harbor City", "Sat, Dec 19") kept whole;
+  a gig named after its venue no longer repeats the venue (js/oot-gig-store.js `linkedLabel`). Proof:
+  test/gig-store.unit.test.mjs G5; setlistname.browser.test.mjs (the gig line whole, on at most two lines).
+- [x] **COPY-POLISH-DEC24**: Stage setlist's menu line "Print or phone version, with its version on every page" →
+  "Print or phone copy; every page says which version it is". The event chooser's Personal line "Only you see it — share
+  just "busy" with a band if you like" contradicted sharing being on by default (SHARE_BY_DEFAULT) → "Only you see what
+  it is. Bandmates see you're busy." The gig name example "e.g. Trip, Venice Beach Festival" → "e.g. Friday at The
+  Anchor". Checked by grep; no test reads these lines.
+- [ ] **TODAY-GOLD-RING** (question from the review, no change made): today's tile on the Month grid has a gold ring and
+  gold disc. It doesn't compete with the selected day: selection is blue (#4a9eff dark, #1a56b0 light); only today
+  itself, when selected, keeps gold. A gig day has a faint gold edge and a gold bar, distinct from today's solid ring.
+  Left as it is; a quieter today (a gold dot or underline) is the bandleader's call if wanted.
+- [x] **SETLIST-DRAG-SCROLL**: dragging a setlist row didn't scroll the list, so with 13 rows on an 850-px phone a leader
+  couldn't drag the last song to the top (real bands have 20+). **Done:** `_ootDragScroller` in js/oot-app.js: while a
+  row is dragged, by finger or mouse, holding it near the top or bottom of the list's scroll area scrolls it smoothly,
+  faster the closer to the edge, only toward where the row is heading. Proof: dragscroll.browser.test.mjs (14 songs at
+  412×860: the last song dragged to first place by finger, then by mouse, the list scrolling itself to the top).
+- [ ] **GIG-CHANGE-SOUNDCHECK**: the Change the gig sheet has no sound-check field, though a gig has one (Edit gig).
+  Who gets stuck: a bandleader whose venue moves the sound check: they must edit the gig instead, so the band gets no
+  change notice and no Got it for it. Proof when built: gigchange.browser test changing only the sound check, with the
+  musician's notice reading "Sound check: 6:30 PM → 6:00 PM".
+- [x] **PROPOSAL-LIGHT-CONTRAST** (live-app bug): in light mode the rehearsal card on Proposal status stayed a
+  see-through dark purple and its Nudge, Vote / Change vote and Confirm rehearsal buttons took navy ink on it, almost
+  unreadable; on the Vote sheet an unchosen gold Maybe was faint on its grey row. **Done** (css/oot-menu-consistency.css;
+  aria-pressed on the answers): in light mode the card has the dark-mode look with white button ink; the vote rows are
+  white and unchosen answers take deeper inks of their colours. Dark mode unchanged. Who was stuck: every member using
+  light mode to vote or confirm a rehearsal. Proof: proposal-ink.browser.test.mjs PROPOSAL-LIGHT-CONTRAST, dark and light:
+  every text and button on Proposal status (Pat's and Sam's, before and after voting) and the Vote sheet reads at 4.5:1
+  or better against the pixels behind it. Pictures: scratchpad/polish/plc-{before,after}/.
 - [x] **ASSIST-P0** *(Rich, Dec 24, requests 424 / 429 / 430: "the AI assistant would pass out the information and start filling things in")* The groundwork for the band assistant, with no AI and no spend: every form it will fill can now open already filled in. Who was stuck: nobody yet (no entry point is shown); P1 (a rules quick-fill) and the AI phases had nothing to hand their result to, and GIG-OFFER's Confirm had no way to open a booked gig pre-filled.
   - **Done:** js/oot-assist.js, `window.OOT_ASSIST`: `register(action, { roles, open(prefill), button, sends, deny, suggest })`, `list(role)`, `open(action, prefill)`. `open` checks the person's live band role first: a musician asking for a leaders' form gets the app's own wording ("Only the bandleader (owner or admin) can book gigs.") and nothing opens; where a suggest path exists for their role (`suggest`), the refusal offers it instead.
   - Registered: gig (New gig), payTerms (Edit gig → Payment · private, or New gig with terms), gigChange, rehearsal, suggestSong, addSongs (Quick Paste), busy (Mark unavailable), announcement, flyer (the words only: catchphrase, message, doors, cover, tickets; date, time and place stay the gig's own). Prefill hooks added to `openGigSheet(ev, { prefill })`, `openNewProposalModal(prefill)`, `openSongSuggestModal(prefill)`, `openAnnouncementsModal(prefill)` (private bands; the shared-app paths are unchanged). Fields are set only through each form's own inputs and buttons; no new write path.

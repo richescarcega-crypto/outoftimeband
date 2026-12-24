@@ -57,7 +57,30 @@ async function setlistMenu(page, name, label) {
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
   await page.locator('.setlist-expanded-kebab').first().click();
+  // MENU-DIM-FLASH (Dec 24): items that load before their sheet opens keep the menu up until the sheet (or a note) is
+  // there: every frame from the tap shows the menu, the sheet or the note, never the bare page. Logged per frame
+  // (page code reading the screen; inspection only).
+  const watch = /Publish for the gig|Stage setlist|Stage mode/.test(label);
+  if (watch) await page.evaluate(() => {
+    const L = window.__menuFrames = { frames: 0, bare: 0, done: false }, t0 = performance.now();
+    const shown = (el) => !!el && el.isConnected && el.getClientRects().length > 0;
+    const tick = () => {
+      const menu = document.getElementById('setlist-expanded-action-backdrop');
+      const sheet = ['oot-pub', 'oot-stage', 'oot-stagemode'].some((id) => shown(document.getElementById(id)));
+      const t = document.getElementById('app-toast'), note = !!t && t.style.display !== 'none';
+      L.frames++;
+      if (!menu && !sheet && !note) L.bare++;
+      if (((sheet || note) && !menu) || performance.now() - t0 > 4000) { L.done = true; return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
+  if (watch) {
+    await page.waitForFunction(() => window.__menuFrames.done, null, { timeout: 10000 });
+    const L = await page.evaluate(() => window.__menuFrames);
+    assert.equal(L.bare, 0, `MENU-DIM-FLASH: no bare frame between the menu and ${label}: ` + JSON.stringify(L));
+  }
 }
 async function pick(page, titles) {
   await page.waitForSelector('#song-picker', { state: 'visible' });

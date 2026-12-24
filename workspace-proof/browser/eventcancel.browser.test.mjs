@@ -200,7 +200,7 @@ test('CX1 the leader cancels the next gig from Home\'s pill and the next rehears
   await J.openTab(sp, 'home', '#oot-home-notices');
   await sp.click('#oot-home-notices');
   await sp.waitForSelector('#oot-notice-sheet .ns-item');
-  assert.match(flat(await sp.innerText('#oot-notice-sheet .ns-item')), /^Night Ferry Harbor Lights Night is canceled \w{3}, \w{3} \d+ · Venue closed for repairs From Rory Lane · not opened yet Open the gig in Night Ferry$/);
+  assert.match(flat(await sp.innerText('#oot-notice-sheet .ns-item')), /^Night Ferry Harbor Lights Night is canceled \w{3}, \w{3} \d+ · Venue closed for repairs From Rory Lane Open the gig in Night Ferry$/, 'NOTICE-OPENED-WORDS: no "not opened yet" on the viewer\'s own notice');
   await sp.click('#oot-notice-sheet .ns-open');
   await sp.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-ack', { timeout: 20000 });
   await sp.click('#oot-gc-box .gc-ack');

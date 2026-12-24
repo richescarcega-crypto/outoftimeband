@@ -292,6 +292,9 @@ async function tour(page, who, bandKey, problems) {
     if (tab === 'home') {
       const next = LB.GIGS.filter((g) => g.band === bandKey && g.n >= 0).sort((a, b) => a.n - b.n)[0];
       if (!text.includes(next.name)) problems.push(`${where}: Home doesn't show the next gig ${next.name}`);
+      // TR-HOME-TILE-CUT (Dec 24): the next-gig and next-rehearsal tiles show the whole name (two lines at most), not "…".
+      const cut = await page.$$eval('#oot-twin .oot-pill:not(.oot-pill-empty) .op-m', (ms) => ms.filter((m) => m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1).map((m) => m.textContent));
+      if (cut.length) problems.push(`${where}: Home tile name cut off: ${cut.join(' | ')}`);
     }
     await page.screenshot({ path: path.join(SHOTS, `${tag}-${TABS.indexOf(tab) + 1}-${tab}.png`) });
     if (tab === 'chat') {

@@ -143,8 +143,9 @@ test('SN1 a gig\'s setlist button reads View setlist for leader and musician; th
   await page.waitForSelector('#sll .expanded-setlist-header .sl-gig-line', { timeout: 15000 });
   const title = await oneLine(page, '#sll .expanded-setlist-header > div > div:first-child');
   assert.ok(title.nowrap && title.ellipsis && title.cut && title.h < title.lh * 1.6 && title.inView, 'long setlist name: one line, ellipsis: ' + JSON.stringify(title));
-  const gl = await oneLine(page, '#sll .expanded-setlist-header .sl-gig-line');
-  assert.ok(gl.nowrap && gl.ellipsis && gl.inView, 'gig line: one line: ' + JSON.stringify(gl));
+  // SETLIST-SUB-CUT (Dec 24): the gig line may wrap to two lines rather than being cut; it is whole and in view.
+  const gl = await page.$eval('#sll .expanded-setlist-header .sl-gig-line', (el) => { const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight); const r = el.getBoundingClientRect(); return { wrap: cs.whiteSpace, clamp: cs.webkitLineClamp, lines: Math.round(r.height / lh), cut: el.scrollHeight > el.clientHeight + 1, inView: r.right <= window.innerWidth + 1 }; });
+  assert.ok(gl.wrap === 'normal' && gl.lines <= 2 && !gl.cut && gl.inView, 'gig line: whole, on at most two lines: ' + JSON.stringify(gl));
   assert.match(flat(await page.innerText('#sll .expanded-setlist-header .sl-gig-line')), /^Gig · Harbor Lights · Bayview · /);
   await shot(page, 'after-setlist-header-long', '#sll .expanded-setlist-header');
   await openDay(page, 1, 20);

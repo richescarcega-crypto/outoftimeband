@@ -111,7 +111,9 @@
     if (!gig) return '';
     var date = gig.date ? (typeof formatDate === 'function' ? formatDate(gig.date) : gig.date) : '';
     var first = nameIsGigTitle(setlistName, gig, formatDate) ? 'Gig' : (gig.title || 'Gig');
-    return [first, gig.venue, gig.city, date].filter(Boolean).join(' · ');
+    // SETLIST-SUB-CUT (Dec 24): a gig named after its venue ("Friday at Pier Street Hall") doesn't say the venue twice.
+    var venue = gig.venue && first !== 'Gig' && String(first).toLowerCase().indexOf(String(gig.venue).trim().toLowerCase()) >= 0 ? '' : gig.venue;
+    return [first, venue, gig.city, date].filter(Boolean).join(' · ');
   }
   // GIG-DATE-WORDS (content audit, Dec 24): the app passes its date words (formatDate: "Sat, Dec 19"); without one the
   // label keeps the stored date, as before.

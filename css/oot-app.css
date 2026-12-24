@@ -15716,3 +15716,14 @@ body.light #whats-new-skip-pill{
 #oot-verify .vf-msg{margin:12px 0 0;font-size:14px;line-height:1.4;color:#ffd27a;}
 #oot-verify .vf-msg:empty{display:none;}
 body.light #oot-verify .vf-msg{color:#7a4a00;}
+
+/* ACK-NOTE-WRAP (publish-setlist frame review, Dec 23): the green note wrapped at half the screen ("Acknowledged — Pat /
+   Rivera can see you got / it"): placed at left:50%, its shrink-to-fit width only had the right half of the screen.
+   It now takes its own text's width, up to the 86vw it always allowed, and splits a long note into even lines.
+   TR-TOAST-COVER / ACK-NOTE-WRAP: it sat 132 px up, over the cards an action had just changed (the gig's Set time and
+   Notes after Got it). It now sits over neutral space: on a tab, low over the tab bar; while a sheet is open (sheets
+   rise from the bottom, with their Save and Got it buttons there), at the top, over the dimmed band bar. Taps still go
+   through it. */
+#app-toast{width:max-content;text-wrap:balance;box-sizing:border-box;bottom:calc(8px + env(safe-area-inset-bottom, 0px)) !important;}
+body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), .ov.on, #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{
+  bottom:auto !important;top:calc(8px + env(safe-area-inset-top, 0px));}

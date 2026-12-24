@@ -146,6 +146,17 @@ for (const mode of ['dark', 'light']) {
     assert.equal(s2.scrollH, s1.scrollH, 'the fade added no height (nothing moves when it goes)');
     await p.locator('#setlist-expanded-action-sheet .songs-sheet-btn', { hasText: 'Delete setlist' }).click({ trial: true });
 
+    // SHEET-SCROLL-ABOVE-HEADER / MENU-SCROLL-TOP-CLIP: scrolled to its end, nothing of the rows shows above the pinned
+    // title bar: the bar starts on the sheet's top edge (inside its border), and the strip just under the edge is the bar.
+    const top = await sheet.evaluate((sh) => {   // shortcut (named above): read with evaluate
+      const r = sh.getBoundingClientRect(), head = sh.querySelector(':scope > .songs-sheet-head'), h = head.getBoundingClientRect();
+      const bw = parseFloat(getComputedStyle(sh).borderTopWidth) || 0, x = r.left + r.width / 2;
+      const hits = [1, 2, 3].map((d) => { const e = document.elementFromPoint(x, r.top + bw + d - 0.5); return !!e && (e === head || head.contains(e)); });
+      return { gap: Math.round((h.top - r.top - bw) * 10) / 10, hits, scrollTop: sh.scrollTop };
+    });
+    assert.ok(top.scrollTop > 0 && top.gap <= 0.5, 'the title bar sits on the sheet\'s top edge while scrolled: ' + JSON.stringify(top));
+    assert.deepEqual(top.hits, [true, true, true], 'the strip under the sheet\'s top edge is the title bar, not a row: ' + JSON.stringify(top));
+
     // Back up a little: the fade comes back.
     await p.mouse.wheel(0, -200);
     await p.waitForFunction(() => document.getElementById('setlist-expanded-action-sheet').classList.contains('oot-more-below'), null, { timeout: 3000 });

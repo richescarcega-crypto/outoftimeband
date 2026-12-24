@@ -163,6 +163,10 @@ test('G5 the setlist header does not say the gig title twice (SETLIST-PILL-NAME)
   assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night · Thu, Dec 31'), 'Gig · Pier Room · Bayview · Thu, Dec 31', 'an older "<title> · <date>" name');
   assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night set'), 'Harbor Night · Pier Room · Bayview · Thu, Dec 31', 'a different name keeps the title');
   assert.equal(GIGS.linkedLabel(g, f, 'Harbor Night · Fri, Jan 1'), 'Harbor Night · Pier Room · Bayview · Thu, Dec 31', 'another date is another name');
+  // SETLIST-SUB-CUT: a gig named after its venue says the venue once.
+  const v = { id: 'g2', title: 'Friday at the Pier Room', venue: 'Pier Room', city: 'Bayview', date: '2026-12-31' };
+  assert.equal(GIGS.linkedLabel(v, f, 'Pier Set'), 'Friday at the Pier Room · Bayview · Thu, Dec 31', 'the venue in the gig name is not repeated');
+  assert.equal(GIGS.linkedLabel(v, f, 'Friday at the Pier Room'), 'Gig · Pier Room · Bayview · Thu, Dec 31', 'named after the gig: the venue stays');
   assert.equal(GIGS.linkedLabel(g, f), 'Harbor Night · Pier Room · Bayview · Thu, Dec 31', 'no name given: unchanged');
   assert.equal(GIGS.linkedLabel({ ...g, title: 'Harbor Night (late)' }, f, 'Harbor Night'), 'Harbor Night (late) · Pier Room · Bayview · Thu, Dec 31', 'the gig renamed: its live title shows again');
   assert.equal(GIGS.linkedLabel({ id: 'g2', title: '', venue: 'Pier Room' }, f, ''), 'Gig · Pier Room', 'untitled gig, unnamed setlist');

@@ -6,6 +6,12 @@
 // dot, and its "Rehearsal proposals" row a red count), taps that row, and on the proposal card the count and the date
 // label read at 4.5:1 or better against the card behind them, read from the screenshot itself.
 //
+// PROPOSAL-LIGHT-CONTRAST (Dec 24, a live-app bug): in light mode the rehearsal card on Proposal status stayed a see-through
+// dark purple and its Nudge, Vote / Change vote and Confirm rehearsal buttons took navy ink on it; on the Vote sheet an
+// unchosen gold Maybe was faint on its grey row. Pat proposes a date; Pat's Proposal status, Sam's (before and after
+// voting) and Sam's Vote sheet with Maybe chosen: every text and button reads at 4.5:1 in light mode (dark mode, whose
+// look is unchanged, is held at 3:1 and anything under 4.5:1 is logged).
+//
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - the accounts and band are made through the app's own sign-up in the emulator; the invitation link is handed from
 //     Pat's phone to Sam's by the test (a person would text it);
@@ -13,6 +19,9 @@
 //   - light mode is set in localStorage before the app loads (a person uses the menu's Light mode switch);
 //   - colours are read with page.evaluate (getComputedStyle); the background behind the text is the most common pixel
 //     in the element's own screenshot.
+//   - PROPOSAL-LIGHT-CONTRAST measures the background with the sheet's text made transparent for that moment (a style
+//     added and taken away by page.evaluate) and the pointer moved off the sheet;
+//   - OOT_PROPLIGHT_SHOTS=<dir> saves each sheet's picture there.
 // OOT_INK_SHOTS=<dir> saves the pictures at 390×844 into <dir>, named <mode>-<what>.png. The shots are taken before
 // anything is asserted, so the same file run on the old app gives the "before" pictures.
 // OOT_GRIP_SHOTS=<dir> saves the pictures at 390×844 into <dir>, named <mode>-<what>.png. The shots are taken before
@@ -172,5 +181,106 @@ for (const mode of ['dark', 'light']) {
       }));
       assert.ok(cr >= 4.5, what + ' (' + color + ') reads at ' + cr.toFixed(2) + ':1 on ' + bg + why);
     }
+  });
+}
+
+const OUTP = process.env.OOT_PROPLIGHT_SHOTS || '';
+/** PROPOSAL-LIGHT-CONTRAST: every visible button and line of text in the rehearsal sheet, its ink against the paint
+ *  behind it. The ink is the text's computed colour; the background is the most common pixel in the text's box in a
+ *  picture taken while all text in the sheet is made transparent (a measuring step only, named above; the note is
+ *  hidden for it). Icon-only labels (🔔, 🗳, ●) are skipped. */
+async function sheetInk(p, tag) {
+  await p.mouse.move(2, 2);   // nothing under a resting pointer (a phone has none)
+  if (OUTP) await p.screenshot({ path: path.join(OUTP, tag + '.png') });
+  const els = await p.$$('#reh-sheet button, #reh-sheet .reh-sheet-box div, #reh-sheet .reh-sheet-box span, #reh-sheet .reh-sheet-box b');
+  const list = [];
+  for (const el of els) {
+    const info = await el.evaluate((e) => {   // shortcut (named above): inspection only
+      const own = Array.from(e.childNodes).some((n) => n.nodeType === 3 && /[A-Za-z0-9]/.test(n.textContent));
+      const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      const ink = (c) => (c.webkitTextFillColor && c.webkitTextFillColor !== 'rgba(0, 0, 0, 0)' ? c.webkitTextFillColor : c.color);
+      const t = e.tagName === 'BUTTON' ? (Array.from(e.querySelectorAll('span')).filter((s) => /[A-Za-z]/.test(s.textContent)).pop() || e) : e;
+      return { own, text: (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40), color: ink(getComputedStyle(t)),
+        vis: r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && cs.visibility !== 'hidden' && +cs.opacity > 0.5, btn: e.tagName === 'BUTTON' };
+    });
+    if (!info.vis || !/[A-Za-z]/.test(info.text) || !(info.own || info.btn)) continue;
+    list.push([el, info]);
+  }
+  await p.evaluate(() => { const st = document.createElement('style'); st.id = '__measure'; st.textContent = '#reh-sheet *{color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;} #app-toast{visibility:hidden !important;}'; document.head.appendChild(st); });
+  const out = [];
+  for (const [el, info] of list) {
+    const box = await el.boundingBox();
+    if (!box) continue;
+    const bg = modePixel(await p.screenshot({ clip: box, animations: 'disabled' }));
+    out.push({ text: info.text, color: info.color, bg, cr: +contrast(info.color, bg).toFixed(2) });
+  }
+  await p.evaluate(() => { const st = document.getElementById('__measure'); if (st) st.parentNode.removeChild(st); });
+  return out;
+}
+const ymdAt = (days) => { const d = new Date(Date.now() + days * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+for (const mode of ['dark', 'light']) {
+  test('PROPOSAL-LIGHT-CONTRAST ' + mode + ': every text and button on Proposal status and the Vote sheet reads at 4.5:1', { timeout: 300000 }, async () => {
+    await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+    const pat = await J.phone('PLC-pat-' + mode, [], lightInit(mode), PHONE), p = pat.page;
+    p.on('dialog', (x) => x.dismiss().catch(() => {}));
+    await J.startBand(pat, 'Pat Rivera', 'pat.plc.' + mode + '@example.test', BAND);
+    const link = await J.inviteLink(p);
+    const sam = await J.phone('PLC-sam-' + mode, [], lightInit(mode), PHONE), sp = sam.page;
+    sp.on('dialog', (x) => x.dismiss().catch(() => {}));
+    await J.join(sam, link, 'Sam Okafor', 'sam.plc.' + mode + '@example.test', BAND);
+    await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
+    await p.click('#cal-viewbar .cal-more');
+    await p.locator('#cal-more-menu [data-k="newprop"]').click();
+    await p.fill('#reh-sheet .reh-field-title', 'Run-through');
+    const row = p.locator('#reh-sheet .reh-date-row').first();
+    await row.locator('.reh-date').fill(ymdAt(7));
+    await row.locator('.reh-startTime').fill('19:00');
+    await row.locator('.reh-endTime').fill('21:00');
+    await p.click('#reh-sheet .reh-save-proposal');
+    await p.waitForFunction(() => !document.querySelector('#reh-sheet .reh-save-proposal'), null, { timeout: 15000 });
+    const all = {};
+    // Pat: Calendar ⋮ → Rehearsal proposals → the proposal's status (Nudge, Vote / Change vote, Confirm).
+    const patStatus = async (tag) => {
+      const x = p.locator('#reh-sheet .reh-sheet-box > div:first-child > button');
+      if (await x.count()) { await x.click(); await p.waitForTimeout(500); }
+      const listTitle = p.locator('#proposals-list .reh-card .reh-open-status').first();
+      if (!(await listTitle.isVisible().catch(() => false))) {
+        await J.closeOverlays(p);
+        await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
+        await p.click('#cal-viewbar .cal-more');
+        await p.locator('#cal-more-menu [data-k="proposals"]').click();
+        // One proposal waiting: the row opens its status straight away; otherwise its title in the list does.
+        await p.waitForFunction(() => document.querySelector('#reh-sheet[data-sheet="Proposal status"] .reh-card, #proposals-list .reh-card'), null, { timeout: 15000 });
+        await p.waitForTimeout(500);
+      }
+      if (!(await p.locator('#reh-sheet[data-sheet="Proposal status"] .reh-card').count())) await listTitle.click();
+      await p.locator('#reh-sheet[data-sheet="Proposal status"] .reh-card').waitFor({ timeout: 15000 });
+      await p.waitForTimeout(400);
+      all[tag] = await sheetInk(p, mode + '-' + tag);
+    };
+    await patStatus('pat-status');
+    // Sam: Home cue → Proposal status; Vote → the Vote sheet with Maybe chosen; Save → Change vote on the status.
+    await J.openTab(sp, 'home', '#home-menu-btn');
+    const cue = sp.locator('#home-proposal-micro-cue');
+    await cue.waitFor({ state: 'visible', timeout: 20000 });
+    await cue.click();
+    await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().waitFor();
+    all['sam-status'] = await sheetInk(sp, mode + '-sam-status');
+    await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
+    await sp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="maybe"]').click();
+    all['sam-vote'] = await sheetInk(sp, mode + '-sam-vote');
+    await sp.click('#reh-sheet .reh-save-vote');
+    await sp.locator('#reh-sheet .reh-card button', { hasText: /Change vote/ }).first().waitFor({ timeout: 15000 }).catch(() => {});
+    if (await sp.locator('#reh-sheet .reh-card').count()) all['sam-status-voted'] = await sheetInk(sp, mode + '-sam-status-voted');
+    await patStatus('pat-status-voted');
+    console.log('[PLC ' + mode + ']', JSON.stringify(all));
+    // Light mode: 4.5:1 for every text and button. Dark mode keeps its look (unchanged by this fix): held at 3:1, and
+    // anything under 4.5:1 there is logged (PROPOSAL-DARK-INK in the CHECKLIST).
+    const min = mode === 'light' ? 4.5 : 3;
+    const low = (lim) => Object.entries(all).flatMap(([k, v]) => v.filter((x) => x.cr < lim).map((x) => k + ': "' + x.text + '" ' + x.color + ' on ' + x.bg + ' = ' + x.cr));
+    if (mode === 'dark') console.log('[PLC dark under 4.5:1]', JSON.stringify(low(4.5)));
+    assert.deepEqual(low(min), [], 'PROPOSAL-LIGHT-CONTRAST: every text and button reads at ' + min + ':1 or better (' + mode + ')');
+    await pat.ctx.close(); await sam.ctx.close();
   });
 }

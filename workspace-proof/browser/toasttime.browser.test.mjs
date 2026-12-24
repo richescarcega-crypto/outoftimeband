@@ -5,8 +5,9 @@
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - the gig is added through Calendar a few days back (as the Help lesson does off camera);
-//   - whether the note shows is read (not changed) in the page with getComputedStyle.
-// No page.evaluate drives the app, no seeding, no injected sign-in: every write is a tap or typing.
+//   - whether the note shows is read (not changed) in the page with getComputedStyle;
+//   - ACK-NOTE-WRAP's last check shows one note with the app's toast() through page.evaluate.
+// No seeding, no injected sign-in: every write is a tap or typing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -66,6 +67,15 @@ test('TT1 + TT2 a long confirmation note stays up to be read, and stays while a 
   // TT1: read at 4.8 s (the 5 s floor), gone by 9 s.
   const at = await logGig(p, 'Pier Street Hall');
   assert.equal(await toastText(p), 'Pier Street Hall logged. Tap it to mark people paid.', 'wording unchanged');
+  // ACK-NOTE-WRAP / TR-TOAST-COVER (Dec 24): the note takes its text's width (it used to wrap at half the screen), splits
+  // into at most two even lines, and sits low, over the tab bar, clear of the screen's content.
+  await p.waitForFunction(() => +getComputedStyle(document.getElementById('app-toast')).opacity > 0.9);
+  const tb = await p.evaluate(() => { const t = document.getElementById('app-toast'), r = t.getBoundingClientRect(), cs = getComputedStyle(t); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2; const sh = document.querySelector('.oot-sheet-ov, #oot-pay-log'); return { w: r.width, top: r.top, bottom: r.bottom, vh: innerHeight, vw: innerWidth, sheetTop: sh ? Math.round(Array.from(sh.querySelectorAll('*')).filter((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.getBoundingClientRect().top).sort((a, b) => a - b)[0] || 0) : null, lines: Math.round((r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2) / lh), wrap: cs.textWrap || cs.textWrapStyle || '' }; });
+  assert.ok(tb.w > tb.vw * 0.6, 'the note is wider than half the screen: ' + JSON.stringify(tb));
+  assert.ok(tb.lines <= 2, 'two lines at most: ' + JSON.stringify(tb));
+  assert.match(tb.wrap, /balance/, 'lines balanced');
+  // Pay's log sheet is open here: the note sits at the top, over the dimmed band bar, clear of the sheet.
+  assert.ok(tb.sheetTop != null ? tb.top <= 24 && tb.bottom <= tb.sheetTop + 1 : tb.vh - tb.bottom <= 24, 'the note sits over neutral space (top with a sheet open, else over the tab bar): ' + JSON.stringify(tb));
   await p.waitForTimeout(Math.max(0, at + 4800 - Date.now()));
   assert.equal(await showing(p), true, 'still up at 4.8 s');
   await p.waitForTimeout(Math.max(0, at + 9000 - Date.now()));
@@ -86,6 +96,10 @@ test('TT1 + TT2 a long confirmation note stays up to be read, and stays while a 
   await p.waitForFunction(() => { const c = getComputedStyle(document.getElementById('app-toast')); return c.display === 'none' || +c.opacity < 0.1; }, null, { timeout: 4000 });
   const gone = Date.now() - off;
   assert.ok(gone >= 1400 && gone < 2600, 'gone about 1.5 s after the pointer left: ' + gone + ' ms');
+  // ACK-NOTE-WRAP: a short last word never sits alone ("…can see you got / it"). Shortcut (named): the note is shown with
+  // the app's own toast() through page.evaluate, with the words Sam's Got it shows.
+  const tail = await p.evaluate(() => { toast('Acknowledged — Pat Rivera can see you got it', { tone: 'success' }); const t = document.getElementById('app-toast'), s = t.querySelector('.oot-toast-tail'); return { text: t.textContent, tail: s ? s.textContent : null, nowrap: s ? getComputedStyle(s).whiteSpace : null }; });
+  assert.deepEqual(tail, { text: 'Acknowledged — Pat Rivera can see you got it', tail: 'got it', nowrap: 'nowrap' }, 'the last words stay together; the text is unchanged');
   assert.deepEqual(pageErrors, []);
   await pat.ctx.close();
 });
