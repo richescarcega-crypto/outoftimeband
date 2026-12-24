@@ -29,7 +29,7 @@ import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER } from './tutorial-kit.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
-import { walkMenu, typeInLine } from './tutorial-calfind.mjs';
+import { walkMenu } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -63,6 +63,28 @@ async function untilWordAt(R, id, before, pad = 0) {
   const i = L.LINE[id].text.indexOf(before); assert.ok(i > 0, `"${id}" says "${before}"`);
   const t = L.wordEnd ? L.wordEnd(id, i) : null;
   await R.until(Math.max(0, (t != null ? t : L.dur(id) * i / L.LINE[id].text.length) + pad) / L.dur(id), 0);
+}
+/** Chat take 22 (aborted at filming: the band message was still being typed 1.46 s after its line; a key took
+ *  ~50 ms more than its delay under the recorder, and that varies with load). Keys are paced to the line as they go:
+ *  after each key the typing waits only until that key's share of the time to `lead` s before the line's measured last
+ *  word, so a slow key is made up by the next ones. Recording only; it fails the take (as typeInLine does) if the
+ *  typing ends less than 0.2 s before the words do. */
+async function typePaced(R, s, sel, text, lead = 0.6) {
+  const loc = typeof sel === 'string' ? s.page.locator(sel) : sel;
+  if (!RECORD) return loc.pressSequentially(text);
+  R.commit();
+  const cue = R.cues[R.cues.length - 1];
+  const now = () => (Date.now() - s.t0) / 1000;
+  const end = cue.t + L.spoken(cue.id), t0 = now(), n = text.length, target = end - lead;
+  await loc.focus();
+  for (let i = 0; i < n; i++) {
+    await s.page.keyboard.type(text[i]);
+    const wait = t0 + (i + 1) * (target - t0) / n - now();
+    if (wait > 0) await s.page.waitForTimeout(Math.round(wait * 1000));
+  }
+  const margin = end - now();
+  console.log(`[TYPE-PACED] ${cue.id}: "${text.slice(0, 30)}" over ${(now() - t0).toFixed(2)} s, done ${margin.toFixed(2)} s before the words end`);
+  assert.ok(margin >= 0.2, `request 88: "${text}" ended ${margin.toFixed(2)} s before line "${cue.id}"'s words (under 0.2 s)`);
 }
 /** Chat take-21 review: an in-app banner still sliding out (opacity 0 is set as it starts to leave) flashed by at the
  *  phone change. Recording only: wait until it is really gone (display none, set ~0.4 s later). */
@@ -124,7 +146,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(pat, 'send');
   await R.spot(pat, p.locator('#cin'));
-  await typeInLine(R, L, pat, '#cin', MSG, 0.8);
+  await typePaced(R, pat, '#cin', MSG);   // take 22: paced key by key (it ran 1.46 s over at a fixed 43 ms)
   await R.unspot(pat);
   await R.showEach(pat, [p.locator('#cin')]);   // Rich, Dec 13: what was typed, held and ringed, before Send
   R.say(pat, 'send2');   // request 88: the line says what's typed; Send has its own cue
@@ -258,7 +280,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.settle();
   R.say(sam, 'dmsend');
   if (RECORD) await R.spot(sam, sp.locator('#cin'));   // take-21 review: the box is ringed while it's typed in and said
-  await typeInLine(R, L, sam, '#cin', DM, 0.8);   // 0.8: on a busy machine the full line ran 0.01 s over (Dec 14)
+  await typePaced(R, sam, '#cin', DM);   // 0.8: on a busy machine the full line ran 0.01 s over (Dec 14)
   await R.showEach(sam, [sp.locator('#cin')]);
   R.say(sam, 'dmsend2');
   if (RECORD) R.afterNextTap(() => has(sp, DM));
@@ -303,10 +325,9 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await has(p, DM);
   R.say(pat, 'replysend');
   if (RECORD) await R.spot(pat, p.locator('#cin'));   // take-21 review: the box is ringed while it's typed in and said
-  // Filming blocker (Dec 23): at the full share the reply was typed at 60 ms a key and still being typed 0.03 s after
-  // the line ended (a key costs ~37 ms more than its delay under the recorder). It now gets 0.6 of what's left of the
-  // line (~26 ms a key, as the DM's 32), so it ends ~0.8 s before the words do.
-  await typeInLine(R, L, pat, '#cin', REPLY, 0.6);
+  // Filming blocker (Dec 23): at a fixed 60 ms a key the reply was still being typed 0.03 s after the line ended; it is
+  // paced key by key now (typePaced), to end 0.6 s before the words do.
+  await typePaced(R, pat, '#cin', REPLY);
   await R.showEach(pat, [p.locator('#cin')]);
   R.say(pat, 'replysend2');
   if (RECORD) R.afterNextTap(() => has(p, REPLY));

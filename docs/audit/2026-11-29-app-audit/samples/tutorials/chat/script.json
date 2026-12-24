@@ -31,7 +31,7 @@
   {
    "id": "send",
    "who": "pat",
-   "text": "Type your message: Load-in is 5:30 next Saturday. Bring the long cables!"
+   "text": "Type your message to the band: Load-in is 5:30 next Saturday. Bring the long cables!"
   },
   {
    "id": "send2",
@@ -116,7 +116,7 @@
   {
    "id": "dmsend",
    "who": "sam",
-   "text": "Sam types: can I borrow your tuner next Saturday?"
+   "text": "Sam types a direct message: can I borrow your tuner next Saturday?"
   },
   {
    "id": "dmsend2",
