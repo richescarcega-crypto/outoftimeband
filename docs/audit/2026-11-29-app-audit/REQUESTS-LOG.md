@@ -966,3 +966,10 @@ it in other places too: sentence structure and word choice.
 - Then: "the app should be sold anywhere in the world or to anyone who operates anywhere in the world." Added a
   section for people outside the US (EU, UK, Canada, Australia): transfer to the US, legal basis, rights, complaint to
   a local authority, 30-day answers. Worldwide sales make an attorney's review before paid launch more important.
+
+## 435 — Dec 24: Rich at the desktop: Cloudflare key and the app's support email
+- Rich made a Cloudflare Workers AI token (Workers AI template, his account only) and pasted it into the secure
+  form. Checked: the token is active and a real model answered. Real-model scoring of the assistant started (free
+  allowance only).
+- Rich made the app's support and privacy address: giglinesupport@gmail.com. It is now the privacy contact in the
+  app's pages (js/oot-legal.js CONFIG.privacyEmail), the privacy policy draft and the beta terms.

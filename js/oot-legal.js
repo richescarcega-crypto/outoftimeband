@@ -22,7 +22,7 @@
     // "Last updated" on both pages (YYYY-MM-DD).
     lastUpdated: '2026-12-24',
     // PRIVACY-CONTACT: the dedicated address the bandleader creates. Empty until then (pages say "Send feedback in the app").
-    privacyEmail: '',
+    privacyEmail: 'giglinesupport@gmail.com',
     // Who runs the app, as the policy's "Who we are" names them.
     operator: 'Rich Escarcega'
   };

@@ -58,5 +58,5 @@ Answered by Rich on Dec 24 (request 434):
 - **Governing law:** California, with the California rights section in [PRIVACY-POLICY-DRAFT.md](PRIVACY-POLICY-DRAFT.md).
 
 Still open:
-- The contact address for privacy questions (a dedicated email Rich creates).
+- ~~The contact address for privacy questions~~: giglinesupport@gmail.com (Dec 24).
 - Whether point 10's disclaimer wording is enough (attorney, before paid launch).

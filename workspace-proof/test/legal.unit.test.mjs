@@ -41,7 +41,7 @@ function section(md, start, end) {
 
 test('LEGAL1 the Privacy policy page says every sentence of PRIVACY-POLICY-DRAFT.md', () => {
   const md = fs.readFileSync(path.join(AUDIT, 'PRIVACY-POLICY-DRAFT.md'), 'utf8');
-  const shown = flat(L.plainText('privacy', NO_MAIL));
+  const shown = flat(L.plainText('privacy', L.CONFIG));   // the draft now names the real contact address (Dec 24)
   const want = draftSentences(section(md, '## ' + OOT_BRAND.name + ' privacy policy'));
   assert.ok(want.length > 30, 'read the draft: ' + want.length);
   const missing = want.filter((s) => !shown.includes(s));

@@ -1,6 +1,6 @@
 # GigLine privacy policy (draft for Rich's review)
 
-**Status:** draft, updated 2026-12-24. Not legal advice. Rich answered the open questions on Dec 24 (request 434): the suggested retention times, 18 and older, California. Two blanks remain: the go-live date (filled in on the day) and the privacy contact address (Rich creates a dedicated email). An attorney should read it before paid launch. Written in plain words on purpose.
+**Status:** draft, updated 2026-12-24. Not legal advice. Rich answered the open questions on Dec 24 (request 434): the suggested retention times, 18 and older, California. One blank remains: the go-live date (filled in on the day). The privacy contact address is giglinesupport@gmail.com (made Dec 24). An attorney should read it before paid launch. Written in plain words on purpose.
 
 ---
 
@@ -11,7 +11,7 @@
 GigLine is an app for running a band: gigs, rehearsals, songs, setlists, flyers, chat and pay. This page says what GigLine keeps about you, who can see it, and how to get it deleted.
 
 ### 1. Who we are
-GigLine is run by Rich Escarcega ("we"). Questions about your information: **[privacy contact address: a dedicated email Rich creates]**.
+GigLine is run by Rich Escarcega ("we"). Questions about your information: **giglinesupport@gmail.com**.
 
 ### 2. What we keep, and why
 
