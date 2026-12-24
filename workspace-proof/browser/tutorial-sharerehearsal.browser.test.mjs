@@ -1,15 +1,18 @@
 // Browser story TUT-SHREH (TUT-RECUT lesson 17a, re-made Dec 13 for Rich): "Share a rehearsal", live in template 2,
 // paced by tutorial-paced.mjs. Replaces the old stills cut (share-rehearsal-options) and drops its native-calendar part.
-// Harbor Street Band has its five people, its logo and band photo, and the rehearsal Run-through for Pier Street on
-// Tuesday Dec 15 (7:00–9:00 PM, The Garage). Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal →
+// It starts from the lesson band (lesson-band.mjs) on Thursday Dec 10: Harbor Street Band with its history, and the
+// rehearsal Run-through for Pier Street on Tuesday Dec 15 (7:00–9:00 PM, The Garage, 12 Elm Street), as "Find a rehearsal
+// date everyone can make" confirmed it. Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal →
 // what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note.
 // Pat: the rehearsal in the band chat. Ends: "Next: Book a gig." The two calendar-file buttons are named and ringed, not
 // tapped (every option is named, Dec 13; no native-calendar demo).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
-//   - Pat books the rehearsal off camera through the app's own Calendar screens (times typed with fill());
+//   - SEEDED DATA: the bands' history (songs, gigs, rehearsals including Run-through for Pier Street, setlists, pay,
+//     chat, contacts) is written straight to the emulator database with admin access (lesson-band.mjs seedHistory);
+//     join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut; a toast is waited out, never
@@ -22,7 +25,8 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { lessonBand, REHEARSALS, BANDS } from './lesson-band.mjs';
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -31,7 +35,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('share-rehearsal', { v2: true });
-const REH = 'Run-through for Pier Street', BAND = 'Harbor Street Band';
+const RH = REHEARSALS.find((r) => r.rid === 'reh-dec15'), REH = RH.title, BAND = BANDS.harbor.name;
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -59,9 +63,8 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   const sam = await J.phone('TUTSHREH-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p);
-  await J.addRehearsal(p, { months: 0, day: 15, title: REH, loc: 'The Garage', start: '7:00 PM', end: '9:00 PM' });
+  void init;
+  await lessonBand(J, testEnv, { pat, sam });
   await J.closeOverlays(p);
   // Off camera: Pat has the band chat open.
   await J.openTab(p, 'chat', '#chat-threads .chat-band-row');
@@ -101,7 +104,7 @@ test('TUT-SHREH Share a rehearsal: Sam sends the rehearsal to the band chat; Pat
   const one = sp.locator('#oot-schedshare .ss-one');
   await one.waitFor({ state: 'visible', timeout: 10000 });
   if (EXPLORE) console.log('[EXPLORE sheet]', JSON.stringify(await sp.locator('#oot-schedshare').innerText()));
-  assert.equal(flat(await one.innerText()), REH + ' Tue, Dec 15 · 7:00–9:00 PM The Garage');
+  assert.equal(flat(await one.innerText()), REH + ' Tue, Dec 15 · 7:00–9:00 PM ' + RH.loc, 'TRUTH: the rehearsal "Find a rehearsal date" booked');
   R.say(sam, 'what');
   await RR.along(sam, 'what', [[one, 'preview']]);
   const ss = (c) => sp.locator('#oot-schedshare ' + c);
