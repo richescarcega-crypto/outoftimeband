@@ -13,6 +13,7 @@ on **staging only** and test it hard. **The beta waits for the AI** (your decisi
    - "Who sees the band's money", your band's choice;
    - payment terms on gigs, and gig offers;
    - the Terms agreement at sign-up;
+   - leave a band, delete a band and delete my account, in the app;
    - your band's photos served privately (the public copies stop working).
 
    GitHub then asks you to approve the database permission changes. Each is one plain sentence on that page. The

@@ -5163,3 +5163,9 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
 - [x] **CONFIRM-SAFE-RED** *(busy lesson take 1; fixed f57bcd6: a conflict's safe choice keeps the plain secondary button, the go-ahead isn't red; busymark BM1 checks both buttons, dark and light)* The "Sam is busy that day" note shows "Choose different date" (the safe
   choice) in red, the app's colour for danger, beside a gold "Book anyway". Fix (visual, needs a yes): the plain
   button style for the safe choice. Proof: a frame of the note in dark and light.
+- [x] **PAY-VIS-CONTRAST (Dec 24)** The new line under Pay's header ("Only you and your bandleaders see your pay…")
+  was 3.57:1 on the Galaxy's dark-mode header blue and 3.99:1 on the iPhone's, below WCAG AA.
+  - **Who got stuck:** musicians in dark mode reading who sees their pay.
+  - **Done:** the line and its Change link use the same hues, lighter (#e6eefb, #e3f0ff), at least 4.6:1 on both
+    blues. Light mode is unchanged.
+  - **Proof:** phone audit PA1.

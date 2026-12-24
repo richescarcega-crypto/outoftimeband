@@ -29,7 +29,8 @@
       'Calendar shows a silver mark when a bandmate is busy, with their part, so you can pick a date everyone can make.',
       'Automatic reminders keep to your band\'s own time zone, between 9 AM and 9 PM.',
       'Menus, sheets and notes open more smoothly, and long setlists drag more easily.',
-      'The Terms and Privacy policy are in the app now, under Home ⋮ → Privacy & data. New accounts agree when they sign up, and everyone else is asked once.'
+      'The Terms and Privacy policy are in the app now, under Home ⋮ → Privacy & data. New accounts agree when they sign up, and everyone else is asked once.',
+      'Home ⋮ → Privacy & data: leave a band, delete a band you run, or delete your account, each with a clear confirm. Bandmates\' phones say what happened.'
     ] },
     { date: '2026-12-24', notes: [
       'New: Stage mode. Open a setlist, tap ⋮ → Stage mode, and play from your phone: one song at a time in big text, swipe or use a page-turner pedal for the next song, and the screen stays on.',
