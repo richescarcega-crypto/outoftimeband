@@ -23727,6 +23727,7 @@ function _confirmBlackoutConflictBeforeOpen(kind, dateStr, onProceed){
     title:bt ? bt.title : 'Blackout conflict — choose another date',
     message:_blackoutConflictMessage(kind, dateStr, conflicts, 'open'),
     destructive:true,
+    icon:'conflict',
     preferCancel:true,
     okLabel:bt ? bt.ok : 'Continue anyway',
     cancelLabel:'Choose different date'
@@ -23759,7 +23760,6 @@ function _confirmBlackoutConflictBeforeSave(kind, dateStr, onProceed){
 function _ootPastVenues(){
   var seen = {}, out = [];
   (events || []).filter(function(e){ return e && e.type === 'gig'; }).sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).forEach(function(e){
-    icon:'conflict',
     var d = gigDetails[String(e.id)] || {}, v = String(d.venue || '').trim(); if(!v) return;
     var k = v.toLowerCase().replace(/\s+/g, ' '); if(seen[k]) return; seen[k] = 1;
     out.push({ ev: e, det: d, venue: v });
