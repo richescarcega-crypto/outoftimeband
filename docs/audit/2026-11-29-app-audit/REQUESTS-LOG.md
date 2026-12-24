@@ -889,3 +889,8 @@ it in other places too: sentence structure and word choice.
 - His "Yes make it default" (422) also answered the busy-time question: sharing busy time is ON by default for a
   new personal event (the member can turn it off per event; bandmates see only busy and when, never what or
   where; saved events keep their setting). Real cover titles stay the lesson-band default.
+
+## 424 — Dec 24: Rich: opinion on an AI setup assistant (like a competitor's "Nix")
+- Not to build now. Design team review: three reviewers (product design, AI/platform engineering, business),
+  each covering all eight areas (value, scope options, how to build on this stack, cost, risks, effort,
+  competitive note, verdict); side-by-side comparison and one recommendation to Rich.
