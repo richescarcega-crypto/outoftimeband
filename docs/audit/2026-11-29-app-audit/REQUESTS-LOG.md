@@ -1021,3 +1021,7 @@ it in other places too: sentence structure and word choice.
   more lyrics per square inch of screen, maybe allow a pinch to increase or decrease size… have a save and apply to all
   selection or apply to this one only." Denser default, two-finger pinch, then "Keep this size: All songs · This song
   only" (per device); shown after the song if pinched mid-song.
+- "tapping start should start the click… for a beat of 4 or whatever the time is for that song… then, the audio cue,
+  then the count in. gotta give the user time to get ready… mostly, will be the drummer." Start = click begins at
+  once; default get-ready is one bar in the song's time; then the cue bar and count-in, audible (spoken or tones)
+  when the click is set to Audio or Both.
