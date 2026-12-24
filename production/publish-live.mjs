@@ -23,6 +23,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isPrivateBandImage } from '../workspace-proof/migration/band-images.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = process.env.GITHUB_REPOSITORY || 'richescarcega-crypto/outoftimeband';
@@ -51,6 +52,7 @@ export function leakCheck(dir) {
       const st = fs.statSync(p);
       if (st.isDirectory()) { walk(p); continue; }
       if (NAMES.test(n)) bad.push(rel + ' (a private file)');
+      if (isPrivateBandImage(n)) bad.push(rel + ' (a picture of the band\'s members: these stay private, PHOTOS-PRIVATE)');
       if (st.size < 8e6 && /\.(html|js|json|txt|css|map|webmanifest)$/i.test(n)) {
         const t = fs.readFileSync(p, 'utf8');
         for (const re of SECRETS) if (re.test(t)) { bad.push(rel + ' (looks like it holds a secret: ' + re.source.slice(0, 24) + '…)'); break; }

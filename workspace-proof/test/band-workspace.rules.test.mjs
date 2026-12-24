@@ -1821,6 +1821,25 @@ describe('R15 band images, venues and flyers', () => {
     }
     await assertFails(upload(MEMBERS.vsOwner, NEON, 'x1', 'photo'), 'other band cannot upload');
   });
+  test('R15.3b PHOTOS-PRIVATE: the band\'s original pictures (copied in by band-images-private.mjs) are readable by its members only', async () => {
+    // SEEDED: the pictures are written with the Admin SDK, as the copy tool writes them (fictional stand-in data).
+    const ids = ['r968-home-09', 'r968-group-14', 'r968-chat', 'r968-portrait-1'];
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of ids) {
+        await ctx.firestore().doc(P(NEON, 'media/' + id)).set({ kind: id.includes('portrait') ? 'portrait' : 'photo', mime: 'image/webp', width: 10, height: 10, hasAlpha: false, uploadedBy: 'nl1', createdAt: 1, rights: true, credit: 'From the original app', source: 'upload', parts: 1, crops: {}, renditions: {}, updatedBy: 'nl1', updatedAt: 1 });
+        await ctx.firestore().doc(P(NEON, 'mediaData/' + id + '__orig__0')).set({ assetId: id, part: 0, data: 'data:image/webp;base64,AAAA', mime: 'image/webp', createdBy: 'nl1' });
+      }
+    });
+    for (const id of ids) for (const path of ['media/' + id, 'mediaData/' + id + '__orig__0']) {
+      await assertSucceeds(dbAs(B).doc(P(NEON, path)).get(), 'bandmate reads ' + path);
+      await assertFails(dbAs(MEMBERS.vsOwner).doc(P(NEON, path)).get(), 'another band\'s owner cannot read ' + path);
+      await assertFails(dbAs(MEMBERS.nlRemoved).doc(P(NEON, path)).get(), 'a removed member cannot read ' + path);
+      await assertFails(dbSignedOut().doc(P(NEON, path)).get(), 'signed out cannot read ' + path);
+    }
+    await assertSucceeds(dbAs(B).collection(P(NEON, 'media')).get(), 'a bandmate lists the band images');
+    await assertFails(dbAs(MEMBERS.vsOwner).collection(P(NEON, 'media')).get(), 'an outsider cannot list them');
+    await assertFails(dbSignedOut().collection(P(NEON, 'mediaData')).get(), 'nor read the picture data signed out');
+  });
   test('R15.4 the default images are owner/admin only; venue records hold public details only', async () => {
     await assertFails(dbAs(A).doc(P(NEON, 'branding/current')).set({ homePhoto: { assetId: 'p1' }, updatedBy: A.memberId, updatedAt: 1 }));
     await assertFails(dbAs(MEMBERS.nlOwner).doc(P(NEON, 'branding/other')).set({ updatedBy: 'nl1' }));

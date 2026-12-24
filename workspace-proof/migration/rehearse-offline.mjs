@@ -73,7 +73,7 @@ async function authUser(email, displayName) {
   const b = await res.json(); if (!res.ok) throw new Error('auth emulator: ' + JSON.stringify(b)); return b.localId;
 }
 
-export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@example.test', rosterSince = '', rosterHistory = [] }) {
+export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@example.test', rosterSince = '', rosterHistory = [], imagesDir }) {
   fs.mkdirSync(out, { recursive: true, mode: 0o700 });
   const snap = JSON.parse(fs.readFileSync(snapshot, 'utf8'));
   const C = snap.collections;
@@ -92,7 +92,7 @@ export async function rehearse({ snapshot, out, owner = 3, ownerEmail = 'rich@ex
   fs.writeFileSync(path.join(out, 'baseline.json'), JSON.stringify(baseline));
   // 3. Images and the copy.
   const roster = Object.values(C.members || {}).filter((m) => m && m.id != null).map((m) => ({ id: m.id, photo: (R968_MEMBERS.find((r) => r.name === m.name) || {}).photo }));   // musicians only (not preference documents)
-  const images = await encodeR968Images({ members: roster, homeIndex: 9, homeFrame: { w: 388, h: 277 }, ownerId: 'OWNER', at: 1 });
+  const images = await encodeR968Images({ members: roster, homeIndex: 9, homeFrame: { w: 388, h: 277 }, ownerId: 'OWNER', at: 1, imagesDir });
   const run = await migrate(db, { bandId, snapshot: snap, identity: { [owner]: uid }, ownerR968Id: owner, images, tagline: OOT_TAGLINE, links: OOT_LINKS, manifestFile: path.join(out, 'manifest.json'),
     rosterSince, rosterHistory, log: () => {} });
   // 4. Checks.
@@ -140,7 +140,7 @@ async function main(argv) {
   const realOf = (p) => { let d = path.resolve(p), tail = []; while (!fs.existsSync(d) && path.dirname(d) !== d) { tail.unshift(path.basename(d)); d = path.dirname(d); } try { d = fs.realpathSync.native(d); } catch (e) {} return path.join(d, ...tail); };
   const rel = path.relative(realOf(REPO), realOf(out));
   if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('--out is inside the Git checkout; use a folder such as ~/oot-private/rehearsal-<date>');
-  const { report } = await rehearse({ snapshot: path.resolve(expand(a.snapshot)), out, owner: Number(a.owner || 3), rosterSince: a['roster-since'] || '', rosterHistory: a['roster-history'] ? JSON.parse(fs.readFileSync(expand(a['roster-history']), 'utf8')) : [] });
+  const { report } = await rehearse({ snapshot: path.resolve(expand(a.snapshot)), out, owner: Number(a.owner || 3), rosterSince: a['roster-since'] || '', rosterHistory: a['roster-history'] ? JSON.parse(fs.readFileSync(expand(a['roster-history']), 'utf8')) : [], imagesDir: a['images-dir'] ? expand(a['images-dir']) : undefined });
   if (!fs.existsSync(path.join(out, 'report.json'))) throw new Error('the rehearsal report was not written to ' + out);
   console.log('Checks:'); for (const c of report.checks) console.log(`  ${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? '  (' + c.detail + ')' : ''}`);
   console.log('Saved flyers (side by side, private): ' + path.join(out, 'flyers.html'));

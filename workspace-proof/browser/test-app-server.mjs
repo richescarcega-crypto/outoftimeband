@@ -14,6 +14,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { standInFor } from '../migration/band-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -147,6 +148,9 @@ export async function startTestAppServer(opts) {
     if (rel.startsWith('..') || rel.split(path.sep).some((seg) => seg.startsWith('.') || seg === 'node_modules' || seg === 'workspace-proof')) {
       return send(res, 404, 'not found');
     }
+    // PHOTOS-PRIVATE: the original app's pictures of the band's members are no longer in the repository. A page asking
+    // for one (r968's build, served by the tests) gets a fictional stand-in of the same size, never a real picture.
+    if ((!fs.existsSync(file) || !fs.statSync(file).isFile()) && path.dirname(rel) === '.' && standInFor(rel)) return send(res, 200, fs.readFileSync(standInFor(rel)), TYPES['.png'], cacheControl);
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'not found');
     return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', cacheControl);
   });

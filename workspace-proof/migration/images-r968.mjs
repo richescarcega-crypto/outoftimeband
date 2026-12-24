@@ -1,7 +1,9 @@
 // r968's pictures → the band's own images (bands/{b}/media + mediaData), made with the app's own encoder.
 //
-// r968's logo, Home photos and member photos are files bundled with the app (logo.jpg, band_image_NN.png,
-// Jim.png …), not band data. A private band shows only images stored in the band, so the migration stores
+// r968's logo, Home photos and member photos were files bundled with the app (logo.jpg, band_image_NN.png, the
+// musicians' portraits), not band data. PHOTOS-PRIVATE (Dec 24): the pictures of the band's members are no longer in
+// the repository; they are read from the private folder (band-images.mjs privateImagesDir: --images-dir,
+// OOT_BAND_IMAGES_DIR or ~/oot-private/band-images). The logo stays a public app file. A private band shows only images stored in the band, so the migration stores
 // them there, encoded exactly as the app's image editor would (js/oot-media.js prepareOriginal/renderSlot,
 // run in headless Chromium — encoding needs a canvas). Asset ids are fixed (r968-logo, r968-home-09,
 // r968-portrait-3), so a rerun overwrites the same images instead of adding copies.
@@ -10,6 +12,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { privateImagePath } from './band-images.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -44,7 +47,8 @@ export function r968HomeCrop(preset, Fw, Fh, iw, ih) {
 
 /**
  * Encode r968's images. Returns { images: { logo, home, portraits:{n:assetId} }, mediaDocs: [{ path, data }] }.
- * opts: { members: [{id, photo}], homeIndex (r968's Home photo number), homeFrame: {w, h}, ownerId, at }
+ * opts: { members: [{id, photo}], homeIndex (r968's Home photo number), homeFrame: {w, h}, ownerId, at,
+ *         imagesDir (where the band's private pictures are; default band-images.mjs privateImagesDir) }
  */
 export async function encodeR968Images(opts) {
   const { chromium } = require('playwright');
@@ -53,7 +57,9 @@ export async function encodeR968Images(opts) {
     const page = await browser.newPage();
     await page.setContent('<!doctype html><title>encoder</title>');
     await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'js', 'oot-media.js'), 'utf8') });
-    const dataUrl = (f) => 'data:' + (/\.png$/i.test(f) ? 'image/png' : 'image/jpeg') + ';base64,' + fs.readFileSync(path.join(ROOT, f)).toString('base64');
+    // The logo is an app file; every other picture is one of the band's private pictures (never from the repository).
+    const fileOf = (f) => f === 'logo.jpg' ? path.join(ROOT, f) : privateImagePath(f, opts.imagesDir);
+    const dataUrl = (f) => 'data:' + (/\.png$/i.test(f) ? 'image/png' : 'image/jpeg') + ';base64,' + fs.readFileSync(fileOf(f)).toString('base64');
     // Tool-side encoding (not a customer step): the page only runs OOT_MEDIA's pure canvas functions.
     const encode = (file, slots) => page.evaluate(async ({ src, slots }) => {
       const M = window.OOT_MEDIA, img = await M.loadImage(src);
@@ -91,12 +97,48 @@ export async function encodeR968Images(opts) {
     const homeId = 'r968-home-' + String(n).padStart(2, '0');
     store(homeId, 'photo', home, 'Out of Time Home photo ' + n + ' (r968)'); images.home = homeId; images.homeCrop = crop;
     for (const m of opts.members) {
-      if (!m.photo || !fs.existsSync(path.join(ROOT, m.photo))) continue;
+      if (!m.photo) continue;
       const r = await encode(m.photo, { portrait: 'default' });
       store('r968-portrait-' + m.id, 'portrait', r, m.photo + ' (r968)'); images.portraits[String(m.id)] = 'r968-portrait-' + m.id;
     }
     return { images, mediaDocs };
   } finally { await browser.close(); }
+}
+
+/**
+ * The app's own image encoder (js/oot-media.js in headless Chromium), for tools that store pictures in a band.
+ * encode(file path, { slot: crop|'default' }) → { orig, parts, slots: { slot: { dataUrl, crop } }, nw, nh }. close() when done.
+ */
+export async function openImageEncoder() {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.setContent('<!doctype html><title>encoder</title>');
+  await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'js', 'oot-media.js'), 'utf8') });
+  const encode = (file, slots) => page.evaluate(async ({ src, slots }) => {
+    const M = window.OOT_MEDIA, img = await M.loadImage(src);
+    const orig = M.prepareOriginal(img), out = { orig, parts: M.splitParts(orig.dataUrl), slots: {} };
+    for (const [slot, crop] of Object.entries(slots)) {
+      const c = crop === 'default' ? M.defaultCrop(M.SLOTS[slot].aspect, img.naturalWidth, img.naturalHeight) : crop;
+      out.slots[slot] = M.renderSlot(img, slot, c, orig.hasAlpha);
+    }
+    out.nw = img.naturalWidth; out.nh = img.naturalHeight;
+    return out;
+  }, { src: 'data:' + (/\.png$/i.test(file) ? 'image/png' : 'image/jpeg') + ';base64,' + fs.readFileSync(file).toString('base64'), slots });
+  return { encode, close: () => browser.close() };
+}
+/** The band's media documents for one encoded picture (the same shape the app's image editor saves). */
+export function mediaDocsFor(assetId, kind, r, { by, at, credit }) {
+  const docs = [], crops = {}, renditions = {};
+  for (const [slot, s] of Object.entries(r.slots)) {
+    const docId = assetId + '__' + slot + '_1';
+    crops[slot] = s.crop; renditions[slot] = docId;
+    docs.push({ path: 'mediaData/' + docId, data: { assetId, part: 0, data: s.dataUrl, mime: s.dataUrl.slice(5, s.dataUrl.indexOf(';')), createdBy: by } });
+  }
+  r.parts.forEach((part, i) => docs.push({ path: 'mediaData/' + assetId + '__orig__' + i, data: { assetId, part: i, data: part, mime: r.orig.mime, createdBy: by } }));
+  docs.push({ path: 'media/' + assetId, data: { kind, mime: r.orig.mime, width: r.orig.width, height: r.orig.height, hasAlpha: r.orig.hasAlpha, uploadedBy: by, createdAt: at,
+    rights: true, credit, source: 'upload', parts: r.parts.length, crops, renditions, updatedBy: by, updatedAt: at } });
+  return docs;
 }
 
 /** A saved r968 flyer for the representative records: r968's story template with the gig's details on it. */

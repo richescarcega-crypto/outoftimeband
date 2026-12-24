@@ -26,6 +26,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
 import { homeMenuImage, journeys } from './journeys.mjs';
+import { isPrivateBandImage } from '../migration/band-images.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -236,16 +237,18 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   await rich.ctx.close();
 });
 
-test('HL1 Out of Time (r968): tapping its Home photo still opens its own gallery of 20 images, all loaded', async () => {
+test('HL1 PHOTOS-PRIVATE: the original no-sign-in page bundles no pictures of the band\'s members: its gallery is empty and it requests none', async () => {
   const p = await newMusicianPage('HL1', server.origin);
+  const asked = [];
+  p.page.on('request', (r) => { const f = new URL(r.url()).pathname.split('/').pop(); if (isPrivateBandImage(f)) asked.push(f); });
   await openApp(p.page, '', server.origin);
   await p.page.click('#home-menu-btn');
   await p.page.locator('button', { hasText: 'Band image' }).first().click();
   await p.page.waitForSelector('#band-image-modal.on');
   await p.page.waitForTimeout(1500);
-  const tiles = await p.page.$$eval('#band-image-modal button[data-pref] img', (ims) => ims.map((i) => i.complete && i.naturalWidth > 0));
-  assert.equal(tiles.length, 20);
-  assert.ok(tiles.every(Boolean), 'every offered image has loaded');
+  assert.equal(await p.page.locator('#band-image-modal button[data-pref]').count(), 0, 'no bundled band pictures offered');
+  assert.equal(await p.page.locator('#home-social-row .home-band-backdrop').count(), 0, 'no bundled Home photo');
+  assert.deepEqual(asked, [], 'none of the band members\' pictures was requested');
   await p.ctx.close();
 });
 

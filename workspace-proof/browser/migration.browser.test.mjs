@@ -29,6 +29,9 @@ import { journeys, editFromCard, openProposalsMenu } from './journeys.mjs';
 import { openDb, exportTree, restoreTree, diffTrees, diffTreesIgnoringAppUse, toPlain } from '../migration/store.mjs';
 import { buildRepresentativeSnapshot, loadSource, migrate, OOT_TAGLINE } from '../migration/migrate-r968.mjs';
 import { encodeR968Images, r968HomePreset, r968HomeCrop } from '../migration/images-r968.mjs';
+import { standInImagesDir } from '../migration/band-images.mjs';
+// PHOTOS-PRIVATE: the band's pictures are fictional stand-ins (same names and sizes); the real ones are not in the repository.
+process.env.OOT_BAND_IMAGES_DIR = standInImagesDir();
 import { R968_MEMBERS, FAMILIAR } from '../migration/representative-r968.mjs';
 import { rehearse } from '../migration/rehearse-offline.mjs';
 

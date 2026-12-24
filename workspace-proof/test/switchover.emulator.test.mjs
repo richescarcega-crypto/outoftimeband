@@ -27,6 +27,7 @@ import { exportTree, exportRootCollections } from '../migration/store.mjs';
 import { openLiveDb } from '../migration/live-db.mjs';
 import { buildRules, R968_LIVE_COLLECTIONS } from '../../production/build-rules.mjs';
 import { loadRules } from '../browser/emulator-helpers.mjs';
+import { standInImagesDir } from '../migration/band-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIG = path.join(__dirname, '..', 'migration');
@@ -35,7 +36,8 @@ const BAND = 'out-of-time-sw';
 const OWNER_UID = 'rich-uid-sw';
 if (!/^(127\.0\.0\.1|localhost):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw new Error('run under firebase emulators:exec (npm run test:switchover)');
 const PRIV = fs.mkdtempSync(path.join(os.tmpdir(), 'oot-private-sw-'));   // "~/oot-private" on Rich's PC: outside the repo
-const TEST_ENV = { ...process.env, OOT_LIVE_TOOL_TEST: '1' }; delete TEST_ENV.GOOGLE_APPLICATION_CREDENTIALS;
+// PHOTOS-PRIVATE: fictional stand-ins under the band pictures' names (the real ones are not in the repository).
+const TEST_ENV = { ...process.env, OOT_LIVE_TOOL_TEST: '1', OOT_BAND_IMAGES_DIR: standInImagesDir() }; delete TEST_ENV.GOOGLE_APPLICATION_CREDENTIALS;
 const run = (script, args, env = TEST_ENV) => { const r = spawnSync(process.execPath, [path.join(MIG, script), ...args], { env, encoding: 'utf8', timeout: 180000 }); return { code: r.status, out: (r.stdout || '') + (r.stderr || '') }; };
 const fp = (out) => (/Plan fingerprint: ([0-9a-f]{16})/.exec(out) || [])[1];
 const counts = (out) => { const m = /New (\d+) · updated (\d+) · removed (\d+) · unchanged (\d+) · conflicts (\d+)/.exec(out); return m ? { creates: +m[1], updates: +m[2], deletes: +m[3], unchanged: +m[4], conflicts: +m[5] } : null; };

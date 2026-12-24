@@ -216,7 +216,7 @@ async function main(argv) {
     let images = readJson(a.images, null);
     if (!images) {
       const [w, h] = String(a['home-frame'] || '388x277').split('x').map(Number);
-      images = await encodeR968Images({ members: R968_MEMBERS, homeIndex: 9, homeFrame: { w, h }, ownerId: 'OWNER', at: 1 });
+      images = await encodeR968Images({ members: R968_MEMBERS, homeIndex: 9, homeFrame: { w, h }, ownerId: 'OWNER', at: 1, imagesDir: a['images-dir'] });
       if (a.images) writeJson(a.images, images);
     }
     // --identity-from-band: add the links the owner CONFIRMED in the app (Mates → Musicians from the original app).

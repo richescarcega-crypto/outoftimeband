@@ -104,7 +104,7 @@ async function main(argv) {
     const { R968_MEMBERS } = await import('./representative-r968.mjs');
     const snap = JSON.parse(fs.readFileSync(expand(a.snapshot), 'utf8'));
     const roster = Object.values(snap.collections.members || {}).filter((m) => m && m.id != null).map((m) => ({ id: m.id, photo: (R968_MEMBERS.find((r) => r.name === m.name) || {}).photo }));
-    images = await encodeR968Images({ members: roster, homeIndex: 9, homeFrame: { w: 388, h: 277 }, ownerId: 'OWNER', at: 1 });
+    images = await encodeR968Images({ members: roster, homeIndex: 9, homeFrame: { w: 388, h: 277 }, ownerId: 'OWNER', at: 1, imagesDir: a['images-dir'] ? expand(a['images-dir']) : undefined });
   }
   try {
     const { audit, files } = await liveCopy(a, { images, log: (s) => console.log('  ' + s) });
