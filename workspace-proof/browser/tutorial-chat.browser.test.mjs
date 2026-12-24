@@ -1,6 +1,7 @@
 // Browser story TUT-H (VID-4f; recut TUT-RECUT 23): the lesson "Text the band, or one bandmate", on two phones, in
-// template 2. Harbor Street Band has its five people, its logo and band photo, and Pat's, Sam's and Ed's profile photos
-// (their faces show in Chat). Announcements left this lesson for their own ("Post an announcement").
+// template 2. It starts from the lesson band (lesson-band.mjs): Harbor Street Band's five people with their photos, six
+// weeks of band chat and DMs, and Pier Street Social on Sat Dec 19 as it was booked (load-in 6:00 PM); Pat is also an
+// Admin in The Low Tide Trio. Announcements left this lesson for their own ("Post an announcement").
 // Pat: Chat → Band Chat and a person's row ringed → the band's chat → a message → send → Update gig → Save and notify 4
 // (the gig's load-in becomes 5:30 PM, as the message says; the change posts a "📌 Gig updated" card). Sam: the change
 // notice and the gig's new load-in on Home → the red dot on Chat → Chat → Band Chat's red 2 → the band chat → tap the
@@ -15,8 +16,11 @@
 // is left alone); without it, to docs/.../samples/tutorials/chat/ and, with narration, tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed from Pat's phone to Sam's, Ed's, Jo's and Dana's by the test (a person would text
-//     them), off camera; Ed, Jo and Dana join on phones that are closed straight after;
+//   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, 20 band-chat messages, DMs, contacts) is written
+//     straight to the emulator database with admin access (lesson-band.mjs seedHistory), with Pier Street Social's
+//     load-in as booked (6:00 PM); the members' join stamps and colours are rewritten in join order (joinOrder);
+//   - the invitation links are handed between phones by the test (a person would text them), off camera; Eli, Jo, Dana
+//     and Maya join on phones that are closed straight after;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default; the gate itself is proved in R24 and UPG6);
 //   - phone alerts go through the test's alert sender (push-sender.mjs: the real worker code, OneSignal stood in), pointed
@@ -32,7 +36,8 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, PIER } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { lessonBand, CLOCK, PIER } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { walkMenu } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -44,10 +49,13 @@ const { chromium } = require('playwright');
 let testEnv, server, browser, sender;
 const J = journeys(() => server);
 const L = lesson('chat', { v2: true });
-// One story (Dec 14): the gig and the announcement say Saturday. Chat take-21 review: the phones read Thursday Dec 10
-// and the gig is Saturday Dec 19, so the messages say "next Saturday" (not this one, Dec 12).
-const MSG = 'Load-in is 5:30 next Saturday. Bring the long cables!';
-const DM = 'Can I borrow your tuner next Saturday?';
+// One story (Dec 14): the gig and the announcement say Saturday. Content audit (Dec 24): on Thursday Dec 10 "next
+// Saturday" reads as Dec 12; the gig is Saturday Dec 19, so the messages say "the 19th" (as the band chat already does).
+const GIG_DAY = PIER.day;   // 19 (Pier Street Social, Sat Dec 19)
+// The band has two gigs ahead (Pier Street Social and New Year's Eve), so the message names the gig: Update gig then opens
+// it straight away (a message that names neither asks "Which gig?").
+const MSG = `Pier Street load-in is 5:30 on the ${GIG_DAY}th. Bring long cables!`;
+const DM = `Can I borrow your tuner on the ${GIG_DAY}th?`;
 const REPLY = 'Sure, it\'s in my gig bag.';
 // CHAT-LESSON-LOADIN-TRUTH (the bandleader, Dec 24): the message's time is the gig's load-in once Pat taps Update gig.
 const MSG_LOADIN = MSG.match(/\b(\d{1,2}:\d\d)\b/)[1] + ' PM';   // "5:30 PM" (the app reads a bare evening hour as PM)
@@ -134,7 +142,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const clockOff = Date.parse(CLOCK) - Date.now();   // the sender keeps the phones' clock, so the change isn't "old" to it
   sender = await startPushSender({ origin: server.origin, now: () => Date.now() + clockOff });
-  // Off camera: Harbor Street Band and its four musicians, through the app's own screens.
+  // Off camera: the lesson band (Harbor Street Band, its history, and The Low Tide Trio), Pier booked at 6:00 PM.
   const pat = await J.phone('TUTH-pat', [], L.INIT, L.VCTX);
   await pat.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);   // shortcut (named above)
   await rollCamera(pat);   // its clock starts at its first frame (tutorial-roll.mjs)
@@ -143,14 +151,11 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   const sam = await J.phone('TUTH-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init: clockScript(CLOCK) });
+  await lessonBand(J, testEnv, { pat, sam }, { gigs: { pier: { loadin: PIER.bookedLoadin } } });
   // The clock reads Thursday evening (template 2).
   assert.match(await p.evaluate(() => new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' })), /^Thursday 6:2\d PM$/);
-  // Off camera: the band's demo gig, Saturday Dec 19 (tutorial-kit.mjs PIER), so the message has a gig to be about.
-  // Booked with its 6:00 load-in (as in the overview and change-gig), so "Load-in is 5:30" is news and Update gig has
-  // something to change (review r1-B, Dec 17: with PIER's 5:30 the message changed nothing).
-  await J.addGig(p, { months: 0, ...PIER, loadin: '6:00 PM', city: 'Harbor City' });
-  await J.closeOverlays(p);
+  // Pier Street Social (Sat Dec 19) is in the fixture as booked, at 6:00 PM, so "Load-in is 5:30" is news and Update gig
+  // has something to change (review r1-B, Dec 17: with the 5:30 at rest the message changed nothing).
   // Take-24 review: on Sam's first Chat screen, Dana, Jo and Ed showed initials for 4–5 frames while their photos
   // loaded (the app loads a portrait the first time a screen shows it). Off camera, Sam looks at Mates once first, as a
   // person would have, so the photos are loaded before Chat is filmed.
@@ -160,6 +165,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForFunction(() => /Load-in 6:00 PM/.test((document.querySelector('#oot-twin .oot-pill-gig') || {}).innerText || ''), null, { timeout: 15000 });   // Home's next gig reads 6:00 before the message
+  // TRUTH: the gig the message names ("the 19th") is the one on Home's card, on Saturday.
+  assert.match(flat(await p.innerText('#oot-twin .oot-pill-gig')), new RegExp(`Pier Street Social[\\s\\S]*Sat[\\s\\S]*${GIG_DAY}|Sat[\\s\\S]*${GIG_DAY}[\\s\\S]*Pier Street Social`), 'TRUTH: Home\'s next gig is Pier Street Social, Saturday the 19th');
   // Footage: Home has painted before the clip starts (it opened on Mates for a moment otherwise).
   await p.waitForSelector('#oot-twin', { state: 'visible' });
   await artShows(p);   // rule 7: the band's logo and photo on every filmed Home
@@ -178,7 +185,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(pat, p.locator('#tb-chat'));
   await p.waitForSelector('#chat-threads .chat-band-row');
   const bandRow = p.locator('#chat-threads .chat-band-row');
-  assert.equal(flat(await bandRow.innerText()), 'Band Chat Group · all members');
+  // With the band's history, the row shows its latest message (Pat's from Wednesday morning) under "Band Chat".
+  assert.match(flat(await bandRow.innerText()), /^Band Chat \d{1,2}:\d\d [AP]M You: Good call\. I'll start the setlist\.$/);
   // Request 160: Band Chat ringed, then the names below it, together (not tapped): "Each name below opens a chat".
   const memberRows = p.locator('#chat-threads .chat-member-row');
   assert.equal(await memberRows.count(), 4, 'Pat sees their four bandmates');
@@ -218,7 +226,7 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await p.waitForSelector('#oot-gc .gc-save', { state: 'visible' });
   const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]'), save = p.locator('#oot-gc .gc-save');
   assert.equal(await lf.inputValue(), MSG_LOADIN, 'the sheet takes the new load-in from the message');
-  assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /^Harbor Street Band Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM “Bring the long cables!” Goes to 4: /);
+  assert.match(flat(await p.innerText('#oot-gc .gc-preview')), /^Harbor Street Band Load-in changed: 6:00 PM → 5:30 PM Load-in: 6:00 PM → 5:30 PM “Bring long cables!” Goes to 4: /);
   assert.equal(await p.locator('#oot-gc .gc-who-box input:checked').count(), 4, 'all four bandmates ticked');
   assert.equal(flat(await save.innerText()), 'Save and notify 4');
   await R.settle();
@@ -343,10 +351,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await eye.click();
   await p.waitForSelector('#app-confirm', { state: 'visible' });
   if (RECORD) await R.unspot(pat);
-  assert.match(flat(await p.innerText('#app-confirm')), /Seen by: Sam Okafor/);
+  assert.match(flat(await p.innerText('#app-confirm')), /^Read by Seen by: Sam Okafor Not yet: /, 'TRUTH: the box is "Read by", Sam has seen it, the others not yet');
   // READ-BY: something to read, not a decision: one OK button, no bin, no Cancel (it had a red DELETE button and a bin).
   assert.deepEqual([await p.innerText('#app-confirm-ok'), await p.isVisible('#app-confirm-cancel'), await p.isVisible('#app-confirm-icon')], ['OK', false, false]);
-  R.say(pat, 'ok');   // "The box says Seen by: Sam Okafor. To close it, tap OK.", the box ringed while it's said
+  R.say(pat, 'ok');   // "Read by: Sam Okafor has seen it; others, not yet. To close it, tap OK.", the box ringed while it's said
   // Chat take-21 review: the box was ringed 3 frames, then OK through "Seen by: Sam Okafor". The box stays ringed until
   // "Okafor." ends; then OK, tapped as "OK" ends.
   if (RECORD) await R.spot(pat, p.locator('#app-confirm-card'));
@@ -410,7 +418,8 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await R.quick(pat, p.locator('#chat-thread-screen .chat-back-btn').first());
   const samRow = p.locator('#chat-threads .chat-member-row', { hasText: 'Sam Okafor' });
   await p.waitForFunction(() => /Can I borrow your tuner/.test((document.getElementById('chat-threads') || {}).innerText || ''), null, { timeout: 15000 });
-  assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor \d\d:\d\d [AP]M Can I borrow your tuner next Saturday\?$/, 'one unread, from Sam, with its first words');
+  assert.equal(flat(await samRow.innerText()).replace(/^(SO )?1 Sam Okafor \d{1,2}:\d\d [AP]M /, ''), DM, 'one unread, from Sam, with its first words');
+  assert.match(flat(await samRow.innerText()), /^(SO )?1 Sam Okafor /);
   // (Chats are listed in roster order, not by the newest message: the line says where the new one is by its red 1.)
   await R.settle();
   // Request 162: the red 1 on Sam's chat ringed, then tapped.

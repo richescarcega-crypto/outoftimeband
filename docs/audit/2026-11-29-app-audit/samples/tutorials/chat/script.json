@@ -2,9 +2,9 @@
  "title": "Text the band, or one bandmate",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band of five)",
  "voice": "af_bella (voice two)",
- "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
+ "band": "Harbor Street Band (fictional; lesson-band.mjs): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
- "musician": "Sam Okafor (fictional guitarist)",
+ "musician": "Sam Okafor (fictional bass player)",
  "note": "TUT-RECUT 23, chat: requests 160–162 (opener; the red dot on Chat and the red count on Band Chat and on a person's chat; tap the message to react, no list read out; Sam's phone shows Pat's reply). Announcements have their own lesson (24).",
  "rules": "One tap per line, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript).",
  "lines": [
@@ -31,7 +31,7 @@
   {
    "id": "send",
    "who": "pat",
-   "text": "Type your message to the band: Load-in is 5:30 next Saturday. Bring the long cables!"
+   "text": "Type your message: Pier Street load-in is 5:30 on the 19th. Bring long cables!"
   },
   {
    "id": "send2",
@@ -106,7 +106,7 @@
   {
    "id": "ok",
    "who": "pat",
-   "text": "The box says Seen by: Sam Okafor. To close it, tap OK."
+   "text": "Read by: Sam Okafor has seen it; others, not yet. To close it, tap OK."
   },
   {
    "id": "go3",
@@ -126,7 +126,7 @@
   {
    "id": "dmsend",
    "who": "sam",
-   "text": "Sam types a direct message: can I borrow your tuner next Saturday?"
+   "text": "Sam types a direct message: can I borrow your tuner on the 19th?"
   },
   {
    "id": "dmsend2",

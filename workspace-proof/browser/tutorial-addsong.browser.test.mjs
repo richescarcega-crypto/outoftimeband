@@ -1,8 +1,9 @@
 // Browser story TUT-ADD (TUT-RECUT lesson 9, Dec 12): "Add a song with its recording and lyrics", in template 2,
 // paced by tutorial-paced.mjs. Made from the first half of the old find-recording lesson (that test stays for now).
-// Harbor Street Band has its five people, its logo and band photo, and its four songs (set off camera).
+// It starts from the lesson band (lesson-band.mjs): Harbor Street Band's five people with photos, its 44 songs and its
+// history; Saltwater Shuffle becomes song 45. Pat is also an Admin in The Low Tide Trio.
 // Pat: Songs → ⋮ (the menu seen, not listed: HARD RULE 1) → Add new song → Find "saltwater shuffle tidewaters" → three versions with their running
-// times → the first play button opens that version on YouTube (filmed) → back in the app, the official video → title,
+// times → the first play button opens that version outside the app (filmed) → back in the app, the official video → title,
 // artist, length for setlists and lyrics page fill in with their sources, the video's own running time kept apart →
 // the key typed in → Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details (autofill and Tap tempo)."
 //
@@ -16,9 +17,12 @@
 //     machine; the YouTube search key is injected (addInitScript) as a build configures it;
 //   - the page a play button opens is a neutral stand-in page answered by the test (no YouTube page is filmed): on a
 //     phone the YouTube app or site opens there, with that version playing;
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after; the logo and band photo are set off camera with setInputFiles (tutorial-paced.mjs);
-//   - the band's four songs are added off camera through Songs ⋮ → Add new song;
+//   - SEEDED DATA: the bands' history (the 44 songs, gigs, setlists, pay, chat, contacts) is written straight to the
+//     emulator database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the logos, band photos and profile photos are handed to the app's pickers
+//     (setInputFiles);
+//   - the song list is glided (page code; a person would swipe) to Saltwater Shuffle before it's named, on both phones;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the test holds the lookup's last MusicBrainz answer (the work's lyrics page) until "The app looks the song up
 //     online." has been said, so the "Looking it up online" card is seen and ringed while the line names it (on a phone
@@ -37,11 +41,11 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { toastTap, keepCut } from './tutorial-recut.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, harborStreet, clockScript, CLOCK, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, fakeYouTube, flat, CAST, FOOTAGE2 } from './tutorial-kit.mjs';
+import { lessonBand, HARBOR_SONGS } from './lesson-band.mjs';
 import { glide, holdDim, holdDimProof } from './tutorial-holddim.mjs';
-import { bandArt, artShows, paced } from './tutorial-paced.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
-import { SONGS as BAND_SONGS } from './tutorial-setlistband.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +53,8 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('add-song', { v2: true });
 const ART = 'The Tidewaters';
-const LYRICS = 'https://genius.com/The-tidewaters-saltwater-shuffle-lyrics'   // a real-looking lyrics site for the fictional song;
+// Content audit (Dec 24): no real lyrics site for a made-up song; the lyrics page is on the (fictional) band's own site.
+const LYRICS = 'https://thetidewaters.com/lyrics/saltwater-shuffle';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -177,7 +182,6 @@ const sheetBtn = (page, label) => page.locator('.songs-sheet-btn').filter({ has:
 test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions, picks one, the blanks fill with their sources, saves the band\'s tempo; Sam has it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
   const pat = await J.phone('TUTADD-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   await fakeYouTube(pat.ctx, YT); await musicBrainz(pat.ctx);   // SHORTCUT: the lookups answered by the test
@@ -191,25 +195,17 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   sam.t0 = Date.now();
   await fakeYouTube(sam.ctx, YT);
   const sp = sam.page;
-  await harborStreet(J, pat, sam, { init });
-  await bandArt(J, p);
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
-  // Off camera (review r1-B, Dec 17: "Forgot a song?" means the band has songs): the band's four songs, as in the
-  // setlist lessons (tutorial-setlistband.mjs), through Songs ⋮ → Add new song. With songs, the big yellow Add new song
-  // button is gone (the app shows it only on an empty list), so the lesson goes through the three dots, as a band does.
+  // Off camera: the lesson band (Harbor Street Band with its 44 songs and history, and The Low Tide Trio).
+  const { bands } = await lessonBand(J, testEnv, { pat, sam });
+  const B = bands.harbor, SONGS_AT_REST = HARBOR_SONGS.length;   // 44
+  // Review r1-B (Dec 17): "Forgot a song?" means the band has songs; with songs, the big yellow Add new song button is
+  // gone (the app shows it only on an empty list), so the lesson goes through the three dots, as a band does.
   await J.openTab(p, 'songs', '#library-list');
-  for (const [title, key, dur] of BAND_SONGS) {
-    await p.locator('#songs-menu-btn:visible, #song-search-filter-btn:visible').first().click();
-    await sheetBtn(p, 'Add new song').click();
-    await p.waitForSelector('#song-info-modal.on #si-title-edit', { state: 'visible' });
-    await p.fill('#si-title-edit', title); await p.fill('#si-key', key); await p.fill('#si-dur', dur);
-    await p.click('#si-save-btn');
-    await p.waitForFunction((t) => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes(t)), title, { timeout: 15000 });
-  }
+  await p.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, SONGS_AT_REST, { timeout: 20000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
   await J.openTab(sp, 'songs', '#song-search');
-  await sp.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, BAND_SONGS.length, { timeout: 20000 });
+  await sp.waitForFunction((n) => document.querySelectorAll('#library-list .song-lib-card').length === n, SONGS_AT_REST, { timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await artShows(p);   // rule 7 and 10: the video starts on Home, with its logo and photo
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
@@ -292,13 +288,16 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const yt = { page: pop, ctx: pat.ctx, t0: Date.now() };
   await pop.waitForSelector('#standin-player', { timeout: 15000 });
   assert.match(pop.url(), /^https:\/\/www\.youtube\.com\/watch\?v=J0LZUAevhoh/, 'the play button opens that version on YouTube');
+  // TRUTH (content audit, Dec 24): the line names what the page shows (the version's picture, title and channel), and
+  // claims no playback.
+  assert.equal(flat(await pop.innerText('h1')), YT[0].list[0].yt);
   R.seg.end(g, pat);
   g = R.seg.start(yt, 'patyt');
   // VIDEO-DRIFT (take 22 abort): the kit's splice needs ~1.2 s after a segment's start; the cut to YouTube comes sooner
   // by the wait before it (the play-button tap's hold ends as soon as the page is up), not by this hold.
   await P.hold(yt, 1200);
   R.say(yt, 'yt');
-  await RR.along(yt, 'yt', [[pop.locator('#standin-player'), 'video']]);
+  await RR.along(yt, 'yt', [[pop.locator('#standin-player'), 'That version'], [pop.locator('h1'), 'title']]);
   await R.until(1, 0);
   await P.hold(yt, 500);
   R.seg.end(g, yt);
@@ -470,7 +469,12 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   await toastTap(R, P, pat, '#si-save-btn', 'Save', 'added', /^Saltwater Shuffle added · 3:29$/);
   await J.openTab(p, 'songs', '#song-search');
   const card = p.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
+  await card.waitFor({ state: 'attached', timeout: 10000 });
+  // 45 songs: the new one is mid-list, so the list glides to it before it's named (a person would swipe; R2).
+  assert.equal(await p.locator('#library-list .song-lib-card').count(), SONGS_AT_REST + 1, 'TRUTH: song 45 is in Songs');
+  await glide(p, card, { ms: RECORD ? 900 : 0, margin: 120, maxMs: 1200 });
   await card.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await card.innerText()), /Saltwater Shuffle/);
   R.say(pat, 'result');
   await RR.along(pat, 'result', [[card, 'Saltwater Shuffle']]);   // frame review (Dec 23): ringed on its name
   await P.settle(pat);
@@ -478,6 +482,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
 
   // ── Sam's phone. ──
   const scard = sp.locator('#library-list .song-lib-card', { hasText: 'Saltwater Shuffle' }).first();
+  await scard.waitFor({ state: 'attached', timeout: 20000 });
+  assert.equal(await sp.locator('#library-list .song-lib-card').count(), SONGS_AT_REST + 1, 'TRUTH: Sam has the same 45 songs');
+  await glide(sp, scard, { ms: 0, margin: 120 });   // off camera: Sam's list is where the new song is when Sam's phone is shown
   await scard.waitFor({ state: 'visible', timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);

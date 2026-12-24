@@ -4,10 +4,10 @@
 //   Harbor Street Band   Pat Rivera (owner, guitar & vocals), Sam Okafor (bass), Eli Brooks (drums), Jo Marsh (keys),
 //                        Dana Reyes (sax). Rosa Diaz is the band's sub DRUMMER (she covers Eli); she is not in the band
 //                        at rest. 44 songs, 6 gigs (4 past, all paid out), 3 rehearsals, 6 setlists, 20 band-chat
-//                        messages, 2 DM threads, 4 contacts, one ended announcement.
+//                        messages, 2 DM threads, 7 contacts, one ended announcement.
 //   The Low Tide Trio    Dana Reyes (owner, keys & sax), Pat Rivera (ADMIN, acoustic guitar & vocals), Maya Torres (lead
 //                        vocals; in no other band). 24 songs (7 shared), brunch gigs, the Winter Market set, 3 setlists,
-//                        15 chat messages, 1 DM thread.
+//                        15 chat messages, 1 DM thread, 4 contacts.
 //
 // Every date is relative to the film clock, CLOCK (Thu Dec 10 2026, 6:20 PM Chicago): D(n) is n days from it. Move the
 // clock only by whole weeks, so weekdays in the chat stay true.
@@ -243,13 +243,24 @@ export const SETLISTS = [
   // Pier Street Set at rest is the republished revision 2: Last Call opens (rev 1 closed with it).
   { rid: 'set-pier', band: 'harbor', gig: 'pier', name: 'Pier Street Set', made: [-1, '9:30 AM'],
     rev1: ['september', 'harborlights', 'valerie', 'midnightferry', 'superstition', 'browneyed', '|', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop', 'lastcall'],
-    songs: ['lastcall', 'september', 'harborlights', 'valerie', 'midnightferry', 'superstition', '|', 'browneyed', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop'],
+    // Revision 2 is revision 1 with Last Call dragged to the top (republish-setlist does it on camera): the break stays
+    // where it was, after Brown Eyed Girl, so Set 1 has 7 songs and Set 2 has 5.
+    songs: ['lastcall', 'september', 'harborlights', 'valerie', 'midnightferry', 'superstition', 'browneyed', '|', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop'],
     pubs: [[-1, '8:00 PM'], [0, '12:30 PM']] },
   { rid: 'set-nye', band: 'harbor', gig: 'nye', name: 'NYE Countdown Set', made: [-3, '9:15 PM'], songs: ['celebration', 'september', 'uptown', 'shutup', 'getlucky', '|', 'mountain', 'twist', 'shout', 'prayer', 'dontstop'] },
   { rid: 'set-trio-dec6', band: 'trio', gig: 'brunch-dec6', name: 'Dec 6 Brunch', made: [-5, '6:00 PM'], songs: ['landslide', 'valerie', 'fastcar', 'browneyed', 'pancakes', 'riptide', '|', 'flyme', 'records', 'standbyme', 'hohey', 'moondance', 'wagonwheel'] },
   { rid: 'set-market', band: 'trio', gig: 'market', name: 'Winter Market Set', made: [-2, '7:45 PM'], songs: ['rain', 'landslide', 'harborlights', 'jolene', 'riptide', '|', 'fastcar', 'wagonwheel', 'freefallin', 'hohey', 'browneyed'] },
   { rid: 'set-brunch', band: 'trio', gig: 'brunch-dec20', name: 'Sunday Brunch Set', made: [-3, '8:20 PM'], songs: ['sundaymorning', 'pancakes', 'waylook', 'papermoon', 'flyme', 'records', 'sunshine', '|', 'dreams', 'wonderful', 'lighthouse', 'standbyme', 'rhiannon', 'moondance', 'valerie'] }
 ];
+
+/** A setlist's rows as the app shows them: titles, with 'Set 2' (…) where a break falls. rev: 1 for revision 1's order. */
+export function setRows(rid, rev = 2, mode = SONG_TITLES) {
+  const sl = SETLISTS.find((x) => x.rid === rid), cat = catalogue(mode);
+  let brk = 1;
+  return (rev === 1 && sl.rev1 ? sl.rev1 : sl.songs).map((x) => (x === '|' ? 'Set ' + (++brk) : cat[x].title));
+}
+/** The songs alone (no breaks), in order. */
+export const setTitles = (rid, rev = 2, mode = SONG_TITLES) => setRows(rid, rev, mode).filter((t) => !/^Set \d+$/.test(t));
 
 // ── Pay: each past gig's payout (equal split) and everyone marked paid ───────────────────────────────────────────
 export const PAY = [
@@ -270,8 +281,14 @@ export const CONTACTS = [
   { rid: 'ct-tess', band: 'harbor', name: 'Tess Nguyen', role: 'Talent buyer', org: 'The Anchor Taproom', ph: '555-0123', em: 'tess@anchortaproom.com', made: [-76, '1:00 PM'] },
   { rid: 'ct-priya', band: 'harbor', name: 'Priya Shah', role: 'Events', org: 'Willow Creek Barn', ph: '555-0167', em: 'priya@willowcreekbarn.com', made: [-71, '11:00 AM'] },
   { rid: 'ct-marco', band: 'harbor', name: 'Marco Ruiz', role: 'Sound engineer', org: 'Pier Street Hall', ph: '555-0142', em: 'marco@pierstreethall.com', made: [-2, '9:20 PM'] },
+  // The bandleader (Dec 24): a fuller list, so the Contacts drop-down shows a working band's people (7 and 4).
+  { rid: 'ct-andre', band: 'harbor', name: 'Andre Wallace', role: 'Photographer', org: 'Wallace Photo, Harbor City', ph: '555-0131', em: 'andre@wallacephoto.com', made: [-45, '4:40 PM'] },
+  { rid: 'ct-kim', band: 'harbor', name: 'Kim Alvarez', role: 'Sub keys player', org: 'Freelance, Harbor City', ph: '555-0149', em: 'kim@kimalvarezmusic.com', made: [-60, '8:15 PM'] },
+  { rid: 'ct-grace', band: 'harbor', name: 'Grace Holloway', role: 'Wedding planner', org: 'Bayside Events', ph: '555-0195', em: 'grace@baysideevents.com', made: [-72, '10:30 AM'] },
   { rid: 'ct-nora', band: 'trio', name: 'Nora Quinn', role: 'Café manager', org: 'Driftwood Café', ph: '555-0158', em: 'nora@driftwoodcafe.com', made: [-35, '2:30 PM'] },
-  { rid: 'ct-gus', band: 'trio', name: 'Gus Ortega', role: 'Stage manager', org: 'Harbor City Winter Market', ph: '555-0174', em: 'gus@harborcitymarket.com', made: [-10, '6:20 PM'] }
+  { rid: 'ct-gus', band: 'trio', name: 'Gus Ortega', role: 'Stage manager', org: 'Harbor City Winter Market', ph: '555-0174', em: 'gus@harborcitymarket.com', made: [-10, '6:20 PM'] },
+  { rid: 'ct-theo', band: 'trio', name: 'Theo Lin', role: 'Sub bass player', org: 'Freelance, Harbor City', ph: '555-0113', em: 'theo@theolinmusic.com', made: [-30, '5:50 PM'] },
+  { rid: 'ct-ivy', band: 'trio', name: 'Ivy Moreno', role: 'Booking agent', org: 'Tideline Agency', ph: '555-0162', em: 'ivy@tidelineagency.com', made: [-25, '11:45 AM'] }
 ];
 
 // ── Chat (txt may name a song: {slug} is replaced by its title in the current mode) ──────────────────────────────
@@ -351,7 +368,8 @@ export function chatLines(mode = SONG_TITLES) {
 
 /**
  * Every document of the bands' history, as [path, data] (dates as Date objects become Firestore timestamps).
- * ctx: { bands: { harbor, trio }, uid: { pat, sam, … }, at (ms: leave out what happened after), without: [rid…], mode }.
+ * ctx: { bands: { harbor, trio }, uid: { pat, sam, … }, at (ms: leave out what happened after), without: [rid…], mode,
+ *        gigs: { rid: { field: value } } (a gig as it was before the lesson's on-camera change) }.
  */
 export function historyDocs(ctx) {
   const mode = ctx.mode || SONG_TITLES, cat = catalogue(mode), cut = ctx.at || CLOCK_MS, skip = new Set(ctx.without || []);
@@ -380,7 +398,9 @@ export function historyDocs(ctx) {
   }
   // Gigs: events + gigdetails (+ the leaders-only booking contact in gigPrivate), as Calendar → Show, performance writes them.
   const evId = {};
-  for (const g of GIGS) {
+  for (const g0 of GIGS) {
+    // A lesson that films a change starts from the gig as it was booked: ctx.gigs = { pier: { loadin: '6:00 PM' } }.
+    const g = Object.assign({}, g0, (ctx.gigs || {})[g0.rid] || {});
     const booked = msOf(g.booked);
     if (!keep(g.rid, booked, g.band)) continue;
     const id = booked, d = D(g.n); evId[g.rid] = id;
@@ -412,7 +432,8 @@ export function historyDocs(ctx) {
         return { id: made + seq + 0.5, t: song.title, d: '', k: arr ? arr[0] : song.key, n: '', libId: lib };
       });
     };
-    const pubTimes = (s.pubs || []).map(msOf).filter((t) => t <= cut && !skip.has(s.rid + ':pub'));
+    // without: '<rid>:pub' leaves the setlist unsent (revision 1's order); '<rid>:pub2' leaves it at revision 1, sent.
+    const pubTimes = (s.pubs || []).map(msOf).filter((t, i) => t <= cut && !skip.has(s.rid + ':pub') && !skip.has(s.rid + ':pub' + (i + 1)));
     const current = s.pubs && pubTimes.length < 2 ? s.rev1 : s.songs;
     const songs = rows(current);
     const id = String(made);
@@ -610,7 +631,8 @@ async function uidsByName(testEnv, bandId) {
 
 /**
  * Both bands, ready to film. phones: { pat, sam?, dana? } (pat required; any phone passed in stays open, signed in,
- * on Harbor Street Band). opts: { trio = true, at (ISO clock of the lesson; default CLOCK), without: [rid…], mode }.
+ * on Harbor Street Band). opts: { trio = true, at (ISO clock of the lesson; default CLOCK), without: [rid…], mode,
+ * gigs: { rid: { field: value } } }.
  * Returns { bands: { harbor, trio }, uid, written } (written: the paths seedHistory wrote).
  */
 export async function lessonBand(J, testEnv, phones, opts = {}) {
@@ -663,7 +685,7 @@ export async function lessonBand(J, testEnv, phones, opts = {}) {
   const uid = await uidsByName(testEnv, bands.harbor);
   if (bands.trio) Object.assign(uid, await uidsByName(testEnv, bands.trio));
   await joinOrder(testEnv, bands);
-  const written = await seedHistory(testEnv, { bands, uid, at: Date.parse(opts.at || CLOCK), without: opts.without, mode: opts.mode });
+  const written = await seedHistory(testEnv, { bands, uid, at: Date.parse(opts.at || CLOCK), without: opts.without, mode: opts.mode, gigs: opts.gigs });
   // The phones reopen the app, so the history arrives as history (never a "new message" banner).
   for (const s of Object.values(phones)) {
     await s.page.reload();
