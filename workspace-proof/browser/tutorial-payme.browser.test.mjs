@@ -1,5 +1,7 @@
 // Browser story TUT-PAYME (TUT-RECUT 26, from pay 16–21): the lesson "How to pay me", on Sam's phone, in template 2.
-// Harbor Street Band has its five people, its logo and band photo, and the profile photos.
+// It starts from the lesson band (lesson-band.mjs) on Monday Dec 21, 7:00 PM, two days after Pier Street Social:
+// Harbor Street Band with its history, Rosa (the sub drummer) as a guest, and the gig's pay split as "Split the gig pay"
+// shows ($1,200 less $150 expenses; Eli sat out; Sam 1.5 shares, $300; Rosa $150 flat).
 // Sam: Home → Pay → ⋮ → How to pay me → their Venmo → Venmo, the way they like → Save. Only they and the band's owners
 // and admins can see it. Pat (review r2-C, Dec 18: "Pat can now see how to pay you" is shown, not only said): Pay → Who’s
 // owed → Sam → Settle up, where Sam's Venmo is the one-tap "Pay $300.00 with Venmo" (ringed, not tapped: the next lesson,
@@ -8,12 +10,16 @@
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/pay-me/ and tutorials/.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
-//   - the invitation links are handed between phones by the test, off camera; Ed, Jo and Dana join on phones that are
-//     closed straight after (harborStreet); the art and profile photos go to the app's pickers with setInputFiles;
-//   - Rosa joins off camera (J.join) and Pat makes her a guest off camera; the gig is added through Calendar and its pay
+//   - SEEDED DATA: the bands' history to Monday Dec 21 (songs, gigs, setlists, every earlier payout and payment, chat,
+//     contacts) is written straight to the emulator database with admin access (lesson-band.mjs seedHistory); join
+//     stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
+//   - Rosa joins off camera (J.join) and Pat makes her a guest off camera; the gig's pay is
 //     logged through Split gig pay off camera, as in "Mark people paid" (the lessons before show those); the reasons are
 //     picked with selectOption; Pat's phone is put on Pay off camera ("in Pay" is said);
-//   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
+//   - the phones' clock is set to Monday Dec 21, 7:00 PM by an init script (template 2's Thursday, moved on), in the
+//     plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -23,7 +29,13 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, harborStreet, clockScript, CLOCK, CTX2, CAST, BAND, setInstruments, myPhoto, PORTRAITS } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, clockScript, CTX2 } from './tutorial-kit.mjs';
+import { lessonBand, myPhoto, setInstruments, CAST, BANDS, PIER, D } from './lesson-band.mjs';
+const BAND = BANDS.harbor.name;
+// Monday after Pier Street Social (Sat Dec 19), 7:00 PM: the pay is split and settled.
+const PAYDAY = D(11).ymd + 'T19:00:00-06:00';
+const SUB_FOR = CAST.eli.name;   // Eli Brooks sat Pier Street Social out; Rosa covered
+
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { tapToast, typeInLine } from './tutorial-calfind.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -51,26 +63,26 @@ after(async () => {
 test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be paid', { timeout: 420000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
-  const init = clockScript(CLOCK);
-  const pat = await J.phone('TUTPM-pat', [], L.INIT, L.VCTX);   // filmed at the end (review r2-C)
+  const init = clockScript(PAYDAY);
+  const pat = await J.phone('TUTPM-pat', [], L.INIT + '\n' + init, L.VCTX);   // filmed at the end (review r2-C)
   await rollCamera(pat);
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTPM-sam', [], L.INIT, L.VCTX);
+  const sam = await J.phone('TUTPM-sam', [], L.INIT + '\n' + init, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
   // Dec 14: on a busy machine this phone's camera started ~3 s after the dark page (ROLL failed twice: video 2.7-3.8 s
   // short). Hold the dark page until the camera is rolling, then start the clock; VIDEO-OFFSET trims what's left.
   if (RECORD) { await sp.waitForTimeout(4000); sam.t0 = Date.now(); }
-  await harborStreet(J, pat, sam, { init });
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { at: PAYDAY });
   // Off camera, the story so far (as in "Mark people paid"): Rosa subs as a guest, and last Saturday's gig pay is
-  // logged as "Split the gig pay" shows: $1,200 less $150 expenses, Ed sat out, Sam 1.5 shares ($300), Rosa $150 flat.
-  const VENUE = 'Pier Street Hall';
+  // logged as "Split the gig pay" shows: $1,200 less $150 expenses, Eli sat out, Sam 1.5 shares ($300), Rosa $150 flat.
+  const VENUE = PIER.venue;
   const rosa = await J.phone('TUTPM-rosa', [], init, CTX2);
   await J.join(rosa, await J.inviteLink(p), CAST.rosa.name, CAST.rosa.email, BAND);
-  if (PORTRAITS.rosa) await myPhoto(J, rosa.page, 'rosa');
+  await myPhoto(J, rosa.page, 'rosa');
   await rosa.ctx.close();
-  await setInstruments(J, p, [CAST.rosa.name]);
+  await setInstruments(J, p, 'harbor');   // Rosa's instrument too (Drums)
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   const rosaRow = p.locator('#ml [data-mid]', { hasText: CAST.rosa.name }).first();
   await rosaRow.waitFor({ timeout: 15000 });
@@ -79,18 +91,16 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await p.locator('#oot-roles .roles-row', { hasText: CAST.rosa.name }).locator('.roles-set[data-role="guest"]').click();
   await waitForToast(p, (t) => /^Role updated$/.test(t.text));
   await J.closeOverlays(p);
-  await J.addGig(p, { months: 0, day: 5, name: 'Pier Street Social', venue: VENUE, settime: '8:00 PM' });
-  await J.closeOverlays(p);
   await J.openTab(p, 'pay', '#sc-pay button.ab');
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
-  assert.equal(await p.inputValue('#pv'), VENUE);
+  assert.equal(await p.inputValue('#pv'), VENUE, 'TRUTH: the most recent gig, Pier Street Social, is picked');
   await p.fill('#pg', '1200');
   await p.fill('#pe', '150');
   await p.locator('#pe').blur();
   await p.click('#pay-split .psx-change');
   const row = (n) => p.locator('#pay-split .psx-p', { hasText: n });
-  await row('Ed Brooks').locator('label.psx-name').click();
+  await row(SUB_FOR).locator('label.psx-name').click();
   await row('Sam Okafor').locator('.psx-plus').click();
   await row('Sam Okafor').locator('.psx-plus').click();
   await row('Sam Okafor').locator('.psx-why').selectOption('Brought the PA / gear');
@@ -104,7 +114,10 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await J.openTab(p, 'pay', '#pay-balances .pb-owed');
   await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
-  await sp.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
+  // TRUTH: Sam's phone has the new payout: its Pay log pill reads as Pat's does (the same count, the same last date).
+  const patLog = flat(await p.innerText('#pay-balances .pb-log-open'));
+  console.log('[TUT-PAYME pay log]', patLog);
+  await sp.waitForFunction((t) => { const e = document.querySelector('#pay-balances .pb-log-open'); return e && e.innerText.replace(/\s+/g, ' ').trim() === t; }, patLog, { timeout: 15000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);   // rule 7: the band's logo and photo on the filmed Home
   if (RECORD) await sp.waitForTimeout(6500);   // the "saved" toasts have gone
@@ -205,7 +218,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   console.log('[TUT-PAYME taps]', JSON.stringify(P.taps()));
 
   // What it left behind: Sam's Venmo, preferred.
-  const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
+  const B = bands.harbor;
   const handles = Object.values(await listDocs(testEnv, `bands/${B}/payHandles`));
   assert.deepEqual(handles.map((h) => [h.venmo, h.prefer]), [['sam-okafor-bass', 'venmo']]);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
