@@ -55,17 +55,24 @@ export function sourcesIn(dir) {
   return { dir: d, found, missing };
 }
 
-async function readBand(db, band) {
+export async function readBand(db, band) {
   const B = 'bands/' + band, snap = await db.doc(B).get();
   if (!snap.exists) throw Object.assign(new Error(`No band "${band}" here.`), { code: 'no-band' });
   const media = new Set(), members = {};
   (await db.collection(B + '/media').select().get()).forEach((d) => media.add(d.id));
   (await db.collection(B + '/members').get()).forEach((d) => { members[d.id] = d.data(); });
-  return { ownerUid: String(snap.data().ownerUid || ''), media, members };
+  const ownerUid = String(snap.data().ownerUid || '');
+  // The pictures are recorded as uploaded by the band's owner, by their member id (as the app records an upload).
+  const ms = ownerUid ? await db.doc(B + '/memberships/' + ownerUid).get() : null;
+  const ownerMemberId = String((ms && ms.exists && ms.data().memberId) || ownerUid);
+  return { ownerUid, ownerMemberId, name: String(snap.data().name || ''), media, members };
 }
 
-/** What the band needs (pure): { adds: [{assetId, kind, file, hash}], links: [{memberId, assetId}], summary, fingerprint }. */
-export function planFor(state, sources) {
+/**
+ * What the band needs (pure): { adds: [{assetId, kind, file, hash}], links: [{memberId, assetId}], summary, fingerprint }.
+ * opts.links === false (the live tool): never touches a profile; the links it would make are only counted.
+ */
+export function planFor(state, sources, opts = {}) {
   const adds = [], links = [];
   const will = new Set(state.media);
   for (const s of sources.found) {
@@ -82,7 +89,8 @@ export function planFor(state, sources) {
   const count = (k) => adds.filter((a) => a.kind === k).length;
   const summary = { home: count('home'), group: count('group'), chat: count('chat'), portraits: count('portrait'), posters: count('poster'), links: links.length,
     already: sources.found.length - adds.length, missing: sources.missing.length };
-  const fingerprint = sha({ adds, links, basis: sha([[...state.media].sort(), state.members, state.ownerUid]) });
+  if (opts.links === false) { summary.linksSkipped = links.length; summary.links = 0; links.length = 0; }
+  const fingerprint = sha({ adds, links, basis: sha([[...state.media].sort(), state.members, state.ownerUid, state.ownerMemberId]) });
   return { adds, links, summary, fingerprint };
 }
 
@@ -97,30 +105,14 @@ export async function apply(db, band, { plan: fp, undo, imagesDir, at = Date.now
   const sources = sourcesIn(imagesDir), state = await readBand(db, band), plan = planFor(state, sources);
   if (plan.fingerprint !== fp) throw Object.assign(new Error(`The band or the pictures changed since the dry run (plan ${plan.fingerprint}, not ${fp}). Run the dry run again.`), { code: 'stale' });
   if (!state.ownerUid) throw Object.assign(new Error('The band has no owner on record; nothing written.'), { code: 'refused' });
-  const B = 'bands/' + band, by = state.ownerUid;
+  const B = 'bands/' + band, by = state.ownerMemberId;
   // Every path the apply may create is listed up front (as "did not exist"), so a rollback after a stop part-way
   // removes whatever was written. The profile changes keep their before-state.
   const created = plan.adds.map((a) => a.assetId), profiles = {};
   for (const l of plan.links) profiles['members/' + l.memberId] = state.members[l.memberId];
   fs.mkdirSync(path.dirname(path.resolve(undo)), { recursive: true });
   fs.writeFileSync(undo, JSON.stringify({ kind: KIND, band, at: new Date().toISOString(), fingerprint: plan.fingerprint, created, profiles }, null, 2), { mode: 0o600 });
-  if (plan.adds.length) {
-    const { openImageEncoder, mediaDocsFor } = await import('./images-r968.mjs');
-    const enc = await openImageEncoder();
-    try {
-      for (const a of plan.adds) {
-        const src = sources.found.find((s) => s.file === a.file);
-        // Poster art keeps only its original (the flyer editor draws it whole); photos get a Home version, portraits theirs.
-        const r = await enc.encode(src.path, a.kind === 'poster' ? {} : { [a.kind === 'portrait' ? 'portrait' : 'home']: 'default' });
-        const docs = mediaDocsFor(a.assetId, a.kind === 'portrait' ? 'portrait' : a.kind === 'poster' ? 'poster' : 'photo', r, { by, at, credit: CREDIT });
-        for (const d of docs) if (String(d.data.data || '').length > 1000000) throw new Error(`${a.assetId}: a part is over the 1 MB limit`);
-        const b = db.batch();
-        // media/{id} last in the list: written in the same batch as its data, so the library never lists a half picture.
-        for (const d of docs) b.set(db.doc(B + '/' + d.path), d.data);
-        await b.commit();
-      }
-    } finally { await enc.close(); }
-  }
+  await addPictures(db, band, plan.adds, sources, { by, at });
   if (plan.links.length) {
     const b = db.batch();
     for (const l of plan.links) b.update(db.doc(B + '/members/' + l.memberId), { portraitAssetId: l.assetId });
@@ -128,6 +120,33 @@ export async function apply(db, band, { plan: fp, undo, imagesDir, at = Date.now
   }
   return plan;
 }
+
+/**
+ * Adds each planned picture, encoded by the app's own code (js/oot-media.js), one picture per batch. Only ADDS: every
+ * document is written with create(), which fails rather than overwrite anything already there. onAdded(assetId) after each.
+ */
+export async function addPictures(db, band, adds, sources, { by, at, onAdded = () => {} }) {
+  if (!adds.length) return 0;
+  const B = 'bands/' + band;
+  const { openImageEncoder, mediaDocsFor } = await import('./images-r968.mjs');
+  const enc = await openImageEncoder();
+  try {
+    for (const a of adds) {
+      const src = sources.found.find((s) => s.file === a.file);
+      // Poster art keeps only its original (the flyer editor draws it whole); photos get a Home version, portraits theirs.
+      const r = await enc.encode(src.path, a.kind === 'poster' ? {} : { [a.kind === 'portrait' ? 'portrait' : 'home']: 'default' });
+      const docs = mediaDocsFor(a.assetId, a.kind === 'portrait' ? 'portrait' : a.kind === 'poster' ? 'poster' : 'photo', r, { by, at, credit: CREDIT });
+      for (const d of docs) if (String(d.data.data || '').length > 1000000) throw new Error(`${a.assetId}: a part is over the 1 MB limit`);
+      const b = db.batch();
+      // media/{id} last in the list: written in the same batch as its data, so the library never lists a half picture.
+      for (const d of docs) b.create(db.doc(B + '/' + d.path), d.data);
+      await b.commit();
+      onAdded(a.assetId);
+    }
+  } finally { await enc.close(); }
+  return adds.length;
+}
+export { CREDIT };
 
 /** Removes every picture the apply added and puts the profiles back exactly as the undo file holds them. */
 export async function rollback(db, band, { undo }) {

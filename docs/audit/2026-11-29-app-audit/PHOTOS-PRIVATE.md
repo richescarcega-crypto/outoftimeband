@@ -96,13 +96,43 @@ still has them, and this copies them from there into the private folder, outside
 1. **Rules:** nothing to deploy. The live rules already keep `media` and `mediaData` to the band's active members.
 2. **Publish** as usual (PUBLISH.md). The published copy no longer has the 75 files (only tracked files are published,
    and `publish-live.mjs` now refuses a copy that carries one of them). From then on the live address answers 404 for them.
-3. **Put the pictures in the live band, privately** (only if he wants the old pictures available in the app):
-   - Simplest, no tools: on his phone, Home ⋮ → Change band photo → Choose a photo, for the ones he wants; each
-     musician's portrait from Mates (his own, or a musician who hasn't joined yet).
-   - All at once: the tool above is local only today. A live run needs a reviewed live mode (the same guards as
-     `live-copy.mjs`: read-only dry run, typed confirmation, a short-lived write key) and his yes. Ask for it when wanted.
-   - Flyer 05 (the band's poster art) comes back only this way: the app has no screen that adds poster art. Until then
-     the band's flyers use its photo-based looks, like every band's.
+3. **Put the pictures back in the live band, privately** (right after the publish, with his yes). This gives the band
+   back Flyer 05 under a flyer's Photo, and the old Home photos and group pictures under Home ⋮ → Change band photo →
+   Choose from band images. It runs on his PC, with his own keys, like the switch-over copy (SWITCHOVER.md). It **only
+   adds** pictures the band doesn't have yet. It never changes or deletes anything in the band, and never touches a
+   profile, the Home photo, the logo or a flyer. Claude never runs it against the live project.
+   1. **Keys** (the same kind as switch-over day): the read-only key `~\oot-private\oot-r968-reader.json` (Cloud Datastore
+      Viewer) for the dry run. For the copy, a new write key: Google Cloud console → IAM → Service accounts → new account
+      with only **Cloud Datastore User** → Keys → JSON → save as `~\oot-private\oot-live-copy.json`.
+   2. **Optional backup first:** `node workspace-proof\migration\band-backup.mjs backup --project outoftimeband-27c19 --band <band id> --out "$HOME\oot-private\backup-before-pictures.json"` (read-only key).
+   3. **Dry run** (read-only key; writes nothing):
+      ```powershell
+      $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-r968-reader.json"
+      node workspace-proof\migration\band-images-live.mjs --project outoftimeband-27c19 --band <band id> --out "$HOME\oot-private\band-images-live"
+      ```
+      Check that it says `LIVE PROJECT outoftimeband-27c19 · band <band id> (Out of Time)`, then
+      `Pictures to add: … (74 in all)` (fewer if some are already there), and a `PLAN FINGERPRINT`.
+      The band ID is the same one as in `production\oot-band.json`.
+   4. **Copy** (write key), with the fingerprint from step 3 and the project and band typed out:
+      ```powershell
+      $env:GOOGLE_APPLICATION_CREDENTIALS = "$HOME\oot-private\oot-live-copy.json"
+      node workspace-proof\migration\band-images-live.mjs --project outoftimeband-27c19 --band <band id> --out "$HOME\oot-private\band-images-live" --apply --plan <fingerprint> --confirm "outoftimeband-27c19/<band id>" --undo "$HOME\oot-private\band-images-live\undo.json"
+      ```
+      Success: `APPLIED: 74 pictures added.` If it says the band changed since the dry run, run step 3 again. Running it
+      twice is safe: the second time it says `Nothing to add.`
+   5. **Check on his phone:** a gig's Flyer → Photo shows "Out of Time poster art" with Flyer 05; Home ⋮ → Change band
+      photo → Choose from band images lists the old pictures. A bandmate's phone shows the same. Someone outside the band
+      can't read any of it.
+   6. **Delete the write key:** `Remove-Item "$HOME\oot-private\oot-live-copy.json"; Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS`,
+      and delete the service account in the console.
+   - **To undo it:** `node workspace-proof\migration\band-images-live.mjs rollback --project outoftimeband-27c19 --band <band id> --undo "$HOME\oot-private\band-images-live\undo.json" --out "$HOME\oot-private\band-images-live"`
+     lists what it would remove and writes nothing. To remove them, use a write key and add
+     `--apply --confirm "outoftimeband-27c19/<band id>"`. It removes only the pictures that run added. It keeps any the
+     band uses by then (the Home photo, a profile photo, a flyer's photo, or Flyer 05 on a saved flyer), and says which.
+   - Proven on the local emulator with a fictional band and stand-in pictures
+     (`workspace-proof/test/band-images-live.emulator.test.mjs` BIL1–BIL3). Never run against production by Claude.
+   - Without this step, the publish still works: the band keeps its own Home photo, logo and portraits (already private).
+     It only lacks Flyer 05 and the old pictures in the chooser until the step runs.
 4. On a phone: the band's Home photo, Mates portraits and Chat still show; `…/band_image_10.png` at the live address is 404.
 
 ## 6. What this does NOT do (his decisions)
