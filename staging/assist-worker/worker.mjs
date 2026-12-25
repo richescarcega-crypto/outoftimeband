@@ -23,7 +23,9 @@
 // quick-fill plus fixtures, for emulator tests and for trying the screens before the worker is set up).
 //
 // Configuration (Cloudflare dashboard → the worker → Settings → Variables; see DEPLOY-GUIDE.md):
-//   FIREBASE_PROJECT_ID   the staging project id (oot-staging). The live project is refused.         plain variable
+//   FIREBASE_PROJECT_ID   the staging project id (oot-staging). The live project is refused unless   plain variable
+//                         ALLOW_LIVE says it too and ALLOWED_ORIGIN is the live page (oot-assist-live)
+//   ALLOW_LIVE            live worker only: outoftimeband-27c19 (ASSIST-P4)                          plain variable
 //   ALLOWED_ORIGIN        https://oot-staging.web.app                                                plain variable
 //   ASSIST_MODE           ai | stub (default ai)                                                     plain variable
 //   MODEL                 optional, default @cf/meta/llama-3.3-70b-instruct-fp8-fast                  plain variable
@@ -40,6 +42,7 @@ import { verifyIdToken, decode } from '../push-worker/worker.mjs';
 import { stubAnswer } from './fixtures.mjs';
 
 export const LIVE_PROJECT = 'outoftimeband-27c19';
+export const LIVE_ORIGIN = 'https://richescarcega-crypto.github.io';
 export const MAX_CHARS = 4000;
 export const DEFAULT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 export const LIMITS = { person: 25, band: 60, worker: 90 };
@@ -240,8 +243,12 @@ export async function handle(request, env, deps) {
   if (url.pathname !== '/assist') return reply(404, { ok: false, error: 'route' });
   if (request.method !== 'POST') return reply(405, { ok: false, error: 'method' });
   const P = env.FIREBASE_PROJECT_ID;
-  if (!P || P === LIVE_PROJECT || String(P).startsWith(LIVE_PROJECT)) return reply(500, { ok: false, error: 'not-configured' });
-  if (origin && request.headers.get('Origin') && request.headers.get('Origin') !== origin) return reply(403, { ok: false, error: 'origin' });
+  // ASSIST-P4: the live project only with the explicit second switch ALLOW_LIVE, and only for the live app's own page
+  // (oot-assist-live, production/LIVE-ASSIST-SETUP.md). Staging deploys never set it, so they still refuse the live project.
+  const live = !!P && (P === LIVE_PROJECT || String(P).startsWith(LIVE_PROJECT));
+  if (!P || (live && (P !== LIVE_PROJECT || env.ALLOW_LIVE !== LIVE_PROJECT || origin !== LIVE_ORIGIN))) return reply(500, { ok: false, error: 'not-configured' });
+  // The live worker answers only its own page: a request with no Origin is refused too.
+  if (origin && (request.headers.get('Origin') || (live ? '' : origin)) !== origin) return reply(403, { ok: false, error: 'origin' });
 
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   let claims;

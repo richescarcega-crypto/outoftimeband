@@ -21,6 +21,14 @@ name: Publish the band app
 #   NOT change the app. The OneSignal REST key is never here: Rich types it into the worker's own secret box.
 #   The live switch is the live-app VARIABLE LIVE_PUSH_URL (public, https://oot-push-live.<you>.workers.dev): once set,
 #   the next publish builds the page with phone alerts on (production/push.json). Unset: alerts stay off, as today.
+#
+# Band assistant (ASSIST-P4, production/LIVE-ASSIST-SETUP.md):
+#   action "assist" puts the assistant worker (staging/assist-worker at the requested commit) on Cloudflare as
+#   "oot-assist-live", pointed at the live project with the explicit second switch ALLOW_LIVE, answering only the live
+#   page, with Cloudflare Workers AI through its AI binding (no AI key exists). It does NOT change the app.
+#   The live switch is the live-app VARIABLE LIVE_ASSIST_URL (public, https://oot-assist-live.<you>.workers.dev): once
+#   set, the next publish builds the page with the Assistant (production/assist.json); any other address is refused.
+#   Unset: the live app has no Assistant, as today.
 
 on:
   push:
@@ -54,14 +62,14 @@ jobs:
           node <<'NODE' >> "$GITHUB_OUTPUT"
           const r = JSON.parse(require('node:fs').readFileSync('production/publish-request.json', 'utf8'));
           if (!/^[0-9a-f]{40}$/.test(r.sha || '')) throw new Error('sha must be a full 40-character commit');
-          if (!['publish', 'dry-run', 'rollback', 'rules-test', 'relay'].includes(r.action)) throw new Error('action must be publish, dry-run, rollback, rules-test or relay');
+          if (!['publish', 'dry-run', 'rollback', 'rules-test', 'relay', 'assist'].includes(r.action)) throw new Error('action must be publish, dry-run, rollback, rules-test, relay or assist');
           console.log('sha=' + r.sha);
           console.log('action=' + r.action);
           NODE
           cat "$GITHUB_OUTPUT"
       - name: Did the database rules change since the live version?
         id: rules
-        if: steps.req.outputs.action != 'rollback' && steps.req.outputs.action != 'relay'
+        if: steps.req.outputs.action != 'rollback' && steps.req.outputs.action != 'relay' && steps.req.outputs.action != 'assist'
         run: node production/publish-live.mjs --rules-check ${{ steps.req.outputs.sha }} | tee /dev/stderr | grep '^rules_changed=' >> "$GITHUB_OUTPUT"
 
   rules:
@@ -172,11 +180,74 @@ jobs:
             *) echo "::warning::Unexpected answer $code: $(head -c 200 "$RUNNER_TEMP/r.json")" ;;
           esac
 
+  assist:
+    name: Put the live band assistant on Cloudflare (the app is not changed)
+    needs: plan
+    if: needs.plan.outputs.action == 'assist'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: live-app
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: The assistant's own tests at this commit
+        run: node --test staging/assist-worker/worker.test.mjs
+      - name: Deploy oot-assist-live (live project, live page only, Workers AI binding)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::The live-app environment can't see CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (production/LIVE-ASSIST-SETUP.md step 1)."; exit 1
+          fi
+          acct="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1)"
+          [ -n "$acct" ] || { echo 'CLOUDFLARE_ACCOUNT_ID has no 32-character account ID in it'; exit 1; }
+          export CLOUDFLARE_ACCOUNT_ID="$acct"
+          tok="$(printf %s "$CLOUDFLARE_API_TOKEN" | grep -oE '[A-Za-z0-9_-]{40,}' | head -1)"
+          [ -n "$tok" ] || { echo 'CLOUDFLARE_API_TOKEN does not look like a Cloudflare API token'; exit 1; }
+          echo "::add-mask::$tok"
+          export CLOUDFLARE_API_TOKEN="$tok"
+          cd staging/assist-worker
+          # The Workers AI binding (no key), and the worker's Cloudflare logs kept on (one line per use, never the words).
+          printf '[ai]\nbinding = "AI"\n[observability]\nenabled = true\n[observability.logs]\nenabled = true\ninvocation_logs = true\n' > "$RUNNER_TEMP/wrangler.toml"
+          # All values are public. ALLOW_LIVE is the worker's second switch: without it the worker refuses the live
+          # project; with it, it answers only ALLOWED_ORIGIN (the live page). The daily limits match staging's
+          # (WORKER_DAY 250 x ~33 Neurons a use on Llama 3.3 70B stays inside the free 10,000 a day).
+          npx --yes wrangler@4.169.1 deploy worker.mjs --config "$RUNNER_TEMP/wrangler.toml" --name oot-assist-live --compatibility-date 2024-11-01 \
+            --var FIREBASE_PROJECT_ID:outoftimeband-27c19 --var ALLOW_LIVE:outoftimeband-27c19 \
+            --var ALLOWED_ORIGIN:https://richescarcega-crypto.github.io --var ASSIST_MODE:ai \
+            --var MODEL:@cf/meta/llama-3.3-70b-instruct-fp8-fast \
+            --var PER_PERSON_DAY:25 --var PER_BAND_DAY:60 --var WORKER_DAY:250 | tee "$RUNNER_TEMP/deploy.log"
+          grep -oE 'https://oot-assist-live\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1 > "$RUNNER_TEMP/url" || true
+      - name: Is it locked to the live page? (no AI is used by this check)
+        env:
+          ASSIST_URL: ${{ vars.LIVE_ASSIST_URL }}
+        run: |
+          url="$(cat "$RUNNER_TEMP/url" 2>/dev/null)"; url="${url:-${ASSIST_URL%/}}"
+          [ -n "$url" ] || { echo "Deployed; its address wasn't printed. Find it in Cloudflare: Workers & Pages -> oot-assist-live."; exit 0; }
+          sleep 5
+          live="$(curl -s -o "$RUNNER_TEMP/a.json" -w '%{http_code}' -X POST -H 'Origin: https://richescarcega-crypto.github.io' -H 'Content-Type: application/json' --data '{}' "$url/assist" || true)"
+          stg="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://oot-staging.web.app' -H 'Content-Type: application/json' --data '{}' "$url/assist" || true)"
+          echo "Assistant address: $url (live page: $live, staging page: $stg)"
+          if [ "$live" = 401 ] && [ "$stg" = 403 ]; then
+            echo "Ready: it answers only the live page and asks for a sign-in. Next: set the live-app variable LIVE_ASSIST_URL to $url, then publish."
+          else
+            echo "::warning::Unexpected answers (live page $live, want 401; staging page $stg, want 403): $(head -c 200 "$RUNNER_TEMP/a.json")"
+          fi
+
   publish:
     name: Publish the app to the band's address
     needs: [plan, rules]
     if: >-
-      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.action != 'rules-test' && needs.plan.outputs.action != 'relay' &&
+      ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.action != 'rules-test' && needs.plan.outputs.action != 'relay' && needs.plan.outputs.action != 'assist' &&
           (needs.rules.result == 'success' || needs.rules.result == 'skipped') &&
           (needs.plan.outputs.rules_changed != 'true' || needs.plan.outputs.action != 'publish' || needs.rules.result == 'success') }}
     runs-on: ubuntu-24.04
@@ -202,6 +273,8 @@ jobs:
           BANDS: ${{ secrets.OOT_BAND_IDS }}
           # The live switch for phone alerts (public; production/LIVE-ALERTS-SETUP.md). Unset: alerts stay off.
           PUSH: ${{ vars.LIVE_PUSH_URL }}
+          # The live switch for the band assistant (public; production/LIVE-ASSIST-SETUP.md). Unset: no Assistant.
+          ASSIST: ${{ vars.LIVE_ASSIST_URL }}
           ACTION: ${{ needs.plan.outputs.action }}
         run: |
           node <<'NODE'
@@ -218,6 +291,8 @@ jobs:
           if (v('LYRICS')) fs.writeFileSync('production/lyrics.json', JSON.stringify({ helperUrl: v('LYRICS') }));
           if (v('PUSH')) { if (!/^https:\/\/oot-push-live\.[a-z0-9-]+\.workers\.dev\/?$/.test(v('PUSH'))) throw new Error('LIVE_PUSH_URL must be https://oot-push-live.<you>.workers.dev'); fs.writeFileSync('production/push.json', JSON.stringify({ bandPushUrl: v('PUSH') })); console.log('phone alerts on, through ' + v('PUSH')); }
           else console.log('phone alerts off (no LIVE_PUSH_URL)');
+          if (v('ASSIST')) { if (!/^https:\/\/oot-assist-live\.[a-z0-9-]+\.workers\.dev\/?$/.test(v('ASSIST'))) throw new Error('LIVE_ASSIST_URL must be https://oot-assist-live.<you>.workers.dev'); fs.writeFileSync('production/assist.json', JSON.stringify({ url: v('ASSIST') })); console.log('band assistant on, through ' + v('ASSIST')); }
+          else console.log('band assistant off (no LIVE_ASSIST_URL)');
           if (v('BANDS')) fs.writeFileSync('production/oot-band.json', JSON.stringify({ r968BandIds: v('BANDS').split(',').map((s) => s.trim()).filter(Boolean) }));
           NODE
       - name: Publish (production/publish-live.mjs)

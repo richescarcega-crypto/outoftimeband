@@ -30,6 +30,9 @@ export const LIVE_PROJECT = 'outoftimeband-27c19';
 // The live OneSignal web app ("Out of Time App", the one r968 set up for the usual address). Public: it is in the page.
 export const LIVE_ONESIGNAL_APP = 'e06e94e9-9159-4218-a2e0-50a9ea8d9138';
 export const LIVE_PUSH_URL_RE = /^https:\/\/oot-push-live\.[a-z0-9-]+\.workers\.dev\/?$/;
+// ASSIST-P4: the live band assistant (staging/assist-worker deployed as oot-assist-live, production/LIVE-ASSIST-SETUP.md).
+// Only that worker's address is accepted; no address means no Assistant in the live app.
+export const LIVE_ASSIST_URL_RE = /^https:\/\/oot-assist-live\.[a-z0-9-]+\.workers\.dev\/?$/;
 const OS_INIT = '<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>';
 
 /** Pure: the page's OneSignal block with the live alert relay switched on (ALERTS-PLAN.md step 4). Same as staging's
@@ -83,7 +86,8 @@ export function stampUpdateMarker(html, build) {
 }
 
 /** Pure: the published page from index.html. */
-export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', lyricsUrl = '', ootBandIds = [], pushUrl = '' } = {}) {
+export function transformLive(src, { version, emulators = null, ytKey = '', bpmKey = '', lyricsUrl = '', ootBandIds = [], pushUrl = '', assistUrl = '' } = {}) {
+  if (assistUrl && !LIVE_ASSIST_URL_RE.test(assistUrl)) throw new Error('the live assistant must be https://oot-assist-live.<you>.workers.dev');
   if (!/^[0-9a-f]{7,40}$/.test(version || '')) throw new Error('version must be a commit id');
   let html = src;
   const cfgAt = html.indexOf('const firebaseConfig = {'), cfg = html.slice(cfgAt, html.indexOf('};', cfgAt));
@@ -99,6 +103,8 @@ export function transformLive(src, { version, emulators = null, ytKey = '', bpmK
     ytKey ? 'window.OOT_YT_SEARCH_KEY = ' + JSON.stringify(ytKey) + '; // Song suggestions search (production/youtube.json)' : '',
     bpmKey ? 'window.OOT_BPM_KEY = ' + JSON.stringify(bpmKey) + '; // Song lookup tempos, GetSongBPM (production/bpm.json)' : '',
     lyricsUrl ? 'window.OOT_LYRICS_URL = ' + JSON.stringify(lyricsUrl) + '; // Lyrics helper, Genius (production/lyrics.json)' : '',
+    // ASSIST-P4: the band assistant, only with the live assistant worker (production/assist.json). Unset: no Assistant.
+    assistUrl ? 'window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ' + JSON.stringify(assistUrl.replace(/\/$/, '')) + '; // band assistant (production/assist.json)' : '',
     emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
   ].filter(Boolean).join('\n'), 'Firestore init line');
   if (pushUrl) html = withLivePush(html, pushUrl);
@@ -145,7 +151,13 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   const pushFile = path.join(__dirname, 'push.json');
   const pushUrl = !emulators && fs.existsSync(pushFile) ? String(JSON.parse(fs.readFileSync(pushFile, 'utf8').replace(/^\uFEFF/, '')).bandPushUrl || '').trim() : '';
   if (pushUrl && !LIVE_PUSH_URL_RE.test(pushUrl)) throw new Error('production/push.json: bandPushUrl must be https://oot-push-live.<you>.workers.dev');
-  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, lyricsUrl, ootBandIds, pushUrl });
+  // Optional, not secret: production/assist.json { "url": "https://oot-assist-live.<you>.workers.dev" } turns on the band
+  // assistant (Home ⋮ → Assistant) through the live assistant worker (production/LIVE-ASSIST-SETUP.md). The publish workflow
+  // writes it from the live-app variable LIVE_ASSIST_URL. Without it, the live app has no Assistant.
+  const assistFile = path.join(__dirname, 'assist.json');
+  const assistUrl = !emulators && fs.existsSync(assistFile) ? String(JSON.parse(fs.readFileSync(assistFile, 'utf8').replace(/^\uFEFF/, '')).url || '').trim() : '';
+  if (assistUrl && !LIVE_ASSIST_URL_RE.test(assistUrl)) throw new Error('production/assist.json: url must be https://oot-assist-live.<you>.workers.dev');
+  const { html, stamped } = transformLive(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), { version: sha, emulators, ytKey, bpmKey, lyricsUrl, ootBandIds, pushUrl, assistUrl });
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   // Only files git tracks are published: a stray file at the root of a PC's copy (an export, a photo, notes) never is.
@@ -170,7 +182,7 @@ export function buildLive({ out = path.join(__dirname, 'dist'), emulators = null
   // What's New: checked, and the newest entry dated today in the published copy (the release procedure commits that date).
   const whatsNew = releaseNotesForBuild(ROOT, out, new Date().toISOString().slice(0, 10));
   fs.writeFileSync(path.join(out, 'BUILD.txt'), `Built from ${sha}${dirty ? ' (TEST BUILD with uncommitted changes)' : ''}${emulators ? ' for local emulators (' + emulators.projectId + ') — NOT for publishing' : ' for ' + LIVE_PROJECT}\n`);
-  return { out, sha, stamped, dirty: !!dirty, whatsNew, pushUrl };
+  return { out, sha, stamped, dirty: !!dirty, whatsNew, pushUrl, assistUrl };
 }
 
 if (isMain(import.meta.url)) {
@@ -179,7 +191,7 @@ if (isMain(import.meta.url)) {
   const emulators = args.includes('--emulators') ? { projectId: opt('--project', 'demo-oot-workspace'), firestorePort: opt('--firestore-port', 8085), authPort: opt('--auth-port', 9099) } : null;
   try {
     const r = buildLive({ emulators, allowDirty: !!emulators && args.includes('--allow-dirty'), out: opt('--out', undefined) });
-    console.log(`Built ${r.out} from ${r.sha} — ${r.stamped} script/style links versioned (?v=${r.sha}); accounts on; ${r.pushUrl ? 'phone alerts through ' + r.pushUrl : 'phone alerts off (no production/push.json)'}; ${emulators ? 'EMULATORS (' + emulators.projectId + '), not for publishing' : 'Firebase: ' + LIVE_PROJECT}.`);
+    console.log(`Built ${r.out} from ${r.sha} — ${r.stamped} script/style links versioned (?v=${r.sha}); accounts on; ${r.pushUrl ? 'phone alerts through ' + r.pushUrl : 'phone alerts off (no production/push.json)'}; ${r.assistUrl ? 'assistant through ' + r.assistUrl : 'no assistant (no production/assist.json)'}; ${emulators ? 'EMULATORS (' + emulators.projectId + '), not for publishing' : 'Firebase: ' + LIVE_PROJECT}.`);
     console.log(`What's New: ${r.whatsNew.notes} notes dated ${r.whatsNew.date}${r.whatsNew.unreleased ? ' (stamped today: after publishing, commit that date in js/oot-release-notes.js)' : ' (no new entry: if this release changes anything bandmates use, add one first)'}.`);
     console.log('Nothing was published.');
   } catch (e) { console.error('production build: ' + e.message); process.exit(1); }

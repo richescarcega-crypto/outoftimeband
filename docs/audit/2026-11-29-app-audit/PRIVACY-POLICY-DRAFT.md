@@ -61,3 +61,42 @@ This policy is governed by the laws of the State of California, without taking a
 **If you live outside the United States** (including the EU, the UK, Canada and Australia). GigLine is run from California and your information is stored on Google's servers, mostly in the United States; by using GigLine your information is transferred there, under Google's standard data-protection terms. We use your information to provide the app you signed up for (that's the legal basis: running the service you asked for), to keep it secure, and, only if you agree, for beta usage reports. You can ask us to see, correct, delete or download your information, to stop using it for anything optional, and you can complain to your local data-protection authority. We answer within 30 days.
 
 **Do Not Track.** GigLine has no advertising or cross-site tracking, so it treats every visitor the same whatever their browser's Do Not Track setting.
+
+---
+
+## PROPOSED, not live: the band assistant (ASSIST-P4, Dec 25). Needs Rich's yes.
+
+Only goes in the app's Privacy page (js/oot-legal.js, section 4) in the same publish that turns the Assistant on in
+the live app (production/LIVE-ASSIST-SETUP.md). Until then the live app has no Assistant, so the policy doesn't need it.
+
+**Add to section 4 ("Who stores it"), after the Cloudflare alerts sentence:**
+
+> If you use the Assistant (Home ⋮ → Assistant), the words you type or say are sent to Cloudflare's AI service so it
+> can tell which form to fill in. Before they leave your phone, the app removes phone numbers, emails, birthdays and
+> payment usernames. Along with your words it sends your band's saved venue names and today's date. Nothing is saved
+> from it: the words are used for that one request, are not added to your band, and are not kept in our logs. Nothing
+> goes to your band until you tap the form's own button. You don't have to use the Assistant; every form works without it.
+
+**Add to section 2's table, one row:**
+
+| What | Why | Who can see it |
+|---|---|---|
+| A daily count of your Assistant uses (no words) | To keep within the free daily limits | Nobody; it is deleted after two days |
+
+**Checked against the code (staging/assist-worker/worker.mjs and js/oot-assist-ui.js, Dec 25):**
+- Sent from the phone: the stripped words (`PARSE.redact`: phone numbers, emails, birthdays, Venmo/Zelle/PayPal/Cash App
+  names), the band's id, its saved venue names (up to 40), today's date, the chosen form if any, and the person's sign-in
+  token (checked, never stored). The worker strips the words again.
+- Stored by the worker: only the use counts per person, per band and in all, keyed by account id, band id and day,
+  with a two-day expiry (in memory, or Workers KV if set up). The words and the answer are never stored.
+- Logged by the worker: one line per use with the role, the form and how many fields were filled (and the names of any
+  fields dropped). Never the words. A model error logs Cloudflare's error message (first 160 characters), which is
+  Cloudflare's text, not the person's.
+- The AI model runs on Cloudflare's own servers (Workers AI, Llama 3.3 70B). It is not sent to Meta or any other company.
+
+**Still to confirm before the yes (not checkable from this session):** Cloudflare's Workers AI data-usage terms. The
+repo doesn't record them, and developers.cloudflare.com was blocked from this session. Before saying yes, Rich (or
+Claude, with that site allowed) reads Cloudflare's "Workers AI → Platform → Data usage / Privacy" page and confirms
+two things the line relies on: Cloudflare doesn't keep the prompts and answers after the request, and doesn't use them
+to train models. If either isn't so, the sentence "Nothing is saved from it" changes to say what Cloudflare keeps and
+for how long.

@@ -1603,3 +1603,7 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   browser stories on the deployed staging worker.
 - **Still blocking the beta's assistant:** Rich's staging deploy (above). GIG-OFFER is built on the branch (Dec 24): the
   assistant's "Gig offer" opens its form, filled in, and ends on Send to band (its rules wait for Rich's yes). Before the live app: privacy wording, a live worker, spend (ASSIST-P4).
+- **Dec 25 (ASSIST-P4):** a fresh blind test shows the rules alone handle about 1 in 3 messages written in new words
+  (set B 7/20; roles and privacy perfect). Go-live now depends on the real model's blind score (needs the Cloudflare
+  account ID to run), Rich's try-out on staging, his yes on the privacy line, and the live worker (prepared:
+  production/LIVE-ASSIST-SETUP.md, about 10 minutes of his time).

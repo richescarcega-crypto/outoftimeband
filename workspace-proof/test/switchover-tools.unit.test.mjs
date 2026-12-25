@@ -125,6 +125,17 @@ test('SW-U4b phone alerts on the live page (ALERTS-PLAN step 4): off without pro
   assert.throws(() => transformLive(src.replace(LIVE_ONESIGNAL_APP, '00000000-0000-4000-8000-000000000000'), { version: 'abc1234', pushUrl: url }), /not the live one/);
 });
 
+test('ASSIST-P4 the band assistant on the live page: off without production/assist.json; with it, the live assistant worker only', () => {
+  const src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+  const off = transformLive(src, { version: 'abc1234' }).html;
+  assert.doesNotMatch(off, /OOT_ASSIST_LIVE|OOT_ASSIST_URL =/, 'no worker address: no Assistant in the live app');
+  const url = 'https://oot-assist-live.example-test.workers.dev';
+  const on = transformLive(src, { version: 'abc1234', assistUrl: url + '/' }).html;
+  assert.ok(on.includes('window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ' + JSON.stringify(url) + ';'), 'the switch names the live assistant worker');
+  for (const bad of ['https://oot-staging-assist.rich-escarcega.workers.dev', 'http://oot-assist-live.x.workers.dev', 'https://oot-assist-live.x.workers.dev.evil.example', 'https://evil.example.com'])
+    assert.throws(() => transformLive(src, { version: 'abc1234', assistUrl: bad }), /oot-assist-live/, bad + ' refused');
+});
+
 test('no two tracked files differ only in capital letters (a Windows checkout would always look modified and the preview build would refuse)', async () => {
   const { caseCollisions } = await import('../../production/build-live.mjs');
   assert.deepEqual(caseCollisions(), []);
@@ -136,7 +147,8 @@ test('no two tracked files differ only in capital letters (a Windows checkout wo
   assert.deepEqual(caseCollisions(dir), ['Band.png / band.png']);
 });
 
-// The phone home-screen icon (round Out of Time logo, made by production/app-icon/make-icons.py). Every release
+// The phone home-screen icon (the GigLine logo, the files of the brand pack: docs/audit/2026-11-29-app-audit/GigLine-logos/
+// app-icons; LOGO-SWEEP checks they match). Every release
 // is built from the repository root, so these files and links are what the published app's manifest points at.
 function pngInfo(file) {
   const b = fs.readFileSync(file);

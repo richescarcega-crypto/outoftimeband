@@ -1,5 +1,6 @@
 /**
- * ASSIST-P2 (request 432, Dec 24): the band assistant's screens. STAGING ONLY (window.OOT_STAGING === true).
+ * ASSIST-P2 (request 432, Dec 24): the band assistant's screens. Staging builds (window.OOT_STAGING === true), and the
+ * live app only once its build names the live assistant worker (ASSIST-P4, production/LIVE-ASSIST-SETUP.md).
  *
  *   Home ⋮ → Assistant: one big box ("Tell me what's happening… (tap the mic on your keyboard to talk)") and the
  *   actions this person's role allows, as chips. "Fill the form" reads the words and opens that feature's own form
@@ -188,7 +189,10 @@
   function call(name) { var f = W[name]; if (typeof f !== 'function') return undefined; try { return f.apply(null, [].slice.call(arguments, 1)); } catch (e) { try { console.warn('[assist] ' + name, e); } catch (_) {} return undefined; } }
   function esc(v) { return str(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(t, tone) { call('toast', t, { tone: tone || 'info' }); }
-  function on() { return W.OOT_STAGING === true && !!PARSE() && !!SCHEMA() && !!A(); }
+  // ASSIST-P4: every staging build, and the live app only when its build names the live assistant worker
+  // (production/assist.json → OOT_ASSIST_LIVE and OOT_ASSIST_URL). No address: no Assistant in the live app.
+  function liveOn() { return W.OOT_ASSIST_LIVE === true && /^https:\/\/oot-assist-live\.[a-z0-9-]+\.workers\.dev\/?$/.test(str(W.OOT_ASSIST_URL)); }
+  function on() { return (W.OOT_STAGING === true || liveOn()) && !!PARSE() && !!SCHEMA() && !!A(); }
   function bandId() { return str(call('_ootBandIdNow') || ''); }
   function inBand() { return !!call('_ootIsBandMode') && !!bandId(); }
   function role() { var a = A(); return a ? a.role() : null; }

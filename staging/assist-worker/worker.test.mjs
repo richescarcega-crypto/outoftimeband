@@ -226,3 +226,22 @@ test('CORS preflight', async () => {
   assert.equal(r.status, 204);
   assert.equal(r.headers.get('access-control-allow-headers'), 'Authorization, Content-Type');
 });
+
+test('ASSIST-P4 the live worker (oot-assist-live): only with ALLOW_LIVE and the live page as its origin; never without an Origin', async () => {
+  const LIVE = 'outoftimeband-27c19', LIVE_PAGE = 'https://richescarcega-crypto.github.io';
+  const liveReq = (origin) => new Request('https://w.example/assist', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer tok-lee' }, origin ? { Origin: origin } : {}), body: JSON.stringify({ bandId: 'lantern', today: TODAY, text: 'I\'m out Jan 3' }) });
+  const status = async (e, origin) => { _test.reset(); const r = await handle(liveReq(origin), e, deps()); return [r.status, (await r.json()).error || 'ok']; };
+  // A staging deploy pointed at the live project is still refused, and so is a live deploy missing either lock.
+  assert.deepEqual(await status(env({ FIREBASE_PROJECT_ID: LIVE }), ORIGIN), [500, 'not-configured']);
+  assert.deepEqual(await status(env({ FIREBASE_PROJECT_ID: LIVE, ALLOWED_ORIGIN: LIVE_PAGE }), LIVE_PAGE), [500, 'not-configured']);
+  assert.deepEqual(await status(env({ FIREBASE_PROJECT_ID: LIVE, ALLOW_LIVE: LIVE, ALLOWED_ORIGIN: ORIGIN }), ORIGIN), [500, 'not-configured']);
+  assert.deepEqual(await status(env({ FIREBASE_PROJECT_ID: LIVE + '-x', ALLOW_LIVE: LIVE, ALLOWED_ORIGIN: LIVE_PAGE }), LIVE_PAGE), [500, 'not-configured']);
+  // Fully set: the live page is answered; staging's page, another site and no Origin at all are refused.
+  const live = env({ FIREBASE_PROJECT_ID: LIVE, ALLOW_LIVE: LIVE, ALLOWED_ORIGIN: LIVE_PAGE });
+  assert.deepEqual(await status(live, LIVE_PAGE), [200, 'ok']);
+  assert.deepEqual(await status(live, ORIGIN), [403, 'origin']);
+  assert.deepEqual(await status(live, 'https://evil.example'), [403, 'origin']);
+  assert.deepEqual(await status(live, ''), [403, 'origin']);
+  // Staging keeps working as before (a server-side caller without an Origin header is still allowed there).
+  assert.deepEqual(await status(env(), ''), [200, 'ok']);
+});
