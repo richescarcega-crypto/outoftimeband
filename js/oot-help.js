@@ -216,8 +216,8 @@
       ] },
       { id: 'songs', title: 'Songs', lessons: [
         { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:22', rev: '0f0786c2', burned: false },
-        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:56', rev: 'b4364071', burned: false },
-        { id: 'fill-details', title: 'Fill in missing song details (autofill and Tap tempo)', newTitle: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:36', rev: 'fea621c0', burned: false },
+        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:54', rev: 'd67ccb80', burned: false },
+        { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:36', rev: 'fea621c0', burned: false },
         { id: 'lyrics-import', title: 'Import a folder of lyrics files', aud: ALL },   // LYR-FOLDER
         { id: 'lyrics-timing', title: 'Set the timing for scrolling lyrics', aud: ALL },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.

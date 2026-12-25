@@ -6,7 +6,7 @@
 // times → the play buttons ringed (each opens that version on YouTube, outside the band app; not tapped: take-20 review,
 // nothing outside the app is filmed) → the official video picked → title, artist, length for setlists and lyrics page fill
 // in with their sources, the video's own running time kept apart, the length the studio recording's → the key typed in →
-// Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details (autofill and Tap tempo)."
+// Tap tempo (96 BPM) → Save. Sam: the song is in their Songs. Ends: "Next: Fill in missing song details."
 //
 // It also proves what it shows: the song is stored with the studio length (not the video's), the band's tempo, the
 // lyrics page and the recording, which is also the practice reference (LOOK-4).
@@ -434,7 +434,9 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   // box's own 120 placeholder: calsongs review, Dec 14), start on "Tap" and end inside the line (2.5 s). Each is timed
   // from the first and pressed at the button's centre with the mouse (no per-click checks), so the beat stays even.
   const ttBox = await tt.boundingBox(), TAPS = 5;
-  { const t0 = Date.now(); for (let i = 0; i < TAPS; i++) { const left = t0 + i * 625 - Date.now(); if (left > 0) await p.waitForTimeout(left); await p.mouse.click(ttBox.x + ttBox.width / 2, ttBox.y + ttBox.height / 2); } }
+  // Take-61/62 review: on film the box read 95 twice: the app times the first tap to the last, and the last wait ran
+  // 13 ms+ long under the recorder. Each tap now waits to 30 ms short of its beat, then holds to the beat exactly.
+  { const t0 = Date.now(); for (let i = 0; i < TAPS; i++) { const at = t0 + i * 625, left = at - Date.now(); if (left > 30) await p.waitForTimeout(left - 30); while (Date.now() < at) { /* hold to the beat */ } await p.mouse.click(ttBox.x + ttBox.width / 2, ttBox.y + ttBox.height / 2); } }
   const bpm = Number(await p.inputValue('#si-bpm'));
   console.log('[TUT-ADD tapped BPM]', bpm);
   // Take-20 review: the value didn't change between taps, so the line no longer says it does; it says 96, and the box
