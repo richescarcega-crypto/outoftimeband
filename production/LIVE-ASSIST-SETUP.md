@@ -89,9 +89,11 @@ what else that publish brings, as usual, and the Privacy page line goes in the s
 
 ## When the free allowance runs out
 
-- The free allowance is **10,000 Neurons a day** (resets at midnight UTC, about 4–5 PM in California). On Llama 3.3 70B
-  that is about 300 uses a day across all bands (measured Dec 24: about 33 Neurons a use). The worker stops itself at
-  250 a day, before Cloudflare does.
+- The free allowance is **10,000 Neurons a day** (resets at midnight UTC, about 4–5 PM in California), shared by
+  every worker and test on the Cloudflare account. The live worker stops itself at **6,000 Neurons a day**
+  (`NEURONS_DAY`), counted from each answer's token use at the model's price, before Cloudflare does; staging keeps
+  2,000 and the blind tests the rest. That is about 100 uses a day on Llama 3.3 70B or about 60–90 on gpt-oss-120b
+  (measured Dec 25: about 55 and up to 100 Neurons a use).
 - On the Workers **Free** plan, Cloudflare refuses further AI requests until the next day. Nothing is billed.
   (Checked Dec 25 in Cloudflare's docs source, workers-ai/platform/pricing.mdx: past the limit requests fail with an
   error; on Workers Free nothing is billed. data-usage.mdx: prompts and answers are not kept after the request, apart

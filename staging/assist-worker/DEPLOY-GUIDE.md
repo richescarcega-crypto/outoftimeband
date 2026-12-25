@@ -139,3 +139,9 @@ Delete it in My Profile → API Tokens when you're done.
   person's role can't use is refused before any AI is used.
 - Song facts never come from the AI (the app looks them up itself), and questions are answered by the app from the
   band's own data.
+
+**Dec 25 (ASSIST-P4): Neuron cap.** Set `NEURONS_DAY` = `2000` on the staging worker (Settings → Variables). Staging,
+the live worker (6,000) and the CI blind tests share the account's free 10,000 Neurons a day; the worker counts each
+answer's tokens at the model's price and refuses (the app's friendly "used up today's allowance" line) before the next
+request could pass its share. Optional: `MODEL` (another free-plan model, e.g. `@cf/openai/gpt-oss-120b`, asked to
+reason at low effort) and `FORMAT` (`schema`, `json` or `none`).

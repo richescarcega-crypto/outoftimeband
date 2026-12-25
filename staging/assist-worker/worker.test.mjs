@@ -2,7 +2,7 @@
 // are stood in. Run: node --test staging/assist-worker/worker.test.mjs
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, systemPrompt, ground, _test, MAX_CHARS } from './worker.mjs';
+import { handle, systemPrompt, ground, _test, MAX_CHARS, neuronsOf, PRICES } from './worker.mjs';
 
 const P = 'demo-oot-workspace';
 const ORIGIN = 'https://oot-staging.web.app';
@@ -266,4 +266,22 @@ test('ASSIST-P4: another free model: the Responses answer shape is read, and a m
   const d2 = deps({ ai: (input) => { inputs.push(input); if (n++ === 0) throw new Error('workers-ai 400 response_format not supported for this model'); return { response: '{"action":"busy","fields":{"date":"2027-01-03"}}' }; } });
   const r2 = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
   assert.equal(r2.body.action, 'busy'); assert.equal(inputs.length, 2); assert.equal(inputs[1].response_format, undefined);
+});
+
+test('ASSIST-P4: a daily Neuron cap, counted from each answer\'s tokens at the model\'s price, refuses before the model; gpt-oss is asked to think little', async () => {
+  const d = deps({ ai: (input) => ({ response: { action: 'busy', fields: { date: '2027-01-03' } }, usage: { prompt_tokens: 1000, completion_tokens: 100 } }) });
+  const e = env({ ASSIST_MODE: 'ai', AI: {}, NEURONS_DAY: '150' });
+  // Llama 3.3: 1000 in, 100 out ≈ 47 Neurons; 70 is held back before each request.
+  assert.equal((await call('mo', { text: 'I\'m out Jan 3' }, e, d)).status, 200);
+  assert.equal((await call('mo', { text: 'I\'m out Jan 3' }, e, d)).status, 200);
+  const r = await call('mo', { text: 'I\'m out Jan 3' }, e, d);
+  assert.deepEqual([r.status, r.body.error, r.body.which], [429, 'quota', 'worker']);
+  assert.equal(d.seen.ai.length, 2, 'the third request never reached the model');
+  assert.equal(Math.round(neuronsOf('@cf/openai/gpt-oss-120b', { prompt_tokens: 1000, completion_tokens: 500 })), 66);
+  assert.equal(neuronsOf('@cf/openai/gpt-oss-120b', null), PRICES['@cf/openai/gpt-oss-120b'][2]);
+  _test.reset();
+  const d2 = deps({ ai: () => ({ response: { action: 'busy', fields: { date: '2027-01-03' } } }) });
+  await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {}, MODEL: '@cf/openai/gpt-oss-120b' }), d2);
+  assert.deepEqual(d2.seen.ai[0].input.reasoning, { effort: 'low' });
+  assert.ok(d2.seen.ai[0].input.max_tokens >= 1000);
 });

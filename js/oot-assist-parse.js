@@ -409,7 +409,7 @@
     return out;
   }
   var TIME_LABELS = [
-    ['loadin', /(load[\s-]?in|loadin|load up|arrive|arrival|be there|get there|show up)/],
+    ['loadin', /(load[\s-]?in|loadin|load up|arrive|arrival|be there|get there|show up(?!\s+to\s*$))/],
     ['sc', /(sound ?check|soundcheck|\bsc\b|line ?check)/],
     ['doors', /(doors?(?: open)?)/],
     ['settime', /(set(?:\s*time)?|start(?:s|ing)?|downbeat|show(?:time)?|go on|we play|play(?:ing)?|music(?: starts)?|perform|on stage|gig)/]
@@ -613,10 +613,10 @@
     ['announcement', /\b(?:announce|announcement|tell (?:everyone|everybody|the band|the guys|all)|let (?:everyone|everybody|the band|the guys|all) know|post (?:to|for) the band|remind (?:everyone|everybody|the band|the guys|all|y'?all))\b/],
     ['setlistFromDescription', /\b(?:(?:build|make|put together|draft|plan)\b[^.?!]{0,40}\b(?:sets?|set ?list)\b|set ?list|setlist|set of\b|(?:\d+|an?)[\s-]*(?:min(?:ute)?|hour)s?\s*set\b|open(?:ing)? with|close (?:with|on)|closer|opener|end (?:the night )?with)\b/],
     ['flyerWording', /\b(?:flyer|flier|poster|catch ?phrase|tagline|promo (?:text|words)|wording for)\b/],
-    ['rehearsal', /\b(?:rehears(?:al|e|ing)|practi[cs]e|run[\s-]?through|jam session|woodshed|get together|run (?:through )?(?:the |some |our )?(?:new )?(?:tunes|songs|set|material))\b/],
+    ['rehearsal', /\b(?:rehears(?:al|e|ing)|practi[cs]e|run[\s-]?(?:through|thru)|jam session|woodshed|get together|(?:meet up|get together|work on|go over|brush up on|run (?:through |thru )?)(?: of)? (?:the |some |our )?(?:new |wedding |[a-z]+ )?(?:tunes|songs|set ?list|set|material|stuff))\b/],
     ['suggestSong', /\b(?:suggest|we should (?:learn|play|do|cover)|how about (?:we )?(?:learn|play|do|cover)|propose (?:a |the )?song|new song idea|should learn|wanna learn|want to learn)\b/],
     ['addSongs', /\b(?:add (?:these|this|the following|a few|some)?\s*(?:songs?|tunes?)|add .{1,60}\bby\b|(?:to|in|into|onto) (?:our|the) (?:songs|library|song list|list|repertoire)|import songs)\b/],
-    ['gigChange', /\b(?:(?:load[\s-]?in|set ?time|start time|sound ?check|venue|address)\b[^.?!]{0,16}\b(?:moved|changed|pushed|is now|now)\b|(?:move|moved|change|changed|push|pushed|bump|bumped)\b[^.?!]{0,30}\b(?:load[\s-]?in|loadin|set ?time|start time|sound ?check|venue|address)\b|move(?:d)? (?:the )?(?:load[\s-]?in|set|start|sound ?check|gig|show)|(?:load[\s-]?in|set(?: time)?|start|sound ?check) (?:is|was) (?:now|moved|changed|pushed)|(?:change|push|pushed|moved|bump)(?:d)? (?:the |our )?(?:\w+(?:'s|’s)? )?(?:gig|show|load[\s-]?in|set|start|venue|time)|(?:gig|show)(?:'s| is| has)? (?:moved|now at|changed)|now at the\b|new address|(?:moved|pushed|bumped) us\b|(?:moved|pushed|bumped) (?:it )?(?:back |up )?to \d)\b/],
+    ['gigChange', /\b(?:(?:moved|pushed|bumped|changed)\s+(?:our|the|that)\s+[^.?!]{0,30}?\b(?:gig|show|set)\b[^.?!]{0,12}?\b(?:up |back |forward )?to\s+\d|(?:load[\s-]?in|set ?time|start time|sound ?check|venue|address)\b[^.?!]{0,16}\b(?:moved|changed|pushed|is now|now)\b|(?:move|moved|change|changed|push|pushed|bump|bumped)\b[^.?!]{0,30}\b(?:load[\s-]?in|loadin|set ?time|start time|sound ?check|venue|address)\b|move(?:d)? (?:the )?(?:load[\s-]?in|set|start|sound ?check|gig|show)|(?:load[\s-]?in|set(?: time)?|start|sound ?check) (?:is|was) (?:now|moved|changed|pushed)|(?:change|push|pushed|moved|bump)(?:d)? (?:the |our )?(?:\w+(?:'s|’s)? )?(?:gig|show|load[\s-]?in|set|start|venue|time)|(?:gig|show)(?:'s| is| has)? (?:moved|now at|changed)|now at the\b|new address|(?:moved|pushed|bumped) us\b|(?:moved|pushed|bumped) (?:it )?(?:back |up )?to \d)\b/],
     ['payTerms', /\b(?:payment terms|pay terms|terms for|they(?:'re| are)? pay(?:ing)? us|deposit (?:for|on) the)\b/],
     ['gigOffer', /\b(?:offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|would (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
     ['gig', /\b(?:gig|show|booked|booking|book (?:us|the band|a gig)|we(?:'re| are) playing|play(?:ing)? at|concert|wedding|party|festival|private event|corporate event|residency)\b/]
@@ -640,6 +640,10 @@
     var lower = str(text).toLowerCase();
     for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(lower)) {
       var a = INTENTS[i][0];
+      // ASSIST-P4: "booked the elks … we can go over the set at soundcheck" is a booking that mentions practice words.
+      if (a === 'rehearsal' && STRONG_GIG.test(lower) && !/\b(?:rehears|practi[cs]e|jam session|woodshed)/.test(lower)) continue;
+      // ASSIST-P4: "delete the jan 9 gig" / "cancel the elks gig": the app's forms can't delete; no form (not a booking).
+      if (a === 'gig' && /\b(?:delete|cancel|remove|scrap|drop)\b/.test(lower) && !findTimes(lower).length && !findMoney(lower).length) return '';
       // "what's the setlist" is a question about the setlist, not a request to build one.
       if (a === 'question' && /\b(?:make|build|create|put together|draft)\b/.test(lower)) continue;
       // ASSIST-P4: a pay split that names an expense ("divide up the 900, we spent 45 on parking") is a split, not
@@ -824,8 +828,9 @@
         if (lab) exps.push({ label: lab.trim(), cents: o.cents });
         else if (!f.totalCents) f.totalCents = o.cents;
       });
-      // ASSIST-P4: a small expense said without "$" ("take out 80 for the sound guy", "minus 40 for gas").
-      var sx, sre = /\b(?:take out|taking out|minus|less|deduct(?:ing)?|subtract(?:ing)?|after)\s+\$?(\d{1,4})(?:\.(\d{2}))?\s+(?:for|in|on)\s+(?:the\s+)?([a-z][a-z ]{1,24}?)(?=[,.;]|\s+and\b|$)/g;
+      // ASSIST-P4: a small expense said without "$" ("take out 80 for the sound guy", "minus 40 for gas", "spent 45 on
+      // parking", "100 off the top for the PA"). A number followed by for/on/in and a word, other than the total.
+      var sx, sre = /(?:\b(?:take out|taking out|minus|less|deduct(?:ing)?|subtract(?:ing)?|after|spent|paid|fronted|put in|laid out)\s+\$?(?=\d)|(?:^|[\s,])\$?(?=\d{1,4}(?:\.\d{2})?\s+off the top))(\d{1,4})(?:\.(\d{2}))?\s+(?:off the top\s+)?(?:for|in|on)\s+(?:the\s+)?([a-z][a-z ]{1,24}?)(?=[,.;]|\s+and\b|$)/g;
       while ((sx = sre.exec(lower))) {
         var sc0 = +sx[1] * 100 + (sx[2] ? +sx[2] : 0), sl = sx[3].trim();
         if (sc0 > 0 && sc0 !== f.totalCents && !exps.some(function (e) { return e.cents === sc0; })) exps.push({ label: sl, cents: sc0 });
@@ -912,6 +917,8 @@
     var said = named(text);
     // ASSIST-P4: the AI read the words and found no form, and the words name none: open nothing rather than the
     // rules' guess (a date and a time read as a gig). The person picks a form. (No AI at all still uses the rules.)
+    // (An "empty" answer, a form with nothing in it, is the model not reading the words: the rules decide.)
+    if (ai && ai.action === 'none' && ai.cannot === 'empty') ai = null;
     if (ai && ai.action === 'none' && ai.cannot !== 'role' && !ctx.action && !said) return { action: '', fields: {}, unsure: [] };
     var act = ctx.action || (said && rules.action === said ? said : aiAct || rules.action) || '';
     if (act && act !== rules.action) rules = parse(text, Object.assign({}, ctx, { action: act === 'suggestGig' ? 'gig' : act }));

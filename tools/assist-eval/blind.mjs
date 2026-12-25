@@ -33,6 +33,8 @@ const AI = flag('--real') || !!REPLAY;
 export const FREE_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/openai/gpt-oss-20b', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/qwen/qwen3.8-27b'];
 const REQ_MODEL = (() => { try { return String(JSON.parse(fs.readFileSync(new URL('./eval-request.json', import.meta.url), 'utf8')).model || ''); } catch (e) { return ''; } })();
 const MODEL = opt('--model', '') || REQ_MODEL || FREE_MODELS[0];
+const REQ_FORMAT = (() => { try { return String(JSON.parse(fs.readFileSync(new URL('./eval-request.json', import.meta.url), 'utf8')).format || ''); } catch (e) { return ''; } })();
+const FORMAT = opt('--format', '') || REQ_FORMAT || 'schema';
 if (FREE_MODELS.indexOf(MODEL) < 0) { console.error('blind.mjs: model ' + MODEL + ' is not on the free-plan list: ' + FREE_MODELS.join(', ')); process.exit(2); }
 const ACCT = process.env.CF_ACCOUNT_ID || '', TOKEN = process.env.CF_API_TOKEN || '';
 if (AI && !REPLAY && (!ACCT || !TOKEN)) { console.error('--real needs CF_ACCOUNT_ID and CF_API_TOKEN (see staging/assist-worker/DEPLOY-GUIDE.md, D).'); process.exit(2); }
@@ -79,7 +81,7 @@ async function aiRest(model, input) {
 }
 async function aiReplay() { const raw = REPLAY.get(curId); if (!raw) throw new Error('replay: no saved answer for ' + curId); lastRaw = raw; return { choices: [{ message: { content: typeof raw === 'string' ? raw : JSON.stringify(raw) } }] }; }
 
-const env = { FIREBASE_PROJECT_ID: 'demo-oot-blind', ALLOWED_ORIGIN: '', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
+const env = { FIREBASE_PROJECT_ID: 'demo-oot-blind', ALLOWED_ORIGIN: '', ASSIST_MODE: AI ? 'ai' : 'stub', MODEL, FORMAT, PER_PERSON_DAY: '100000', PER_BAND_DAY: '100000', WORKER_DAY: '100000' };
 
 /** One message, as the phone sends it and as js/oot-assist-ui.js go() turns the answer into a form or a refusal. */
 export async function runOne(c, runEnv, aiRun) {
@@ -193,7 +195,7 @@ async function main() {
   }
   const n = rows.length, pass = rows.filter((x) => x.pass).length;
   const cnt = (k) => rows.filter((x) => x[k]).length;
-  console.log('Blind set ' + SET + ' · ' + (AI ? 'Workers AI ' + MODEL + (REPLAY ? ' (replayed)' : '') : 'stub (rules and the worker\'s checks, no AI)') + ' · ' + n + ' messages · today ' + TODAY);
+  console.log('Blind set ' + SET + ' · ' + (AI ? 'Workers AI ' + MODEL + ' (' + FORMAT + ')' + (REPLAY ? ' (replayed)' : '') : 'stub (rules and the worker\'s checks, no AI)') + ' · ' + n + ' messages · today ' + TODAY);
   console.log('PASS (all four checks)   ' + pass + '/' + n + ' (' + (100 * pass / (n || 1)).toFixed(0) + '%)');
   console.log('  right action           ' + cnt('actionOk') + '/' + n);
   console.log('  nothing invented       ' + rows.filter((x) => !x.invented.length).length + '/' + n);
