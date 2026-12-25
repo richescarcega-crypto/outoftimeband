@@ -19,17 +19,17 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | 0 | Watch the overview | re-film | Stage (setlist ⋮), Logo (Home ⋮, the closing logo), Fixture; the long requested holds (the bandleader asked the design team to decide, Dec 25) |
 | 1 | Add your profile photo | up to date | filmed Dec 24 on the lesson band; last line re-voiced Dec 25 for the new title ("Next: Read reminders and choose your alerts.", 593566c) |
 | 2 | Read reminders and choose your alerts | up to date | take 50 (Dec 25: new logo, lesson band) installed in 9a9a02c; last line re-voiced for Band look's new title (593566c) |
-| 3 | Make it your band: logo and band photo | re-film | Logo (Home ⋮), Fixture; filmed Dec 18 |
-| 4 | Invite your musicians | re-film | the sign-up needs its own line and tap for the "I'm 18 or older" box (TERMS-IN-LESSONS); Logo (sign-up). The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. Take 51 (Dec 25) proved the 18+ line and tap (committed 2a85914) but was dropped: filmed before a5ebf11, and machine load left a 21 s stall. |
-| 5 | Change someone's role | re-film | Fixture; a shorter last hold (a7aa88e). The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. |
+| 3 | Add your band's logo and photo | re-film | Logo (Home ⋮), Fixture; filmed Dec 18. Take 55 (Dec 25) not installed: 4.0 s quiet before "tap Save" (HARD RULE 14, trimmed for the next take) and filmed before CLOSE-BACK-ALL (Change logo's X now returns to the Home ⋮ menu) |
+| 4 | Invite your musicians | up to date | take 55 (Dec 25) installed in c303940: "Sent … · not accepted yet" with Send again, the "I'm 18 or older" box with its own line and tap, the new logo, the lesson band's photo; ends "Next: Make someone an admin." (title flipped) |
+| 5 | Make someone an admin | re-film | Fixture ("Ed Brooks"), old photo, old Invite sheet; a shorter last hold (a7aa88e). Filmed at a HEAD with INVITE-FOLLOWUP (a5ebf11) and CLOSE-BACK-ALL (99ed079) |
 | 6 | Remove someone from the band | re-film | Fixture |
-| 7 | Cancel a pending invitation | re-film | Fixture. The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. |
-| 8 | Band contacts | re-film | Fixture |
-| 9 | Your band's calendar | re-film | Fixture; the share sheet's glide (1dded33) |
-| 10 | See when a bandmate is busy | re-film | filmed before EVM-ROWS: "What kind of event?" showed Gig and Gig offer small and gold |
-| 11 | Find a rehearsal date everyone can make | re-film | Fixture |
-| 12 | Share a rehearsal | re-film | Fixture |
-| 13 | Ask the band about a gig offer | **new** | GIG-OFFER is live; the draft test and script are ready to finish. Goes before Book a gig (it ends by booking), so Share a rehearsal's last line names it |
+| 7 | Cancel a pending invitation | up to date | take 55 (Dec 25) installed in 9386b9a: the pending row's Send again / Cancel invitation, the lesson band's photo, the new logo; ends "Next: Call, text or email from band contacts." (title flipped). Its own title flips to "Cancel an invitation" when Remove someone is installed |
+| 8 | Call, text or email from band contacts | re-film | Fixture, old photo |
+| 9 | Your band's calendar | up to date | take 54 (Dec 25) installed in fd675e7; its title flips to "Put band dates in your phone's calendar" when contacts is installed |
+| 10 | See when a bandmate is busy | up to date | take 55 (Dec 25) installed in 389b4a6: EVM-ROWS, the lesson band's photo, the new logo |
+| 11 | Find a rehearsal date everyone can make | up to date | take 55 (Dec 25) installed in 9386b9a (Eli Brooks, the current photo, Calendar ⋮ with Gig offer); Up next card redrawn balanced; ends "Next: Send a rehearsal's details." (title flipped) |
+| 12 | Send a rehearsal's details | re-film | Fixture, old photo; last line "Next: Send a gig offer, then book it." once that lesson is installed |
+| 13 | Send a gig offer, then book it | **new** | GIG-OFFER is live; the test and script are ready (title and hook per the queue below). Goes before Book a gig (it ends by booking), so Send a rehearsal's details' last line names it |
 | 14 | Book a gig | up to date | take 41 (Dec 25) has EVM-ROWS and the Payment section's new line |
 | 15 | Change or cancel a gig | re-film | the Payment section's "Bandmates can't see this · Change" line came after the take |
 | 16 | Bring in a sub for a gig | re-film | Fixture; Stage (show view); the gig ⋮ has Print gig sheet (TUT-GIGMENU-PRINT). The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. |
@@ -40,9 +40,9 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | 21 | Suggest a song | re-film | Fixture; Song details' lyrics card; two timing fixes |
 | 22 | Build a timed setlist | re-film | Stage, Fixture |
 | 23 | Send the setlist to the band | re-film | Stage |
-| 24 | Change a sent setlist and send it again | re-film | Stage, Fixture |
+| 24 | Change a sent setlist and send it again | re-film | Stage, Fixture ("Ed Brooks"), old photo; its setlist ⋮ shows "Stage setlist", now "Printable setlist" (0f9de2f); ends "Next: Find everything for tonight's gig." |
 | 25 | It's gig day: what do I open? | re-film | Stage (the show view's ⚙ Stage settings) |
-| 26 | Print or share a setlist | re-film | Stage (Stage mode's ⋮ top bar, no A−/A+), Fixture; the 11 px short stop in the menu scroll can go (MENU-SCROLL-TOP-CLIP is fixed) |
+| 26 | Print or share a setlist | re-film | Stage (Stage mode's ⋮ top bar, no A−/A+), Fixture, old photo; the setlist ⋮ item is now "Printable setlist" (0f9de2f, STAGE-GIG-DUPES-LESSONS); the 11 px short stop in the menu scroll goes (MENU-SCROLL-TOP-CLIP is fixed). Ends "Next: Band chat and direct messages." (chat's title is pinned by TS4 until chat is re-filmed) |
 | 27 | Band chat and direct messages | up to date | take 44 (Dec 24) on the lesson band; nothing it shows has changed |
 | 28 | Post an announcement | re-film | Fixture; rings kept clear of the next line (6ea9612) |
 | 29 | Split the gig pay | re-film | Fixture; Pay's who-sees line under the header |
