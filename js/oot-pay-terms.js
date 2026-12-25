@@ -372,8 +372,10 @@
       lbl(payTitle(), '').replace('pt-lbl', 'pt-lbl pt-head') + visLine() +
       '<div class="pt-closed"><button type="button" class="r366-gig-action-btn pt-add">+ Add payment terms</button><div class="pt-hint">Fee, deposit, when and how the band gets paid.</div></div>' +
       '<div class="pt-body"><div class="pt-hint">Never printed on flyers.</div>' +
-      // Hidden mirrors of the choices, so the form's unsaved-changes check sees them.
-      '<input type="hidden" id="pt-on" value="' + (has ? 1 : 0) + '"><input type="hidden" id="pt-fee" value="' + t.fee + '"><input type="hidden" id="pt-bal" value="' + t.bal + '"><input type="hidden" id="pt-how" value="' + esc(t.how) + '"><input type="hidden" id="pt-depin" value="' + esc(t.depIn) + '">' +
+      // Hidden mirrors of the choices, so the form's unsaved-changes check sees them. CLOSE-BACK-PAYTERMS (Dec 25): with
+      // no terms saved, opening the empty section (+ Add payment terms) is not a change by itself (readForm saves nothing
+      // for it), so pt-on is left out of the check; what is typed or chosen still counts. With terms saved, Remove counts.
+      '<input type="hidden" id="pt-on" value="' + (has ? 1 : 0) + '"' + (has ? '' : ' data-save-ignore="1"') + '><input type="hidden" id="pt-fee" value="' + t.fee + '"><input type="hidden" id="pt-bal" value="' + t.bal + '"><input type="hidden" id="pt-how" value="' + esc(t.how) + '"><input type="hidden" id="pt-depin" value="' + esc(t.depIn) + '">' +
       lbl('Fee') + seg('pt-fee', FEES, t.fee) +
       '<div class="r366-gig-edit-grid">' +
         '<div class="pt-money pt-amt">' + field(t.fee === 'door' ? 'Guarantee ($)' : (t.fee === 'each' ? 'Each ($)' : 'Amount ($)'), 'pt-cents', inputText(t.cents), t.fee === 'door' ? 'Optional' : 'e.g. 900', ' inputmode="decimal"') + '</div>' +

@@ -380,3 +380,43 @@ test('PAYTERMS2 multi-date copies, a date move keeps them, delete with money off
   assert.deepEqual(await sam.page.evaluate(() => window.__forbiddenSeen), [], 'Sam never saw the fee or the deposit');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });
+
+// CLOSE-BACK-PAYTERMS (Dec 25, the lead session's overnight call): Gig page → + Add payment terms opens the editor at an
+// empty Payment section. Closing it with nothing typed just closes (it asked "Discard changes?"); once an amount is typed,
+// closing asks. The whole task from nothing: a new band, a gig booked through Calendar, opened from Home's gig pill.
+// Shortcuts: none beyond the harness (emulated phone, ?accounts=1 test build); every step is a tap or typing.
+test('PAYTERMS3 + Add payment terms, then close with nothing typed: no Discard changes?; typed, it asks', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('PT3-pat', [], null, PHONE), p = pat.page;
+  await J.startBand(pat, 'Pat Rivera', 'pat.pt3@example.test', 'Lantern Row');
+  const g = dayFromNow(3);
+  await J.addGig(p, { months: g.months, day: g.day, name: 'Saturday at The Anchor', venue: 'The Anchor', settime: '8:00 PM' });
+  await J.closeOverlays(p);
+  const open = async () => {
+    await J.openTab(p, 'home', '#oot-twin .oot-pill-gig');
+    await p.click('#oot-twin .oot-pill-gig');
+    await p.waitForSelector('#oot-show .oot-pt-card .pt-edit', { timeout: 15000 });
+    assert.match(await p.locator('#oot-show .oot-pt-card .pt-edit').innerText(), /\+ Add payment terms/);
+    await p.click('#oot-show .oot-pt-card .pt-edit');
+    await p.waitForSelector('#gd-body .oot-pt[data-open="1"]');
+    await p.waitForTimeout(700);   // past the editor's settle (it takes its baseline after the times format)
+  };
+  const confirmShown = () => p.locator('#app-confirm-ok').isVisible();
+  const CLOSE = '#gig-detail-modal.on [onclick="clM(\'gig-detail-modal\')"]';   // the editor's ×
+  await open();
+  await shot(p, 'pt3-add-terms-open');
+  await p.click(CLOSE);
+  await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on') || !!document.querySelector('#app-confirm-ok:not([hidden])')?.offsetParent, null, { timeout: 5000 }).catch(() => {});   // read-only probe
+  await p.waitForTimeout(300);
+  assert.equal(await confirmShown(), false, 'nothing typed: no Discard changes?');
+  assert.equal(await p.locator('#gig-detail-modal.on').count(), 0, 'the editor closed');
+  // Typed an amount: closing asks first; Discard changes closes it, and nothing was saved.
+  await open();
+  await p.fill('#pt-cents', '500');
+  await p.click(CLOSE);
+  await p.locator('#app-confirm-ok').waitFor({ state: 'visible', timeout: 5000 });
+  assert.match(await p.innerText('#app-confirm'), /Discard changes\?/);
+  await p.click('#app-confirm-ok');
+  await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 5000 });
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});

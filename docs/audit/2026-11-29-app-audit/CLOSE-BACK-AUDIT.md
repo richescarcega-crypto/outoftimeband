@@ -101,6 +101,7 @@ navy on light).
 For a yes, not built: Create another band and Switch band keep their old text link at the bottom ("Back to my band",
 "Back") under the new ×. Two ways out of one screen is a duplicate he may not want; we kept the link because it is
 where people already look and it says where it goes. If he agrees, drop the bottom link and keep the ×.
+**Decided Dec 25 (lead session, overnight, under the bandleader's delegation): dropped; the × stays (ONB-BACK-TWICE).**
 
 ## Adjacent gaps found (logged in CHECKLIST)
 

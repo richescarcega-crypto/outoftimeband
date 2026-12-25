@@ -333,6 +333,13 @@ async function band() {
   return S;
 }
 
+/** ONB-BACK-TWICE (Dec 25, lead session's overnight call): the × top right is the one way back to the band; the old
+ *  "Back to my band" / "Back" text link at the foot is gone (two ways out of one screen). */
+async function oneWayOut(page, where) {
+  assert.equal(await page.locator('#oot-onboard .onb-x').isVisible(), true, where + ': the × top right');
+  assert.equal(await page.locator('#oot-onboard .onb-back').count(), 0, where + ': no second way out at the foot');
+  assert.equal(await page.locator('#oot-onboard button', { hasText: /^\s*Back( to my band)?\s*$/ }).count(), 0, where + ': no "Back" / "Back to my band" link');
+}
 test('CB1 Create another band (Home ⋮): the standard × top right, Back closes it onto the Home ⋮ menu where it was scrolled, one Back per layer, three rapid Backs never leave the app', async () => {
   const { rich } = await band();
   const page = rich.page;
@@ -348,6 +355,7 @@ test('CB1 Create another band (Home ⋮): the standard × top right, Back closes
   await shot(page, 'create-band-dark');
   await setTheme(page, true); await shot(page, 'create-band-light'); await setTheme(page, false);
   record({ who: 'owner', from: 'home ⋮', item: 'Create another band', kind: o.kind, title: o.title, ctl: o.ctl, lenOpen: o.len, layer: o.top });
+  await oneWayOut(page, 'Create another band');
   if (STRICT) {
     assert.ok(o.ctl && o.ctl.kind === 'x' && o.ctl.std, 'Create another band has the app’s standard × (' + JSON.stringify(o.ctl) + ')');
     assert.equal(o.ctl.where, 'right top', 'the × is top right');
@@ -410,6 +418,7 @@ test('CB2 Switch band → + Create another band: ‹ Back returns to Switch band
   await J.waitOnb(page, 'choose-band');
   const ch = await snap(page);
   record({ who: 'owner', from: 'home ⋮', item: 'Switch band', kind: ch.kind, title: ch.title, ctl: ch.ctl, lenOpen: ch.len, layer: ch.top });
+  await oneWayOut(page, 'Switch band');
   await shot(page, 'switch-band-dark'); await setTheme(page, true); await shot(page, 'switch-band-light'); await setTheme(page, false);
   if (!STRICT) return;
   assert.ok(ch.ctl && ch.ctl.kind === 'x' && ch.ctl.std && ch.ctl.where === 'right top', 'Switch band: the standard × top right');
@@ -419,6 +428,7 @@ test('CB2 Switch band → + Create another band: ‹ Back returns to Switch band
   record({ who: 'owner', from: 'Switch band', item: '+ Create another band', kind: cr.kind, title: cr.title, ctl: cr.ctl, lenOpen: cr.len, layer: cr.top, note: 'also has the × top right' });
   assert.equal(await page.locator('#oot-onboard .onb-topback').isVisible(), true, '‹ Back top left (a step inside the flow)');
   assert.equal(await page.locator('#oot-onboard .onb-x').isVisible(), true, 'and the × top right');
+  await oneWayOut(page, 'Switch band → + Create another band');
   await shot(page, 'switch-create-dark'); await setTheme(page, true); await shot(page, 'switch-create-light'); await setTheme(page, false);
   await page.click('#oot-onboard .onb-topback');
   await J.waitOnb(page, 'choose-band');

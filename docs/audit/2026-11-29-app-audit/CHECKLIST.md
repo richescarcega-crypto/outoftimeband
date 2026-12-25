@@ -5685,9 +5685,20 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
   - *Proof:* closeback.browser.test.mjs CB1–CB7 (every ⋮ row in every tab, as bandleader and musician; screens from
     cards, lists, Help and inside screens; three rapid Backs; Find and Help's search), plus backnav, help, find,
     menuwalk, interaction, onboarding, stagegig.
-- [ ] **CLOSE-BACK-PAYTERMS** *(found Dec 25 by the walk)* Gig page → + Add payment terms, then Back with nothing typed,
-  asks "Discard changes?". *Who gets stuck:* a bandleader who opens it to look. *Proof:* the walk's Gig page row reads
-  "closed it" with no prompt.
+- [x] **CLOSE-BACK-PAYTERMS** *(found Dec 25 by the walk)* Gig page → + Add payment terms, then Back with nothing typed,
+  asks "Discard changes?". *Who gets stuck:* a bandleader who opens it to look. *Fixed* (Dec 25, the lead session's
+  overnight call under the bandleader's delegation): with no terms saved, opening the empty Payment section is not a
+  change by itself (its hidden on/off mirror is marked data-save-ignore in js/oot-pay-terms.js, and the gig editor's
+  snapshot in js/oot-app.js skips such fields); an amount typed or a choice made still asks, and Remove payment terms on
+  saved terms still counts. *Proof:* payterms PAYTERMS3 (closes with no prompt; typed $500, it asks Discard changes?),
+  which fails on the old code ("Discard changes? You changed this gig but haven't saved it.").
+- [x] **ONB-BACK-TWICE** *(Dec 25, CLOSE-BACK-AUDIT's "for a yes"; the lead session's overnight call under the
+  bandleader's delegation)* Create another band, Switch band and the 3-band limit had the new × top right and still
+  their old text link at the foot ("Back to my band" / "Back"): two ways out of one screen. *Fixed:* inside the app the
+  foot link is gone; the × (and ‹ Back from Switch band → Create) is the way back, and the phone's Back takes it.
+  Before the app has started (a new account), these screens keep Sign out and the band-limit's Back as before.
+  *Proof:* closeback CB1/CB2 (oneWayOut: the ×, no foot link), upgrade (the band-limit screen closes with its ×);
+  samples/audit-fixes-dec25/create-band-one-way-out-before-after.jpg, switch-band-one-way-out-before-after.jpg.
 - [x] **CLOSE-BACK-STAGE-RETURN** *(decision, Dec 25)* Stage mode is the one exception to "closing brings the ⋮ back":
   after a song or a set the band lands on the setlist it played (as STAGE-GIG-FIXES built it), not on a menu it would
   have to close mid-gig. *Proof:* GIG2 ("back on the setlist it came from").

@@ -12367,9 +12367,10 @@ function _ootOnbCreate(){
     '<button class="onb-primary onb-create-band" type="button">Create my band</button>' +
     _ootOnbHelp('What happens when I create a band?', 'You become the band\'s <b>owner</b>. The band starts empty — its own calendar, songs, setlists, chat and pay — and only people you invite can see it. Next, invite your bandmates from <b>Mates → ⋮ → Invite a musician</b>.') +
     _ootOnbHelp('Joining an existing band instead?', 'Don\'t create a new one — open the invitation link your bandleader sent you. If it has expired, ask them for a new link.') +
-    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
+    // ONB-BACK-TWICE (Dec 25): inside the app, the × top right is the way back (_ootOnbControls); no second
+    // "Back to my band" link at the foot. Before the app has started, Sign out stays.
+    (OOT_ONB.appStarted ? '' : '<button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
-  if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
   var btn = card.querySelector('.onb-create-band');
   btn.onclick = function(){
     btn.disabled = true; _ootOnbErr(card, '');
@@ -12394,9 +12395,8 @@ function _ootOnbBandCap(){
   var card = _ootOnbScreen('band-cap', 'You\'ve started 3 bands',
     // "Send feedback" is in every band's ⋮ menus (request 277); _ootFbOn still guards the moment before sign-in.
     '<p class="onb-muted">Each account can start up to 3 bands for now.' + (_ootFbOnNow() ? ' Need another? Send feedback from the ⋮ menu.' : '') + ' No band was created.</p>' +
-    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back to my band</button>' : '<button class="onb-secondary onb-back-create" type="button">Back</button><button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
+    (OOT_ONB.appStarted ? '' : '<button class="onb-secondary onb-back-create" type="button">Back</button><button class="onb-link onb-signout" type="button">Sign out (' + _ootOnbEsc(u.email || '') + ')</button>'));
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
-  if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
   if(card.querySelector('.onb-back-create')) card.querySelector('.onb-back-create').onclick = _ootOnbRoute;
 }
 function _ootOnbChooser(){
@@ -12409,9 +12409,8 @@ function _ootOnbChooser(){
       return '<button class="onb-band has-mark" type="button" data-band="' + _ootOnbEsc(b.bandId) + '"><i class="onb-band-mark" aria-hidden="true">' + _ootOnbEsc(window.OOT_BAND_FLYER ? window.OOT_BAND_FLYER.initials(b.name || '') : '') + '</i><b>' + _ootOnbEsc(b.name) + '</b><span>' + (b.role === 'owner' ? 'Owner' : b.role === 'admin' ? 'Admin' : b.role === 'guest' ? 'Guest' : 'Musician') + (b.bandId === last ? ' · last opened' : '') + '</span></button>';
     }).join('') + '</div>' +
     '<button class="onb-link onb-new" type="button">+ Create another band</button>' +
-    (OOT_ONB.appStarted ? '<button class="onb-link onb-back" type="button">Back</button>' : '<button class="onb-link onb-signout" type="button">Sign out</button>'));
+    (OOT_ONB.appStarted ? '' : '<button class="onb-link onb-signout" type="button">Sign out</button>'));   // ONB-BACK-TWICE: the × is the way back
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
-  if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
   card.querySelectorAll('.onb-band').forEach(function(el){ el.onclick = function(){ var b = bands.find(function(x){ return x.bandId === el.getAttribute('data-band'); }); _ootOnbOpenBand(b); }; });
   card.querySelector('.onb-new').onclick = function(){ if(OOT_ONB.appStarted) OOT_ONB.fromNext = _ootOpenBandChooser; _ootOnbCreate(); };
   _ootOnbBandLogos(card, bands);
@@ -34542,7 +34541,9 @@ function _ootEditorOpened(ev, kind){
 /** Every field in the open editor (inputs, text areas, the agenda's song list), as one string. */
 function _ootEditorSnapshot(){
   var b = document.getElementById('gd-body'); if(!b) return '';
-  var vals = Array.prototype.map.call(b.querySelectorAll('input, textarea, select'), function(i){ return (i.id || i.name || '') + '=' + (i.type === 'checkbox' ? i.checked : i.value); });
+  // A field marked data-save-ignore isn't a change by itself (CLOSE-BACK-PAYTERMS: opening an empty Payment section).
+  var vals = Array.prototype.filter.call(b.querySelectorAll('input, textarea, select'), function(i){ return !i.closest('[data-save-ignore]'); })
+    .map(function(i){ return (i.id || i.name || '') + '=' + (i.type === 'checkbox' ? i.checked : i.value); });
   var bk = b.querySelector('.oot-booking button[aria-pressed="true"]'); if(bk) vals.push('booking=' + bk.getAttribute('data-v'));   // GIG-STATUS
   try { if(_activeRehearsalForm && _activeRehearsalForm.getValues){ var v = _activeRehearsalForm.getValues(); vals.push('songs=' + JSON.stringify(v.songs || [])); } } catch(e){}
   return vals.join('\u0001');

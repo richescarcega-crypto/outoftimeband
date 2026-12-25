@@ -469,7 +469,7 @@ test('UPG6 a brand-new outside band at the same address: starts its band with no
   assert.doesNotMatch(cap, /invitation for now|private rollout|approve/i);
   assert.equal(Object.keys(await listDocs(testEnv, 'bands')).length, bandsBefore + 3, 'no fourth band');
   await shot(nova.page, 'after-6-band-cap');
-  await nova.page.click('#oot-onboard .onb-back');
+  await nova.page.click('#oot-onboard .onb-x');
   await J.switchBand(nova.page, 'The Night Owls');
   assert.ok(!(await body(nova.page)).includes(FAMILIAR.title), 'nothing of Out of Time');
   for (const tab of [['cal', '#sc-cal .dc'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn']]) {

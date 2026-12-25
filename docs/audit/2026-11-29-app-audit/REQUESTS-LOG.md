@@ -1251,5 +1251,7 @@ it in other places too: sentence structure and word choice.
   once (the REHEARSAL VOTE pill or strip; the "1 rehearsal response needed" cue steps aside and NEEDS YOU doesn't count
   it); a musician's Pay shows one card, Your cut (the "This year" card repeated its figure, and an "Owed to you" card
   would have repeated the Your balance pill); publish-live.yml's clean-up also removes production/assist.json. (The
-  kit's LOGO_LESSONS already listed announcement, 3909420, so that item was left as is.) "Find a rehearsal date" needs a re-film (LESSONS-STATUS row 11). Pictures:
+  kit's LOGO_LESSONS already listed announcement, 3909420, so that item was left as is.) Create another band and Switch
+  band keep only the × (the old "Back to my band" / "Back" link at the foot is gone), and + Add payment terms closes
+  without "Discard changes?" when nothing was typed. "Find a rehearsal date" needs a re-film (LESSONS-STATUS row 11). Pictures:
   samples/audit-fixes-dec25/. Dev branch only; nothing live.
