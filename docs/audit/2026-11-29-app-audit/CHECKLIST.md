@@ -4153,6 +4153,7 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - Shortcut named: **INVITE-CLOCK** — tutorial filming moves an emulator invite's expiry forward before a join, because the story's clock (Dec 10) is behind the real clock the database rules use. A customer can't do this; it only keeps fictional invites open on camera.
 
 ### Dec 19: feedback alerts (request 325)
+  **Done Dec 24:** a tile's name may take two lines, split evenly ("New Year's Eve / at The Anchor"); the twin pills stay level. css/oot-accounts.css. Who was stuck: every member reading Home's next gig or rehearsal. Proof: lesson-band LB2 fails on any Home tile name cut off (scroll size larger than its box).
 - [x] FEEDBACK-ALERT: each Send feedback report alerts the team's phones; tapping opens it in the Feedback inbox. Proof: relay test PW20, browser test FBA1 (shortcuts named there).
 - [ ] FEEDBACK-ALERT-SETUP: staging needs the GitHub variable STAGING_FEEDBACK_ALERT_UIDS (the team's staging account uid); the live app needs alerts step 4 (the live relay) with FEEDBACK_ALERT_UIDS set to the live account uid. Who gets stuck: the team, who otherwise only see feedback by opening the dashboard. Proof: a report sent on staging buzzes the team's phone.
 - [ ] FEEDBACK-EMAIL (Dec 19, "We should do an email as well not now"): an email copy of each report. Needs a team address and a free sender. Proof: a report sent on staging arrives in the inbox.
@@ -4514,6 +4515,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   proven by workspace-proof/browser/sheetfade.browser.test.mjs (390×844, dark and light) and before/after screenshots.
 - [x] **ACK-NOTE-WRAP** (publish-setlist frame review, Dec 23): the green note "Acknowledged — Pat Rivera can see you
   got it" wraps with a lone last word on a phone. Polish; proven by a screenshot check at 390 px.
+  **Done Dec 24:** the cause was the note's placement: at left:50% its shrink-to-fit width only had the right half of the screen, so every long note wrapped at ~200 px. It now takes its own text's width (up to 86vw), balances its lines (text-wrap: balance), and keeps a short last word or number with the word before it (a no-wrap span in js/oot-app.js `_ootToastText`; the text itself is unchanged). Where it sits (TR-TOAST-COVER): low over the tab bar on a tab; at the top, over the dimmed band bar, while a sheet is open (sheets rise from the bottom with their Save and Got it there). Who was stuck: every member reading a confirmation. Proof: toasttime.browser.test.mjs (wider than half the screen, at most two lines, balanced, over neutral space; "got it" kept together). Pictures: scratchpad/polish/toast-*.
 - [x] **CAL-KEY-MARK** (phone-calendar review, Dec 23): the Calendar key's subtitle said "What each mark on the
   calendar means"; the bandleader rejected "mark" for these pictures (request 81) and the lesson says "icon". Now "What
   each icon on the calendar means". No test reads the subtitle yet.
@@ -4548,6 +4550,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **IMPORT-LIST-FLASH** (import take-5 review, Dec 23): after Add 4 songs, the full Songs list shows for ~0.3 s
   before Find missing details opens over it. Polish: open the details sheet straight from the import sheet. Proof: a
   frame strip of that moment with no bright list between the two sheets.
+  **Done Dec 24:** when recordings are looked up before Find missing details, the import sheet stays up (its button reads "Finding recordings…") and goes in the same moment the details sheet opens; if the lookup stops, it goes then. js/oot-app.js. Proof: tutorial-importsongs (plain run) and songlookup pass with the change; no frame log yet for this hand-off.
 - [ ] **INVITE-PHONE-CLOCK** (invite lesson, Dec 23): an invitation's expiry is stamped from the inviter's phone clock and
   checked against the server's. If the inviter's phone clock is a week or more behind, the musician's Join band fails
   with "That wasn't allowed…" instead of "This invitation has expired". Rare (phones set their own clocks), but the
@@ -4633,6 +4636,7 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   scroll-through stops 11 px short of the end meanwhile. Fix: clip the scroll area under the header (or end the header
   with a solid band over the rounded corners). Proof: a browser test that scrolls the menu to its end and, in that frame,
   finds no option text above the sheet's top edge or behind its header, in light and dark.
+  **Done Dec 24:** same cause and fix as SHEET-SCROLL-ABOVE-HEADER. The stage-setlist lesson's 11 px short stop can go once re-filmed.
 - [x] **MENU-SHEET-GAP** (stage-setlist take-23 frame review, Dec 24): tapping Stage setlist or Share setlist in a
   setlist's ⋮ menu closed the menu at once, but both sheets wait for the sent versions to load, so the bare Setlists page
   showed for ~0.1–0.15 s (6–8 frames, measured with a CDP screencast and per-frame DOM log, no footage overlay) before the
@@ -5030,10 +5034,6 @@ light mode for the pictures; the Calendar key's label is read with getAttribute.
   - **Needs Rich's yes:** the production rules change in PAY-TERMS.md §4 (with the next publish).
   - **Still open:**
     - `production/firestore.r968-closed.rules` needs regenerating at publish (`node production/build-rules.mjs`).
-
-### App polish seen on camera (lesson frame reviews, Dec 24)
-
-Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts are named in each test.
 - [x] **PAY-OPEN-SETTING** *(Rich, Dec 24, request 433: "payment term visibility should be a selection… in my band… every member is a full member that gets to see everything… other bands may be more hierarchical… this should be a toggle option"; and "I don't care how new bands start, you can decide, but users need to know")* After PAY-PRIVATE every band was private, so a band that shares everything (Out of Time) had no way to keep sharing.
   - **Who got stuck:** a bandleader whose band shares its money (their musicians lost the gig fee, the Pay log and the payouts overnight); a musician in that band (no way to see what the gig paid); an owner who never learned the choice exists.
   - **Built (locally tested, NOT live):**
@@ -5048,6 +5048,10 @@ Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts
     - The band notice is in-app only (no phone push). Proof of a fix: a push to each musician's phone when it changes.
     - Lesson idea: **Who sees the band's money** (filmed, for leaders): Pay ⋮ → the setting → the confirm, then a musician's phone before and after. The Show me exists; the filmed lesson doesn't.
     - Lessons whose pay screens changed (re-check frames at the next film pass): Pay, pay-me, settle-up, pay-reports, reimburse (the line under Pay's header); book-gig and change-gig (the Payment section's new line and body hint).
+
+### App polish seen on camera (lesson frame reviews, Dec 24)
+
+Proof runs: the browser tests named, local emulators, fictional bands. Shortcuts are named in each test.
 - [x] **MENU-DIM-FLASH** (publish-setlist frame review): Setlist actions → Publish for the gig showed the page
   full-bright, undimmed, for ~8 frames between the menu and the sheet (the same gap as MENU-SHEET-GAP and
   IMPORT-LIST-FLASH). Who saw it: every bandleader publishing a setlist, and every lesson filming one. **Done:** one shared
@@ -5288,12 +5292,6 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
 - [x] **STAGE-LYRICS-PEDAL-READY** — approved by Rich (Dec 24): at Ready press = Start (on release), hold = next
   song; in a song press = next line, back = back a line, hold forward = next part, hold back = start of this part. A
   stomp box with more buttons can give Next song and Next part their own (Stage settings → Pedal buttons; LYR5).
-- [ ] **STAGE-LYRICS-REHEARSAL** — the simpler screen, the spoken cue and the pedal buttons are proven in a browser
-  (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
-  and sweaty fingers at a rehearsal.
-  - **Who gets stuck:** the drummer or singer, if a word is too quiet through the speaker or a stomp box sends keys
-    the setup doesn't see (some send media keys).
-  - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
 - [x] **FH-BANDPHOTO** *(seen Dec 25 while running fixedheaders; not from the stage work: it fails the same on
   `1dded33`)* — FH2 says the Band photo sheet is longer than the screen with nothing to scroll ("room":0), and FH4
   no longer finds "Or add a new image" in it.
@@ -5312,6 +5310,12 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
     asked area). Not fixed.
   - **Proof of a fix:** in Home ⋮ at 390 × 844 and 412 × 915, dark and light, the whole logo and GigLine row shows
     above the first item, with nothing under the header.
+- [ ] **STAGE-LYRICS-REHEARSAL** — the simpler screen, the spoken cue and the pedal buttons are proven in a browser
+  (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
+  and sweaty fingers at a rehearsal.
+  - **Who gets stuck:** the drummer or singer, if a word is too quiet through the speaker or a stomp box sends keys
+    the setup doesn't see (some send media keys).
+  - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
 - [x] **STAGE-LYRICS-TEMPO-GUEST** — covered by TMP5 (Dec 24): Kit invites Rosa as a sub (Guest); her setlist line
   and her show view's line open the list as "Ask your bandleader…", with no Find tempos, BPM field or Save; Kit's show
   view for tonight's gig shows "1 song has no tempo: no click or count-in for it" with Fix.
