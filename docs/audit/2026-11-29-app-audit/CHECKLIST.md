@@ -5517,3 +5517,68 @@ Tutorial videos are outside this sweep (their own check, TS-LOGO).
   Search chat.
   - *Who's stuck:* a leader looking for these in Help.
   - *Proof:* their entries in TUTORIALS and HELP-U1.
+
+## FIND-ANYTHING: one box that finds any feature (the bandleader, Dec 25)
+
+"where do i find the Stage Mode thing...i looked in setlist, songs home help menu, then thought, we need a search
+function, so i could type in a word like Stage, and id get a list of tappable options, including take me there."
+
+- [x] **FIND-ANYTHING** *Who got stuck:* the bandleader himself, looking for Stage mode (Setlists → a setlist → ⋮ →
+  Stage mode) in Setlists ⋮, Songs ⋮, Home ⋮ and Help. Help's search only finds lessons, and Stage mode has none.
+  *Fix (staging; js/oot-find.js):*
+  - **Where the box is:** at the top of Home ⋮, above Help (it looks like the search box it opens), and in Help, under
+    Help's own search: "Looking for a feature, not a lesson? Find anything", which becomes "Find "stage" anywhere in
+    the app" as he types and opens Find with the same words. Help keeps its one search box.
+  - **Features:** a plain name, where it lives ("Setlists → a setlist → ⋮ → Stage mode"), **Take me there** and, where a
+    Help lesson or Show me walkthrough exists, **Show me how**. Take me there really opens it: a tab's ⋮ item is
+    tapped for him with the menu kept out of sight; "which setlist?" opens the next gig's setlist (or the band's only
+    one) and then Stage mode; with no clear choice it lands on Setlists with a one-line hint. A delete or cancel is
+    never tapped for him: the menu opens with that item ringed. "Lyrics" lands on Songs with a hint, and the song he
+    opens has its Lyrics card ringed in gold.
+  - **Matching:** each entry carries the everyday words people type (stage → Stage mode, Stage settings, Stage setlist,
+    On stage (quiet alerts); teleprompter, click, count-in, metronome, alerts, notifications, pay, money, venmo, invite,
+    flyer, poster…), the start of a word ("notif"), plurals, capitals, and questions ("how do I print the setlist").
+    Nothing with every word: "Closest matches" plus Send feedback.
+  - **Role-aware:** a musician sees owner and admin jobs (Publish, Invite, Roles…) under **Bandleader only**, with no
+    Take me there; a sub doesn't see pay, contacts or the band's leader jobs at all. The band's own setting (Who can
+    change setlists = Everyone) turns setlist jobs into ordinary features for musicians.
+  - **In your band**, apart from Features: songs (title or artist), setlists, upcoming gigs and rehearsals (title, venue,
+    "gig", "rehearsal"), mates (name or instrument), each opening in place. Only what this phone has already loaded
+    for the musician's role, so only what they can already see.
+  - **Lessons:** the Help lessons that match (▶ Watch, ☝ Show me).
+  - **Empty box:** suggested searches (Stage mode, Lyrics, Click and count-in, Alerts, Invite, Pay, Flyer, Print
+    setlist). **No match:** "Nothing matches "…" yet. Try another word, like gig, setlist, lyrics or pay." and **Send
+    feedback: I couldn't find "…"**, which opens Send feedback with that line filled in.
+  - **Offline:** a static index plus what's on the phone: no network at all.
+  - **Keeping it complete:** FEATURES in js/oot-find.js is the one index. The unit test FIND1 reads every ⋮ item the app
+    builds (Home, Calendar, Songs, Setlists, Chat, Mates, Pay, a setlist's ⋮, a gig's ⋮) and every Help lesson and
+    walkthrough, and fails when one has no entry (or a written reason in NOT_INDEXED / LESSON_ONLY). FIND2 fails when an
+    entry's menu label, function, tab ⋮ or lesson no longer exists.
+  - No database rules change; nothing new is stored (the last search is kept in memory for two minutes).
+  - *Proof:* browser FIND1–FIND4 on private emulator ports (8763/9763), Copper Lane (fictional): Kit starts the band,
+    adds songs, a gig and its setlist and sends it, all through the app; Rue joins with Kit's link and, as a musician
+    with no shortcuts, types "stage" (Take me there opens Stage mode on Dockside Set), "lyrics" (Songs, the hint, the
+    Lyrics card ringed), "alerts" (My notifications), "on stage" (the On stage row ringed), "harbor" (the song); sees
+    Publish and Invite as Bandleader only while Kit gets Take me there; Help's search hands "stage" to Find; and with
+    her phone offline, Find and Take me there still work. Shortcuts named in the test: emulator accounts, Playwright's
+    offline switch, the theme switch for pictures. Unit FIND1–FIND6. Pictures:
+    [samples/find/](samples/find/) (430 px, dark and light).
+- [ ] **FIND-TAB-MENUS** *(a visual change outside Home ⋮ and Help: needs the bandleader's yes)* The same Find anything
+  box at the top of every tab's ⋮ (Setlists, Songs, Calendar, Chat, Mates, Pay), where he looked first. Built and off
+  (`window.OOT_FIND_IN_TAB_MENUS`); turning it on is one line. *Who gets stuck without it:* someone who, like him, opens
+  the ⋮ of the tab they think it's on. *Pictures:* samples/find/proposal-tabmenu-before/after-{dark,light}.png.
+  *Proof:* each tab's ⋮ shows the box first; the menu tests' item lists are unchanged (it isn't a menu row).
+- [ ] **FIND-HOME-MAGNIFIER** *(a visual change to Home's header: needs the bandleader's yes)* A 🔎 beside Home's ⋮ that
+  opens Find in one tap. *Pictures (a mock, not built):* samples/find/proposal-homeheader-before/after-{dark,light}.png.
+  *Proof:* the 🔎 opens Find; Home's header keeps its layout at 360 px.
+- [ ] **FIND-STAGE-LESSON** *(found Dec 25)* Stage mode, Stage settings and On stage have no Help lesson or Show me
+  walkthrough, so Find offers Take me there but no Show me how for them (Help's Gig night group already names
+  'stage-mode' and 'on-stage'). *Who gets stuck:* a musician who finds Stage mode but doesn't know Start, the click and
+  the pedal. *Proof:* a Show me walkthrough for Stage mode; Find's Stage mode card shows Show me how (FIND2 checks the
+  lesson exists).
+- [ ] **FIND-BACK** *(found Dec 25)* After Take me there, nothing leads back to the search if it was the wrong place;
+  he reopens Find (the last words are kept for two minutes). *Proof:* a "‹ Find" back pill on the screen Take me there
+  opened, returning to the results.
+- [ ] **FIND-ITEM-MENUS** *(found Dec 25)* The completeness check reads the tab, setlist and gig ⋮ menus; the smaller
+  per-item ⋮ menus (a song's, a bandmate's, a day card's event) are covered by hand (remove-member, my-phone,
+  change-rehearsal) and a new item there isn't caught. *Proof:* FIND1 also reads _ootMemberMenu and the song editor's ⋮.

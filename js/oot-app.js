@@ -5110,7 +5110,7 @@ function _ootBackOne(){
   if(bds.length){ var bd = bds[bds.length - 1]; bd.dispatchEvent(new MouseEvent('click', { bubbles: true })); if(document.body.contains(bd)) bd.remove(); return bd.id || 'action-sheet'; }
   if(vis(document.getElementById('app-prompt'))){ document.getElementById('app-prompt-cancel').click(); return 'prompt'; }
   if(vis(document.getElementById('app-confirm'))){ document.getElementById('app-confirm-cancel').click(); return 'confirm'; }
-  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare','reh-sheet','oot-dl-offer','oot-help'];
+  var sheets = ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare','reh-sheet','oot-dl-offer','oot-help','oot-find'];
   var open = sheets.map(function(id){ return document.getElementById(id); });
   // Any sheet built on the shared sheet layer (Edit mate, Change role, …) and the share chooser close the same way.
   Array.prototype.forEach.call(document.querySelectorAll('.oot-sheet-ov, #share-chooser-overlay, #r636-setlist-create-backdrop'), function(el){ if(open.indexOf(el) < 0) open.push(el); });
@@ -33311,6 +33311,8 @@ function _ootHelpSheetEntry(sheet, closeFn, tab){
   b.innerHTML = '<span class="songs-sheet-btn-icon">▶</span><span style="flex:1;"><span class="songs-sheet-btn-label">Lessons for this tab</span></span>';
   b.onclick = function(e){ e.stopPropagation(); try { closeFn(); } catch(x){} setTimeout(function(){ _ootOpenHelp({ groups: groups }); }, 0); };
   sheet.appendChild(b);
+  // FIND-ANYTHING proposal (not on until the bandleader says yes): the Find anything box at the top of every tab's ⋮.
+  if(window.OOT_FIND && window.OOT_FIND_IN_TAB_MENUS){ var hd = sheet.querySelector('.songs-sheet-head'); var fe = OOT_FIND.entry(closeFn); if(hd && hd.nextSibling) sheet.insertBefore(fe, hd.nextSibling); else sheet.appendChild(fe); }
 }
 /** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
 function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }
@@ -34649,6 +34651,8 @@ function toggleHomeMenu(ev){
   if(band && (_ootBetaRun.inBeta || _ootIsBandAdmin())) gAbout.items.push(mk('About the beta', '🧪', function(){ _ootBetaNotice(); }));
   if(window.OOT_SWITCH && window.OOT_SWITCH.offered()) gAbout.items.push(mk('Switch account (staging)', '⇆', function(){ window.OOT_SWITCH.open(); }, { cls: 'hm-switch-account' }));
   if(_ootFbOnNow()) gAbout.items.push(mk(_ootFbEntryLabel(), '💬', function(){ _ootFbOpen(); }, { cls: 'oot-fb-entry' }));
+  // FIND-ANYTHING (the bandleader, Dec 25: "we need a search function"): the box first, above Help (js/oot-find.js).
+  if(band && window.OOT_FIND) sheet.appendChild(OOT_FIND.entry(function(){ pop.remove(); }));
   groups.forEach(function(g){
     if(!g.items.length) return;
     var h = document.createElement('div'); h.className = 'hm-group'; h.textContent = g.title; sheet.appendChild(h);

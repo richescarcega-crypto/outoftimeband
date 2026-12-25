@@ -1148,3 +1148,13 @@ it in other places too: sentence structure and word choice.
     video's "Next:" line true (HARD RULE 2). **For the bandleader:** say if you'd rather see all new titles now.
   - The filming queue is in LESSONS-STATUS.md.
   - On staging only (c9e3b29, ec38fc0). Tests: HELP1–3, HM4, GD-GIG, help unit.
+
+- **Dec 25, "where do i find the Stage Mode thing...i looked in setlist, songs home help menu, then thought, we need a
+  search function, so i could type in a word like Stage, and id get a list of tappable options, including take me
+  there."** (FIND-ANYTHING): Stage mode is Setlists → a setlist → ⋮ → Stage mode. Built on staging: Find anything, a box
+  at the top of Home ⋮ and in Help ("Find … anywhere in the app"). Typing lists features with where each lives, Take me
+  there (it really opens it: "stage" opens Stage mode on the next gig's setlist) and Show me how where a lesson exists;
+  the band's own songs, setlists, gigs and mates under In your band; the matching lessons. Leader jobs show to musicians
+  as Bandleader only. Works with no signal. A check fails if a ⋮ item or lesson is added without an index entry. Needs
+  his yes (pictures in samples/find/): the same box at the top of every tab's ⋮ (built, off), and a 🔎 in Home's header.
+  Not published live (not in the pre-approved list).
