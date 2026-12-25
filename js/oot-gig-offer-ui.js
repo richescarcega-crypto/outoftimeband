@@ -131,7 +131,7 @@
     var h = doc.getElementById('home-gigoffer'); if (h) h.remove();
   }
   function listen() {
-    reset();
+    reset(); rosterRetry = 0;
     if (!bandOn() || !GO() || !W.firebase) return;
     inject();
     var g = gen;
@@ -195,8 +195,16 @@
     });
     if (changed) saveSeen('oot_gof_seen_', seenRem);
   }
+  var rosterRetry = 0;
   function sweepNow() {
+    if (store && (store.status() === 'loading' || (store.status() === 'ready' && !members().length)) && rosterRetry < 20) {
+      // The offers or the roster aren't in yet (a slow start): try again shortly rather than wait half an hour for the
+      // next sweep.
+      rosterRetry++; var g = gen; setTimeout(function () { if (g === gen) sweepNow(); }, 1500);
+      return Promise.resolve([]);
+    }
     if (!store || store.status() !== 'ready' || !members().length) return Promise.resolve([]);
+    rosterRetry = 0;
     var n = {}; members().forEach(function (m) { n[m.id] = m.name; });
     return store.sweep(voters(), n).then(function (all) {
       // GIG-OFFER-PUSH: each automatic reminder this phone wrote also reaches its one recipient's phone.
