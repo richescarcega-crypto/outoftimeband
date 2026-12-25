@@ -89,7 +89,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // ── The list: the overview leads with a benefit line; Start here and the jobs; the first time, Start here is open. ──
   const ov = page.locator('#oot-help .hlp-overview');
   assert.equal(await ov.locator('b').innerText(), 'Watch the overview');
-  assert.equal(await ov.locator('small').first().innerText(), 'An app for the whole band: plan it once, everyone knows what\'s next.');
+  assert.match(await ov.getAttribute('aria-label'), /An app for the whole band: plan it once, everyone knows what's next\./);   // the compact card says it to a screen reader
   assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', '', LEN('overview')]]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
   assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Your band & members', 'false', true], ['Calendar & rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Gig night', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
@@ -338,13 +338,22 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await openHelp(page);
   assert.equal(await page.locator('#oot-help .hlp-path, #oot-help .hlp-segb, #oot-help .hlp-upnext').count(), 0, 'no role section for a musician');
   // The overview is the first thing in the list, big, with Watch first; Start here follows it.
-  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden])', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
+  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-findall)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
   assert.deepEqual(order.slice(0, 2), ['hlp-item', 'hlp-topic:start'], 'the overview, then Start here: ' + order.join(' '));
   const hero = page.locator('#oot-help .hlp-overview');
   assert.ok(await hero.evaluate((e) => e.classList.contains('hlp-hero') && !e.classList.contains('hlp-hero-done')));
   assert.equal(await hero.locator('.hlp-first').innerText().then((t) => t.toUpperCase()), 'WATCH FIRST');
+  // "go with B but make the overview smaller" (the bandleader, Dec 25): a short gold card, about a third of the first
+  // build's 243 px, so Start here and the headings are on the first screen.
   const hb = await hero.boundingBox();
-  assert.ok(hb.height >= 200 && hb.width >= 340, 'the hero is big: ' + JSON.stringify(hb));
+  assert.ok(hb.height <= 100 && hb.width >= 340, 'the overview card is compact and full width: ' + JSON.stringify(hb));
+  assert.match(await hero.innerText(), /8:17|\d+:\d\d/);
+  for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 780 }]) {
+    await page.setViewportSize(vp); await page.waitForTimeout(250);
+    const first = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { start: r('#hlp-t-start').bottom, heading: r('.hlp-allbar').bottom, vh: innerHeight }; });
+    assert.ok(first.start <= first.vh, vp.width + ': Start here is on the first screen ' + JSON.stringify(first));
+  }
+  await page.setViewportSize(CTX.viewport);
   // Every row says in one line what the lesson is for; leader-only lessons say Bandleader.
   assert.equal(await page.locator('#oot-help .hlp-topic .hlp-item[data-l]').count(), await page.locator('#oot-help .hlp-topic .hlp-item[data-l] .hlp-desc').count(), 'every lesson row has a one-line description');
   await page.click('#hlp-t-gigs');
@@ -364,7 +373,7 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   assert.ok(await page.locator('#oot-help .hlp-overview').evaluate((e) => e.classList.contains('hlp-hero-done')), 'watched: one row');
   assert.match(await page.innerText('#oot-help .hlp-overview'), /✓ Watched · Watch again/);
   assert.equal(await page.locator('#oot-help .hlp-overview .hlp-first').count(), 0, 'no Watch first once watched');
-  assert.ok((await page.locator('#oot-help .hlp-overview').boundingBox()).height < 130, 'the folded row is short');
+  assert.ok((await page.locator('#oot-help .hlp-overview').boundingBox()).height <= 72, 'the folded row is shorter still');
   // It still plays.
   await page.click('#oot-help .hlp-overview');
   await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Watch the overview');

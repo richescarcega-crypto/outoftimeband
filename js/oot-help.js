@@ -397,22 +397,22 @@
     '#oot-help .hlp-card.hlp-playing .hlp-top{position:static;margin:0;padding:0;border:0;background:transparent;}',
     '#oot-help .hlp-card.hlp-playing .hlp-top .hlp-find{display:none;}',
     // TUTORIALS-REORG: the overview hero. Big until watched ("Watch first"), then one row ("✓ Watched · Watch again").
-    '#oot-help .hlp-list .hlp-overview.hlp-hero,body.light #oot-help .hlp-list .hlp-overview.hlp-hero{display:flex;align-items:stretch;gap:14px;width:100%;box-sizing:border-box;min-height:0;margin:14px 0 8px;padding:12px;border-radius:20px;text-align:left;border:0;background:linear-gradient(135deg,#ffd53d,#f5c518 45%,#e2a900);color:#0d2050;box-shadow:0 6px 18px rgba(0,0,0,.3);font:inherit;cursor:pointer;}',
-    'body.light #oot-help .hlp-list .hlp-overview.hlp-hero{box-shadow:0 4px 14px rgba(20,33,61,.18);}',
+    // The bandleader (Dec 25): "go with B but make the overview smaller": one short gold card, about a third of the first
+    // build's height, so Start here and the headings show on a phone's first screen.
+    '#oot-help .hlp-list .hlp-overview.hlp-hero,body.light #oot-help .hlp-list .hlp-overview.hlp-hero{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:0;margin:12px 0 8px;padding:8px 10px 8px 8px;border-radius:16px;text-align:left;border:0;background:linear-gradient(135deg,#ffd53d,#f5c518 45%,#e2a900);color:#0d2050;box-shadow:0 4px 12px rgba(0,0,0,.28);font:inherit;cursor:pointer;}',
+    'body.light #oot-help .hlp-list .hlp-overview.hlp-hero{box-shadow:0 3px 10px rgba(20,33,61,.16);}',
     '#oot-help .hlp-hpost{position:relative;flex:0 0 auto;}',
-    '#oot-help .hlp-hero .hlp-hpost .hlp-thumb{display:block;width:96px;height:207px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3);}',
-    '#oot-help .hlp-hplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0d2050;color:#ffd84a;font-size:19px;box-shadow:0 2px 8px rgba(0,0,0,.45);}',
-    '#oot-help .hlp-hero .hlp-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;}',
-    '#oot-help .hlp-first{align-self:flex-start;border-radius:999px;padding:3px 10px;background:#0d2050;color:#ffd84a;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;}',
-    '#oot-help .hlp-list .hlp-hero b,body.light #oot-help .hlp-list .hlp-hero b{font:400 22px/1.15 \'Russo One\',system-ui,sans-serif;color:#0d2050;}',
-    '#oot-help .hlp-hero .hlp-tx>small,body.light #oot-help .hlp-hero .hlp-tx>small{font-size:15px;line-height:1.35;color:#2a3550;}',
-    '#oot-help .hlp-hero small.hlp-meta,body.light #oot-help .hlp-hero small.hlp-meta{font-size:14px;color:#2a3550;font-weight:650;}',
+    '#oot-help .hlp-hero .hlp-hpost .hlp-thumb{display:block;width:56px;height:76px;border-radius:9px;object-fit:cover;object-position:center 35%;box-shadow:0 2px 6px rgba(0,0,0,.3);}',
+    '#oot-help .hlp-hero .hlp-tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;}',
+    '#oot-help .hlp-first{align-self:flex-start;border-radius:999px;padding:2px 8px;background:#0d2050;color:#ffd84a;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;}',
+    '#oot-help .hlp-list .hlp-hero b,body.light #oot-help .hlp-list .hlp-hero b{font:400 18px/1.15 \'Russo One\',system-ui,sans-serif;color:#0d2050;}',
+    '#oot-help .hlp-hero small.hlp-meta,body.light #oot-help .hlp-hero small.hlp-meta{margin:0;font-size:14px;color:#2a3550;font-weight:650;}',
     '#oot-help .hlp-hero .hlp-done{color:#0d5c2c;}',
-    '#oot-help .hlp-hgo{align-self:flex-start;margin-top:4px;border-radius:12px;padding:9px 16px;background:#0d2050;color:#ffd84a;font:750 15px/1.1 system-ui,sans-serif;}',
-    '#oot-help .hlp-list .hlp-overview.hlp-hero.hlp-hero-done{align-items:center;gap:12px;padding:8px 12px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.2);}',
-    '#oot-help .hlp-hero-done .hlp-hpost .hlp-thumb{width:40px;height:86px;border-radius:8px;}',
-    '#oot-help .hlp-hero-done .hlp-hplay{width:28px;height:28px;font-size:11px;}',
-    '#oot-help .hlp-list .hlp-hero-done b,body.light #oot-help .hlp-list .hlp-hero-done b{font-size:17px;}',
+    '#oot-help .hlp-hgo{flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0d2050;color:#ffd84a;font-size:19px;box-shadow:0 2px 6px rgba(0,0,0,.3);}',
+    '#oot-help .hlp-list .hlp-overview.hlp-hero.hlp-hero-done{padding:6px 10px 6px 6px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.2);}',
+    '#oot-help .hlp-hero-done .hlp-hpost .hlp-thumb{width:40px;height:54px;border-radius:7px;}',
+    '#oot-help .hlp-hero-done .hlp-hgo{flex-basis:36px;width:36px;height:36px;font-size:14px;}',
+    '#oot-help .hlp-list .hlp-hero-done b,body.light #oot-help .hlp-list .hlp-hero-done b{font-size:16px;}',
     '#oot-help .hlp-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(3,10,30,.35);}',
     '#oot-help .hlp-segb{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border:0;border-radius:11px;background:transparent;color:#e8efff;font:inherit;font-weight:700;font-size:15px;line-height:1.2;}',
     '#oot-help .hlp-segb[aria-selected="true"]{background:#f5c518;color:#14213d;box-shadow:0 2px 6px rgba(0,0,0,.25);}',
@@ -565,7 +565,7 @@
     var markWatched = function (id) { if (!id) return; var w = seen(); if (w[id]) return; w[id] = Date.now(); set('local', 'oot_help_watched', JSON.stringify(w)); };
     var badge = function (l) { var w = seen(); return w[l.id] ? '<span class="hlp-done">✓ Watched</span>' : (isNew(l.id) ? '<span class="hlp-new">New</span>' : ''); };
     var meta = function (l, chip) {
-      if (l.id === 'overview') return '<small class="hlp-meta"><span class="hlp-len" aria-hidden="true">' + esc(l.len) + '</span><span>' + (seen().overview ? '<span class="hlp-done">✓ Watched</span> · Watch again' : 'The whole app') + '</span></small>';
+      if (l.id === 'overview') return '<small class="hlp-meta"><span class="hlp-len" aria-hidden="true">' + esc(l.len) + '</span><span>' + (seen().overview ? '<span class="hlp-done">✓ Watched</span> · Watch again' : '· The whole app') + '</span></small>';
       var tab = chip && tabOf(l.id);
       return '<small class="hlp-meta">' + audPill(l) + (tab ? '<span class="hlp-tab">' + esc(tab) + '</span>' : '') +
         (l.file ? '<span class="hlp-len" aria-label="' + esc(l.len.replace(':', ' minutes ') + ' seconds') + '">' + esc(l.len) + '</span>' : '<span class="hlp-soon">Planned — not recorded yet (preview only)</span>') + (chip ? badge(l) : '') + '</small>';
@@ -622,10 +622,10 @@
     // TUTORIALS-REORG: the overview, first and big until this phone has watched it; then one quiet row to watch again.
     var hero = function () {
       var done = !!seen().overview, pic = esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev));
-      return '<button type="button" class="hlp-item hlp-overview hlp-hero' + (done ? ' hlp-hero-done' : '') + '" data-l="overview" aria-label="' + esc(ov.title + ', ' + ov.len.replace(':', ' minutes ') + ' seconds' + (done ? ', watched' : ', watch this first')) + '">' +
-        '<span class="hlp-hpost"><img class="hlp-thumb" alt="" src="' + pic + '"><span class="hlp-hplay" aria-hidden="true">▶</span></span>' +
-        '<span class="hlp-tx">' + (done ? '' : '<span class="hlp-first">Watch first</span>') + '<b>' + esc(ov.title) + '</b><small>' + esc(ov.sub) + '</small>' + meta(ov) +
-        (done ? '' : '<span class="hlp-hgo" aria-hidden="true">▶ Play</span>') + '</span></button>';
+      return '<button type="button" class="hlp-item hlp-overview hlp-hero' + (done ? ' hlp-hero-done' : '') + '" data-l="overview" aria-label="' + esc(ov.title + ', ' + ov.len.replace(':', ' minutes ') + ' seconds. ' + ov.sub + (done ? ' Watched.' : ' Watch this first.')) + '">' +
+        '<span class="hlp-hpost"><img class="hlp-thumb" alt="" src="' + pic + '"></span>' +
+        '<span class="hlp-tx">' + (done ? '' : '<span class="hlp-first">Watch first</span>') + '<b>' + esc(ov.title) + '</b>' + meta(ov) + '</span>' +
+        '<span class="hlp-hgo" aria-hidden="true">▶</span></button>';
     };
     var FIND = '<div class="hlp-find" role="search"><span class="hlp-fico" aria-hidden="true">🔎</span><input type="search" id="hlp-find-input" placeholder="Search: try pedal, venmo or print" aria-label="Search tutorials" autocomplete="off" enterkeyhint="search"><button type="button" class="hlp-fclear" aria-label="Clear search" hidden>×</button></div>';
     var box = doc.createElement('div');
