@@ -195,19 +195,19 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await closeMenu(sp);
   await shots(sp, 'hm2-member-home');
 
-  // ── HM4: Help & tutorials → Your band & members (TUTORIALS-REORG) → Make it your band: logo and band photo (Dec 14: Adding photos and images retired): listed, plays with captions; the places it names exist. ──
+  // ── HM4: Help & tutorials → Your band & members (TUTORIALS-REORG) → Add your band's logo and photo (Dec 14: Adding photos and images retired): listed, plays with captions; the places it names exist. ──
   await p.click('#home-menu-btn');
   await p.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await p.waitForSelector('#oot-help .hlp-topic');
   const start = p.locator('#oot-help .hlp-topic[data-t="band"] .hlp-tbtn');
   assert.match(await start.innerText(), /Your band & members\s*\d+/);
   await start.click();
-  const row = p.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Make it your band: logo and band photo' });
+  const row = p.locator('#oot-help .hlp-panel:not([hidden]) .hlp-item', { hasText: 'Add your band\'s logo and photo' });
   assert.equal(await row.count(), 1);
   await shots(p, 'hm4-help-list');
   await row.click();
   await p.waitForSelector('#oot-help .hlp-player:not([hidden]) video');
-  assert.equal(await p.innerText('#oot-help .hlp-ptitle'), 'Make it your band: logo and band photo');
+  assert.equal(await p.innerText('#oot-help .hlp-ptitle'), 'Add your band\'s logo and photo');
   await p.waitForFunction(() => { const v = document.querySelector('#oot-help video'); return v && v.readyState >= 1 && v.duration > 60; }, null, { timeout: 15000 });
   await p.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT
   await p.waitForFunction(() => { const t = document.querySelector('#oot-help video').textTracks[0]; return t && t.cues && t.cues.length > 0; }, null, { timeout: 15000 });

@@ -176,14 +176,14 @@
         // 'start-band' (Create your band) and 'invited' (Got an invite?) retired Dec 13 (second-band and invite teach them).
         { id: 'install', title: 'Add ' + NAME + ' to your Home Screen', aud: ALL },
         { id: 'alerts', title: 'Turn on phone alerts', aud: ALL },
-        { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:16', rev: 'a45542bc', burned: false },
-        { id: 'notifications', title: 'Notifications and reminders', newTitle: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:16', rev: 'e7b32e24', burned: false },
+        { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:16', rev: '164d29e2', burned: false },
+        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:16', rev: 'f24f1d52', burned: false },
         { id: 'find-anything', title: 'Find anything with search', aud: ALL },   // coming: FIND-ANYTHING
         { id: 'assistant', title: 'Ask the Assistant', aud: ALL }                 // coming: the Assistant
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
-        { id: 'band-look', title: 'Make it your band: logo and band photo', newTitle: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:33', rev: '039e199a', burned: false },
+        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:33', rev: '039e199a', burned: false },
         { id: 'band-pictures', title: 'Pick the Home photo from band pictures', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:40', rev: '54372bf3', burned: false },

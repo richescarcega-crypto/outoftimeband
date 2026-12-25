@@ -1,5 +1,5 @@
 {
- "title": "Notifications and reminders",
+ "title": "Read reminders and choose your alerts",
  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Harbor Street Band of five with its logo, band photo and profile photos)",
  "voice": "af_bella (voice two)",
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
@@ -134,7 +134,7 @@
   {
    "id": "next",
    "who": "sam",
-   "text": "Next: Make it your band: logo and band photo."
+   "text": "Next: Add your band's logo and photo."
   }
  ]
 }

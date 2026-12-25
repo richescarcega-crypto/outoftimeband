@@ -100,7 +100,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Dec 13: "Got an invite?" and "Create your band" are retired (Help is only opened inside a band); a member's first
   // lesson is their profile photo; a bandleader's is Invite your musicians.
   assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', '', LEN('profile-photo')],
-    ['Notifications and reminders', '', LEN('notifications')]]);
+    ['Read reminders and choose your alerts', '', LEN('notifications')]]);
   // Request 307 (tutorial proposal, Dec 17): eleven headings; Invite and the quick start moved to Set up your band, Send
   // feedback to Your bands & account.
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP). Send feedback is listed for
@@ -256,7 +256,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Add GigLine to your Home Screen', true], ['Turn on phone alerts', true], ['Add your profile photo', false], ['Notifications and reminders', false], ['Find anything with search', true], ['Ask the Assistant', true]]);
+    [['Add GigLine to your Home Screen', true], ['Turn on phone alerts', true], ['Add your profile photo', false], ['Read reminders and choose your alerts', false], ['Find anything with search', true], ['Ask the Assistant', true]]);
   // A planned lesson with no walkthrough in this band (alerts) shows as planned; one with a walkthrough opens it.
   assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
   await page.locator('#hlp-t-band').click();

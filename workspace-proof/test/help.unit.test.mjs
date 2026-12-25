@@ -20,7 +20,7 @@ test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Start here and nine headings; 
   assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
   assert.deepEqual(T.topics[0].lessons.map((l) => l.id), ['install', 'alerts', 'profile-photo', 'notifications', 'find-anything', 'assistant']);
-  assert.deepEqual(T.topics[1].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Invite your musicians', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Band contacts: call, text, email from the app']);
+  assert.deepEqual(T.topics[1].lessons.filter((l) => l.file).map((l) => l.title), ['Add your band\'s logo and photo', 'Invite your musicians', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Band contacts: call, text, email from the app']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const l of all) assert.ok(['leader', 'everyone'].includes(l.aud), l.id + ' says who it is for');
