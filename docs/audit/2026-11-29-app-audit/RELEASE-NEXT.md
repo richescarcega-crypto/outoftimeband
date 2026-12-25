@@ -1,15 +1,29 @@
-# The next live update: what it brings, and what it needs from you (prepared Dec 24)
+# The next live update: what it brings, and what it needs from you (prepared Dec 24, refreshed Dec 25)
 
 **Status:** ready for your yes. Nothing is published, no database permission has changed, and no band data has been
 touched. Live today: the version built from `e3f64e4` (published Dec 24, 6:32 AM UTC).
 
-**Candidate:** the newest commit on the development branch once the full suite has passed on it. The suite results
-and the exact commit are in the "Tested" section at the end. If anything is committed after that, the suite is run
-again before the publish.
+**Candidate (frozen):** `3364d2c`. It holds:
+- the logo you approved (`84efe65`);
+- What's New for this update and one test fix (`b5b6f64`, `3364d2c`).
 
-**What you do:** say "publish". Claude starts the usual publish. GitHub then asks you to approve the database
-permission changes (the "live-rules" step). Approve them there, and the app goes out right after. Then do the
-one-time steps below.
+Commits made after it are not in this publish. The publish tool takes only a commit whose GitHub checks are all
+green. If one check on `3364d2c` fails for a test reason, the candidate becomes the first fully green commit after it
+that changes only tests or this page.
+- The test results are in "Tested" at the end.
+
+**Your yeses, each on its own line:**
+1. **Publish** the app at the candidate above. Say "publish".
+2. **The database permission changes** (list below; the exact diff is in Appendix A). GitHub asks you to approve
+   them at the publish (the "live-rules" step). The app goes out right after.
+3. **The Privacy policy wording** for error reports, leaving a band, deleting a band and deleting an account. The
+   text is in LEAVE-DELETE-ERRORS.md, "Privacy policy wording". It is already in this build's in-app page, so
+   publishing puts it live. Say so if you want it held.
+4. **One new key for the weekly clean-up** (`oot-cleaner`, Cloud Datastore User; no cost). It deletes deleted bands'
+   records, and error reports older than 90 days. Steps: `production/PURGE-AND-ERRORS.md`. Needed within three weeks
+   of the first band deletion, because the Privacy policy promises 30 days.
+
+Then do the one-time steps below.
 
 ## What bands will notice
 
@@ -38,6 +52,44 @@ one-time steps below.
 - Calendar shows a silver mark on days a bandmate is busy, with their part (for example, bass).
 - Cancel gig with a deposit in asks whether it was kept or refunded. Delete gig with money received offers
   Cancel gig instead.
+
+**Stage mode and songs (new: lyrics on stage)**
+- **Lyrics:** in Song details, whoever edits songs pastes a song's words ("Add lyrics for Stage mode"). Parts come
+  from blank lines and labels like [Chorus]. Every bandmate sees the same words, and they stay private to the band.
+- **Timing:** tap along once to the song's saved YouTube recording, or live at rehearsal ("Set the timing"). It is
+  kept in beats.
+- **On stage:** a simpler stage screen.
+  - Tap Start, or press the pedal. The click starts, with 1 bar to get ready.
+  - Then READY SET and the count-in come on the beat, spoken if you like.
+  - The current line lights gold, and the next lines are always on screen.
+  - While a song plays, nothing on the screen can end or skip it by accident.
+- **Stage settings (⋮):**
+  - click (Visual, Audio, Both or Off) and its volume;
+  - get-ready bars and text size (or pinch the words);
+  - stomp-box or page-turner pedal buttons;
+  - whether to show the song's key, BPM and time.
+- **ChordPro import** from Songbook, with a preview. Chords are stored but not shown yet.
+- **Songs with no tempo:** a quiet line on the setlist ("2 songs have no tempo · … · Fix") with Find tempos and Tap
+  tempo. Stage mode also has Tap tempo for tonight.
+- **Time signature** per song in the song editor.
+
+**The show with no signal (new)**
+- Tonight's gig, setlist, songs, lyrics and notes that a phone last opened stay on that phone.
+- With no signal the app still opens and shows them, with a slim "No signal · showing what's saved on this phone"
+  line. Changes made with no signal are sent when the signal comes back.
+- Stage mode and the show view say what is saved for the next gig.
+- Signing out, leaving a band, a deleted band and a deleted account clear that phone's saved copy.
+- Proven in desktop Chrome so far. A real iPhone, iPad and Android check in airplane mode is on the checklist
+  (OFFLINE-REAL-DEVICES).
+
+**The logo**
+- The new GigLine artwork you approved, with its lighter yellow gradient. It is used in:
+  - the app icons;
+  - the Home ⋮ wordmark, with its shadow;
+  - the brand files.
+- On light screens it has a tight charcoal shadow.
+- **The icon on a phone's Home Screen changes only after the app is added again, or when the phone refreshes the
+  icon by itself.** Inside the app, the new logo shows at once.
 
 **Home**
 - Leaders see "<venue> hasn't paid" and "Deposit due from <venue>" under Needs my attention.
@@ -98,6 +150,11 @@ one-time steps below.
    in.
 12. **Error reports:** a signed-in phone may add a short error report (fixed fields, size-capped, at most 20 a day per
    account). Nobody can read, change or delete them through the app; you read them with your own key.
+13. **Lyrics:** a new `lyrics` record per song.
+   - Every member reads it, a sub too.
+   - Whoever edits songs saves it as themselves, for a song in the band's library, with size limits.
+   - A song's timing can be changed only by the person who tapped it; anyone else saving keeps it as it is.
+   - Owners and admins delete it.
 
 **Not changing:** the booking contact rule (GCH-2) went live on Dec 21. The band pictures need no rule change: the
 live rules already let only active members read a band's pictures. Indexes are unchanged.
@@ -114,8 +171,9 @@ safe for every change except one short gap:
 - **Your band's money setting:** between the rules going live and your tap (step 2 below), your musicians see only
   their own pay. That's about 10 minutes, or their next app open.
 - **During that gap,** a musician on the old app also can't save payment notes on a gig debrief.
-- **Payment terms, gig offers, the band's time zone and the Terms agreement:** rules first is the right order. The new app needs these
-  permissions to save. The old app doesn't use them.
+- **Payment terms, gig offers, the band's time zone, the Terms agreement, deleting a band, error reports and
+  lyrics:** rules first is the right order. The new app needs these permissions to save; the old app doesn't use
+  them.
 - **Recommendation:** publish at a quiet time, not on a gig night, and keep the usual order. Nothing is lost in the
   gap; screens fill in as phones update.
 
@@ -152,6 +210,12 @@ safe for every change except one short gap:
    - one new key that can delete (no cost);
    - each week, list the error reports and paste them to Claude;
    - purge deleted bands at least every three weeks (the Privacy policy promises 30 days).
+6. **Check phone alerts still arrive (your phone, the day after the publish).** The offline show adds the app's own
+   file keeper next to the alert service. It is built so alerts stay as they are, but alerts can only be proven on
+   the live app. Ask a bandmate to send a band chat message with your phone locked, and check the alert arrives.
+   Tell Claude if it doesn't.
+7. **Optional: the new icon on your Home Screen.** Remove the app's icon and add it again from the browser's Share or
+   menu → Add to Home Screen. Your sign-in and band stay as they are.
 
 ## What's NOT in this publish
 
@@ -162,6 +226,7 @@ safe for every change except one short gap:
 - **Phone alerts** for gig offers, and for late venue payments. They are in-app only, because the free plan has no
   scheduled jobs.
 - **Making the code private, or erasing the old picture files from GitHub history.** Those are your later decisions.
+- **Stage lyrics, later phases:** chords on screen, transpose and an AI first draft of the timing.
 - **Lessons still being re-filmed.** A lesson goes into Help only after it passes review.
 
 ## Rollback
@@ -175,6 +240,8 @@ safe for every change except one short gap:
 - **After a rollback:**
   - payment notes already moved to the leaders-only place don't show in the old app until the update goes out again;
   - payment terms and gig offers saved meanwhile stay in the database, unused;
+  - lyrics saved meanwhile stay in the database, unused by the old app;
+  - phones' offline copy follows the old app at its next open with signal (the app fetches the newest files first);
   - a band deleted meanwhile stays closed (the old rules don't know closedAt, so its members' records stay as they
     are until the purge).
 - **The pictures:** `band-images-live.mjs rollback` (PHOTOS-PRIVATE.md §5) removes only what it added. It keeps any
@@ -182,8 +249,18 @@ safe for every change except one short gap:
 
 ## Tested
 
-The full suite runs on the committed version in a clean checkout, with local emulators and fictional bands. The
-results per file are added here when the run finishes.
+The suite runs on `3364d2c` in a clean checkout of exactly that commit, with local emulators and fictional bands. No
+seeded live data, and nothing touches production. Results per file are added here as the run goes. Any file not yet
+run on `3364d2c` is named, with its last result on `4cb9822`.
+
+**Already passed on `4cb9822`** (the earlier candidate, before lyrics, the offline show and the logo):
+- unit 421 pass, 0 fail, 1 todo; functions 5 of 5;
+- rules 195 / 0; closed rules 154 / 0; switch-over 18 / 0;
+- 59 of 60 browser files run. homelogo LF4 is now fixed in `b5b6f64`.
+
+**On `3364d2c`:** running now. Order: the files the new work touches first (stage*, offlineshow, showday,
+leave-delete, evmrows, homelogo, terms, setlistperms, songs, help, onboarding, phoneaudit, designaudit and others),
+then the rest.
 
 ## Appendix A: the exact database permission changes
 
@@ -192,6 +269,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
 `workspace-proof/firestore.rules`). Indexes are unchanged. Design notes for each part are in:
 - PAY-PRIVATE.md §3, §5 and §7;
 - LEAVE-DELETE-ERRORS.md;
+- STAGE-LYRICS.md, "The rule that needs Rich's yes";
 - PAY-TERMS.md §4;
 - BAND-TIMEZONE.md;
 - GIG-OFFER.md §4;
@@ -199,7 +277,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
 
 ```diff
 --- production/firestore.r968-closed.rules, live now (built from e3f64e4)
-+++ production/firestore.r968-closed.rules, this publish
++++ production/firestore.r968-closed.rules, this publish (3364d2c)
 @@ -50,6 +50,16 @@ service cloud.firestore {
      function myMemberId(bandId) {
        return membership(bandId).memberId;
@@ -517,7 +595,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
        }
  
        // Rehearsal agendas and gig debriefs, keyed by the band's event id.
-@@ -766,10 +974,22 @@ service cloud.firestore {
+@@ -766,11 +974,23 @@ service cloud.firestore {
            && textCap('notes', 10000);
          allow delete: if hasRole(bandId, ['owner', 'admin']);
        }
@@ -530,18 +608,53 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
 +        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
 +          && (request.resource.data.get('payment', '') == ''
 +              || (resource != null && request.resource.data.get('payment', '') == resource.data.get('payment', '')));
-+        allow delete: if hasRole(bandId, ['owner', 'admin']);
-+      }
+         allow delete: if hasRole(bandId, ['owner', 'admin']);
+       }
 +      match /debriefPay/{eventId} {
 +        allow read: if hasRole(bandId, ['owner', 'admin']) || payOpenToMe(bandId);   // PAY-OPEN-SETTING: read only
-         allow delete: if hasRole(bandId, ['owner', 'admin']);
++        allow delete: if hasRole(bandId, ['owner', 'admin']);
 +        allow create, update: if hasRole(bandId, ['owner', 'admin'])
 +          && request.resource.data.keys().hasOnly(['payment', 'lastEditedBy', 'lastEditedAt'])
 +          && request.resource.data.payment is string && request.resource.data.payment.size() <= 2000;
-       }
++      }
  
        // Song library and song details (r968 shapes, band-scoped). Members add and
-@@ -799,8 +1019,15 @@ service cloud.firestore {
+       // edit songs; owners and admins delete them.
+@@ -787,6 +1007,33 @@ service cloud.firestore {
+           && textCap('notes', 10000);
+         allow delete: if hasRole(bandId, ['owner', 'admin']);
+       }
++      // STAGE-LYRICS (approved Dec 24; this rule needs Rich's yes at publish): the band's own words for a song, their
++      // timing (from the song's start, in beats and seconds), its get-ready bars and count-in (js/oot-lyrics.js
++      // record). Read only when needed, so they're kept apart from songdetails. Every member reads them, a sub too (subs see the
++      // setlist). Whoever edits songs (owners, admins, musicians) saves them, for a song in the band's library, as
++      // themselves, at the server's time. Owners and admins delete them (with the song).
++      match /lyrics/{songId} {
++        allow read: if activeMember(bandId);
++        allow create, update: if hasRole(bandId, ['owner', 'admin', 'member'])
++          && request.resource.data.keys().hasOnly(['songId', 'text', 'parts', 'timing', 'countBars', 'countBy', 'countSec', 'settleBars', 'updatedBy', 'updatedAt'])
++          && request.resource.data.songId == songId
++          && request.resource.data.text is string && request.resource.data.text.size() <= 20000
++          && request.resource.data.parts is list && request.resource.data.parts.size() <= 80
++          && request.resource.data.get('countBars', 1) in [1, 2]
++          && request.resource.data.get('countBy', 'pulse') in ['pulse', 'each']
++          && (request.resource.data.get('countSec', 3) is number && request.resource.data.get('countSec', 3) >= 0 && request.resource.data.get('countSec', 3) <= 15)
++          && (request.resource.data.get('settleBars', 0) is int && request.resource.data.get('settleBars', 0) >= 0 && request.resource.data.get('settleBars', 0) <= 4)
++          && (request.resource.data.get('timing', null) == null
++              || (request.resource.data.timing is map
++                  && request.resource.data.timing.keys().hasOnly(['t', 'b', 'bpm', 'n', 'start', 'src', 'yt', 'by', 'at'])
++                  && request.resource.data.timing.t is list && request.resource.data.timing.t.size() <= 600
++                  && (request.resource.data.timing.by == myMemberId(bandId)
++                      || (resource != null && resource.data.get('timing', null) == request.resource.data.timing))))
++          && request.resource.data.updatedBy == myMemberId(bandId)
++          && request.resource.data.updatedAt == request.time
++          && exists(/databases/$(database)/documents/bands/$(bandId)/library/$(songId));
++        allow delete: if hasRole(bandId, ['owner', 'admin']);
++      }
+ 
+       // ── Pay log and contacts (r968 shapes). PROVISIONAL roles, pending a decision
+       //    (see docs/audit/.../CHECKLIST.md): owners, admins and members can see and
+@@ -799,8 +1046,15 @@ service cloud.firestore {
        //    (a musician asks to be paid back with a request instead), no saved split, and who played is ids and names
        //    with one share each and no amounts (the app works out the equal split). Owners and admins set shares,
        //    flat amounts and costs. Every new pay entry is dated YYYY-MM-DD.
@@ -558,7 +671,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
          allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
            && request.resource.data.venue is string && request.resource.data.venue.size() > 0
            && request.resource.data.gross is number && request.resource.data.exp is number
-@@ -819,14 +1046,36 @@ service cloud.firestore {
+@@ -819,14 +1073,36 @@ service cloud.firestore {
            && payEditsOk(bandId, resource.data, request.resource.data);
          allow delete: if hasRole(bandId, ['owner', 'admin']);
        }
@@ -597,7 +710,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
            && request.resource.data.keys().hasOnly(['id', 'kind', 'payId', 'venue', 'date', 'to', 'toName', 'note', 'status', 'createdBy', 'createdAt', 'updatedAt'])
            && request.resource.data.kind == 'correction' && request.resource.data.status == 'waiting'
            && request.resource.data.id == correctionId
-@@ -838,7 +1087,7 @@ service cloud.firestore {
+@@ -838,7 +1114,7 @@ service cloud.firestore {
            && request.resource.data.payId is string
            && exists(/databases/$(database)/documents/bands/$(bandId)/pay/$(request.resource.data.payId));
          allow update: if resource.data.status == 'waiting'
@@ -606,7 +719,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
                  && correctionNoteOk(request.resource.data.note))
                || (hasRole(bandId, ['owner', 'admin'])
-@@ -849,7 +1098,7 @@ service cloud.firestore {
+@@ -849,7 +1125,7 @@ service cloud.firestore {
                  && request.resource.data.get('decidedByName', '') is string && request.resource.data.get('decidedByName', '').size() <= 80
                  && (request.resource.data.status != 'declined' || request.resource.data.get('reply', '').size() > 0)));
          allow delete: if resource.data.status == 'waiting'
@@ -615,7 +728,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
        }
        // ── How to pay me (PAY-HANDLES, Dec 9): Venmo, Cash App, PayPal.me, Zelle and a preferred way. Only the
        //    musician and the band's owners and admins read it; only the musician writes their own. ──
-@@ -923,6 +1172,19 @@ service cloud.firestore {
+@@ -923,6 +1199,19 @@ service cloud.firestore {
            && !(request.resource.data.to in suggestionAt(bandId, request.resource.data.suggestionId).get('no', []))
            && (request.resource.data.mode == 'auto'
                || (request.resource.data.mode == 'manual' && hasRole(bandId, ['owner', 'admin'])));
@@ -635,7 +748,7 @@ builds (`production/firestore.r968-closed.rules`, generated by `node production/
          allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
            && reminderId.matches('reh-.*')
            && request.resource.data.keys().hasOnly(['to', 'proposalId', 'reminderNumber', 'mode', 'title', 'message', 'createdBy', 'createdAt', 'push', 'note'])
-@@ -1191,6 +1453,28 @@ service cloud.firestore {
+@@ -1191,6 +1480,28 @@ service cloud.firestore {
            && request.resource.data.date is string;
          allow delete: if hasRole(bandId, ['owner', 'admin']);
        }
