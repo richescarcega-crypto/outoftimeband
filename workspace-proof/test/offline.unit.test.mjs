@@ -89,3 +89,27 @@ test('OFF5 the last-sync time is only written with a signal (a reload with no si
   b.O.markSynced('b1');
   assert.equal(b.O.syncedAt('b1'), 0);
 });
+
+// OFFLINE-LIVE-STAMP (audit, Dec 25): the published page stamps every script and style link with ?v=<commit>
+// (production/build-live.mjs). The service worker skipped every URL with a query string, so the live copy kept only
+// the page: a reload with no signal opened a blank app. The stamp is now handled; other query strings still aren't.
+test('OFF6 the offline copy keeps the live page\'s ?v= stamped files, and still skips other query strings', () => {
+  const SW = fs.readFileSync(path.join(ROOT, 'oot-offline-sw.js'), 'utf8');
+  const listeners = {};
+  const scope = 'https://app.example.test/';
+  const self = { registration: { scope }, location: { href: scope + 'OneSignalSDKWorker.js' }, addEventListener: (t, f) => { listeners[t] = f; } };
+  vm.runInNewContext(SW, { self, URL, caches: {}, fetch: () => new Promise(() => {}), setTimeout, clearTimeout, Promise });
+  const taken = (url, mode = 'no-cors') => {
+    let took = false;
+    listeners.fetch({ request: { url, method: 'GET', mode, headers: { get: () => null } }, respondWith: () => { took = true; } });
+    return took;
+  };
+  assert.equal(taken(scope + 'js/oot-app.js'), true, 'the test build\'s plain file');
+  assert.equal(taken(scope + 'js/oot-app.js?v=e248203'), true, 'the live build\'s stamped script');
+  assert.equal(taken(scope + 'css/oot-app.css?v=0123456789abcdef0123456789abcdef01234567'), true, 'a full-length stamp');
+  assert.equal(taken(scope + 'index.html?_v=1735123456789'), false, 'the update check is never answered from the copy');
+  assert.equal(taken(scope + 'js/oot-app.js?v=e248203&x=1'), false, 'anything more than the stamp is skipped');
+  assert.equal(taken(scope + 'js/oot-app.js?v=../evil'), false, 'only a commit id counts as a stamp');
+  assert.equal(taken('https://elsewhere.example/js/a.js?v=e248203'), false, 'other sites are never touched');
+  assert.match(SW, /function prune\(html\)/, 'older versions\' stamped files are dropped when a fresh page arrives');
+});
