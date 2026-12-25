@@ -17,8 +17,8 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | # | Lesson | Status | Why |
 |---|---|---|---|
 | 0 | Watch the overview | installed Dec 25 (take 59 at 2703a31, 7:44, rev 2ef46e5d) | New GigLine title and end cards (seamless gold), Printable setlist in the setlist ⋮, Switch band with only the ×, Help closing back to the menu, Home (no menu) after Done; every pause 3 s or less (HARD RULE 14) |
-| 1 | Add your profile photo | up to date | filmed Dec 24 on the lesson band; last line re-voiced Dec 25 for the new title ("Next: Read reminders and choose your alerts.", 593566c) |
-| 2 | Read reminders and choose your alerts | up to date | take 50 (Dec 25: new logo, lesson band) installed in 9a9a02c; last line re-voiced for Band look's new title (593566c) |
+| 1 | Add your profile photo | **re-voice** | filmed Dec 24 on the lesson band; START-HERE: last line must be "Next: Tell the band how to pay you." (was "Next: Read reminders and choose your alerts.", 593566c) |
+| 2 | Read reminders and choose your alerts | **re-voice** | take 50 (Dec 25: new logo, lesson band) installed in 9a9a02c; START-HERE moves it to Your bands & account: last line must be "Next: Start or join another band." |
 | 3 | Add your band's logo and photo | re-film | Logo (Home ⋮), Fixture; filmed Dec 18. Take 55 (Dec 25) not installed: 4.0 s quiet before "tap Save" (HARD RULE 14, trimmed for the next take) and filmed before CLOSE-BACK-ALL (Change logo's X now returns to the Home ⋮ menu) |
 | 4 | Invite your musicians | up to date | take 55 (Dec 25) installed in c303940: "Sent … · not accepted yet" with Send again, the "I'm 18 or older" box with its own line and tap, the new logo, the lesson band's photo; ends "Next: Make someone an admin." (title flipped) |
 | 5 | Make someone an admin | re-film | Fixture ("Ed Brooks"), old photo, old Invite sheet; a shorter last hold (a7aa88e). Filmed at a HEAD with INVITE-FOLLOWUP (a5ebf11) and CLOSE-BACK-ALL (99ed079) |
@@ -45,13 +45,35 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | 26 | Print or share a setlist | re-film | Stage (Stage mode's ⋮ top bar, no A−/A+), Fixture, old photo; the setlist ⋮ item is now "Printable setlist" (0f9de2f, STAGE-GIG-DUPES-LESSONS); the 11 px short stop in the menu scroll goes (MENU-SCROLL-TOP-CLIP is fixed). Ends "Next: Band chat and direct messages." (chat's title is pinned by TS4 until chat is re-filmed) |
 | 27 | Band chat and direct messages | up to date | take 44 (Dec 24) on the lesson band; nothing it shows has changed |
 | 28 | Post an announcement | re-film | Fixture; rings kept clear of the next line (6ea9612) |
-| 29 | Split the gig pay | re-film | Fixture; Pay's who-sees line under the header |
-| 30 | How to pay me | re-film | pay privacy: Sam's Pay looks different (This year, Your cut, his own line); Fixture |
-| 31 | Mark people paid, or report a pay mistake | re-film | pay privacy: Sam's payout shows only his own line; Fixture |
-| 32 | Start or join a second band, and switch between them | re-film | Logo (Home ⋮) |
+| 29 | Split the gig pay | re-film | Fixture; Pay's who-sees line under the header. START-HERE: until then, re-voice to "Next: Mark people paid, or report a pay mistake." |
+| 30 | Tell the band how to pay you (was How to pay me; now in Start here, after the profile photo) | re-film | pay privacy: Sam's Pay looks different (This year, Your cut, his own line); Fixture. START-HERE: until then, re-voice to "Next: Add your band's logo and photo." |
+| 31 | Mark people paid, or report a pay mistake | re-film | pay privacy: Sam's payout shows only his own line; Fixture. START-HERE: until then, re-voice to "Next: Read reminders and choose your alerts." |
+| 32 | Start or join another band (was "…a second band, and switch between them") | re-film | Logo (Home ⋮) |
 | — | Who sees the band's money | proposed | a Show me exists; a filmed lesson is logged (PAY-OPEN follow-ups) |
 | — | Import lyrics files / Play along | proposed | with the next publish (LYR-PLAYALONG-LESSON) |
 | — | Pay reports, Reimburse | no video | Show me walkthroughs only; their screens are checked when Pay is re-filmed |
+
+## START-HERE (Dec 25): five last lines to re-voice
+
+Start here was redesigned (the bandleader: "Go with your recommendation"; TUTORIALS-REORG.md, "Start here,
+redesigned"). It changes the filmed order: Tell the band how to pay you moves up to follow Add your profile photo, and
+Read reminders and choose your alerts moves to Your bands & account (before Start or join another band). Help's filmed
+order is now: overview, profile photo, **pay-me**, band look … announcement, pay, **settle-up**, **notifications**,
+second band. Five lessons name the wrong next lesson; TS1 fails until these are re-voiced (no re-film needed: only the
+last line changes). Walkthrough-only rows (Get GigLine on your phone, Mark the dates you can't make) aren't videos, so
+no Next line names them.
+
+| Lesson (file) | Ends today | Must end |
+|---|---|---|
+| Add your profile photo (`profile-photo`) | "Next: Read reminders and choose your alerts." | "Next: Tell the band how to pay you." |
+| Tell the band how to pay you (`pay-me`) | "Next: Mark people paid, or report a pay mistake." | "Next: Add your band's logo and photo." |
+| Split the gig pay (`pay`) | "Next: How to pay me." | "Next: Mark people paid, or report a pay mistake." |
+| Mark people paid, or report a pay mistake (`settle-up`) | "Next: Start or join a second band, and switch between them." | "Next: Read reminders and choose your alerts." |
+| Read reminders and choose your alerts (`notifications`) | "Next: Add your band's logo and photo." | "Next: Start or join another band." |
+
+Two titles flip in the same change, by the title rule below: pay-me's is now **Tell the band how to pay you** (profile
+photo's new line names it) and second-band's is **Start or join another band** (notifications' new line names it).
+Their own videos are unchanged.
 
 ## Filming queue after TUTORIALS-REORG (Dec 25, for the filming stream)
 
@@ -85,8 +107,8 @@ The filmed lessons keep their order, so no Next line is wrong today.
 | # | Lesson | Last line |
 |---|---|---|
 | 0 | Watch the overview | (no Next) It films Help's new top: the gold Watch first card, Start here, All lessons. Its end lines about Start here still fit (#hlp-t-start is unchanged) |
-| 1 | Add your profile photo (up to date) | "Next: Read reminders and choose your alerts." (re-voice only) |
-| 2 | Notifications and reminders → Read reminders and choose your alerts | "Next: Add your band's logo and photo." |
+| 1 | Add your profile photo (up to date) | "Next: Tell the band how to pay you." (re-voice only; START-HERE) |
+| 2 | How to pay me → Tell the band how to pay you (START-HERE: in Start here) | "Next: Add your band's logo and photo." |
 | 3 | Make it your band → Add your band's logo and photo | "Next: Invite your musicians." |
 | 4 | Invite your musicians | "Next: Make someone an admin." |
 | 5 | Change someone's role → Make someone an admin | "Next: Remove someone from the band." |
@@ -112,9 +134,9 @@ The filmed lessons keep their order, so no Next line is wrong today.
 | 25 | Print or share a setlist | "Next: Message the band or one bandmate." |
 | 26 | Band chat… → Message the band or one bandmate (up to date) | "Next: Post an announcement." (re-voice only) |
 | 27 | Post an announcement | "Next: Split the gig pay." |
-| 28 | Split the gig pay | "Next: Tell the band how to pay you." |
-| 29 | How to pay me → Tell the band how to pay you | "Next: Mark people paid, or report a pay mistake." |
-| 30 | Mark people paid, or report a pay mistake | "Next: Start or join another band." |
+| 28 | Split the gig pay | "Next: Mark people paid, or report a pay mistake." |
+| 29 | Mark people paid, or report a pay mistake | "Next: Read reminders and choose your alerts." |
+| 30 | Notifications and reminders → Read reminders and choose your alerts (START-HERE: Your bands & account) | "Next: Start or join another band." |
 | 31 | Start or join a second band… → Start or join another band | last lesson: ends pointing to Help & tutorials |
 
 ### Priority 2: new lessons for features that are live or ship with the next publish
@@ -153,6 +175,8 @@ Each lesson has a title, heading, slot (after) and tag, then an outline.
    - Song details → lyrics → Set the timing: tap each line as it's sung; Save.
    - Play along now follows it.
    - Next: Suggest a song.
+7–8. **START-HERE (Dec 25):** these two are now one Show me, **Get GigLine on your phone** (Start here), with no video
+   planned; a filmed version would follow the same steps. Kept below for that.
 7. **Add GigLine to your Home Screen** (Start here, first, everyone).
    - Hook: "Put GigLine on your phone like any other app."
    - iPhone: Safari's Share, then Add to Home Screen. Android: the browser's Install app.
@@ -179,7 +203,7 @@ Each lesson has a title, heading, slot (after) and tag, then an outline.
 11. **Add a personal event only you see** (Calendar & rehearsals, after Mark the dates you can't make, everyone).
     - + Event, Personal · Only me, Show me as unavailable.
     - What bandmates see: "busy", no details.
-12. **Mark the dates you can't make** (has a Show me; film it here).
+12. **Mark the dates you can't make** (has a Show me; film it here; START-HERE: now in Start here, after the profile photo).
     - Calendar, the date, I'm busy.
 13. **Vote on a suggested song** (Songs, after Suggest a song, everyone).
     - Sam's Home vote card or Songs' suggestion: yes / no, the count.
@@ -195,9 +219,9 @@ Each lesson has a title, heading, slot (after) and tag, then an outline.
 
 ### Priority 4: when the feature ships
 
-19. **Find anything with search** (Start here, after Read reminders…).
+19. **Find anything with search** (START-HERE: no row in Help; the search box at the top of Help is it).
     - Home ⋮'s Find anything: "stage" lists Stage mode with Take me there and Show me how.
-20. **Ask the Assistant** (Start here, after it).
+20. **Ask the Assistant** (START-HERE: out of the catalogue until it's live).
     - Not before the Assistant is approved for musicians.
 
 Not in the catalogue yet: Pay someone back, Pay reports, Print the gig sheet, Search chat. Add them when there's room.

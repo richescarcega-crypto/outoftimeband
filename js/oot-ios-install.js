@@ -79,20 +79,29 @@
       '<li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
       '<li>Tap <b>Add</b>. Then open ' + APP + ' from your Home Screen.</li>';
   }
+  /** Android and other phones (the Get the app on your phone walkthrough, js/guides/phone-setup.js): the browser's menu. */
+  function otherSteps() {
+    return '<li>Tap <b>⋮</b> at the top right of Chrome (or your browser\'s menu).</li>' +
+      '<li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>' +
+      '<li>Tap <b>Install</b>. Then open ' + APP + ' from your Home screen.</li>';
+  }
   function close(el) { if (el) el.remove(); }
   /** asked: opened by "Show me how" (the alerts offer, My notifications), so it stays until closed even after
    *  "I've added it" on an earlier day. */
   function show(asked) {
     if (document.getElementById('oot-ios-install')) return;
     var ipad = /ipad/i.test(navigator.userAgent || '') || /Macintosh/.test(navigator.userAgent || '');
+    // Only an iPhone or iPad sees this by itself; asked for (Show me) on Android or a computer, the steps are its browser's.
+    var mine = !asked || isApple();
     var el = document.createElement('div');
     el.id = 'oot-ios-install';
     if (asked) el.setAttribute('data-asked', '1');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'false'); el.setAttribute('aria-labelledby', 'ii-title');
     el.innerHTML = '<div class="ii-card">' +
       '<div class="ii-head"><span class="ii-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div><div id="ii-title" class="ii-title">Add ' + APP + ' to your Home Screen</div>' +
-      '<div class="ii-why">On ' + (ipad ? 'iPad' : 'iPhone') + ', ' + APP + ' needs to be on your Home Screen to send you phone alerts. It also opens full screen, like an app.</div></div></div>' +
-      '<ol class="ii-steps">' + steps(browser(), ipad) + '</ol>' +
+      (mine ? '<div class="ii-why">On ' + (ipad ? 'iPad' : 'iPhone') + ', ' + APP + ' needs to be on your Home Screen to send you phone alerts. It also opens full screen, like an app.</div></div></div>'
+        : '<div class="ii-why">' + APP + ' opens full screen, like an app, one tap from your Home screen.</div></div></div>') +
+      '<ol class="ii-steps">' + (mine ? steps(browser(), ipad) : otherSteps()) + '</ol>' +
       '<div class="ii-btns"><button type="button" class="ii-later">Not now</button><button type="button" class="ii-done">I\'ve added it</button></div></div>';
     document.body.appendChild(el);
     el.querySelector('.ii-later').onclick = function () {

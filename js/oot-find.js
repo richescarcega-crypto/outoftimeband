@@ -195,7 +195,7 @@
       words: 'stage on stage quiet silence silent mute do not disturb dnd alerts notifications', go: { menu: 'home', item: 'My notifications', focus: '#oot-prefs .np-stage-state' } },
     { id: 'quiet-hours', name: 'Quiet hours', where: 'Home → ⋮ → My notifications → Quiet hours', tab: 'home', lesson: 'notifications',
       words: 'quiet hours night sleep mute silence alerts notifications', go: { menu: 'home', item: 'My notifications', focus: '#oot-prefs .np-quiet' } },
-    { id: 'phone-alerts', name: 'Phone alerts on this phone', where: 'Home → ⋮ → My notifications → Phone alerts', tab: 'home', lesson: 'alerts',
+    { id: 'phone-alerts', name: 'Phone alerts on this phone', where: 'Home → ⋮ → My notifications → Phone alerts', tab: 'home', lesson: 'phone-setup',
       words: 'phone alerts push lock screen notifications turn on test install home screen', go: { menu: 'home', item: 'My notifications', focus: '#oot-prefs .np-phone' } },
     { id: 'help', name: 'Help & tutorials', where: 'Home → ⋮ → Help & tutorials', tab: 'home',
       words: 'help tutorial tutorials video videos lesson lessons how to learn guide', go: { menu: 'home', item: 'Help & tutorials' } },

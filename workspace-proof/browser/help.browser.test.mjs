@@ -100,20 +100,24 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Lessons with a "Show me" walkthrough and no video yet are listed too (no length: "Show me, step by step").
   // Dec 13: "Got an invite?" and "Create your band" are retired (Help is only opened inside a band); a member's first
   // lesson is their profile photo; a bandleader's is Invite your musicians.
-  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Add your profile photo', '', LEN('profile-photo')],
-    ['Read reminders and choose your alerts', '', LEN('notifications')]]);
+  // START-HERE (the bandleader, Dec 25: "Go with your recommendation"): Pat runs the band, so Set up your band leads;
+  // then the phone, the photo, the dates and how to pay you. Walkthrough rows have no length.
+  assert.deepEqual(await rows(page, '#hlp-p-start .hlp-item'), [['Set up your band: songs, a gig, invites', 'Bandleader', ''],
+    ['Get GigLine on your phone', '', ''], ['Add your profile photo', '', LEN('profile-photo')], ['Mark the dates you can\'t make', '', ''],
+    ['Tell the band how to pay you', '', LEN('pay-me')]]);
   // Request 307 (tutorial proposal, Dec 17): eleven headings; Invite and the quick start moved to Set up your band, Send
   // feedback to Your bands & account.
   // Not listed here: phone alerts (no build sets them up yet: GUIDE-ALERTS-NOT-SET-UP). Send feedback is listed for
   // every band since request 277 (Dec 15); before, only beta bands had it.
-  // Each lesson names the tab it happens on.
-  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), ['Home', 'Home']);
+  // Each lesson names the tab it happens on, except in Start here, whose lessons span the app (START-HERE).
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item .hlp-tab', (ts) => ts.map((t) => t.textContent)), []);
   const want = {};
   for (const g of H.groups(H.TUTORIALS, {})) want[g.id] = g.lessons.filter((l) => l.file).map((l) => [l.title, H.AUD[l.aud], l.len]);
   for (const id of Object.keys(want)) assert.deepEqual(await rows(page, `#hlp-p-${id} .hlp-item:not(.hlp-guideonly)`), want[id], id + ': every recorded lesson, with who and how long');
   // A lesson with no video yet but a "Show me" walkthrough is listed too, as a Show me row (js/guides/*.js).
-  assert.deepEqual(await page.$$eval('#hlp-p-cal .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
-    [['Mark the dates you can\'t make', 'unavailable']]);   // phone-calendar has its own video now (Your band's calendar)
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-guideonly', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.getAttribute('data-g')])),
+    [['Set up your band: songs, a gig, invites', 'quick-start'], ['Get GigLine on your phone', 'phone-setup'], ['Mark the dates you can\'t make', 'unavailable']]);
+  assert.equal(await page.locator('#hlp-p-cal .hlp-guideonly').count(), 0, 'Mark the dates moved to Start here (listed once)');
   // A lesson with a walkthrough and no video is listed too, as Show me, step by step (Dec 12: Fill in missing details).
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
   assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => [b.getAttribute('data-g'), b.querySelector('.hlp-gtag').textContent])), []);
@@ -256,12 +260,12 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.evaluate(() => { window.OOT_HELP_SHOW_PLANNED = true; try { sessionStorage.removeItem('oot_help_place'); } catch (e) {} });
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
-  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Add GigLine to your Home Screen', true], ['Turn on phone alerts', true], ['Add your profile photo', false], ['Read reminders and choose your alerts', false], ['Find anything with search', true], ['Ask the Assistant', true]]);
-  // A planned lesson with no walkthrough in this band (alerts) shows as planned; one with a walkthrough opens it.
-  assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
+  assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, !!b.disabled])),
+    [['Set up your band: songs, a gig, invites', false], ['Get GigLine on your phone', false], ['Add your profile photo', false], ['Mark the dates you can\'t make', false], ['Tell the band how to pay you', false]]);
+  // A planned lesson with no walkthrough (Pick the Home photo) shows as planned; one with a walkthrough opens it.
   await page.locator('#hlp-t-band').click();
-  assert.match(await page.locator('#hlp-p-band .hlp-guideonly').nth(0).innerText(), /Bandleader\s*Home\s*Show me, step by step/);
+  assert.match(await page.locator('#hlp-p-band .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
+  assert.match(await page.locator('#hlp-p-band .hlp-guideonly').nth(0).innerText(), /☝ Show me\s*Bandleader\s*Home/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
@@ -285,7 +289,7 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   await box.fill('gig pay');
   assert.deepEqual(await shown(), ['Split the gig pay'], 'every word must match');
   // Everyday words find lessons by what they do (HELP-KEYWORDS, Dec 22).
-  for (const [word, lesson] of [['venmo', 'How to pay me'], ['pedal', 'Print or share a setlist'], ['print', 'Print or share a setlist'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
+  for (const [word, lesson] of [['venmo', 'Tell the band how to pay you'], ['install', 'Get GigLine on your phone'], ['push', 'Get GigLine on your phone'], ['pedal', 'Print or share a setlist'], ['print', 'Print or share a setlist'], ['availability', 'Mark the dates you can\'t make'], ['substitute', 'Bring in a sub for a gig']]) {
     await box.fill(word);
     assert.ok((await shown()).includes(lesson), word + ' finds ' + lesson + ': ' + (await shown()).join(' | '));
   }
@@ -360,7 +364,7 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await page.click('#hlp-t-gigs');
   assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"] .hlp-aud').innerText(), 'Bandleader');
   assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="flyer"] .hlp-aud').count(), 0, 'lessons for everyone carry no tag');
-  assert.match(await page.innerText('#oot-help .hlp-legend'), /Bandleader marks lessons for whoever runs the band/);
+  assert.equal(await page.locator('#oot-help .hlp-legend').count(), 0, 'START-HERE: no "Every lesson is open to everyone" line');
   await page.click('#hlp-t-gigs');
   // Watch the overview to its end: back in the list, the hero has folded to one row that says ✓ Watched.
   await hero.click();
@@ -410,5 +414,91 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   const inView = await page.evaluate(() => { const top = document.querySelector('#oot-help .hlp-top').getBoundingClientRect().bottom, b = document.querySelector('#hlp-t-songs').getBoundingClientRect(); return b.top >= top - 1 && b.top < top + 60; });
   assert.ok(inView, 'the Songs section sits just under the search');
   await page.click('#oot-help .hlp-close');
+  await sam.ctx.close(); await pat.ctx.close();
+});
+
+// START-HERE (the bandleader, Dec 25: "Go with your recommendation"): Start here as each person sees it on their own
+// phone. Sam (a musician) sees four rows: Get GigLine on your phone, Add your profile photo, Mark the dates you can't
+// make, Tell the band how to pay you. Pat (the bandleader) sees Set up your band first, five rows. Start here's line
+// counts what this phone has done of the rows its person sees ("1 of 4 done"); no lesson is listed twice in Help (only
+// Set up your band repeats, for a leader, on purpose); every lesson row has one design: a same-size tile, the title,
+// its line, and "▶ 1:16" or "☝ Show me"; a video with a walkthrough carries a small Show me pill, not a full-width bar.
+// Shortcuts a customer can't take: seekToEnd jumps a video to its last seconds through page.evaluate (as HELP1); the
+// light theme for the size check is set with body.light through page.evaluate. Sam joins through Pat's real invite.
+test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up first; progress; nothing listed twice; one row design', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('HELP4-pat', [], null, CTX);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  const sam = await J.phone('HELP4-sam', [], null, CTX);
+  await J.join(sam, await J.inviteLink(pat.page), 'Sam Okafor', 'sam@example.test', 'Harbor Street Band');
+  const startRows = (page) => page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => b.querySelector('b').textContent));
+  const listed = (page) => page.$$eval('#oot-help .hlp-topic .hlp-item', (bs) => bs.map((b) => b.getAttribute('data-l') || b.getAttribute('data-g')));
+  const repeats = (ids) => ids.filter((id, i) => ids.indexOf(id) !== i);
+  const MUSICIAN = ['Get GigLine on your phone', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you'];
+
+  // ── Sam, a musician: four rows, no Set up; "0 of 4 done"; no tab chips in Start here; nothing listed twice. ──
+  const sp = sam.page;
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await openHelp(sp);
+  assert.equal(await sp.getAttribute('#hlp-t-start', 'aria-expanded'), 'true', 'the first time, Start here is open');
+  assert.deepEqual(await startRows(sp), MUSICIAN, 'a musician: four rows, no Set up your band');
+  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 4 done');
+  assert.equal(await sp.getAttribute('#hlp-t-start', 'aria-label'), 'Start here, Your first steps · 0 of 4 done');
+  assert.equal(await sp.locator('#hlp-p-start .hlp-tab').count(), 0, 'no tab chips in Start here');
+  assert.equal(await sp.locator('#oot-help .hlp-legend').count(), 0, 'no "Every lesson is open to everyone" line');
+  assert.equal(await sp.getAttribute('#hlp-t-band', 'aria-label'), 'Your band & members, 7 lessons', 'other headings count lessons, not videos');
+  await sp.click('#oot-help .hlp-all');   // Open all
+  assert.deepEqual(repeats(await listed(sp)), [], 'a musician: no lesson listed twice');
+  assert.ok((await listed(sp)).includes('quick-start'), 'Set up your band is still under Your band & members for everyone');
+  for (const gone of ['install', 'alerts', 'find-anything', 'assistant']) assert.equal(await sp.locator(`#oot-help [data-l="${gone}"], #oot-help [data-g="${gone}"]`).count(), 0, gone + ' has no row');
+  assert.equal(await sp.locator('#hlp-p-account [data-l="notifications"]').count(), 1, 'Read reminders and choose your alerts is under Your bands & account');
+  assert.equal(await sp.locator('#hlp-p-pay [data-l="pay-me"], #hlp-p-cal [data-g="unavailable"]').count(), 0, 'pay-me and Mark the dates moved (listed once)');
+
+  // ── One row design: a same-size tile first (a poster or the gold ☝), "▶ 1:16" or "☝ Show me", and the Show me pill. ──
+  for (const theme of ['dark', 'light']) {
+    await sp.evaluate((t) => document.body.classList.toggle('light', t === 'light'), theme);   // SHORTCUT: the theme, for this check
+    const tiles = await sp.$$eval('#oot-help .hlp-topic .hlp-item:not([disabled])', (bs) => bs.map((b) => { const t = b.querySelector('.hlp-tile'), r = t && t.getBoundingClientRect(); return t ? [Math.round(r.width), Math.round(r.height)] : null; }));
+    assert.ok(tiles.length > 20 && tiles.every((t) => t && t[0] === 40 && t[1] === 56), theme + ': every row has its 40 × 56 tile: ' + JSON.stringify(tiles));
+  }
+  await sp.evaluate(() => document.body.classList.remove('light'));
+  const meta = (sel) => sp.$eval(sel + ' .hlp-meta', (m) => m.innerText.replace(/\s+/g, ' ').trim());
+  assert.match(await meta('#hlp-p-start [data-l="profile-photo"]'), /^▶ ?1:16 ☝ Show me$/);
+  assert.match(await meta('#hlp-p-start [data-g="unavailable"]'), /^☝ Show me$/);
+  assert.equal(await sp.locator('#oot-help .hlp-irow, #oot-help .hlp-panel > .hlp-show').count(), 0, 'no full-width Show me bar');
+  const pill = sp.locator('#hlp-p-start [data-l="profile-photo"] .hlp-meta .hlp-show');
+  assert.equal(await pill.getAttribute('aria-label'), 'Show me on my screen: Add your profile photo');
+  const pb = await pill.boundingBox();
+  assert.ok(pb.height <= 30 && pb.width <= 110, 'the pill is small: ' + JSON.stringify(pb));
+  // The pill runs the walkthrough, not the video; Exit brings Sam back to Help (GUIDE-RETURN).
+  await pill.click();
+  await sp.waitForSelector('#oot-guide');
+  assert.equal(await sp.locator('#oot-help video').count(), 0, 'Show me does not also start the video');
+  await sp.click('#oot-guide .gd-x');
+  await sp.waitForSelector('#oot-help .hlp-list');
+  // Exit isn't done: only Finish on a walkthrough's last card counts (GD-PHONE1 proves a finished one counts).
+  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 4 done');
+  // The rest of the row plays the video; watched to the end, it says ✓ Watched.
+  await sp.locator('#hlp-p-start [data-l="pay-me"]').click();
+  await sp.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Tell the band how to pay you');
+  await ready(sp, 30);
+  await seekToEnd(sp);
+  await sp.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  assert.match(await sp.innerText('#oot-help .hlp-end-next'), /Next: Add your band's logo and photo/, 'Next follows the new order');
+  await sp.click('#oot-help .hlp-end-list');
+  await sp.waitForSelector('#oot-help .hlp-list:not([hidden])');
+  assert.equal(await sp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 1 of 4 done', 'the count follows what this phone has watched');
+  assert.match(await meta('#hlp-p-start [data-l="pay-me"]'), /✓ Watched/);
+  if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'help-start-musician.png') });
+  await sp.click('#oot-help .hlp-close');
+
+  // ── Pat, the bandleader: Set up your band first, five rows, "0 of 5 done"; only Set up repeats, on purpose. ──
+  const pp = pat.page;
+  await J.openTab(pp, 'home', '#home-menu-btn');
+  await openHelp(pp);
+  assert.deepEqual(await startRows(pp), ['Set up your band: songs, a gig, invites', ...MUSICIAN], 'a bandleader: Set up first, five rows');
+  assert.equal(await pp.innerText('#hlp-t-start .hlp-tsub'), 'Your first steps · 0 of 5 done', 'counted on Pat\'s phone, for the rows Pat sees');
+  await pp.click('#oot-help .hlp-all');
+  assert.deepEqual(repeats(await listed(pp)), ['quick-start'], 'only Set up your band is listed twice (Start here and Your band & members)');
+  await pp.click('#oot-help .hlp-close');
   await sam.ctx.close(); await pat.ctx.close();
 });

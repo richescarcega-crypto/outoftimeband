@@ -5886,3 +5886,17 @@ already use the whole screen (Play along puts the player beside the words when s
   test alert; then hold it sideways (the installed app may turn since TABLET-ROTATE, Dec 25), and a phone too. On both: Stage mode on a
   stand sideways, and a lesson video in Help. *Proof:* his note of what he saw on each.
 
+### START-HERE (Dec 25, Help's Start here redesign: adjacent gaps found, not fixed in that slice)
+- [ ] **START-HERE-REVOICE** Five filmed lessons name the wrong next lesson after Start here's new order (profile-photo,
+  pay-me, pay, settle-up, notifications; exact lines in LESSONS-STATUS.md). **Who gets stuck:** anyone watching in
+  order hears "Next: Read reminders…" and gets Tell the band how to pay you. **Proof:** TS1 passes.
+- [ ] **START-HERE-ANDROID-ONE-TAP** Get GigLine on your phone shows Android the browser-menu steps (⋮ → Install app),
+  but Chrome often offers a one-tap install (the app already keeps its `beforeinstallprompt`, index.html, for the
+  welcome flow). **Who gets stuck:** an Android musician who can't find Install app in the ⋮. **Proof:** a browser
+  test where the card shows an Install button only when the prompt was kept, and tapping it calls the prompt.
+- [ ] **START-HERE-SHOWME-TICK** A lesson with a video and a Show me keeps one tick: finishing the walkthrough shows
+  "✓ Watched" on the video row too. **Who gets stuck:** nobody is blocked; the tick reads "watched" for a video not
+  watched. **Proof:** a row shows "✓ Done" after the walkthrough and "✓ Watched" only after the video.
+- [x] **START-HERE-PAYME-CARD-TITLE** The pay-me walkthrough's card header said "How to pay me" (the Pay ⋮ label)
+  while Help's row is "Tell the band how to pay you". **Fixed in START-HERE:** the header uses Help's title, as the
+  other guides do; GD-PAYME reads it.

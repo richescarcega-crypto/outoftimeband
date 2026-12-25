@@ -120,7 +120,7 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   await sam.page.waitForSelector('#oot-help .hlp-overview');
   for (const t of await sam.page.$$('#oot-help .hlp-tbtn[aria-expanded="false"]')) await t.click();
   assert.equal(await sam.page.locator('#oot-help .hlp-item[data-g="quick-start"]:not([disabled])').count(), 1, 'quick start is open to a musician');
-  assert.match(await sam.page.locator('#oot-help .hlp-legend').innerText(), /Every lesson is open to everyone\. Bandleader marks/);
+  assert.equal(await sam.page.locator('#oot-help .hlp-legend').count(), 0, 'START-HERE (Dec 25): no "Every lesson is open to everyone" line; the Bandleader tag speaks for itself');
   if (DIR) { await sam.page.locator('#oot-help .hlp-item[data-g="quick-start"]').scrollIntoViewIfNeeded(); await sam.page.screenshot({ path: path.join(DIR, 'sam-help-dark.png') });
     await sam.page.evaluate(() => document.body.classList.add('light')); await sam.page.screenshot({ path: path.join(DIR, 'sam-help-light.png') }); await sam.page.evaluate(() => document.body.classList.remove('light'));
     await sam.page.click('#oot-help .hlp-item[data-g="quick-start"]'); await sam.page.locator('#oot-help .hlp-gate').waitFor(); await sam.page.screenshot({ path: path.join(DIR, 'sam-gate-dark.png') });

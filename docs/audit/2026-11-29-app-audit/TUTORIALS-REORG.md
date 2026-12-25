@@ -95,12 +95,11 @@ videos ending on an old title until they're re-filmed.
 | Heading | Lesson (title today → agreed title) | State |
 |---|---|---|
 | (first) | Watch the overview | ✓ (re-film for the new Help screen and logo) |
-| **Start here** | Add GigLine to your Home Screen | ○ new |
-| | Turn on phone alerts | ☝ (listed once a build has alerts) |
-| | Add your profile photo | ✓ |
-| | Notifications and reminders → **Read reminders and choose your alerts** | ✓ |
-| | Find anything with search | ○ coming |
-| | Ask the Assistant | ○ coming |
+| **Start here** (START-HERE, Dec 25) | Set up your band: songs, a gig, invites (B), **owners and admins only**, also under Your band | ☝ |
+| | **Get GigLine on your phone** (Add to Home Screen + Turn on phone alerts, merged; old ids `install`, `alerts`) | ☝ |
+| | Add your profile photo | ✓ + ☝ |
+| | Mark the dates you can't make (moved from Calendar & rehearsals) | ☝ |
+| | **Tell the band how to pay you** (moved from Getting paid; was "How to pay me") | ✓ + ☝ |
 | **Your band & members** | Set up your band: songs, a gig, invites (B) | ☝ |
 | | Make it your band: logo and band photo → **Add your band's logo and photo** (B) | ✓ |
 | | Pick the Home photo from band pictures (B) | ○ new |
@@ -112,7 +111,6 @@ videos ending on an old title until they're re-filmed.
 | | Choose who can edit setlists (B) | ○ new |
 | | Band contacts: call, text, email from the app → **Call, text or email from band contacts** | ✓ |
 | **Calendar & rehearsals** | Your band's calendar → **Put band dates in your phone's calendar** | ✓ |
-| | Mark the dates you can't make | ☝ |
 | | Add a personal event only you see | ○ new |
 | | See when a bandmate is busy | ✓ |
 | | Find a rehearsal date everyone can make | ✓ |
@@ -141,10 +139,10 @@ videos ending on an old title until they're re-filmed.
 | **Chat & announcements** | Band chat and direct messages → **Message the band or one bandmate** | ✓ |
 | | Post an announcement (B) | ✓ |
 | **Getting paid** | Split the gig pay (B) | ✓ |
-| | How to pay me → **Tell the band how to pay you** | ✓ |
 | | Mark people paid, or report a pay mistake | ✓ |
 | | Choose who sees the band's money (B) | ☝ (was "Who sees the band's money", the Pay ⋮ setting's words) |
-| **Your bands & account** | Start or join a second band, and switch between them → **Start or join another band** | ✓ |
+| **Your bands & account** | Notifications and reminders → **Read reminders and choose your alerts** (moved from Start here) | ✓ |
+| | Start or join a second band, and switch between them → **Start or join another band** (title flipped with START-HERE) | ✓ |
 | | Leave a band or delete your account | ○ new |
 | | Send feedback | ☝ |
 
@@ -155,6 +153,46 @@ rehearsals**. Lessons for this tab: Home → Start here and Your band; Calendar 
 Also missing, from the app and CHECKLIST.md (lower priority, not yet in the catalogue): Pay someone back (Reimburse)
 and Pay reports (Show me only today), Print the gig sheet, Search chat, and the gig's payment terms (part of Book a gig
 when re-filmed).
+
+## Start here, redesigned (START-HERE, the bandleader, Dec 25: "Go with your recommendation")
+
+Asked: "The word alerts is in two of those three videos on under begin here is that right? … I want your team to
+consider what needs to go under the start here." Two of three rows were about alerts and a third (Add to Home Screen)
+was the same phone set-up, while the things a new member does first (the dates they can't make, how to be paid) were
+deep in other headings. Built as recommended:
+
+| # | Row | Who sees it | What it is |
+|---|---|---|---|
+| 1 | Set up your band: songs, a gig, invites | owners and admins of the band open now | the quick-start tour; still under Your band & members for everyone (the one repeat in Help, on purpose: the first thing a new bandleader needs, where they look first) |
+| 2 | Get GigLine on your phone | everyone, unless the app already runs from the Home Screen in a build without alerts | one Show me: the Home Screen steps card for this phone (iPhone: Share → Add to Home Screen; Android: ⋮ → Install app), skipped when already installed; then Home ⋮ → My notifications → Turn on phone alerts → Allow → Test my alerts, ending on the test's answer. In an iPhone browser tab it ends by sending them to the new icon (Apple only gives alerts there); in a build without alerts it ends after the Home Screen |
+| 3 | Add your profile photo | everyone | video + Show me |
+| 4 | Mark the dates you can't make | everyone | Show me (moved from Calendar & rehearsals; listed once) |
+| 5 | Tell the band how to pay you | everyone | video + Show me (moved from Getting paid; listed once) |
+
+- Read reminders and choose your alerts moves to the top of Your bands & account.
+- Find anything gets no row (the search box at the top of Help is that feature); Ask the Assistant is out of the
+  catalogue until it's live.
+- **One row design for every lesson in Help:** a 40 × 56 tile (the poster, or a navy tile with a gold edge and ☝ for a
+  walkthrough), the title and its line, then a meta line: "▶ 1:16" or "☝ Show me", the Bandleader tag, the tab chip,
+  ✓ Watched / ✓ Done / New. A video that also has a walkthrough carries a small outlined "☝ Show me" pill on that line
+  (its own button, above the row's play button) in place of the full-width "Show me on my screen" bar. No tab chips
+  inside Start here (its rows span the app).
+- **Progress:** Start here's line reads "Your first steps · 2 of 5 done", counted on this phone from Help's own
+  watched list, for the rows this person sees. A walkthrough counts once its Finish is tapped (Exit no longer marks it).
+  Other headings' screen-reader labels say "lessons", not "videos".
+- The line "Every lesson is open to everyone. Bandleader marks lessons for whoever runs the band." is gone.
+- **Next lines:** the filmed order changes (profile photo → Tell the band how to pay you; Getting paid → Split the gig
+  pay, Mark people paid; then Read reminders, then Start or join another band), so five lessons' last lines must be
+  re-voiced: LESSONS-STATUS.md has the exact lines. TS1 fails until they are.
+- **Pictures** (390 wide, deviceScaleFactor 2, Help just opened with Start here open, and Start here scrolled under the
+  header): `samples/start-here/{before,after}-{musician,bandleader}-{dark,light}.png` and `…-starthere.png`. Before is
+  74a7e0a (the branch before this change). Side by side: the gold edges, the pink Start here and the coloured headings
+  are unchanged; the walkthrough tiles add a gold-edged navy tile where there was no picture; the gold "Show me on my
+  screen" bar becomes a gold outlined pill, so each row is shorter and nothing is flatter or less saturated.
+- **Proof:** unit HELP-U1, U3, U5, HELP-U-PHONE; browser HELP1–HELP4 and GD-PHONE1–4 (`guide-alerts.browser.test.mjs`, rewritten, replacing
+  GD-ALERTS). Shortcuts named in those tests: the phone-alert stand-in (OneSignal and the sender, as DUP4), a
+  not-yet-asked notification permission, an iPhone user agent and navigator.standalone, all set before the page loads;
+  the light theme for the tile check; seeking a video to its end.
 
 ## Pictures (390 × 844, dark and light)
 

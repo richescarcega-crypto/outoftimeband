@@ -31,7 +31,7 @@ export async function openFromHelp(J, p, group, id) {
   const only = p.locator('#hlp-p-' + group + ' .hlp-guideonly[data-g="' + id + '"]');
   const row = (await only.count()) ? only : p.locator('#hlp-p-' + group + ' .hlp-show[data-g="' + id + '"]');
   await row.scrollIntoViewIfNeeded();
-  assert.match((await row.innerText()).replace(/\s+/g, ' '), (await only.count()) ? /Show me, step by step/ : /Show me/);
+  assert.match((await row.innerText()).replace(/\s+/g, ' '), /☝ Show me/);   // START-HERE: "☝ Show me" on the row, or its pill
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, id + '-0-help.png') }); }
   await row.click();
   await p.waitForSelector('#oot-help', { state: 'detached' });

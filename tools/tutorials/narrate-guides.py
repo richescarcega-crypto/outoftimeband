@@ -19,7 +19,7 @@ only = sys.argv[3:]   # optional: narrate only these guide ids
 guides = json.loads(subprocess.check_output(['node', '-e',
     "globalThis.window=globalThis;const fs=require('fs'),p=require('path');const G=require(process.argv[1]);"
     "const d=p.join(p.dirname(process.argv[1]),'guides');if(fs.existsSync(d))for(const f of fs.readdirSync(d).sort())if(f.endsWith('.js'))require(p.join(d,f));"
-    "const o={};for(const k in G.GUIDES){let n=0;o[k]=G.stepsFor(k).map(s=>({clip:s.clip||('tutorials/guide/'+k+'/'+(++n)+'.mp3'),text:s.say||s.text}));"
+    "const o={};for(const k in G.GUIDES){let n=0;o[k]=G.stepsFor(k,true).map(s=>({clip:s.clip||('tutorials/guide/'+k+'/'+(s._n||++n)+'.mp3'),text:s.say||s.text}));"
     "for(const s of G.GUIDES[k].steps){if(s.endIf&&s.endIf.clip)o[k].push({clip:s.endIf.clip,text:s.endIf.say||s.endIf.text});if(s.alt&&s.alt.clip)o[k].push({clip:s.alt.clip,text:s.alt.say||s.alt.text});}}console.log(JSON.stringify(o))",
     os.path.join(repo, 'js', 'oot-guide.js')]))
 if only: guides = {k: v for k, v in guides.items() if k in only}

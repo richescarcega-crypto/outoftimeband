@@ -1307,3 +1307,33 @@ it in other places too: sentence structure and word choice.
   samples/tablets/phone-sideways-*.png.
 - **Still open:** Chat's squeeze on a small upright phone with a big band (TABLET-ROTATE-CHAT-UPRIGHT), Stage mode
   sideways with lyrics on a phone (TABLET-ROTATE-STAGE-LYRICS), and a real phone and tablet in hand (TABLET-REAL-DEVICE).
+
+## 445 — Dec 25: Rich: "what needs to go under the start here" (START-HERE)
+- "The word alerts is in two of those three videos on under begin here is that right? Do we need to consider I want
+  your team to consider what needs to go under the start here" — then, on the recommendation: "Go with your
+  recommendation".
+- Yes: two of Start here's three rows were about alerts (Turn on phone alerts; Read reminders and choose your alerts),
+  and Add to Home Screen was a third about the same phone set-up. Start here now holds what a new member does first,
+  on their own phone (TUTORIALS-REORG.md, "Start here, redesigned"):
+  1. **Set up your band: songs, a gig, invites** (the quick-start Show me), at the top only for the band's owners and
+     admins; still under Your band & members for everyone.
+  2. **Get GigLine on your phone**: one Show me in place of "Add to your Home Screen" and "Turn on phone alerts" (their
+     old ids still open it). Add to Home Screen first (iPhone: Share → Add to Home Screen; Android: ⋮ → Install app),
+     skipped when the app already runs from the Home Screen; then My notifications → Turn on phone alerts → Allow →
+     Test my alerts, ending on the test. An iPhone in Safari is sent to the new icon for the alerts; a build without
+     phone alerts ends after the Home Screen.
+  3. **Add your profile photo** (video and Show me).
+  4. **Mark the dates you can't make** (Show me), moved from Calendar & rehearsals.
+  5. **Tell the band how to pay you** (video and Show me), moved from Getting paid.
+- **Read reminders and choose your alerts** moved to Your bands & account. **Find anything** has no row (the search
+  box at the top of Help is it) and **Ask the Assistant** is out of the catalogue until it's live.
+- Every lesson row in Help has one design: a same-size tile (poster, or a gold-edged ☝ for a walkthrough), the title,
+  its line, then "▶ 1:16" or "☝ Show me"; a video with a walkthrough has a small "☝ Show me" pill on that line instead
+  of the full-width "Show me on my screen" bar. No tab chips inside Start here. Start here's line counts progress
+  ("Your first steps · 2 of 5 done", for the rows that person sees; a walkthrough counts once Finish is tapped, not on
+  Exit); other headings count "lessons". The line "Every lesson is open to everyone. Bandleader marks lessons for
+  whoever runs the band." is gone.
+- **Proof:** unit HELP-U1, U3, U5, HELP-U-PHONE; browser HELP1–HELP4, GD-PHONE1–4 (replaces GD-ALERTS). Pictures:
+  `samples/start-here/` (before and after, musician and bandleader, dark and light).
+- **Waiting on:** five filmed lessons' last lines name the wrong next lesson in the new order (TS1 fails until they're
+  re-voiced; LESSONS-STATUS.md lists the lines). Nothing is live until the next publish.

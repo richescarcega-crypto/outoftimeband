@@ -4,7 +4,7 @@
   var G = window.OOT_GUIDE; if (!G) return;
   function vis(sel) { var e = document.querySelector(sel); if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
   G.add('pay-me', {
-    title: 'How to pay me',
+    title: 'Tell the band how to pay you',   // Help's title (START-HERE); the Pay ⋮ item is still How to pay me
     steps: [
       { tab: 'pay', target: '#pay-menu-btn', text: 'Tap ⋮ for the pay options.', say: 'Tap the three dots for the pay options.' },
       { target: '#pay-action-sheet .pay-menu-handles', text: 'Tap How to pay me.' },
