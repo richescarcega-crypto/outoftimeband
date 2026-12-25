@@ -8,7 +8,8 @@
 //       Pat: Home → See who's in → Book it → New gig, filled in from the offer → Add gig: the offer closes (Booked) and
 //       Sam's, Eli's and Jo's phones show the booked gig. Members never see the fee; the reminder isn't repeated.
 //   GO2 The assistant path: "Gig offer" opens this form filled in, marked "From your message"; nothing is written before
-//       Send to band. Two dates; Sam gets "Answer for each date"; Pat declines; Sam's Home says so, politely, once.
+//       Send to band. Two dates; Sam gets "Answer for each date"; Pat declines (a question in the sheet with an optional
+//       note); Pat's sheet says Declined at once and Sam's phone shows a banner; neither Home keeps the offer.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the band's history is written straight to the emulator database with admin access (lesson-band.mjs
@@ -82,11 +83,11 @@ const smallText = (page, sel) => page.evaluate((s) => {
   });
   return out;
 }, sel);
-/** Red (decline and danger) anywhere but the Decline button: the offenders. */
+/** Red (decline and danger) anywhere but the Decline and Delete buttons: the offenders. */
 const redOutsideDecline = (page, sel) => page.evaluate((s) => {
   const out = [];
   document.querySelectorAll(s + ' *').forEach((el) => {
-    if (!el.getClientRects().length || el.closest('.gof-decline')) return;
+    if (!el.getClientRects().length || el.closest('.gof-decline') || el.closest('.gof-delete')) return;
     const cs = getComputedStyle(el);
     for (const c of [cs.color, cs.borderLeftColor, cs.backgroundColor]) {
       const m = c.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.2)) continue;
@@ -363,30 +364,39 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   await waitFor(async () => (await bandDocs(B, 'gigOffers'))[oid].answers[uid.sam], 'Sam\'s answers');
   assert.deepEqual((await bandDocs(B, 'gigOffers'))[oid].answers[uid.sam], { o1: 'in', o2: 'maybe' });
 
-  // Pat declines: a plain question first, then the band is told.
+  // Pat declines: a question in the sheet first (with an optional note), then the band is told.
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 15000 });
   await p.click('#home-gigoffer .gof-open');
   await p.waitForSelector('#reh-sheet .gof-decline');
   await p.click('#reh-sheet .gof-decline');
-  await p.waitForFunction(() => /Decline this gig offer\?/.test(document.body.innerText), null, { timeout: 5000 });
-  const ask = flat(await p.evaluate(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => x.textContent.trim() === 'Decline offer'); return b ? b.closest('[class*="confirm"], [role="dialog"], .oot-action-sheet, div').innerText : ''; }));
+  await p.waitForSelector('#reh-sheet .gof-decline-ask');
+  const ask = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
   console.log('[GO2 decline question]', ask);
+  assert.match(ask, /Decline this gig offer\?.*The band is told you passed, and reminders stop\. A note for the band \(optional\) Decline offer Keep it/);
+  await p.fill('#reh-sheet .gof-decline-note', 'They booked a DJ');
   await shoot(p, 'leader-decline-question');
-  await p.locator('button', { hasText: /^Decline offer$/ }).click();
-  assert.match(await toastSays(p, /Declined/), /^Declined\. The band has been told\.$/);
-  await waitFor(async () => (await bandDocs(B, 'gigOffers'))[oid].status === 'declined', 'declined');
-  await sp.waitForSelector('#home-gigoffer[data-mode="passed"]:not([hidden])', { timeout: 15000 });
-  const passed = flat(await sp.innerText('#home-gigoffer'));
-  console.log('[GO2 Sam Home after decline]', passed);
-  assert.match(passed, /^Gig offer passed: Moose Hall .* isn’t happening\. Thanks for answering\. OK/);
-  assert.deepEqual(await redOutsideDecline(sp, '#home-gigoffer'), []);
-  await shoot(sp, 'home-member-declined');
-  await sp.click('#home-gigoffer .gof-open');
-  await sp.waitForSelector('#home-gigoffer[hidden]', { state: 'attached' });
+  await p.click('#reh-sheet .gof-decline-ok');
+  assert.equal(await toastSays(p, /declined/), 'Gig offer declined · the band was told');
+  // The page itself changes where Pat is looking: Declined, no Book it or Decline, a green line where they were.
+  await p.waitForSelector('#reh-sheet .gof-status .gof-done');
+  const after = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
+  console.log('[GO2 Pat after decline]', after);
+  assert.match(after, /Declined/);
+  assert.match(after, /✓ Gig offer declined · the band was told/);
+  assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline').count(), 0, 'no Book it or Decline');
+  const d = (await bandDocs(B, 'gigOffers'))[oid];
+  assert.deepEqual([d.status, d.declineNote], ['declined', 'They booked a DJ']);
+  await shoot(p, 'leader-declined');
+  // Sam's phone (app open): a banner says so; his Home keeps no offer (DECLINE-SEEN).
+  await sp.waitForFunction(() => /Gig offer passed: Moose Hall/.test(document.body.innerText), null, { timeout: 15000 });
+  await sp.waitForSelector('#home-gigoffer[hidden]', { state: 'attached', timeout: 15000 });
+  await J.closeOverlays(p);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  assert.equal(await p.locator('#home-gigoffer:not([hidden])').count(), 0, 'Pat\'s Home drops it');
   await sp.reload(); await J.homeShows(sp, S.NAME);
   await sp.waitForTimeout(2500);
-  assert.equal(await sp.locator('#home-gigoffer:not([hidden])').count(), 0, 'read once, gone');
+  assert.equal(await sp.locator('#home-gigoffer:not([hidden])').count(), 0, 'gone after a reload too');
   // No reminders for a closed offer.
   assert.equal(Object.values(await bandDocs(B, 'reminders')).filter((x) => x.offerId === oid).length, 0);
   assert.deepEqual(pageErrors, []);

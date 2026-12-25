@@ -14558,16 +14558,18 @@ function _ootOpenNotice(bandId, noticeId){
 // A chat or direct message alert opens ?open=chat&band=B&thread=band|<sender>&msg=M → that conversation.
 // An announcement alert opens ?open=home&band=B → Home, where announcements show.
 // A new-feedback alert (request 325) opens ?open=feedback&fb=ID → that report in the Beta dashboard (team only).
+// A gig-offer alert or its reminder (GIG-OFFER-PUSH) opens ?open=gigoffer&band=B&offer=O → the offer: In · Maybe · Out
+// for a bandmate who still owes an answer, else who's in.
 // Waits (up to ~20 s) for sign-in, the band list and the notices; then clears the address so a reload doesn't repeat it.
 var _ootDeepLinkDone = false, _ootDeepLinkOpening = false;
 function _ootDeepLink(){
   var q; try { q = new URLSearchParams(window.__ootLaunchSearch != null ? window.__ootLaunchSearch : location.search); } catch(e){ return null; }
   var open = q.get('open'), band = q.get('band');
   if(!open || (!band && open !== 'feedback')) return null;   // a feedback alert carries no band (the team isn't in it)
-  return { open: open, band: band, change: q.get('change') || '', proposal: q.get('proposal') || '', suggestion: q.get('suggestion') || '', event: q.get('event') || '', thread: q.get('thread') || '', fb: q.get('fb') || '', msg: q.get('msg') || '' };
+  return { open: open, band: band, change: q.get('change') || '', proposal: q.get('proposal') || '', suggestion: q.get('suggestion') || '', event: q.get('event') || '', thread: q.get('thread') || '', fb: q.get('fb') || '', msg: q.get('msg') || '', offer: q.get('offer') || '' };
 }
 function _ootClearDeepLink(){
-  try { var u = new URL(location.href); ['open', 'band', 'change', 'proposal', 'suggestion', 'event', 'thread', 'msg', 'fb'].forEach(function(k){ u.searchParams.delete(k); }); history.replaceState(history.state, '', u.pathname + (u.search ? u.search : '') + u.hash); } catch(e){}
+  try { var u = new URL(location.href); ['open', 'band', 'change', 'proposal', 'suggestion', 'event', 'thread', 'msg', 'fb', 'offer'].forEach(function(k){ u.searchParams.delete(k); }); history.replaceState(history.state, '', u.pathname + (u.search ? u.search : '') + u.hash); } catch(e){}
 }
 // Read at page load: start-up code rewrites the address (it drops band=) before the band is ready.
 var _ootDeepLinkAtLoad = _ootDeepLink();
@@ -14610,6 +14612,17 @@ function _ootFollowDeepLink(tries){
     window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
     try { go('cal', document.getElementById('tb-cal')); } catch(e){}
     setTimeout(function(){ _ootOpenProposalStatus(d.proposal); }, 200);
+    return;
+  }
+  if(d.open === 'gigoffer'){
+    var GU = window.OOT_GIG_OFFER_UI;
+    var offerHere = GU && GU.has ? GU.has(d.offer) : null;   // null: the offers haven't loaded yet
+    if(offerHere === null && tries < 80){ setTimeout(function(){ _ootFollowDeepLink(tries + 1); }, 250); return; }
+    _ootDeepLinkDone = true; _ootClearDeepLink();
+    window._ootUserNavAt = Date.now(); try { _cancelForceHomeDefaultTimers(); } catch(e){}
+    try { go('home', document.getElementById('tb-home')); } catch(e){}
+    if(offerHere) setTimeout(function(){ GU.openFromAlert(d.offer); }, 200);
+    else toast('That gig offer is no longer here: it was deleted.', {duration:4000});
     return;
   }
   if(d.open === 'home'){

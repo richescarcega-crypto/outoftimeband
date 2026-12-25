@@ -8,7 +8,8 @@
 // trusted except "which event": the worker reads that event's document from Firestore AS THE SENDER (their token, so
 // the band's own security rules decide what it can see) and from it decides
 //   1. that the sender may announce it (a gig change: the leader who made it; a reminder: the member who wrote it;
-//      a new proposal or suggestion: its author; a confirmed rehearsal: whoever confirmed it), and that it is recent;
+//      a new proposal, suggestion or gig offer: its author; a confirmed rehearsal: whoever confirmed it), and that it
+//      is recent;
 //   2. who gets it: the event's own recipients, re-checked against the roster (active, not a sample mate, never the
 //      sender, never someone who already answered), each addressed by their ACCOUNT uid (gap e: phones sign in to
 //      OneSignal with their uid; a migrated member's roster id is not their uid);
@@ -38,6 +39,7 @@
 import GC from '../../js/oot-gig-change.js';
 import REH from '../../js/oot-rehearsal.js';
 import SUG from '../../js/oot-suggestions.js';
+import GO from '../../js/oot-gig-offer.js';
 import TAG from '../../js/oot-alert-tag.js';
 
 const LIVE_PROJECT = 'outoftimeband-27c19';
@@ -51,7 +53,7 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // Which My notifications category each kind belongs to. 'schedule' is never silenced by quiet hours or On stage
 // (as in the app); a musician can still choose "Just keep a record" for it.
 export const CATEGORY = { 'gig-change': 'schedule', 'rehearsal-confirmed': 'schedule', 'event-added': 'schedule', 'setlist-published': 'setlist',
-  'reminder': 'direct', 'proposal-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
+  'reminder': 'direct', 'proposal-posted': 'direct', 'offer-posted': 'direct', 'suggestion-posted': 'direct', 'pay-marked': 'direct', 'dm-posted': 'direct', 'announcement-posted': 'direct',
   'chat-posted': 'chatter', 'feedback-posted': 'team' };
 // NOTIF-RULES (ALERTS-PLAN.md): only a change or cancellation of a gig or rehearsal gets through quiet hours and On stage.
 // A new gig or a confirmed rehearsal is schedule news, but it waits like everything else.
@@ -236,9 +238,9 @@ async function eventsFor(ctx, body, me, role) {
     for (const rid of ids) {
       const r = await readDoc(ctx, B + 'reminders/' + rid);
       if (!r || String(r.createdBy) !== me || !recent(r.createdAt)) continue;
-      const askId = String(r.proposalId || r.suggestionId || '');
+      const askId = String(r.proposalId || r.suggestionId || r.offerId || '');
       if (!SAFE_ID.test(askId)) continue;
-      const askPath = (r.proposalId ? 'proposals/' : 'suggestions/') + askId;
+      const askPath = (r.proposalId ? 'proposals/' : r.suggestionId ? 'suggestions/' : 'gigOffers/') + askId;
       const ask = cache[askPath] !== undefined ? cache[askPath] : (cache[askPath] = await readDoc(ctx, B + askPath));
       if (!ask) continue;
       ask.id = askId;
@@ -251,6 +253,14 @@ async function eventsFor(ctx, body, me, role) {
         title = ctx.bandName + ': ' + (r.mode === 'manual' ? 'please answer · ' : '') + (ask.title || 'Rehearsal proposal');
         message = noteLine(ctx, r) + m.message + '\nTap to pick the dates that work for you.';
         url = appUrl(ctx.appBase, 'open=proposal&band=' + ctx.bandId + '&proposal=' + askId);
+      } else if (r.offerId) {
+        // GIG-OFFER-PUSH: an offer still asking (a 14 h margin for the band's own time zone) that they still owe.
+        // A declined, booked or deleted offer sends nothing.
+        if (!GO.isLive(ask, now - 14 * 3600e3) || GO.hasAnswered(ask, to) || GO.voterIds(ctx.roster).indexOf(to) < 0) continue;
+        const m = GO.reminderMessage(ask, Number(r.reminderNumber || 1));
+        title = ctx.bandName + ': ' + (r.mode === 'manual' ? 'please answer · ' : '') + m.title;
+        message = noteLine(ctx, r) + m.message + '\nTap to answer In, Maybe or Out.';
+        url = appUrl(ctx.appBase, 'open=gigoffer&band=' + ctx.bandId + '&offer=' + askId);
       } else {
         if (!SUG.isOpen(ask) || SUG.tally(ask, to).mine) continue;
         title = ctx.bandName + ': vote on “' + String(ask.title || 'a song') + '”';
@@ -279,6 +289,23 @@ async function eventsFor(ctx, body, me, role) {
     return [{ key: 'confirmed:' + id, recipients: (p.expectedResponderIds || []).map(String),
       title: ctx.bandName + ': rehearsal confirmed', message: (p.title || 'Rehearsal') + (o ? ' · ' + REH.optionLabel(o) : '') + (p.location ? ' · ' + p.location : '') + '\nIt\'s on the Calendar.',
       url: appUrl(ctx.appBase, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(p.confirmedEventId || '')), data: { ootCategory: 'rehearsal', proposalId: id } }];
+  }
+  if (kind === 'offer-posted') {
+    // GIG-OFFER-PUSH: the offer a leader just sent, to each bandmate it asks (not the sender, not anyone who answered,
+    // never a guest). The words come from the offer; it never carries money (the fee is in gigOfferPrivate).
+    if (!lead) return { status: 403, error: 'not-a-leader' };
+    if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
+    const o = await readDoc(ctx, B + 'gigOffers/' + id);
+    if (!o) return { status: 404, error: 'no-such-offer' };
+    o.id = id;
+    if (String(o.createdBy) !== me || !recent(o.createdAt) || !GO.isLive(o, now - 14 * 3600e3)) return { status: 403, error: 'not-yours-or-old' };
+    const voters = GO.voterIds(ctx.roster);
+    const extra = [GO.timesText(o), o.answerBy ? 'answer by ' + GO.prettyDate(o.answerBy) : ''].filter(Boolean).join(' · ');
+    return [{ key: 'offer:' + id, recipients: (o.expectedResponderIds || []).map(String).filter((m) => voters.indexOf(m) >= 0 && !GO.hasAnswered(o, m)),
+      title: ctx.bandName + ': Gig offer: ' + (GO.placeOf(o) + ' · ' + GO.datesText(o)).slice(0, 90) + ' — are you in?',
+      message: (extra ? extra + '\n' : '') + 'From ' + (ctx.names[me] || 'your bandleader').split(' ')[0] + ' · not booked yet\nTap to answer In, Maybe or Out.',
+      url: appUrl(ctx.appBase, 'open=gigoffer&band=' + ctx.bandId + '&offer=' + id), data: { ootCategory: 'gig-offer', offerId: id },
+      topic: 'offer-' + ctx.bandId + '-' + id }];
   }
   if (kind === 'suggestion-posted') {
     if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };

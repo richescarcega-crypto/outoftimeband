@@ -188,4 +188,28 @@ describe('GO-R5 book it or decline', () => {
     await assertFails(offerRef(A).delete());
     await assertSucceeds(offerRef(OWNER).delete());
   });
+  test('GO-R5.3 Delete (GIG-OFFER-DELETE): a member or guest can\'t delete an offer (open, declined or booked) or its fee record; an owner or admin can, with its activity line; old reminders stay (never rewritten)', async () => {
+    for (const status of ['open', 'declined', 'booked']) {
+      await seedOffer(offerDoc('gof1', { status }));
+      await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(BP + '/gigOfferPrivate/gof1').set({ terms: { v: 1, fee: 'flat', cents: 50000 } }); });
+      await assertFails(offerRef(A).delete(), 'member, ' + status);
+      await assertFails(offerRef(GUEST).delete(), 'guest, ' + status);
+      await assertFails(dbAs(A).doc(BP + '/gigOfferPrivate/gof1').delete(), 'member, fee record');
+      const leader = status === 'booked' ? ADMIN : OWNER;
+      const db = dbAs(leader);
+      await assertSucceeds(db.runTransaction(async (tx) => {
+        tx.delete(db.doc(BP + '/gigOffers/gof1'));
+        tx.delete(db.doc(BP + '/gigOfferPrivate/gof1'));
+        tx.set(db.collection(BP + '/activityLog').doc(), { who: leader.memberId, action: 'offer.delete', target: 'gof1', summary: 'deleted the gig offer Elks Lodge', ts: TS.serverTimestamp() });
+      }));
+    }
+    // An offer with no fee record: deleting the (missing) record is allowed too, so the app's one transaction works.
+    await seedOffer();
+    const db = dbAs(OWNER);
+    await assertSucceeds(db.runTransaction(async (tx) => { tx.delete(db.doc(BP + '/gigOffers/gof1')); tx.delete(db.doc(BP + '/gigOfferPrivate/gof1')); }));
+    // A reminder already sent can't be removed by anyone (the outbox is never rewritten); none can be written once the offer is gone.
+    await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(BP + '/reminders/gof-gof1-' + A.memberId + '-r1').set({ to: A.memberId, offerId: 'gof1', reminderNumber: 1, mode: 'auto', title: 't', message: 'm', createdBy: B.memberId, createdAt: NOW, push: 'disabled' }); });
+    await assertFails(dbAs(OWNER).doc(BP + '/reminders/gof-gof1-' + A.memberId + '-r1').delete());
+    await assertFails(dbAs(B).doc(BP + '/reminders/gof-gof1-' + A.memberId + '-r2').set({ to: A.memberId, offerId: 'gof1', reminderNumber: 2, mode: 'auto', title: 't', message: 'm', createdBy: B.memberId, createdAt: NOW, push: 'disabled' }), 'no reminder for a deleted offer');
+  });
 });

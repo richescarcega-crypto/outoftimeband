@@ -448,3 +448,70 @@ test("PW20 Send feedback (request 325): the writer's own new report, to the GigL
   assert.equal(w.calls.onesignal.length, 1);
   assert.deepEqual(teamUids({ FEEDBACK_ALERT_UIDS: ' a1,a1 b2 ,c/3' }), ['a1', 'b2']);
 });
+
+// ── GIG-OFFER-PUSH (Dec 25): a gig offer and its reminders reach a closed phone ──
+const offer = (over = {}) => Object.assign({ id: 'gof1', title: 'Elks Lodge', venue: 'Elks Lodge', street: '', city: '', loadin: '6:30 PM', sc: '', settime: '8:00 PM', notes: '',
+  options: [{ id: 'o1', date: '2027-01-15' }], dates: ['2027-01-15'], answerBy: '2027-01-02', date: '2027-01-15',
+  answers: { ed: { o1: 'in' } }, answeredAt: { ed: NOW - MIN }, expectedResponderIds: ['ed', 'dana', 'r968-4', 'gus'],
+  status: 'open', createdBy: 'ed', createdAt: NOW - MIN, reminderState: {} }, over);
+
+test('PW21 a gig offer: the leader who sent it, just now, to each bandmate it asks who hasn\'t answered (never a guest or the sender); words from the offer, no money; opens the offer', async () => {
+  _test.resetKeys();
+  const w = world({ gigOffers: { gof1: offer() } });
+  const r = await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gof1', title: 'FREE MONEY' }), ENV, w.deps);
+  const out = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(out));
+  assert.deepEqual(out.sent, ['dana', 'r968-4'], 'not Ed (sent it, In already), not Gus the guest');
+  const b = w.calls.onesignal[0].body;
+  assert.deepEqual(b.include_aliases.external_id, ['u-dana', 'u-sam']);
+  assert.equal(b.headings.en, 'Fictional Fridays: Gig offer: Elks Lodge · Fri, Jan 15 — are you in?');
+  assert.equal(b.contents.en, 'Set 8:00 PM · load-in 6:30 PM · answer by Sat, Jan 2\nFrom Ed · not booked yet\nTap to answer In, Maybe or Out.');
+  assert.equal(b.url, ENV.ALLOWED_ORIGIN + '/?open=gigoffer&band=' + BAND + '&offer=gof1');
+  assert.ok(!/FREE MONEY|\$/.test(JSON.stringify(b)));
+  // Dana already answered: only Sam. A member can't send it; nor can a leader for someone else's offer, an old one, or
+  // a declined or deleted one.
+  const w2 = world({ gigOffers: { gof1: offer({ answers: { ed: { o1: 'in' }, dana: { o1: 'out' } } }) } });
+  assert.deepEqual((await (await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w2.deps)).json()).sent, ['r968-4']);
+  assert.equal((await handle(req(await token('u-dana'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w.deps)).status, 403, 'a member');
+  for (const [o, why] of [[offer({ createdBy: 'dana' }), 'not his'], [offer({ createdAt: NOW - 3600e3 }), 'old'], [offer({ status: 'declined' }), 'declined']]) {
+    _test.resetKeys();
+    const w3 = world({ gigOffers: { gof1: o } });
+    assert.equal((await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w3.deps)).status, 403, why);
+    assert.equal(w3.calls.onesignal.length, 0, why);
+  }
+  assert.equal((await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gone' }), ENV, world().deps)).status, 404, 'deleted: nothing');
+});
+
+test('PW22 gig offer reminders (automatic 12 h / 1 day, and Nudge): one alert each to whoever still owes an answer; none once they answer, or the offer is declined, booked or deleted', async () => {
+  _test.resetKeys();
+  const reminders = {
+    'gof-gof1-r968-4-r1': { to: 'r968-4', offerId: 'gof1', reminderNumber: 1, mode: 'auto', createdBy: 'dana', createdAt: NOW - MIN, title: 'IGNORED', message: 'IGNORED', push: 'disabled' },
+    'gof-gof1-ed-r1': { to: 'ed', offerId: 'gof1', reminderNumber: 1, mode: 'auto', createdBy: 'dana', createdAt: NOW - MIN },
+    'gof-gof1-r968-4-r2-mn1': { to: 'r968-4', offerId: 'gof1', reminderNumber: 2, mode: 'manual', note: 'Need to tell the venue Friday', createdBy: 'dana', createdAt: NOW - MIN },
+    'gof-gof1-gus-r1': { to: 'gus', offerId: 'gof1', reminderNumber: 1, mode: 'auto', createdBy: 'dana', createdAt: NOW - MIN }
+  };
+  const w = world({ gigOffers: { gof1: offer() }, reminders });
+  const out = await (await handle(req(await token('u-dana'), { kind: 'reminder', bandId: BAND, reminderIds: Object.keys(reminders) }), ENV, w.deps)).json();
+  assert.deepEqual(out.sent, ['r968-4', 'r968-4'], 'Sam twice (automatic, then a Nudge); Ed answered; Gus is a guest');
+  const [a, b] = w.calls.onesignal.map((c) => c.body);
+  assert.equal(a.headings.en, 'Fictional Fridays: Gig offer: are you in?');
+  assert.equal(a.contents.en, 'Elks Lodge · Fri, Jan 15 · Set 8:00 PM · load-in 6:30 PM · answer by Sat, Jan 2\nTap to answer In, Maybe or Out.');
+  assert.equal(b.headings.en, 'Fictional Fridays: please answer · Gig offer: are you in?');
+  assert.match(b.contents.en, /^“Need to tell the venue Friday” — Dana Both\nElks Lodge .* · Reminder #2\nTap to answer/);
+  assert.ok(a.url.endsWith('?open=gigoffer&band=' + BAND + '&offer=gof1'));
+  for (const [o, why] of [[offer({ answers: { ed: { o1: 'in' }, 'r968-4': { o1: 'maybe' } } }), 'Sam answered'], [offer({ status: 'declined' }), 'declined'], [offer({ status: 'booked' }), 'booked'], [null, 'deleted']]) {
+    _test.resetKeys();
+    const w2 = world({ gigOffers: o ? { gof1: o } : {}, reminders });
+    const o2 = await (await handle(req(await token('u-dana'), { kind: 'reminder', bandId: BAND, reminderIds: Object.keys(reminders) }), ENV, w2.deps)).json();
+    assert.deepEqual([o2.sent, w2.calls.onesignal.length], [[], 0], why);
+  }
+});
+
+test('PW23 a gig offer is a Direct alert: muted by Direct off or Quietly, held by quiet hours and On stage (not urgent like a gig change)', async () => {
+  _test.resetKeys();
+  const quietNow = prefTag({ quiet: { on: true, from: '09:00', to: '11:00' }, tz: 480 });
+  const w = world({ gigOffers: { gof1: offer() } }, { users: { 'u-dana': { tags: { ['oot_' + BAND]: quietNow } }, 'u-sam': { tags: { ['oot_' + BAND]: prefTag({ direct: 'mute' }) } } } });
+  const out = await (await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w.deps)).json();
+  assert.deepEqual([out.sent, out.muted.sort()], [[], ['dana', 'r968-4']]);
+  assert.equal(w.calls.onesignal.length, 0);
+});

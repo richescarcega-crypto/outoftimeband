@@ -120,7 +120,7 @@ test('GO-U7 the store: create (offer + leaders-only fee + activity), answer, boo
   const db = {
     doc: ref, collection: col,
     batch: () => { const w = []; return { set: (r, d) => w.push([r.path, d]), commit: async () => { for (const [p, d] of w) docs[p] = d; } }; },
-    runTransaction: async (fn) => { const w = []; const r = await fn({ get: async (x) => ({ exists: !!docs[x.path], id: x.id, data: () => docs[x.path] }), set: (x, d) => w.push([x.path, d]), update: (x, d) => w.push([x.path, { ...docs[x.path], ...d }]) }); for (const [p, d] of w) docs[p] = d; return r; }
+    runTransaction: async (fn) => { const w = []; const r = await fn({ get: async (x) => ({ exists: !!docs[x.path], id: x.id, data: () => docs[x.path] }), set: (x, d) => w.push([x.path, d]), update: (x, d) => w.push([x.path, { ...docs[x.path], ...d }]), delete: (x) => w.push([x.path, undefined]) }); for (const [p, d] of w) { if (d === undefined) delete docs[p]; else docs[p] = d; } return r; }
   };
   const FieldValue = { serverTimestamp: () => 'TS' };
   let t = T0;
@@ -151,4 +151,39 @@ test('GO-U7 the store: create (offer + leaders-only fee + activity), answer, boo
   await lee.decline(id2, 'They booked a DJ');
   assert.deepEqual([docs['bands/b1/gigOffers/' + id2].status, docs['bands/b1/gigOffers/' + id2].declineNote], ['declined', 'They booked a DJ']);
   await assert.rejects(mo.answer(id2, 'in', VOTERS), /declined/);
+});
+
+test('GO-U8 Delete (GIG-OFFER-DELETE): the question says how many bandmates answered an open offer, that a booked gig stays; the store removes the offer, its fee and logs it, leaders only', async () => {
+  const o = GO.newOffer({ by: 'lee', now: T0, venue: 'Elks Lodge', dates: ['2027-01-15'], settime: '8:00 PM', expectedResponderIds: VOTERS });
+  let q = GO.deleteText(o, VOTERS, T0, 'lee');
+  assert.equal(q.title, 'Delete this gig offer?');
+  assert.deepEqual([q.okLabel, q.cancelLabel], ['Delete', 'Keep it']);
+  assert.equal(q.message, 'Elks Lodge · Fri, Jan 15 · Set 8:00 PM\n\nIt disappears for everyone in the band, with its answers. This can\u2019t be undone.', 'nobody but Lee answered: no count');
+  o.answers.mo = { o1: 'in' }; o.answers.ari = { o1: 'out' };
+  assert.match(GO.deleteText(o, VOTERS, T0, 'lee').message, /\n\n2 bandmates have answered it\.$/);
+  o.answers.ari = {};
+  assert.match(GO.deleteText(o, VOTERS, T0, 'lee').message, /\n\n1 bandmate has answered it\.$/);
+  assert.ok(!/answered it/.test(GO.deleteText(o, VOTERS, Date.parse('2027-02-01T12:00:00-06:00'), 'lee').message), 'expired: no count');
+  const booked = Object.assign({}, o, { status: 'booked', bookedOptionId: 'o1' });
+  assert.match(GO.deleteText(booked, VOTERS, T0, 'lee').message, /The gig on Fri, Jan 15 stays on the Calendar\. Only this offer is deleted\.$/);
+  assert.ok(!/answered it/.test(GO.deleteText(booked, VOTERS, T0, 'lee').message));
+
+  const docs = {};
+  const ref = (p) => ({ path: p, id: p.split('/').pop() });
+  const db = { doc: ref, collection: (p) => ({ doc: () => ref(p + '/a' + Math.random().toString(36).slice(2, 8)), orderBy: () => ({ onSnapshot: () => () => {} }), where: () => ({ onSnapshot: () => () => {} }) }),
+    runTransaction: async (fn) => { const w = []; const r = await fn({ get: async (x) => ({ exists: !!docs[x.path], id: x.id, data: () => docs[x.path] }), set: (x, d) => w.push([x.path, d]), delete: (x) => w.push([x.path, undefined]) }); for (const [p, d] of w) { if (d === undefined) delete docs[p]; else docs[p] = d; } return r; } };
+  const FieldValue = { serverTimestamp: () => 'TS' };
+  docs['bands/b1/gigOffers/gofX'] = Object.assign({}, o, { id: 'gofX' });
+  docs['bands/b1/gigOfferPrivate/gofX'] = { terms: { cents: 500 } };
+  const mo = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'mo', role: 'member' }), FieldValue, now: () => T0 });
+  await assert.rejects(mo.remove('gofX', VOTERS), /Only the bandleader/);
+  assert.ok(docs['bands/b1/gigOffers/gofX'], 'a member deletes nothing');
+  const lee = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'lee', role: 'owner' }), FieldValue, now: () => T0 });
+  assert.deepEqual(await lee.remove('gofX', VOTERS), { already: false, answered: 1 });
+  assert.equal(docs['bands/b1/gigOffers/gofX'], undefined);
+  assert.equal(docs['bands/b1/gigOfferPrivate/gofX'], undefined);
+  const log = Object.values(docs).filter((d) => d.action === 'offer.delete');
+  assert.equal(log.length, 1);
+  assert.equal(log[0].summary, 'deleted the gig offer Elks Lodge · Fri, Jan 15 · Set 8:00 PM');
+  assert.deepEqual(await lee.remove('gofX', VOTERS), { already: true, answered: 0 }, 'twice: nothing more');
 });
