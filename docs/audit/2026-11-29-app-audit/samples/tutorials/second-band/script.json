@@ -140,12 +140,17 @@
     {
       "id": "lookvideo",
       "who": "dana",
-      "text": "For framing and size tips, watch Make it your band: logo and band photo."
+      "text": "For framing and size tips, watch Add your band's logo and photo."
     },
     {
       "id": "menuclose",
       "who": "dana",
       "text": "Tap the X to close this screen."
+    },
+    {
+      "id": "menuclose2",
+      "who": "dana",
+      "text": "The menu is back. Tap the X to close it too."
     },
     {
       "id": "invitehow",

@@ -177,9 +177,9 @@
       { id: 'start', title: 'Start here', lessons: [
         // 'start-band' (Create your band) and 'invited' (Got an invite?) retired Dec 13 (second-band and invite teach them).
         { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
-        { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:16', rev: '164d29e2', burned: false },
+        { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:15', rev: 'd7929f73', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
-        { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: '3d95f53b', burned: false }
+        { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:15', rev: 'e185c8e9', burned: false }
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
@@ -242,14 +242,14 @@
       ] },
       { id: 'pay', title: 'Getting paid', lessons: [
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '1:56', rev: 'd21b604c', burned: false },
-        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '3:09', rev: 'c1238724', burned: false },
+        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '1:59', rev: '449fb2a7', burned: false },
+        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '3:09', rev: 'e76d19d7', burned: false },
         // PAY-OPEN-SETTING (request 433, Dec 24): a Show me walkthrough for now.
         { id: 'pay-open', title: 'Choose who sees the band\u2019s money', aud: LEADER }
       ] },
       { id: 'account', title: 'Your bands & account', lessons: [
-        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:16', rev: 'f24f1d52', burned: false },
-        { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '4:46', rev: 'bddf0f1b', burned: false },
+        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:15', rev: '2d8d03bc', burned: false },
+        { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '4:52', rev: 'a908f348', burned: false },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }
       ] }

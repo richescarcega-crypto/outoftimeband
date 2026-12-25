@@ -162,6 +162,8 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   // (take-41: the hold that was here and the waits round the glide below came to 3.8 s without words; trimmed)
   // Take-8 review: Circle was already on (the app picks it for a round logo), so tapping it changed nothing on screen.
   // The line says what the app did, with Circle ringed.
+  // Take-66 (Dec 25): under load the app's round-logo check can land just after Save shows; wait for it (never tapped).
+  await dp.waitForFunction(() => (document.querySelector('#oot-media .med-shape[data-v="circle"]') || {}).getAttribute?.('aria-pressed') === 'true', null, { timeout: 10000 }).catch(() => {});
   assert.equal(await dp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
   // Take-9 review: the app's own "Cleaned up for you…" note scrolled away just before this line. The note and Circle are
   // both kept in view; the note is ringed on "a round badge", Circle on "picks Circle", and Original shape is named.
@@ -230,6 +232,12 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'menuclose');
   await P.quick(dana, dp.locator('#oot-media .med-close'));
   await dp.locator('#oot-media').waitFor({ state: 'detached', timeout: 10000 });
+  // CLOSE-BACK-ALL (Dec 25): closing a screen opened from Home ⋮ puts the menu back; it gets its own line and its own tap.
+  const menuBack = dp.locator('#home-menu-popup[data-oot-returned]');
+  await menuBack.waitFor({ state: 'visible', timeout: 5000 });
+  R.say(dana, 'menuclose2');
+  await P.quick(dana, dp.locator('#home-menu-popup .songs-sheet-x'));
+  await dp.locator('#home-menu-popup').waitFor({ state: 'detached', timeout: 10000 });
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.5 s before "Now invite people")
 
   // ── Dana's phone: a link each for Pat and Maya (links work once). ──

@@ -129,12 +129,12 @@
   {
    "id": "close",
    "who": "sam",
-   "text": "To go back to Home, tap the X."
+   "text": "To go back to the menu, tap the X."
   },
   {
    "id": "next",
    "who": "sam",
-   "text": "Next: Add your band's logo and photo."
+   "text": "Next: Start or join another band."
   }
  ]
 }

@@ -8,7 +8,7 @@
 // Mark paid. Sam: the "Pat marked you paid" banner and the red dot on Pay (request 167) → Pay log → the gig: Sam's line
 // says Paid → Something’s wrong with this payout? → Sam's reason → Send to the bandleader. Pat: the bell →
 // Review it → Not a mistake (said) → Edit payout → Sam's shares 2 → What changed → Save changes. Sam: the report says
-// Fixed. Ends on Sam's phone: "Next: Start or join a second band, and switch between them." 
+// Fixed. Ends on Sam's phone: "Next: Read reminders and choose your alerts." 
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - Sam's phone is taken offline (setOffline) off camera while Pat saves the fix, so Sam's note arrives when Sam's

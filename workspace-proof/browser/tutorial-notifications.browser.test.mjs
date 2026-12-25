@@ -355,6 +355,9 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'close');
   await xStill(sp, sp.locator('#oot-prefs .np-close'), () => P.quick(sam, sp.locator('#oot-prefs .np-close')), { record: RECORD, tag: 'TUT-NOTIF' });
   await sp.waitForSelector('#oot-prefs', { state: 'detached' });
+  // TRUTH (take-64 review, Dec 25): since CLOSE-BACK-ALL the X goes back to the Home ⋮ menu it was opened from, as the
+  // line now says (it said "back to Home").
+  await sp.locator('#home-menu-popup[data-oot-returned]').waitFor({ state: 'visible', timeout: 5000 });
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
