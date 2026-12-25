@@ -1112,3 +1112,21 @@ it in other places too: sentence structure and word choice.
   retired, and the credits page gets the icon. A check (LS-U1 to LS-U4) fails if an old logo comes back. Open for the
   bandleader: the OneSignal dashboard's own default icon, and iPhones keep the old home-screen icon until re-added.
   Pictures: samples/logo-sweep/.
+
+## 441 — Dec 25: Rich: "the gig proposal needs a Delete option, not just decline"; Decline gave no sign; alerts for offers
+- "the gig proposal needs a Delete option, not just decline."
+- "when i tapped decline, there's no confirmation...nothing changed on the page...did it process...i should know."
+  Then: "i did see a green banner (Too hihg on the screen), that said the band has been notifitied. but the gig offer
+  is still on the home screen".
+- "let's get the alerts set up": gig offers and their reminders reach bandmates' phones (GIG-OFFER-PUSH).
+- **Built (dev branch, not live; GIG-OFFER.md sections 1–2, CHECKLIST GIG-OFFER-DELETE, DECLINE-FEEDBACK,
+  DECLINE-SEEN, GIG-OFFER-PUSH):** Delete gig offer for owners and admins (open, declined, expired, booked; a booked
+  offer's gig stays), behind the app's destructive question with how many bandmates answered; every phone drops it live,
+  an open sheet on a bandmate's phone closes with "This gig offer was deleted.", reminders stop, Band activity says so,
+  no alert. Decline now asks in the sheet with an optional note, and the sheet itself shows Declined with a green line
+  where the buttons were; Home shows only offers still asking the band. Phone alerts when an offer is sent and for each
+  reminder; none for Decline or Delete. **No rules change.** Proof: browser GOD1–GOD3 and GO2, unit GO-U8, rules
+  GO-R5.3, push-worker PW21–PW23.
+- The decline itself had worked (no live rules problem): its toast sits at the top while a sheet is open
+  (TR-TOAST-COVER). Moving toasts app-wide is a visual proposal (CHECKLIST TOAST-NEAR-ACTION).
+- **Waiting on:** the next publish (the alerts part with the live alert relay).

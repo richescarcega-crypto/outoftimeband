@@ -21,8 +21,22 @@ zone, never after the "answer by" day or once the dates have passed).
 - **Book it** (pick the date first if there are several) opens the normal New gig form filled in from the offer ("From
   the gig offer", Clear fills), fee included in the gig's leader-only payment terms. Its own Add gig saves the gig,
   sends the usual New gig alert, and closes the offer as Booked.
-- **Decline** asks "Decline this gig offer?" (Decline offer / Keep it). The band's Home then shows "Gig offer passed:
-  Elks Lodge" / "Fri, Jan 15 isn't happening. Thanks for answering." with OK.
+- **Decline** asks in the sheet: "Decline this gig offer?", "<the offer>. The band is told you passed, and reminders
+  stop.", an optional "A note for the band", **Decline offer** / **Keep it**. Then the toast "Gig offer declined · the
+  band was told", and the sheet itself redraws as **Declined** (no Book it or Decline) with a green "✓ Gig offer
+  declined · the band was told" line where the buttons were (DECLINE-FEEDBACK, Dec 25: the bandleader's toast sat at
+  the top while the sheet was open and he missed it). A bandmate with the app open gets the banner "Gig offer passed:
+  Elks Lodge". Home drops the offer on every phone at once (DECLINE-SEEN: the old "passed" card with OK read as the
+  offer still being there). No phone alert.
+- **Delete gig offer** (GIG-OFFER-DELETE, request 440, Dec 25), owners and admins only, under the Book it / Decline row
+  (not beside Decline, so the two red choices aren't a thumb apart), for open, declined, expired and booked offers:
+  "Delete this gig offer?", the offer, "It disappears for everyone in the band, with its answers. This can't be
+  undone.", for an open offer "2 bandmates have answered it.", for a booked one "The gig on Fri, Jan 15 stays on the
+  Calendar. Only this offer is deleted." **Delete** / **Keep it**. The sheet closes ("Gig offer deleted · it's gone for
+  the whole band"); every phone drops it from Home, the Calendar month and an open Calendar day without a reload; a
+  bandmate whose offer sheet is open sees it close with "This gig offer was deleted."; Band activity: "Deleted a gig
+  offer · deleted the gig offer Elks Lodge · …". No phone alert. The offer's fee record goes with it; reminders already
+  sent stay in the outbox (never rewritten) but nothing shows them and no new one can be written.
 - **Assistant → Gig offer** opens this form filled in from the message (marked, "From your message · Clear fills");
   nothing is sent before Send to band.
 
@@ -32,6 +46,13 @@ zone, never after the "answer by" day or once the dates have passed).
   yet", and In · Maybe · Out (one date) or "Answer for each date ›" (two or three).
 - A banner while the app is open when an offer arrives ("Pat sent a gig offer"), when a reminder arrives
   ("Reminder: Gig offer: are you in?"), and when the leader declines.
+- **A phone alert** (GIG-OFFER-PUSH, Dec 25; once the alert relay is live) when an offer is sent: "Harbor Street Band:
+  Gig offer: Elks Lodge · Fri, Jan 15 — are you in?" / "Set 8:00 PM · answer by Sat, Jan 2" / "From Pat · not booked
+  yet" / "Tap to answer In, Maybe or Out." to each bandmate it asks (never a guest, never the sender). Each automatic
+  reminder (12 hours, then a day later, at most two) and each Nudge alerts its one recipient while they still owe an
+  answer: "Harbor Street Band: Gig offer: are you in?". Tapping either opens the offer (the answer sheet if they still
+  owe one). A Direct alert: My notifications' Direct choice, quiet hours and On stage apply. Decline and Delete send
+  none.
 - Calendar: a dashed gold "?" on the date ("Gig offer, not booked"), never a gig's marker; tapping the day shows
   "Gig offer · not booked yet" with "Tap to answer In, Maybe or Out".
 - **Never any money.** The fee lives in `gigOfferPrivate`, which only owners and admins can read.
@@ -44,7 +65,10 @@ zone, never after the "answer by" day or once the dates have passed).
 | `bands/{b}/gigOffers/{id}` | owner, admin, member | leaders create, book, decline, delete; each member only their own answer; any bandmate the reminder bookkeeping |
 | `bands/{b}/gigOfferPrivate/{id}` | owner, admin | owner, admin (`{terms}`, the PAY-TERMS shape) |
 | `bands/{b}/reminders/gof-…` | the recipient (existing rule) | any bandmate, automatic; a leader, Nudge |
-| `bands/{b}/activityLog` | existing | `offer.create`, `offer.answer`, `offer.book`, `offer.decline`, `offer.remind`, `offer.autoremind` |
+| `bands/{b}/activityLog` | existing | `offer.create`, `offer.answer`, `offer.book`, `offer.decline`, `offer.delete`, `offer.remind`, `offer.autoremind` |
+
+Delete needs no rules change: `gigOffers` and `gigOfferPrivate` already allow delete for owners and admins only (tested
+in GO-R5.3, with members and guests refused for open, declined and booked offers).
 
 Booking is only accepted once a gig event exists on one of the offer's dates (the rules read the event).
 
@@ -171,7 +195,6 @@ index 4b71e8c..563cf09 100644
 
 ## 5. Not built yet (follow-ups)
 
-- **Phone push** for offers and their reminders: the push worker (`staging/push-worker/worker.mjs`) only sends
-  reminders that carry a `proposalId` or `suggestionId`, so offer reminders are in-app only (banner and Home). Needs
-  an `offerId` kind in the worker (CHECKLIST GIG-OFFER-PUSH).
+- ~~Phone push~~ Built Dec 25 (GIG-OFFER-PUSH): worker kinds `offer-posted` and offer `reminder`s; goes out with the
+  publish that turns the live alert relay on.
 - A notice in the Notifications list on send and decline (today: banner and Home card).
