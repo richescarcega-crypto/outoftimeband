@@ -222,9 +222,25 @@ the live app (production/LIVE-ASSIST-SETUP.md). Until then the live app has no A
   Cloudflare's text, not the person's.
 - The AI model runs on Cloudflare's own servers (Workers AI, Llama 3.3 70B). It is not sent to Meta or any other company.
 
-**Still to confirm before the yes (not checkable from this session):** Cloudflare's Workers AI data-usage terms. The
-repo doesn't record them, and developers.cloudflare.com was blocked from this session. Before saying yes, Rich (or
-Claude, with that site allowed) reads Cloudflare's "Workers AI → Platform → Data usage / Privacy" page and confirms
-two things the line relies on: Cloudflare doesn't keep the prompts and answers after the request, and doesn't use them
-to train models. If either isn't so, the sentence "Nothing is saved from it" changes to say what Cloudflare keeps and
-for how long.
+**Cloudflare's terms, checked Dec 25** (Cloudflare's own docs source, github.com/cloudflare/cloudflare-docs, production
+branch: src/content/docs/workers-ai/platform/data-usage.mdx and pricing.mdx, read via raw.githubusercontent.com because
+developers.cloudflare.com is blocked from this session):
+- Zero data retention: for standard inference, inputs and outputs are not kept after the request, apart from limited
+  safety and legal exceptions.
+- No training: customer content is not used to train models.
+- Cloudflare keeps operational metadata only: the model, timestamps, sizes and Neuron counts.
+- Free plan: 10,000 Neurons a day, reset at 00:00 UTC; past it, requests fail with an error and nothing is billed on
+  Workers Free.
+
+So "not kept" is accurate. The line above is changed to say the exceptions in plain words:
+
+> If you use the Assistant (Home ⋮ → Assistant), the words you type or say are sent to Cloudflare's AI service so it
+> can tell which form to fill in. Before they leave your phone, the app removes phone numbers, emails, birthdays and
+> payment usernames. Along with your words it sends your band's saved venue names and today's date. Cloudflare doesn't
+> keep the words after answering (except in rare cases its safety and legal rules require) and doesn't use them to train
+> AI. We don't save them either: they aren't added to your band or kept in our logs. Nothing goes to your band until you
+> tap the form's own button. You don't have to use the Assistant; every form works without it.
+
+This replaces the first quoted paragraph (the FINAL proposed wording, still needing Rich's yes). If the model changes
+from Llama 3.3 to another Workers AI model (gpt-oss, Mistral Small), the line stays true: the same terms cover every
+Workers AI model; the "Llama 3.3 70B" note above changes to the model chosen.

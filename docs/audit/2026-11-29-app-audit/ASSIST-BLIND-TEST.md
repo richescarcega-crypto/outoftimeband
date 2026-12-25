@@ -320,3 +320,45 @@ This is the fair set for the gate. Not to be used for tuning.
   {"id":"D20","role":"guest","text":"who's playing bass on the 9th?","action":"question","expect":{"date":"2027-01-09"},"extraOk":["kind"]}
 ]
 ```
+
+## Run 2 on the real model (Dec 25): diagnosis and changes
+
+Run 2 (CI job "Blind test against Workers AI" on 0488dce, Llama 3.3 70B fp8-fast, about 2,850 Neurons): A 50/50 (tuned,
+not fair), **B 7/20, C 13/20**, roles and privacy 100%. The raw model answers were saved from the job's notices and
+replayed locally (`blind.mjs --replay`), which reproduces 7/20 and 13/20 exactly.
+
+**Where each failure came from (B and C, 20 failures):**
+
+| Cause | Messages | What happened |
+|---|---|---|
+| The model's own answer was wrong | B05 B07 B08 B09 B11 B18 C05 C09 C11 | Under the JSON schema the model answered `"gig"` with no fields (then `none`) for questions, announcements, rehearsals and a song list. Its action list was the app's keys, three starting with "gig", in a prompt mostly about gigs. |
+| The post-check dropped a good model value | B02 B06 B16 C04 | `ground()` keeps only amounts and dates the rules can find. It couldn't back a band's spoken money ("six fifty", "three seventy five each"), a bare expense ("spent 45 on parking"), "Saturday the thirteenth" in February, or "the 23rd wants…". |
+| The rules overrode the model (merge or forced action) | B03 B12 B13 B17 C07 C08 C13 | The rules added a load-in from "show up to 7:30"; split "Shut Up and Dance" at its "and"; opened a gig the model had refused ("cancel the elks gig", "delete the jan 9 gig"); misread "Pine St Hall"; and `PARSE.named()` forced `busy` for "anybody unavailable feb 13?" and a setlist build for "what's the set list for…", where both were questions. |
+
+**PARSE.named() still forces the action** when the words name one, by design (it stops a role-blocked action before any
+model call). The two forced-wrong cases were the question wording the rules didn't know ("anybody…", "whats…"), now
+added; forcing stays.
+
+**Changes (general, not per message):**
+- Worker prompt: the model now sees distinct plain action names (`question`, `announcement`, `rehearsal`, … ,
+  `venue_offer`, `new_booking`), questions first and the booking forms last, each with one line saying when it applies,
+  and a rule that words like show, wedding or gig don't make a message a booking. Its answer is mapped back to the
+  app's keys. Needs a real run to measure.
+- Post-checks: a number the person said can back the model's amount (bare numbers, and spoken hundreds read as
+  6:50 → $650); "the 23rd" followed by any word except a month is a date; "Saturday the 13th" finds the month where the
+  13th is a Saturday and asks against the nearest one.
+- Merge: when the model answers `none` and the words name no form, nothing opens (no rules guess from a date and a time);
+  one time goes in one slot (the model's slot wins); "St/Ave/Rd/Mt" match saved venue names; "and" between songs only
+  after the song before has its artist; "throw/put … into our songs" is a song list; "wants an invoice, net 30" with no
+  times or fee is payment terms.
+- Other free models can be tried: `blind.mjs` takes the model from `eval-request.json` ("model"), limited to
+  Workers AI models that need no paid billing; the worker reads the Responses answer shape (gpt-oss) and retries in
+  plain JSON if a model has no JSON-schema mode.
+
+**Replayed with the same run-2 answers (post-check and merge changes only; the prompt change can't be replayed):**
+B 7 → 14/20, C 13 → 18/20, A 50/50. The 8 still failing are all the model's own `gig`-with-nothing answers, which the
+new prompt targets. Tuning set unchanged (357/360, 0 wrong values; action 195/197; injection 7/7). Rules-only, set D
+was scored once in aggregate (12/20) to confirm it loads; nothing was changed from it and its rows weren't read.
+
+Known limit found on the way (not a blind message): a title containing "by" ("Stand by Me by Ben E. King") is split at
+the first "by".

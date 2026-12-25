@@ -185,7 +185,7 @@ test('ASSIST-P3: an action the words name is the app\'s to decide; one the role 
   const r2 = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
   assert.deepEqual([r2.body.action, r2.body.fields], ['busy', { date: '2027-01-03' }]);
   const sys = d2.seen.ai[0].input.messages[0].content;
-  assert.match(sys, /^busy \(/m); assert.doesNotMatch(sys, /^gig \(|^announcement \(/m);
+  assert.match(sys, /^busy: \{/m); assert.doesNotMatch(sys, /^new_booking: \{|^announcement: \{/m);
   assert.deepEqual(d2.seen.ai[0].input.response_format.json_schema.properties.action.enum, ['busy', 'none']);
 });
 
@@ -217,8 +217,20 @@ test('the system prompt names today, the band\'s venues and only the allowed act
   const s = systemPrompt(['busy', 'question'], { today: TODAY, venues: ['Elks Lodge'], action: '' });
   assert.match(s, /Today is Thursday 2026-12-24/);
   assert.match(s, /Elks Lodge/);
-  assert.match(s, /^busy \(/m); assert.match(s, /^question \(/m);
-  assert.doesNotMatch(s, /^gig \(/m);
+  assert.match(s, /^busy: \{/m); assert.match(s, /^question: \{/m);
+  assert.doesNotMatch(s, /^new_booking: \{/m);
+});
+
+test('ASSIST-P4: the model sees distinct action names (questions first, bookings last) and its answer is mapped back', async () => {
+  const d = deps({ ai: () => ({ response: { action: 'question', fields: { kind: 'nextGig' } } }) });
+  const r = await call('lee', { text: 'anything coming up' }, env({ ASSIST_MODE: 'ai', AI: {} }), d);
+  const en = d.seen.ai[0].input.response_format.json_schema.properties.action.enum;
+  assert.equal(en[0], 'question'); assert.ok(en.indexOf('new_booking') > en.indexOf('announcement'));
+  assert.ok(!en.some((a) => /^gig/.test(a)), 'no action name starts with "gig"');
+  assert.deepEqual([r.body.action, r.body.fields], ['question', { kind: 'nextGig' }]);
+  const d2 = deps({ ai: () => ({ response: { action: 'venue_offer', fields: { date: '2027-01-16', venue: 'Elks Lodge' } } }) });
+  const r2 = await call('lee', { text: 'Elks Lodge Jan 16?', venues: ['Elks Lodge'] }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
+  assert.equal(r2.body.action, 'gigOffer');
 });
 
 test('CORS preflight', async () => {
@@ -244,4 +256,14 @@ test('ASSIST-P4 the live worker (oot-assist-live): only with ALLOW_LIVE and the 
   assert.deepEqual(await status(live, ''), [403, 'origin']);
   // Staging keeps working as before (a server-side caller without an Origin header is still allowed there).
   assert.deepEqual(await status(env(), ''), [200, 'ok']);
+});
+
+test('ASSIST-P4: another free model: the Responses answer shape is read, and a model without JSON-schema mode is asked again in plain JSON', async () => {
+  const d = deps({ ai: () => ({ output: [{ type: 'reasoning', content: [{ text: 'thinking' }] }, { type: 'message', content: [{ type: 'output_text', text: '{"action":"busy","fields":{"date":"2027-01-03"}}' }] }] }) });
+  const r = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d);
+  assert.deepEqual([r.body.action, r.body.fields], ['busy', { date: '2027-01-03' }]);
+  let n = 0; const inputs = [];
+  const d2 = deps({ ai: (input) => { inputs.push(input); if (n++ === 0) throw new Error('workers-ai 400 response_format not supported for this model'); return { response: '{"action":"busy","fields":{"date":"2027-01-03"}}' }; } });
+  const r2 = await call('mo', { text: 'I\'m out Jan 3' }, env({ ASSIST_MODE: 'ai', AI: {} }), d2);
+  assert.equal(r2.body.action, 'busy'); assert.equal(inputs.length, 2); assert.equal(inputs[1].response_format, undefined);
 });

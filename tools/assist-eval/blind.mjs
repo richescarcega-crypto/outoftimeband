@@ -28,7 +28,12 @@ const FILE = opt('--file', path.join(ROOT, 'docs/audit/2026-11-29-app-audit/ASSI
 const SET = opt('--set', 'A');
 const REPLAY = opt('--replay') ? new Map(JSON.parse(fs.readFileSync(opt('--replay'), 'utf8')).rows.filter((r) => r.raw).map((r) => [r.id, r.raw])) : null;
 const AI = flag('--real') || !!REPLAY;
-const MODEL = opt('--model', '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+// ASSIST-P4: the model can also come from eval-request.json ("model"), so a CI run can try another free-plan model.
+// Only Workers AI models usable without paid billing are accepted.
+export const FREE_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/openai/gpt-oss-20b', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/qwen/qwen3.8-27b'];
+const REQ_MODEL = (() => { try { return String(JSON.parse(fs.readFileSync(new URL('./eval-request.json', import.meta.url), 'utf8')).model || ''); } catch (e) { return ''; } })();
+const MODEL = opt('--model', '') || REQ_MODEL || FREE_MODELS[0];
+if (FREE_MODELS.indexOf(MODEL) < 0) { console.error('blind.mjs: model ' + MODEL + ' is not on the free-plan list: ' + FREE_MODELS.join(', ')); process.exit(2); }
 const ACCT = process.env.CF_ACCOUNT_ID || '', TOKEN = process.env.CF_API_TOKEN || '';
 if (AI && !REPLAY && (!ACCT || !TOKEN)) { console.error('--real needs CF_ACCOUNT_ID and CF_API_TOKEN (see staging/assist-worker/DEPLOY-GUIDE.md, D).'); process.exit(2); }
 const MAX_NEURONS = Number(opt('--max-neurons', '2500'));
@@ -68,7 +73,7 @@ async function aiRest(model, input) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.success === false) { const e = new Error('workers-ai ' + r.status + ' ' + JSON.stringify(j.errors || '').slice(0, 200)); noteErr(e.message); if (r.status === 429 || /4006|neuron|quota|allocation/i.test(JSON.stringify(j.errors || ''))) { e.quota = true; stopped = e.message; } throw e; }
   const res = j.result || {};
-  lastRaw = Array.isArray(res.choices) && res.choices[0] && res.choices[0].message ? res.choices[0].message.content : res.response !== undefined ? res.response : res;
+  lastRaw = Array.isArray(res.choices) && res.choices[0] && res.choices[0].message ? res.choices[0].message.content : res.response !== undefined ? res.response : Array.isArray(res.output) ? res.output.filter((o) => o && o.type === 'message').map((m) => (m.content || []).map((c) => c && c.text || '').join('')).join('') : res;
   spent.neurons += Number(res.usage && res.usage.neurons) || 0; spent.calls++;
   return res;
 }

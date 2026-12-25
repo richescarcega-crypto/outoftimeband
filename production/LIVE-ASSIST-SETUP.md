@@ -93,6 +93,9 @@ what else that publish brings, as usual, and the Privacy page line goes in the s
   that is about 300 uses a day across all bands (measured Dec 24: about 33 Neurons a use). The worker stops itself at
   250 a day, before Cloudflare does.
 - On the Workers **Free** plan, Cloudflare refuses further AI requests until the next day. Nothing is billed.
+  (Checked Dec 25 in Cloudflare's docs source, workers-ai/platform/pricing.mdx: past the limit requests fail with an
+  error; on Workers Free nothing is billed. data-usage.mdx: prompts and answers are not kept after the request, apart
+  from limited safety and legal exceptions, and are not used for training.)
 - **What a musician sees:** the form still opens, filled from the phone's own quick-fill, with one line: "The
   assistant has used up today's free allowance, so I filled what I could from your words. Check the form before you
   send it." Same for their own limit (25 a day) or their band's (60 a day). Never a broken form. (Proved by the
