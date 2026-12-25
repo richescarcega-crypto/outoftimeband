@@ -172,7 +172,12 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   assert.equal(flat(await banner(p).locator('.ann-b-text').innerText()), MSG);
   assert.match(flat(await banner(p).locator('.ann-b-meta').innerText()), /· Until Sat, Dec 19$/);
   // Dec 24 wording pass: the line names the last day the banner shows; each ringed on its words.
-  await RR.along(pat, 'banner', [[banner(p), 'across the top'], [banner(p).locator('.ann-b-meta'), 'until Saturday, December 19']]);
+  // Take-40 review (Dec 25): the kit rings 5 px outside a box, so the meta line's ring ran through the top of the message
+  // under it. Its box is inset 5 px at the bottom, so the ring sits in the gap between the two lines.
+  const meta = banner(p).locator('.ann-b-meta');
+  const metaRing = { waitFor: (o) => meta.waitFor(o), scrollIntoViewIfNeeded: async () => {},
+    boundingBox: async () => { const b = await meta.boundingBox(); return { x: b.x, y: b.y, width: b.width, height: b.height - 5 }; } };
+  await RR.along(pat, 'banner', [[banner(p), 'across the top'], [[metaRing], 'until Saturday, December 19']]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.seg.end(g, pat);
 
@@ -221,7 +226,16 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const tucked = p.locator('#announce-card .ann-tucked');
   await tucked.waitFor();
   R.say(pat, 'open');
-  await P.quick(pat, tucked.locator('.ann-b-open'));
+  // Take-40 review (Dec 25): the tap's ring (5 px outside the message button) ran through the Pat Rivera · Dec 10 line above
+  // it. The same button is tapped; only its ring is drawn from a box inset 5 px at the top, so it sits in the gap.
+  const openBtn = tucked.locator('.ann-b-open');
+  const openRing = new Proxy(openBtn, { get: (t, k) => {
+    if (k === 'evaluate') return (fn, arg) => (String(fn).includes('__spot')
+      ? t.evaluate((el) => { const r = el.getBoundingClientRect(); window.__spot({ x: r.x, y: r.y + 5, width: r.width, height: r.height - 5 }); })
+      : t.evaluate(fn, arg));
+    if (k === 'boundingBox') return async (o) => { const b = await t.boundingBox(o); return b && { x: b.x, y: b.y + 5, width: b.width, height: b.height - 5 }; };
+    const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } });
+  await P.quick(pat, openRing);
   await p.waitForSelector('#oot-ann .ann-hidden[open] .ann-row');
   const row = p.locator('#oot-ann .ann-hidden .ann-row').first();
   R.say(pat, 'more');
