@@ -1187,3 +1187,10 @@ it in other places too: sentence structure and word choice.
   second one"** (FIND-ANYTHING): the "Find anything" card under Help's search is gone. Help's one search box now lists
   the matching features (where each lives, Take me there) above the lessons. A test checks Help has exactly one search
   input. Pictures: samples/find/help-search-stage-{dark,light}.png.
+
+- **Dec 25 night, decisions taken under the bandleader's overnight delegation** ("you make the decision"):
+  - FIND-TAB-MENUS: **no.** One Find box in Home ⋮ plus Help's one search box is enough; a box in every tab's ⋮ would
+    be the kind of duplicate he asked us not to add. Left off.
+  - FIND-HOME-MAGNIFIER: **not now.** It changes the Home header (outside the asked area) and Home ⋮ is one tap away.
+  - FIND-BACK: closing a screen opened from Find returns to the results (routed to CLOSE-BACK-ALL).
+  - Find anything goes out with the next publish if the full suite and the Dec 25 audit are green.
