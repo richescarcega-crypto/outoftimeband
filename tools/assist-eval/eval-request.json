@@ -1,0 +1,1 @@
+{ "sets": ["A", "B", "C"], "maxNeurons": 1800, "note": "run 1: real model, current rules (weak gig words leave the choice to the model)" }

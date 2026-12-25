@@ -1,0 +1,82 @@
+name: Band assistant blind test (real AI model)
+
+# ASSIST-P4 (the bandleader, Dec 25: "Run AI test"). Scores the band assistant against Cloudflare Workers AI on the
+# blind sets in docs/audit/2026-11-29-app-audit/ASSIST-BLIND-TEST.md, through the worker's own code
+# (tools/assist-eval/blind.mjs --real). It sends only those fictional messages to Workers AI and stays inside the free
+# daily allowance (--max-neurons). Nothing is deployed, the app is not changed and no band data is read or written.
+#
+# Started by a push to the development branch that changes tools/assist-eval/eval-request.json:
+#   { "sets": ["A", "B"], "maxNeurons": 3000, "note": "why this run" }
+# Results: printed in the log and as notices on the job (scores, failures, and each message's raw model answer, so a
+# change to the worker's checks can be re-scored with --replay at no cost). No secret is printed.
+
+on:
+  push:
+    branches: [claude/peaceful-maxwell-hw7kjr]
+    paths: [tools/assist-eval/eval-request.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assist-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    name: Blind test against Workers AI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # The Cloudflare token and account ID live in this environment's secrets (production/LIVE-ASSIST-SETUP.md step 1).
+    environment:
+      name: live-app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Run the blind sets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::The live-app environment can't see CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (production/LIVE-ASSIST-SETUP.md step 1)."; exit 1
+          fi
+          acct="$(printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1)"
+          tok="$(printf %s "$CLOUDFLARE_API_TOKEN" | grep -oE '[A-Za-z0-9_-]{40,}' | head -1)"
+          [ -n "$acct" ] && [ -n "$tok" ] || { echo "::error::The Cloudflare secrets don't look like an account ID and a token."; exit 1; }
+          echo "::add-mask::$acct"; echo "::add-mask::$tok"
+          export CF_ACCOUNT_ID="$acct" CF_API_TOKEN="$tok"
+          sets="$(node -p "(require('./tools/assist-eval/eval-request.json').sets || ['A','B']).filter((s) => /^[A-Z]$/.test(s)).join(' ')")"
+          max="$(node -p "Math.min(4000, Number(require('./tools/assist-eval/eval-request.json').maxNeurons) || 3000)")"
+          mkdir -p "$RUNNER_TEMP/out"
+          for s in $sets; do
+            node tools/assist-eval/blind.mjs --real --set "$s" --max-neurons "$max" --json "$RUNNER_TEMP/out/$s.json" | tee "$RUNNER_TEMP/out/$s.txt" || true
+          done
+      - name: Set A scores
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" A scores
+      - name: Set A raw
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" A raw
+      - name: Set B scores
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" B scores
+      - name: Set B raw
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" B raw
+      - name: Set C scores
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" C scores
+      - name: Set C raw
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" C raw
+      - name: Set D scores
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" D scores
+      - name: Set D raw
+        if: always()
+        run: node tools/assist-eval/notices.mjs "$RUNNER_TEMP/out" D raw
