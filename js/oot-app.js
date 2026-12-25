@@ -32146,6 +32146,7 @@ function _ootBulkSaveNow(B, it){
     var once = function(){ return _ootBulkSaveOne(it, take); };
     return once().catch(function(){ return new Promise(function(res){ setTimeout(res, 1500); }).then(once); }).then(function(r){
       it.saveErr = false;
+      (r.already || []).forEach(function(f){ it.saved[f] = true; it.ticks[f] = false; });   // LOOK5: already the band's
       if(!r.saved) return;
       r.fields.forEach(function(f){ it.saved[f] = true; it.ticks[f] = false; });
       B.savedN += r.saved; B.savedSongs++;
@@ -32157,7 +32158,11 @@ function _ootBulkSaveOne(it, take){
   var L = window.OOT_SONG_LOOKUP, out = { saved: 0, fields: [] };
   var lref = _ootBandScopedCollection('library').doc(String(it.s.id)), dref = _ootBandScopedCollection('songdetails').doc(String(it.s.id));
   var w = {};
-  return db.runTransaction(function(tx){
+  // GD-FILL: the transaction reads the band's server copy, so this phone's own edits still on their way (the import's
+  // recordings, written a moment before the check began) would look like a bandmate's change and leave the song as a
+  // question. Wait for them first (up to 8 s, so a weak signal doesn't hold the check up).
+  var mine = Promise.race([db.waitForPendingWrites ? db.waitForPendingWrites().catch(function(){}) : null, new Promise(function(res){ setTimeout(res, 8000); })]);
+  return mine.then(function(){ return db.runTransaction(function(tx){
     return Promise.all([tx.get(lref), tx.get(dref)]).then(function(ds){
       w = {};
       if(!ds[0].exists) return 0;
@@ -32167,7 +32172,13 @@ function _ootBulkSaveOne(it, take){
       var keep = take.filter(function(entry){
         return String(cur[entry.field] || '').trim() === String(it.cur[entry.field] || '').trim();
       });
-      if(!keep.length) return 0;
+      // LOOK5: a value the band already has exactly as found (this check saved it just before the app closed, and the
+      // phone's own copy hadn't caught up when the next check began) is done, not a question for the leader.
+      var already = take.filter(function(entry){
+        var v = String(cur[entry.field] == null ? '' : cur[entry.field]).trim();
+        return keep.indexOf(entry) < 0 && v !== '' && v === String(entry.value == null ? '' : entry.value).trim();
+      }).map(function(e){ return e.field; });
+      if(!keep.length){ w = { lp: {}, nd: {}, fields: [], already: already }; return 0; }
       var o = L.apply(keep), patch = o.patch, lp = {}, nd = {};
       if(patch.artist != null) lp.artist = patch.artist;
       if(patch.dur != null) lp.dur = nd.dur = patch.dur;
@@ -32178,11 +32189,12 @@ function _ootBulkSaveOne(it, take){
       try { var lk = det.lookup && OOT_SONG_FIXES.resig(det.lookup, cur, lp); if(lk) nd.lookup = lk; } catch(e){}   // a filled artist keeps what was looked up
       if(Object.keys(lp).length) tx.update(lref, lp);
       if(Object.keys(nd).length) tx.set(dref, nd, { merge:true });
-      w = { lp: lp, nd: nd, fields: keep.map(function(e){ return e.field; }) };   // the last attempt's writes (a transaction can retry)
+      w = { lp: lp, nd: nd, fields: keep.map(function(e){ return e.field; }), already: already };   // the last attempt's writes (a transaction can retry)
       return keep.length;
     });
-  }).then(function(saved){
+  }); }).then(function(saved){
     if(saved){ _ootBulkLocal(it.s.id, w.lp, w.nd); out.saved = saved; out.fields = w.fields; }
+    out.already = w.already || [];
     return out;
   });
 }

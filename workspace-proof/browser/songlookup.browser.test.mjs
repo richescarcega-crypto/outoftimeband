@@ -452,9 +452,20 @@ test('LOOK5 a check cut short keeps what it found, and the next one picks up whe
   assert.ok(kept.length >= 3 && kept.length < 6, 'the songs checked before it closed keep their length: ' + kept.join(','));
   await J.openTab(p, 'songs', '#song-search');
   await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  // OFFLINE-SHOW (40381bd) keeps the band's data on the phone, so the reopened app first shows that copy: a song whose
+  // save reached the band just as the app closed can still count as missing for a moment. Rich taps once his phone has
+  // caught up, when the button's count is the songs still without a length.
+  let left = 6 - kept.length;
+  let shown = '';
+  for (const until = Date.now() + 20000; Date.now() < until;) {
+    left = 6 - (await withLength()).length; shown = await p.textContent('#songs-find-missing');
+    if (shown === 'Find missing details (' + left + ')') break;
+    await p.waitForTimeout(250);
+  }
+  assert.equal(shown, 'Find missing details (' + left + ')', 'the button counts the songs still without a length');
   await p.click('#songs-find-missing');
   await p.waitForSelector('#oot-bulk .bk-still', { timeout: 60000 });
-  assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), new RegExp('^Checked ' + (6 - kept.length) + ' of ' + (6 - kept.length) + ' songs?\\. Saved'), 'only the songs not checked yet');
+  assert.match(flat(await p.innerText('#oot-bulk .bk-prog')), new RegExp('^Checked ' + left + ' of ' + left + ' songs?\\. Saved'), 'only the songs not checked yet');
   assert.equal((await withLength()).length, 6, 'every song has its length');
   await p.click('#oot-bulk .bk-still');
   await rich.ctx.close();
