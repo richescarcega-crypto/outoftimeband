@@ -1027,3 +1027,7 @@ it in other places too: sentence structure and word choice.
   when the click is set to Audio or Both.
 - Single stomp box mapping approved (Dec 24): before a song, press = Start, hold = next song; during a song, press =
   next line. Rich: "OK to number 1".
+- Logo shadow (Dec 25): Rich sent five box-shadow mockups; three designers voted independently (Close charcoal 14
+  points, Lower-right 9, Deep lift 8, Soft halo 7, Warm amber 7). Rich: "Charcoal on light". Done in CSS on the light
+  opening screen, light sign-up card and the beta page; dark screens keep the gold glow; the logo file and app icon are
+  unchanged. Before/after: samples/logo-charcoal-before-after.png.

@@ -20,6 +20,9 @@
 #oot-splash.sp-solo .sp-gl{width:min(70vw,300px);border-radius:28px;}
 #oot-splash.sp-light{background:radial-gradient(circle at 50% 30%,rgba(255,236,170,.75),transparent 60%),linear-gradient(180deg,#fffaf0 0%,#fbefcf 100%);}
 #oot-splash.sp-light .sp-name{color:#0d1f45;text-shadow:none;}
+/* Dec 25, the bandleader chose "close charcoal": on light screens the product mark sits on a tight neutral shadow
+   instead of the gold glow (the glow stays on dark). */
+#oot-splash.sp-light .sp-gl{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 4px rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.14);}
 #oot-splash.sp-light .sp-part{color:#b8860b;}
 #oot-splash.sp-light .sp-part::before,#oot-splash.sp-light .sp-part::after{background:linear-gradient(90deg,transparent,#c8930c);}
 @media (prefers-reduced-motion: reduce){#oot-splash{transition:none;}}
