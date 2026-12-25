@@ -197,7 +197,7 @@ fs.copyFileSync(path.join(__dirname, 'icon-staging-192.png'), path.join(OUT, 'ic
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
   name: 'OOT Staging (test band app)', short_name: 'OOT Staging',
   description: 'Staging copy for onboarding tests. Not the live Out of Time app.',
-  start_url: '/', scope: '/', display: 'standalone', orientation: 'portrait',
+  start_url: '/', scope: '/', display: 'standalone', orientation: 'any',
   background_color: '#060e1c', theme_color: '#ff7a00',
   icons: [{ src: 'icon-staging-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'icon-staging.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
 }, null, 2));

@@ -16,7 +16,7 @@
 //   - the YouTube player is a stand-in (outside hosts are blocked), as in lyricsimport's LYI2;
 //   - the measuring runs in the page (read-only page.evaluate).
 // Run (private ports): npx firebase emulators:exec --config <cfg> --only firestore,auth --project demo-oot-workspace \
-//   "node browser/tablet-walk.mjs <outdir>"      (TABLET_ONLY=quick for the tabs only)
+//   "node browser/tablet-walk.mjs <outdir>"      (TABLET_ONLY=quick for the tabs only; TABLET_ONLY=phone for phones held sideways)
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -208,8 +208,10 @@ async function walkMenus(page, who, k) {
 
 // ── 1. The lesson band, started and joined on tablets ──
 step('Pat starts Harbor Street Band on an iPad Pro 11 (portrait); Sam joins on a Galaxy Tab S4; the others on phones');
-const pat = await J.phone('TAB-pat', [], clockScript(CLOCK), dev('iPad Pro 11'));
-const sam = await J.phone('TAB-sam', [], clockScript(CLOCK), dev('Galaxy Tab S4'));
+// TABLET_ONLY=phone: the same walk on phones held sideways (TABLET-ROTATE: the installed app may turn, Dec 25).
+const PHONE = ONLY === 'phone';
+const pat = await J.phone('TAB-pat', [], clockScript(CLOCK), dev(PHONE ? 'iPhone 13' : 'iPad Pro 11'));
+const sam = await J.phone('TAB-sam', [], clockScript(CLOCK), dev(PHONE ? 'Pixel 7' : 'Galaxy Tab S4'));
 for (const s of [pat, sam]) { s.page.setDefaultTimeout(10000); await init(s.page); s.page.on('dialog', (d) => d.dismiss().catch(() => {})); }
 const p = pat.page, s = sam.page;
 await lessonBand(J, testEnv, { pat, sam }, { trio: false });
@@ -218,6 +220,107 @@ step('band ready');
 // ── PROPOSAL pictures only (TABLET_ONLY=proposal): TABLET-LAYOUT-APP, a wider app column on tablets, NOT applied to
 // the app. The style below is injected into the test page for the pictures (SHORTCUT: page.addStyleTag); each tab is
 // photographed as it is now and as proposed, side by side, at the same sizes.
+if (PHONE) {
+  Object.assign(SIZES, { 'phone-844x390': ['ipad', 844, 390], 'phone-390x844': ['ipad', 390, 844], 'phone-915x412': ['android', 915, 412], 'phone-412x915': ['android', 412, 915] });
+  for (const [page, who, k, up] of [[p, 'owner', 'phone-844x390', 'phone-390x844'], [s, 'member', 'phone-915x412', 'phone-412x915']]) {
+    step(who + ' on a phone held sideways, ' + k);
+    await size(page, k);
+    for (const [id] of TABS) { await tab(page, id); await look(page, `${k}-tab-${id}`, ['dark', 'light']);
+      const h = await page.evaluate(() => { const sc = document.querySelector('.sc.on'); const he = sc && sc.querySelector('.oot-hero-tab, #songs-hero'); if (!he) return null; const lg = he.querySelector('img'); const r = he.getBoundingClientRect(); return { hero: [Math.round(r.top), Math.round(r.height)], logo: lg && getComputedStyle(lg).width, logoCls: lg && lg.className, tabsTop: Math.round(document.getElementById('tabs').getBoundingClientRect().top) }; });
+      console.log('  hero ' + k + ' ' + id + ' ' + JSON.stringify(h));
+      if (id === 'chat') console.log('  chat rows ' + k + ' ' + JSON.stringify(await page.evaluate(() => { const t = document.getElementById('chat-threads'); let sc = t; while (sc && sc.scrollHeight <= sc.clientHeight + 1) sc = sc.parentElement; return { rows: Array.from(t.children).map((c) => Math.round(c.getBoundingClientRect().height)), scroller: sc && (sc.id || sc.className), oy: sc && getComputedStyle(sc).overflowY }; })));
+      if (id === 'cal') console.log('  cal pills ' + k + ' ' + JSON.stringify(await page.evaluate(() => { const h = document.getElementById('calendar-hero').getBoundingClientRect(); return [...document.querySelectorAll('#calendar-hero .cal-next-compact:not([hidden])')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top - h.top), Math.round(r.bottom - h.top), Math.round(h.height)]; }); }))); }
+    await openMenu(page, 'home'); await look(page, `${k}-home-menu`, ['dark', 'light']); await clearAll(page);
+    if (want('menus')) await walkMenus(page, who, k);
+    // Turned while a ⋮ menu is open, then back.
+    await size(page, up); await openMenu(page, 'home'); await size(page, k); await look(page, `${k}-home-menu-turned`); await size(page, up); await look(page, `${up}-home-menu-turned-back`); await clearAll(page); await size(page, k);
+    try {
+      await openMenu(page, 'home');
+      await page.click('#home-menu-popup .hm-help');
+      await page.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
+      await look(page, `${k}-help`, ['dark', 'light']);
+      await page.click('#oot-help .hlp-overview');
+      await page.waitForSelector('#oot-help video', { timeout: 15000 });
+      await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });   // SHORTCUT: muted autoplay
+      await page.waitForTimeout(1500);
+      const v = await page.evaluate(() => { const v = document.querySelector('#oot-help video'), r = v.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
+      console.log('  lesson video ' + k + ' ' + JSON.stringify(v)); report['lesson-video-' + k] = v;
+      await look(page, `${k}-lesson-playing`, ['dark', 'light']);
+      await clearAll(page);
+      await openMenu(page, 'home');
+      await page.locator('#home-action-sheet .oot-find-entry').click();
+      await page.waitForSelector('#oot-find #fnd-input');
+      await page.fill('#oot-find #fnd-input', 'stage');
+      await page.waitForTimeout(800);
+      await look(page, `${k}-find`, ['dark', 'light']);
+      await clearAll(page);
+      await tab(page, 'sets');
+      const card = page.locator('#sll .slc').first();
+      if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+      await look(page, `${k}-setlist-open`, ['dark', 'light']);
+      await page.locator('.setlist-expanded-kebab').first().click();
+      await page.waitForSelector('.oot-action-backdrop .oot-action-sheet');
+      await look(page, `${k}-setlist-menu`);
+      await page.locator('button.songs-sheet-btn', { hasText: 'Stage mode' }).first().click();
+      await page.waitForSelector('#oot-stagemode', { state: 'visible' }); await page.waitForTimeout(1200);
+      await look(page, `${k}-stage`);
+      console.log('  stage ' + k + ' ' + JSON.stringify(await page.evaluate(() => { const b = document.querySelector('#oot-stagemode .sm-body'); const bx = document.querySelector('#oot-stagemode .sc-box'); const n = document.querySelector('#oot-stagemode .sm-num'); return { body: [b.scrollHeight, b.clientHeight, b.scrollTop, b.className], box: bx && [getComputedStyle(bx).width, Math.round(bx.getBoundingClientRect().bottom)], bodyBottom: Math.round(b.getBoundingClientRect().bottom), num: n && [Math.round(n.getBoundingClientRect().top), getComputedStyle(n).display] }; })));
+      await clearAll(page);
+      await tab(page, 'cal');
+      await J.toMonth(page, PIER.months);
+      await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + PIER.day + '$') }) }).first().click();
+      await page.waitForSelector('#cal-drawer .cal-event-detail-card', { state: 'visible' });
+      await look(page, `${k}-cal-day`, ['dark', 'light']);
+      await page.locator('#cal-drawer .cal-event-detail-card .cal-event-title').first().click();
+      await page.waitForSelector('#gig-detail-modal.on');
+      await look(page, `${k}-gig-page`, ['dark', 'light']);
+      if (await page.locator('#gig-detail-modal.on #r366-gig-flyer').isVisible()) {
+        await page.click('#r366-gig-flyer');
+        await page.waitForSelector('#oot-flyer .fly-canvas, #oot-flyer[data-view="saved"] .fly-saved-img', { timeout: 20000 });
+        await page.waitForTimeout(1500);
+        await look(page, `${k}-flyer`, ['dark', 'light']);
+      }
+      await clearAll(page);
+      await tab(page, 'chat'); await J.openBandChat(page); await look(page, `${k}-band-chat`, ['dark', 'light']);
+      await clearAll(page); await page.goBack().catch(() => {}); await page.waitForTimeout(500);
+    } catch (e) { console.log('  (' + k + ' screens: ' + e.message.split('\n')[0] + ')'); await clearAll(page); }
+  }
+  if (!want('join')) { step('done'); process.exit(0); }
+  step('invitation, join and sign-in on phones held sideways');
+  const link = await J.inviteLink(p);
+  const ro = await J.phone('TAB-rosa', [], null, Object.assign(dev('iPhone 13'), { viewport: { width: 844, height: 390 } }));
+  await ro.page.goto(link);
+  await ro.page.waitForFunction(() => { const o = document.getElementById('oot-onboard'); return o && o.style.display !== 'none' && /^(invite|join)$/.test(o.getAttribute('data-onb')); }, null, { timeout: 15000 });
+  await look(ro.page, 'phone-844x390-invite', ['dark', 'light']);
+  await ro.page.click('#oot-onboard .onb-go-create');
+  await J.waitOnb(ro.page, 'create-account');
+  await look(ro.page, 'phone-844x390-create-account', ['dark', 'light']);
+  await J.createAccount(ro.page, 'Rosa Diaz', 'rosa-side@example.test');
+  await J.waitOnb(ro.page, 'join');
+  await look(ro.page, 'phone-844x390-join', ['dark', 'light']);
+  await ro.page.click('#oot-onboard .onb-join');
+  await J.waitOnb(ro.page, 'none', 20000);
+  await J.homeShows(ro.page, BANDS.harbor.name);
+  await look(ro.page, 'phone-844x390-joined-home');
+  await ro.ctx.close();
+  const ed = await J.phone('TAB-signin', [], clockScript(CLOCK), Object.assign(dev('Pixel 7'), { viewport: { width: 915, height: 412 } }));
+  await ed.page.goto(J.appUrl());
+  await J.waitOnb(ed.page, 'welcome');
+  await look(ed.page, 'phone-915x412-welcome', ['dark', 'light']);
+  await ed.page.click('#oot-onboard .onb-go-signin');
+  await J.waitOnb(ed.page, 'sign-in');
+  await look(ed.page, 'phone-915x412-signin', ['dark', 'light']);
+  await ed.page.fill('#oot-onboard .onb-email', CAST.pat.email);
+  await ed.page.fill('#oot-onboard .onb-password', PW);
+  await ed.page.click('#oot-onboard .onb-submit');
+  await J.waitOnb(ed.page, 'none', 20000);
+  await J.homeShows(ed.page, BANDS.harbor.name);
+  await look(ed.page, 'phone-915x412-signed-in-home');
+  await ed.ctx.close();
+  step('done');
+  process.exit(0);
+}
+
 if (ONLY === 'proposal') {
   const WIDE = '@media (min-width:700px){#app{max-width:min(720px,100vw - 48px)}}';
   for (const [page, k] of [[p, 'ipad-pro11'], [p, 'ipad-pro11-land'], [s, 'tab-s4-land']]) {

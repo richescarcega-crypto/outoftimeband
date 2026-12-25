@@ -12,6 +12,13 @@
 //        iPad's Share (top right); the alerts offer says alerts need the Home Screen (iPadOS 16.4 or later) and has no
 //        Turn on alerts; My notifications says the same and Show me how opens the steps. An Android tablet in Chrome is
 //        offered Turn on alerts and never the iPhone steps. A Mac with no touch screen is not an iPad.
+//   TAB4 Turning (TABLET-ROTATE, the bandleader, Dec 25: "Yes allowed to turn sideways"). The installed app is no
+//        longer locked upright: manifest.json and the staging build say "orientation": "any" and no build writes a
+//        portrait lock. Phones held sideways (an iPhone at 844 × 390, an Android phone at 915 × 412): the bandleader and
+//        the bandmate sign in sideways; every tab has no sideways scroll, the tab bar on screen and tappable, a compact
+//        header (72px, not 152) that leaves the tab room to show its content; every ⋮ menu, Help, Find anything and
+//        My notifications open inside the screen with a tappable ×; a lesson's video gets a usable height (it was
+//        about 90px). Turned back upright, the header is the upright size again (the phone look is unchanged).
 //
 // SIMULATED, NOT REAL TABLETS: Chromium with Playwright's own device profiles (screen, pixel density, touch, user
 // agent). iPad Safari (WebKit) itself, Add to Home Screen and real push alerts need a real iPad (iPadOS 16.4+).
@@ -22,7 +29,8 @@
 //     (Chromium reports 1 touch point; a real iPad reports 5);
 //   - OneSignal is a stand-in injected before the page loads (as alertsapp's AL3), so the alerts offer can appear;
 //   - the shared setup presets the Home Screen notice off on every load; TAB3 clears it once per device;
-//   - measuring (boxes, what's under a point) is read-only page.evaluate.
+//   - measuring (boxes, what's under a point, which CSS rules match) is read-only page.evaluate; TAB4 starts the
+//     lesson video muted through page.evaluate (autoplay with sound needs a real tap on a real phone).
 // Pictures: OOT_WRITE_TABLET_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/tablets/ (OOT_TABLET_OUT=<dir>
 // elsewhere; OOT_TABLET_PHASE=before names them for a run against the previous build).
 import { test, before, after } from 'node:test';
@@ -34,7 +42,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, openHomeMenu } from './journeys.mjs';
+import { journeys, openHomeMenu, PW } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -293,5 +301,113 @@ test('TAB3 iPad is treated as iOS for Home Screen and alerts (also when Safari r
   await mac.page.waitForSelector('#oot-prefs .np-phone', { timeout: 10000 });
   assert.notEqual(await mac.page.getAttribute('#oot-prefs .np-phone', 'data-state'), 'ios-install', 'a Mac without touch is not told to add the app to a Home Screen');
   await mac.ctx.close();
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+});
+
+/** The phone sizes for TAB4: [device profile, width, height] held sideways. */
+const SIDEWAYS = { 'iphone-844x390': ['iPhone 13', 844, 390], 'android-915x412': ['Pixel 7', 915, 412] };
+const header = (page) => page.evaluate(() => {
+  const sc = document.querySelector('.sc.on'), h = sc && sc.querySelector('.oot-hero-tab, #songs-hero');
+  if (!h || !h.getClientRects().length) return null;
+  const r = h.getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect();
+  return { height: Math.round(r.height), room: Math.round(t.top - r.bottom) };
+});
+test('TAB4 turning: the app may turn (manifest "any", no portrait lock in any build); phones held sideways sign in, every tab, ⋮ menu, Help, a lesson, Find and My notifications fit with a tappable ×; upright is unchanged', { timeout: 900000 }, async () => {
+  assert.ok(S, 'TAB1 ran');
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.orientation, 'any', 'manifest.json lets the installed app turn');
+  const staging = fs.readFileSync(path.join(REPO_ROOT, 'staging', 'build-staging.mjs'), 'utf8');
+  assert.deepEqual([...staging.matchAll(/orientation:\s*'([a-z-]+)'/g)].map((m) => m[1]), ['any'], 'the staging build writes "orientation": "any"');
+  for (const f of fs.readdirSync(path.join(REPO_ROOT, 'production')).filter((n) => /\.m?js$/.test(n))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(REPO_ROOT, 'production', f), 'utf8'), /orientation['"]?\s*:\s*['"]portrait/, 'production/' + f + ' writes no portrait lock');
+  }
+  for (const [k, [name, w, h]] of Object.entries(SIDEWAYS)) {
+    const who = k.startsWith('iphone') ? ['Pat', 'pat-tab@example.test'] : ['Sam', 'sam-tab@example.test'];
+    const d = Object.assign(dev(name), { viewport: { width: w, height: h } });
+    const ph = await J.phone('TAB4-' + who[0], [], null, d);
+    const page = ph.page;
+    page.setDefaultTimeout(15000);
+    // Sign in, held sideways, as a person would on a new phone.
+    await page.goto(J.appUrl());
+    await J.waitOnb(page, 'welcome');
+    await page.click('#oot-onboard .onb-go-signin');
+    await J.waitOnb(page, 'sign-in');
+    await page.waitForFunction(() => { const s = document.getElementById('oot-splash'); return !s || !s.getClientRects().length || getComputedStyle(s).opacity === '0'; }, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    await shots(page, 'phone-sideways-signin-' + k);
+    await page.fill('#oot-onboard .onb-email', who[1]);
+    await page.fill('#oot-onboard .onb-password', PW);
+    await page.click('#oot-onboard .onb-submit');
+    await J.waitOnb(page, 'none', 20000).catch(async (e) => {
+      await page.screenshot({ path: path.join(OUT, 'tab4-signin-stuck-' + k + '.png') });
+      throw new Error(k + ': signing in did not finish (screen ' + await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return o.getAttribute('data-onb') + ' · ' + (o.innerText || '').replace(/\s+/g, ' ').slice(0, 200); }) + ')');
+    });
+    await J.homeShows(page, BAND);
+    for (const [id, ready] of TABS) {
+      await J.openTab(page, id, ready);
+      checkLayout(await layout(page), k + ' ' + id);
+      const hd = await header(page);
+      if (hd) {
+        assert.ok(hd.height <= 80, k + ' ' + id + ': the header is compact sideways ' + JSON.stringify(hd));
+        assert.ok(hd.room >= 150, k + ' ' + id + ': the tab has room for its content under the header ' + JSON.stringify(hd));
+      }
+      if (id === 'chat') {
+        const rows = await page.evaluate(() => Array.from(document.querySelectorAll('#chat-threads .chat-thread-row')).map((r) => Math.round(r.getBoundingClientRect().height)));
+        assert.ok(rows.length && rows.every((r) => r >= 48), k + ' chat: no conversation row is squeezed ' + JSON.stringify(rows));
+      }
+      if (['home', 'cal', 'chat', 'pay'].includes(id)) await shots(page, 'phone-sideways-' + id + '-' + k);
+      await page.locator(KEBAB[id]).filter({ visible: true }).first().click();
+      await page.waitForSelector('.oot-action-backdrop .oot-action-sheet', { state: 'visible' });
+      await page.waitForTimeout(350);
+      checkLayer(await topLayer(page, '.oot-action-backdrop'), k + ' ' + id + ' ⋮');
+      if (id === 'home') await shots(page, 'phone-sideways-home-menu-' + k);
+      await page.locator('.oot-action-backdrop .songs-sheet-x').last().click();
+      await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop'));
+      checkLayout(await layout(page), k + ' ' + id + ' after closing ⋮');
+    }
+    // Help, and a lesson playing: the video gets a usable share of the short screen.
+    await J.openTab(page, 'home', '#home-menu-btn');
+    await openHomeMenu(page);
+    await page.click('#home-menu-popup .hm-help');
+    await page.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
+    checkLayer(await topLayer(page, '#oot-help'), k + ' Help');
+    await page.click('#oot-help .hlp-overview');
+    await page.waitForSelector('#oot-help .hlp-card.hlp-playing video', { state: 'visible' });
+    await page.evaluate(() => { const v = document.querySelector('#oot-help video'); v.muted = true; return v.play().catch(() => {}); });
+    await page.waitForTimeout(1200);
+    const vid = await page.evaluate(() => { const v = document.querySelector('#oot-help video').getBoundingClientRect(); return { top: Math.round(v.top), bottom: Math.round(v.bottom), height: Math.round(v.height), vh: innerHeight }; });
+    assert.ok(vid.height >= 0.4 * vid.vh && vid.top >= 0 && vid.bottom <= vid.vh, k + ': the lesson video has a usable height on screen ' + JSON.stringify(vid));
+    checkLayer(await topLayer(page, '#oot-help'), k + ' a lesson playing');
+    await shots(page, 'phone-sideways-lesson-' + k);
+    // × during a lesson goes back to the list of lessons (by design); × again closes Help.
+    await page.locator('#oot-help .hlp-close').click();
+    await page.waitForSelector('#oot-help .hlp-player', { state: 'hidden' });
+    await page.locator('#oot-help .hlp-close').click();
+    await J.closeOverlays(page);
+    await page.waitForFunction(() => { const h = document.getElementById('oot-help'); return !h || !h.getClientRects().length; });
+    // Find anything.
+    await openHomeMenu(page);
+    await page.locator('#home-action-sheet .oot-find-entry').click();
+    await page.waitForSelector('#oot-find #fnd-input', { state: 'visible' });
+    await page.fill('#oot-find #fnd-input', 'setlist');
+    await page.waitForTimeout(600);
+    checkLayer(await topLayer(page, '#oot-find'), k + ' Find anything');
+    await page.locator('#oot-find .oot-close:visible, #oot-find [aria-label^="Close"]:visible').first().click();
+    await J.closeOverlays(page);
+    // My notifications.
+    await openHomeMenu(page);
+    await page.click('#home-menu-popup .hm-notif');
+    await page.waitForSelector('#oot-prefs .np-close', { state: 'visible' });
+    checkLayer(await topLayer(page, '#oot-prefs'), k + ' My notifications');
+    await shots(page, 'phone-sideways-notifications-' + k);
+    await page.click('#oot-prefs .np-close');
+    await J.closeOverlays(page);
+    // Turned back upright: the upright phone header is unchanged (142px on a phone this narrow).
+    await page.setViewportSize({ width: h, height: w }); await page.waitForTimeout(400);
+    await J.openTab(page, 'chat', '#chat-threads .chat-band-row');
+    checkLayout(await layout(page), k + ' turned upright');
+    assert.equal((await header(page)).height, 142, k + ' turned upright: the upright header size is unchanged');
+    await ph.ctx.close();
+  }
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });

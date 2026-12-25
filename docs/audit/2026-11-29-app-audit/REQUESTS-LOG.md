@@ -1291,3 +1291,19 @@ it in other places too: sentence structure and word choice.
   (2) letting the installed Android app turn sideways (TABLET-ROTATE; it is locked upright today).
 - **Needs a real device:** iPad Safari itself, Add to Home Screen and real alerts on iPad (iPadOS 16.4+), Chrome's
   Install and alerts on an Android tablet (CHECKLIST TABLET-REAL-DEVICE lists the steps).
+
+## 444 — Dec 25: Rich: "Yes allowed to turn sideways"
+- "Yes allowed to turn sideways" (his yes to TABLET-ROTATE, from request 443).
+- **Done (dev branch, not live):** the installed app is no longer locked upright (`manifest.json` and the staging build
+  say `"orientation": "any"`; the live build copies the manifest as it is).
+- **Walked:** phones turn too, so on an iPhone held sideways (844 x 390) and an Android phone (915 x 412), dark and
+  light: every tab, every ⋮ row as owner and musician, Help and a lesson playing, Find anything, My notifications, a
+  calendar day, the gig page, Stage mode, band chat, the invitation, create account, join and sign-in, and turning with
+  a menu open.
+- **Fixed, sideways phones only (upright phones and tablets unchanged):** the tab headers took 152 of 390 px (Chat
+  showed a sliver): now a compact 72 px band; Calendar's Next rehearsal shortcut fell below the header; Chat rows were
+  squeezed flat instead of scrolling; Stage mode's song page had its top out of reach and the click boxes cut off; a
+  lesson's video played about 90 px tall (now 172 to 194 px). Proof: TAB4 in browser/tablets.browser.test.mjs; pictures
+  samples/tablets/phone-sideways-*.png.
+- **Still open:** Chat's squeeze on a small upright phone with a big band (TABLET-ROTATE-CHAT-UPRIGHT), Stage mode
+  sideways with lyrics on a phone (TABLET-ROTATE-STAGE-LYRICS), and a real phone and tablet in hand (TABLET-REAL-DEVICE).

@@ -42,7 +42,7 @@ Private band workspaces, built from r968 (commit `41a64c9`) and tested with
 | `browser/availability.browser.test.mjs` | Availability through the real screens (AB1–AB5, AL1) |
 | `browser/pay-contacts.browser.test.mjs` | Pay, Contacts and their exports (PC1–PC8, PL1): 3- and 4-member bands with overlapping ids, cents and penny splits, switching, real `.txt`/`.csv`/`.vcf` files |
 | `browser/home-calendar.browser.test.mjs` | Home → gig → Calendar → setlist journeys (HC1–HC7, HL1–HL2), including band switching, edit/delete and legacy vs. r968 |
-| `browser/tablets.browser.test.mjs` | iPads and Android tablets (TAB1–TAB3): start and join on tablets, every tab at nine tablet sizes, ⋮ menus and sheets turned while open, iPad (including one whose Safari reports a Mac) treated as iOS for Home Screen and alerts. `browser/tablet-walk.mjs` is the picture walk behind samples/tablets/ |
+| `browser/tablets.browser.test.mjs` | iPads and Android tablets (TAB1–TAB4): start and join on tablets, every tab at nine tablet sizes, ⋮ menus and sheets turned while open, iPad (including one whose Safari reports a Mac) treated as iOS for Home Screen and alerts; the app may turn (manifest "any") and phones held sideways fit (TAB4). `browser/tablet-walk.mjs` is the picture walk behind samples/tablets/ |
 
 ## Data layout
 
