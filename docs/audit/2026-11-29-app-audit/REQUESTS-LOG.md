@@ -1130,3 +1130,21 @@ it in other places too: sentence structure and word choice.
 - The decline itself had worked (no live rules problem): its toast sits at the top while a sheet is open
   (TR-TOAST-COVER). Moving toasts app-wide is a visual proposal (CHECKLIST TOAST-NEAR-ACTION).
 - **Waiting on:** the next publish (the alerts part with the live alert relay).
+
+- **Dec 25, "i do't like the I play in a band/i runs a band section of the tutorial. drop that. move the tutorials
+  under Start Here. consulte your design team. i want to the overview video first and prominent... we need new tutorial
+  and the. you need to ensure your title them appropriately and place them in the ttuorials categories appropriately in
+  sensicle order."** (TUTORIALS-REORG). Three designs side by side in TUTORIALS-REORG.md; recommended and built:
+  Designer B, with A's "hide what isn't filmed".
+  - The role switch, its progress bar and Up next are gone.
+  - The overview is a big gold card first under the search, with a Watch first pill and ▶ Play. Once watched, it folds
+    to a short row ("✓ Watched · Watch again").
+  - Start here comes right under it, then nine headings in learning order: Your band & members, Calendar & rehearsals,
+    Gigs, Songs, Setlists, Gig night, Chat & announcements, Getting paid, Your bands & account. Then the shelf.
+  - "Leader task" became a small **Bandleader** tag.
+  - 17 new lessons are in the catalogue (hidden until filmed); the gig offer lesson is retitled "Send a gig offer, then
+    book it".
+  - New action-led titles for filmed lessons wait in `newTitle` and switch as each is re-filmed. That keeps every
+    video's "Next:" line true (HARD RULE 2). **For the bandleader:** say if you'd rather see all new titles now.
+  - The filming queue is in LESSONS-STATUS.md.
+  - On staging only (c9e3b29, ec38fc0). Tests: HELP1–3, HM4, GD-GIG, help unit.

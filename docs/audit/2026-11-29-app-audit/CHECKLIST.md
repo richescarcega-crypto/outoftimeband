@@ -5441,3 +5441,33 @@ Tutorial videos are outside this sweep (their own check, TS-LOGO).
   and allow alerts again (iOS keeps alerts and sign-in per Home Screen app). *Who gets stuck:* Out of Time's
   musicians on iPhones. *Fix proposal:* a one-time What's New line for iPhone users after the publish that carries the
   new icons. *Proof:* the line shows once on an iPhone-sized phone with the app opened from the Home Screen.
+
+## Tutorials reorganised (TUTORIALS-REORG, the bandleader, Dec 25)
+
+- [x] **TUTORIALS-REORG** *Who got stuck:* every new musician or bandleader opening Help.
+  - The I play / I run switch made them pick a role first, and its path pushed the overview down.
+  - Twelve headings split jobs that belong together.
+  - New features (gig offers, lyrics import, Play along, Stage mode's count-in, invite follow-up) had no lesson slot.
+
+  *Fix* (js/oot-help.js; design and pictures in TUTORIALS-REORG.md, samples/tutorials-reorg/):
+  - No role section.
+  - The overview is a big gold "Watch first" card, first under the search; it folds to one row once watched.
+  - Start here, then nine headings in learning order, then the shelf.
+  - A Bandleader tag.
+  - 17 planned lessons in their slots, hidden until filmed.
+  - Agreed titles in `newTitle`, switched lesson by lesson at re-film (TS1).
+
+  *Proof:* help.unit HELP-U1/U3/U5/U-PATHS; tutorial-scripts TS1; help.browser HELP1–HELP3 (no role section for leader
+  or musician, the hero first and big, folds after watching and still plays, Bandleader tag); homemenu HM4;
+  guide-book-gig GD-GIG.
+- [ ] **TUTORIALS-REORG-TITLES** The new titles show only as lessons are re-filmed.
+  - *Who's affected:* a viewer reading today's titles ("How to pay me", "It's gig day: what do I open?").
+  - *Fix:* the filming queue in LESSONS-STATUS.md; each install flips `title` to `newTitle` (TS1 proves the pair).
+  - Or the bandleader chooses to switch all titles now and accept old Next lines until re-filmed.
+- [ ] **TUTORIALS-REORG-LESSONS** The 17 new lessons (LESSONS-STATUS.md, priorities 2–4).
+  - *Who's stuck:* a musician looking for Stage mode, Play along or how to answer a gig offer finds no video.
+  - *Proof per lesson:* its tutorial test, the five-gate review, then HELP-U2 (len, rev, poster).
+- [ ] **TUTORIALS-REORG-MORE** Not in the catalogue yet: Pay someone back, Pay reports (Show me only), Print the gig sheet,
+  Search chat.
+  - *Who's stuck:* a leader looking for these in Help.
+  - *Proof:* their entries in TUTORIALS and HELP-U1.

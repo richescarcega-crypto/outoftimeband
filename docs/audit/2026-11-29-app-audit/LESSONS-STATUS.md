@@ -52,3 +52,153 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | — | Who sees the band's money | proposed | a Show me exists; a filmed lesson is logged (PAY-OPEN follow-ups) |
 | — | Import lyrics files / Play along | proposed | with the next publish (LYR-PLAYALONG-LESSON) |
 | — | Pay reports, Reimburse | no video | Show me walkthroughs only; their screens are checked when Pay is re-filmed |
+
+## Filming queue after TUTORIALS-REORG (Dec 25, for the filming stream)
+
+Help was reorganised (TUTORIALS-REORG.md, commits c9e3b29 for the order and titles, ec38fc0 for the Help top):
+- no role section, and the overview first and big;
+- Start here, then nine headings;
+- a small **Bandleader** tag in place of "Leader task".
+
+The filmed lessons keep their order, so no Next line is wrong today.
+
+**The title rule.** Each filmed lesson whose title changes carries `newTitle` in js/oot-help.js.
+- When you re-film lesson P, its last line is "Next: <the next filmed lesson's newTitle, or title if it has none>."
+- In the same commit that installs P, set that next lesson's `title` to its `newTitle` and delete `newTitle`.
+- TS1 checks each pair.
+- A new lesson you install goes in its slot below. The lesson before it gets a new last line naming it, so that
+  lesson is re-filmed or re-voiced in the same change (as with Gig offer before Book a gig).
+
+**Every new lesson follows TUTORIAL-STYLE's HARD RULES:**
+- open with one plain statement of purpose;
+- the menu line the first time a menu opens, never again;
+- at most 15 words a line, with the tapped label said in its line;
+- ring what's named;
+- the short tap;
+- the lesson band's fixtures (Pat, Sam, Pier Street Social, the same setlist);
+- today's logo pack;
+- no silence over 3.5 s;
+- end "Next: …".
+
+### Priority 1: re-films already due, in Help order (the Next line each must say once all of P1 is in)
+
+| # | Lesson | Last line |
+|---|---|---|
+| 0 | Watch the overview | (no Next) It films Help's new top: the gold Watch first card, Start here, All lessons. Its end lines about Start here still fit (#hlp-t-start is unchanged) |
+| 1 | Add your profile photo (up to date) | "Next: Read reminders and choose your alerts." (re-voice only) |
+| 2 | Notifications and reminders → Read reminders and choose your alerts | "Next: Add your band's logo and photo." |
+| 3 | Make it your band → Add your band's logo and photo | "Next: Invite your musicians." |
+| 4 | Invite your musicians | "Next: Make someone an admin." |
+| 5 | Change someone's role → Make someone an admin | "Next: Remove someone from the band." |
+| 6 | Remove someone from the band | "Next: Cancel an invitation." |
+| 7 | Cancel a pending invitation → Cancel an invitation | "Next: Call, text or email from band contacts." |
+| 8 | Band contacts → Call, text or email from band contacts | "Next: Put band dates in your phone's calendar." |
+| 9 | Your band's calendar → Put band dates in your phone's calendar | "Next: See when a bandmate is busy." |
+| 10 | See when a bandmate is busy | "Next: Find a rehearsal date everyone can make." |
+| 11 | Find a rehearsal date everyone can make | "Next: Send a rehearsal's details." |
+| 12 | Share a rehearsal → Send a rehearsal's details | "Next: Send a gig offer, then book it." (once P2-1 is in; "Next: Book a gig." until then) |
+| 13 | Book a gig (up to date) | "Next: Change or cancel a gig." |
+| 14 | Change or cancel a gig | "Next: Bring in a sub for a gig." |
+| 15 | Bring in a sub for a gig | "Next: Make and share a gig flyer." |
+| 16 | Make and share a gig flyer | "Next: Import or paste songs." |
+| 17 | Import or paste songs | "Next: Add a song with its recording and lyrics." |
+| 18 | Add a song with its recording and lyrics | "Next: Fill in missing song details." |
+| 19 | Fill in missing song details (autofill…) → Fill in missing song details | "Next: Suggest a song." (until the lyrics lessons are in) |
+| 20 | Suggest a song | "Next: Build a timed setlist." |
+| 21 | Build a timed setlist | "Next: Send the setlist to the band." |
+| 22 | Send the setlist to the band | "Next: Change a setlist and send it again." |
+| 23 | Change a sent setlist… → Change a setlist and send it again | "Next: Find everything for tonight's gig." |
+| 24 | It's gig day → Find everything for tonight's gig | "Next: Print or share a setlist." (until Stage mode is in) |
+| 25 | Print or share a setlist | "Next: Message the band or one bandmate." |
+| 26 | Band chat… → Message the band or one bandmate (up to date) | "Next: Post an announcement." (re-voice only) |
+| 27 | Post an announcement | "Next: Split the gig pay." |
+| 28 | Split the gig pay | "Next: Tell the band how to pay you." |
+| 29 | How to pay me → Tell the band how to pay you | "Next: Mark people paid, or report a pay mistake." |
+| 30 | Mark people paid, or report a pay mistake | "Next: Start or join another band." |
+| 31 | Start or join a second band… → Start or join another band | last lesson: ends pointing to Help & tutorials |
+
+### Priority 2: new lessons for features that are live or ship with the next publish
+
+Each lesson has a title, heading, slot (after) and tag, then an outline.
+
+1. **Send a gig offer, then book it** (Gigs, before Book a gig, Bandleader). The draft script is in samples/tutorials/gig-offer.
+   - Hook: "Ask the band who's free before you say yes to a gig."
+   - Calendar ⋮ (the menu line), then Gig offer: date, venue, fee hidden from bandmates; Send to band.
+   - On Sam's phone, the offer and In; back on Pat's, the answers.
+   - Book it fills the new gig; Delete for an offer that fell through, with its confirm.
+   - Next: Answer a gig offer.
+2. **Answer a gig offer** (Gigs, after it, everyone, short).
+   - Hook: "When your bandleader asks about a gig, say if you're in or out."
+   - On Sam's phone: the banner on Home, the offer card, In / Out, and what Pat sees.
+   - Next: Book a gig.
+3. **Use Stage mode: count-in and stomp box** (Gig night, after Find everything for tonight's gig, everyone).
+   - Hook: "Stage mode puts the setlist on your screen, big, for the show."
+   - Setlists → a setlist → ⋮ (menu line), then Stage mode.
+   - Stage settings: count-in (Visual / Audio / Both, 1 or 2 bars), Pedal buttons for a stomp box, screen awake.
+   - Next song by pedal, ringed; the count-in counting on its beat.
+   - Next: Play along with scrolling lyrics.
+4. **Play along with scrolling lyrics** (Gig night, after Stage mode, everyone).
+   - Hook: "Practise with the words scrolling in time with the song."
+   - Song details, the lyrics card, then ▶ Play along: the scroll, pause.
+   - Point to Set the timing.
+   - Next: Print or share a setlist.
+5. **Import a folder of lyrics files** (Songs, after Fill in missing song details, everyone with song editing).
+   - Hook: "Bring in your whole lyrics folder at once, one file per song."
+   - Songs ⋮ (menu line again: "menuAgain"), then Import lyrics files.
+   - Choose files (Android Files / Dropbox, iPhone Files); the review list matching each file to a song; Import.
+   - Song details now shows the lyrics.
+   - Next: Set the timing for scrolling lyrics.
+6. **Set the timing for scrolling lyrics** (Songs, after it, everyone).
+   - Hook: "Tap along once, and the lyrics scroll in time."
+   - Song details → lyrics → Set the timing: tap each line as it's sung; Save.
+   - Play along now follows it.
+   - Next: Suggest a song.
+7. **Add GigLine to your Home Screen** (Start here, first, everyone).
+   - Hook: "Put GigLine on your phone like any other app."
+   - iPhone: Safari's Share, then Add to Home Screen. Android: the browser's Install app.
+   - Open it from the icon.
+   - Say exactly where the phone's own screens are, since they can't be filmed in the app (TUTORIAL-STYLE 5).
+   - Next: Turn on phone alerts.
+8. **Turn on phone alerts** (Start here, everyone).
+   - Hook: "Get a buzz when a gig changes or the band needs you."
+   - Home ⋮ (menu line), My notifications, Turn on phone alerts, Allow (the phone's own prompt, named), Test my alerts.
+   - Films only on a build with alerts set up (the Show me is gated the same way).
+   - Next: Add your profile photo.
+9. **Send an invitation again** (Your band & members, after Invite your musicians, Bandleader).
+   - Hook: "Someone hasn't joined yet? Send their link again."
+   - Home's Needs my attention, "invitations not accepted yet", then Invite a musician.
+   - The pending row "Sent … · not accepted yet": Send again (Copy link, Text it, Share, each named and ringed).
+   - Invite again on an expired one; Stop reminding me.
+   - Next: Make someone an admin.
+
+### Priority 3: features in the app with only a Show me, or none
+
+10. **Choose who sees the band's pay** (Getting paid, after Mark people paid, Bandleader).
+    - Pay ⋮, the setting, the confirm.
+    - Sam's Pay before and after.
+11. **Add a personal event only you see** (Calendar & rehearsals, after Mark the dates you can't make, everyone).
+    - + Event, Personal · Only me, Show me as unavailable.
+    - What bandmates see: "busy", no details.
+12. **Mark the dates you can't make** (has a Show me; film it here).
+    - Calendar, the date, I'm busy.
+13. **Vote on a suggested song** (Songs, after Suggest a song, everyone).
+    - Sam's Home vote card or Songs' suggestion: yes / no, the count.
+14. **Pick the Home photo from band pictures** (Your band & members, after Add your band's logo and photo, Bandleader).
+    - Home ⋮, Change band photo, Choose from band images.
+15. **Play the show with no signal** (Gig night, last, everyone).
+    - With the phone offline: "Offline — showing what this phone last loaded at …"; the setlist and Stage mode still open.
+16. **Choose who can edit setlists** (Your band & members, Bandleader).
+17. **Leave a band or delete your account** (Your bands & account, everyone).
+    - Leave band (red) and its named confirm.
+    - Delete account explained, not done on camera.
+18. **Set up your band: songs, a gig, invites** (has a Show me; film when the P1 set is in).
+
+### Priority 4: when the feature ships
+
+19. **Find anything with search** (Start here, after Read reminders…).
+    - Home ⋮'s Find anything: "stage" lists Stage mode with Take me there and Show me how.
+20. **Ask the Assistant** (Start here, after it).
+    - Not before the Assistant is approved for musicians.
+
+Not in the catalogue yet: Pay someone back, Pay reports, Print the gig sheet, Search chat. Add them when there's room.
+The gig's payment terms belong in Book a gig's next take.
