@@ -231,7 +231,7 @@
         { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:36', rev: '1f751bd2', burned: false }
       ] },
       { id: 'night', title: 'Gig night', lessons: [
-        { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:52', rev: '38ea92bc', burned: false },
+        { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:52', rev: 'a3869344', burned: false },
         { id: 'stage-mode', title: 'Use Stage mode: count-in and stomp box', aud: ALL },
         { id: 'play-along', title: 'Play along with scrolling lyrics', aud: ALL },
         { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:41', rev: '9977694d', burned: false },
