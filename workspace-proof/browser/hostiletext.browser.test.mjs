@@ -50,8 +50,11 @@ async function addSong(page, title, artist) {
 }
 
 /** Rue's hostile copies: every string a person would read gets markup that calls __xh(n) if it ever runs as HTML. */
-async function hostileCopies(page, collections) {
-  return page.evaluate(async (cols) => {
+// The blackout Rue saves is two weeks out unless that is the gig's or the rehearsal's day (it was on Dec 25, 2026: the
+// gig is the second Friday of next month, Jan 8, and the blackout's card came first in that day's list, so "open the gig"
+// opened the blackout). It moves a day at a time until it is clear of both.
+async function hostileCopies(page, collections, F) {
+  return page.evaluate(async ([cols, gigMonths, gigDay]) => {
     const fields = [], saved = [], refused = [];
     const SKIP = /^(id|uid|by|byUid|createdBy|type|status|role|date|start|end|endDate|startDate|time|createdAt|updatedAt|at|ts|eventId|songId|setlistId|gigId|bandId|memberId|order|v|rev|version)$/i;
     const mark = (val, where) => { fields.push(where); const n = fields.length - 1; return val + '"\'><img src=x onerror=__xh(' + n + ')>'; };
@@ -78,6 +81,9 @@ async function hostileCopies(page, collections) {
     // an important date, a rehearsal proposal and a busy date, all written as the app would but with markup in.
     const band = window._ootBandScopedCollection('library').parent, me = String(window.ME), today = new Date();
     const ymd = (n) => { const d = new Date(today); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+    const local = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const gigAt = new Date(today.getFullYear(), today.getMonth() + gigMonths, gigDay), busyDays = [local(gigAt), local(new Date(gigAt.getFullYear(), gigAt.getMonth(), gigAt.getDate() + 1))];
+    let away = 14; while (busyDays.includes(ymd(away)) || busyDays.includes(local(new Date(today.getFullYear(), today.getMonth(), today.getDate() + away)))) away++;
     const own = [
       ['members/' + me, 'update', { name: mark('Rue Park', 'members.name'), inst: mark('Bass', 'members.inst') }],
       // A colour that isn't a colour is refused by the band's rules (roster hardening, Dec 22); written on its own so
@@ -86,13 +92,13 @@ async function hostileCopies(page, collections) {
       ['suggestions/sug' + Date.now(), 'set', { title: mark('Night Ferry', 'suggestions.title'), artist: mark('June Vale', 'suggestions.artist'), note: mark('Good opener', 'suggestions.note'), by: me, byName: mark('Rue Park', 'suggestions.byName'), createdAt: Date.now(), yes: [me], no: [], status: 'open' }],
       ['importantDates/d' + Date.now(), 'set', { title: mark('Rue birthday', 'importantDates.title'), date: ymd(12), note: mark('Cake after', 'importantDates.note') }],
       ['proposals/p' + Date.now(), 'set', { id: 'p' + Date.now(), type: 'rehearsal', title: mark('Extra run', 'proposals.title'), location: mark('Rue garage', 'proposals.location'), notes: mark('Bring cables', 'proposals.notes'), options: [{ date: ymd(9), start: '19:00', end: '21:00' }, { date: ymd(10), start: '19:00', end: '21:00' }], votes: { [me]: {} }, responses: { [me]: 'yes' }, expectedResponderIds: [], date: ymd(9), status: 'open', proposedBy: me, proposedAt: Date.now(), reminderState: {} }],
-      ['events/' + (Date.now() + 99), 'set', { id: Date.now() + 99, type: 'blackout', title: mark('Rue away', 'events.blackout.title'), note: mark('Family trip', 'events.blackout.note'), date: ymd(14), memberId: me, scope: 'member', updatedBy: me, onBehalf: false }]
+      ['events/' + (Date.now() + 99), 'set', { id: Date.now() + 99, type: 'blackout', title: mark('Rue away', 'events.blackout.title'), note: mark('Family trip', 'events.blackout.note'), date: ymd(away), memberId: me, scope: 'member', updatedBy: me, onBehalf: false }]
     ];
     for (const [path, how, data] of own) {
       try { const [c, id] = path.split('#')[0].split('/'); await band.collection(c).doc(id)[how](data); saved.push(path); } catch (e) { refused.push(path + ' (' + String(e.code || e.message).slice(0, 40) + ')'); }
     }
     return { fields, saved, refused };
-  }, collections);
+  }, [collections, F.months, F.day]);
 }
 
 test('SAFE1 markup a bandmate saves never runs on the leader\'s phone: Home, Calendar, gig and rehearsal, Songs, song page, Setlists, Mates, Chat', { timeout: 420000 }, async () => {
@@ -109,7 +115,7 @@ test('SAFE1 markup a bandmate saves never runs on the leader\'s phone: Home, Cal
   await J.addGig(kit.page, { months: F.months, day: F.day, name: 'Dockside Friday', venue: 'The Copper Kettle', street: '12 Wharf Road', city: 'Bayport', settime: '8', notes: 'Park behind the kitchen' });
   await J.addRehearsal(kit.page, { months: F.months, day: F.day + 1, title: 'Run the set', loc: 'Rue garage', start: '7', focus: 'Harbor Lights' });
 
-  const r = await hostileCopies(rue.page, ['events', 'library', 'songdetails', 'gigdetails', 'agendas', 'setlists', 'proposals', 'suggestions', 'importantDates', 'busy', 'venues', 'contacts', 'members']);
+  const r = await hostileCopies(rue.page, ['events', 'library', 'songdetails', 'gigdetails', 'agendas', 'setlists', 'proposals', 'suggestions', 'importantDates', 'busy', 'venues', 'contacts', 'members'], F);
   console.log('# saved by a musician:', r.saved.join(', '));
   console.log('# refused by the rules:', r.refused.join(', '));
   assert.ok(r.saved.includes('members/' + (await rue.page.evaluate(() => String(window.ME)))), 'the musician\'s own name and instrument were saved (and are checked below)');
@@ -189,7 +195,7 @@ test('SAFE2 the same for the show itself: a setlist with the song, the song pick
   await waitForToast(kit.page, (t) => /^Published revision 1/.test(t.text));
   await J.closeOverlays(kit.page);
 
-  const r = await hostileCopies(rue.page, ['library', 'songdetails', 'agendas']);
+  const r = await hostileCopies(rue.page, ['library', 'songdetails', 'agendas'], F);
   console.log('# saved by a musician:', r.saved.join(', '));
   await kit.page.reload(); await J.homeShows(kit.page, 'Copper Lane'); await kit.page.waitForTimeout(1500);
   await kit.page.evaluate(() => { window.print = () => {}; });   // shortcut: print stubbed (a test can't press a printer's buttons)

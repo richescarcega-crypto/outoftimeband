@@ -392,7 +392,7 @@ export function historyDocs(ctx) {
       const arr = band === 'trio' ? TRIO_ARR[slug] : null;
       const key = arr ? arr[0] : s.key, vocal = CAST[arr ? arr[1] : s.vocal].name;
       // The lyrics page is the band's own lyric sheet on its own (fictional) site: never a real lyrics site, never lyrics text.
-      const det = { keys: false, key, bpm: s.bpm, vocal, dur: s.dur, yt: '', lyrics: `https://${band === 'trio' ? 'lowtidetrio' : 'harborstreetband'}.com/charts/${slug}`, discog: '', practice: '', notes: '' };
+      const det = { keys: false, key, bpm: s.bpm, vocal, dur: s.dur, yt: '', lyrics: `https://${band === 'trio' ? 'lowtidetrio' : 'harborstreetband'}.com/charts/${slug}`, discog: '', practice: '', notes: '', ts: '4/4' };   // ts: the song editor's time signature (STAGE-LYRICS; 4/4 unless set)
       if (skip.has('details:' + slug)) Object.assign(det, { key: '', bpm: 0, vocal: '', dur: '', lyrics: '' });
       put(`${B(band)}/library/${id}`, { id, title: s.title, artist: s.artist, ...pick(det, ['key', 'bpm', 'vocal', 'dur', 'keys', 'yt', 'lyrics', 'discog', 'practice', 'notes']) });
       put(`${B(band)}/songdetails/${id}`, det);

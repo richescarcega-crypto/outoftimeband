@@ -175,6 +175,9 @@ test('GT2 Pat adds a three-week residency in one form; Jo sees all three gigs', 
   await btn.click();
   await p.waitForFunction(() => !document.getElementById('gig-detail-modal').classList.contains('on'), null, { timeout: 15000 });
   await p.waitForFunction(() => (window.__toasts || []).some((t) => /Added 3 gigs/.test(t.text)), null, { timeout: 10000 });
+  // OFFLINE-SHOW (Dec 24): the app keeps a copy on the phone, so each save lands there first and the calendar fills in
+  // one gig at a time, well under a second apart. Wait for the third, then check there are exactly three.
+  await p.waitForFunction(() => events.filter((e) => e.type === 'gig' && e.title === 'Thursday residency').length >= 3, null, { timeout: 10000 }).catch(() => {});   // read-only check
   assert.equal(await p.evaluate(() => events.filter((e) => e.type === 'gig' && e.title === 'Thursday residency').length), 3, 'Pat has 3 gigs');   // read-only check
 
   // Jo's phone: three separate gigs, each with the details.
