@@ -1031,3 +1031,9 @@ it in other places too: sentence structure and word choice.
   points, Lower-right 9, Deep lift 8, Soft halo 7, Warm amber 7). Rich: "Charcoal on light". Done in CSS on the light
   opening screen, light sign-up card and the beta page; dark screens keep the gold glow; the logo file and app icon are
   unchanged. Before/after: samples/logo-charcoal-before-after.png.
+- Rich (Dec 25): "i want all the changes... all three new shadows where you can. for sure the shadows under the two
+  people in the logo and the name gigline." New master art from his Close charcoal mockup (floor shadow under the
+  figures, dark-gold shadow on the wordmark, brighter yellow); rebuilt the splash/Help/onboarding logo, the 2000 px
+  logo, all app icons (figures with their floor shadow), the test-app icon, and the Home ⋮ wordmark (now with its
+  shadow). The box shadow stays the charcoal CSS one on light screens. Note: the master comes from a 936 px mockup, so
+  the 2000 px print file is upscaled; a full-resolution original would be better for print.
