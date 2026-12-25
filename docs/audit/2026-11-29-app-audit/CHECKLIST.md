@@ -5272,6 +5272,11 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
   and sweaty fingers at a rehearsal.
   - **Who gets stuck:** the drummer or singer, if a word is too quiet through the speaker or a stomp box sends keys
+- [ ] **FH-BANDPHOTO** *(seen Dec 25 while running fixedheaders; not from the stage work: it fails the same on
+  `1dded33`)* — FH2 says the Band photo sheet is longer than the screen with nothing to scroll ("room":0), and FH4
+  no longer finds "Or add a new image" in it.
+  - **Who gets stuck:** a bandleader adding a band photo on a phone, if the sheet's bottom is cut off.
+  - **Proof:** fixedheaders FH2 and FH4 pass.
     the setup doesn't see (some send media keys).
   - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
 - [x] **STAGE-LYRICS-TEMPO-GUEST** — covered by TMP5 (Dec 24): Kit invites Rosa as a sub (Guest); her setlist line

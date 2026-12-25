@@ -326,7 +326,11 @@ shape, signature, the timing owner, the count-in limits and delete.
     sound); the pinch's two fingers sent as touch points through the browser's DevTools input; a stomp box's buttons
     are key presses
   - TMP5: the invitation link handed from Kit's phone to Rosa's
-- **Pictures:** `samples/stage-lyrics/`, at 412 px phone, 820 x 1180 and 1180 x 820, dark and light.
+- **Pictures:** `samples/stage-lyrics/`, at 412 px phone, 820 x 1180 and 1180 x 820, dark and light (Stage mode is
+  dark in both), from the LYR and TMP runs on the committed version. The simpler screen: phone-6 Ready, phone-7 get
+  ready / cue / intro, phone-8 a line, phone-9 Song done, phone-14 Stage settings, phone-15 pinch and Keep this size,
+  phone-16 pedal buttons, phone-17 line buttons (an option), tablet-portrait-1 to 4 and tablet-landscape-following.
+  **Before** (the busier screen, same names): `samples/stage-lyrics/polish-before/`.
 
 ## Not in phase 1
 - **Chords on screen and transpose** (the chords are stored by the ChordPro import, hidden for now).
