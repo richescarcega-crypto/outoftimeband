@@ -277,7 +277,10 @@ async function pc2(sender) {
 
   // With a sender configured (named shortcut: injected config, as a staging build with staging/push.json would have).
   await rich.ctx.addInitScript((url) => { window.OOT_BAND_PUSH = { url }; }, sender.url);
-  await page.reload(); await J.homeShows(page, 'Fictional Fridays');
+  // The app can start its own navigation in that moment (CI: "page.reload: net::ERR_ABORTED"): then that load is the reload.
+  await page.reload().catch(async (e) => { if (!/ERR_ABORTED|frame was detached/.test(String(e))) throw e; await page.waitForLoadState('load'); });
+  await page.waitForFunction((u) => window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.url === u, sender.url, { timeout: 15000 });
+  await J.homeShows(page, 'Fictional Fridays');
   await moveTo(sat, '5:30 PM');
   await waitForToast(page, (t) => t.text === 'Saved — 1 bandmate told in the app · phone alert sent to 1');
   assert.equal(gigChanges(sender).length, 1);
