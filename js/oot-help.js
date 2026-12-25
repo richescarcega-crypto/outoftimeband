@@ -200,7 +200,7 @@
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'personal-event', title: 'Add a personal event only you see', aud: ALL },
         // TUT-BUSY (Dec 24): BUSY-MARK, the silver mark, the day's busy card, the note before booking, Agenda's Busy row.
-        { id: 'bandmate-busy', title: 'See when a bandmate is busy', aud: ALL, file: 'tutorials/bandmate-busy', len: '1:19', rev: 'e716e0c9', burned: false },
+        { id: 'bandmate-busy', title: 'See when a bandmate is busy', aud: ALL, file: 'tutorials/bandmate-busy', len: '1:20', rev: 'cae18f44', burned: false },
         { id: 'propose-rehearsal', title: 'Find a rehearsal date everyone can make', aud: ALL, file: 'tutorials/propose-rehearsal', len: '2:56', rev: 'd795eebb', burned: false },
         { id: 'share-rehearsal', title: 'Share a rehearsal', newTitle: 'Send a rehearsal\'s details', aud: ALL, file: 'tutorials/share-rehearsal', len: '1:17', rev: '1738bf2a', burned: false }
       ] },
