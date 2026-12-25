@@ -50,6 +50,7 @@ If a request needs something you can't do well here (for example painted or phot
 - The bandleader drives the decisions. Bring them a clear recommendation and the evidence, then do what they choose.
 - Change only what was asked. If a task names an area (for example "menus and sub-menus"), colours, backgrounds, cards, headers, borders and pills elsewhere stay as they are. Anything outside that area is a proposal: show pictures first and wait for a yes.
 - Before a visual change goes to staging, compare it side by side with the live app, in dark and light, on every tab it touches. If it looks duller, flatter or less saturated than live, it's worse: don't ship it.
+- **No accidental duplicates (the bandleader's rule, Dec 25):** "nothing should be duplicated unless it's meant to be, unless it makes sense." Before adding any control, entry point, button, menu item, notice or screen, check what's already on that screen and in the app. Two of the same thing on one page (two search boxes in Help) is a defect. This is a judgment call, not a blanket policy: keep a repeat when it truly helps (a shortcut where people actually look, the same action on a card and in its ⋮ menu) and say why. Don't delete useful repeats just to satisfy a rule.
 
 ## Tutorial videos: hard rules
 
