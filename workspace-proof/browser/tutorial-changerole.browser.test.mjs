@@ -150,8 +150,8 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   R.say(ed, 'edclose');
   await P.quick(ed, e.locator('#oot-invite .inv-close'));
   await e.waitForSelector('#oot-invite', { state: 'detached', timeout: 10000 }).catch(() => {});
-  await R.closing(ed, 'next');
-  await P.hold(ed, 1500);
+  await R.closing(ed, 'next');   // take-40 review (Dec 24): a 1.5 s hold on top of closing's own made a 3.6 s silent end
+  await P.hold(ed, 300);
   R.seg.end(g, ed);
   R.allQuotedChecked();
   console.log('[TUT-CHANGEROLE taps]', JSON.stringify(P.taps()));
