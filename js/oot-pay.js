@@ -712,7 +712,10 @@
       '<div class="ps-actions"><button type="button" class="onb-primary pm-yes"></button><button type="button" class="onb-secondary pm-notyet">Not yet</button></div></div>';
     var ov = sheet('oot-pay-mark', title, body, { z: 10010 });
     var method = prefer;
-    function pick(m) { method = m; ov.querySelectorAll('.pm-how button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-m') === m)); }); }
+    // The person's payment details still loading (a slow signal, or the sheet opened straight from a notice): when they
+    // arrive, the sheet is drawn again with them (pay links, or "hasn't added…"), keeping what was typed or picked.
+    markWaiting = single && !neg && !handlesReady ? { ov: ov, people: people, g: g, opts: opts } : null;
+    function pick(m) { method = m; ov.setAttribute('data-picked', m); ov.querySelectorAll('.pm-how button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-m') === m)); }); }
     ov.querySelectorAll('.pm-how button').forEach(function (b) { b.onclick = function () { pick(b.getAttribute('data-m')); }; });
     var cp = ov.querySelector('.pm-copy');
     if (cp) cp.onclick = function () { try { navigator.clipboard.writeText(h.zelle); } catch (e) {} toast('Copied ' + h.zelle + ': paste it in your bank’s Zelle', { tone: 'success' }); pick('zelle'); };
@@ -887,7 +890,27 @@
   }
 
   // ── How to pay me (bands/{b}/payHandles/{memberId}: the person and the band's owners and admins only) ───────────────
-  var handles = {}, handlesFor = '', handlesUnsub = null, handlesReady = false;
+  var handles = {}, handlesFor = '', handlesUnsub = null, handlesReady = false, markWaiting = null;
+  /** Mark paid opened before the payment details loaded: draw it again now, with what was typed, picked or dated. */
+  function markRefresh() {
+    var w = markWaiting; markWaiting = null;
+    if (!w || !w.ov.isConnected || w.ov.querySelector('.pm-form').hidden || w.ov.querySelector('.pm-go:disabled, .pm-yes:disabled')) return;   // closed, or already being saved
+    var p0 = w.people[0], h = handles[p0.id] || {};
+    if (!h.venmo && !h.cashapp && !h.paypal && !h.zelle) {
+      // Nothing to pay with a tap: only the line saying so is added, in place.
+      var why = w.ov.querySelector('.pm-how-why');
+      if (why && !w.ov.querySelector('.pm-no-handles')) why.insertAdjacentHTML('afterend', '<div class="onb-muted pm-no-handles" style="font-size:12.5px;opacity:.85">' + esc(String(p0.name).split(' ')[0]) + ' hasn’t added Venmo or other payment details yet.</div>');
+      return;
+    }
+    var amt = w.ov.querySelector('.pm-amt'), dt = w.ov.querySelector('.pm-date'), picked = w.ov.getAttribute('data-picked');
+    var keep = { amt: amt ? amt.value : null, date: dt ? dt.value : null, focus: document.activeElement && w.ov.contains(document.activeElement) ? document.activeElement.className : '' };
+    markPaid(w.people, w.g, w.opts);
+    var ov = document.getElementById('oot-pay-mark'); if (!ov) return;
+    if (keep.amt != null && ov.querySelector('.pm-amt')) ov.querySelector('.pm-amt').value = keep.amt;
+    if (keep.date != null && ov.querySelector('.pm-date')) ov.querySelector('.pm-date').value = keep.date;
+    var b = picked && ov.querySelector('.pm-how button[data-m="' + picked + '"]'); if (b) b.click();
+    if (keep.focus === 'onb-input pm-amt' || keep.focus === 'onb-input pm-date') { try { ov.querySelector('.' + keep.focus.split(' ')[1]).focus(); } catch (e) {} }
+  }
   function bandId() { try { return String(_ootBandIdNow() || ''); } catch (e) { return ''; } }
   function handlesCol() { return db.collection('bands/' + bandId() + '/payHandles'); }
   function ensureHandles() {
@@ -898,8 +921,8 @@
     handlesFor = key; handles = {}; handlesReady = false;
     var fail = function (err) { try { console.warn('[pay] handles', err && err.code); } catch (e) {} };
     try {
-      if (admin()) handlesUnsub = handlesCol().onSnapshot(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); handles = h; handlesReady = true; nudge(); }, fail);
-      else handlesUnsub = handlesCol().doc(me()).onSnapshot(function (d) { handles = {}; if (d.exists) handles[me()] = d.data(); handlesReady = true; nudge(); }, fail);
+      if (admin()) handlesUnsub = handlesCol().onSnapshot(function (snap) { var h = {}; snap.forEach(function (d) { h[d.id] = d.data(); }); handles = h; handlesReady = true; nudge(); markRefresh(); }, fail);
+      else handlesUnsub = handlesCol().doc(me()).onSnapshot(function (d) { handles = {}; if (d.exists) handles[me()] = d.data(); handlesReady = true; nudge(); markRefresh(); }, fail);
     } catch (e) { fail(e); }
   }
   /** Shows "Add how bandmates can pay you" under Request reimbursement until you've saved at least one way. */

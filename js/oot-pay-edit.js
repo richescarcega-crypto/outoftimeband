@@ -112,9 +112,11 @@
     var list = Array.isArray(g.edits) ? g.edits : [];
     if (!list.length) return '';
     var last = list[list.length - 1];
+    // A live redraw of the same payout (a part or payment arriving) keeps "See changes" open if it was open.
+    var was = document.getElementById('oot-pay-split'), open = !!(was && was.getAttribute('data-pay-id') === String(g.id) && was.querySelector('.pe-list:not([hidden])'));
     return '<div class="pe-banner" data-edits="' + list.length + '">Edited ' + esc(when(last.at || g.editedAt)) + ' by <b>' + esc(last.byName || g.editedByName || 'a bandleader') + '</b> · ' + esc(last.reason || '') +
-      ' · <button type="button" class="pe-see" aria-expanded="false">See changes (' + list.length + ')</button>' +
-      '<div class="pe-list" hidden>' + list.slice().reverse().map(function (e) { return '<div class="pe-entry"><div class="pe-when">' + esc(when(e.at)) + ' · ' + esc(e.byName || 'A bandleader') + ' · “' + esc(e.reason || '') + '”</div>' + changeLines(e, g).map(function (t) { return '<div class="pe-line">' + esc(t) + '</div>'; }).join('') + '</div>'; }).join('') + '</div></div>';
+      ' · <button type="button" class="pe-see" aria-expanded="' + open + '">See changes (' + list.length + ')</button>' +
+      '<div class="pe-list"' + (open ? '' : ' hidden') + '>' + list.slice().reverse().map(function (e) { return '<div class="pe-entry"><div class="pe-when">' + esc(when(e.at)) + ' · ' + esc(e.byName || 'A bandleader') + ' · “' + esc(e.reason || '') + '”</div>' + changeLines(e, g).map(function (t) { return '<div class="pe-line">' + esc(t) + '</div>'; }).join('') + '</div>'; }).join('') + '</div></div>';
   }
   var FIELD = { gross: 'Gross', exp: 'Expenses', venue: 'Venue', date: 'Date', cents: 'Amount', method: 'How', note: 'Note' };
   function fieldText(k, v) {
