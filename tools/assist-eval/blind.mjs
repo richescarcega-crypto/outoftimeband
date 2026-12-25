@@ -59,10 +59,14 @@ const DEPS = (aiRun) => ({
 });
 const spent = { neurons: 0, calls: 0 };
 let stopped = '', lastRaw = null, curId = '';
+const aiErrors = new Map();
+const noteErr = (m) => aiErrors.set(m, (aiErrors.get(m) || 0) + 1);
 async function aiRest(model, input) {
-  const r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + ACCT + '/ai/run/' + model, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  let r;
+  try { r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + ACCT + '/ai/run/' + model, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(input) }); }
+  catch (e) { noteErr('network: ' + String(e.message || e).slice(0, 160)); throw e; }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.success === false) { const e = new Error('workers-ai ' + r.status + ' ' + JSON.stringify(j.errors || '').slice(0, 200)); if (r.status === 429 || /4006|neuron|quota|allocation/i.test(JSON.stringify(j.errors || ''))) { e.quota = true; stopped = e.message; } throw e; }
+  if (!r.ok || j.success === false) { const e = new Error('workers-ai ' + r.status + ' ' + JSON.stringify(j.errors || '').slice(0, 200)); noteErr(e.message); if (r.status === 429 || /4006|neuron|quota|allocation/i.test(JSON.stringify(j.errors || ''))) { e.quota = true; stopped = e.message; } throw e; }
   const res = j.result || {};
   lastRaw = Array.isArray(res.choices) && res.choices[0] && res.choices[0].message ? res.choices[0].message.content : res.response !== undefined ? res.response : res;
   spent.neurons += Number(res.usage && res.usage.neurons) || 0; spent.calls++;
@@ -193,6 +197,10 @@ async function main() {
   console.log('  privacy                ' + cnt('privOk') + '/' + n);
   if (AI && !REPLAY) console.log('Workers AI: ' + spent.calls + ' requests, ' + spent.neurons.toFixed(1) + ' Neurons');
   if (stopped) console.log('STOPPED EARLY: ' + stopped);
+  // Model errors the worker answered with its fallback (otherwise a failing token looks like a rules-only score).
+  for (const [m, k] of aiErrors) console.log('Workers AI error x' + k + ': ' + m);
+  const wErr = rows.filter((x) => x.worker && !x.worker.ok).map((x) => x.worker.error);
+  if (wErr.length) console.log('Worker answered with an error ' + wErr.length + 'x: ' + [...new Set(wErr)].join(', '));
   console.log('\nFailures:');
   for (const x of rows.filter((y) => !y.pass)) {
     console.log('  ' + x.id + ' (' + x.role + ') "' + x.text + '"');
