@@ -107,8 +107,9 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await J.closeOverlays(p);
 
   // The leader sees every form; a musician only theirs.
-  assert.deepEqual(await p.evaluate(() => window.OOT_ASSIST.list(window.OOT_ASSIST.role())), ['gig', 'payTerms', 'gigChange', 'rehearsal', 'suggestSong', 'addSongs', 'busy', 'announcement', 'flyer', 'gigOffer'], 'GIG-OFFER (Dec 24) registers last, leaders only');
-  assert.deepEqual(await mo.page.evaluate(() => window.OOT_ASSIST.list(window.OOT_ASSIST.role())), ['rehearsal', 'suggestSong', 'addSongs', 'busy']);
+  assert.deepEqual(await p.evaluate(() => window.OOT_ASSIST.list(window.OOT_ASSIST.role())), ['gig', 'payTerms', 'gigChange', 'rehearsal', 'suggestSong', 'addSongs', 'busy', 'announcement', 'flyer', 'gigOffer'], 'GIG-OFFER (Dec 24) registers last');
+  // GIG-OFFER-ANY-MEMBER (Dec 25): a musician sends gig offers too.
+  assert.deepEqual(await mo.page.evaluate(() => window.OOT_ASSIST.list(window.OOT_ASSIST.role())), ['rehearsal', 'suggestSong', 'addSongs', 'busy', 'gigOffer']);
   // Every form says which of its buttons sends, and what that tap starts (request 430).
   assert.deepEqual(await p.evaluate(() => window.OOT_ASSIST.list('owner').filter((k) => { const g = window.OOT_ASSIST.get(k); return !g.button || !g.sends; })), []);
 
