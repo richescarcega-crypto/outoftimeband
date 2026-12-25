@@ -315,7 +315,10 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
 
     // Staging is updated to this build; Rich opens Home again (same phone, still signed in).
     server.useBuild(null);
-    await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+    await page.reload();
+    // TERMS-AT-SIGNUP: the account was made on 3d5bf16, before the Terms, so the app asks once; Rich taps Agree.
+    await J.waitOnb(page, 'none');
+    await J.homeShows(page, 'OOT Staging Band').catch(() => {});
     await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
     const now = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
     const panelsNow = await measure(page);
