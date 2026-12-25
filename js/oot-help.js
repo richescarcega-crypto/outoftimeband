@@ -186,10 +186,10 @@
         { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:33', rev: '039e199a', burned: false },
         { id: 'band-pictures', title: 'Pick the Home photo from band pictures', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
-        { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:40', rev: '54372bf3', burned: false },
+        { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:59', rev: '278960f0', burned: false },
         { id: 'invite-again', title: 'Send an invitation again', aud: LEADER },   // INVITE-FOLLOWUP
         // Dec 14: photos and mates retired, Dec 13: roles became three lessons (their old ids open these: ALIASES).
-        { id: 'change-role', title: 'Change someone\'s role', newTitle: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:33', rev: '06b6ce35', burned: false },
+        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:33', rev: '06b6ce35', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:12', rev: 'bf7c5b9d', burned: false },
         { id: 'cancel-invite', title: 'Cancel a pending invitation', newTitle: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:20', rev: '10101928', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },

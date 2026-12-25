@@ -239,7 +239,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.locator('#hlp-t-band').click();
   assert.deepEqual(await rows(page, '#hlp-p-band .hlp-item:not(.hlp-guideonly)'), want.band);
   assert.ok(want.band.some((r) => r[0] === 'Invite your musicians'));
-  assert.ok(want.band.some((r) => r[0] === 'Change someone\'s role'));
+  assert.ok(want.band.some((r) => r[0] === 'Make someone an admin'));
   // HELP-TOP (Rich, Dec 12): he scrolls down (Set up your band is open, so the list is long), closes Help, opens it again: it
   // starts at the top, not where he left it.
   await page.mouse.move(195, 600); await page.mouse.wheel(0, 2000); await page.waitForTimeout(400);
