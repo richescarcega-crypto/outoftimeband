@@ -5288,3 +5288,19 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
 - [ ] **STAGE-LYRICS-METER-GROUPS** — odd meters count every beat; groupings such as 7/8 as 2+2+3 (with accents) are
   for later.
 - [ ] **STAGE-LYRICS-AI** — the AI first draft of the timing from the recording (phase 3, as agreed).
+- [ ] **OFFLINE-FIRST-LOADING** *(found Dec 25 while fixing the release candidate's CI)* — since the offline show turned on
+  the phone's saved copy, a listener's first answer can come from that copy, and a server answer that agrees with it
+  arrives only as a metadata change. Fixed so far: the gig-change "who's seen it" box (406e62b), the beta watch
+  (23bfe40), and Mark paid's payment details (9d581f4). Still to sweep: any screen that treats its first snapshot as
+  "loaded" (empty-state lines, counts, "nothing yet") or ignores `fromCache` snapshots without
+  `includeMetadataChanges` (e.g. the membership watch, `_ootWatchMyMembership`); and tapping a calendar day before the
+  band's events arrive opens Add event instead of the day's list.
+  - **Who gets stuck:** a bandleader on a slow signal sees "(0)" or an empty day for a moment, or a screen that never
+    updates when the server simply agrees with the saved copy.
+  - **Proof:** a browser story per screen that opens it on a throttled connection with a saved copy and checks it says
+    it is loading until the server answers, then shows the server's data.
+- [ ] **NEWHERE-GALAXY-LINKS** — on a Galaxy S9+ Home with no band photo, the two-line "New here?" line overlaps "Add a band
+  photo" by 2 px, so the band's Facebook and Instagram buttons hide until it is dismissed (HOME-CROWDED). SOC1 now taps
+  its ✕ first. Why CI passed SOC1 until Dec 23 isn't established (a Dec 20 build fails the same way locally).
+  - **Who gets stuck:** a new bandleader on a mid-size Android phone who has just saved the band's links and can't see them.
+  - **Proof:** on a 412 × 846 Galaxy viewport, after saving links with New here? showing, both buttons are visible.
