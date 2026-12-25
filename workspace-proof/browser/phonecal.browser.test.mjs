@@ -180,6 +180,9 @@ test('PC1 Dana (Los Angeles) adds two Saturday gigs and a rehearsal to her phone
   await d2.goto(J.appUrl()); await J.homeShows(d2, 'Fictional Fridays');
   // Both notices at once fold into one NEEDS YOU row (HOME-CROWDED); its sheet lists each.
   await d2.waitForSelector('#oot-home-needs', { timeout: 15000 });
+  // OFFLINE-SHOW: the reopened app first shows what the phone saved, then the server's news a moment later (the canceled
+  // rehearsal arrives last); wait for that to settle before reading the count.
+  await d2.waitForFunction(() => /NEEDS YOU\s*3/.test((document.getElementById('oot-home-needs') || {}).innerText || ''), null, { timeout: 10000 }).catch(() => {});
   const home = (await d2.innerText('#oot-home-needs')).replace(/\s+/g, ' ');
   assert.match(home, /NEEDS YOU 3/, 'one change to the show, two calendar entries out of date');
   await shot(d2, 'pc1-dana-home-after-change');
