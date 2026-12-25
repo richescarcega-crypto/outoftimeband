@@ -14831,8 +14831,11 @@ function _ootGigChangeDecorate(ev){
     _ootGigOpen = { ev: ev, leaderNotices: [], unsub: null, seen: '' };   // seen: '' until the notices load, then 'ok' or 'error' (SEEN-LOADING)
     if(_ootIsBandAdmin()){
       var gen = _ootBandListenerGen;
-      _ootGigOpen.unsub = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).onSnapshot(function(qs){
+      // OFFLINE-SHOW: the phone's saved copy answers first and can be missing who has seen it since; with a signal,
+      // keep "Checking who's seen it…" until the server answers (with no signal, the saved copy is the best there is).
+      _ootGigOpen.unsub = _ootBandScopedCollection('gigNotices').where('gigId', '==', String(ev.id)).onSnapshot({ includeMetadataChanges: true }, function(qs){
         if(gen !== _ootBandListenerGen || !_ootGigOpen) return;
+        if(qs.metadata && qs.metadata.fromCache && navigator.onLine !== false && _ootGigOpen.seen !== 'ok') return;
         var l = []; qs.forEach(function(d){ l.push(Object.assign({ id: d.id }, d.data())); });
         _ootGigOpen.leaderNotices = l; _ootGigOpen.seen = 'ok'; _ootGigChangeDecorate(_ootGigOpen.ev);
       }, function(){ if(gen !== _ootBandListenerGen || !_ootGigOpen) return; _ootGigOpen.seen = 'error'; _ootGigChangeDecorate(_ootGigOpen.ev); });
