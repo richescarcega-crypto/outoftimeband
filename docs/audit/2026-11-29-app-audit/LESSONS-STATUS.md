@@ -210,6 +210,9 @@ How it was checked: every poster (`tutorials/posters/*.jpg`) and 8 evenly spaced
 at 390 × 844 (samples/dec25-audit/); the kit's checks run on HEAD (unit `tutorial-scripts`: TS1 and TS-QUIET pass,
 TS2 and TS-LOGO are todos that still fail, listed below). Nothing was re-filmed here.
 
+**Re-filmed after this audit (rows below describe the old videos; not re-checked):** bandmate-busy (389b4a6),
+phone-calendar (fd675e7), cancel-invite and propose-rehearsal (9386b9a).
+
 **Two things apply to many lessons, so they're named once:**
 - **Old background.** Home's band photo in the shot is the pre-Dec 24 concert photo (guitars, crowd, coloured lights),
   not the lesson band's current stage photo (`samples/tutorials/overview/art/harbor-street-stage.jpg`, the band on

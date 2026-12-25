@@ -36,6 +36,7 @@ const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMob
 const BAND = 'Harbor Street Band';
 const step = (m) => console.log('· ' + m);
 const report = {};
+process.on('exit', () => { try { fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1)); } catch (e) {} });   // kept even if a step fails
 
 const pat = await J.phone('AUD-pat', [], clockScript(CLOCK), CTX);
 const sam = await J.phone('AUD-sam', [], clockScript(CLOCK), CTX);
@@ -195,7 +196,7 @@ if (ONLY !== 'calm') {
 
   const ITEMS = { announce: '#announce-card', logo: '#oot-home-logo', proposalCue: '#home-proposal-micro-cue', suggestion: '#home-suggestion-notice',
     leaver: '#home-leaver-notice', twin: '#oot-twin', calStale: '#oot-cal-stale', notices: '#oot-home-notices', photo: '#oot-home-photo', needs: '#oot-home-needs',
-    newHere: '#oot-newhere', offer: '.gof-home, #oot-home-gigoffer, [data-home="gigoffer"]', tabs: '#tb' };
+    newHere: '#oot-newhere', offer: '#home-gigoffer', tabs: '#tb' };
   for (const [who, page] of [['sam', s], ['pat', p]]) {
     await page.reload();
     await J.homeShows(page, BAND);
@@ -215,12 +216,14 @@ if (ONLY !== 'calm') {
         return { items: out, notices, scrolls: sc ? sc.scrollHeight - sc.clientHeight : null, homeHeight: sc ? sc.scrollHeight : null };
       }, ITEMS);
       report[`stress-${who}-${mode}`].lint = await lint(page);
+      // The red counts' figure colour (the light NEEDS YOU count was a blank red dot before 'Home: the red count keeps its white figure').
+      report[`stress-${who}-${mode}`].countFill = await page.evaluate(() => [...document.querySelectorAll('#sc-home .oot-count')].map((c) => getComputedStyle(c).webkitTextFillColor));
     }
   }
   // The sheets the notices open: Sam's gig offer, Pat's invitations.
   step('stress: Sam opens the gig offer; Pat opens the invitations');
   await theme(s, 'dark');
-  const offerCard = s.locator('#sc-home', { hasText: 'Gig offer' }).locator('text=/Gig offer/').first();
+  const offerCard = s.locator('#home-gigoffer .gof-open, #home-gigoffer .gof-what').first();
   if (await offerCard.count()) { await offerCard.click().catch(() => {}); await s.waitForTimeout(1500); await shot(s, 'stress-sam-dark-gigoffer-sheet'); report['sam-gigoffer-sheet'] = await lint(s); await closeAll(s); }
   await theme(p, 'dark');
   await J.openTab(p, 'band', '#band-roster-menu-btn'); await openInvite(p);

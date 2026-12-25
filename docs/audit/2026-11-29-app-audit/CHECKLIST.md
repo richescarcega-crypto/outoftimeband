@@ -5713,6 +5713,23 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
 - [ ] **PUBLISH-ASSIST-CLEANUP** *(found Dec 25, minor)* publish-live.yml's clean-up step removes production/push.json
   but not production/assist.json. The runner is thrown away after each run, so nothing leaks today; it only matters if
   the job ever runs on a kept machine. *Proof:* the clean-up line lists assist.json.
+- [x] **HOME-COUNT-LIGHT** *(found Dec 25 by the audit's Home stress walk)* In light mode Home's NEEDS YOU count was a
+  blank red dot (the gold heading's text fill was inherited by the figure), and the lone "Needs my attention" count was
+  maroon on red. *Who got stuck:* a bandleader in light mode sees that something needs them but not how many. *Fixed*
+  in css/oot-accounts.css: the count sets its own white figure. *Proof:* audit-dec25-walk records every Home count's
+  fill colour (white in dark and light; gold and maroon before); samples/dec25-audit/needs-you-count-light-before-after.jpg.
+- [ ] **HOME-VOTE-TWICE** *(found Dec 25; his call, touches a filmed lesson)* A musician who owes a rehearsal vote sees it
+  twice on Home: the REHEARSAL VOTE row ("Your vote needed") and NEEDS YOU ("1 rehearsal response needed", the r838
+  cue, older than the Dec 14 vote row). *Who gets stuck:* nobody is blocked; Home reads busier than it is. *Proof:* the
+  cue steps aside while the vote row shows the same proposal, and "Find a rehearsal date" is re-filmed to tap the vote
+  row (it teaches the cue today).
+- [ ] **NEWHERE-CLOSE-DARK** *(found Dec 25)* The New-here banner's × in dark mode is a faint see-through circle over the
+  band photo; light mode's is solid. *Who gets stuck:* a new member who wants the banner gone and can't spot the ×.
+  *Proof:* the × reads at 3:1 against the photo in dark mode (samples/dec25-audit/new-here-close-dark-vs-light.jpg).
+- [ ] **PAY-MUSICIAN-SAME-NUMBER** *(found Dec 25; a visual proposal)* A musician's Pay shows "This year $970.00" and
+  "Your cut $970.00 · all gigs" side by side, the same figure until pay spans two years. *Who gets stuck:* nobody; it
+  reads as a duplicate. *Proof:* pictures of a second card that says something new (for example Owed to you), then
+  his yes.
 
 ## DUPLICATES-REVIEW: no accidental duplicates, judged one by one (the bandleader, Dec 25)
 
