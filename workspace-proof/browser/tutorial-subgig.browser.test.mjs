@@ -180,9 +180,11 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   if (RECORD) await rp.waitForTimeout(800);
 
   // ── Rosa, the sub. ──
+  // Review (Dec 23): the app's opening logo faded over the Join screen at the switch; the segment starts after it
+  // (SPLASH-PREROLL, Dec 25: wait for it to be gone, and a moment more, before the segment starts, not after).
+  await rp.waitForSelector('#oot-splash', { state: 'detached', timeout: 10000 }).catch(() => {});
+  if (RECORD) await rp.waitForTimeout(700);
   g = R.seg.start(rosa, 'rosa');
-  // Review (Dec 23): the app's opening logo faded over the Join screen at the switch; the segment starts after it.
-  await rp.waitForSelector('#oot-splash', { state: 'hidden', timeout: 10000 }).catch(() => {});
   await P.hold(rosa, 1200);
   R.say(rosa, 'open');
   await P.show(rosa, rp.locator('#oot-onboard .onb-card').first());

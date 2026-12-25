@@ -4573,6 +4573,12 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
 - [x] **GUEST-PAY-FLASH** (sub-gig frame review, Dec 23): right after Join band, Home drew before the new member's role
   arrived, and for a frame the tab bar showed Pay to a sub (Guest). Now Pay and contacts stay hidden from the moment a
   band opens until the role is known. Proof: the sub-gig lesson asserts no Pay tab from the first frame after Join band.
+- [ ] **JOIN-HOME-EMPTY** (sub-gig take-62 frame review, Dec 25): right after Join band, a new member's Home is an empty
+  blue page for about 1.5 s: an "HS" letter badge where the band logo goes, no photo, and two blank shortcut boxes,
+  then everything appears at once. The first screen a new bandmate or sub sees of the band looks broken. The lesson
+  keeps it (it's what really happens). Fix: draw the logo, photo and shortcuts from the invitation's band preview
+  (already loaded for "Join Harbor Street Band?") until the band's own data arrives, or fade Home in once it has.
+  Proof: a test that samples Home every 100 ms after Join band and never finds the letter badge or an empty photo.
 - [x] **INVITE-EXPIRY-TWICE** (sub-gig frame review, Dec 23): the invite sheet shows the expiry two ways ("Works until
   12/17/2026" and "works until Dec 17"). A bandleader reads the same fact twice in two formats. Fix: one line, "Works
   until Thu, Dec 17". Proof: the invite tests read one expiry line. Done Dec 23: the note now reads "Works until Thu, Dec 17."; the invite lesson asserts it.
