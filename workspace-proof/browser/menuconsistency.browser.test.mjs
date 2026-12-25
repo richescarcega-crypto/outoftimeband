@@ -219,6 +219,9 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     for (const [name, open, sel, opts] of ITEMS) {
       await page.reload(); await J.homeShows(page, BAND);
       await open();
+      // A sheet that reads the band first (Invite a musician lists its invitations) draws after that read: wait for it,
+      // not a fixed 450 ms, so a slow machine doesn't read "the sheet never opened".
+      await page.waitForSelector(typeof sel === 'string' ? sel : sel.sheet, { state: 'attached', timeout: 15000 }).catch(() => {});
       await page.waitForTimeout(450);
       const r = await inspect(page, sel);
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'mc1-' + name.replace(/[^a-z]+/gi, '-').toLowerCase() + '-' + mode + '.png') }); }
