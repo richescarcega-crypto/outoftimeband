@@ -56,10 +56,12 @@
     try { projectId = db.app.options.projectId; } catch (e) {}
     if (needsWipe()) wipe(projectId);
     try {
-      db.enablePersistence({ synchronizeTabs: true }).then(function () { state.persist = 'on'; }, function (err) {
-        // Private browsing or an old browser: the app works as before, from the network only.
+      // One tab keeps the copy (no tab sharing). Shared tabs made a reopened app wait 3 to 5 seconds for the closed
+      // one's turn before anything came from the server. A second open tab of the app can't have the copy: it carries
+      // on from the network only, as private browsing or an old browser does.
+      db.enablePersistence({ synchronizeTabs: false }).then(function () { state.persist = 'on'; }, function (err) {
         state.persist = 'memory';
-        try { console.warn('[offline] no copy on this device:', err && err.code); } catch (e) {}
+        try { console.warn('[offline] no copy on this device' + (err && err.code === 'failed-precondition' ? ' (the app is open in another tab)' : '') + ':', err && err.code); } catch (e) {}
       });
       state.persist = 'on';
     } catch (e) { state.persist = 'memory'; }

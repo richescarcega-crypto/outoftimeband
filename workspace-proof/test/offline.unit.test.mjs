@@ -30,7 +30,7 @@ const DBNAME = 'firestore/[DEFAULT]/demo-oot-workspace/main';
 test('OFF1 an ordinary start keeps the copy and turns on Firestore\'s copy for every tab', async () => {
   const b = browser();
   b.O.start(b.db);
-  assert.equal(JSON.stringify(b.calls), JSON.stringify([{ synchronizeTabs: true }]));
+  assert.equal(JSON.stringify(b.calls), JSON.stringify([{ synchronizeTabs: false }]));   // one tab keeps the copy (no wait for a closed tab's turn)
   assert.deepEqual(b.deleted, []);
   await new Promise((r) => setImmediate(r));
   assert.equal(b.O._state.persist, 'on');

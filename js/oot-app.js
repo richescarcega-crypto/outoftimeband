@@ -31529,6 +31529,8 @@ function rLib() {
   var songs=library.filter(function(s){return !q||s.title.toLowerCase().includes(q)||(s.artist||'').toLowerCase().includes(q);});
   songs.sort(function(a,b){return String(a.title || "").localeCompare(String(b.title || ""));});
   var el=document.getElementById('library-list');if(!el)return;
+  // A redraw (a bandmate's change, or the server's answer after the phone's saved copy) keeps the list where you were.
+  var scSongs=document.getElementById('sc-songs'), keepTop=el.scrollTop, keepSc=scSongs?scSongs.scrollTop:0;
   el.innerHTML='';
   var countEl = document.getElementById('lib-count');
   if(countEl) countEl.textContent = _ootIsBandMode() ? _ootSongsHeadLine(songs) : songs.length + ' songs';
@@ -31591,6 +31593,8 @@ function rLib() {
     }
     el.appendChild(row);
   });
+  if(q === rLib._lastQ){ if(keepTop) el.scrollTop=keepTop; if(keepSc && scSongs) scSongs.scrollTop=keepSc; }   // a new search starts at the top
+  rLib._lastQ = q;
   if(typeof _preloadCachedSongArtwork === 'function') _preloadCachedSongArtwork(90);
   if(typeof _hydrateSongArtwork === 'function') _hydrateSongArtwork();
 }

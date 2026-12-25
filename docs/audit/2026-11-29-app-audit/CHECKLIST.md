@@ -648,7 +648,7 @@ A setlist links to a gig with `linkedGigId`. These all worked; none of them came
 - [x] **SHOW-1** *(B)* After a reload with no signal, nothing loads. Firestore offline persistence isn't on (COM-4); the "last loaded" view only covers a phone that already had the app open.
   - **Proof of a fix:** load, go offline, reload, and the show view still opens with its last-sync time.
   - **Built (Dec 24, phase 0 of the on-stage lyrics plan; dev branch, NOT live, no rules change):**
-    - The band's data stays on the device: Firestore's own copy, shared by every tab (`js/oot-offline.js`, started in index.html before any read). Whatever the app has loaded opens with no signal, and edits made with no signal wait on the device, even across a reload, and go out when the signal is back.
+    - The band's data stays on the device: Firestore's own copy, kept by one tab since Dec 25 (see the follow-ups below) (`js/oot-offline.js`, started in index.html before any read). Whatever the app has loaded opens with no signal, and edits made with no signal wait on the device, even across a reload, and go out when the signal is back.
     - The app itself opens with no signal: the app's one service worker (`OneSignalSDKWorker.js`, a page can have only one, so the push worker now imports `oot-offline-sw.js` first) keeps the page, its scripts and styles and the Firebase library. **Network first:** with a signal everything comes from the server exactly as before, so an update is never held back; the copy is used only when the network fails or the page takes over 6 s. A page opened from the copy takes the rest of its files from the copy (no old page with new scripts). The update banner still unregisters the worker and clears the copy. Staging ships the worker with the offline part only (no push).
     - Ready for the gig: within 48 hours of a gig with a setlist, the app also loads what's only read on demand (the sent setlist versions, the venue's saved notes) while there's a signal, then says so: the show view and Stage mode read **"Saved for tonight · no signal needed"** (tomorrow / the weekday further out).
     - No signal: a slim line above the tab bar says **"No signal · showing what's saved on this phone"** (tablet on a tablet); the show view keeps its "Offline — showing what this phone last loaded at 8:39 PM" (the time now survives a reload); Stage mode says "No signal · showing what's saved on this phone (last updated 8:39 PM)".
@@ -656,6 +656,26 @@ A setlist links to a gig with `linkedGigId`. These all worked; none of them came
   - **Proof:** `workspace-proof/browser/offlineshow.browser.test.mjs` OS1 (a leader makes tonight's gig and setlist through the screens; the member's phone reloads with no signal and still sees the band, the gig, the setlist, the show view with its time and Stage mode; a chat message written offline survives a reload and is sent once when the signal returns; the leader's new song arrives; after sign-out nothing of the band is in the browser's storage). Unit: `test/offline.unit.test.mjs`. Shortcuts named in the test: emulator accounts, `setOffline` for "no signal", the service worker without OneSignal's CDN part, read-only page.evaluate checks.
   - **Pictures:** [samples/offline-show/](samples/offline-show/) (412 px, dark and light: online saved, offline Home, show view, Stage mode).
   - **History:** the offline-show code first landed in commit `40381bd` (titled as a gig-day lesson fix: it picked up these staged files by accident), with one line misplaced; `2aac234` fixed that line, and `e841e13` added the app-folder worker check.
+  - **Follow-ups (Dec 25, after the full suite on the release candidate):**
+    - **One tab keeps the copy** (`synchronizeTabs: false`). With shared tabs, a reopened app waited 3 to 5 seconds for
+      the closed tab's turn before the server answered. A return from YouTube after Android closed the app sat on Home,
+      then jumped (songreturn SR1/SR2). A second open tab of the app now runs from the network only, as private
+      browsing does (onboarding OB4 opens one).
+    - **Back/forward cache (open, OFFLINE-BFCACHE below):** Firestore closes its copy on `pagehide`.
+    - **Listeners that wait for the server:** the phone's copy answers first, and a server answer that matches arrives
+      only as a metadata change. The beta watch now asks for those (GATE1).
+    - **Many saves at once** come back one by one: the sample songs are now one batch (backnav HB4). The Songs list
+      also keeps its scroll position when it is drawn again.
+    - **Not done:** a note telling a second tab it has no no-signal copy (the console says so).
+- [ ] **OFFLINE-BFCACHE** (Dec 25) Firestore closes its on-device copy when the page gets `pagehide`. A page the
+  browser later brings back from its back/forward cache (pageshow with persisted) may then have no working database
+  until it is reopened.
+  - **Who gets stuck:** an Android musician who opens the band's Facebook or Instagram in the same tab and taps Back
+    (SOC1). It may also hit anyone whose phone fires pagehide when switching apps.
+  - **Tried:** reloading on that return. It sent every return from YouTube through a reload, landing on Home first
+    (songreturn, backnav HB4/HB5), so it was taken out.
+  - **Proof of a fix:** on a real Android phone and iPhone, open a Facebook link in the same tab, tap Back, then
+    change a setlist and see a bandmate get it. Then the same in airplane mode (OFFLINE-REAL-DEVICES).
 - [ ] **OFFLINE-OTHER-BANDS** A musician in two bands with a gig in each tonight: only the band open last has all its data on the device; the other band's show opens offline only if it was opened with a signal. Who gets stuck: a sub or multi-band musician switching bands at a venue with no signal. Proof of a fix: OS1 with a second band whose gig was never opened, offline switch still shows its setlist.
 - [ ] **OFFLINE-FIRST-OPEN** A phone that has never opened the app with a signal (or a brand-new install at the venue) can't open it with none: nothing is on it yet. Who gets stuck: a sub invited the same evening. Proof of a fix: none possible without a signal; the invite message could say "open it once before the gig".
 - [ ] **OFFLINE-SAVE-SPINNERS** Edits are kept with no signal, but some screens wait for the server's answer before closing (e.g. a Save that shows a spinner until it's confirmed). Not checked screen by screen. Who gets stuck: a leader fixing a setlist with no signal. Proof of a fix: a browser walk through each save with setOffline on, every sheet closes and says "saved on this phone, sends when you're back online".
