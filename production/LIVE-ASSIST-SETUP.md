@@ -8,7 +8,7 @@ project (outoftimeband-27c19).
 **Don't start yet.** Four gates come first, and none are done:
 1. You try it on staging (the five try-outs in staging/assist-worker/DEPLOY-GUIDE.md, section C).
 2. The real AI model passes the blind test (docs/audit/2026-11-29-app-audit/ASSIST-BLIND-TEST.md, "Before the live app").
-3. Your yes on the privacy-policy line (PRIVACY-POLICY-DRAFT.md, "Proposed: the band assistant"), and that line live
+3. Your yes on the privacy-policy line (docs/audit/2026-11-29-app-audit/LEAVE-DELETE-ERRORS.md, "PROPOSED, not live: Privacy policy wording for the band assistant"), and that line live
    in the app's Privacy page in the same publish.
 4. These steps.
 
