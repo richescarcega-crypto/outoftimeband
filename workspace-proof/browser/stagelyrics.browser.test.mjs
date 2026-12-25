@@ -7,14 +7,15 @@
 //        with Northbound Train (no lyrics, no BPM) between them.
 //   LYR2 (all keyboard, the pedal's stand-in, tablet 820 x 1180 then 1180 x 820; the simpler stage screen, Dec 24):
 //        none of the removed controls; the pedal starts the song and the click with it; exactly 1 bar to get ready; the
-//        cue bar and the count-in on the beat with the boxes; only ✕ (hold to stop) while playing; the gold line on the
-//        click's clock with the next lines below; guessing; hold forward = next part, hold back = start of the part;
-//        Escape never closes mid-song; hold back at the song's start stops it; next song only when stopped; Northbound
+//        cue bar and the count-in on the beat with the boxes (3 bars by default, Rue sets 1 in Stage settings); only the
+//        close while playing; the gold line on the click's clock with the next lines below, never a "guessing" box
+//        (STAGE-GIG-FIXES); hold forward = next part, hold back = start of the part; hold back at the song's start
+//        stops it; next song only when stopped; Northbound
 //        Train is Stage mode's card; Salt and Rain steps line by line and ends past its last line.
 //   LYR3 (all touch, phone 412 px): Start, Cancel, tap your line, the first-song hint, and mis-touch: a drag only
-//        looks and glides back, a brush on a sung line never jumps back (a 0.3 s press does), a tap on ✕ or the empty
-//        screen never ends or skips the song, a 1 s hold on ✕ does; Next song and a swipe between songs; Stage settings
-//        → get ready None; 4/4, 3/4 and 6/8 cue and count words each on its beat.
+//        looks and glides back, a brush on a sung line never jumps back (a 0.3 s press does), a tap on the empty screen
+//        never ends or skips the song; Next song and a swipe between songs; Stage settings → get ready None; 4/4, 3/4
+//        and 6/8 cue and 3 bars of count words each on its beat. (The one-tap close: stagegig.browser.test.mjs.)
 //   LYR4 (ChordPro, Rich uses Songbook by Linkesoft): Kit adds Lantern Road and imports its .cho file from the lyrics
 //        card: the preview shows the parts, a bold line, a highlighted line and performer notes, says the chords are
 //        kept for later, and adds the file's key, BPM and 3/4 to the song; Jo, on his own phone, sees it formatted in
@@ -22,7 +23,7 @@
 //        replacing its lyrics (Keep them leaves them). Songs ⋮ → Import or paste songs → Choose a file takes a file
 //        with two songs: both are added with their lyrics.
 //   LYR5 (Stage settings on Jo's phone): the click Visual / Off / Both; at 60 and 180 BPM in 4/4 and 3/4 the first
-//        click at Start, one bar, then the spoken cue and count each booked on its beat; pinch to resize (All songs,
+//        click at Start, one bar, then the spoken cue and 3 bars of count each booked on its beat, accents kept; pinch to resize (All songs,
 //        This song only, tonight, Reset song sizes; never moves the line; nothing pops up mid-song); a stomp box's four
 //        buttons learned; line buttons and song info.
 // Shortcuts a musician can't take: emulator accounts; the pedal is a key press (what a Bluetooth page-turner sends);
@@ -241,7 +242,7 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   await k.waitForSelector('#oot-lyrtime .yt-stub');
   assert.equal(await k.getAttribute('#oot-lyrtime .lt-src-yt', 'aria-pressed'), 'true', 'the song\'s recording');
   assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '120');
-  assert.equal(await k.innerText('#oot-lyrtime .lt-cin'), '1 bar', 'count the band in for one bar');
+  assert.equal(await k.innerText('#oot-lyrtime .lt-cin'), 'Device', 'the count-in: each player\'s Stage setting (3 bars unless changed; STAGE-GIG-FIXES)');
   assert.equal(await k.innerText('#oot-lyrtime .lt-ts'), '4/4');
   assert.equal(await k.innerText('#oot-lyrtime .lt-settle'), 'Device', 'get-ready time: each player\'s own setting');
   assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0, 'it has a BPM: no tempo question');
@@ -330,7 +331,14 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
     assert.equal(await r.locator(SM + ' ' + gone).count(), 0, gone + ' is not on the stage');
   }
   assert.ok(await r.isHidden(SM + ' .sm-next'), 'no "Next:" footer');
-  assert.equal(await r.locator(SM + ' .sm-top .sc-box').count(), 2, 'the click\'s two boxes, top right');
+  assert.equal(await r.locator(SM + ' .sm-top .sc-box').count(), 2, 'the click\'s two boxes, one in each top corner');
+  // STAGE-GIG-FIXES: 3 bars of count-in by default. Rue counts her band in for 1 (Stage settings → Count-in).
+  assert.equal(await r.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4 ×3');
+  await r.click(SM + ' .sm-menu');
+  await r.click('#oot-stageset .ss-count-minus'); await r.click('#oot-stageset .ss-count-minus');
+  assert.equal(await r.innerText('#oot-stageset .ss-count'), '1 bar');
+  assert.ok(await r.isDisabled('#oot-stageset .ss-count-minus'), 'at least 1 bar');
+  await r.click('#oot-stageset .ss-done');
   assert.equal(await r.innerText(SM + ' .sl-plan'), 'or stomp · click 1 bar · READY SET 3 4 · 1 2 3 4');
   let spot = await reading(r);
   assert.ok(Math.abs(spot.at - 0.4) < 0.03, 'the first line waits under Start: ' + spot.at);
@@ -390,8 +398,8 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   assert.equal(await countText(r), '4', 'intro: first line in 4 s');
   await r.clock.runFor(3500);
   assert.deepEqual(await cur(r), { i: 0, text: 'The harbor hums a quiet tune', guess: false }, 'the first line on time (beat 8)');
-  // While the song plays: only the words and the click. The one button is ✕, which needs a hold.
-  assert.deepEqual(await visibleButtons(r), ['sm-x'], 'no buttons but the hold-to-stop ✕');
+  // While the song plays: only the words and the click. The one button is the close.
+  assert.deepEqual(await visibleButtons(r), ['sm-x'], 'no buttons but the close');
   assert.equal(await where(r), 'Harbor Lights', 'just the title');
   spot = await reading(r);
   assert.ok(spot.size >= 50, 'big on a tablet: ' + spot.size);
@@ -402,13 +410,14 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   assert.equal((await cur(r)).i, 1, 'moves by itself on the click\'s clock');
   await r.clock.runFor(2000);
   const g = await cur(r);
-  assert.deepEqual(g, { i: 2, text: 'Every rope is tied for night', guess: true }, 'three lines with no correction: guessing');
-  assert.equal(await r.$eval(SM + ' .sl-line.cur', (e) => getComputedStyle(e).outlineStyle), 'dashed', 'an outline, not solid gold');
-  assert.equal(await r.$eval(SM + ' .sl-line.cur', (e) => getComputedStyle(e, '::after').content), '"Tap your line"', 'and what to do');
+  // STAGE-GIG-FIXES (Rich Dec 25: "i'll hardly ever be able to reach for the screen"): no "guessing" box any more.
+  assert.deepEqual(g, { i: 2, text: 'Every rope is tied for night', guess: false }, 'three lines with no correction: still solid gold');
+  assert.equal(await r.$eval(SM + ' .sl-line.cur', (e) => getComputedStyle(e).outlineStyle), 'none', 'no dashed outline');
+  assert.equal(await r.$eval(SM + ' .sl-line.cur', (e) => getComputedStyle(e, '::after').content), 'none', 'nothing asks for a tap');
   spot = await reading(r);
   assert.ok(spot.inView && spot.at > 0.15 && spot.at < 0.38, 'about a third down, the line and the next 2 on screen: ' + JSON.stringify(spot));
   assert.equal(spot.above, 2, 'the 2 lines sung, faded above it');
-  await shot(r, 'tablet-portrait-4-guessing');
+  await shot(r, 'tablet-portrait-4-hands-free');
   await r.keyboard.press('ArrowRight');   // the singer is on the next line: one press puts it right
   assert.deepEqual(await cur(r), { i: 3, text: 'Copper lights on the water', guess: false });
   await shot(r, 'tablet-portrait-3-following');
@@ -433,10 +442,7 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   assert.equal((await cur(r)).i, 3, 'held back mid-part: the start of this part');
   await r.keyboard.down('ArrowLeft'); await r.clock.runFor(700); await r.keyboard.down('ArrowLeft'); await r.keyboard.up('ArrowLeft');
   assert.equal((await cur(r)).i, 0, 'and again: the start of Verse 1');
-  // Escape mid-song never closes; holding back at the very start of the song stops it.
-  await r.keyboard.press('Escape');
-  assert.equal(await r.innerText(SM + ' .sm-toast'), 'Hold ✕ to stop this song');
-  assert.equal((await cur(r)).i, 0);
+  // Holding back at the very start of the song stops it.
   await r.keyboard.down('ArrowLeft'); await r.clock.runFor(700); await r.keyboard.down('ArrowLeft'); await r.keyboard.up('ArrowLeft');
   assert.equal(await r.innerText(SM + ' .sl-done'), 'Song done');
   assert.ok(await r.isVisible(SM + ' .sm-nav'), 'Next song is back');
@@ -450,7 +456,7 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   assert.match(await r.innerText(SM + ' .st-notempo'), /No tempo saved: no click for this song\./, 'a quiet line, with Tap tempo for tonight');
   assert.equal(await r.locator(SM + ' .sl, ' + SM + ' .sc-bar').count(), 0, 'no lyrics view, no click without a BPM');
   assert.equal(await r.innerText(SM + ' .sm-fwd'), 'Next ›');
-  assert.equal(await r.innerText(SM + ' .sm-back'), '‹ Back');
+  assert.equal(await r.innerText(SM + ' .sm-back'), '‹ Previous');
   await shot(r, 'tablet-portrait-5-song-without-lyrics', ['dark']);
   await r.keyboard.press('ArrowRight');
   assert.match(await where(r), /^Salt and Rain\n/);
@@ -458,7 +464,8 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   await r.keyboard.press('ArrowLeft');    // stopped: back a song
   assert.equal(await r.innerText(SM + ' .sm-title'), 'Northbound Train');
   await r.keyboard.press('ArrowRight');
-  // Salt and Rain, no timing: the pedal steps the lines after the count-in; past the last line the song is done.
+  // Salt and Rain, no timing: it moves at an even pace by itself (STAGE-GIG-FIXES); the pedal steps the lines after the
+  // count-in; past the last line the song is done.
   await r.clock.pauseAt((await r.evaluate(() => Date.now())) + 1000);
   await r.keyboard.press('ArrowRight');
   assert.ok(await settling(r), '1 bar to get ready');
@@ -482,15 +489,16 @@ test('LYR2 all keyboard (the pedal) on a tablet: Start starts the click, 1 bar t
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });
 
-test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush never jumps back, swipes, hold ✕ to stop, nothing mid-song ends or skips the song', async () => {
+test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush never jumps back, swipes, End to stop, nothing mid-song ends or skips the song', async () => {
   assert.ok(jo, 'LYR1 ran');
   const p = jo.page;
   await setlistMenu(p, 'Dockside Set', 'Stage mode');
   await p.waitForSelector(SM + ' .sl');
   assert.doesNotMatch(await p.innerText(SM), /pedal/i, 'the screen makes sense with no pedal');
-  // Targets a hand needs: Start, Back and Next song big; ✕ and ⋮ at least 48 px.
+  // Targets a hand needs: Start, Previous and Next song big; ⋮ at least 48 px; the close is the app's 40 px circle with
+  // its 44 px tap ring (STAGE-GIG-FIXES: the same close as every page).
   const sizes = await p.evaluate(() => Object.fromEntries(['.sl-start', '.sm-back', '.sm-fwd', '.sm-x', '.sm-menu'].map((q) => { const b = document.querySelector('#oot-stagemode ' + q).getBoundingClientRect(); return [q, Math.min(b.width, b.height)]; })));
-  assert.ok(sizes['.sl-start'] >= 64 && sizes['.sm-back'] >= 56 && sizes['.sm-fwd'] >= 56 && sizes['.sm-x'] >= 48 && sizes['.sm-menu'] >= 48, JSON.stringify(sizes));
+  assert.ok(sizes['.sl-start'] >= 64 && sizes['.sm-back'] >= 56 && sizes['.sm-fwd'] >= 56 && sizes['.sm-x'] >= 40 && sizes['.sm-menu'] >= 48, JSON.stringify(sizes));
   await shot(p, 'phone-6-stage-ready');
 
   await p.clock.install(); await p.clock.pauseAt(Date.now() + 1000);
@@ -511,6 +519,8 @@ test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush nev
   assert.ok((await bigWord(p)).size >= 56, 'phone: READY at least 56 px');
   await shot(p, 'phone-7-stage-cue', ['dark']);
   await p.clock.runFor(2000); assert.equal(await countText(p), '1', 'a bar later: the count-in');
+  await p.clock.runFor(2000); assert.equal(await countText(p), '1', 'its second bar (3 bars unless changed)');
+  await p.clock.runFor(2000); assert.equal(await countText(p), '1', 'its third bar');
   await p.clock.runFor(2000); assert.equal(await countText(p), 'Play', 'the song starts on the click');
   await shot(p, 'phone-7-stage-intro', ['dark']);
   // Catch up: a tap on the first line as it's sung (a bit early).
@@ -520,7 +530,7 @@ test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush nev
   let spot = await reading(p);
   assert.ok(spot.inView && spot.wide && spot.size >= 28, 'phone: ' + JSON.stringify(spot));
   assert.ok(spot.below >= 6, 'phone: ' + spot.below + ' next lines below the gold one');
-  assert.deepEqual(await visibleButtons(p), ['sm-x'], 'mid-song: no buttons but the hold-to-stop ✕');
+  assert.deepEqual(await visibleButtons(p), ['sm-x'], 'mid-song: no buttons but the close');
   assert.equal(await p.innerText(SM + ' .sl-hint'), 'Drag to look · tap your line to catch up', 'the first song of the night says how');
   await shot(p, 'phone-8-stage-line');
   await p.locator(SM + ' .sl-line[data-i="2"]').click();
@@ -549,20 +559,11 @@ test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush nev
   assert.equal(await where(p), 'Harbor Lights', '…never the song');
   await swipe(p, 'right');
   assert.equal((await cur(p)).i, c - 1);
-  // No mid-song touch ends or skips the song: a tap on ✕, a tap on the empty bottom of the screen.
-  await p.click(SM + ' .sm-x');
-  assert.equal(await p.locator(SM).count(), 1, 'a tap on ✕ mid-song doesn\'t close Stage mode');
-  assert.equal(await p.innerText(SM + ' .sm-toast'), 'Hold ✕ to stop this song');
-  assert.ok(await p.evaluate(() => OOT_STAGE_MODE._state().lyr.running()), 'the song plays on');
+  // A tap on the empty bottom of the screen never ends or skips the song. (The close closes Stage mode with one tap,
+  // mid-song too: browser/stagegig.browser.test.mjs GIG2.)
   await p.mouse.click(vb.x + vb.width / 2, vb.y + vb.height - 8);
   assert.ok(await p.evaluate(() => OOT_STAGE_MODE._state().lyr.running()), 'a tap on the empty screen does nothing');
-  // Hold ✕ for a second: "Stop this song?" then Song done.
-  const x = await p.locator(SM + ' .sm-x').boundingBox();
-  await p.mouse.move(x.x + x.width / 2, x.y + x.height / 2); await p.mouse.down();
-  await p.clock.runFor(400);
-  assert.equal(await p.innerText(SM + ' .sm-toast'), 'Stop this song?');
-  await p.clock.runFor(700);
-  await p.mouse.up();
+  await p.keyboard.press('End');   // stop it (a keyboard's End key)
   assert.equal(await p.innerText(SM + ' .sl-done'), 'Song done');
   assert.equal(await p.innerText(SM + ' .sm-fwd'), 'Next song ›\nNorthbound Train');
   await shot(p, 'phone-9-stage-done', ['dark']);
@@ -584,36 +585,37 @@ test('LYR3 all touch on a phone: Start, tap your line, drag to look, a brush nev
   await p.click('#oot-stageset .ss-settle-minus');
   assert.equal(await p.innerText('#oot-stageset .ss-settle'), 'None');
   await p.click('#oot-stageset .ss-done');
-  assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · READY SET 3 4 · 1 2 3 4');
+  assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · READY SET 3 4 · 1 2 3 4 ×3');
   await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
   await p.click(SM + ' .sl-start');
   assert.equal(await countText(p), 'READY');
   await p.click(SM + ' .sl-cancel');
   await p.clock.runFor(500);
   await p.click(SM + ' .sl-start');
-  // 4/4 at 120: READY · SET · 3 · 4, then 1 · 2 · 3 · 4, each on its beat; the first line lights at 4.0 s.
-  await counted(p, ['READY', 'SET', '3', '4', '1', '2', '3', '4'], 500);
-  assert.deepEqual(await cur(p), { i: 0, text: 'Salt on the window, rain on the road', guess: false }, 'the first line at 4.0 s');
+  // 4/4 at 120: READY · SET · 3 · 4, then 3 bars of 1 · 2 · 3 · 4, each on its beat; the first line lights at 8.0 s.
+  const bars3 = (w) => [].concat(w, w, w);
+  await counted(p, ['READY', 'SET', '3', '4'].concat(bars3(['1', '2', '3', '4'])), 500);
+  assert.deepEqual(await cur(p), { i: 0, text: 'Salt on the window, rain on the road', guess: false }, 'the first line at 8.0 s');
   await p.locator(SM + ' .sl-line[data-i="5"]').click();
   assert.equal((await cur(p)).i, 5, 'no timing: tap the line you\'re on');
   await swipe(p, 'left');
   assert.equal(await p.innerText(SM + ' .sl-done'), 'Song done', 'a swipe past the last line ends it');
-  // 3/4: READY · SET · 3, then 1 · 2 · 3.
+  // 3/4: READY · SET · 3, then 3 bars of 1 · 2 · 3.
   await p.click(SM + ' .sm-fwd');
   await p.waitForFunction(() => /^Lantern Waltz/.test((document.querySelector('#oot-stagemode .sm-where') || {}).textContent || ''));
-  assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · READY SET 3 · 1 2 3');
+  assert.equal(await p.innerText(SM + ' .sl-plan'), 'or stomp · READY SET 3 · 1 2 3 ×3');
   await p.click(SM + ' .sl-start');
-  await counted(p, ['READY', 'SET', '3', '1', '2', '3'], 500);
-  assert.equal((await cur(p)).i, 0, 'the first line after two bars of 3/4 (3.0 s)');
+  await counted(p, ['READY', 'SET', '3'].concat(bars3(['1', '2', '3'])), 500);
+  assert.equal((await cur(p)).i, 0, 'the first line after four bars of 3/4 (6.0 s)');
   await swipe(p, 'left'); await swipe(p, 'left');
   assert.equal(await p.innerText(SM + ' .sl-done'), 'Song done');
-  // 6/8 counted in the big pulse: READY · SET, then 1 · 2.
+  // 6/8 counted in the big pulse: READY · SET, then 3 bars of 1 · 2.
   await p.click(SM + ' .sm-fwd');
   await p.waitForFunction(() => /^Tide Jig/.test((document.querySelector('#oot-stagemode .sm-where') || {}).textContent || ''));
   await p.click(SM + ' .sl-start');
   await shot(p, 'phone-9-six-eight-cue', ['dark']);
-  await counted(p, ['READY', 'SET', '1', '2'], 500);
-  assert.equal((await cur(p)).i, 0, 'the first line after two bars of 6/8 (2.0 s)');
+  await counted(p, ['READY', 'SET'].concat(bars3(['1', '2'])), 500);
+  assert.equal((await cur(p)).i, 0, 'the first line after four bars of 6/8 (4.0 s)');
   await p.keyboard.press('End');   // stop it (a keyboard's End key)
   await p.clock.resume();
   await p.click(SM + ' .sm-x');
@@ -671,7 +673,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   assert.equal(await j.locator(SM + ' .sl-line.lf-h').count(), 2);
   assert.deepEqual(await j.$$eval(SM + ' .sl-nt', (e) => e.map((x) => x.textContent)), ['Build slowly, drums on the second line', 'softer here', 'Last chorus: everyone sings']);
   assert.ok(!/\[(D|G|A|Bm)\]/.test(await j.innerText(SM + ' .sl-col')), 'chords are never on the stage screen yet');
-  assert.match(await j.innerText(SM + ' .sl-plan'), /READY SET 3 · 1 2 3$/, 'the file\'s 3/4 counts the band in');
+  assert.match(await j.innerText(SM + ' .sl-plan'), /READY SET 3 · 1 2 3 ×3$/, 'the file\'s 3/4 counts the band in (3 bars)');
   await shot(j, 'phone-12-chordpro-stage', ['dark']);
   await j.click(SM + ' .sm-x');
   await j.click('#oot-lyred .lyr-close');
@@ -791,8 +793,9 @@ test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with
   await p.click('#oot-stageset .ss-done');
   await p.waitForTimeout(600);   // the spoken words decode once, after the first tap (a real wait)
 
-  // ── At 60 and 180 BPM, in 4/4 and 3/4: the first click at Start, exactly 1 bar, then READY SET … and 1 2 3 … each
-  // booked on its beat on the audio clock. (Shortcut: the booked sounds are read from the click's log with page.evaluate.)
+  // ── At 60 and 180 BPM, in 4/4 and 3/4: the first click at Start, exactly 1 bar, then READY SET … and 3 bars of
+  // 1 2 3 … (STAGE-GIG-FIXES), each booked on its beat on the audio clock, beat 1 of each bar accented.
+  // (Shortcut: the booked sounds are read from the click's log with page.evaluate.)
   for (const [title, beats, bpm] of [['Salt and Rain', 4, 60], ['Lantern Waltz', 3, 60], ['Salt and Rain', 4, 180], ['Lantern Waltz', 3, 180]]) {
     await setBpm(p, title, bpm);
     await stageAt(p, title);
@@ -800,18 +803,21 @@ test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with
     const t0 = await p.evaluate(() => { window.OOT_STAGE_CLICK.log.length = 0; return Date.now(); });
     await p.click(SM + ' .sl-start');
     const beat = 60000 / bpm, bar = beat * beats;
-    await p.clock.runFor(bar * 3 + beat / 2);
+    await p.clock.runFor(bar * 5 + beat / 2);
     const log = await p.evaluate(() => window.OOT_STAGE_CLICK.log.slice());
     const clicks = log.filter((e) => e.type === 'click'), spoken = log.filter((e) => e.type !== 'click');
     const tag = title + ' ' + beats + '/4 at ' + bpm;
     assert.ok(Math.abs(clicks[0].at - t0) < 0.5, tag + ': the first click sounds at Start');
     clicks.forEach((c, i) => assert.ok(Math.abs(c.at - (t0 + i * beat)) < 0.5, tag + ': click ' + (i + 1) + ' on its beat'));
-    assert.ok(clicks.length >= beats * 3, tag + ': the click runs through get ready, the cue bar and the count-in');
-    const want = beats === 4 ? ['READY', 'SET', '3', '4', '1', '2', '3', '4'] : ['READY', 'SET', '3', '1', '2', '3'];
+    assert.ok(clicks.length >= beats * 5, tag + ': the click runs through get ready, the cue bar and the 3-bar count-in');
+    clicks.forEach((c, i) => assert.equal(c.down, i % beats === 0, tag + ': click ' + (i + 1) + (i % beats ? ' plain' : ' accented (beat 1)')));
+    const one = beats === 4 ? ['1', '2', '3', '4'] : ['1', '2', '3'];
+    const want = (beats === 4 ? ['READY', 'SET', '3', '4'] : ['READY', 'SET', '3']).concat(one, one, one);
     assert.deepEqual(spoken.map((e) => e.word), want, tag + ': the cue and the count, spoken');
     assert.deepEqual([...new Set(spoken.map((e) => e.type))], ['voice'], tag + ': in the bundled voice');
     assert.ok(Math.abs(spoken[0].at - t0 - bar) < 0.5, tag + ': exactly one bar of click before READY (' + (spoken[0].at - t0) + ' ms)');
     spoken.forEach((e, j) => assert.ok(Math.abs(e.at - (t0 + bar + j * beat)) < 0.5, tag + ': ' + e.word + ' on its beat'));
+    spoken.forEach((e, j) => { if (j >= beats) assert.equal(e.word === '1', (j - beats) % beats === 0, tag + ': each count bar starts on 1'); });
     for (const e of log) assert.ok(Math.abs((e.when - e.ctxAt) - Math.max(0, (e.at - e.now) / 1000)) < 1e-6, tag + ': booked at its beat\'s audio time');
     await p.keyboard.press('End');
     await p.clock.resume();
@@ -845,7 +851,7 @@ test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with
   await stageAt(p, 'Salt and Rain');
   await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
   await p.click(SM + ' .sl-start');
-  await p.clock.runFor(3 * 4 * 333.34);
+  await p.clock.runFor(5 * 4 * 333.34);   // get ready, the cue bar and 3 bars of count-in
   await p.locator(SM + ' .sl-line[data-i="1"]').click();
   const mid = await cur(p);
   assert.equal(mid.i, 1);
@@ -897,7 +903,7 @@ test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with
   await p.keyboard.press('a');
   assert.ok(await p.isVisible(SM + ' .sl-start'), 'back cancels');
   await p.keyboard.press('b');
-  await p.clock.runFor(4 * 3 * 333.34 + 50);
+  await p.clock.runFor(4 * 5 * 333.34 + 50);
   assert.equal((await cur(p)).i, 0);
   await p.keyboard.press('b'); assert.equal((await cur(p)).i, 1, 'Start / next line: the next line');
   await p.keyboard.press('p'); assert.equal((await cur(p)).i, 2, 'Next part');
@@ -917,7 +923,7 @@ test('LYR5 Stage settings on a phone: the click Visual / Audio / Both / Off with
   assert.match(await p.innerText(SM + ' .sl-facts'), /Key\s*Em\s*BPM\s*180\s*Time\s*4\/4/);
   await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
   await p.click(SM + ' .sl-again, ' + SM + ' .sl-start');
-  await p.clock.runFor(4 * 3 * 333.34 + 50);
+  await p.clock.runFor(4 * 5 * 333.34 + 50);
   assert.ok(await p.isHidden(SM + ' .sl-facts'), 'song info only at Ready');
   const lbs = await p.evaluate(() => Array.from(document.querySelectorAll('#oot-stagemode .sl-lb')).map((b) => [b.textContent, b.getBoundingClientRect().height >= 56]));
   assert.deepEqual(lbs, [['‹ Line', true], ['Line ›', true], ['Part »', true]]);

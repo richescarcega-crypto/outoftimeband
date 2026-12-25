@@ -101,8 +101,13 @@ test('one clock: taps become beats from the song\'s start; tonight\'s BPM turns 
   assert.deepEqual(L.timesAt(m, 120), [4, 6, 7.5]);
   assert.deepEqual(L.timesAt(m, 96), [5, 7.5, 9.375], 'slower BPM: the same beats, later');
   assert.deepEqual(L.timesAt(L.mapFromTaps(10, [14], 0), 120), [4], 'no BPM: seconds as tapped');
-  assert.deepEqual(L.countIn({}, 500, 4), { bars: 1, clicks: 4, beatMs: 500, cueMs: 2000, ms: 2000 }, 'a cue bar and 1 bar of count-in at 120 BPM: 2 s each');
-  assert.deepEqual(L.countIn({ countBars: 2 }, 625, 3), { bars: 2, clicks: 3, beatMs: 625, cueMs: 1875, ms: 3750 }, '2 bars of 3/4 at 96');
+  // STAGE-GIG-FIXES (Rich Dec 25: "i need two more bars of count in"): 3 bars by default, it was 1.
+  assert.deepEqual(L.countIn({}, 500, 4), { bars: 3, clicks: 4, beatMs: 500, cueMs: 2000, ms: 6000 }, 'a cue bar (2 s) and 3 bars of count-in (6 s) at 120 BPM');
+  assert.deepEqual(L.countIn({ countBars: 1 }, 500, 4).bars, 3, 'a song saved with the timing screen\'s old default (1) takes the new default');
+  assert.deepEqual(L.countIn({ countBars: 2 }, 625, 3, 1), { bars: 2, clicks: 3, beatMs: 625, cueMs: 1875, ms: 3750 }, '2 bars of 3/4 at 96: the song\'s 2 is a floor under a device set to 1');
+  assert.deepEqual(L.countIn({}, 500, 4, 1).bars, 1, 'Stage settings → Count-in 1 bar');
+  assert.deepEqual(L.countIn({}, 500, 4, 4).ms, 8000, 'at most 4 bars');
+  assert.deepEqual(L.countIn({}, 500, 4, 9).bars, 4);
   assert.deepEqual(L.countIn({ countSec: 5 }, 0, 0), { bars: 0, clicks: 0, beatMs: 1000, cueMs: 0, ms: 5000, secs: 5 }, 'no BPM: a countdown in seconds');
 });
 
@@ -164,8 +169,8 @@ test('get ready is whole bars at the song\'s tempo: 1 bar of its meter by defaul
     assert.equal(C.prefs().settleBars, 4, 'at most 4 bars');
     // Every word lands on a click at both tempos: settle, the cue bar and the count-in are whole clicks from Start.
     for (const bpm of [60, 180]) {
-      const beat = 60000 / bpm, st = C.settleFor(beat, 4, null).ms, cnt = L.countIn({}, beat, 4);
-      assert.ok(Math.abs((st / beat) - Math.round(st / beat)) < 1e-9 && Math.abs(cnt.cueMs / beat - 4) < 1e-9 && Math.abs(cnt.ms / beat - 4) < 1e-9, bpm + ' BPM');
+      const beat = 60000 / bpm, st = C.settleFor(beat, 4, null).ms, cnt = L.countIn({}, beat, 4, C.prefs().countBars);
+      assert.ok(Math.abs((st / beat) - Math.round(st / beat)) < 1e-9 && Math.abs(cnt.cueMs / beat - 4) < 1e-9 && Math.abs(cnt.ms / beat - 12) < 1e-9, bpm + ' BPM (3 bars of count-in)');
     }
   } finally { delete global.localStorage; }
 });
@@ -326,4 +331,20 @@ test('pedal buttons: the usual keys with no setup; a learned button wins, one jo
     P.learn('back', 'b'); assert.deepEqual([P.action('b'), P.keys().go], ['back', undefined], 'one button, one job');
     P.clear(); assert.equal(P.action('n'), null);
   } finally { delete global.localStorage; }
+});
+
+test('STAGE-GIG-FIXES: a song with no timing moves at an even pace from its length, else 2 bars a line at its BPM, else 4 s; a solo counts as 4 lines', () => {
+  const ls = L.lines(L.parse('[Verse 1]\na\nb\n\n[Guitar solo]\n\n[Verse 2]\nc\nd'));
+  assert.equal(ls.length, 5);
+  assert.equal(L.durSec('3:30'), 210); assert.equal(L.durSec('245'), 245); assert.equal(L.durSec(''), 0); assert.equal(L.durSec('about 3 min'), 0);
+  const byLen = L.evenTimes(ls, { dur: 160, beatMs: 500, clicks: 4 });
+  assert.equal(byLen.from, 'length'); assert.equal(byLen.unit, 20);
+  assert.deepEqual(byLen.times, [0, 20, 40, 120, 140], 'the last line ends with the song; the solo takes 4 lines\' time');
+  const byBpm = L.evenTimes(ls, { dur: 0, beatMs: 500, clicks: 4 });
+  assert.equal(byBpm.from, 'bpm'); assert.deepEqual(byBpm.times, [0, 4, 8, 24, 28], '2 bars of 4/4 at 120 = 4 s a line');
+  const none = L.evenTimes(ls, {});
+  assert.equal(none.from, 'default'); assert.deepEqual(none.times, [0, 4, 8, 24, 28]);
+  // The follower runs it to the end with no input.
+  const f = L.follower(byBpm.times); f.start(0);
+  assert.equal(f.at(0).i, 0); assert.equal(f.at(25000).i, 3); assert.equal(f.at(60000).i, 4, 'the last line, by itself');
 });

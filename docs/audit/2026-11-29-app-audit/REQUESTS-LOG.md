@@ -1158,3 +1158,20 @@ it in other places too: sentence structure and word choice.
   as Bandleader only. Works with no signal. A check fails if a ⋮ item or lesson is added without an index entry. Needs
   his yes (pictures in samples/find/): the same box at the top of every tab's ⋮ (built, off), and a 🔎 in Home's header.
   Not published live (not in the pre-approved list).
+
+- **Dec 25, "i imported a song from dropbox. it worked. there's no way to close out of the stage mode...there's a back
+  button and the long tap x, but it's choppy and feels unstable. the X is not the same X we use throughout the app to
+  close a page...plus, it should go on the right hand side. the two flashing boxes need to be separated... Does the tap
+  line box stay around the lyrics for the whole song?... The Count in is too short... ii need two more bars of count
+  in."** (STAGE-GIG-FIXES, CHECKLIST).
+  - Close: the app's one close button, top right; one tap closes, mid-song too. The phone's Back closes Stage mode (Stage
+    settings first) and nothing underneath. The choppy feel came from the 1 s hold, Back acting on the screen under
+    Stage mode, and the setlist redrawing in view after it closed. ‹ Back (the song before) is now ‹ Previous.
+  - The two flashing boxes (the click's beat boxes) now sit apart: top-left corner, and just inside the close, top right.
+  - His question: on a timed song the gold line moved by itself, but after 3 lines with no tap it turned into a dashed
+    "Tap your line" box for the rest of the song; on his Dropbox song (no timing) it waited on line 1 for a tap. Now it
+    never needs a tap: timed songs follow the timing to the end; untimed songs move at an even pace from their length
+    (or BPM), labelled "Not timed yet · scrolling at an even pace".
+  - Count-in: 3 bars of 1 2 3 4 (was 1), accents kept; Stage settings → Count-in 1–4 bars; the words still land on time.
+  - Dev branch only, not published. Tests: GIG1–GIG4, LYR1–LYR5, stage-lyrics unit.
+  - **For the bandleader:** a song's own 3–4 bar count-in needs a database rule change (yes/no).

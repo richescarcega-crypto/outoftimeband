@@ -5097,6 +5097,9 @@ function _ootRenderTrailChip(){
 /** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
 function _ootBackOne(){
   var vis = function(el){ return !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; };
+  // STAGE-GIG-FIXES: Stage mode covers everything, so the phone's Back closes it (its settings first) before anything
+  // underneath; Back used to close the sheet or tab under it while Stage mode stayed open.
+  try { if(window.OOT_STAGE_MODE && OOT_STAGE_MODE.back()) return 'stage-mode'; } catch(err){}
   var pop = document.getElementById('home-menu-popup');
   if(pop){ pop.remove(); return 'menu'; }
   if(document.querySelector('.cal-ev-menu')){ _ootCloseEventMenus(); return 'event-menu'; }

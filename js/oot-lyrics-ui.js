@@ -828,7 +828,8 @@
         if (!yt) srcYt.title = 'Save the song\'s YouTube link in Song details first';
         var m = mtr();
         bpmWord.textContent = 'BPM ' + m.note + ' ';
-        cVal.textContent = st.bpm > 0 ? st.countBars + ' bar' + (st.countBars === 1 ? '' : 's') : st.countSec + ' s';
+        // STAGE-GIG-FIXES: the count-in is each player's Stage setting (3 bars unless changed); 2 here is this song's floor.
+        cVal.textContent = st.bpm > 0 ? (st.countBars === 2 ? '2+ bars' : 'Device') : st.countSec + ' s';
         cMinus.disabled = st.bpm > 0 ? st.countBars === 1 : st.countSec <= 0; cPlus.disabled = st.bpm > 0 ? st.countBars === 2 : st.countSec >= 15;
         g4.hidden = !(st.bpm > 0 && m.compound);
         var nums = []; for (var q = 1; q <= m.pulses; q++) nums.push(q);

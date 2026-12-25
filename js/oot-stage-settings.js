@@ -206,6 +206,21 @@
     gp.onclick = function () { sv = Math.min(4, sv + 1); C.setPrefs({ settleBars: sv }); paintSettle(); changed(); };
     paintSettle();
 
+    // Count-in (STAGE-GIG-FIXES, Rich Dec 25: "The Count in is too short. it's on me too fast. ii need two more bars of
+    // count in."): bars of 1 2 3 4 after READY SET, 3 unless changed. The lyrics' timing starts after it, so the words
+    // still land on time.
+    card.appendChild(el('h3', '', 'Count-in'));
+    var cs = el('div', 'ss-step');
+    var cm = button('ss-count-minus', '\u2212', 'Shorter count-in'), cv = el('span', 'ss-val ss-count'), cp = button('ss-count-plus', '+', 'Longer count-in');
+    cs.appendChild(cm); cs.appendChild(cv); cs.appendChild(cp); card.appendChild(cs);
+    card.appendChild(el('div', 'ss-help', 'Bars of 1 2 3 4 after READY SET, before the song. A song set to 2 bars on its timing screen gets at least 2.'));
+    var cb = C ? C.prefs().countBars : null;
+    if (cb == null) cb = (root.OOT_LYRICS && root.OOT_LYRICS.COUNT_BARS) || 3;
+    function paintCount() { cv.textContent = cb + ' bar' + (cb === 1 ? '' : 's'); cm.disabled = cb <= 1; cp.disabled = cb >= 4; }
+    cm.onclick = function () { cb = Math.max(1, cb - 1); C.setPrefs({ countBars: cb }); paintCount(); changed(); };
+    cp.onclick = function () { cb = Math.min(4, cb + 1); C.setPrefs({ countBars: cb }); paintCount(); changed(); };
+    paintCount();
+
     // Text size
     card.appendChild(el('h3', '', 'Text size'));
     var ts = el('div', 'ss-step');

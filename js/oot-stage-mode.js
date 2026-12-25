@@ -15,7 +15,17 @@
  * (a lyrics song) and ⋮ for Stage settings (js/oot-stage-settings.js; never mid-song). A−/A+ became a pinch: two
  * fingers anywhere resize the words ("Text 120%"), then a small pill offers "Keep this size: All songs · This song
  * only" for 5 s (after the song, if one is playing). With no choice the size stays for this song tonight. While a song
- * plays, ✕ only stops it by a 1 s hold ("Stop this song?"), and the screen-sleep note lives in Stage settings.
+ * plays, the screen-sleep note lives in Stage settings.
+ * STAGE-GIG-FIXES (Rich Dec 25, after a song on his phone: "there's no way to close out of the stage mode... the X is
+ * not the same X we use throughout the app to close a page... plus, it should go on the right hand side. the two
+ * flashing boxes need to be separated"):
+ *  - The close is the app's one close button (js/oot-close.js: the round quiet circle with the drawn X), top right, and
+ *    one tap closes Stage mode, mid-song too (no hold, no confirm: no close in the app asks). Closing mid-song stops the
+ *    song; reopening Stage mode comes back to that song at Ready.
+ *  - The phone's Back closes Stage mode (Stage settings first, when it's open): the app's Back handler asks back()
+ *    before anything underneath, so Back never changes the screen under Stage mode while it stays open.
+ *  - The click's two boxes sit apart: one in the top-left corner, one beside the close button in the top-right.
+ *  - ‹ Previous (it said ‹ Back, which read as a way out) goes to the song before.
  */
 (function (root) {
   'use strict';
@@ -48,16 +58,17 @@
     if (document.getElementById('oot-stagemode-css')) return;
     var s = document.createElement('style'); s.id = 'oot-stagemode-css';
     s.textContent = [
+      // Always dark: the shared close button takes the sheets' dark quiet colours here, whatever the app's theme.
+      '#oot-stagemode{--sh-quiet-bg:rgba(255,255,255,.13);--sh-quiet-ink:#e6effc;--sh-focus:#f5c518}',
       '#oot-stagemode{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:"Exo 2",system-ui,sans-serif;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}',
       '#oot-stagemode .sm-top{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #1d2a44}',
       '#oot-stagemode .sm-top button{min-width:48px;min-height:48px;background:none;border:1px solid #2b3f66;border-radius:10px;color:#e8f0ff;font-size:18px}',
-      '#oot-stagemode .sm-x{font-size:22px!important}',
       // Always dark: the app's light theme styles buttons in pop-ups; not here.
       'body.light #oot-stagemode button,#oot-stagemode button{background:#0b1424!important;color:#e8f0ff!important;-webkit-text-fill-color:#e8f0ff!important;box-shadow:none!important}',
       'body.light #oot-stagemode .sm-nav .sm-fwd,#oot-stagemode .sm-nav .sm-fwd{background:#13254a!important}',
       '#oot-stagemode .sm-top button:not(.sm-x){border-radius:10px!important;border:1px solid #2b3f66!important}',
-      // The app turns every ✕ into its round close button (.oot-close) and lightens it in light mode; here it stays dark.
-      ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9) #oot-stagemode button.sm-x{background:rgba(255,255,255,.14)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:none!important}',
+      // The close: the app's one close button (js/oot-close.js), last on the row, top right.
+      '#oot-stagemode .sm-top .sm-x{margin-left:2px}',
       '#oot-stagemode .sm-where{flex:1;min-width:0;text-align:center;font-size:16px;color:#c9d8f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '#oot-stagemode .sm-where b{color:#ffd84a;font-weight:700}',
       // A lyrics song: the title on the left with "Song 1 of 5" under it; the boxes and ⋮ on the right.
@@ -65,18 +76,13 @@
       '#oot-stagemode .sm-where small{display:block;font-size:.72em;font-weight:500;color:#8a93a8}',
       '#oot-stagemode.sm-running .sm-where{font-size:clamp(15px,3.8vw,24px);color:#8a93a8;font-weight:600}',
       '#oot-stagemode.sm-running .sm-where small{display:none}',
-      '#oot-stagemode .sm-bx{display:flex;align-items:center}',
-      '#oot-stagemode .sm-bx:empty{display:none}',
+      // The click's two boxes, apart: one in each top corner (the right one just inside the close button).
+      '#oot-stagemode .sm-cue{display:flex;align-items:center;flex:0 0 auto}',
+      '#oot-stagemode .sm-cue:empty{display:none}',
       '#oot-stagemode.sm-running .sm-menu{display:none}',
-      // Mid-song ✕ is only a hold-to-stop: dim, and a ring fills while it's held.
-      '#oot-stagemode.sm-running .sm-x{opacity:.5}',
-      '#oot-stagemode .sm-x{position:relative;overflow:hidden}',
-      '#oot-stagemode .sm-x i{position:absolute;inset:0;border-radius:inherit;background:conic-gradient(#ff6b74 calc(var(--h,0)*1turn),transparent 0);opacity:.85;pointer-events:none}',
-      '#oot-stagemode.sm-running .sm-x.holding{opacity:1}',
-      // Small messages under the top bar: "Text 120%", "Hold ✕ to stop this song", "Stop this song?".
+      // Small messages under the top bar: "Text 120%".
       '#oot-stagemode .sm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);z-index:5;background:#13254a;border:1px solid #4a9eff;color:#fff;border-radius:999px;padding:8px 16px;font-size:clamp(15px,3.6vw,22px);font-weight:700;white-space:nowrap;pointer-events:none}',
       '#oot-stagemode .sm-toast[hidden]{display:none}',
-      '#oot-stagemode .sm-toast.stop{background:#3a0e14;border-color:#ff6b74}',
       // After a pinch: keep the size for all songs, or this song only.
       '#oot-stagemode .sm-keep{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;background:#0b1424;border:1px solid #4a9eff;border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 6px 24px rgba(0,0,0,.6);white-space:nowrap;font-size:clamp(14px,3.4vw,19px);color:#c9d8f5}',
       '#oot-stagemode .sm-keep[hidden]{display:none}',
@@ -195,7 +201,6 @@
     if (!st) return;
     if (SET() && SET().isOpen()) return;   // Stage settings has the keys (the pedal test)
     var k = e.key;
-    if (k === 'Escape' && st.lyr && st.lyr.running()) { e.preventDefault(); toast('Hold ✕ to stop this song'); return; }   // never mid-song
     // STAGE-LYRICS: on a song with lyrics the pedal moves the line, never the song (Next song stays a button).
     if (st.lyr && k !== 'Escape') { st.lyr.key(e); return; }
     if (SET() && k !== 'Escape') {   // a stomp box's learned buttons on a song card with no lyrics
@@ -220,12 +225,12 @@
     var pos = (it.set ? esc(it.set) + ' · ' : '') + 'Song ' + it.num + ' of ' + it.total;
     var where = lyrSong ? esc(it.title) + '<small>' + pos + '</small>' : it.kind === 'song' ? (it.set ? '<b>' + esc(it.set) + '</b> · ' : '') + 'Song ' + it.num + ' of ' + it.total : '<b>' + esc(it.title) + '</b>';
     ov.querySelector('.sm-where').innerHTML = where;
-    var slot = ov.querySelector('.sm-bx'); slot.textContent = '';
+    var cueL = ov.querySelector('.sm-cue-l'), cueR = ov.querySelector('.sm-cue-r'); cueL.textContent = ''; cueR.textContent = '';
     var body = ov.querySelector('.sm-body');
     if (st.lyr) { st.lyr.destroy(); st.lyr = null; }
     if (st.cbar) { st.cbar.destroy(); st.cbar = null; }
     if (it.kind === 'song' && it.lyrics && root.OOT_STAGE_LYRICS) {
-      st.lyr = root.OOT_STAGE_LYRICS.mount(body, it, { memKey: st.posKey + '#' + st.i, ov: ov, boxSlot: slot, clock: clockFor(it), bpm: bpmFor(it), tempoLine: tempoLine(it),
+      st.lyr = root.OOT_STAGE_LYRICS.mount(body, it, { memKey: st.posKey + '#' + st.i, ov: ov, boxSlots: [cueL, cueR], clock: clockFor(it), bpm: bpmFor(it), tempoLine: tempoLine(it),
         nextSong: function () { if (st.i < st.items.length - 1) go(1); }, prevSong: function () { go(-1); },
         pinching: function () { return !!(st && st.pinch); },
         onPhase: function (ph) { if (st && ph === 'done' && st.keepLater) { var kl = st.keepLater; st.keepLater = null; keepPill(kl.key, kl.v); } } });
@@ -258,7 +263,8 @@
       fwd.innerHTML = last ? 'Back to the start<small>' + esc(first ? first.title : '') + '</small>' : 'Next song ›' + (it.next ? '<small>' + esc(it.next) + '</small>' : '');
     } else fwd.textContent = last ? 'Back to the start' : 'Next ›';
     fwd.setAttribute('aria-label', last ? 'Back to the first song' : st.lyr ? 'Next song' + (it.next ? ': ' + it.next : '') : 'Next');
-    ov.querySelector('.sm-back').textContent = '‹ Back';
+    ov.querySelector('.sm-back').textContent = '‹ Previous';
+    ov.querySelector('.sm-back').setAttribute('aria-label', 'Previous song');
     ov.querySelector('.sm-menu').hidden = false;
   }
 
@@ -269,15 +275,17 @@
     css();
     var ov = document.createElement('div'); ov.id = 'oot-stagemode'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Stage mode');
     ov.innerHTML = (opts.revLabel && /draft/i.test(opts.revLabel) ? '<div class="sm-draft">' + esc(opts.revLabel) + '</div>' : '') +
-      '<div class="sm-top"><button type="button" class="sm-x" aria-label="Close stage mode">✕<i></i></button><div class="sm-where" aria-live="polite"></div>' +
-      '<div class="sm-bx"></div><button type="button" class="sm-menu" aria-label="Stage settings">⋮</button></div>' +
+      '<div class="sm-top"><div class="sm-cue sm-cue-l" aria-hidden="true"></div><div class="sm-where" aria-live="polite"></div>' +
+      '<button type="button" class="sm-menu" aria-label="Stage settings">⋮</button><div class="sm-cue sm-cue-r" aria-hidden="true"></div>' +
+      '<button type="button" class="sm-x oot-close" aria-label="Close Stage mode">' + (root._ootCloseSvg || '×') + '</button></div>' +
       '<div class="sm-body"></div><div class="sm-next"></div>' +
-      '<div class="sm-nav"><button type="button" class="sm-back">‹ Back</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-saved" style="display:none"></div>' +
+      '<div class="sm-nav"><button type="button" class="sm-back">‹ Previous</button><button type="button" class="sm-fwd">Next ›</button></div><div class="sm-saved" style="display:none"></div>' +
       '<div class="sm-toast" hidden aria-live="polite"></div><div class="sm-keep" hidden role="group" aria-label="Keep this size"></div>';
     document.body.appendChild(ov);
     var posKey = 'oot_stage_pos_' + str(opts.key), saved = Number(store(posKey));
     st = { ov: ov, items: list, i: saved >= 0 && saved < list.length ? saved : 0, posKey: posKey, scale: 1, clocks: {}, awake: '', status: opts.status, onClose: opts.onClose };
-    holdToStop(ov.querySelector('.sm-x'));
+    // One tap closes, mid-song too.
+    ov.querySelector('.sm-x').onclick = function (e) { e.stopPropagation(); close(); };
     ov.querySelector('.sm-menu').onclick = function (e) {
       e.stopPropagation();
       if (!SET() || (st.lyr && st.lyr.running())) return;
@@ -291,29 +299,6 @@
     root.addEventListener('online', paintSaved); root.addEventListener('offline', paintSaved);
     paint(); wake(); paintSaved();
     return true;
-  }
-  /** ✕: a tap closes Stage mode between songs. While a song plays it only stops the song, by a 1 s hold. */
-  function holdToStop(x) {
-    var t0 = 0, raf = null, done = false;
-    function off() { if (raf) cancelAnimationFrame(raf); raf = null; t0 = 0; x.classList.remove('holding'); x.style.setProperty('--h', '0'); }
-    x.addEventListener('pointerdown', function (e) {
-      if (!st || !st.lyr || !st.lyr.running()) return;
-      e.stopPropagation(); done = false; t0 = Date.now(); x.classList.add('holding'); toast('Stop this song?', 'stop');
-      var loop = function () {
-        if (!t0) return;
-        var p = Math.min(1, (Date.now() - t0) / 1000); x.style.setProperty('--h', p.toFixed(3));
-        if (p >= 1) { done = true; off(); toast(''); if (st && st.lyr) st.lyr.stopSong(); return; }
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { x.addEventListener(ev, function () { if (t0) { off(); toast('Hold ✕ to stop this song'); } }); });
-    x.onclick = function (e) {
-      e.stopPropagation();
-      if (done) { done = false; return; }
-      if (st && st.lyr && st.lyr.running()) return;   // mid-song: only the hold
-      close();
-    };
   }
   /** The size choice after a pinch (5 s). No choice: this song keeps it tonight, on this device. */
   var keepT = null;
@@ -379,22 +364,33 @@
     ov.addEventListener('pointerup', up);
     ov.addEventListener('pointercancel', up);
   }
+  /** The phone's Back (js/oot-app.js _ootBackOne asks this first): Stage settings closes first, then Stage mode.
+   *  true when Stage mode was open and took the Back. */
+  function back() {
+    if (!st) return false;
+    if (SET() && SET().isOpen()) { SET().close(); return true; }
+    close();
+    return true;
+  }
   function close() {
     if (!st) return;
     try { if (st.lock) st.lock.release(); } catch (e) {}
     if (SET()) SET().close();
-    if (st.lyr) { st.lyr.destroy(); st.lyr = null; }
+    if (st.lyr) { if (st.lyr.running()) st.lyr.toReady(); st.lyr.destroy(); st.lyr = null; }   // a song playing stops; reopening: Ready
     if (st.cbar) { st.cbar.destroy(); st.cbar = null; }
     Object.keys(st.clocks || {}).forEach(function (c) { st.clocks[c].stop(); });
     var after = st.onClose;   // STAGE-LYRICS: the setlist redraws (its no-tempo line counts what was on stage)
-    setTimeout(function () { try { if (after) after(); } catch (e) {} }, 0);
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onVis);
     root.removeEventListener('online', paintSaved); root.removeEventListener('offline', paintSaved);
-    if (st.ov) st.ov.remove();
+    var ov = st.ov;
     st = null;
+    // STAGE-GIG-FIXES: the screen underneath redraws while Stage mode still covers it, then Stage mode goes in one
+    // step (it used to go first and the setlist redrew in view a moment later: the "choppy" close).
+    try { if (after) after(); } catch (e) {}
+    if (ov) ov.remove();
   }
 
-  var api = { open: open, close: close, items: items, songKey: songKey, _state: function () { return st; } };
+  var api = { open: open, close: close, back: back, isOpen: function () { return !!st; }, items: items, songKey: songKey, _state: function () { return st; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.OOT_STAGE_MODE = api;
 })(typeof self !== 'undefined' ? self : this);

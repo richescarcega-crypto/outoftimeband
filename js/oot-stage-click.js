@@ -15,7 +15,8 @@
  *
  * create({ bpm, meter }) -> { start(atMs?), align(at), say(words), stop(), running(), origin(), beatMs, beatAt(now),
  *   nextBeat(now), bpm }
- * boxes(clock) -> { el, paint(now), destroy() }: the two boxes only (Stage mode's top bar on a lyrics song).
+ * boxes(clock) -> { el, paint(now), split(left, right), destroy() }: the two boxes only; split() puts them in Stage
+ *   mode's two top corners on a lyrics song (STAGE-GIG-FIXES).
  * bar(clock) -> { el, paint(now), toggle(on), destroy() }: ♩ Click and the two boxes (a song card with no lyrics).
  * log: every sound booked ({ type: click|voice|tone, at (ms), when, ctxAt, word, n }), newest last, for the proof.
  */
@@ -34,10 +35,13 @@
       volume: typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : 0.85, accent: p.accent !== false,
       // Get ready (Rich Dec 24: "tapping start should start the click... for a beat of 4 or whatever the Time is"):
       // whole bars of the click at the song's tempo after Start, before the cue bar. null: the default, 1 bar.
-      settleBars: typeof p.settleBars === 'number' ? Math.max(0, Math.min(4, Math.round(p.settleBars))) : null };
+      settleBars: typeof p.settleBars === 'number' ? Math.max(0, Math.min(4, Math.round(p.settleBars))) : null,
+      // STAGE-GIG-FIXES (Rich Dec 25: "i need two more bars of count in"): bars of 1 2 3 4 after READY SET, 1 to 4.
+      // null: the default, 3 bars (js/oot-lyrics.js countIn).
+      countBars: typeof p.countBars === 'number' ? Math.max(1, Math.min(4, Math.round(p.countBars))) : null };
   }
   function setPrefs(ch) {
-    var p = prefs(), o = { mode: p.mode, volume: p.volume, accent: p.accent, settleBars: p.settleBars };
+    var p = prefs(), o = { mode: p.mode, volume: p.volume, accent: p.accent, settleBars: p.settleBars, countBars: p.countBars };
     Object.keys(ch || {}).forEach(function (k) { o[k] = ch[k]; });
     savePrefs(o);
     return prefs();
@@ -185,7 +189,12 @@
       '#oot-stagemode .sc-box.on.accent{background:#ffd84a;border-color:#fff1b0}',
       // In Stage mode's top bar (a lyrics song): small but high-contrast, readable at the edge of sight.
       '#oot-stagemode .sm-top .sc-boxes{gap:clamp(6px,1vw,10px)}',
-      '#oot-stagemode .sm-top .sc-box{width:clamp(30px,5.2vmin,48px);height:clamp(30px,5.2vmin,48px);border-radius:8px}'
+      '#oot-stagemode .sm-top .sc-box{width:clamp(30px,5.2vmin,48px);height:clamp(30px,5.2vmin,48px);border-radius:8px}',
+      // STAGE-GIG-FIXES (Rich Dec 25: "the two flashing boxes need to be separated to provide better feedback to the
+      // eyes"): one box in each top corner of Stage mode, the size of the close button's circle or bigger, so the
+      // left-right swing reads at a glance from a mic stand in the dark.
+      '#oot-stagemode .sm-top .sm-cue .sc-box{width:clamp(40px,7vmin,64px);height:clamp(40px,7vmin,64px);border-radius:10px;border-width:2px}',
+      '#oot-stagemode .sm-top .sm-cue .sc-box[hidden]{display:none}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -196,11 +205,11 @@
     var el = document.createElement('div'); el.className = 'sc-boxes'; el.setAttribute('aria-hidden', 'true');
     var b0 = document.createElement('div'); b0.className = 'sc-box'; var b1 = document.createElement('div'); b1.className = 'sc-box';
     el.appendChild(b0); el.appendChild(b1);
-    var timer = null, last = '', dead = false;
+    var timer = null, last = '', dead = false, split = false;
     function paint(now) {
       var on = clock.running(), pr = prefs();
       if (on) ensure();
-      el.hidden = !pr.visual;
+      el.hidden = !pr.visual; b0.hidden = b1.hidden = !pr.visual;
       var b = on ? clock.beatAt(now == null ? Date.now() : now) : null;
       // A box lights for the first 45% of its beat, the two in turn; the first beat of each bar is gold.
       var lit = b && b.phase < 0.45 ? (b.n % 2 === 0 ? 0 : 1) : -1, acc = !!(b && b.inBar === 0 && pr.accent);
@@ -212,7 +221,10 @@
     function ensure() { if (!timer && !dead) timer = setInterval(function () { paint(); }, 20); }
     if (clock.running()) ensure();
     paint();
-    return { el: el, paint: function (t) { last = ''; paint(t); }, destroy: function () { dead = true; clearInterval(timer); timer = null; } };
+    return { el: el, paint: function (t) { last = ''; paint(t); },
+      /** STAGE-GIG-FIXES: the first box into `left`, the second into `right` (Stage mode's two top corners). */
+      split: function (left, right) { split = true; left.textContent = ''; right.textContent = ''; left.appendChild(b0); right.appendChild(b1); last = ''; paint(); },
+      destroy: function () { dead = true; clearInterval(timer); timer = null; if (split) { if (b0.parentNode) b0.remove(); if (b1.parentNode) b1.remove(); } } };
   }
   /** A song card with no lyrics: ♩ Click to start or stop the click, and the two boxes. Its settings are in Stage
    *  settings. */

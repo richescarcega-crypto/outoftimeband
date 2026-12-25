@@ -238,15 +238,52 @@
     if (bpm > 0) out.b = t.map(function (x) { return Math.round(x * bpm / 60 * 100) / 100; });
     return out;
   }
-  /** The count-in before the song starts: beats at the BPM (default 4), or seconds when there's no BPM (default 3). */
-  function countIn(doc, beatMs, clicks) {
-    // The cue bar (READY · SET · 3 · 4) and the count-in the singer speaks to the band (1 · 2 · 3 · 4; 1 or 2 bars),
-    // one click each, on the song's meter. With no BPM: a plain countdown in seconds (default 3).
+  /**
+   * The count-in before the song starts (STAGE-GIG-FIXES, Rich Dec 25: "The Count in is too short. it's on me too
+   * fast. i need two more bars of count in."). The cue bar (READY · SET · 3 · 4) and then the count-in the singer says
+   * to the band (1 · 2 · 3 · 4), one click each, on the song's meter. The count-in is 1 to 4 bars: this device's Stage
+   * setting (devBars), 3 bars unless changed (it was 1). A song's own saved count-in (countBars, 1 or 2 from the timing
+   * screen) is a floor: a song set to 2 bars never gets fewer, and a song saved with 1 (the timing screen's old default,
+   * never a real choice) takes the device's. With no BPM: a plain countdown in seconds (default 3).
+   */
+  var COUNT_BARS = 3;
+  function countBarsFor(doc, devBars) {
+    var dev = devBars != null && devBars !== '' && isFinite(Number(devBars)) ? Math.max(1, Math.min(4, Math.round(Number(devBars)))) : COUNT_BARS;
+    var own = Number(doc && doc.countBars) === 2 ? 2 : 1;
+    return Math.max(dev, own);
+  }
+  function countIn(doc, beatMs, clicks, devBars) {
     beatMs = Number(beatMs) || 0; clicks = Math.max(1, Math.min(16, Math.round(Number(clicks) || 4)));
-    var bars = Number(doc && doc.countBars) === 2 ? 2 : 1;
+    var bars = countBarsFor(doc, devBars);
     var secs = Math.max(0, Math.min(15, doc && doc.countSec != null ? Number(doc.countSec) || 0 : 3));
     if (!(beatMs > 0)) return { bars: 0, clicks: 0, beatMs: 1000, cueMs: 0, ms: secs * 1000, secs: secs };
     return { bars: bars, clicks: clicks, beatMs: beatMs, cueMs: clicks * beatMs, ms: bars * clicks * beatMs };
+  }
+  /** "3:45" (or plain seconds) as seconds; 0 when unknown. */
+  function durSec(d) {
+    var s = String(d == null ? '' : d).trim(), m = /^(\d{1,3}):([0-5]\d)$/.exec(s);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    return /^\d{2,4}$/.test(s) ? Number(s) : 0;
+  }
+  /**
+   * STAGE-GIG-FIXES (Rich Dec 25: "there will hardly ever be a time during a live gig when i'll be able to reach for
+   * the screen to tap it"). A song with no timing yet still moves by itself: an even pace from the song's start (beat
+   * 1 after the count-in). An instrumental line (a solo) counts as 4 sung lines. The pace comes from the song's length
+   * when it's known (the last line ends with the song), else 2 bars a line at the BPM, else 4 seconds a line.
+   * -> { times: [seconds per line], unit (seconds a sung line), from: 'length' | 'bpm' | 'default' }
+   */
+  function evenTimes(ls, o) {
+    o = o || {};
+    var w = (ls || []).map(function (l) { return l && l.inst ? 4 : 1; });
+    var sum = w.reduce(function (a, b) { return a + b; }, 0);
+    if (!sum) return { times: [], unit: 0, from: 'default' };
+    var dur = Number(o.dur) || 0, beatMs = Number(o.beatMs) || 0, clicks = Number(o.clicks) || 4, unit, from;
+    if (dur >= 30 && dur <= 1800) { unit = dur / sum; from = 'length'; }
+    else if (beatMs > 0) { unit = 2 * clicks * beatMs / 1000; from = 'bpm'; }
+    else { unit = 4; from = 'default'; }
+    unit = Math.max(1.5, Math.min(20, unit));
+    var t = 0, times = w.map(function (x) { var at = Math.round(t * 1000) / 1000; t += x * unit; return at; });
+    return { times: times, unit: Math.round(unit * 1000) / 1000, from: from };
   }
   /** The words on each click of the cue bar and the count-in: READY, SET, 3, 4 … then 1, 2, 3, 4 (each bar). */
   function cueWords(clicks, bars) {
@@ -339,7 +376,7 @@
   }
 
   var api = { parse: parse, toText: toText, expandRepeats: expandRepeats, keepOnce: keepOnce, copyPart: copyPart, carry: carry, lines: lines, partStarts: partStarts, summary: summary,
-    timingFor: timingFor, timesAt: timesAt, mapFromTaps: mapFromTaps, countIn: countIn, cueWords: cueWords, record: record, follower: follower, fmtTime: fmtTime, labelOf: labelOf, MAX_TEXT: MAX_TEXT, MAX_PARTS: MAX_PARTS, MAX_LINES: MAX_LINES };
+    timingFor: timingFor, timesAt: timesAt, mapFromTaps: mapFromTaps, countIn: countIn, countBarsFor: countBarsFor, COUNT_BARS: COUNT_BARS, durSec: durSec, evenTimes: evenTimes, cueWords: cueWords, record: record, follower: follower, fmtTime: fmtTime, labelOf: labelOf, MAX_TEXT: MAX_TEXT, MAX_PARTS: MAX_PARTS, MAX_LINES: MAX_LINES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OOT_LYRICS = Object.assign(root.OOT_LYRICS || {}, api);
 })(typeof self !== 'undefined' ? self : this);

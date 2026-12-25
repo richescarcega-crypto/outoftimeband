@@ -5397,6 +5397,57 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   - **Who gets stuck:** a new bandleader on a mid-size Android phone who has just saved the band's links and can't see them.
   - **Proof:** on a 412 × 846 Galaxy viewport, after saving links with New here? showing, both buttons are visible.
 
+## STAGE-GIG-FIXES: Stage mode on a real gig (the bandleader, Dec 25)
+
+"i imported a song from dropbox. it worked. there's no way to close out of the stage mode...there's a back button and
+the long tap x, but it's choppy and feels unstable. the X is not the same X we use throughout the app to close a page...
+plus, it should go on the right hand side. the two flashing boxes need to be separated... Does the tap line box stay
+around the lyrics for the whole song?... there will hardly ever be a time during a live gig when i'll be able to reach
+for the screen to tap it. The Count in is too short. it's on me too fast. ii need two more bars of count in."
+
+- [x] **STAGE-GIG-FIXES** *Who got stuck:* the bandleader, singing from his phone on a mic stand, with a song imported
+  from Dropbox (lyrics, no timing yet).
+  - **Closing.** *Cause:* mid-song ✕ only stopped the song after a 1 s hold (a red ring and a "Stop this song?" pill;
+    a plain tap just flashed "Hold ✕ to stop this song"), and only then did a second tap close. The phone's Back didn't
+    know about Stage mode: it closed the sheet or tab underneath while Stage mode stayed on top. On close, Stage mode
+    went first and the setlist redrew in view a moment later. ‹ Back (the song before) read as a way out. *Fix:* the
+    app's one close button (js/oot-close.js), top right; one tap closes, mid-song too (no confirm: no close in the app
+    asks; closing mid-song stops the song, and reopening comes back to it at Ready). Back closes Stage settings, then
+    Stage mode, and nothing else (`_ootBackOne` asks `OOT_STAGE_MODE.back()` first). The setlist redraws under Stage mode
+    before it goes. ‹ Back is now ‹ Previous. Escape closes it the same way.
+  - **The two flashing boxes** were the click's beat boxes, side by side in the top bar. Now one sits in the top-left
+    corner and one just inside the close button, top right, each at least 40 px (the close button's size), on one line
+    with it: the beat swings left-right across the whole phone.
+  - **The tap line box** was the current line. On a timed song it moved by itself, but after 3 lines with no tap it
+    became a dashed box saying "Tap your line" for the rest of the song. On a song with no timing (his Dropbox song) it
+    sat on the first line until a tap, swipe or pedal. *Fix:* the line never asks for a tap. A timed song follows its
+    timing from beat 1 to the last line and ends by itself. A song with no timing moves at an even pace (from its
+    length; else 2 bars a line at its BPM; else 4 s; a solo counts as 4 lines), with "Not timed yet · scrolling at an
+    even pace". Taps, swipes and the pedal stay as corrections.
+  - **The count-in** was get ready (1 bar), READY SET 3 4 (1 bar), then 1 bar of 1 2 3 4. Now 3 bars of 1 2 3 4 by
+    default, accents kept ("1 2 3 4 ×3" under Start, "bar 2 of 3" while counting). Stage settings → Count-in: 1–4 bars.
+    The line timing starts after it, so the words land on their beats. A song's own count-in (2 bars, timing screen)
+    is a floor; its timing screen now says Device or 2+ bars.
+  - No database rule change; settings are per device.
+  - *Proof:* browser GIG1–GIG4 (`stagegig.browser.test.mjs`) on private emulator ports (8291/9291), Lantern Street
+    (fictional): Kit makes the band, songs, lyrics, a tapped timing and a sent setlist through the app; Jo, as a
+    musician, checks the close (component, top right, 40 px), the cue positions, one-tap close mid-song, Back (settings,
+    then Stage mode, one step) and Escape; the 3-bar count-in beat by beat with accents; every line of a timed song on
+    its millisecond with no input, through the solo, to "Song done"; Count-in 2 bars moving the words; the untimed song
+    at 10 s a line to the end and a tap as a correction. LYR1–LYR5 updated (LYR5 checks the spoken 3-bar count and
+    each bar's accent at 60 and 180 BPM). Unit `stage-lyrics.unit` (countIn, evenTimes). Shortcuts named in the test:
+    the YouTube stand-in, the fake clock, Stage mode's state read with page.evaluate for exact times, page.goBack for
+    Back. Pictures: `samples/stage-fixes/` (before-/after-, phone 412 px, dark).
+- [ ] **STAGE-GIG-COUNT-PER-SONG** *(needs the bandleader's yes: a database rule change)* A song's own count-in of 3 or
+  4 bars. The lyrics rule allows `countBars` 1 or 2 only, so per-song is "at least 2" for now; per device covers 1–4.
+  *Proof:* rules test LYR-R accepts 1–4 and the timing screen offers Device / 1–4.
+- [ ] **STAGE-GIG-STOP-TOUCH** *(found Dec 25)* With no hold on ✕, a song can be stopped early only by the close (which
+  also leaves Stage mode), End, or holding the back pedal at its start. A singer who bails out of a song by touch and
+  wants the next song closes and reopens. *Proof:* a phone-only test stops a song mid-way and reaches Next song in two
+  taps or fewer, without a hold.
+- [ ] **STAGE-GIG-REHEARSAL** Try the even pace and the 3-bar count-in with the band at a rehearsal (a browser can't
+  tell whether 10 s a line feels right for a real song). *Proof:* the bandleader's word after a run-through.
+
 ## Invitations nobody accepted (INVITE-FOLLOWUP, the bandleader, Dec 25, request 440)
 
 "Zach and Rachel... neither has joined the band. I should get some sort of notification and a choice of what to do
