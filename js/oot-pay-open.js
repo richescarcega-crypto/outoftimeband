@@ -205,10 +205,11 @@
   // ── Styles ────────────────────────────────────────────────────────────────────────────────────────────────────
   var css = [
     // Under the Pay totals: one quiet line; Change is a text button with a 44 px tap area. Dark mode: the same hues, light
-    // enough for 4.5:1 on the Pay header's brightest blue (#0e67d1; phone audit PA1).
+    // enough for 4.5:1 on the Pay header's brightest blue (#0e67d1; phone audit PA1). Change is white: the blue
+    // behind it reaches #116cd4, where the old #e3f0ff read 4.41:1 (design audit DA1); white reads 5.1:1.
     '#pay-vis{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;margin:-2px 0 10px;padding:0 14px;font:400 13px/1.35 "Exo 2",sans-serif;color:#e6eefb;}',
     'body.light #pay-vis{color:#4a5d7e;}',
-    '#pay-vis .pay-vis-change{background:none;border:0;padding:0 4px;min-height:44px;margin:-12px 0;color:#e3f0ff;font:700 13px "Exo 2",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    '#pay-vis .pay-vis-change{background:none;border:0;padding:0 4px;min-height:44px;margin:-12px 0;color:#fff;font:700 13px "Exo 2",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     'body.light #pay-vis .pay-vis-change{color:#1d5fbf;}',
     // The owner's one-time Home card, in the Home notices' colours.
     '#home-payopen-notice{box-sizing:border-box;width:100%;margin:0 0 8px;padding:12px;border:1px solid #637baa;border-radius:12px;background:#172d53;color:#fff;font:400 14px/1.4 "Exo 2",sans-serif;}',
