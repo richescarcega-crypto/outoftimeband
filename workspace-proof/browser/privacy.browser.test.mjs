@@ -63,6 +63,9 @@ async function agendaDay(page, d) {
   // Wait for the band's events to arrive (an empty day stays empty).
   await page.waitForSelector('#cal-agenda .ag-day[data-date="' + ymd(d) + '"]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(800);
+  // OFFLINE-SHOW: a busy row says "A bandmate" until the band's names arrive (a moment later after a reload); give them
+  // up to 5 s, then read whatever the screen says.
+  await page.waitForFunction((ds) => !/A bandmate/.test((document.querySelector('#cal-agenda .ag-day[data-date="' + ds + '"]') || {}).innerText || ''), ymd(d), { timeout: 5000 }).catch(() => {});
   if (!(await day.count())) return [];
   await day.scrollIntoViewIfNeeded();
   return day.locator('.ag-row').evaluateAll((r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
