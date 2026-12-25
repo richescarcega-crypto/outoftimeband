@@ -8554,9 +8554,12 @@ function _ootListenBandChat(){
         }
         // The Home ⋮ menu opened before your role arrived (just after the app opens) had no leader items (Change logo,
         // Change band photo, Band activity): draw it again now (FF1).
-        if(_was !== _role && document.getElementById('home-menu-popup')){ document.getElementById('home-menu-popup').remove(); try { toggleHomeMenu(); } catch(e2){} }
+        // Not a menu already handing off to the sheet you chose (MENU-DIM-FLASH keeps it up, untappable, for a moment): it
+        // would come back over that sheet (onboarding OB4: Mates ⋮ reopened over Invite a musician).
+        var _menuOpen = function(id){ var m = document.getElementById(id); return m && m.style.pointerEvents !== 'none' && !(_ootMenuGoing && _ootMenuGoing.id === id) ? m : null; };
+        if(_was !== _role && _menuOpen('home-menu-popup')){ document.getElementById('home-menu-popup').remove(); try { toggleHomeMenu(); } catch(e2){} }
         // The same for Mates ⋮ opened right after Create my band or a join: Invite a musician and Roles come in (OB3).
-        if(_was !== _role && document.getElementById('band-roster-action-backdrop')){ document.getElementById('band-roster-action-backdrop').remove(); try { toggleBandRosterMenu(); } catch(e2){} }
+        if(_was !== _role && _menuOpen('band-roster-action-backdrop')){ document.getElementById('band-roster-action-backdrop').remove(); try { toggleBandRosterMenu(); } catch(e2){} }
       }
     } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];

@@ -365,7 +365,8 @@
         });
       });
     };
-    run(parts.length > 0).catch(function (err) { if (parts.length && err && err.code === 'permission-denied') return run(false); throw err; }).then(function () {
+    run(parts.length > 0).catch(function (err) { if (parts.length && err && err.code === 'permission-denied') return run(false); throw err; })
+      .then(function () { return whenShown(e.id, function (g) { return g.editedAt === at; }); }).then(function () {
       e.saved = true;
       var ov = document.getElementById('oot-pay-new'); if (ov) ov.remove();
       U().closeFormSheet(); closed();
@@ -379,6 +380,18 @@
         appConfirm({ title: 'Changed a moment ago', message: err.who + ' changed this a moment ago — reload.', okLabel: 'Reload', destructive: false, icon: false }).then(function (ok) { if (ok) reopenWhen(e.id, function () { return true; }, function () { editPayout(e.id, { correction: e.correction }); }); });
       } else if (err && err.code === 'oot-gone') toast_('That payout was removed a moment ago.', 'error');
       else { try { _ootBandWriteFailed(err, 'payout'); } catch (_) { toast_('Not saved', 'error'); } }
+    });
+  }
+  /**
+   * OFFLINE-SHOW (Dec 25): with the band's data kept on the phone, a save can finish a few seconds before the pay log
+   * shows it. The edit sheet waits for that (its Save stays busy, up to 4 s) and then closes, so the payout reopens at
+   * once with the new figures instead of popping up later over whatever the leader did next (payprivate PP-B1: it came
+   * back over the log as it was being closed).
+   */
+  function whenShown(id, ok) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function check() { var g = byId(id); if ((g && ok(g)) || Date.now() - t0 > 4000) return res(); setTimeout(check, 80); })();
     });
   }
   /** Once the pay log shows the saved version, open the payout sheet again (or run then()). */
@@ -427,7 +440,7 @@
           if (((cur.data() || {}).editedAt || null) !== openAt) { var x = new Error('conflict'); x.code = 'oot-conflict'; x.who = (cur.data() || {}).editedByName || 'Another bandleader'; throw x; }
           tx.set(ref, doc);
         });
-      }).then(function () {
+      }).then(function () { return whenShown(pm.id, function (g) { return g.editedAt === at; }); }).then(function () {
         ov.remove(); toast_('Payment updated', 'success');
         reopenWhen(pm.id, function (g) { return g.editedAt === at; }, back || function () {});
       }, function (err) {
