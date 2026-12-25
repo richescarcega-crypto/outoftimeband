@@ -1037,3 +1037,6 @@ it in other places too: sentence structure and word choice.
   logo, all app icons (figures with their floor shadow), the test-app icon, and the Home ⋮ wordmark (now with its
   shadow). The box shadow stays the charcoal CSS one on light screens. Note: the master comes from a 936 px mockup, so
   the 2000 px print file is upscaled; a full-resolution original would be better for print.
+- Rich: "i like the yellow gradient in the original... can we get that back?" The new art keeps its shadows on the
+  original top-to-bottom gradient (#F4C417 to #E8A800) in the logo and every icon; the Home ⋮ word is back to the
+  app's gold (#F5C518).
