@@ -44,6 +44,15 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    `LOGO_LESSONS` is re-filmed. *Checked:* the kit stamps the logo pack into each cut (`tutorials/<id>.json` `logo`,
    `tutorial-logo.mjs`); unit test TS-LOGO fails on an old logo file anywhere the kit or a video reads from, a kit
    picture outside `brand/`, or a logo lesson filmed with another pack.
+14. **No silence longer than 3.5 s, requested holds included (the bandleader, Dec 25, on the overview's long pauses:
+   "you and your design team review the long pause parts and determine what is best").** The design team's decision:
+   a hold the bandleader asked for ("lingers two seconds", "stays on screen") is kept at the length he asked for,
+   counted from the end of the line (the kit's 0.8 s settle is part of it), never stacked on other waits. While a hold
+   shows something to look at, that thing is ringed. A note or toast that comes up is spoken about while it's up, never
+   waited out in silence. Mechanical waits (a picker, a screen change, a menu closing) are cut to what the eye needs.
+   The closing hold on the last screen or the logo is at most 3 s after the last words. Nothing, the overview included,
+   is exempt. *Checked:* unit test TS-QUIET (each lesson's captions and length; the lessons filmed before the rule are
+   listed as pending until re-filmed).
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.

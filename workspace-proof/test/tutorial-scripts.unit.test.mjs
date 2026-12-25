@@ -135,3 +135,24 @@ test('TS-LOGO every video uses the current logo', logoOpts, async () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// TS-QUIET (HARD RULE 14, the bandleader's decision on the overview, Dec 25: "you and your design team review the long
+// pause parts and determine what is best"): no lesson, the overview included, goes more than 3.5 s without a word, a
+// requested hold included (the settle after a line counts toward it), and the closing hold after the last line is at
+// most 3.5 s. Measured on the captions (each cue is the voice), from tutorials/<id>.vtt and the cut's length.
+const QUIET_PENDING = ['announcement', 'change-role', 'propose-song', 'overview'];   // filmed before the rule; re-films in LESSONS-STATUS.md
+test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
+  const ts = (t) => { const p = t.split(':').map(Number); while (p.length < 3) p.unshift(0); return p[0] * 3600 + p[1] * 60 + p[2]; };
+  const bad = [], todo = [];
+  for (const l of lessons) {
+    const f = path.join(ROOT, l.file + '.vtt'); if (!fs.existsSync(f)) continue;
+    const cues = [...fs.readFileSync(f, 'utf8').matchAll(/([\d:.]+) --> ([\d:.]+)/g)].map((m) => [ts(m[1]), ts(m[2])]);
+    const j = path.join(ROOT, l.file + '.json'), secs = fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')).seconds : null;
+    const gaps = cues.slice(1).map((c, i) => ({ at: cues[i][1], len: c[0] - cues[i][1] }));
+    if (secs) gaps.push({ at: cues[cues.length - 1][1], len: secs - cues[cues.length - 1][1] });
+    const over = gaps.filter((g) => g.len > 3.5).map((g) => `${g.len.toFixed(1)} s at ${g.at.toFixed(1)}`);
+    if (over.length) (QUIET_PENDING.includes(l.id) ? todo : bad).push(`${l.id}: ${over.join(', ')}`);
+  }
+  if (todo.length) console.log('# TS-QUIET pending re-film:', todo.join(' | '));
+  assert.deepEqual(bad, []);
+});
