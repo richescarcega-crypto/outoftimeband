@@ -25712,7 +25712,12 @@ function toggleSongsMenu(ev){
     var addb = btn('Add new song', 'Create one song manually', '+', function(){ showAddSongForm(); }, '#song-info-modal.on'); addb.classList.add('ss-add'); sheet.appendChild(addb);
     sheet.appendChild(btn('Import or paste songs', 'Paste a list, or choose a spreadsheet file (.csv)', '⌘', function(){
       try { openQuickPasteSongs(); } catch(e){ try { showQuickPasteSongs(); } catch(e2){ toast('Import Songs is not available in this build', {tone:'info'}); } }
-    }));
+    }));    // LYR-FOLDER (Rich Dec 25): a folder (computer) or several files (phone) of lyrics, each matched to a song and
+    // checked before anything is saved (js/oot-lyrics-import.js). The band's lyrics records, so band mode only.
+    if(_ootIsBandMode() && window.OOT_LYRICS_IMPORT){
+      var lif = btn('Import lyrics files', 'A folder or files of lyrics: text, ChordPro, Word or PDF', '🎤', function(){ OOT_LYRICS_IMPORT.open(); }, '#oot-lyrimp');
+      lif.classList.add('ss-lyrimport'); sheet.appendChild(lif);
+    }
   }
   if(_ootIsBandMode()){
     // Two items (Rich, Dec 6): suggesting is something you do, so it opens the form; the list is where you see what happened.
