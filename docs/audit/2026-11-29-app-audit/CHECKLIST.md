@@ -5397,6 +5397,52 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   - **Who gets stuck:** a new bandleader on a mid-size Android phone who has just saved the band's links and can't see them.
   - **Proof:** on a 412 × 846 Galaxy viewport, after saving links with New here? showing, both buttons are visible.
 
+## Invitations nobody accepted (INVITE-FOLLOWUP, the bandleader, Dec 25, request 440)
+
+"Zach and Rachel... neither has joined the band. I should get some sort of notification and a choice of what to do
+about it: resend, cancel, etc."
+
+- [x] **INVITE-FOLLOWUP** *Who got stuck:* a bandleader whose invitation went unanswered. The link showed only right
+  after it was made, so it couldn't be sent again; an expired one couldn't be renewed; nothing reminded anyone; and a
+  musician moved from the original app ("Not joined yet" on Mates) could be invited only from Mates ⋮ → Musicians from
+  the original app. *Fix (owners and admins only; js/oot-invite-followup.js, Invite a musician in js/oot-app.js):*
+  - Pending rows: "Sent Dec 12 · not accepted yet", **Send again** (the same link with Copy link, Text it, Share and
+    "Works until …"), Cancel invitation. Expired or canceled (and not accepted, and not already sent again): **Invite
+    again**, a new link for the same name and role (and the same original-app musician) in one tap.
+  - Home's Needs my attention: "N invitations not accepted yet" (or "N bandmates haven't joined yet" when a musician
+    from the original app is among them) with the first names, when a link has waited 3 days, expired unused in the
+    last 30 days, or an original-app musician has no link waiting. The count says N. Tapping it opens Invite a musician.
+    Only the newest link per person counts; canceled links are never reminded about. No phone alerts.
+  - **Stop reminding me** per person or link, saved as `inviteQuiet` in my own `settings/notifications` record (the
+    rules already let only me read and write it; Save on My notifications now keeps it). Invite again for an
+    original-app musician starts the reminder afresh.
+  - Mates: a "Not joined yet" original-app musician's card (tap to open) and ⋮ offer **Send Zeke an invitation**: their
+    link that's still waiting, or a new one with `forR968`, so they're asked "Are you …?" and the leader confirms on
+    Mates (the existing claim flow; history stays under their name). Mates ⋮ "Invite or link …" is now "Musicians
+    from the original app…", the overview it always opened.
+  - The app doesn't know whether a link was opened (reading an invitation writes nothing), so nothing says it was.
+  - **Rules:** no change. Leaders already list invitations and create new ones; the dismissals live in a record the
+    member already owns.
+  - *Proof:* browser IF1 (from a fresh band, no seeded invitations: four invitations sent days ago by a clock shift,
+    Dana joins; Pat's Home reminder with names; Dana sees none of it; Stop reminding me kept after a reload; Send again
+    is the same link and it joins; Invite again makes a new link, the old one says expired, the new one joins; the
+    reminder then goes), IF2 (seeded original-app musician: Home reminder, Mates card and ⋮ → Send Zeke an
+    invitation, the same link the second time, Zeke joins and says it's him, the leader confirms, one Zeke on Mates
+    with his old band message; Zeke as a musician sees no reminder). Unit IFU-U1–U4. Pictures:
+    [samples/invite-followup/](samples/invite-followup/) (before/after of the sheet, Home, Mates; dark and light, 412 px).
+- [ ] **INVITE-OPENED** *(needs a rules change, so the bandleader's yes)* "Sent Dec 12 · not opened yet" would need the
+  link to record that it was opened: an unauthenticated write to the invitation (or a count) when the join screen
+  shows. *Who gets stuck:* a leader who can't tell "never saw it" from "saw it and didn't join". *Proof:* opening a
+  link marks it; the leader's row says "Opened Dec 13"; nobody else can write it (rules test).
+- [ ] **INVITE-EXTEND** A link that expires tomorrow can only be sent again as it is; to give more time the leader
+  cancels it and taps Invite again (two taps and a new link). An "extend" would need the rules to allow a leader to
+  move `expiresAt`. *Proof:* Send again on a link with less than 2 days left offers "Send a fresh link instead".
+- [ ] **BELL-LABEL-WORDS** *(found Dec 25)* The 🔔's spoken label always says "N gig changes need your attention",
+  also when the items are pay or invitations. *Who gets stuck:* a leader using a screen reader. *Proof:* the label
+  names the kinds ("1 gig change and 3 invitations…").
+- [ ] **INVITE-FOLLOWUP-P1 (Galaxy)** On Rich's phone after the publish: Home shows Zach and Rachel; Send Zach an
+  invitation from Mates; Text it opens Messages with the link; Zach joins and says Yes; Rich confirms.
+
 ## LOGO-SWEEP: the old logo replaced throughout (the bandleader, Dec 25)
 
 "make sure the old logo's been replaced throughout." The app's logo is the GigLine pack (GigLine-logos/, Dec 25 art).
