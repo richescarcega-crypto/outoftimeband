@@ -1,1 +1,1 @@
-{ "sets": ["B", "C"], "maxNeurons": 1300, "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "note": "run 3: candidate d3e7bb9 on llama" }
+{ "sets": ["B", "C"], "maxNeurons": 1700, "model": "@cf/openai/gpt-oss-120b", "note": "run 4: candidate on gpt-oss-120b" }
