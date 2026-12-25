@@ -605,8 +605,13 @@
   function named(text) {
     var lower = prep(text).lower, a = intent(lower);
     if (a === 'gig' && injected(text) && !findTimes(lower).length && !findMoney(lower).length) return '';
+    // ASSIST-P4 (blind test): "show", "wedding", "party" or "gig" on their own don't name a booking ("maple's moved
+    // our feb 6 show up to 7:30", "two sets of an hour each for the wedding"). Only booking words do; otherwise the
+    // model chooses the form (the phone's rules still read it as a gig when there is no AI).
+    if (a === 'gig' && !STRONG_GIG.test(lower)) return '';
     return a;
   }
+  var STRONG_GIG = /\b(?:booked|booking|book (?:us|the band|a gig|it)|we(?:'re| are) (?:playing|booked)|play(?:ing)? at|confirm(?:ed|ing)|locked in|it'?s official|new gig|(?:a |another )?gig (?:at|on|for|tonight|tomorrow)|got (?:the|a|another) gig)\b/;
   function intent(text) {
     var lower = str(text).toLowerCase();
     for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(lower)) {
