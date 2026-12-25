@@ -104,7 +104,9 @@ alert, always the newest; tapping **Got it** in the app clears it.
    - tapping an alert opens the right thing.
 
    I can't hold a phone, so this step is yours. I'll make a short checklist.
-4. **Live.** A second relay for the live band, with the live switch turned on. Then the usual publish, only when you say
+4. **Live.** *(Prepared Dec 25: production/LIVE-ALERTS-SETUP.md; the publish workflow's `relay` action deploys
+   `oot-push-live` on the live OneSignal app r968 already uses, and the live-app variable `LIVE_PUSH_URL` is the
+   switch. Waits on the bandleader's steps and a publish. Gig offers still need GIG-OFFER-PUSH.)* A second relay for the live band, with the live switch turned on. Then the usual publish, only when you say
    "publish". Each musician then taps **Turn on alerts** once.
 5. **Later, at paid launch:**
    - move the sender into Firebase (A);

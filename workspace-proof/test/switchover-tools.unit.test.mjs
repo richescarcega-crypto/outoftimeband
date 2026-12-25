@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { liveRefusals, insideRepo } from '../migration/live-db.mjs';
 import { argRefusals } from '../migration/live-copy.mjs';
 import { buildRules, RULE_FILES, R968_LIVE_COLLECTIONS } from '../../production/build-rules.mjs';
-import { transformLive, LIVE_PROJECT } from '../../production/build-live.mjs';
+import { transformLive, LIVE_PROJECT, LIVE_ONESIGNAL_APP } from '../../production/build-live.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'oot-sw-'));
@@ -105,6 +105,24 @@ test('SW-U4 the page to publish: live config kept, sign-in library, accounts on,
   assert.throws(() => transformLive(src, { version: 'main' }), /commit/);
   assert.throws(() => transformLive(src.replace(LIVE_PROJECT, 'oot-staging'), { version: 'abc1234' }), /live project/);
   assert.throws(() => transformLive(src, { version: 'abc1234', emulators: { projectId: 'outoftimeband-27c19', firestorePort: 1, authPort: 2 } }), /demo-/);
+});
+
+test('SW-U4b phone alerts on the live page (ALERTS-PLAN step 4): off without production/push.json; with it, the live OneSignal app and the live relay only', () => {
+  const src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+  const off = transformLive(src, { version: 'abc1234' }).html;
+  assert.doesNotMatch(off, /OOT_BAND_PUSH/, 'no relay file: alerts stay off, as today');
+  assert.ok(off.includes('appId: "' + LIVE_ONESIGNAL_APP + '"'), 'the page keeps the live OneSignal app r968 set up');
+  const url = 'https://oot-push-live.example-test.workers.dev';
+  const on = transformLive(src, { version: 'abc1234', pushUrl: url + '/' }).html;
+  assert.ok(on.includes('window.OOT_BAND_PUSH = ' + JSON.stringify({ url, appId: LIVE_ONESIGNAL_APP }) + ';'), 'the switch names the relay and the live app');
+  assert.equal((on.match(/OneSignalSDK\.page\.js/g) || []).length, 1, 'one OneSignal library');
+  assert.equal((on.match(/OneSignal\.init\(/g) || []).length, 1, 'one OneSignal start-up');
+  assert.match(on, /OneSignal\.login\(u\.uid\)/, 'a phone that already allowed alerts is signed in by its account (the relay addresses uids)');
+  const block = on.slice(on.indexOf('OneSignalSDK.page.js'), on.indexOf('</script>', on.indexOf('OneSignal.init(')));
+  assert.doesNotMatch(block, /staging/i, 'nothing from staging in the alert set-up');
+  for (const bad of ['https://oot-staging-push.x.workers.dev', 'https://oot-push.rich-escarcega.workers.dev', 'http://oot-push-live.x.workers.dev', 'https://evil.example.com'])
+    assert.throws(() => transformLive(src, { version: 'abc1234', pushUrl: bad }), /oot-push-live/, bad + ' refused');
+  assert.throws(() => transformLive(src.replace(LIVE_ONESIGNAL_APP, '00000000-0000-4000-8000-000000000000'), { version: 'abc1234', pushUrl: url }), /not the live one/);
 });
 
 test('no two tracked files differ only in capital letters (a Windows checkout would always look modified and the preview build would refuse)', async () => {

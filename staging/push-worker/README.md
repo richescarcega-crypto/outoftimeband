@@ -60,8 +60,11 @@ Tests:
    - **Galaxy / Android:** Chrome is fine. An installed app (Add to Home screen) also works.
    - **iPhone:** add the app to the Home Screen first and open it from the icon (iOS 16.4 or later). Safari tabs can't get alerts.
 
-## B. Production (at the band-workspace switchover; nothing here is deployed by us)
-Do this only at the switchover, after staging has passed the real-device checklist (section C).
+## B. Production
+**The usual way (Dec 25): [production/LIVE-ALERTS-SETUP.md](../../production/LIVE-ALERTS-SETUP.md).** The publish
+workflow's `relay` action deploys this worker as `oot-push-live` with the values below; Rich types the REST key into
+Cloudflare; the live-app variable `LIVE_PUSH_URL` is the live switch that the next publish reads
+(`production/build-live.mjs` → `window.OOT_BAND_PUSH`). The manual steps below remain as a fallback.
 1. **A second worker for production**, `oot-band-push`. Same code, same steps as A2 (`npx wrangler deploy --env production`, then `npx wrangler secret put ONESIGNAL_REST_KEY --env production`), with these values:
    - `FIREBASE_PROJECT_ID` = `outoftimeband-27c19`
    - `ALLOW_LIVE` = `outoftimeband-27c19` (the explicit production switch; without it the worker refuses)
