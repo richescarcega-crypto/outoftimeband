@@ -8546,6 +8546,9 @@ function _ootListenBandChat(){
           var evR = (events || []).find(function(e){ return String(e.id) === String(_ootGigOpen.ev.id); });
           if(gm && gm.classList.contains('on') && evR && document.querySelector('#gd-body .r366-gig-hero') && !document.querySelector('#gd-body .r366-gig-edit-hero')) _r366OpenGigReadOnly(evR);
         }
+        // The Home ⋮ menu opened before your role arrived (just after the app opens) had no leader items (Change logo,
+        // Change band photo, Band activity): draw it again now (FF1).
+        if(_was !== _role && document.getElementById('home-menu-popup')){ document.getElementById('home-menu-popup').remove(); try { toggleHomeMenu(); } catch(e2){} }
       }
     } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
