@@ -1096,3 +1096,10 @@ it in other places too: sentence structure and word choice.
   and typed it into Cloudflare as a secret himself; the relay check printed Ready. He added the live-app variable
   LIVE_PUSH_URL. The switch turns on at the next publish, with gig offer alerts (GIG-OFFER-PUSH), new-rehearsal alerts
   and the reinstall notice. Found on the way: the live app had sent no phone alerts since Dec 8 (LIVE-GAPS.md).
+
+- **Dec 25, "i pre approve...yes publish when ready"**: standing yes for the NEXT publish, covering the work listed to him:
+  the alerts switch, gig offer alerts, reminders and the Decline/Delete/Home fixes, invite follow-up, the logo fix,
+  lyrics folder import and Play along, re-filmed lessons, the new-rehearsal alert and the reinstall notice. Conditions:
+  the candidate is fully green with the live check done, and he gets the summary when it goes out. Any database
+  permission change still needs his Approve on GitHub (live-rules), and anything new outside that list waits for its
+  own yes. The assistant is not included.
