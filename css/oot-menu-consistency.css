@@ -295,3 +295,27 @@
 /* Reorder songs: the × sits top right like every other sheet's (it had fallen into the header's centred column, above
    the setlist name). Placement only; its look is unchanged. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #se.setlist-reorder-r887 .setlist-edit-x-r886{ position: absolute !important; top: 10px !important; right: 10px !important; left: auto !important; bottom: auto !important; margin: 0 !important; }
+
+/* PROPOSAL-LIGHT-CONTRAST (Dec 24): in light mode the rehearsal card on Proposal status kept a see-through dark purple
+   (greyed by the light sheet under it), and its Nudge, Vote / Change vote and Confirm rehearsal buttons took the light
+   sheets' navy ink on it: almost unreadable. The card now has the same dark look as in dark mode, with the dark-mode
+   white ink on its buttons. On the Vote sheet the date rows were grey and an unchosen Yes / Maybe / Can't kept its
+   bright ink (the gold Maybe faint); the rows are white and the unchosen answers take deeper inks of the same colours.
+   Dark mode is unchanged. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-card{
+  background:radial-gradient(ellipse at 58% 0%,rgba(162,103,255,.12),transparent 34%),linear-gradient(145deg,#1f0e3d,#080f24 58%,#050b1b) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-card button:not(.reh-answer):not([data-solid]){
+  color:#e8f0ff !important;-webkit-text-fill-color:#e8f0ff !important;border-color:rgba(232,240,255,.55) !important;background:rgba(255,255,255,.06) !important;
+}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-card button:not(.reh-answer) *{ color:inherit !important;-webkit-text-fill-color:inherit !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-vote-row{ background:#ffffff !important;border:1px solid var(--sh-line, #c8d4e8) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-vote-row > div:first-child{ color:var(--sh-value, #0f1f45) !important;-webkit-text-fill-color:var(--sh-value, #0f1f45) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-answer[data-answer="yes"]:not([aria-pressed="true"]){ color:#03684c !important;-webkit-text-fill-color:#03684c !important;background:#ffffff !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-answer[data-answer="maybe"]:not([aria-pressed="true"]){ color:#6b4c00 !important;-webkit-text-fill-color:#6b4c00 !important;background:#ffffff !important;border-color:#c99700 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-answer[data-answer="no"]:not([aria-pressed="true"]){ color:#b4123a !important;-webkit-text-fill-color:#b4123a !important;background:#ffffff !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #reh-sheet .reh-sheet-box > div:is([style*="#8aa8d6"], [style*="138, 168, 214"]){ color:var(--sh-muted, #46516a) !important;-webkit-text-fill-color:var(--sh-muted, #46516a) !important; }
+/* PROPOSAL-DARK-INK (Dec 24): dark mode's Vote sheet kept two inks under 4.5:1 ("Answer every date…" #8aa8d6, 3.75:1;
+   an unchosen Can't #ff4757, 3.45:1). Each is the same hue, only lighter (#a6bde0, #ff7f8a: 4.7:1); the border stays. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body:not(.light) #reh-sheet .reh-sheet-box > div:is([style*="#8aa8d6"], [style*="138, 168, 214"]){ color:#a6bde0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body:not(.light) #reh-sheet .reh-answer[data-answer="no"]:not([aria-pressed="true"]){ color:#ff7f8a !important; }

@@ -13,7 +13,8 @@
  *
  * Reminder clock: the first automatic reminder is firstMs after the cycle starts
  * (posted, or re-proposed), then every repeatMs after the latest reminder (automatic
- * or a Nudge), at most maxAuto automatic reminders per cycle (0 = no limit).
+ * or a Nudge), at most maxAuto automatic reminders per cycle (0 = no limit). A time
+ * that falls overnight waits until 9 AM on the band's clock (awake, setBandZone).
  * Re-propose writes its notices with sentAt == reopenedAt, so they don't move the
  * clock: the next automatic reminder is still firstMs later.
  *
@@ -32,7 +33,10 @@
     // Unchanged since r114: 24 h after proposing, then every 10 h, until a date is confirmed or every date passes.
     rehearsal: { prefix: 'reh', firstMs: 24 * H, repeatMs: 10 * H, maxAuto: 0, tag: '24h-then-10h-r114' },
     // Rich, request 149: after 1 day and after 2 days; the leader decides at 7 days (or as soon as everyone voted).
-    suggestion: { prefix: 'sug', firstMs: DAY, repeatMs: DAY, maxAuto: 2, leaderAfterMs: 7 * DAY, tag: '1d-2d-lead7d-r149' }
+    suggestion: { prefix: 'sug', firstMs: DAY, repeatMs: DAY, maxAuto: 2, leaderAfterMs: 7 * DAY, tag: '1d-2d-lead7d-r149' },
+    // GIG-OFFER (request 426): a venue is waiting, so sooner than a rehearsal: 12 h after it's sent, then once more a day
+    // later. No more than two automatic reminders (no nagging), none after the "answer by" day or the dates.
+    gigOffer: { prefix: 'gof', firstMs: 12 * H, repeatMs: DAY, maxAuto: 2, tag: '12h-1d-max2-r426' }
   };
 
   /** Member ids in `expected` who haven't answered (answered: function(id) or array of ids). */
@@ -54,19 +58,78 @@
     return hist.filter(function (h) { return h && h.mode === 'auto' && Number(h.sentAt || 0) >= base; }).length;
   }
 
+  /**
+   * REMINDER-AWAKE (content audit, Dec 24): an automatic reminder never goes out overnight. A time before 9 AM moves to
+   * 9 AM that day; 9 PM or later moves to 9 AM the next day ("every 10 h" landed at 4:20 AM).
+   * BAND-TIMEZONE (Dec 24): on the band's own clock (bands/{b}.timeZone, an IANA name such as "America/Los_Angeles"),
+   * so every phone that sweeps, wherever it is, and the backend agree, and a California band isn't nudged at 1 AM
+   * because the sweeping phone or server is in New York or UTC. `tz` is optional: without it, the zone set by
+   * setBandZone() (the open band's); without that, or with a name this device doesn't know, the device's own clock.
+   */
+  var AWAKE = { from: 9, to: 21 };
+  var bandZone = '';
+  var fmtCache = {};
+  /** The open band's time zone ('' = the device's own). Returns the zone now in use. */
+  function setBandZone(tz) { bandZone = validZone(tz) ? str(tz) : ''; return bandZone; }
+  function getBandZone() { return bandZone; }
+  function formatter(tz) {
+    if (fmtCache[tz] !== undefined) return fmtCache[tz];
+    var f = null;
+    try {
+      f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    } catch (e) { f = null; }
+    fmtCache[tz] = f;
+    return f;
+  }
+  /** Is this an IANA zone this device knows? */
+  function validZone(tz) { return !!tz && typeof tz === 'string' && tz.length <= 64 && !!formatter(tz); }
+  /** The wall clock in `tz` at `ms`: { y, mo (1-12), d, h, mi, s }. */
+  function zoneParts(ms, tz) {
+    var out = {};
+    formatter(tz).formatToParts(new Date(ms)).forEach(function (p) { if (p.type !== 'literal') out[p.type] = Number(p.value); });
+    return { y: out.year, mo: out.month, d: out.day, h: out.hour === 24 ? 0 : out.hour, mi: out.minute, s: out.second };
+  }
+  /** How far `tz` is ahead of UTC at `ms` (ms). */
+  function zoneOffset(ms, tz) {
+    var p = zoneParts(ms, tz);
+    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000;
+  }
+  /** The moment the wall clock in `tz` reads y-mo-d h:00 (mo 1-12; d may overflow, Date.UTC rolls it over). */
+  function zoneTime(y, mo, d, h, tz) {
+    var guess = Date.UTC(y, mo - 1, d, h, 0, 0, 0);
+    var off = zoneOffset(guess - zoneOffset(guess, tz), tz);
+    return guess - off;
+  }
+  /** The waking-hours rule. `tz`: an IANA zone (see above). */
+  function awake(ms, tz) {
+    ms = Number(ms) || 0;
+    if (!ms) return 0;
+    var zone = tz === undefined ? bandZone : (validZone(tz) ? str(tz) : '');
+    if (zone) {
+      var p = zoneParts(ms, zone);
+      if (p.h >= AWAKE.from && p.h < AWAKE.to) return ms;
+      return zoneTime(p.y, p.mo, p.d + (p.h >= AWAKE.to ? 1 : 0), AWAKE.from, zone);
+    }
+    var d = new Date(ms), h = d.getHours();
+    if (h >= AWAKE.from && h < AWAKE.to) return ms;
+    if (h >= AWAKE.to) d.setDate(d.getDate() + 1);
+    d.setHours(AWAKE.from, 0, 0, 0);
+    return d.getTime();
+  }
+
   /** When this member's next automatic reminder is due (ms), or 0 for none. */
-  function nextDue(policy, base, state) {
+  function nextDue(policy, base, state, tz) {
     if (!policy || !base) return 0;
     state = state || {};
     if (policy.maxAuto && autoInCycle(state, base) >= policy.maxAuto) return 0;
     var last = Number(state.lastSentAt || 0);
-    return last > base ? last + policy.repeatMs : base + policy.firstMs;
+    return awake(last > base ? last + policy.repeatMs : base + policy.firstMs, tz);
   }
 
   /** { reminderNumber, dueAt } when an automatic reminder is due now, else null. Caller checks open/owed. */
-  function reminderDue(policy, ask, memberId, now) {
+  function reminderDue(policy, ask, memberId, now, tz) {
     var st = ((ask && ask.reminderState) || {})[str(memberId)] || {};
-    var base = cycleBase(ask), dueAt = nextDue(policy, base, st);
+    var base = cycleBase(ask), dueAt = nextDue(policy, base, st, tz);
     if (!dueAt || Number(now) < dueAt) return null;
     // Once it is the leader's call (a week on), this round's automatic reminders are over: no late catch-up.
     if (policy.leaderAfterMs && Number(now) >= base + policy.leaderAfterMs) return null;
@@ -111,6 +174,6 @@
     return '';
   }
 
-  return { POLICY: POLICY, owed: owed, cycleBase: cycleBase, autoInCycle: autoInCycle, nextDue: nextDue,
+  return { POLICY: POLICY, AWAKE: AWAKE, awake: awake, setBandZone: setBandZone, getBandZone: getBandZone, validZone: validZone, zoneParts: zoneParts, zoneTime: zoneTime, owed: owed, cycleBase: cycleBase, autoInCycle: autoInCycle, nextDue: nextDue,
     reminderDue: reminderDue, reminderId: reminderId, nextState: nextState, leaderDue: leaderDue, token: token };
 });

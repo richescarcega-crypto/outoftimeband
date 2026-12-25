@@ -18,6 +18,24 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-25', notes: [
+      'New: Who sees the band\'s money, in Pay ⋮ or Mates ⋮. The band\'s owner or admins choose: bandmates see the whole Pay log and each gig\'s payment, or each musician sees only their own pay.',
+      'When each musician sees only their own pay, Pay shows your own line on every payout, your pay in the Pay log and your pay in Past gigs.',
+      'Subs who played a paid gig get a Pay tab with only their own pay, and can tell the leaders if a payout looks wrong.',
+      'Leaders: New gig and Edit gig have a Payment section for the fee, the deposit and when the venue pays. Gig details shows whether the venue has paid, and Home tells you when a payment is late.',
+      'Leaders can turn on Show each player their own pay on a gig, so each player sees just their own figure in Gig details.',
+      'Leaders: Pay has a To collect list of gigs a venue still owes, and Split gig pay fills in from the gig\'s payment terms.',
+      'New: Gig offers. Before you book a venue\'s date, ask the band In, Maybe or Out from the Calendar, for up to three dates, then tap Book it.',
+      'Calendar shows a silver mark when a bandmate is busy, with their part, so you can pick a date everyone can make.',
+      'Automatic reminders keep to your band\'s own time zone, between 9 AM and 9 PM.',
+      'Menus, sheets and notes open more smoothly, and long setlists drag more easily.',
+      'The Terms and Privacy policy are in the app now, under Home ⋮ → Privacy & data. New accounts agree when they sign up, and everyone else is asked once.',
+      'Home ⋮ → Privacy & data: leave a band, delete a band you run, or delete your account, each with a clear confirm. Bandmates\' phones say what happened.',
+      'New: lyrics in Stage mode. Paste a song\'s words in Song details, tap along once to time them, and on stage the current line lights up with a click and a count-in.',
+      'Stage settings: the click, text size, get-ready bars and stomp-box or page-turner pedal buttons. Pinch the words to resize them.',
+      'Tonight\'s show works with no signal: the gig, setlist, songs and notes you last opened stay on your phone, and changes send when the signal is back.',
+      'A fresh look for the app\'s logo. Your phone\'s Home Screen icon updates after you add the app again, or when your phone refreshes it.'
+    ] },
     { date: '2026-12-24', notes: [
       'New: Stage mode. Open a setlist, tap ⋮ → Stage mode, and play from your phone: one song at a time in big text, swipe or use a page-turner pedal for the next song, and the screen stays on.',
       'New: Print gig sheet, in a gig\'s ⋮ menu. One page with the times, where it is, notes and the setlist, to print or save as a PDF.',

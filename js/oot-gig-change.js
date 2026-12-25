@@ -65,6 +65,12 @@
     }
     return changes.length + ' changes: ' + changes.map(function (c) { return c.label.toLowerCase(); }).join(', ');
   }
+  /** NOTICE-ONCE (chat lesson review, Dec 24): the lines to show under a notice's headline, without the one the headline
+   *  already says ("Load-in changed: 6:00 PM → 5:30 PM" was followed by "Load-in: 6:00 PM → 5:30 PM"). */
+  function bodyLines(title, lines) {
+    var said = str(title).replace(/ changed: /, ': ');
+    return (lines || []).filter(function (l) { return str(l) !== said; });
+  }
   function touchesPublic(changes) { return (changes || []).some(function (c) { return c.audience === 'public' || c.kind === 'cancel'; }); }
 
   /** Who should hear about it by default: active members and admins (not guests, not me). */
@@ -203,6 +209,6 @@
     });
   }
 
-  return { FIELDS: FIELDS, ORDER: ORDER, diff: diff, line: line, headline: headline, touchesPublic: touchesPublic, defaultRecipients: defaultRecipients,
+  return { FIELDS: FIELDS, ORDER: ORDER, diff: diff, line: line, headline: headline, bodyLines: bodyLines, touchesPublic: touchesPublic, defaultRecipients: defaultRecipients,
     build: build, state: state, tally: tally, outstanding: outstanding, parseChat: parseChat, normTime: normTime, flyerReasons: flyerReasons, apply: apply, noticeId: noticeId, newId: newId };
 });

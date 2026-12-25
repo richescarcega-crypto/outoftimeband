@@ -650,6 +650,33 @@
     "text": "Done. The date is marked on the calendar, and your bandleader sees you can\u2019t make it.",
     "seconds": 4.84
    }
+  ],
+  "pay-open": [
+   {
+    "clip": "intro.mp3",
+    "text": "Let\u2019s choose who in the band sees its money. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
+    "seconds": 8.87
+   },
+   {
+    "clip": "nav/pay.mp3",
+    "text": "Tap Pay at the bottom.",
+    "seconds": 1.32
+   },
+   {
+    "clip": "1.mp3",
+    "text": "Tap the three dots for the pay options.",
+    "seconds": 2.18
+   },
+   {
+    "clip": "2.mp3",
+    "text": "Tap Who sees the band\u2019s money.",
+    "seconds": 1.69
+   },
+   {
+    "clip": "3.mp3",
+    "text": "Pick one: each person sees their own pay, or bandmates see the band\u2019s money. You can change it any time.",
+    "seconds": 6.57
+   }
   ]
  }
 }

@@ -112,9 +112,11 @@
     var list = Array.isArray(g.edits) ? g.edits : [];
     if (!list.length) return '';
     var last = list[list.length - 1];
+    // A live redraw of the same payout (a part or payment arriving) keeps "See changes" open if it was open.
+    var was = document.getElementById('oot-pay-split'), open = !!(was && was.getAttribute('data-pay-id') === String(g.id) && was.querySelector('.pe-list:not([hidden])'));
     return '<div class="pe-banner" data-edits="' + list.length + '">Edited ' + esc(when(last.at || g.editedAt)) + ' by <b>' + esc(last.byName || g.editedByName || 'a bandleader') + '</b> · ' + esc(last.reason || '') +
-      ' · <button type="button" class="pe-see" aria-expanded="false">See changes (' + list.length + ')</button>' +
-      '<div class="pe-list" hidden>' + list.slice().reverse().map(function (e) { return '<div class="pe-entry"><div class="pe-when">' + esc(when(e.at)) + ' · ' + esc(e.byName || 'A bandleader') + ' · “' + esc(e.reason || '') + '”</div>' + changeLines(e, g).map(function (t) { return '<div class="pe-line">' + esc(t) + '</div>'; }).join('') + '</div>'; }).join('') + '</div></div>';
+      ' · <button type="button" class="pe-see" aria-expanded="' + open + '">See changes (' + list.length + ')</button>' +
+      '<div class="pe-list"' + (open ? '' : ' hidden') + '>' + list.slice().reverse().map(function (e) { return '<div class="pe-entry"><div class="pe-when">' + esc(when(e.at)) + ' · ' + esc(e.byName || 'A bandleader') + ' · “' + esc(e.reason || '') + '”</div>' + changeLines(e, g).map(function (t) { return '<div class="pe-line">' + esc(t) + '</div>'; }).join('') + '</div>'; }).join('') + '</div></div>';
   }
   var FIELD = { gross: 'Gross', exp: 'Expenses', venue: 'Venue', date: 'Date', cents: 'Amount', method: 'How', note: 'Note' };
   function fieldText(k, v) {
@@ -155,6 +157,7 @@
   }
   function played(g) {
     var mine = me();
+    if (g && g.kind === 'share') return String(g.to) === mine;   // PAY-PRIVATE: a musician's own part of the payout
     if ((g.lineup || []).some(function (r) { return r && String(r.id) === mine; })) return true;
     if (!M().hasLineup(g) && centsOf(g)[mine]) return true;
     return (g.edits || []).some(function (e) { return e && e.cents && Object.prototype.hasOwnProperty.call(e.cents, mine); });
@@ -346,15 +349,24 @@
     var ref = K().col().doc(String(e.id));
     var corrRef = e.correction ? corrCol().doc(String(e.correction.id)) : null;
     var told = d.people.filter(function (x) { return x.id !== me() && !/^sub-/.test(x.id); }).length;
-    db.runTransaction(function (tx) {
-      return tx.get(ref).then(function (cur) {
-        if (!cur.exists) { var gone = new Error('gone'); gone.code = 'oot-gone'; throw gone; }
-        var now = cur.data() || {};
-        if ((now.editedAt || null) !== e.openEditedAt) { var x = new Error('conflict'); x.code = 'oot-conflict'; x.who = now.editedByName || 'Another bandleader'; throw x; }
-        tx.set(ref, doc);
-        if (corrRef) tx.update(corrRef, { status: 'fixed', decidedBy: me(), decidedByName: entry.byName, decidedAt: at, editAt: at });
+    // PAY-PRIVATE: each player's own part of the payout is rewritten in the same transaction, so a musician's line
+    // changes with the payout (retried without the parts where the rules have none yet).
+    var UI = window.OOT_PAY_UI, parts = [];
+    try { if (UI && UI.partOps) parts = UI.partOps(K().entries().map(function (x) { return x && String(x.id) === String(e.id) ? doc : x; }), e.id); } catch (_) { parts = []; }
+    var run = function (withParts) {
+      return db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (cur) {
+          if (!cur.exists) { var gone = new Error('gone'); gone.code = 'oot-gone'; throw gone; }
+          var now = cur.data() || {};
+          if ((now.editedAt || null) !== e.openEditedAt) { var x = new Error('conflict'); x.code = 'oot-conflict'; x.who = now.editedByName || 'Another bandleader'; throw x; }
+          tx.set(ref, doc);
+          if (corrRef) tx.update(corrRef, { status: 'fixed', decidedBy: me(), decidedByName: entry.byName, decidedAt: at, editAt: at });
+          if (withParts) UI.writeParts(tx, parts);
+        });
       });
-    }).then(function () {
+    };
+    run(parts.length > 0).catch(function (err) { if (parts.length && err && err.code === 'permission-denied') return run(false); throw err; })
+      .then(function () { return whenShown(e.id, function (g) { return g.editedAt === at; }); }).then(function () {
       e.saved = true;
       var ov = document.getElementById('oot-pay-new'); if (ov) ov.remove();
       U().closeFormSheet(); closed();
@@ -368,6 +380,18 @@
         appConfirm({ title: 'Changed a moment ago', message: err.who + ' changed this a moment ago — reload.', okLabel: 'Reload', destructive: false, icon: false }).then(function (ok) { if (ok) reopenWhen(e.id, function () { return true; }, function () { editPayout(e.id, { correction: e.correction }); }); });
       } else if (err && err.code === 'oot-gone') toast_('That payout was removed a moment ago.', 'error');
       else { try { _ootBandWriteFailed(err, 'payout'); } catch (_) { toast_('Not saved', 'error'); } }
+    });
+  }
+  /**
+   * OFFLINE-SHOW (Dec 25): with the band's data kept on the phone, a save can finish a few seconds before the pay log
+   * shows it. The edit sheet waits for that (its Save stays busy, up to 4 s) and then closes, so the payout reopens at
+   * once with the new figures instead of popping up later over whatever the leader did next (payprivate PP-B1: it came
+   * back over the log as it was being closed).
+   */
+  function whenShown(id, ok) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function check() { var g = byId(id); if ((g && ok(g)) || Date.now() - t0 > 4000) return res(); setTimeout(check, 80); })();
     });
   }
   /** Once the pay log shows the saved version, open the payout sheet again (or run then()). */
@@ -416,7 +440,7 @@
           if (((cur.data() || {}).editedAt || null) !== openAt) { var x = new Error('conflict'); x.code = 'oot-conflict'; x.who = (cur.data() || {}).editedByName || 'Another bandleader'; throw x; }
           tx.set(ref, doc);
         });
-      }).then(function () {
+      }).then(function () { return whenShown(pm.id, function (g) { return g.editedAt === at; }); }).then(function () {
         ov.remove(); toast_('Payment updated', 'success');
         reopenWhen(pm.id, function (g) { return g.editedAt === at; }, back || function () {});
       }, function (err) {
@@ -441,7 +465,7 @@
     if (key === corr.key) return;
     if (corr.unsub) { try { corr.unsub(); } catch (e) {} corr.unsub = null; }
     corr.key = key; corr.list = []; corr.ready = false;
-    if (role !== 'owner' && role !== 'admin' && role !== 'member') return;
+    if (role !== 'owner' && role !== 'admin' && role !== 'member' && role !== 'guest') return;   // SUB-OWN-PAY: a sub's own reports too
     var q = admin() ? corrCol() : corrCol().where('to', '==', m);
     try {
       corr.unsub = q.onSnapshot(function (snap) {

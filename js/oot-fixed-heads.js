@@ -48,9 +48,13 @@
     R + '.oot-sheet-head{position:sticky !important;top:var(--oot-head-top, 0px) !important;z-index:5 !important;background:var(--sh-bg, #1d3d73) !important;}',
     // The ⋮ menus (.oot-action-sheet scrolls when a menu is longer than the phone): the title row stays, with its ×,
     // which moves into the row (below) so it stays with it. The sheet's 12 px padding is pulled under the bar.
-    R + '.oot-action-sheet > .songs-sheet-head{position:sticky !important;top:-12px !important;z-index:5 !important;background:var(--sh-bg, #1d3d73) !important;' +
-      'margin:-12px -12px 0 !important;padding:12px 64px 10px 12px !important;border-radius:20px 20px 0 0 !important;}',
-    R + '.oot-action-sheet > .songs-sheet-head > .songs-sheet-x{position:absolute !important;top:12px !important;right:12px !important;left:auto !important;bottom:auto !important;z-index:2 !important;}',
+    // SHEET-SCROLL-ABOVE-HEADER / MENU-SCROLL-TOP-CLIP (Dec 23-24): the sheet's top padding is 14 px (css/oot-sheets.css),
+    // so a bar pinned at -12px left a 2 px strip above it where scrolled rows showed over the sheet's rounded top. The
+    // bar now sits on the sheet's top edge (-14px), square-cornered (the sheet's own rounded edge clips it), and a
+    // band of its colour above it covers any gap if a sheet's padding differs. Text stays where it was.
+    R + '.oot-action-sheet > .songs-sheet-head{position:sticky !important;top:-14px !important;z-index:5 !important;background:var(--sh-bg, #1d3d73) !important;' +
+      'margin:-14px -12px 0 !important;padding:14px 64px 10px 12px !important;border-radius:0 !important;box-shadow:0 -14px 0 0 var(--sh-bg, #1d3d73) !important;}',
+    R + '.oot-action-sheet > .songs-sheet-head > .songs-sheet-x{position:absolute !important;top:14px !important;right:12px !important;left:auto !important;bottom:auto !important;z-index:2 !important;}',
     // A field the keyboard brings into view lands below the pinned bar, not under it.
     R + ':is(.oot-sheet-card, .ov > .mo, .oot-action-sheet, #oot-show){scroll-padding-top:76px;scroll-padding-bottom:16px;}',
     // More below (SETLIST-ACTIONS-OFFSCREEN, Dec 23): a ⋮ menu taller than the phone hid its last rows ("Delete setlist…")

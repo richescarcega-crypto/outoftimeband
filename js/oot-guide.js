@@ -69,6 +69,7 @@
     'fill-details': 'Let’s fill in missing song details, like length and lyrics.',
     'gig-day': 'Let’s see what you need on the day of a gig.',
     'pay-me': 'Let’s set up how bandmates can pay you.',
+    'pay-open': 'Let’s choose who in the band sees its money.',
     'phone-calendar': 'Let’s put a gig in your phone’s own calendar.',
     'profile-photo': 'Let’s add your profile photo.',
     'propose-rehearsal': 'Let’s vote on rehearsal dates.',

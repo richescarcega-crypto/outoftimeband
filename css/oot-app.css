@@ -15,6 +15,9 @@ body[data-cant~="pay.read"] #tb-pay,
 body[data-cant~="contacts.read"] #mates-contacts-heading,
 body[data-cant~="contacts.read"] #contacts-pill,
 body[data-cant~="contacts.read"] #contacts-list{display:none !important;}
+/* SUB-OWN-PAY (Dec 24): a sub's Pay is their own pay; subs don't log pay (the rules refuse it). */
+body[data-band-role="guest"] #pay-actions,
+body[data-band-role="guest"] #pay-more{display:none !important;}
 
 /* r52: Edit-Tabs mode (long-press to enter) */
 #tabs.edit-mode .tb{
@@ -4040,6 +4043,10 @@ body.light #reorder-modal [style*="color:#8aa8d6"]{
 #privacy-modal .oot-leave .ol-txt span{display:block;font-size:13px;line-height:1.4;color:#a9bfe0;margin-top:3px;}
 #privacy-modal .oot-leave .ol-btn{flex-shrink:0;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ff4757;background:#d92638;color:#fff;font-family:'Russo One',sans-serif;font-size:13px;letter-spacing:.4px;cursor:pointer;touch-action:manipulation;}
 #privacy-modal .oot-login .ol-row + .ol-row{margin-top:14px;}
+/* BAND-CLOSE: the person who runs the band sees why they can't just leave, then two rows: Hand over, Delete band. */
+#privacy-modal .oot-leave.ol-owner .ol-row + .ol-row{margin-top:14px;}
+#privacy-modal .oot-leave .ol-note{font-size:13px;line-height:1.4;color:#a9bfe0;margin:0 0 12px;}
+body.light #privacy-modal .oot-leave .ol-note{color:#4e617d;}
 body.light #privacy-modal .oot-leave{border-top-color:#c9d6ea;}
 body.light #privacy-modal .oot-leave .ol-h{color:#8a6a00;}
 body.light #privacy-modal .oot-leave .ol-txt b{color:#17233a;}
@@ -15716,3 +15723,14 @@ body.light #whats-new-skip-pill{
 #oot-verify .vf-msg{margin:12px 0 0;font-size:14px;line-height:1.4;color:#ffd27a;}
 #oot-verify .vf-msg:empty{display:none;}
 body.light #oot-verify .vf-msg{color:#7a4a00;}
+
+/* ACK-NOTE-WRAP (publish-setlist frame review, Dec 23): the green note wrapped at half the screen ("Acknowledged — Pat /
+   Rivera can see you got / it"): placed at left:50%, its shrink-to-fit width only had the right half of the screen.
+   It now takes its own text's width, up to the 86vw it always allowed, and splits a long note into even lines.
+   TR-TOAST-COVER / ACK-NOTE-WRAP: it sat 132 px up, over the cards an action had just changed (the gig's Set time and
+   Notes after Got it). It now sits over neutral space: on a tab, low over the tab bar; while a sheet is open (sheets
+   rise from the bottom, with their Save and Got it buttons there), at the top, over the dimmed band bar. Taps still go
+   through it. */
+#app-toast{width:max-content;text-wrap:balance;box-sizing:border-box;bottom:calc(8px + env(safe-area-inset-bottom, 0px)) !important;}
+body:has(.oot-sheet-ov:not([style*="display: none"]):not([style*="display:none"]), .ov.on, #reh-sheet, .oot-action-backdrop, #oot-stagemode) #app-toast{
+  bottom:auto !important;top:calc(8px + env(safe-area-inset-top, 0px));}

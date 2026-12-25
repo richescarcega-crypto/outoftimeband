@@ -1,9 +1,15 @@
 /* Accounts, onboarding, Help and later screens: the second style block of index.html, moved unchanged (ARCH-INDEX-SPLIT, Dec 21). */
 /* Accounts: welcome / sign in / create or join a band; invitations. */
 #oot-onboard{position:fixed;inset:0;z-index:20000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 30% 0%,#13306a 0%,#060e1c 60%);padding:28px 16px 40px;box-sizing:border-box;}
+/* LEAVE-DELETE-ERRORS (Dec 24): notes shown as this screen opens ("You left X.", "X was deleted by the person who ran it.",
+   "Your account is deleted.") were hidden under it. While it shows, a note sits above it. */
+body:has(#oot-onboard[style*="flex"]) #app-toast{z-index:20001 !important;}
 .onb-card{width:min(440px,100%);background:linear-gradient(180deg,rgba(14,26,58,.97),rgba(6,14,28,.98));border:1px solid rgba(74,158,255,.35);border-radius:18px;padding:20px;color:#e8f0ff;font-family:'Exo 2',sans-serif;box-sizing:border-box;box-shadow:0 18px 50px rgba(0,0,0,.5);}
 .onb-logo{display:block;margin:2px auto 14px;height:auto;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(245,197,24,.35);}
 .onb-logo.is-big{width:148px;}.onb-logo.is-mid{width:112px;}.onb-logo.is-small{width:84px;border-radius:16px;}
+/* Dec 25, "close charcoal" on light screens; small logos get the tighter version. */
+body.light .onb-logo{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 4px rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.14);}
+body.light .onb-logo.is-small{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.22),0 3px 8px rgba(0,0,0,.14);}
 .onb-brand{font-family:'Russo One',sans-serif;font-size:11px;letter-spacing:2px;color:#8aa8d6;margin-bottom:8px;}
 .onb-title{font-family:'Russo One',sans-serif;font-size:22px;line-height:1.25;margin:0 0 10px;color:#fff;font-weight:400;}
 .onb-muted{font-size:13.5px;color:#b8c7e0;line-height:1.5;margin:6px 0;}
@@ -19,6 +25,11 @@
 .onb-help div{margin-top:6px;}
 .onb-band{display:block;width:100%;text-align:left;margin-top:8px;padding:12px 14px;border-radius:12px;border:1px solid rgba(74,158,255,.35);background:#0a1628;color:#fff;font-size:15px;cursor:pointer;font-family:'Exo 2',sans-serif;}
 .onb-band span{display:block;font-size:11.5px;color:#8aa8d6;margin-top:2px;}
+/* ONB-BAND-LOGOS (content audit, Dec 24): each band's mark on Choose a band, its logo or its initials (like the band bar). */
+#oot-onboard .onb-band.has-mark{overflow:hidden;}
+#oot-onboard .onb-band-mark{float:left;width:38px;height:38px;margin:0 12px 0 0;border-radius:10px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;background:rgba(245,197,24,.16);border:1.5px solid #f5c518;font:normal 13px/1 'Russo One',sans-serif;font-style:normal;overflow:hidden;}
+#oot-onboard .onb-band-mark.has-logo{background:transparent;border-color:transparent;}
+#oot-onboard .onb-band-mark img{width:100%;height:100%;object-fit:contain;display:block;}
 #oot-invite{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-invite .inv-card{max-height:86vh;overflow-y:auto;}
 #oot-invite .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
@@ -122,7 +133,10 @@ body.oot-band-mode #si-action-row #si-yt-btn{display:none !important;}
 .sg-acts .sg-accept{border-color:#06d6a0;color:#06d6a0;}
 .sg-row .sg-state{color:#7fd6a8;font-size:12.5px;}
 .sg-row[data-status="declined"]{opacity:.65;}
-.sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;}
+.sg-row.sg-focus{outline:2px solid #f5c518;outline-offset:4px;border-radius:8px;animation:sg-focus-fade 3.5s linear forwards;}
+/* Gold for 2.5 s, then a 1 s fade: the eye finds the card, then the card reads normally (anything pointed at inside it isn't boxed twice). */
+@keyframes sg-focus-fade{0%,71%{outline-color:#f5c518;}100%{outline-color:rgba(245,197,24,0);}}
+@media (prefers-reduced-motion:reduce){.sg-row.sg-focus{animation-timing-function:steps(1,jump-end);}}
 .sg-find-label{margin-top:8px;}
 /* The search box keeps most of the row (Find has its own size, not the shared full-width button's); on a narrow
    phone Find wraps below the box instead of squeezing it (Rich's Galaxy, 0b11bc6). */
@@ -1432,6 +1446,9 @@ body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom
 #oot-twin .oot-pill-gig .op-k{color:#f5c518;}
 #oot-twin .op-m{font-size:15px;font-weight:800;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #oot-twin .op-s{font-size:12px;line-height:1.2;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* TR-HOME-TILE-CUT (lesson reviews, Dec 24): a long event name was cut to one line ("New Year's Eve at The…", "Run-through
+   for Pier …"). It may take two lines, split evenly; the twin pills stay the same height side by side. */
+#oot-twin .oot-pill:not(.oot-pill-empty) .op-m{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;overflow-wrap:anywhere;}
 #oot-twin .oot-pill-empty .op-m{white-space:normal;font-size:12px;line-height:1.1;min-height:2.2em;overflow:visible;text-overflow:clip;}
 #oot-twin .op-x{font-size:11px;color:#ff9aa8;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 body.light #oot-twin .op-x{color:#b4123a;}
@@ -1564,6 +1581,7 @@ body.oot-band-mode #sc-home .hero-tagline{font-family:'Russo One',sans-serif;fon
 #oot-fb .fb-shot-rm{background:none;border:1px solid #2b4f94;color:#dbe7ff;border-radius:8px;padding:8px 12px;min-height:40px;font:inherit;cursor:pointer;}
 #oot-fb .fb-hint{color:#b9cbef;font-size:13px;margin-top:4px;}
 #oot-fb .fb-ctx{background:#0e2149;border:1px solid #23447f;border-radius:10px;padding:10px 12px;margin:6px 0 10px;}
+#oot-fb .fb-ctx summary{cursor:pointer;font-size:14px;}   /* FB-CTX-TUCKED: closed by default, one tap to check */
 #oot-fb .fb-ctx dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 4px;font-size:14px;}
 #oot-fb .fb-ctx dt{color:#b9cbef;}
 #oot-fb .fb-ctx dd{margin:0;color:#fff;overflow-wrap:anywhere;}
@@ -1744,7 +1762,11 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 #home-action-sheet .hm-glrow-btn:focus-visible { outline:2px solid #f5c518; outline-offset:2px; }
 #home-action-sheet .hm-glrow img { width:56px; height:56px; border-radius:12px; display:block; }
 #home-action-sheet .hm-glword { display:block; height:34px; aspect-ratio:298/105; background:#f5c518; -webkit-mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; }
-body.light #home-action-sheet .hm-glword { background:#0d2050; }
+/* Dec 25, the new logo art: the word carries its dark-gold drop shadow, as on the logo. */
+#home-action-sheet .hm-glword { aspect-ratio:905/326; background:url(../brand/GigLine-wordmark-gold-shadow.png) center/contain no-repeat; -webkit-mask:none; mask:none; }
+/* Light screens keep the navy word, cut from the plain wordmark (the gold-shadow picture above set mask:none, so the navy
+   showed as a solid bar). */
+body.light #home-action-sheet .hm-glword { aspect-ratio:298/105; background:#0d2050; -webkit-mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; }
 #home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
 /* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
@@ -1826,6 +1848,12 @@ body.light #oot-onboard .onb-or::before,body.light #oot-onboard .onb-or::after{b
 #gd-body .oot-booking{margin:12px 0 10px;}
 #gd-body .oot-booking .ob-label{display:block;margin-bottom:4px;}
 #gd-body .oot-booking .ob-seg button{min-height:40px;font-size:13px;}
+/* SEG-TEXT-SIZE (Dec 24, screenshot review): the gig form's pill rows (Booking; Payment · private's fee, deposit,
+   balance and how) read about 9-10 px at 412 px wide, under the app's 13 px floor (smaller rules for the gig modal's
+   buttons, such as the compact rehearsal sheet's, can reach them). They take the sheets' segmented-control text (Exo 2 14px, 600) and wrap onto a
+   second row rather than shrink. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #gig-detail-modal #gd-body :is(.oot-booking .ob-seg, .oot-pt .pt-seg){flex-wrap:wrap !important;row-gap:6px !important;}
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #gig-detail-modal #gd-body :is(.oot-booking .ob-seg, .oot-pt .pt-seg) button{font-family:'Exo 2',sans-serif !important;font-size:14px !important;font-weight:600 !important;line-height:1.2 !important;letter-spacing:0 !important;padding:8px 10px !important;min-height:40px !important;white-space:nowrap;}
 .r366-gig-booking{position:relative;margin-top:9px;}
 .oot-booking-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.3px;border:1px solid #06d6a0;color:#5ff0c4;background:rgba(6,214,160,.1);}
 .oot-booking-pill[data-v="hold"]{border-color:#ffb020;color:#ffc45c;background:rgba(255,176,32,.12);}
@@ -1957,3 +1985,45 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 #oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
 /* FLYER-SAVED-HEAD: "Sent to band chat" takes the Send button's place at its height, so the image below doesn't jump. */
 #oot-flyer .fly-send-offer .fly-send-done{ box-sizing:border-box; min-height:var(--fly-send-h, 48px); display:flex; align-items:center; justify-content:center; }
+
+/* SETLIST-SUB-CUT (Dec 24): the open setlist's gig line ("Pier Street Social · Pier Street Hall · Har…") may take two
+   lines, split evenly, instead of being cut. Closed cards keep one line. */
+body.oot-band-mode #sll .expanded-setlist-header .sl-gig-line{white-space:normal !important;display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;line-height:1.35;}
+
+/* TERMS-AT-SIGNUP (Dec 24): the Terms and Privacy policy page (js/oot-legal.js), a full-height sheet over whatever is
+   open (the sign-up form keeps what was typed underneath), and the one agreement checkbox on Create your account. */
+#oot-legal.oot-legal-ov{z-index:20500;align-items:stretch;padding:10px 8px calc(10px + env(safe-area-inset-bottom));}
+#oot-legal .oot-legal-card{max-height:none;height:100%;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 18px;}
+#oot-legal .lg-head{position:sticky;top:-16px;z-index:1;background:var(--sh-bg);margin-top:-16px !important;padding-top:16px !important;}
+#oot-legal .lg-head .onb-brand{font-size:20px;letter-spacing:.01em;}
+#oot-legal .lg-tabs{display:flex;gap:8px;margin:0 0 10px;}
+#oot-legal .lg-tab{flex:1 1 0;min-height:44px;border-radius:12px;border:1.5px solid var(--sh-secondary-line);background:transparent;color:var(--sh-secondary-ink);font:600 15px/1.2 'Exo 2',sans-serif;cursor:pointer;touch-action:manipulation;}
+#oot-legal .lg-tab[aria-selected="true"]{background:var(--sh-icon);border-color:var(--sh-icon);color:var(--sh-bg);font-weight:700;}
+#oot-legal .lg-body{color:var(--sh-value);font:400 15.5px/1.55 'Exo 2',system-ui,sans-serif;}
+#oot-legal .lg-updated{margin:2px 0 10px;color:var(--sh-muted);font-size:14px;}
+#oot-legal .lg-h{margin:18px 0 6px;color:var(--sh-label);font:700 15px/1.3 'Exo 2',sans-serif;letter-spacing:.01em;}
+#oot-legal .lg-p{margin:0 0 10px;}
+#oot-legal .lg-ul{margin:0 0 10px;padding-left:20px;}
+#oot-legal .lg-ul li{margin:0 0 6px;}
+#oot-legal .lg-rows{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px;}
+#oot-legal .lg-row{background:var(--sh-card);border:1px solid var(--sh-card-edge);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;}
+#oot-legal .lg-row span{color:var(--sh-muted);font-size:14.5px;}
+#oot-legal .lg-row i{font-style:normal;font-weight:700;color:var(--sh-value);}
+#oot-legal .lg-mail{color:var(--sh-value);text-decoration:underline;}
+#oot-legal .lg-other{margin-top:6px;}
+#oot-legal .lg-back{margin-top:10px;min-height:48px;flex:0 0 auto;}
+.onb-agree{margin:16px 0 0;}
+.onb-agree .lg-agree-row{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid rgba(74,158,255,.45);background:rgba(10,22,40,.55);color:#e8f0ff;font:400 15px/1.45 'Exo 2',sans-serif;cursor:pointer;box-sizing:border-box;}
+.onb-agree input.onb-terms{flex:0 0 auto;width:24px;height:24px;margin:1px 0 0;accent-color:#f5c518;cursor:pointer;}
+.onb-agree .lg-link{display:inline;background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:#ffd75a;text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation;}
+.onb-legal-links{display:flex;justify-content:center;gap:18px;margin:16px 0 0;}
+.onb-legal-links .onb-link{margin:0;padding:12px 4px;min-height:44px;font-size:14px;}
+#oot-onboard .onb-google:disabled{opacity:.45;}
+.onb-agree.is-needed .lg-agree-row{border-color:#f5c518;box-shadow:0 0 0 2px rgba(245,197,24,.45);}
+#privacy-modal .oot-legal-links .ol-row + .ol-row{margin-top:14px;}
+/* Light: the agreement row is a white card with navy words and deep-gold links (gold text on white fails contrast). The
+   onboarding error box had no light colours (pale pink on pink); it gets the app's dark red on a pale red. */
+body.light .onb-agree .lg-agree-row{background:#fff;border-color:#9db4d6;color:#0b1830;}
+body.light .onb-agree .lg-link{color:#7a5800;}
+body.light .onb-agree.is-needed .lg-agree-row{border-color:#b38600;box-shadow:0 0 0 2px rgba(179,134,0,.35);}
+body.light #oot-onboard .onb-error{background:#fdecee;border-color:#d9534f;color:#8a1f2b;}

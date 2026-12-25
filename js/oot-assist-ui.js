@@ -1,0 +1,646 @@
+/**
+ * ASSIST-P2 (request 432, Dec 24): the band assistant's screens. STAGING ONLY (window.OOT_STAGING === true).
+ *
+ *   Home ⋮ → Assistant: one big box ("Tell me what's happening… (tap the mic on your keyboard to talk)") and the
+ *   actions this person's role allows, as chips. "Fill the form" reads the words and opens that feature's own form
+ *   filled in (js/oot-assist.js marks each filled field). Nothing reaches the band until the person taps that form's
+ *   own button (Add gig, Post proposal, Suggest song, Send, …), which also starts the band's answers and reminders.
+ *   "Fill from a message" at the top of New gig, Propose rehearsal and Quick Paste songs opens the same box.
+ *
+ * How the words are read (js/oot-assist-parse.js):
+ *   1. phone numbers, emails, birthdays and payment handles are stripped HERE, before anything is sent;
+ *   2. the rules quick-fill reads dates, times, money, venues, "Title by Artist";
+ *   3. the assistant worker (window.OOT_ASSIST_URL, staging/assist-worker) fills the rest, checking the person's
+ *      sign-in, band and role itself; with no worker, used-up quota or no network, the rules alone fill the form
+ *      and a one-line note says so;
+ *   4. when unsure, ONE tappable question at a time ("Fri Jan 15 or Sat Jan 16?"), at most two, then the form.
+ * Questions ("who hasn't answered for the 15th?", "when's our next gig?") are answered by OUR code from the band's
+ * own data; the AI only picks which question it was. It never talks back by voice and isn't a chat.
+ * Setlist from a description: the words become limits (length, opener, closer, energy); OUR code picks the songs
+ * from the band's own library, adds up the time, and saves a DRAFT (never published); it says when tempo or energy
+ * can't be judged.
+ *
+ * Band switching: everything is tied to the band open when the person tapped Fill. A reply that arrives after a
+ * switch is dropped; an unfinished draft stays with its own band and never shows in another.
+ *
+ * Pure part (top) is unit-tested in workspace-proof/test/assist-ui.unit.test.mjs; the rest uses index.html's globals.
+ */
+(function (root) {
+  'use strict';
+
+  // ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  function str(v) { return v == null ? '' : String(v); }
+  function norm(s) { return str(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  /** Seconds from a song's length ("3:45", 225, "225"); 0 when unknown. */
+  function secsOf(s) {
+    var d = s && (s.dur != null ? s.dur : s.d);
+    if (typeof d === 'number') return d > 0 ? Math.round(d) : 0;
+    var m = str(d).match(/^(\d{1,2}):(\d{2})$/); if (m) return +m[1] * 60 + +m[2];
+    return /^\d+$/.test(str(d)) ? +d : 0;
+  }
+  function clock(secs) { var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') : m + ':' + String(s).padStart(2, '0'); }
+  /** The library song a name means: exact title first, then a title that contains the words (or the reverse). */
+  function matchSong(lib, name) {
+    var n = norm(name); if (!n) return null;
+    var exact = lib.filter(function (s) { return norm(s.title) === n; })[0]; if (exact) return exact;
+    return lib.filter(function (s) { var t = norm(s.title); return t && (t.indexOf(n) >= 0 || (n.length >= 4 && n.indexOf(t) >= 0)); })[0] || null;
+  }
+  var GUESS = 240;   // a song with no length counts as 4:00, and the setlist says so
+  /**
+   * OUR pick of songs for a description's limits. lib: [{ id, title, artist, dur, bpm }]; c: { minutes, sets, opener,
+   * closer, energy, include, exclude }. → { songs, total, guessed, notes: [plain sentences], missing: [names] }
+   * Deterministic: the same library and words give the same draft.
+   */
+  function buildSetlist(lib, c) {
+    lib = (lib || []).filter(function (s) { return s && str(s.title).trim(); });
+    c = c || {};
+    var notes = [], missing = [];
+    var want = (c.minutes > 0 ? c.minutes : 60) * 60;
+    if (!(c.minutes > 0)) notes.push('No length was said, so this aims for about an hour.');
+    var used = {};
+    function find(name) { var s = matchSong(lib, name); if (!s) { missing.push(str(name)); return null; } return s; }
+    var opener = c.opener ? find(c.opener) : null, closer = c.closer ? find(c.closer) : null;
+    if (opener && closer && opener === closer) closer = null;
+    var excl = (c.exclude || []).map(function (n) { return matchSong(lib, n); }).filter(Boolean);
+    var incl = (c.include || []).map(find).filter(Boolean);
+    [opener, closer].concat(excl).forEach(function (s) { if (s) used[s.id] = 1; });
+    var withBpm = lib.filter(function (s) { return Number(s.bpm) > 0; });
+    var pool = lib.filter(function (s) { return !used[s.id]; });
+    if (c.energy === 'high' || c.energy === 'low') {
+      if (!withBpm.length) notes.push('Energy can\u2019t be judged: none of your songs has a BPM yet, so they\u2019re in library order.');
+      else {
+        var nb = pool.filter(function (s) { return !(Number(s.bpm) > 0); }).length;
+        if (nb) notes.push('Tempo can\u2019t be judged for ' + nb + (nb === 1 ? ' song' : ' songs') + ' with no BPM; they come after the ones that have one.');
+        var dir = c.energy === 'high' ? -1 : 1;
+        pool = pool.map(function (s, i) { return { s: s, i: i, b: Number(s.bpm) > 0 ? Number(s.bpm) : null }; })
+          .sort(function (a, b) { if ((a.b == null) !== (b.b == null)) return a.b == null ? 1 : -1; if (a.b == null) return a.i - b.i; return a.b === b.b ? a.i - b.i : dir * (a.b - b.b); })
+          .map(function (x) { return x.s; });
+      }
+    } else if (c.energy === 'mixed' && !withBpm.length) notes.push('Energy can\u2019t be judged: none of your songs has a BPM yet.');
+    // Included songs first in the pool order, then the rest.
+    pool = incl.filter(function (s) { return !used[s.id]; }).concat(pool.filter(function (s) { return incl.indexOf(s) < 0; }));
+    var picked = [], total = 0, guessed = 0;
+    function len(s) { var x = secsOf(s); if (!x) { guessed++; return GUESS; } return x; }
+    if (opener) { picked.push(opener); total += len(opener); }
+    var closerLen = closer ? (secsOf(closer) || GUESS) : 0;
+    for (var i = 0; i < pool.length; i++) {
+      var s = pool[i]; if (used[s.id]) continue;
+      var l = secsOf(s) || GUESS;
+      if (total + l + closerLen > want + 90) continue;   // within a minute and a half over
+      picked.push(s); used[s.id] = 1; total += len(s);
+      if (total + closerLen >= want - 60) break;
+    }
+    if (closer) { picked.push(closer); total += len(closer); }
+    if (guessed) notes.push(guessed + (guessed === 1 ? ' song has' : ' songs have') + ' no length yet; each is counted as 4:00.');
+    if (total < want - 5 * 60) notes.push('Your library only fills ' + clock(total) + ' of the ' + clock(want) + ' asked for.');
+    if (missing.length) notes.push(missing.map(function (m) { return '\u201C' + m + '\u201D'; }).join(', ') + (missing.length === 1 ? ' isn\u2019t' : ' aren\u2019t') + ' in your songs.');
+    return { songs: picked, total: total, guessed: guessed, notes: notes, missing: missing, sets: c.sets > 1 ? c.sets : 1 };
+  }
+
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function day(k) { var p = str(k).split('-').map(Number); if (p.length !== 3) return str(k); var d = new Date(Date.UTC(p[0], p[1] - 1, p[2])); return WDS[d.getUTCDay()] + ' ' + MON[p[1] - 1] + ' ' + p[2]; }
+  function t12(t) { if (/[ap]\.?m\.?\s*$/i.test(str(t).trim())) return str(t).trim().replace(/\s*([ap])\.?m\.?$/i, function (x, a) { return ' ' + a.toUpperCase() + 'M'; }); var m = str(t).match(/^(\d{1,2}):(\d{2})/); if (!m) return str(t); var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+  function names(ids, d) { return ids.map(function (id) { var m = (d.members || []).filter(function (x) { return String(x.id) === String(id); })[0]; return m ? str(m.name).split(' ')[0] || str(m.name) : ''; }).filter(Boolean); }
+  function list(xs) { return xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; }
+  /**
+   * OUR answer to a question the AI picked. d: { kind, date, today, events, details: {gigId: det}, proposals,
+   * members, me, owed(p) → [memberIds], sets }. → { text, open?: 'pay'|'calendar'|'setlist:<id>'|'gig:<id>' }
+   * Read-only, from the band's own data on this phone (what the person can already see).
+   */
+  function answer(d) {
+    var today = d.today, ev = d.events || [], det = d.details || {};
+    var gigs = ev.filter(function (e) { return e && e.type === 'gig' && !e.canceled && !e.cancelled; });
+    var gigOn = function (k) { return gigs.filter(function (g) { return g.date === k; })[0]; };
+    var venueOf = function (g) { var x = det[String(g.id)] || {}; return str(x.venue || g.venue || g.title || 'Gig'); };
+    switch (d.kind) {
+      case 'nextGig': {
+        var up = gigs.filter(function (g) { return g.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+        if (!up) return { text: 'No gigs are on the calendar from today on.' };
+        var x = det[String(up.id)] || {};
+        return { text: 'Next gig: ' + day(up.date) + ' at ' + venueOf(up) + (x.settime ? ', set at ' + t12(x.settime) : '') + '.', open: 'gig:' + up.id };
+      }
+      case 'nextRehearsal': {
+        var r = ev.filter(function (e) { return e && e.type === 'rehearsal' && !e.canceled && e.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+        var open = (d.proposals || []).filter(function (p) { return p && p.status === 'open'; });
+        if (r) return { text: 'Next rehearsal: ' + day(r.date) + (r.startTime ? ' at ' + t12(r.startTime) : '') + (r.location ? ', ' + r.location : '') + '.' + (open.length ? ' ' + open.length + (open.length === 1 ? ' proposal is' : ' proposals are') + ' also waiting for votes.' : '') };
+        return { text: open.length ? 'No rehearsal is booked yet. ' + open.length + (open.length === 1 ? ' proposal is' : ' proposals are') + ' waiting for votes.' : 'No rehearsal is booked or proposed.' };
+      }
+      case 'whoNotAnswered': {
+        var ps = (d.proposals || []).filter(function (p) { return p && p.status === 'open' && (!d.date || (p.options || []).some(function (o) { return o.date === d.date; })); });
+        if (!ps.length) return { text: d.date ? 'Nothing for ' + day(d.date) + ' is waiting on answers.' : 'Nothing is waiting on answers right now.' };
+        return { text: ps.map(function (p) {
+          var who = names((d.owed ? d.owed(p) : []).filter(function (id) { return String(id) !== String(d.me); }), d);
+          return (p.title || 'Rehearsal proposal') + ': ' + (who.length ? 'still waiting on ' + list(who) : 'everyone has answered') + '.';
+        }).join(' ') };
+      }
+      case 'whoIsBusy': {
+        if (!d.date) return { text: 'Which day? Try \u201Cwho\u2019s busy on the 16th?\u201D' };
+        var bl = ev.filter(function (e) { return e && e.type === 'blackout' && e.date === d.date; });
+        if (!bl.length) return { text: 'Nobody has marked ' + day(d.date) + ' as busy.' };
+        if (bl.some(function (e) { return e.scope === 'band'; })) return { text: day(d.date) + ' is blacked out for the whole band.' };
+        return { text: 'Busy on ' + day(d.date) + ': ' + list(names(bl.map(function (e) { return e.memberId; }), d)) + '.' };
+      }
+      case 'setlistFor': {
+        var g = d.date ? gigOn(d.date) : gigs.filter(function (x) { return x.date >= today; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
+        if (!g) return { text: d.date ? 'There\u2019s no gig on ' + day(d.date) + '.' : 'No gigs are coming up.' };
+        var s = (d.sets || []).filter(function (x) { return String(x.linkedGigId || '') === String(g.id); })[0];
+        if (!s) return { text: 'The ' + day(g.date) + ' gig at ' + venueOf(g) + ' has no setlist yet.' };
+        var n = (s.songs || []).filter(function (x) { return !x.divider; }).length;
+        return { text: 'The ' + day(g.date) + ' setlist is \u201C' + s.name + '\u201D, ' + n + (n === 1 ? ' song' : ' songs') + (s.published ? '' : ', not published yet') + '.', open: 'setlist:' + s.id };
+      }
+      case 'gigDetails': {
+        var gg = d.date ? gigOn(d.date) : null;
+        if (!gg) return { text: d.date ? 'There\u2019s no gig on ' + day(d.date) + '.' : 'Which gig? Try \u201Cload-in for the 16th\u201D.' };
+        var y = det[String(gg.id)] || {};
+        var parts = [venueOf(gg)];
+        if (y.street || y.city) parts.push([y.street, y.city].filter(Boolean).join(', '));
+        if (y.loadin) parts.push('load-in ' + t12(y.loadin)); if (y.sc) parts.push('sound check ' + t12(y.sc)); if (y.settime) parts.push('set ' + t12(y.settime));
+        return { text: day(gg.date) + ': ' + parts.join(' \u00B7 ') + '.', open: 'gig:' + gg.id };
+      }
+      case 'myPay': return { text: 'Your own pay is on the Pay tab.', open: 'pay' };
+    }
+    return { text: 'I can answer: who hasn\u2019t answered, who\u2019s busy, the next gig or rehearsal, a gig\u2019s setlist or details.' };
+  }
+  /** The nearest form for something the assistant can't do ("email everyone" → an announcement, for a leader). */
+  function nearest(text, allowed) {
+    var t = norm(text), pick = function (a) { return allowed.indexOf(a) >= 0 ? a : ''; };
+    if (/\b(email|text|message|tell|notify|remind|post)\b/.test(t)) return pick('announcement');
+    if (/\b(cancel|delete|remove|reschedule)\b/.test(t)) return pick('gigChange');
+    if (/\b(pay|paid|money|owe)\b/.test(t)) return pick('paySplit') || pick('reimbursement');
+    if (/\b(song|play|learn)\b/.test(t)) return pick('suggestSong');
+    return '';
+  }
+  /** A musician's gig, as words to the band (no fee: that's the leader's). */
+  function gigIdea(f) {
+    var bits = [];
+    if (f.date) bits.push(day(f.date)); if (f.venue) bits.push(f.venue);
+    if (f.settime) bits.push(t12(f.settime) + (f.endtime ? '\u2013' + t12(f.endtime) : ''));
+    return 'Gig idea: ' + (bits.join(' \u00B7 ') || 'a gig') + '. Are we in? (For the bandleader to book.)';
+  }
+
+  var pure = { buildSetlist: buildSetlist, answer: answer, nearest: nearest, gigIdea: gigIdea, matchSong: matchSong, secsOf: secsOf, clock: clock };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
+  if (!root || !root.document) return;
+
+  // ── In the app ───────────────────────────────────────────────────────────────────────────────────────────────────
+  var W = root, doc = root.document;
+  var PARSE = function () { return W.OOT_ASSIST_PARSE; }, SCHEMA = function () { return W.OOT_ASSIST_SCHEMA; }, A = function () { return W.OOT_ASSIST; };
+  function call(name) { var f = W[name]; if (typeof f !== 'function') return undefined; try { return f.apply(null, [].slice.call(arguments, 1)); } catch (e) { try { console.warn('[assist] ' + name, e); } catch (_) {} return undefined; } }
+  function esc(v) { return str(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t, tone) { call('toast', t, { tone: tone || 'info' }); }
+  function on() { return W.OOT_STAGING === true && !!PARSE() && !!SCHEMA() && !!A(); }
+  function bandId() { return str(call('_ootBandIdNow') || ''); }
+  function inBand() { return !!call('_ootIsBandMode') && !!bandId(); }
+  function role() { var a = A(); return a ? a.role() : null; }
+  function band() { var v = W.OOT_SETLIST_PERMS && W.OOT_SETLIST_PERMS.value ? W.OOT_SETLIST_PERMS.value() : 'admins'; return { setlistEdit: v }; }
+  function today() { return str(call('_ootLocalDateKey', new Date()) || new Date().toISOString().slice(0, 10)); }
+  function g(name) { try { return W[name]; } catch (e) { return undefined; } }
+
+  // The same raised specificity js/oot-assist.js uses (the sheets' own button styles go to 11 :not()s).
+  var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
+  var css = [
+    X + '#oot-assist .as-sub{margin:2px 0 10px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + '#oot-assist .as-text{width:100%;min-height:132px;resize:vertical;font:500 16px/1.45 "Exo 2",sans-serif;box-sizing:border-box;}',
+    X + '#oot-assist .as-count{text-align:right;font:500 11px/1.2 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);margin:4px 2px 0;min-height:13px;}',
+    X + '#oot-assist .as-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px;}',
+    X + '#oot-assist .as-group{margin:8px 0 0;}',
+    X + '#oot-assist .as-gh{font:700 11px/1.3 "Exo 2",sans-serif;letter-spacing:.6px;text-transform:uppercase;color:var(--sh-muted,#d8e4f8);margin:0 2px 2px;}',
+    X + 'body.light #oot-assist .as-gh{color:#4a5a78;}',
+    X + '#oot-assist .as-opt-note{font-weight:500;text-transform:none;letter-spacing:0;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-opt-note{color:#4a5a78;}',
+    X + '#oot-assist .as-ring{animation:as-ring 1.6s ease-out 1;}',
+    '@keyframes as-ring{0%,60%{box-shadow:0 0 0 3px #f5c518}100%{box-shadow:0 0 0 0 rgba(245,197,24,0)}}',
+    '@media (prefers-reduced-motion: reduce){' + X + '#oot-assist .as-ring{animation:none;box-shadow:0 0 0 3px #f5c518;}}',
+    X + '#oot-assist .as-chip{min-height:40px;padding:8px 14px !important;border-radius:999px !important;border:1px solid var(--sh-edge,rgba(160,200,255,.35)) !important;background:var(--sh-card,#1f51ab) !important;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;font:600 13.5px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;width:auto !important;margin:0 !important;box-shadow:none !important;cursor:pointer;}',
+    X + '#oot-assist .as-chip[aria-pressed="true"]{border-color:var(--sh-title,#f5c518) !important;box-shadow:inset 0 0 0 1px var(--sh-title,#f5c518) !important;}',
+    X + 'body.light #oot-assist .as-chip{background:#fff !important;color:#1c2f52 !important;border-color:#9db4d8 !important;}',
+    X + 'body.light #oot-assist .as-chip[aria-pressed="true"]{border-color:#b8860b !important;box-shadow:inset 0 0 0 1px #b8860b !important;}',
+    X + '#oot-assist .as-msg{margin:8px 0 0;font:500 14px/1.45 "Exo 2",sans-serif;color:var(--sh-value,#fff);min-height:1px;}',
+    X + '#oot-assist .as-msg:empty{display:none;}',
+    X + '#oot-assist .as-ask{margin:8px 0 0;padding:12px;border-radius:12px;background:var(--sh-card,#1f51ab);}',
+    X + 'body.light #oot-assist .as-ask{background:#f3f7fd;}',
+    X + '#oot-assist .as-ask[hidden]{display:none;}',
+    X + '#oot-assist .as-q{font:700 15px/1.35 "Exo 2",sans-serif;color:var(--sh-value,#fff);margin:0 0 10px;}',
+    X + 'body.light #oot-assist .as-q,' + X + 'body.light #oot-assist .as-msg{color:#1c2f52;}',
+    X + '#oot-assist .as-opts{display:flex;flex-wrap:wrap;gap:8px;}',
+    X + '#oot-assist .as-preview{margin:10px 0 0;padding:0;list-style:none;max-height:220px;overflow:auto;font:500 14px/1.5 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
+    X + 'body.light #oot-assist .as-preview{color:#1c2f52;}',
+    X + '#oot-assist .as-preview li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--sh-line,rgba(255,255,255,.17));}',
+    X + '#oot-assist .as-preview li span:first-child{flex:1;min-width:0;}',
+    X + '#oot-assist .as-note{margin:6px 0 0;font:500 12.5px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-note{color:#4a5a78;}',
+    X + '#oot-assist .ps-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}',
+    X + '#oot-assist .ps-actions .onb-primary{flex:1;}',
+    // Fill the form is pinned to the sheet's bottom (the app's pinned editor footer, .oot-editor-foot): it always shows
+    // on open and the box and chips scroll above it. Its own fade in the sheet's colour says there is more above, so
+    // the sheet's generic bottom fade (which would sit over the button) is off here.
+    X + '#oot-assist .as-foot{position:sticky;bottom:-12px;z-index:5;margin:10px -12px -12px;padding:18px 12px 12px;background:linear-gradient(180deg,transparent,var(--sh-bg,#17439a) 30%);border-radius:0 0 20px 20px;}',
+    X + 'body.light #oot-assist .as-foot{background:linear-gradient(180deg,rgba(241,244,249,0),var(--sh-bg,#f1f4f9) 30%);}',
+    X + '#oot-assist .oot-action-sheet.oot-more-below::after{display:none !important;}',
+    // "Fill from a message": a quiet line at the top of a form, in the sheet's own link style.
+    X + '.as-fill-line{display:flex;align-items:center;gap:6px;width:auto !important;margin:0 0 10px !important;padding:6px 0 !important;min-height:36px;background:none !important;border:0 !important;border-radius:0 !important;outline:0;box-shadow:none !important;height:auto !important;color:var(--sh-title,#f5c518) !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    X + 'body.light .as-fill-line{color:#8a6100 !important;}'
+  ].join('\n');
+  function inject() { if (doc.getElementById('oot-as-style')) return; var st = doc.createElement('style'); st.id = 'oot-as-style'; st.textContent = css; (doc.head || doc.documentElement).appendChild(st); }
+
+  // Drafts are kept per band (never shown in another band): { bandId: { text, chip } }.
+  var drafts = {};
+  var S = null;   // the open sheet: { band, role, seq, ov, chip, rounds, pending }
+  var seq = 0;
+
+  function labelOf(a) { var x = SCHEMA().ACTIONS[a]; return x ? x.label : a; }
+  /** The venue names the band has used (saved venues and past gigs): read on the phone, sent only as names. */
+  function venues() {
+    var out = {}, det = g('gigDetails') || {};
+    Object.keys(det).forEach(function (k) { var v = str(det[k] && det[k].venue).trim(); if (v) out[v.toLowerCase()] = v; });
+    var cached = null;
+    try { cached = W._ootVenueNotesCache && W._ootVenueNotesCache.venues; } catch (e) {}
+    (Array.isArray(cached) ? cached : []).forEach(function (v) { var n = str(v && v.name).trim(); if (n) out[n.toLowerCase()] = n; });
+    return Object.keys(out).map(function (k) { return out[k]; }).slice(0, 40);
+  }
+
+  /** The chips, grouped the way a band thinks about them (an action not listed here goes under Ask). */
+  var GROUPS = [
+    { title: 'Gigs', actions: ['gig', 'gigOffer', 'gigChange', 'payTerms', 'flyerWording'] },
+    { title: 'Band', actions: ['rehearsal', 'busy', 'announcement'] },
+    { title: 'Songs', actions: ['suggestSong', 'addSongs', 'setlistFromDescription'] },
+    { title: 'Money', actions: ['paySplit', 'reimbursement'] },
+    { title: 'Ask', actions: ['question'] }
+  ];
+  function open(opts) {
+    opts = opts || {};
+    if (!on()) return;
+    if (!inBand()) { toast('Open your band first, then try again.'); return; }
+    inject();
+    close(true);
+    var b = bandId(), r = role(), allowed = SCHEMA().allowedFor(r, band());
+    var d = drafts[b] || { text: '', chip: '' };
+    var chip = opts.action && allowed.indexOf(opts.action) >= 0 ? opts.action : (d.chip && allowed.indexOf(d.chip) >= 0 ? d.chip : '');
+    var ov = doc.createElement('div'); ov.id = 'oot-assist'; ov.className = 'oot-sheet-ov oot-action-backdrop'; ov.style.display = 'flex';
+    var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
+    ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="Assistant">' +
+      '<div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Assistant</div>' + closeBtn + '</div>' +
+      '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b>. I fill in the app\u2019s own form; nothing goes to the band until you tap that form\u2019s button.</div>' +
+      '<label class="onb-label" for="as-text">What\u2019s happening?</label>' +
+      '<textarea id="as-text" class="onb-input as-text" maxlength="4000" rows="5" placeholder="Tell me what\u2019s happening\u2026 (tap the mic on your keyboard to talk)"></textarea>' +
+      '<div class="as-count" aria-hidden="true"></div>' +
+      // What the assistant says or asks goes right under the words, where the person is looking.
+      '<div class="as-msg" role="status" aria-live="polite"></div><div class="as-ask" hidden></div>' +
+      '<div class="onb-label as-pick" style="margin-top:12px">What should I fill? <span class="as-opt-note">(optional: I can tell from your words)</span></div>' +
+      GROUPS.map(function (gp, gi) {
+        var acts = gi === GROUPS.length - 1 ? gp.actions.concat(allowed.filter(function (a) { return !GROUPS.some(function (x) { return x.actions.indexOf(a) >= 0; }); })) : gp.actions;
+        var mine = acts.filter(function (a) { return allowed.indexOf(a) >= 0; });
+        if (!mine.length) return '';
+        return '<div class="as-group"><div class="as-gh">' + esc(gp.title) + '</div><div class="as-chips" role="group" aria-label="' + esc(gp.title) + '">' + mine.map(function (a) {
+          return '<button type="button" class="as-chip" data-a="' + a + '" aria-pressed="' + (a === chip) + '">' + esc(labelOf(a)) + '</button>'; }).join('') + '</div></div>';
+      }).join('') +
+      '<div class="ps-actions as-foot"><button type="button" class="onb-primary as-go">' + (chip === 'question' ? 'Answer' : 'Fill the form') + '</button></div></div>';
+    doc.body.appendChild(ov);
+    S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq };
+    var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count');
+    ta.value = d.text || '';
+    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[b] = { text: ta.value, chip: S && S.chip || '' }; };
+    ta.addEventListener('input', count); count();
+    ov.querySelectorAll('.as-chip').forEach(function (c) {
+      c.onclick = function () {
+        var a = c.getAttribute('data-a'), was = S.chip === a;
+        S.chip = was ? '' : a;
+        ov.querySelectorAll('.as-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-a') === S.chip)); });
+        ov.querySelector('.as-go').textContent = S.chip === 'question' ? 'Answer' : 'Fill the form';
+        drafts[b] = { text: ta.value, chip: S.chip };
+        say('');
+      };
+    });
+    ov.querySelector('.as-close').onclick = function () { close(); };
+    ov.onclick = function (e) { if (e.target === ov) close(); };
+    ov.querySelector('.as-go').onclick = function () { go(); };
+    if (opts.text != null) { ta.value = opts.text; count(); }
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
+    // A band switch while the sheet is open (another tab, a link): close it; this band's words stay with this band.
+    S.watch = setInterval(function () { if (!S) return; if (bandId() !== S.band || !doc.getElementById('oot-assist')) close(true); }, 400);
+  }
+  function close(quiet) {
+    if (S && S.watch) clearInterval(S.watch);
+    var ov = doc.getElementById('oot-assist'); if (ov) ov.remove();
+    if (S) seq++;   // any reply still on its way is for a sheet that's gone
+    S = null;
+  }
+  function say(t, html) { if (!S) return; var m = S.ov.querySelector('.as-msg'); if (html) m.innerHTML = t; else m.textContent = t; if (t) reveal(m); }
+  /** Bring what the assistant just said or asked into view (the box and chips can fill a small phone's sheet). */
+  function reveal(el, where) {
+    if (!el) return;
+    try { setTimeout(function () {
+      if (where === 'end') { var sh = el.closest('.oot-action-sheet'); if (sh) { sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }); return; } }
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 30); } catch (e) {}
+  }
+  /** A brief gold ring on what needs an answer, so the eye finds it. */
+  function ring(el) { if (!el) return; el.classList.remove('as-ring'); void el.offsetWidth; el.classList.add('as-ring'); setTimeout(function () { el.classList.remove('as-ring'); }, 1700); }
+  function busy(b) { if (!S) return; var go = S.ov.querySelector('.as-go'); go.disabled = !!b; go.textContent = b ? 'Reading\u2026' : (S.chip === 'question' ? 'Answer' : 'Fill the form'); }
+  function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
+
+  /** POST to the assistant worker with the person's sign-in. → { ok, …answer } or { ok:false, why: 'quota'|'offline'|'role'|'off'|… } */
+  function ask(text, action) {
+    var url = str(W.OOT_ASSIST_URL).replace(/\/+$/, '');
+    if (!url) return Promise.resolve({ ok: false, why: 'off' });
+    var user = null; try { user = W.firebase.auth().currentUser; } catch (e) {}
+    var body = { bandId: bandId(), text: text, today: today(), venues: venues() };
+    if (action) body.action = action;
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    return Promise.resolve(user ? user.getIdToken() : '').then(function (tok) {
+      return fetch(url + '/assist', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined });
+    }).then(function (r) {
+      clearTimeout(timer);
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok && j.ok) return j;
+        return { ok: false, why: r.status === 429 ? 'quota' : r.status === 403 ? (j.error || 'role') : r.status === 413 ? 'long' : r.status === 401 ? 'sign-in' : 'offline', status: r.status };
+      });
+    }, function () { clearTimeout(timer); return { ok: false, why: 'offline' }; });
+  }
+
+  var FALLBACK = {
+    quota: 'The assistant has used up today\u2019s free allowance, so I filled what I could from your words. Check the form before you send it.',
+    offline: 'I couldn\u2019t reach the assistant, so I filled what I could from your words. Check the form before you send it.',
+    off: 'Filled from your words (the full assistant isn\u2019t set up on this build yet). Check the form before you send it.',
+    'sign-in': 'Your sign-in needs refreshing, so I filled what I could from your words.',
+    long: 'That\u2019s more than 4,000 characters. I used what I could.'
+  };
+
+  function go() {
+    if (!S) return;
+    var s = S.seq, b = S.band;
+    var raw = S.ov.querySelector('.as-text').value;
+    S.ov.querySelector('.as-ask').hidden = true;
+    if (!raw.trim()) {
+      if (S.chip && S.chip !== 'question') { var a0 = S.chip; close(); openAction(a0, {}, b); return; }
+      say('Type or say what\u2019s happening, or pick what to fill.'); return;
+    }
+    var red = PARSE().redact(raw.slice(0, 4000));
+    var ctx = { today: today(), venues: venues(), action: S.chip || '' };
+    busy(true); say('');
+    ask(red.text, S.chip).then(function (ai) {
+      if (!alive(s)) return;   // closed, or the band changed: nothing is filled in any band
+      busy(false);
+      var note = '';
+      if (!ai.ok) {
+        if (ai.why === 'role' || ai.why === 'not-in-band') { say(ai.why === 'role' ? 'That isn\u2019t open to your role in this band.' : 'You\u2019re not an active member of this band.'); return; }
+        note = FALLBACK[ai.why] || FALLBACK.offline;
+        ai = null;
+      }
+      var res = PARSE().combine(red.text, ctx, ai);
+      if (ai && ai.action === 'suggestGig') res.action = 'suggestGig';
+      if (ai && ai.action === 'none' && ai.cannot === 'role') res.action = '';
+      // A musician asking for a leader's form (the rules' guess, with no AI): the same offer.
+      if (res.action && res.action !== 'suggestGig' && S.allowed.indexOf(res.action) < 0) {
+        var fb = SCHEMA().fallback(res.action, S.role);
+        if (fb) res.action = fb; else { cannot(raw, 'role', res.action); return; }
+      }
+      if (!res.action || res.action === 'none') { cannot(raw, ai && ai.cannot, ''); return; }
+      S.res = res; S.note = note;
+      clarify();
+    });
+  }
+  function cannot(raw, why, asked) {
+    var near = nearest(raw, S.allowed);
+    var line = why === 'role' ? (asked ? labelOf(asked) + ' is for the bandleader (owner or admin) in this band.' : 'That isn\u2019t open to your role in this band.')
+      : PARSE().injected(raw) ? 'I can only fill in the app\u2019s own forms; I can\u2019t send, email or change anything myself.'
+      : 'I couldn\u2019t tell which form that is. Pick one above and I\u2019ll fill it.';
+    say(esc(line) + (near ? ' <button type="button" class="as-chip as-near" data-a="' + near + '">Open ' + esc(labelOf(near)) + '</button>' : ''), true);
+    var nb = S.ov.querySelector('.as-near');
+    if (nb) nb.onclick = function () { var b = S.band; close(); openAction(near, {}, b); };
+  }
+  /** One question at a time, at most two rounds; then the form. */
+  function clarify() {
+    var res = S.res;
+    if (res.action === 'suggestGig') return suggestGigOffer();
+    if (res.action === 'flyerWording' && res.fields.catchOptions && res.fields.catchOptions.length && !res.catchPicked) {
+      return choose('Pick the flyer\u2019s catchphrase', res.fields.catchOptions.map(function (c) { return { label: c, value: c }; }).concat([{ label: 'None', value: '' }]), function (v) { res.catchPicked = true; res.fields['catch'] = v; clarify(); });
+    }
+    var u = (res.unsure || []).shift();
+    if (u && S.rounds < 2) {
+      S.rounds++;
+      return choose(u.question, u.options, function (v) { PARSE().setPath(res.fields, u.key, v); clarify(); });
+    }
+    finish();
+  }
+  function choose(q, options, then) {
+    var box = S.ov.querySelector('.as-ask');
+    box.innerHTML = '<div class="as-q">' + esc(q) + '</div><div class="as-opts">' + options.map(function (o, i) { return '<button type="button" class="as-chip as-opt" data-i="' + i + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
+    box.hidden = false; reveal(box); ring(box);
+    var s = S.seq;
+    box.querySelectorAll('.as-opt').forEach(function (b) { b.onclick = function () { if (!alive(s)) return; box.hidden = true; then(options[+b.getAttribute('data-i')].value); }; });
+    var first = box.querySelector('.as-opt'); if (first) try { first.focus(); } catch (e) {}
+  }
+  function suggestGigOffer() {
+    var f = S.res.fields;
+    say(esc('Only the bandleader (owner or admin) can book gigs. Suggest it to the band instead?') + ' <button type="button" class="as-chip as-suggest-gig">Suggest it to the band</button>', true);
+    S.ov.querySelector('.as-suggest-gig').onclick = function () { var b = S.band; close(); openAction('suggestGig', { text: gigIdea(f) }, b); };
+  }
+  function finish() {
+    var res = S.res, b = S.band, note = S.note;
+    if (res.action === 'question') {
+      var a = answer(Object.assign({ kind: res.fields.kind, date: res.fields.date }, data()));
+      say(esc(a.text) + (a.open ? ' <button type="button" class="as-chip as-open">Show me</button>' : ''), true);
+      var ob = S.ov.querySelector('.as-open');
+      if (ob) ob.onclick = function () { close(); show(a.open); };
+      return;
+    }
+    if (res.action === 'setlistFromDescription') return setlistPreview(res.fields);
+    // Done reading: these words are used, so the draft goes.
+    delete drafts[b];
+    close();
+    if (note) toast(note, 'info');
+    openAction(res.action, res.fields, b);
+  }
+  function data() {
+    var R = W.OOT_REHEARSAL, st = null; try { st = call('_ootRehStore'); } catch (e) {}
+    var voters = []; try { voters = call('_ootRehVoterIds') || []; } catch (e) {}
+    return { today: today(), events: g('events') || [], details: g('gigDetails') || {}, proposals: st && st.list ? st.list() : [], members: g('members') || [], me: g('ME'),
+      owed: function (p) { try { return R.owedIds(p, voters); } catch (e) { return []; } }, sets: g('sets') || [] };
+  }
+  function show(where) {
+    var w = str(where);
+    if (w === 'pay') { call('_gotoTab', 'pay'); return; }
+    if (w.indexOf('gig:') === 0) { var ev = (g('events') || []).filter(function (e) { return String(e.id) === w.slice(4); })[0]; if (ev) call('_r366OpenGigReadOnly', ev); return; }
+    if (w.indexOf('setlist:') === 0) { call('_gotoTab', 'sets'); setTimeout(function () { call('opSL', isNaN(+w.slice(8)) ? w.slice(8) : +w.slice(8)); }, 200); }
+  }
+
+  // ── Setlist from a description: OUR pick, a draft only ──
+  function setlistPreview(c) {
+    if (W.OOT_SETLIST_PERMS && W.OOT_SETLIST_PERMS.blocked && W.OOT_SETLIST_PERMS.blocked()) { say('Only owners and admins make setlists in this band.'); return; }
+    var lib = (g('library') || []).filter(function (s) { return s && !s.archived; });
+    if (!lib.length) { say('Your band has no songs yet. Add songs first, then I can build a setlist from them.'); return; }
+    var r = buildSetlist(lib, c);
+    if (!r.songs.length) { say('None of your songs fit that. ' + r.notes.join(' ')); return; }
+    var gig = c.gigDate ? (g('events') || []).filter(function (e) { return e && e.type === 'gig' && e.date === c.gigDate && !e.canceled; })[0] : null;
+    var det = gig ? ((g('gigDetails') || {})[String(gig.id)] || {}) : {};
+    var name = c.name || (gig ? (det.venue || gig.title || 'Gig') + ' \u00B7 ' + day(gig.date) : 'From the assistant \u00B7 ' + day(today()));
+    say(esc('Draft: \u201C' + name + '\u201D, ' + r.songs.length + ' songs, ' + clock(r.total) + (r.guessed ? ' (about)' : '') + '. I picked these from your songs; nothing is published.'), true);
+    var box = S.ov.querySelector('.as-ask');
+    box.innerHTML = '<ol class="as-preview">' + r.songs.map(function (s) { return '<li><span>' + esc(s.title) + (s.artist ? ' \u2014 ' + esc(s.artist) : '') + '</span><span>' + (secsOf(s) ? clock(secsOf(s)) : '\u2013') + '</span></li>'; }).join('') + '</ol>' +
+      r.notes.map(function (n) { return '<div class="as-note">' + esc(n) + '</div>'; }).join('') +
+      '<div class="ps-actions"><button type="button" class="onb-primary as-save-draft">Save as a draft setlist</button></div>';
+    box.hidden = false;
+    S.ov.querySelector('.as-foot').style.display = 'none';   // the draft's own Save takes over
+    reveal(S.ov.querySelector('.as-msg'));
+    var s0 = S.seq, b = S.band;
+    box.querySelector('.as-save-draft').onclick = function () {
+      if (!alive(s0)) return;
+      var linked = gig && !(g('sets') || []).some(function (x) { return String(x.linkedGigId || '') === String(gig.id); }) ? String(gig.id) : '';
+      var songs = [];
+      r.songs.forEach(function (x, i) {
+        if (r.sets > 1 && i > 0 && i % Math.ceil(r.songs.length / r.sets) === 0) songs.push({ id: 'div-' + Date.now().toString(36) + i, t: 'Set ' + (songs.filter(function (y) { return y.divider; }).length + 2), divider: true, d: '', k: '', n: '', libId: null });
+        songs.push({ id: Date.now() + Math.random(), t: x.title, d: x.dur ? (typeof x.dur === 'number' ? clock(x.dur) : str(x.dur)) : '', k: x.key || '', n: '', libId: x.id });
+      });
+      var n = { id: Date.now(), name: name, gd: '', songs: songs, created: Date.now() };
+      if (linked) n.linkedGigId = linked;
+      delete drafts[b];
+      close();
+      Promise.resolve(call('saveSet', n)).then(function (ok) {
+        if (ok === false) return;
+        toast('Draft setlist saved. It isn\u2019t published: publish it from Setlists when it\u2019s ready.', 'success');
+        call('_gotoTab', 'sets');
+        setTimeout(function () { if (bandId() === b) call('opSL', n.id); }, 700);
+      });
+    };
+  }
+
+  /** Every action lands on its own form (js/oot-assist.js does the filling and the role check). */
+  function openAction(action, f, b) {
+    if (b && bandId() !== b) return;   // never into another band's form
+    var O = A(), P = PARSE();
+    f = f || {};
+    var gigTime = function (t) { return t ? P.timeLabel(t) : ''; };
+    var gigP = function () {
+      var p = { date: f.date, title: f.title, venue: f.venue, street: f.street, city: f.city, loadin: gigTime(f.loadin), sc: gigTime(f.sc), settime: gigTime(f.settime), booking: f.booking, terms: f.terms };
+      var notes = [f.notes, f.endtime && f.settime ? 'Plays ' + P.timeLabel(f.settime) + '\u2013' + P.timeLabel(f.endtime) : ''].filter(Boolean).join('\n');
+      if (notes) p.notes = notes;
+      return p;
+    };
+    switch (action) {
+      case 'gig': return O.open('gig', gigP());
+      case 'gigOffer': {
+        // GIG-OFFER (request 426): the offer form (js/oot-gig-offer-ui.js), filled in; its Send to band asks the band
+        // In / Maybe / Out. Nothing is sent before that tap. (A build without it: a gig On hold, as before.)
+        var p = gigP(); delete p.booking;
+        if (O.get('gigOffer')) return O.open('gigOffer', p);
+        p.booking = 'hold';
+        return O.open('gig', p);
+      }
+      case 'payTerms': return O.open('payTerms', { date: f.gigDate, terms: f.terms || {} });
+      case 'gigChange': return O.open('gigChange', { date: f.gigDate, loadin: gigTime(f.loadin), settime: gigTime(f.settime), venue: f.venue, street: f.street, city: f.city, note: [f.note, f.sc ? 'Sound check ' + P.timeLabel(f.sc) : ''].filter(Boolean).join('. ') });
+      case 'rehearsal': return O.open('rehearsal', { title: f.title, location: f.location, notes: f.notes, dates: f.dates || [] });
+      case 'suggestSong': return O.open('suggestSong', { title: f.title, artist: f.artist, note: f.note });
+      case 'addSongs': return O.open('addSongs', { songs: f.songs || [] });
+      case 'busy': return O.open('busy', { date: f.date, until: f.until, from: f.from, to: f.to, note: f.note });
+      case 'announcement': return O.open('announcement', { text: f.text, until: f.until });
+      case 'flyerWording': return O.open('flyer', { date: f.gigDate, 'catch': f['catch'], doors: f.doors, cover: f.cover, tickets: f.tickets });
+      case 'paySplit': return O.open('paySplit', f);
+      case 'reimbursement': return O.open('reimbursement', f);
+      case 'suggestGig': return O.open('suggestGig', f);
+      case 'setlistFromDescription': call('_gotoTab', 'sets'); return;
+      case 'question': open({ action: 'question' }); return;
+    }
+  }
+
+  // ── The forms js/oot-assist.js doesn't register yet: pay split, pay me back, a musician's gig idea ──
+  function registerMore() {
+    var O = A(); if (!O || O.get('paySplit')) return;
+    var $ = function (sel, r) { return (r || doc).querySelector(sel); };
+    var M = function () { return W.OOT_MONEY; };
+    var cents = function (c) { c = Math.round(Number(c) || 0); return c ? (Math.floor(c / 100) + (c % 100 ? '.' + String(c % 100).padStart(2, '0') : '')) : ''; };
+    O.register('paySplit', {
+      label: 'Split gig pay', button: 'Add', sends: 'Logs the payout; each musician sees only their own pay.', roles: ['owner', 'admin'], deny: 'Only the bandleader (owner or admin) can split gig pay.',
+      open: function (f) {
+        call('_gotoTab', 'pay'); call('_ootPayOpenForm');
+        var sel = doc.getElementById('pgig');
+        var fields = [];
+        if (sel && f.gigDate) {
+          var evs = (g('events') || []).filter(function (e) { return e && e.type === 'gig' && e.date === f.gigDate; });
+          var opt = Array.prototype.filter.call(sel.options, function (o) { return evs.some(function (e) { return String(e.id) === o.value; }); })[0];
+          if (opt) fields.push({ key: 'gig', value: opt.value, find: function () { return doc.getElementById('pgig'); }, set: function (v) { var s2 = doc.getElementById('pgig'); s2.value = v; call('_ootPayPickGig'); s2.dispatchEvent(new Event('change', { bubbles: true })); } });
+        }
+        if (sel && !fields.length && f.venue) {
+          var want = String(f.venue).toLowerCase();
+          var byName = Array.prototype.filter.call(sel.options, function (o) { return o.value && o.textContent.toLowerCase().indexOf(want) === 0 && !/\(pay logged\)/.test(o.textContent); })[0];
+          if (byName) fields.push({ key: 'gig', value: byName.value, find: function () { return doc.getElementById('pgig'); }, set: function (v) { var s2 = doc.getElementById('pgig'); s2.value = v; call('_ootPayPickGig'); s2.dispatchEvent(new Event('change', { bubbles: true })); } });
+        }
+        if (f.venue && !fields.length) fields.push({ key: 'venue', value: f.venue, find: function () { return doc.getElementById('pv'); } });
+        if (f.totalCents) fields.push({ key: 'gross', value: cents(f.totalCents), find: function () { return doc.getElementById('pg'); } });
+        var exp = (f.expenses || []).reduce(function (a, e) { return a + (Number(e.cents) || 0); }, 0);
+        if (exp) fields.push({ key: 'expenses', value: cents(exp), find: function () { return doc.getElementById('pe'); } });
+        var pf = doc.getElementById('pf');
+        O.fill({ fields: fields, note: function () { return pf && pf.style.display !== 'none' ? pf : null; }, alive: function () { return !!pf && pf.isConnected && pf.style.display !== 'none' && !!pf.offsetParent; } });
+      }
+    });
+    O.register('reimbursement', {
+      label: 'Pay me back', button: 'Send request', sends: 'Sends the request to the owners and admins to approve.', roles: ['owner', 'admin', 'member'], deny: 'Only band members can ask to be paid back.',
+      open: function (f) {
+        call('_gotoTab', 'pay');
+        if (!W.OOT_PAY_UI || !W.OOT_PAY_UI.askSheet) return;
+        W.OOT_PAY_UI.askSheet();
+        var ov = doc.getElementById('oot-pay-ask'); if (!ov) return;
+        var inp = function (cls) { return function () { return ov.querySelector('.' + cls); }; };
+        O.fill({ fields: [{ key: 'label', value: f.label, find: inp('rq-label') }, { key: 'amount', value: cents(f.cents), find: inp('rq-amt') }, { key: 'date', value: f.date, find: inp('rq-date') }, { key: 'note', value: f.note, find: inp('rq-note') }],
+          required: [{ key: 'label', find: inp('rq-label') }, { key: 'amount', find: inp('rq-amt') }],
+          note: function () { var lab = ov.querySelector('.rq-label'); var l = lab && lab.closest('label'); return l ? { parent: l.parentNode, before: ov.querySelector('.onb-muted') || l } : null; },
+          alive: function () { return ov.isConnected; } });
+      }
+    });
+    O.register('suggestGig', {
+      label: 'Suggest a gig', button: 'Send', sends: 'Posts your gig idea in Band chat for everyone, so the bandleader can book it.', roles: ['owner', 'admin', 'member'], deny: 'Only band members can post in Band chat.',
+      open: function (f) {
+        call('_gotoTab', 'chat'); call('openThread', 'band');
+        var text = f.text || gigIdea(f);
+        O.fill({ fields: [{ key: 'text', value: text, find: function () { return doc.getElementById('cin'); } }],
+          note: function () { var c = doc.getElementById('cin'); return c && c.parentNode ? { parent: c.parentNode.parentNode || c.parentNode, before: c.parentNode } : null; },
+          alive: function () { var t = doc.getElementById('chat-thread-screen'); return !!t && t.style.display !== 'none'; } });
+      }
+    });
+  }
+
+  // ── "Fill from a message" at the top of the heavy forms ──
+  function decorate() {
+    if (!on() || !inBand()) return;
+    inject();
+    var r = role();
+    var add = function (host, before, action) {
+      if (!host) return;
+      var have = host.querySelector(':scope > .as-fill-line');
+      // Already filled from a message ("From your message · Clear fills" is showing): one line is enough.
+      if (host.querySelector('.oot-af-note')) { if (have) have.remove(); return; }
+      if (have) return;
+      if (SCHEMA().allowedFor(r, band()).indexOf(action) < 0) return;
+      var b = doc.createElement('button'); b.type = 'button'; b.className = 'as-fill-line'; b.setAttribute('data-a', action);
+      b.innerHTML = '<span aria-hidden="true">\u2726</span> Fill from a message';
+      b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); open({ action: action }); };
+      host.insertBefore(b, before && before.parentNode === host ? before : host.firstChild);
+    };
+    var gd = doc.getElementById('gd-body'), title = doc.getElementById('gd-title'), modal = doc.getElementById('gig-detail-modal');
+    if (gd && modal && modal.classList.contains('on') && title && /^New gig$/.test(title.textContent || '') && doc.getElementById('gd-name')) add(gd, gd.firstChild, 'gig');
+    var reh = doc.querySelector('#reh-sheet .reh-sheet-box'), dr = W._ootRehFormDraft;
+    if (reh && dr && !dr.id) add(reh, reh.firstChild && reh.firstChild.nextSibling, 'rehearsal');
+    var imp = doc.getElementById('import-songs-modal'), help = doc.getElementById('import-songs-help');
+    if (imp && imp.style.display !== 'none' && help) add(help.parentNode, help, 'addSongs');
+  }
+  var decoT = null;
+  function watchForms() {
+    new MutationObserver(function () { if (decoT) return; decoT = setTimeout(function () { decoT = null; decorate(); }, 80); }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
+  function boot() {
+    if (!on()) return;
+    registerMore();
+    watchForms();
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+
+  W.OOT_ASSIST_UI = {
+    /** Home ⋮ shows "Assistant" when this is true: the staging build, in a band. */
+    offered: function () { return on() && inBand(); },
+    open: open, close: close, openAction: openAction, decorate: decorate,
+    buildSetlist: buildSetlist, answer: answer,
+    _drafts: function () { return JSON.parse(JSON.stringify(drafts)); }
+  };
+})(typeof window !== 'undefined' ? window : null);

@@ -111,15 +111,20 @@
     if (!gig) return '';
     var date = gig.date ? (typeof formatDate === 'function' ? formatDate(gig.date) : gig.date) : '';
     var first = nameIsGigTitle(setlistName, gig, formatDate) ? 'Gig' : (gig.title || 'Gig');
-    return [first, gig.venue, gig.city, date].filter(Boolean).join(' · ');
+    // SETLIST-SUB-CUT (Dec 24): a gig named after its venue ("Friday at Pier Street Hall") doesn't say the venue twice.
+    var venue = gig.venue && first !== 'Gig' && String(first).toLowerCase().indexOf(String(gig.venue).trim().toLowerCase()) >= 0 ? '' : gig.venue;
+    return [first, venue, gig.city, date].filter(Boolean).join(' · ');
   }
-  function pickerLabel(gig) {
+  // GIG-DATE-WORDS (content audit, Dec 24): the app passes its date words (formatDate: "Sat, Dec 19"); without one the
+  // label keeps the stored date, as before.
+  function fmtDate(gig, formatDate) { return gig.date ? (typeof formatDate === 'function' ? (formatDate(gig.date) || gig.date) : gig.date) : ''; }
+  function pickerLabel(gig, formatDate) {
     if (!gig) return '';
-    return [gig.date || '', gig.title || 'Gig', gig.venue || ''].filter(Boolean).join(' · ');
+    return [fmtDate(gig, formatDate), gig.title || 'Gig', gig.venue || ''].filter(Boolean).join(' · ');
   }
-  function bannerLabel(gig) {
+  function bannerLabel(gig, formatDate) {
     if (!gig) return 'Gig';
-    return [gig.date || '', gig.title || 'Gig', gig.venue || '', gig.city || ''].filter(Boolean).join(' · ');
+    return [fmtDate(gig, formatDate), gig.title || 'Gig', gig.venue || '', gig.city || ''].filter(Boolean).join(' · ');
   }
 
   /** Upcoming gigs (date >= todayKey or undated) with no setlist linked, soonest first. */

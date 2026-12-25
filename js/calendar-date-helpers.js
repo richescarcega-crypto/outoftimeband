@@ -89,6 +89,13 @@ function _blackoutConflictMessage(kind, dateStr, conflicts, mode){
   var action = mode === 'open'
     ? 'This is a scheduling conflict. Choose a different date unless you intentionally want to continue anyway.'
     : 'This is a scheduling conflict. Choose a different date unless you intentionally want to save anyway.';
+  // BUSY-MARK (js/oot-busy-mark.js): "Sam (bass) is busy 2–5 PM that day. Book anyway, or line up a sub."
+  var BM = typeof window !== 'undefined' && window.OOT_BUSY_MARK ? window.OOT_BUSY_MARK : null;
+  if(BM && (conflicts || []).some(function(c){ return c && c.busy; })){
+    var hard = (conflicts || []).filter(function(c){ return c && !c.busy; });
+    var soft = BM.conflictText(kind, conflicts);
+    return hard.length ? 'Blackout conflict found for ' + dateStr + '.\n\n' + _blackoutConflictLine(hard) + '.\n' + soft.split('\n\n')[0] + '\n\n' + action : soft;
+  }
   // Shared availability ("busy") says when — never what (a personal entry's details stay with its owner).
   var busy = (conflicts || []).filter(function(c){ return c && c.title === 'Busy' && c.note; }).map(function(c){ return c.person + ': ' + c.note; });
   return 'Blackout conflict found for ' + dateStr + '.\n\n' + _blackoutConflictLine(conflicts) + '.' + (busy.length ? '\n' + busy.join('\n') : '') + '\n\n' + action;

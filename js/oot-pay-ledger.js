@@ -62,6 +62,12 @@
           var who = lu.rows.find(function (r) { return r.id === String(c.paidBy); });
           out.push({ date: e.date, personId: String(c.paidBy), name: c.paidByName || (who && who.name) || '', sub: !!(who && who.sub), type: 'reimb', cents: cents(c.cents), label: (c.label || 'Expense') + ' · ' + (e.venue || 'Gig'), shares: '', note: '', payId: String(e.id), tracked: true });
         });
+      } else if (e.kind === 'share') {
+        // PAY-PRIVATE (Dec 24): a musician's own part of one payout (bands/{b}/payShares, see shareDocs below). Their
+        // phone reads only these and their own payments, so it works out the same pay, paid back and balance as the
+        // bandleader's phone does from the whole payout.
+        if (typeof e.pay === 'number') out.push({ date: e.date, personId: String(e.to), name: e.toName || '', sub: !!e.sub, type: 'pay', cents: cents(e.pay), label: e.venue || 'Gig', shares: e.shares || '', note: e.note || '', payId: String(e.id), tracked: e.tracked !== false });
+        (e.reimb || []).forEach(function (r) { if (r && cents(r.cents)) out.push({ date: e.date, personId: String(e.to), name: e.toName || '', sub: !!e.sub, type: 'reimb', cents: cents(r.cents), label: r.label || ('Expense · ' + (e.venue || 'Gig')), shares: '', note: '', payId: String(e.id), tracked: true }); });
       } else if (e.kind === 'adjust' && e.to) {
         out.push({ date: e.date, personId: String(e.to), name: e.toName || '', type: e.type === 'pay' ? 'pay' : 'reimb', cents: cents(e.cents), label: e.label || e.venue || (e.type === 'pay' ? 'Pay' : 'Reimbursement'), shares: '', note: e.note || '', payId: String(e.id), tracked: true, adjust: true });
       } else if (e.kind === 'request' && e.to && e.status === 'approved' && !e.inPay) {
@@ -290,6 +296,68 @@
     return { state: 'owed', text: 'Approved \u00b7 owed' };
   }
 
+  // ── PAY-PRIVATE (Rich, Dec 24: "Members should only see their own pay") ───────────────────────────────────────────
+  // A payout (bands/{b}/pay/{id}) holds the gross, the expenses and everyone's part, so only owners and admins read it.
+  // Each person on it gets their own part as bands/{b}/payShares/{payId}_{personId}, which only they and the leaders
+  // read: what they were paid on it, why, what was paid back to them, and the changes made to their part. Their
+  // payments, reimbursements and paid-back requests (pay entries with `to` = them) they read as before.
+  var SHARE_KEYS = ['payId', 'to', 'toName', 'sub', 'date', 'venue', 'gigId', 'tracked', 'pay', 'shares', 'note', 'reimb', 'edits', 'createdAt', 'createdBy', 'v'];
+  function shareId(payId, personId) { return String(payId) + '_' + String(personId); }
+  /**
+   * Every person's part of every payout, as the payShares documents should be: { docId: doc }. Worked out from the
+   * same movements the bandleader's Pay tab shows (so a musician's balance, report and statuses match to the cent).
+   * Someone a later edit took off the lineup keeps a part with no pay, so the change reaches them.
+   */
+  function shareDocs(entries, roster) {
+    var list = (entries || []).filter(function (e) { return e && M.isGig(e) && e.id != null && /^[^\/]+$/.test(String(e.id)); });
+    var byPay = {}; list.forEach(function (e) { byPay[String(e.id)] = e; });
+    var out = {};
+    function doc(e, personId, name, sub) {
+      var k = shareId(e.id, personId);
+      if (!out[k]) {
+        out[k] = { payId: String(e.id), to: String(personId), toName: String(name || '').slice(0, 80), sub: !!sub, date: String(e.date || ''), venue: String(e.venue || '').slice(0, 140), tracked: true, pay: null, shares: '', note: '', reimb: [], edits: [], createdAt: Number(e.createdAt) || 0, createdBy: String(e.createdBy || ''), v: 1 };
+        if (e.gigId != null && e.gigId !== '') out[k].gigId = String(e.gigId);
+      }
+      if (name && !out[k].toName) out[k].toName = String(name).slice(0, 80);
+      if (sub) out[k].sub = true;
+      return out[k];
+    }
+    movements(list, roster).forEach(function (x) {
+      var e = byPay[x.payId]; if (!e || !/^[^\/]+$/.test(x.personId)) return;
+      var d = doc(e, x.personId, x.name, x.sub);
+      if (x.type === 'pay') { d.pay = (d.pay || 0) + x.cents; d.shares = x.shares || ''; d.note = x.note || ''; d.tracked = !!x.tracked; }
+      else if (x.type === 'reimb') d.reimb.push({ label: String(x.label || '').slice(0, 200), cents: x.cents });
+    });
+    list.forEach(function (e) {
+      (Array.isArray(e.edits) ? e.edits : []).forEach(function (ed) {
+        if (!ed || !ed.cents) return;
+        Object.keys(ed.cents).forEach(function (pid) {
+          if (!/^[^\/]+$/.test(pid)) return;
+          var k = shareId(e.id, pid);
+          if (!out[k]) { var who = (roster || []).find(function (m) { return String(m.id) === pid; }); doc(e, pid, who ? who.name : '', false); }
+          var pr = ed.cents[pid] || [];
+          out[k].edits.push({ at: Number(ed.at) || 0, by: String(ed.by || ''), byName: String(ed.byName || '').slice(0, 80), reason: String(ed.reason || '').slice(0, 140), cents: (function () { var c = {}; c[pid] = [pr[0] == null ? null : pr[0], pr[1] == null ? null : pr[1]]; return c; })() });
+        });
+      });
+    });
+    Object.keys(out).forEach(function (k) { out[k] = JSON.parse(JSON.stringify(out[k])); });
+    return out;
+  }
+  /** A payShares document as the Pay tab uses it: an entry of kind 'share' whose id is the payout's. */
+  function shareEntry(d) {
+    return Object.assign({}, d, { id: String(d.payId), kind: 'share' });
+  }
+  /** The same share, read back (key order and Firestore's shape aside): does it need writing? */
+  function sameShare(a, b) {
+    function stable(v) {
+      if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+      if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stable(v[k]); }).join(',') + '}';
+      return JSON.stringify(v === undefined ? null : v);
+    }
+    function norm(d) { var o = {}; if (!d) return null; SHARE_KEYS.forEach(function (k) { if (d[k] !== undefined) o[k] = d[k]; }); return stable(o); }
+    return norm(a) === norm(b);
+  }
+
   /** Venmo, Cash App and PayPal links (the app never moves money; the person confirms in their app). */
   function payLinks(h, centsAmt, note) {
     h = h || {};
@@ -302,5 +370,5 @@
     return out;
   }
 
-  return { requestState: requestState, payLinks: payLinks, METHODS: METHODS, methodLabel: methodLabel, movements: movements, ledger: ledger, balanceText: balanceText, years: years, report: report, csv: csv, reportText: reportText, gigText: gigText, MONTHS: MONTHS };
+  return { shareDocs: shareDocs, shareEntry: shareEntry, shareId: shareId, sameShare: sameShare, SHARE_KEYS: SHARE_KEYS, requestState: requestState, payLinks: payLinks, METHODS: METHODS, methodLabel: methodLabel, movements: movements, ledger: ledger, balanceText: balanceText, years: years, report: report, csv: csv, reportText: reportText, gigText: gigText, MONTHS: MONTHS };
 });

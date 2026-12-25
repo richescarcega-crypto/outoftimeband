@@ -403,8 +403,9 @@ body.light{
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) :is(#app-confirm-ok, #app-confirm-cancel, .ov .sb)[style*="255, 71, 87"], :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) .ov .sb[style*="#d92638"]{ background: #c8202f !important; color: #fff !important; -webkit-text-fill-color: #fff !important; border: 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7) #app-confirm-icon{ box-shadow: none !important; }
-/* Inline-styled copy inside the old pop-ups: gold captions become labels, the faint blue help lines muted. */
-:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, label)[style*="color:#f5c518"]:not(.mot), :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, label)[style*="color: rgb(245, 197, 24)"]:not(.mot){
+/* Inline-styled copy inside the old pop-ups: gold captions become labels, the faint blue help lines muted. EVM-ROWS
+   (Dec 24): not the names in "What kind of event?" (Gig and Gig offer are inline gold, yet they are names, not captions). */
+:root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, label)[style*="color:#f5c518"]:not(.mot):not(.evt-pick-l), :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, label)[style*="color: rgb(245, 197, 24)"]:not(.mot):not(.evt-pick-l){
   color: var(--sh-label) !important; -webkit-text-fill-color: var(--sh-label) !important; font-family: 'Exo 2', sans-serif !important; font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .08em !important; text-shadow: none !important;
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color:#4a6a9a"], :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color:#8aa8d6"], :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color: rgb(74, 106, 154)"], :root:not(#_1):not(#_2):not(#_3):not(#_4) .ov > .mo :is(span, div, p, small)[style*="color: rgb(138, 168, 214)"]{

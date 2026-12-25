@@ -69,6 +69,10 @@
     return 0;
   }
 
+  /** CHAT-TIME-ZERO (content audit, Dec 24): phones stamp messages "06:21 PM" (toLocaleTimeString with a 2-digit
+   *  hour); the app shows "6:21 PM" everywhere else, so a stored stamp reads without the leading zero. */
+  function cleanTime(t) { return typeof t === 'string' ? t.replace(/^0(\d:\d\d)/, '$1') : t; }
+
   // Message fields a client may send (rules use the same list).
   var MESSAGE_FIELDS = ['who', 'to', 'txt', 'ts', 'time', 'day', 'notificationId', 'shareType', 'exportFilename', 'image', 'imageKind', 'seenBy'];
 
@@ -115,6 +119,7 @@
         var d = doc.data() || {};
         var row = { id: doc.id };
         for (var k in d) { if (Object.prototype.hasOwnProperty.call(d, k)) row[k] = d[k]; }
+        if (row.time) row.time = cleanTime(row.time);
         rows.push(row);
         pathById[doc.id] = { msg: msgPath + '/' + doc.id, rx: rxPath + '/' + doc.id };
       });
@@ -307,6 +312,7 @@
     resolveMode: resolveMode,
     create: create,
     memberFromRoster: memberFromRoster,
+    cleanTime: cleanTime,
     DM_WAIT_MS: DM_WAIT_MS,
     MESSAGE_FIELDS: MESSAGE_FIELDS.slice()
   };
