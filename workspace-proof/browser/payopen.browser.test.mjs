@@ -312,7 +312,7 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
     await topic.click();
   }
   await hRow.waitFor({ state: 'visible', timeout: 5000 });
-  assert.match(flat(await hRow.innerText()), /Who sees the band’s money/);
+  assert.match(flat(await hRow.innerText()), /Choose who sees the band’s money/);   // TUTORIALS-REORG: the menu's words, action-led
   await hRow.scrollIntoViewIfNeeded();
   await shot(p, '10-help');
 

@@ -128,7 +128,7 @@ videos ending on an old title until they're re-filmed.
 | **Getting paid** | Split the gig pay (B) | ✓ |
 | | How to pay me → **Tell the band how to pay you** | ✓ |
 | | Mark people paid, or report a pay mistake | ✓ |
-| | Choose who sees the band's pay (B) | ☝ (was "Who sees the band's money") |
+| | Choose who sees the band's money (B) | ☝ (was "Who sees the band's money", the Pay ⋮ setting's words) |
 | **Your bands & account** | Start or join a second band, and switch between them → **Start or join another band** | ✓ |
 | | Leave a band or delete your account | ○ new |
 | | Send feedback | ☝ |

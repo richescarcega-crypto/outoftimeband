@@ -69,7 +69,7 @@ test('GD-VOTE Show me: Sam votes on Pat\'s rehearsal dates, tap by tap, ending o
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForSelector('#home-proposal-micro-cue', { state: 'visible', timeout: 20000 });
 
-  await openGuide(J, sp, 'reh', 'propose-rehearsal', DIR);
+  await openGuide(J, sp, 'cal', 'propose-rehearsal', DIR);
   assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^VOTE ON REHEARSAL DATES · STEP 1 OF 6$/);
   await onStep(sp, 1, S[0], '#cal-viewbar .cal-more', DIR);
   await sp.click('#cal-viewbar .cal-more');
@@ -103,7 +103,7 @@ test('GD-VOTE Show me: Sam votes on Pat\'s rehearsal dates, tap by tap, ending o
   assert.deepEqual([...new Set(voice)], [1, 2, 3, 4, 5, 6].map((n) => 'propose-rehearsal/' + n), voice.join(' '));
 
   // REQUEST 231: Show me again with nothing left to vote on: step 3 says so and ends (it used to stop and wait).
-  await openGuide(J, sp, 'reh', 'propose-rehearsal');
+  await openGuide(J, sp, 'cal', 'propose-rehearsal');
   await onStep(sp, 1, S[0], '#cal-viewbar .cal-more');
   await sp.click('#cal-viewbar .cal-more');
   await onStep(sp, 2, S[1], '#cal-more-menu [data-k="proposals"]');

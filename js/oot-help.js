@@ -30,7 +30,7 @@
 
   var LEADER = 'leader', ALL = 'everyone';
   // HELP-LEADER-TASK (Rich, Dec 22: "don't lock anybody out"): every lesson is open to everyone. A lesson whose main step
-// is done by a band's owner or admins carries a quiet "Leader task" tag (a role is per band: a musician in one band
+// is done by a band's owner or admins carries a quiet "Bandleader" tag ("Leader task" until TUTORIALS-REORG) (a role is per band: a musician in one band
 // can run another); other lessons carry no tag.
   // HELP-KEYWORDS (request 401, Dec 22): the everyday words musicians type, so search finds a lesson by what it does,
   // not only by its title ("print", "pedal", "venmo", "availability" found nothing before).
@@ -247,7 +247,7 @@
         { id: 'pay-me', title: 'How to pay me', newTitle: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: '3d95f53b', burned: false },
         { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '3:09', rev: 'c1238724', burned: false },
         // PAY-OPEN-SETTING (request 433, Dec 24): a Show me walkthrough for now.
-        { id: 'pay-open', title: 'Choose who sees the band\u2019s pay', aud: LEADER }
+        { id: 'pay-open', title: 'Choose who sees the band\u2019s money', aud: LEADER }
       ] },
       { id: 'account', title: 'Your bands & account', lessons: [
         { id: 'second-band', title: 'Start or join a second band, and switch between them', newTitle: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '4:46', rev: 'bddf0f1b', burned: false },
@@ -672,7 +672,7 @@
       var bandName = 'this band'; try { bandName = window._ootBandName() || bandName; } catch (e) {}
       var led = ledBands();
       var old = card.querySelector('.hlp-gate'); if (old) old.remove();
-      var gate = doc.createElement('div'); gate.className = 'hlp-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', 'Leader task');
+      var gate = doc.createElement('div'); gate.className = 'hlp-gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', 'Bandleader lesson');
       gate.innerHTML = '<b>' + esc(l ? l.title : 'This walkthrough') + '</b>' +
         '<p>This walkthrough uses steps a band\'s owner or admins do. Your role is set per band, and in ' + esc(bandName) + ' you play as a ' + (myRole() === 'guest' ? 'sub' : 'musician') + '.</p>' +
         (led.length ? '<p>You lead ' + led.map(function (x) { return '<b>' + esc(x.name) + '</b>'; }).join(', ') + ': open it there and tap Show me again.</p>' : '') +

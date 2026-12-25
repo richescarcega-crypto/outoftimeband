@@ -6,7 +6,7 @@
   G.add('alerts', {
     // Listed only once a build sets up phone alerts (GUIDE-ALERTS-NOT-SET-UP): until then it would teach a button no one has.
     when: function () { return !!(window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.appId); },
-    title: 'Get alerts on your phone',
+    title: 'Turn on phone alerts',   // Help's title (TUTORIALS-REORG)
     steps: [
       { tab: 'home', target: '#home-menu-btn', text: 'Tap ⋮ for the menu.', say: 'Tap the three dots for the menu.' },
       { target: '#home-menu-popup .hm-notif', text: 'Tap My notifications.' },

@@ -173,7 +173,7 @@ Each lesson has a title, heading, slot (after) and tag, then an outline.
 
 ### Priority 3: features in the app with only a Show me, or none
 
-10. **Choose who sees the band's pay** (Getting paid, after Mark people paid, Bandleader).
+10. **Choose who sees the band's money** (Getting paid, after Mark people paid, Bandleader).
     - Pay ⋮, the setting, the confirm.
     - Sam's Pay before and after.
 11. **Add a personal event only you see** (Calendar & rehearsals, after Mark the dates you can't make, everyone).
