@@ -17,8 +17,8 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | # | Lesson | Status | Why |
 |---|---|---|---|
 | 0 | Watch the overview | re-film | Stage (setlist ⋮), Logo (Home ⋮, the closing logo), Fixture; the long requested holds (the bandleader asked the design team to decide, Dec 25) |
-| 1 | Add your profile photo | up to date | filmed Dec 24 on the lesson band; no screen it shows has changed |
-| 2 | Notifications and reminders | re-film | Logo (Home ⋮), Fixture. The unreviewed take 40 predates the logo too, so it's dropped |
+| 1 | Add your profile photo | up to date | filmed Dec 24 on the lesson band; last line re-voiced Dec 25 for the new title ("Next: Read reminders and choose your alerts.", 593566c) |
+| 2 | Read reminders and choose your alerts | up to date | take 50 (Dec 25: new logo, lesson band) installed in 9a9a02c; last line re-voiced for Band look's new title (593566c) |
 | 3 | Make it your band: logo and band photo | re-film | Logo (Home ⋮), Fixture; filmed Dec 18 |
 | 4 | Invite your musicians | re-film | the sign-up needs its own line and tap for the "I'm 18 or older" box (TERMS-IN-LESSONS); Logo (sign-up) |
 | 5 | Change someone's role | re-film | Fixture; a shorter last hold (a7aa88e) |

@@ -134,10 +134,23 @@
     {
       "id": "form",
       "who": "sam",
+      "text": "Sam fills in a name, email and password."
+    },
+    {
+      "id": "agree",
+      "who": "sam",
+      "taps": [
+        "I’m 18 or older and agree to the Terms and Privacy policy"
+      ],
+      "text": "Sam checks I’m 18 or older and agree to the Terms and Privacy policy."
+    },
+    {
+      "id": "submit",
+      "who": "sam",
       "taps": [
         "Create account"
       ],
-      "text": "Sam fills in a name, email and password, then taps Create account."
+      "text": "Then Sam taps Create account."
     },
     {
       "id": "join",

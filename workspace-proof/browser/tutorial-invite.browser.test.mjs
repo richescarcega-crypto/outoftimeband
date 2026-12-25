@@ -206,8 +206,13 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await untilWord(L, R, 'form', ' and password');
   if (RECORD) await R.spot(sam, fld('password'));
   await R.type(sam, fld('password'), PW, 20);
-  await untilWord(L, R, 'form', ', then taps');   // take-7 review: Password stays ringed until "password" ends
-  await sp.check('#oot-onboard .onb-terms');   // TERMS-AT-SIGNUP: the one agreement box (not narrated yet: the lesson gets its own line when it is re-filmed)
+  await P.settle(sam);   // take-7 review: Password stays ringed until "password" ends
+  if (RECORD) await R.unspot(sam);
+  // TERMS-IN-LESSONS: the one agreement box gets its own line and tap (Create account stays grey until it's checked).
+  R.say(sam, 'agree');
+  await P.tap(sam, '#oot-onboard .onb-terms', 'I\u2019m 18 or older and agree to the Terms and Privacy policy', '#oot-onboard #onb-terms-txt');
+  assert.ok(await sp.locator('#oot-onboard .onb-terms').isChecked(), 'the agreement box is checked');
+  R.say(sam, 'submit');
   await P.tap(sam, '#oot-onboard .onb-submit', 'Create account');
   await J.waitOnb(sp, 'join');
   R.say(sam, 'join');
