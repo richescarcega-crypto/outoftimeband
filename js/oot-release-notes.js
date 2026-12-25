@@ -25,7 +25,7 @@
       'Leaders: New gig and Edit gig have a Payment section for the fee, the deposit and when the venue pays. Gig details shows whether the venue has paid, and Home tells you when a payment is late.',
       'Leaders can turn on Show each player their own pay on a gig, so each player sees just their own figure in Gig details.',
       'Leaders: Pay has a To collect list of gigs a venue still owes, and Split gig pay fills in from the gig\'s payment terms.',
-      'New: Gig offers. Before you book a venue\'s date, ask the band In, Maybe or Out from the Calendar, for up to three dates, then tap Book it.',
+      'New: Gig offers. A venue offered a date? Anyone in the band can ask the band In, Maybe or Out from the Calendar, for up to three dates, before the bandleader taps Book it.',
       'Calendar shows a silver mark when a bandmate is busy, with their part, so you can pick a date everyone can make.',
       'Automatic reminders keep to your band\'s own time zone, between 9 AM and 9 PM.',
       'Menus, sheets and notes open more smoothly, and long setlists drag more easily.',

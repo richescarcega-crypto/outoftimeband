@@ -29,7 +29,7 @@
     {
       "id": "offer",
       "who": "pat",
-      "text": "Only owners and admins send gig offers. Tap Gig offer.",
+      "text": "Anyone in the band can send a gig offer. Tap Gig offer.",
       "taps": [
         "Gig offer"
       ]

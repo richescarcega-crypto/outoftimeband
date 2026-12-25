@@ -1483,7 +1483,10 @@ service cloud.firestore {
       //    own answer; a leader books it (after its gig is saved) or declines it. Guests don't see offers.
       match /gigOffers/{offerId} {
         allow read: if hasRole(bandId, ['owner', 'admin', 'member']);
-        allow create: if hasRole(bandId, ['owner', 'admin'])
+        // GIG-OFFER-ANY-MEMBER (Rich, Dec 25: "Any band member can send a gig proposal or gig offer."): any active
+        // owner, admin or musician sends one, in their own name only; a guest, a former member or an outsider can't.
+        // The fee (gigOfferPrivate) stays owners' and admins' to write and read.
+        allow create: if hasRole(bandId, ['owner', 'admin', 'member'])
           && validGigOffer(request.resource.data)
           && request.resource.data.id == offerId
           && request.resource.data.status == 'open'

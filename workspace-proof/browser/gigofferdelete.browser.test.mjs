@@ -20,6 +20,11 @@
 //   GOD5 A tap on an offer in Calendar ⋮ → Gig offers opens it and sends nothing (GIG-OFFER-LIST-NUDGE-TAP): the list
 //        card has no Nudge; Nudge is in the offer's sheet and asks "Send a reminder to N bandmates?" first; Not now
 //        sends nothing; Send reminder alerts only the bandmates who haven't answered.
+//   GOD6 A musician sends one (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig proposal or gig offer."):
+//        Eli (joined by invitation as a musician) finds Gig offer in Calendar ⋮ and in "What kind of event?", sends one
+//        (no fee field; "the bandleader books it"); every bandmate's phone gets the alert "From Eli"; Jo answers from the
+//        list and is told the bandleader books it; Pat's alert opens it and he has Book it and Decline; Eli's Home
+//        follows who's in; Eli has Delete but no Book it, Decline or Nudge, and deletes it.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the band's history (gigs, rehearsals, chat, songs) is written straight to the emulator database with
@@ -31,6 +36,7 @@
 //     the sender; OneSignal is stood in (the test reads the alerts it would send); the app is pointed at it by an
 //     injected window.OOT_BAND_PUSH; "tapping the alert" is opening the exact link it carries;
 //   - "Home's New here?" banner is pre-dismissed (localStorage);
+//   - GOD6 reads Eli's role from his page (waitForFunction on _ootMyBandRole) before it starts; nothing is written that way;
 //   - Firestore is read with rules off to check what was (and wasn't) written; never written by the test;
 //   - pictures: the light theme is switched with body.classList (OOT_GOF_SHOTS=dir, 412 px wide; default the samples
 //     folder gig-offer-delete, OOT_GOF_SHOTS=0 for none).
@@ -145,7 +151,7 @@ after(async () => {
 });
 
 
-let S = null;   // the band and phones, shared by GOD1–GOD5
+let S = null;   // the band and phones, shared by GOD1–GOD6
 async function phones() {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const ph = {};
@@ -542,5 +548,102 @@ test('GOD5 a tap on an offer in the Gig offers list opens it and sends nothing; 
   const rem = await waitFor(() => sender.alerts.slice(alertsBefore).find((a) => /please answer/.test(a.title)), 'the reminder alert', 20000);
   const to = sender.alerts.slice(alertsBefore).filter((a) => /Old Mill Taproom/.test(a.title + a.message)).flatMap((a) => a.to).map(String).sort();
   assert.deepEqual(to, [uid.eli, uid.jo, uid.dana].map(String).sort(), 'only the bandmates who haven\'t answered: ' + rem.title);
+  assert.deepEqual(pageErrors, []);
+});
+
+test('GOD6 a musician sends a gig offer (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig proposal or gig offer."): Eli, who joined by invitation as a musician, sends one from his Calendar with no fee field; every bandmate\'s phone gets it "From Eli"; Pat answers, sees Book it and Decline; Eli follows who\'s in on his Home and may delete it, with no Book it, Decline or Nudge', { timeout: 300000 }, async () => {
+  if (!S) S = await phones();
+  const { ph, B, uid } = S, p = ph.pat.page, ep = ph.eli.page, jp = ph.jo.page;
+  const DAY = D(36);   // Friday, Jan 15, 2027 (free again: GOD1 deleted its offer; February's swipe can stick on a six-week January)
+  await J.closeOverlays(ep);
+  await ep.reload(); await J.homeShows(ep, S.NAME);
+  // Named shortcut: the test reads Eli's role from the page (he joined by invitation as a musician; nobody changed it).
+  await ep.waitForFunction(() => typeof _ootMyBandRole === 'function' && _ootMyBandRole() === 'member', null, { timeout: 15000 });
+  // Calendar ⋮: Gig offer is there for him now, beside the list of offers.
+  await J.openTab(ep, 'cal', '#calendar-hero');
+  await ep.click('#cal-viewbar .cal-more');
+  await ep.waitForSelector('#cal-more-menu [data-k="gigoffer"]');
+  assert.equal(await ep.locator('#cal-more-menu [data-k="gigoffer"]').count(), 1, 'one Gig offer entry in Calendar ⋮');
+  await J.closeOverlays(ep);
+  // The day he was told about: "What kind of event?" offers Gig offer once, next to Propose rehearsal.
+  const before = Object.keys(await bandDocs(B, 'gigOffers'));
+  await tapDay(ep, DAY);
+  await ep.waitForSelector('#evm.on');
+  const kinds = await ep.locator('#evm.on button[data-type]').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-type')));
+  assert.equal(kinds.filter((k) => k === 'gigoffer').length, 1, 'Gig offer once: ' + kinds.join(','));
+  assert.ok(kinds.indexOf('propose') >= 0 && kinds.indexOf('gig') < 0, 'a musician still proposes rehearsals and books no gig: ' + kinds.join(','));
+  await ep.locator('#evm button[data-type="gigoffer"]').click();
+  await ep.waitForSelector('#reh-sheet .gof-form');
+  assert.match(flat(await ep.innerText('#reh-sheet .gof-help')), /nothing is booked until the bandleader books it\.$/);
+  assert.equal(await ep.locator('#reh-sheet .gof-f-fee').count(), 0, 'no fee field for a musician (the fee is owners\' and admins\' only)');
+  assert.equal(await ep.locator('#reh-sheet .gof-f-venue').inputValue(), '');
+  await ep.fill('#reh-sheet .gof-f-venue', 'Harbor Hall');
+  await ep.fill('#reh-sheet .gof-f-settime', '21:00');
+  await shoot(ep, 'musician-form');
+  await ep.click('#reh-sheet .gof-send');
+  assert.equal(await toastSays(ep, /Gig offer sent/), 'Gig offer sent to 4 bandmates. Each answers In, Maybe or Out on their phone.');
+  const OID = await waitFor(async () => Object.keys(await bandDocs(B, 'gigOffers')).find((k) => before.indexOf(k) < 0), 'the offer');
+  const o = (await bandDocs(B, 'gigOffers'))[OID];
+  assert.equal(String(o.createdBy), String(uid.eli));
+  assert.deepEqual(Object.keys(o.answers), [String(uid.eli)], 'Eli is In; nobody else answered for');
+  assert.equal((await bandDocs(B, 'gigOfferPrivate'))[OID], undefined, 'no fee record');
+  assert.equal(Object.values(await bandDocs(B, 'activityLog')).filter((x) => x.action === 'offer.create' && String(x.who) === String(uid.eli)).length, 1, 'Band activity: Eli sent it');
+  // His own sheet: his answer and Delete; Book it, Decline and Nudge stay with the leaders.
+  await ep.waitForSelector('#reh-sheet .gof-status .gof-card');
+  await ep.waitForSelector('#reh-sheet .gof-delete');
+  assert.equal(await ep.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline, #reh-sheet .gof-nudge').count(), 0, 'no Book it, Decline or Nudge');
+  assert.match(flat(await ep.innerText('#reh-sheet .gof-card')), /From Eli Brooks/);
+  await shoot(ep, 'musician-own-offer');
+  await ep.click('#reh-sheet [aria-label="Close"]');
+  // Every bandmate's phone: the alert, from Eli (never to Eli).
+  const alert = await waitFor(() => sender.alerts.find((a) => /Gig offer: Harbor Hall/.test(a.title)), 'the offer alert');
+  assert.match(alert.message, /From Eli · not booked yet/);
+  assert.deepEqual(alert.to.map(String).sort(), [uid.pat, uid.sam, uid.jo, uid.dana].map(String).sort(), 'every bandmate but Eli');
+  // Jo: the offer in Calendar ⋮ → Gig offers, from Eli; she answers In; the words say the bandleader books it.
+  await jp.reload(); await J.homeShows(jp, S.NAME);
+  await openFromList(jp, OID);
+  assert.match(flat(await jp.innerText('#reh-sheet .gof-card')), /From Eli Brooks/);
+  await jp.click('#reh-sheet .gof-answer-btn');
+  await jp.waitForSelector('#reh-sheet .gof-save-answer');
+  assert.match(flat(await jp.innerText('#reh-sheet')), /Not booked yet: the bandleader books it once the band has answered\./);
+  await jp.locator('#reh-sheet .gof-pick[data-answer="in"]').first().click();
+  await jp.click('#reh-sheet .gof-save-answer');
+  assert.equal(await toastSays(jp, /Answer sent/), 'Answer sent. It isn’t booked until the bandleader books it.');
+  await waitFor(async () => (await bandDocs(B, 'gigOffers'))[OID].answers[uid.jo], 'Jo\'s answer');
+  await J.closeOverlays(jp);
+  // Pat (owner): his alert opens Eli's offer to answer; Book it and Decline are his on it.
+  await J.closeOverlays(p);
+  await tapAlert(p, alert);
+  await p.waitForSelector('#reh-sheet .gof-save-answer', { timeout: 15000 });
+  await p.locator('#reh-sheet .gof-pick[data-answer="in"]').first().click();
+  await p.click('#reh-sheet .gof-save-answer');
+  await toastSays(p, /Answer sent/);
+  await waitFor(async () => (await bandDocs(B, 'gigOffers'))[OID].answers[uid.pat], 'Pat\'s answer');
+  await p.waitForTimeout(800);
+  await openFromList(p, OID);
+  await p.waitForSelector('#reh-sheet .gof-book');
+  assert.equal(await p.locator('#reh-sheet .gof-acts .gof-decline').count(), 1);
+  assert.equal(await p.locator('#reh-sheet .gof-delete').count(), 1, 'the owner may delete it too');
+  await J.closeOverlays(p);
+  // Eli's Home follows his offer once he owes no other answer (an earlier offer may still ask him).
+  await J.openTab(ep, 'home', '#home-menu-btn');
+  for (let i = 0; i < 4; i++) {
+    const mode = await ep.locator('#home-gigoffer').getAttribute('data-mode').catch(() => '');
+    if (mode !== 'answer') break;
+    const one = ep.locator('#home-gigoffer .gof-ans[data-answer="out"]');
+    if (!(await one.count())) break;
+    await one.click(); await ep.waitForTimeout(1200);
+  }
+  await ep.waitForSelector('#home-gigoffer[data-mode="lead"][data-offer="' + OID + '"]:not([hidden])', { timeout: 15000 });
+  assert.match(flat(await ep.innerText('#home-gigoffer')), /Gig offer · \d of 5 answered Harbor Hall .*Still to answer: /);
+  await shoot(ep, 'musician-home-follows');
+  // Clean up as a person would: Eli deletes the offer he sent.
+  await ep.click('#home-gigoffer .gof-open');
+  await ep.waitForSelector('#reh-sheet .gof-delete');
+  await ep.click('#reh-sheet .gof-delete');
+  await ep.waitForSelector('#app-confirm[style*="flex"]');
+  await ep.click('#app-confirm-ok');
+  assert.equal(await toastSays(ep, /deleted/), 'Gig offer deleted · it’s gone for the whole band');
+  await waitFor(async () => !(await bandDocs(B, 'gigOffers'))[OID], 'the offer gone');
   assert.deepEqual(pageErrors, []);
 });

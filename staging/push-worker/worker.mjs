@@ -291,9 +291,10 @@ async function eventsFor(ctx, body, me, role) {
       url: appUrl(ctx.appBase, 'open=event&band=' + ctx.bandId + '&event=' + encodeURIComponent(p.confirmedEventId || '')), data: { ootCategory: 'rehearsal', proposalId: id } }];
   }
   if (kind === 'offer-posted') {
-    // GIG-OFFER-PUSH: the offer a leader just sent, to each bandmate it asks (not the sender, not anyone who answered,
-    // never a guest). The words come from the offer; it never carries money (the fee is in gigOfferPrivate).
-    if (!lead) return { status: 403, error: 'not-a-leader' };
+    // GIG-OFFER-PUSH: the offer a bandmate just sent (GIG-OFFER-ANY-MEMBER, Dec 25: an owner, admin or musician; never a
+    // guest), to each bandmate it asks (not the sender, not anyone who answered, never a guest). The words come from
+    // the offer; it never carries money (the fee is in gigOfferPrivate).
+    if (!lead && role !== 'member') return { status: 403, error: 'not-a-bandmate' };
     if (!SAFE_ID.test(id)) return { status: 400, error: 'request' };
     const o = await readDoc(ctx, B + 'gigOffers/' + id);
     if (!o) return { status: 404, error: 'no-such-offer' };
@@ -303,7 +304,7 @@ async function eventsFor(ctx, body, me, role) {
     const extra = [GO.timesText(o), o.answerBy ? 'answer by ' + GO.prettyDate(o.answerBy) : ''].filter(Boolean).join(' · ');
     return [{ key: 'offer:' + id, recipients: (o.expectedResponderIds || []).map(String).filter((m) => voters.indexOf(m) >= 0 && !GO.hasAnswered(o, m)),
       title: ctx.bandName + ': Gig offer: ' + (GO.placeOf(o) + ' · ' + GO.datesText(o)).slice(0, 90) + ' — are you in?',
-      message: (extra ? extra + '\n' : '') + 'From ' + (ctx.names[me] || 'your bandleader').split(' ')[0] + ' · not booked yet\nTap to answer In, Maybe or Out.',
+      message: (extra ? extra + '\n' : '') + 'From ' + (ctx.names[me] || 'a bandmate').split(' ')[0] + ' · not booked yet\nTap to answer In, Maybe or Out.',
       url: appUrl(ctx.appBase, 'open=gigoffer&band=' + ctx.bandId + '&offer=' + id), data: { ootCategory: 'gig-offer', offerId: id },
       topic: 'offer-' + ctx.bandId + '-' + id }];
   }

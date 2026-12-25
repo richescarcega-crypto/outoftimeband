@@ -70,8 +70,7 @@ describe('GO-R1 sending an offer', () => {
     const adb = dbAs(ADMIN);
     await assertSucceeds(adb.doc(BP + '/gigOffers/gofB').set(Object.assign(offerDoc('gofB'), { createdBy: ADMIN.memberId, answers: { [ADMIN.memberId]: { o1: 'in', o2: 'in' } }, answeredAt: { [ADMIN.memberId]: NOW } })));
   });
-  test('GO-R1.2 a member or guest can\'t send one; nobody sends one with money on it, as someone else, or already answered for others', async () => {
-    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { createdBy: A.memberId, answers: { [A.memberId]: { o1: 'in', o2: 'in' } }, answeredAt: { [A.memberId]: NOW } })));
+  test('GO-R1.2 a guest can\'t send one; nobody sends one with money on it, as someone else, or already answered for others (a musician sending: GO-R6)', async () => {
     await assertFails(dbAs(GUEST).doc(BP + '/gigOffers/gofC').set(offerDoc('gofC')));
     await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { fee: 900 })));
     await assertFails(dbAs(OWNER).doc(BP + '/gigOffers/gofC').set(Object.assign(offerDoc('gofC'), { terms: { fee: 'flat', cents: 90000 } })));
@@ -213,8 +212,8 @@ describe('GO-R5 book it or decline', () => {
     await assertFails(dbAs(B).doc(BP + '/reminders/gof-gof1-' + A.memberId + '-r2').set({ to: A.memberId, offerId: 'gof1', reminderNumber: 2, mode: 'auto', title: 't', message: 'm', createdBy: B.memberId, createdAt: NOW, push: 'disabled' }), 'no reminder for a deleted offer');
   });
   test('GO-R5.4 the sender may delete (GIG-OFFER-DELETE-SENDER): whoever sent it, whatever their role now, while still an active bandmate; another member can\'t; createdBy can\'t be forged or changed; a former member can\'t', async () => {
-    // A member can't send an offer (only owners and admins create), let alone one in someone else's name.
-    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofA').set(offerDoc('gofA', { id: 'gofA', createdBy: A.memberId, answers: {}, answeredAt: {} })), 'a member sending');
+    // Nobody sends an offer in someone else's name (a musician sending their own: GO-R6).
+    await assertFails(dbAs(B).doc(BP + '/gigOffers/gofA').set(offerDoc('gofA', { id: 'gofA', createdBy: A.memberId, answers: {}, answeredAt: {} })), 'a member sending as another');
     const forged = offerDoc('gofF', { id: 'gofF', createdBy: A.memberId });
     forged.answers = { [A.memberId]: { o1: 'in', o2: 'in' } }; forged.answeredAt = { [A.memberId]: NOW };
     await assertFails(dbAs(ADMIN).doc(BP + '/gigOffers/gofF').set(forged), 'an admin sending in a member\'s name');
@@ -244,5 +243,55 @@ describe('GO-R5 book it or decline', () => {
     await assertFails(dbAs(GONE).doc(BP + '/gigOffers/gof3').delete(), 'a former member');
     await assertFails(dbAs(GONE).doc(BP + '/gigOfferPrivate/gof3').delete(), 'a former member, fee record');
     await assertSucceeds(dbAs(ADMIN).doc(BP + '/gigOffers/gof3').delete(), 'an admin still can');
+  });
+});
+
+// GIG-OFFER-ANY-MEMBER (Rich, Dec 25: "Any band member can send a gig proposal or gig offer.")
+const musicianOffer = (m, id, extra = {}) => Object.assign(GO.newOffer({ id, by: m.memberId, now: NOW, venue: 'Harbor Hall', city: 'Harbor City',
+  settime: '9:00 PM', dates: [DAY(40)], answerBy: DAY(30), expectedResponderIds: VOTERS }), extra);
+describe('GO-R6 any active bandmate sends a gig offer (GIG-OFFER-ANY-MEMBER)', () => {
+  test('GO-R6.1 a musician sends one in their own name, with the activity line, in one batch as the app writes it; the band reads it', async () => {
+    const db = dbAs(A), o = musicianOffer(A, 'gofM');
+    const b = db.batch();
+    b.set(db.doc(BP + '/gigOffers/gofM'), o);
+    b.set(db.collection(BP + '/activityLog').doc(), { who: A.memberId, action: 'offer.create', target: 'gofM', summary: 'sent a gig offer: Harbor Hall', ts: TS.serverTimestamp() });
+    await assertSucceeds(b.commit());
+    await assertSucceeds(dbAs(B).doc(BP + '/gigOffers/gofM').get(), 'a bandmate reads it');
+    await assertSucceeds(dbAs(OWNER).doc(BP + '/gigOffers/gofM').get(), 'the owner reads it');
+    // Bandmates answer it as any offer; the owner books or declines it as before.
+    await assertSucceeds(dbAs(B).doc(BP + '/gigOffers/gofM').update({ ['answers.' + B.memberId]: { o1: 'maybe' }, ['answeredAt.' + B.memberId]: NOW }), 'a bandmate answers');
+  });
+  test('GO-R6.2 a musician can\'t send one as someone else, already answered for others, with money on it, or with a fee record', async () => {
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofX').set(musicianOffer(B, 'gofX')), 'in a bandmate\'s name');
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofX').set(musicianOffer(OWNER, 'gofX')), 'in the owner\'s name');
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofX').set(musicianOffer(A, 'gofX', { answers: { [A.memberId]: { o1: 'in' }, [B.memberId]: { o1: 'in' } } })), 'answering for a bandmate');
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofX').set(musicianOffer(A, 'gofX', { fee: 500 })), 'money on the offer');
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofX').set(musicianOffer(A, 'gofX', { status: 'booked' })), 'already booked');
+    // The fee stays owners' and admins': a musician neither writes nor reads it (the app shows them no fee field).
+    const db = dbAs(A), b = db.batch();
+    b.set(db.doc(BP + '/gigOffers/gofY'), musicianOffer(A, 'gofY'));
+    b.set(db.doc(BP + '/gigOfferPrivate/gofY'), { terms: { v: 1, fee: 'flat', cents: 50000 } });
+    await assertFails(b.commit(), 'with a fee record');
+  });
+  test('GO-R6.3 a guest, a former member, a pending member and someone from another band can\'t send one', async () => {
+    await assertFails(dbAs(GUEST).doc(BP + '/gigOffers/gofG').set(musicianOffer(GUEST, 'gofG')), 'a guest');
+    await assertFails(dbAs(GONE).doc(BP + '/gigOffers/gofG').set(musicianOffer(GONE, 'gofG')), 'a former member');
+    const PEND = { uid: 'uid-nl-pending', memberId: 'nl7' };
+    await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(paths.membership(NEON, PEND.uid)).set({ uid: PEND.uid, memberId: PEND.memberId, role: 'member', status: 'pending', displayName: 'Pending Player' }); });
+    await assertFails(dbAs(PEND).doc(BP + '/gigOffers/gofG').set(musicianOffer(PEND, 'gofG')), 'a pending member');
+    const OUT = MEMBERS.vsMember;
+    await assertFails(dbAs(OUT).doc(BP + '/gigOffers/gofG').set(musicianOffer(OUT, 'gofG')), 'a musician in another band');
+    await assertFails(testEnv.unauthenticatedContext().firestore().doc(BP + '/gigOffers/gofG').set(musicianOffer(A, 'gofG')), 'signed out');
+  });
+  test('GO-R6.4 the musician who sent it may delete it; another musician can\'t; the owner and admin still can; only leaders book or decline', async () => {
+    await seedOffer(musicianOffer(A, 'gofM'));
+    await assertFails(dbAs(B).doc(BP + '/gigOffers/gofM').delete(), 'another musician');
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofM').update({ status: 'declined', declinedBy: A.memberId, declinedAt: NOW }), 'the musician declining it');
+    await assertSucceeds(dbAs(A).doc(BP + '/gigOffers/gofM').delete(), 'its sender');
+    await seedOffer(musicianOffer(A, 'gofN'));
+    await assertSucceeds(dbAs(ADMIN).doc(BP + '/gigOffers/gofN').delete(), 'an admin');
+    await seedOffer(musicianOffer(B, 'gofO'));
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofO').delete(), 'a bandmate\'s offer');
+    await assertSucceeds(dbAs(OWNER).doc(BP + '/gigOffers/gofO').delete(), 'the owner');
   });
 });

@@ -1,15 +1,21 @@
 # GIG-OFFER: ask the band before booking a venue's date (request 426)
 
-A venue calls the bandleader with a date. The leader sends it to the band as a **gig offer**; each bandmate answers
+A venue calls someone in the band with a date. They send it to the band as a **gig offer**; each bandmate answers
 **In**, **Maybe** or **Out** on their own phone; the leader sees who's in and taps **Book it** (it becomes a normal
 booked gig, with the usual New gig alert) or **Decline** (the band is told, briefly).
+
+**Who sends one (GIG-OFFER-ANY-MEMBER, Dec 25, request 442: "Any band member can send a gig proposal or gig offer."):**
+any active owner, admin or musician; never a guest (a sub), a former or pending member, or someone outside the band.
+Until then only owners and admins could. Book it, Decline, Nudge and the offered fee stay with owners and admins.
+"Gig proposal" is the bandleader's name for the same thing: the app has no separate gig-proposal feature (a rehearsal
+proposal is a different feature, already open to every bandmate).
 
 Code: `js/oot-gig-offer.js` (rules of the offer, answers, reminders; the Firestore store) and `js/oot-gig-offer-ui.js`
 (the screens). Reminders use the same schedule machinery as rehearsal proposals (`js/oot-asks.js`, policy
 `gigOffer`: first 12 hours after it's sent, then once a day later, at most two, only 9 AM to 9 PM in the band's time
 zone, never after the "answer by" day or once the dates have passed).
 
-## 1. What the leader does
+## 1. What the leader does (sending: any bandmate, section 1b)
 
 - **Calendar → tap a day → Gig offer** ("A venue offered this date: ask the band first"), or **Calendar ⋮ → Gig offer**.
 - The form (same sheet as a rehearsal proposal): Venue, Street address, City, Date (up to three, "+ Add another date
@@ -35,8 +41,8 @@ zone, never after the "answer by" day or once the dates have passed).
   offer still being there). No phone alert.
 - **Delete gig offer** (GIG-OFFER-DELETE, request 441, Dec 25), for owners and admins, and for whoever sent the offer
   while they're still in the band, whatever their role now (GIG-OFFER-DELETE-SENDER, Dec 25: "whoever submitted, should
-  be able to delete. the admin always have full access"; a guest never). Only owners and admins can send an offer today,
-  so the sender case is a leader who was later made a musician. Under the Book it / Decline row
+  be able to delete. the admin always have full access"; a guest never). Since GIG-OFFER-ANY-MEMBER the sender may be a
+  musician as well as a leader who was later made a musician. Under the Book it / Decline row
   (not beside Decline, so the two red choices aren't a thumb apart), for open, declined, expired and booked offers:
   "Delete this gig offer?", the offer, "It disappears for everyone in the band, with its answers. This can't be
   undone.", for an open offer "2 bandmates have answered it.", for a booked one "The gig on Fri, Jan 15 stays on the
@@ -51,6 +57,22 @@ zone, never after the "answer by" day or once the dates have passed).
   former member keeps no right.
 - **Assistant → Gig offer** opens this form filled in from the message (marked, "From your message · Clear fills");
   nothing is sent before Send to band.
+
+## 1b. A musician sends one (GIG-OFFER-ANY-MEMBER)
+
+- The same entries as a leader: **Calendar → tap a day → Gig offer** (in "What kind of event?", next to Propose
+  rehearsal, Blackout and Personal) and **Calendar ⋮ → Gig offer**; Calendar ⋮ → Gig offers has **+ New gig offer**.
+  The Assistant opens the same form for a musician ("Elks Lodge wants us Saturday"); asking it to *book* a gig still
+  offers "Suggest it to the band" (CHECKLIST GIG-OFFER-ASSIST-SUGGEST).
+- The form is the leader's without **Offered fee · leaders only** (the fee is owners' and admins' only; a musician
+  couldn't read it back). Its help line ends "nothing is booked until the bandleader books it."
+- After Send to band: the same toast and the offer's sheet: their own answer (In) with **Change my answer**, and
+  **Delete gig offer**; no Book it, Decline or Nudge.
+- Home follows their own offer: "Gig offer · 2 of 5 answered", "Still to answer: …", and once everyone has answered
+  "Everyone has answered. The bandleader books it or declines." (a leader's card says "book it or decline").
+- Bandmates see "From Eli" on Home, in the banner and in the phone alert; the answer sheet and the answer toast say
+  "Not booked yet: the bandleader books it once the band has answered." / "It isn't booked until the bandleader books
+  it." when the sender isn't an owner or admin (a leader sender is still named: "until Pat books it").
 
 ## 2. What a bandmate sees
 
@@ -74,7 +96,7 @@ zone, never after the "answer by" day or once the dates have passed).
 
 | Path | Who reads | Who writes |
 | --- | --- | --- |
-| `bands/{b}/gigOffers/{id}` | owner, admin, member | leaders create, book, decline, delete; each member only their own answer; any bandmate the reminder bookkeeping |
+| `bands/{b}/gigOffers/{id}` | owner, admin, member | any active owner, admin or musician creates (own `createdBy` only); leaders book, decline; leaders and the sender delete; each member only their own answer; any bandmate the reminder bookkeeping |
 | `bands/{b}/gigOfferPrivate/{id}` | owner, admin | owner, admin (`{terms}`, the PAY-TERMS shape) |
 | `bands/{b}/reminders/gof-…` | the recipient (existing rule) | any bandmate, automatic; a leader, Nudge |
 | `bands/{b}/activityLog` | existing | `offer.create`, `offer.answer`, `offer.book`, `offer.decline`, `offer.delete`, `offer.remind`, `offer.autoremind` |

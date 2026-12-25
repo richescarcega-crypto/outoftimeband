@@ -1255,3 +1255,21 @@ it in other places too: sentence structure and word choice.
   band keep only the × (the old "Back to my band" / "Back" link at the foot is gone), and + Add payment terms closes
   without "Discard changes?" when nothing was typed. "Find a rehearsal date" needs a re-film (LESSONS-STATUS row 11). Pictures:
   samples/audit-fixes-dec25/. Dev branch only; nothing live.
+
+## 442 — Dec 25: Rich: "Any band member can send a gig proposal or gig offer."
+- "Any band member can send a gig proposal or gig offer."
+- "Gig proposal" is his name for the gig offer (request 441 used it the same way). The app has no separate gig-proposal
+  feature; rehearsal proposals were already open to every bandmate. Nothing was invented.
+- **Built (dev branch, not live; GIG-OFFER.md section 1b, CHECKLIST GIG-OFFER-ANY-MEMBER):** any active owner, admin or
+  musician sends a gig offer from Calendar → a day → Gig offer, Calendar ⋮ → Gig offer, Gig offers → + New gig offer
+  or the Assistant. A musician's form has no fee field (the fee stays owners' and admins'); they follow their offer on
+  Home and may delete it; Book it, Decline and Nudge stay with owners and admins. Wording that named the sender as the
+  one who books it now says "the bandleader" when the sender is a musician. Phone alerts go out "From Eli".
+  Guests, former and pending members and outsiders still can't send one. Proof: rules GO-R6.1–GO-R6.4, unit GO-U7,
+  push-worker PW21b, assist worker and schema tests, browser GOD6.
+- **Waiting on:** the next publish (Rich chose: publish the current version first, this one after). Three approvals
+  at that publish: the **live database rules** (create widened to musicians), and **redeploying the alert relay**
+  (staging/push-worker: it refused a musician's "offer sent" alert) and **the Assistant worker** (it turned a
+  musician's gig offer into "Suggest a gig"). Until the relay is redeployed, a musician's offer reaches bandmates'
+  Home and banner but not their lock screens.
+

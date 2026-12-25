@@ -22705,9 +22705,9 @@ function _ootOpenCalMore(btn){
   if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
   if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
-  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it.
+  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but a guest sends one (GIG-OFFER-ANY-MEMBER).
   if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()){
-    if(_ootIsBandAdmin()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
+    if(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
     if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in, and history', fn: OOT_GIG_OFFER_UI.openList });
   }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
@@ -23477,7 +23477,7 @@ function _renderEventTypeChooser(host){
     {key:'gig',       icon:'\uD83C\uDFB8', label:'Gig',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
       _confirmBlackoutConflictBeforeOpen('gig', fD(CY, CM, sDay), function(){ clM('evm'); openGigSheet(null); });
     }},
-    (_ootIsBandMode() && window.OOT_GIG_OFFER_UI && _ootIsBandAdmin()) ? {key:'gigoffer', icon:'<span class="gof-pip" style="width:24px;height:24px;font-size:14px;border-width:2px;">?</span>', label:'Gig offer', sub:'A venue offered this date: ask the band first', color:'#f5c518', open:function(){
+    (_ootIsBandMode() && window.OOT_GIG_OFFER_UI && (OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend())) ? {key:'gigoffer', icon:'<span class="gof-pip" style="width:24px;height:24px;font-size:14px;border-width:2px;">?</span>', label:'Gig offer', sub:'A venue offered this date: ask the band first', color:'#f5c518', open:function(){
       var date = fD(CY, CM, sDay); clM('evm'); OOT_GIG_OFFER_UI.openForm({ date: date });   // GIG-OFFER: In / Maybe / Out before it's booked
     }} : null,
     {key:'rehearsal', icon:'\uD83C\uDFA4', label:'Rehearsal', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){

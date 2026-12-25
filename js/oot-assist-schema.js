@@ -31,7 +31,8 @@
 
   var ACTIONS = {
     gig: { roles: LEADERS, label: 'Book a gig', fields: GIG },
-    gigOffer: { roles: LEADERS, label: 'Gig offer', fields: only(GIG, ['date', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'endtime', 'notes', 'terms']) },
+    // GIG-OFFER-ANY-MEMBER (Dec 25): any bandmate but a guest sends a gig offer (the fee field is filled for leaders only).
+    gigOffer: { roles: MEMBERS, label: 'Gig offer', fields: only(GIG, ['date', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'endtime', 'notes', 'terms']) },
     payTerms: { roles: LEADERS, label: 'Payment terms', fields: { gigDate: DAY, terms: TERMS } },
     gigChange: { roles: LEADERS, label: 'Change a gig', fields: { gigDate: DAY, loadin: TIME, sc: TIME, settime: TIME, venue: { t: 'str', max: 120 }, street: { t: 'str', max: 120 }, city: { t: 'str', max: 60 }, note: { t: 'str', max: 300 } } },
     rehearsal: { roles: MEMBERS, label: 'Propose rehearsal', fields: { title: { t: 'str', max: 80 }, location: { t: 'str', max: 120 }, notes: { t: 'str', max: 500 },
@@ -62,7 +63,7 @@
   }
   function allowed(action, role, band) { return action === 'suggestGig' ? MEMBERS.indexOf(role) >= 0 : allowedFor(role, band).indexOf(action) >= 0; }
   function fallback(action, role) {
-    if ((action === 'gig' || action === 'gigOffer') && role === 'member') return 'suggestGig';
+    if (action === 'gig' && role === 'member') return 'suggestGig';
     if (action === 'addSongs' && role === 'guest') return '';
     return '';
   }

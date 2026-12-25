@@ -468,11 +468,11 @@ test('PW21 a gig offer: the leader who sent it, just now, to each bandmate it as
   assert.equal(b.contents.en, 'Set 8:00 PM · load-in 6:30 PM · answer by Sat, Jan 2\nFrom Ed · not booked yet\nTap to answer In, Maybe or Out.');
   assert.equal(b.url, ENV.ALLOWED_ORIGIN + '/?open=gigoffer&band=' + BAND + '&offer=gof1');
   assert.ok(!/FREE MONEY|\$/.test(JSON.stringify(b)));
-  // Dana already answered: only Sam. A member can't send it; nor can a leader for someone else's offer, an old one, or
-  // a declined or deleted one.
+  // Dana already answered: only Sam. A member can't announce someone else's offer; nor can a leader for someone else's
+  // offer, an old one, or a declined or deleted one.
   const w2 = world({ gigOffers: { gof1: offer({ answers: { ed: { o1: 'in' }, dana: { o1: 'out' } } }) } });
   assert.deepEqual((await (await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w2.deps)).json()).sent, ['r968-4']);
-  assert.equal((await handle(req(await token('u-dana'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w.deps)).status, 403, 'a member');
+  assert.equal((await handle(req(await token('u-dana'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w.deps)).status, 403, 'a member, someone else\'s offer');
   for (const [o, why] of [[offer({ createdBy: 'dana' }), 'not his'], [offer({ createdAt: NOW - 3600e3 }), 'old'], [offer({ status: 'declined' }), 'declined']]) {
     _test.resetKeys();
     const w3 = world({ gigOffers: { gof1: o } });
@@ -480,6 +480,21 @@ test('PW21 a gig offer: the leader who sent it, just now, to each bandmate it as
     assert.equal(w3.calls.onesignal.length, 0, why);
   }
   assert.equal((await handle(req(await token('u-ed'), { kind: 'offer-posted', bandId: BAND, id: 'gone' }), ENV, world().deps)).status, 404, 'deleted: nothing');
+});
+
+test('PW21b a musician\'s own gig offer (GIG-OFFER-ANY-MEMBER, Dec 25): alerts every bandmate it asks but the sender, "From Dana"; a guest announces none', async () => {
+  _test.resetKeys();
+  const mine = offer({ createdBy: 'dana', answers: { dana: { o1: 'in' } }, answeredAt: { dana: NOW - MIN } });
+  const w = world({ gigOffers: { gof1: mine } });
+  const r = await handle(req(await token('u-dana'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, w.deps);
+  const out = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(out));
+  assert.deepEqual(out.sent.sort(), ['ed', 'r968-4'], 'Ed the owner and Sam; not Dana (sent it), not Gus the guest');
+  assert.match(w.calls.onesignal[0].body.contents.en, /\nFrom Dana · not booked yet\n/);
+  _test.resetKeys();
+  const wg = world({ gigOffers: { gof1: offer({ createdBy: 'gus' }) }, memberships: Object.assign({}, BASE.memberships, { 'u-gus': { role: 'guest', status: 'active', memberId: 'gus' } }) });
+  assert.equal((await handle(req(await token('u-gus'), { kind: 'offer-posted', bandId: BAND, id: 'gof1' }), ENV, wg.deps)).status, 403, 'a guest');
+  assert.equal(wg.calls.onesignal.length, 0);
 });
 
 test('PW22 gig offer reminders (automatic 12 h / 1 day, and Nudge): one alert each to whoever still owes an answer; none once they answer, or the offer is declined, booked or deleted', async () => {

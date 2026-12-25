@@ -83,6 +83,11 @@ test('roles: a musician asking to book a gig is offered "suggest it to the band"
   // Choosing a leader-only form outright: the same offer for a gig, a refusal for anything else.
   assert.equal((await call('mo', { action: 'gig', text: 'Elks Lodge Jan 16' })).body.action, 'suggestGig');
   assert.equal((await call('mo', { action: 'announcement', text: 'tell everyone hi' })).status, 403);
+  // GIG-OFFER-ANY-MEMBER (Dec 25): a musician's gig offer is their own form, with no fee in it.
+  const mg = await call('mo', { action: 'gigOffer', text: 'Elks Lodge wants us Saturday Jan 16 at 8, $900' });
+  assert.equal(mg.status, 200); assert.equal(mg.body.action, 'gigOffer'); assert.equal(mg.body.instead, '');
+  assert.equal(mg.body.fields.date, '2027-01-16'); assert.equal(mg.body.fields.terms, undefined, 'no fee for a musician');
+  assert.equal((await call('gus', { action: 'gigOffer', text: 'Elks Lodge wants us Jan 16' })).status, 403, 'never a guest');
   assert.equal((await call('mo', { action: 'paySplit', text: 'split $900' })).status, 403);
   // A guest: only questions. Anything else they ask for comes back as "can't".
   assert.equal((await call('gus', { action: 'busy', text: 'I\'m out Jan 3' })).status, 403);

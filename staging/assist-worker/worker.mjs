@@ -387,7 +387,7 @@ export async function handle(request, env, deps) {
   // the model chooses among the person's own actions (plus the gig ones for a musician, so it can name what they
   // asked for). One form's fields is also a much shorter prompt (fewer Neurons).
   const chosen = want || said;
-  const offer = chosen ? [chosen] : role === 'member' ? actions.concat(['gig', 'gigOffer']) : actions;
+  const offer = chosen ? [chosen] : role === 'member' ? actions.concat(actions.indexOf('gig') < 0 ? ['gig'] : []) : actions;
   let ans;
   let cost = 0;
   const askDeps = Object.assign({}, deps, { onUsage: (n) => { cost += n; } });
@@ -413,6 +413,8 @@ export async function handle(request, env, deps) {
   const g = ground(action, v.fields, text, today);
   const fields = g.fields;
   v.dropped.push(...g.dropped);
+  // GIG-OFFER-ANY-MEMBER: a musician's gig offer carries no fee (the fee is owners' and admins' only).
+  if (action === 'gigOffer' && ['owner', 'admin'].indexOf(role) < 0 && fields.terms) { delete fields.terms; v.dropped.push('terms'); }
   // A last guard: nothing that looks like a phone number or an email leaves here, in any field.
   const flat = JSON.stringify(fields);
   if (!PARSE.clean(flat)) for (const k of Object.keys(fields)) if (!PARSE.clean(JSON.stringify(fields[k]))) { delete fields[k]; v.dropped.push(k); }

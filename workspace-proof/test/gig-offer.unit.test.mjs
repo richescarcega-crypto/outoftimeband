@@ -112,7 +112,7 @@ test('GO-U6 Book it fills the normal New gig form; Decline tells the band briefl
   assert.deepEqual(GO.declineText(o), { title: 'Gig offer passed: Elks Lodge', message: 'Fri, Jan 15 or Sat, Jan 16 isn\u2019t happening. Thanks for answering.' });
 });
 
-test('GO-U7 the store: create (offer + leaders-only fee + activity), answer, book, decline and a reminder, as the rules expect', async () => {
+test('GO-U7 the store: create (offer + leaders-only fee + activity; a musician\'s with no fee), answer, book, decline and a reminder, as the rules expect', async () => {
   const docs = {}; let auto = 0;
   const ref = (p) => ({ path: p, id: p.split('/').pop(), set: async (d) => { docs[p] = d; } });
   const col = (p) => ({ doc: (id) => ref(p + '/' + (id || ('auto' + (++auto)))), orderBy: () => ({ onSnapshot: (fn) => { fn({ forEach: (cb) => Object.keys(docs).filter((k) => k.startsWith(p + '/')).forEach((k) => cb({ id: k.split('/').pop(), data: () => docs[k] })) }); return () => {}; } }),
@@ -130,7 +130,6 @@ test('GO-U7 the store: create (offer + leaders-only fee + activity), answer, boo
   assert.deepEqual(docs['bands/b1/gigOfferPrivate/' + id], { terms: { v: 1, fee: 'flat', cents: 90000 } });
   assert.equal(Object.values(docs).filter((d) => d.action === 'offer.create').length, 1);
   const mo = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'mo', role: 'member' }), FieldValue, now: () => t });
-  await assert.rejects(mo.create({ venue: 'X', dates: ['2027-01-15'] }, VOTERS), /Only the bandleader/);
   assert.equal(await mo.readTerms(id), null, 'a member never reads the fee');
   assert.deepEqual(await lee.readTerms(id), { v: 1, fee: 'flat', cents: 90000 });
   await mo.answer(id, 'in', VOTERS);
@@ -151,6 +150,17 @@ test('GO-U7 the store: create (offer + leaders-only fee + activity), answer, boo
   await lee.decline(id2, 'They booked a DJ');
   assert.deepEqual([docs['bands/b1/gigOffers/' + id2].status, docs['bands/b1/gigOffers/' + id2].declineNote], ['declined', 'They booked a DJ']);
   await assert.rejects(mo.answer(id2, 'in', VOTERS), /declined/);
+  // GIG-OFFER-ANY-MEMBER (Dec 25): a musician sends one in their own name (answered In); a fee they pass is never
+  // written (the fee is leaders' only); a guest can't send one.
+  assert.equal(mo.canSend(), true); assert.equal(lee.canSend(), true);
+  const id3 = await mo.create({ venue: 'Harbor Hall', dates: ['2027-02-12'], settime: '9:00 PM' }, VOTERS, { v: 1, fee: 'flat', cents: 50000 });
+  assert.equal(docs['bands/b1/gigOffers/' + id3].createdBy, 'mo');
+  assert.deepEqual(docs['bands/b1/gigOffers/' + id3].answers, { mo: { o1: 'in' } });
+  assert.equal(docs['bands/b1/gigOfferPrivate/' + id3], undefined, 'a musician writes no fee record');
+  assert.equal(Object.values(docs).filter((d) => d && d.action === 'offer.create' && d.who === 'mo' && d.target === id3).length, 1);
+  const sub = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'sub', role: 'guest' }), FieldValue, now: () => t });
+  assert.equal(sub.canSend(), false);
+  await assert.rejects(sub.create({ venue: 'X', dates: ['2027-01-15'] }, VOTERS), /a guest can/);
 });
 
 test('GO-U8 Delete (GIG-OFFER-DELETE): the question says how many bandmates answered an open offer, that a booked gig stays; the store removes the offer, its fee and logs it, for leaders and the offer\'s sender', async () => {
