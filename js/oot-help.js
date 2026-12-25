@@ -221,7 +221,7 @@
         { id: 'lyrics-import', title: 'Import a folder of lyrics files', aud: ALL },   // LYR-FOLDER
         { id: 'lyrics-timing', title: 'Set the timing for scrolling lyrics', aud: ALL },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
-        { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:23', rev: 'c5d494cc', burned: false },
+        { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:30', rev: '9e5b28bb', burned: false },
         { id: 'vote-song', title: 'Vote on a suggested song', aud: ALL }
       ] },
       { id: 'sets', title: 'Setlists', lessons: [
