@@ -1764,7 +1764,9 @@ body.light #oot-help .hlp-next>span{color:#6b4b00;}
 #home-action-sheet .hm-glword { display:block; height:34px; aspect-ratio:298/105; background:#f5c518; -webkit-mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; }
 /* Dec 25, the new logo art: the word carries its dark-gold drop shadow, as on the logo. */
 #home-action-sheet .hm-glword { aspect-ratio:905/326; background:url(../brand/GigLine-wordmark-gold-shadow.png) center/contain no-repeat; -webkit-mask:none; mask:none; }
-body.light #home-action-sheet .hm-glword { background:#0d2050; }
+/* Light screens keep the navy word, cut from the plain wordmark (the gold-shadow picture above set mask:none, so the navy
+   showed as a solid bar). */
+body.light #home-action-sheet .hm-glword { aspect-ratio:298/105; background:#0d2050; -webkit-mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; mask:url(../brand/GigLine-wordmark.png) center/contain no-repeat; }
 #home-action-sheet .hm-group { padding:14px 8px 4px; font:600 12.5px 'Exo 2',sans-serif; letter-spacing:.04em; color:var(--sh-label, #f5c518); }
 #home-action-sheet .hm-group:first-of-type { padding-top:6px; }
 /* HELP-ROW-GOLD (Dec 12, the bandleader: "go with dark proposal and matching white"): Help & tutorials is a filled gold card in
