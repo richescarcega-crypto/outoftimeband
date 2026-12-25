@@ -102,8 +102,9 @@ test('HR1 r968 reference: no gig, gig only, rehearsal only, both; its No Gig mes
     await seedLegacy(docs);
     // Firestore delivery uses real network time while Home reconciliation can use the
     // simulated browser clock. Advance both, and require the exact snapshot and UI.
-    const expected = { ids: Object.keys(docs).sort().join(','), gig: !!docs.g1, rehearsal: !!docs.r1 };
-    let actual;
+    // r968: the rehearsal is one pill; the gig is the Next gig card (never a pill).
+    const expected = { ids: Object.keys(docs).sort().join(','), gig: !!docs.g1, rehearsal: !!docs.r1, pills: docs.r1 ? 1 : 0 };
+    let actual, st;
     const deadline = Date.now() + 20000;
     do {
       await r.page.clock.runFor(500);
@@ -117,11 +118,15 @@ test('HR1 r968 reference: no gig, gig only, rehearsal only, both; its No Gig mes
           gig: visible(document.getElementById('next-gig-countdown')),
           rehearsal: visible(document.querySelector('#home-alerts-row .home-alert-rehearsal')) };
       });
-      if (actual.initialized && actual.ids === expected.ids && actual.gig === expected.gig && actual.rehearsal === expected.rehearsal) break;
+      // What Home shows, read in the same moment as the snapshot check (the row can redraw a moment after the
+      // rehearsal first shows): the reference is the state that passed, not one read a step later.
+      st = await homeState(r.page);
+      actual.pills = st.pills.length;
+      if (actual.initialized && actual.ids === expected.ids && actual.gig === expected.gig && actual.rehearsal === expected.rehearsal && actual.pills === expected.pills) break;
       await new Promise(resolve => setTimeout(resolve, 100));
     } while (Date.now() < deadline);
     assert.deepEqual(actual, { initialized: true, ...expected }, 'Home snapshot and rendered reminders for ' + name);
-    REF[name] = await homeState(r.page);
+    REF[name] = st;
     await shot(r.page, 'r968-' + name);
     if (name === 'empty') {
       // Controlled clock: an hour of app time passes; the message is the same words (r778 made it fixed).
