@@ -439,7 +439,10 @@
 
   // ── The offer: leader's view (and a member's read of it) ──
   var openId = null;
-  function card(o) {
+  /** opts.list: a card in Calendar ⋮ → Gig offers, where a tap anywhere opens the offer, so it carries no buttons
+   *  (GIG-OFFER-LIST-NUDGE-TAP: a tap meant to open it sent reminders). Nudge lives in the offer's own sheet. */
+  function card(o, opts) {
+    var inList = !!(opts && opts.list);
     var G = GO(), s = G.summarize(o, members()), shown = G.displayStatus(o, Date.now()), isOpen = shown === 'open', lead = leader();
     var color = o.status === 'booked' ? '#06d6a0' : (isOpen ? '#f5c518' : '#8a93a6');
     var c = doc.createElement('div');
@@ -492,7 +495,7 @@
         fee.hidden = false; fee.textContent = 'Offered fee · leaders only: ' + P.money(terms.cents);
       });
       var nudgeIds = s.owed.filter(function (id) { return id !== me(); });
-      if (nudgeIds.length) {
+      if (nudgeIds.length && !inList) {
         var nb = call('_ootRehBtn', 'remind', 'Nudge ' + (nudgeIds.length === 1 ? first(nudgeIds[0]) : nudgeIds.length + ' bandmates'), function () { nudge(o.id, nudgeIds, nb); });
         if (nb) { nb.classList.add('gof-nudge'); nb.style.fontSize = '13px'; c.querySelector('.gof-nudge-slot').appendChild(nb); }
       }
@@ -612,8 +615,21 @@
   }
 
   // ── Nudge, Book it, Decline ──
+  /** Nudge asks first: it sends phone alerts (GIG-OFFER-LIST-NUDGE-TAP). */
   function nudge(id, ids, btn) {
+    var q = nudgeText(ids);
     if (btn) btn.disabled = true;
+    Promise.resolve(call('appConfirm', { title: q.title, message: q.message, okLabel: q.okLabel, cancelLabel: q.cancelLabel, destructive: false })).then(function (yes) {
+      if (yes) sendNudge(id, ids, btn); else if (btn) btn.disabled = false;
+    }, function () { if (btn) btn.disabled = false; });
+  }
+  function nudgeText(ids) {
+    var one = ids.length === 1;
+    return { title: one ? 'Send a reminder to ' + first(ids[0]) + '?' : 'Send a reminder to ' + ids.length + ' bandmates?',
+      message: (one ? '' : names(ids) + '.\n\n') + (one ? 'They get' : 'They each get') + ' a phone alert asking them to answer this gig offer.',
+      okLabel: 'Send reminder', cancelLabel: 'Not now' };
+  }
+  function sendNudge(id, ids, btn) {
     var n = {}; members().forEach(function (m) { n[m.id] = m.name; });
     store.remind(id, ids, { mode: 'manual', actionId: 'n' + Date.now(), voters: voters(), names: n }).then(function (res) {
       var sent = res.filter(function (r) { return r.sent; }).map(function (r) { return r.memberId; });
@@ -728,7 +744,7 @@
       if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help'; e.textContent = 'No open gig offers.'; box.appendChild(e); }
       open.concat(past).forEach(function (o, i) {
         if (i === open.length && past.length) { var hh = doc.createElement('div'); hh.className = 'gof-help'; hh.style.margin = '12px 2px 6px'; hh.textContent = 'History · booked, declined and expired'; box.appendChild(hh); }
-        var c = card(o); c.style.cursor = 'pointer'; c.onclick = function () { openOffer(o.id); };
+        var c = card(o, { list: true }); c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', 'Open gig offer: ' + GO().placeOf(o)); c.onclick = function () { openOffer(o.id); }; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOffer(o.id); } };
         box.appendChild(c);
       });
     });

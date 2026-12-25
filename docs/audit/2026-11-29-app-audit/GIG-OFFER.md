@@ -16,7 +16,12 @@ zone, never after the "answer by" day or once the dates have passed).
   option"), Load-in, Sound check, Set time, Answer by (optional), **Offered fee · leaders only**, Notes, **Send to band**.
 - After sending: "Gig offer sent to 4 bandmates. Each answers In, Maybe or Out on their phone." The offer's sheet opens:
   "N of M answered", "Still to answer: …", per date "2 in · 0 maybe · 1 out · 2 no answer" with each name, "Busy that
-  day: …" from the band's availability, the next automatic reminder, **Nudge**, **Book it** and **Decline**.
+  day: …" from the band's availability, the next automatic reminder, **Nudge**, **Book it** and **Decline**. Nudge asks
+  first, "Send a reminder to 3 bandmates?" with their names and "They each get a phone alert asking them to answer this
+  gig offer." (**Send reminder** / **Not now**).
+- Calendar ⋮ → Gig offers: each offer is one card with its counts as text and no buttons; a tap anywhere on it opens
+  the offer's sheet (GIG-OFFER-LIST-NUDGE-TAP: Nudge used to sit in the middle of the list card, so a tap meant to open
+  the offer sent the band phone reminders).
 - Home: "Gig offer · 3 of 5 answered", "Still to answer: Jo Marsh, Dana Reyes", "See who's in ›".
 - **Book it** (pick the date first if there are several) opens the normal New gig form filled in from the offer ("From
   the gig offer", Clear fills), fee included in the gig's leader-only payment terms. Its own Add gig saves the gig,

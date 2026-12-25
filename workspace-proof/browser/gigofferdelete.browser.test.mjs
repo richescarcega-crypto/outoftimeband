@@ -17,6 +17,9 @@
 //   GOD4 The sender may delete (GIG-OFFER-DELETE-SENDER, Dec 25): Pat makes Sam an admin (Mates ⋮ → Roles); Sam sends an
 //        offer; Pat sets Sam back to Musician. Sam (a musician now) still sees Delete on the offer he sent, with the same
 //        question, and deletes it; Eli (a musician who didn't send it) sees no Delete; Pat (owner) does.
+//   GOD5 A tap on an offer in Calendar ⋮ → Gig offers opens it and sends nothing (GIG-OFFER-LIST-NUDGE-TAP): the list
+//        card has no Nudge; Nudge is in the offer's sheet and asks "Send a reminder to N bandmates?" first; Not now
+//        sends nothing; Send reminder alerts only the bandmates who haven't answered.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the band's history (gigs, rehearsals, chat, songs) is written straight to the emulator database with
@@ -142,7 +145,7 @@ after(async () => {
 });
 
 
-let S = null;   // the band and phones, shared by GOD1–GOD4
+let S = null;   // the band and phones, shared by GOD1–GOD5
 async function phones() {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const ph = {};
@@ -441,8 +444,7 @@ async function openFromList(page, id) {
   await page.click('#cal-viewbar .cal-more');
   await page.locator('#cal-more-menu [data-k="gigoffers"]').click();
   await page.waitForSelector('#reh-sheet .gof-list');
-  // Tap the card's title: a leader's card has a Nudge button in its middle.
-  await page.locator('#reh-sheet .gof-card[data-offer-id="' + id + '"] .gof-title').click();
+  await page.locator('#reh-sheet .gof-card[data-offer-id="' + id + '"]').click();
   await page.waitForSelector('#reh-sheet .gof-status .gof-card');
 }
 
@@ -481,5 +483,64 @@ test('GOD4 whoever sent an offer may delete it, whatever their role now (GIG-OFF
   assert.equal(log.length, 1, 'Band activity: Sam deleted it');
   await J.openTab(p, 'home', '#home-menu-btn');
   assert.equal(await homeCard(p), 0, 'gone from Pat\'s Home');
+  assert.deepEqual(pageErrors, []);
+});
+
+test('GOD5 a tap on an offer in the Gig offers list opens it and sends nothing; Nudge is in the offer\'s sheet and asks first (GIG-OFFER-LIST-NUDGE-TAP)', { timeout: 300000 }, async () => {
+  const { ph, B, uid } = S, p = ph.pat.page, sp = ph.sam.page;
+  const JAN8 = D(29);
+  const OID = await sendOffer(p, JAN8, 'Old Mill Taproom');
+  await waitFor(() => sender.alerts.find((a) => /Gig offer: Old Mill Taproom/.test(a.title)), 'the offer alert');
+  // Sam answers (Pat, who sent it, is already In), so three bandmates still owe an answer.
+  await sp.reload(); await J.homeShows(sp, S.NAME);
+  await sp.waitForSelector('#home-gigoffer .gof-ans[data-answer="in"]', { timeout: 15000 });
+  await sp.click('#home-gigoffer .gof-ans[data-answer="in"]');
+  await waitFor(async () => (await bandDocs(B, 'gigOffers'))[OID].answers[uid.sam], 'Sam\'s answer');
+  await J.closeOverlays(sp);
+  await p.waitForTimeout(1500);
+  const alertsBefore = sender.alerts.length, remBefore = Object.keys(await bandDocs(B, 'reminders')).length;
+  // Calendar ⋮ → Gig offers: the card shows the counts as text, with no buttons on it.
+  await J.closeOverlays(p);
+  await J.openTab(p, 'cal', '#calendar-hero');
+  await p.click('#cal-viewbar .cal-more');
+  await p.locator('#cal-more-menu [data-k="gigoffers"]').click();
+  await p.waitForSelector('#reh-sheet .gof-list');
+  const listCard = p.locator('#reh-sheet .gof-list .gof-card[data-offer-id="' + OID + '"]');
+  await listCard.waitFor();
+  await p.waitForTimeout(600);
+  await shoot(p, 'leader-list-card');
+  assert.equal(await listCard.locator('button').count(), 0, 'no buttons on a list card (no Nudge)');
+  assert.match(flat(await listCard.innerText()), /2 of 5 answered Still to answer: Dana Reyes, Eli Brooks, Jo Marsh/);
+  assert.equal(await listCard.getAttribute('role'), 'button');
+  // A tap at the card's centre opens the offer, and nothing is sent.
+  await listCard.click();
+  await p.waitForSelector('#reh-sheet .gof-status .gof-card');
+  await p.waitForTimeout(1500);
+  assert.equal(sender.alerts.length, alertsBefore, 'no phone alert from opening it');
+  assert.equal(Object.keys(await bandDocs(B, 'reminders')).length, remBefore, 'no reminder written');
+  // Nudge is in the sheet and asks first.
+  const nb = p.locator('#reh-sheet .gof-status .gof-nudge');
+  assert.equal(flat(await nb.innerText()), '🔔 Nudge 3 bandmates');
+  await nb.click();
+  await p.waitForSelector('#app-confirm[style*="flex"]');
+  const q = flat(await p.innerText('#app-confirm-card'));
+  console.log('[GOD5 nudge question]', q);
+  assert.match(q, /^Send a reminder to 3 bandmates\?/);
+  assert.match(q, /They each get a phone alert asking them to answer this gig offer\./);
+  // Not a delete: no red bin, no red button.
+  const look = await p.evaluate(() => ({ icon: getComputedStyle(document.getElementById('app-confirm-icon')).backgroundColor, ok: getComputedStyle(document.getElementById('app-confirm-ok')).backgroundImage + getComputedStyle(document.getElementById('app-confirm-ok')).backgroundColor }));
+  assert.ok(!/255, 71, 87/.test(look.icon), 'no red bin: ' + look.icon);
+  assert.ok(!/(255, 71, 87|201, 32, 48|200, 35, 51)/.test(look.ok), 'no red button: ' + look.ok);
+  await shoot(p, 'leader-nudge-question');
+  await p.click('#app-confirm-cancel');
+  await p.waitForTimeout(1500);
+  assert.equal(sender.alerts.length, alertsBefore, 'Not now sends nothing');
+  await nb.click();
+  await p.waitForSelector('#app-confirm[style*="flex"]');
+  await p.click('#app-confirm-ok');
+  assert.match(await toastSays(p, /Reminder sent/), /^Reminder sent to /);
+  const rem = await waitFor(() => sender.alerts.slice(alertsBefore).find((a) => /please answer/.test(a.title)), 'the reminder alert', 20000);
+  const to = sender.alerts.slice(alertsBefore).filter((a) => /Old Mill Taproom/.test(a.title + a.message)).flatMap((a) => a.to).map(String).sort();
+  assert.deepEqual(to, [uid.eli, uid.jo, uid.dana].map(String).sort(), 'only the bandmates who haven\'t answered: ' + rem.title);
   assert.deepEqual(pageErrors, []);
 });

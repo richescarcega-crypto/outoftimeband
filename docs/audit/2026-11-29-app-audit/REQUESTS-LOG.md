@@ -1137,6 +1137,11 @@ it in other places too: sentence structure and word choice.
   offer, whatever their role now (an admin who was set back to Musician); nobody else, a guest never. The sender can't
   be faked or changed, and someone who left the band keeps no right. Proof: rules GO-R5.4, unit GO-U8, browser GOD4.
   **Waiting on: Rich's Approve of the live database rules at the next publish** (a permission change).
+- Found while building it, decided overnight by the coordinator (Rich delegated overnight decisions): in Calendar ⋮ →
+  Gig offers, Nudge sat in the middle of a leader's offer card, so a tap meant to open it sent the band phone reminders
+  (GIG-OFFER-LIST-NUDGE-TAP). **Built (dev branch, not live):** the list card opens the offer wherever it's tapped and
+  has no buttons; Nudge is only in the offer's sheet and asks "Send a reminder to N bandmates?" first. Proof: browser
+  GOD5; pictures samples/gig-offer-list-tap.
 
 - **Dec 25, "i do't like the I play in a band/i runs a band section of the tutorial. drop that. move the tutorials
   under Start Here. consulte your design team. i want to the overview video first and prominent... we need new tutorial
