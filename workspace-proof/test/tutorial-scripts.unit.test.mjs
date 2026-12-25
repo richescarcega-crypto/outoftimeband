@@ -167,7 +167,7 @@ test('TS-PHOTO-REFILM the audit\'s lessons with the old band photo are re-filmed
 // pause parts and determine what is best"): no lesson, the overview included, goes more than 3.5 s without a word, a
 // requested hold included (the settle after a line counts toward it), and the closing hold after the last line is at
 // most 3.5 s. Measured on the captions (each cue is the voice), from tutorials/<id>.vtt and the cut's length.
-const QUIET_PENDING = ['announcement', 'change-role', 'propose-song'];   // filmed before the rule; re-films in LESSONS-STATUS.md
+const QUIET_PENDING = [];   // empty since the Dec 25 re-films (announcement, change-role, propose-song); new lessons meet the rule as filmed
 test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
   const ts = (t) => { const p = t.split(':').map(Number); while (p.length < 3) p.unshift(0); return p[0] * 3600 + p[1] * 60 + p[2]; };
   const bad = [], todo = [];

@@ -234,12 +234,12 @@
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:52', rev: '38ea92bc', burned: false },
         { id: 'stage-mode', title: 'Use Stage mode: count-in and stomp box', aud: ALL },
         { id: 'play-along', title: 'Play along with scrolling lyrics', aud: ALL },
-        { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:36', rev: 'd15fb892', burned: false },
+        { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:41', rev: '9977694d', burned: false },
         { id: 'offline-show', title: 'Play the show with no signal', aud: ALL }
       ] },
       { id: 'talk', title: 'Chat & announcements', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', newTitle: 'Message the band or one bandmate', aud: ALL, file: 'tutorials/chat', len: '2:47', rev: '85c17ea1', burned: false },
-        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '2:01', rev: '0ab51c7a', burned: false }
+        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '2:03', rev: '93c16102', burned: false }
       ] },
       { id: 'pay', title: 'Getting paid', lessons: [
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.

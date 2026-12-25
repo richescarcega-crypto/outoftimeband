@@ -247,9 +247,9 @@ async function glideMenuThrough(p, anyItem, record) {
   if (lb0 && lb0.y + lb0.height <= vh0 + 1) { if (record) await p.waitForTimeout(400); return false; }   // it fits
   if (record) await p.waitForTimeout(900);
   // Take-22 review: at the very end of the scroll, clipped words of the first option ("Add song to setlist") showed
-  // above the sheet's rounded top (an app gap, CHECKLIST MENU-SCROLL-TOP-CLIP); the glide stops 11 px short of the end (the menu's 12 px bottom padding),
-  // with the last option still wholly in view.
-  const down = await glide(p, lastItem, { ms: record ? 750 : 120, margin: 0, short: 11 });
+  // above the sheet's rounded top (an app gap, CHECKLIST MENU-SCROLL-TOP-CLIP), so the glide stopped 11 px short. That
+  // gap is fixed (SHEET-SCROLL-ABOVE-HEADER, Dec 24): the glide now goes to the menu's very end.
+  const down = await glide(p, lastItem, { ms: record ? 750 : 120, margin: 0 });
   if (record) await p.waitForTimeout(1600);
   const lb = await lastItem.boundingBox(), vh = p.viewportSize().height;
   if (!(lb && lb.y + lb.height <= vh + 1)) throw new Error('the menu\'s last option did not come into view');
@@ -257,7 +257,7 @@ async function glideMenuThrough(p, anyItem, record) {
   const fit = await lastItem.evaluate((el) => { let sc = el.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; } const v = sc.getBoundingClientRect(), r = el.getBoundingClientRect(), cs = getComputedStyle(sc); return { itemBelow: Math.round(r.bottom - v.bottom), padBottom: cs.paddingBottom, sc: sc.id || sc.className, lastTop: Math.round(r.top - v.top), h: Math.round(r.height), first: Math.round(sc.firstElementChild.getBoundingClientRect().top - v.top), firstPos: getComputedStyle(sc.firstElementChild).position, firstTxt: sc.firstElementChild.innerText.slice(0, 40) }; });
   console.log('[TUT-STAGE menu stops short of its end px]', left, JSON.stringify(fit));
   assert.ok(await inView(lastItem), 'the menu\'s last option is wholly in view');
-  assert.ok(left == null || left >= 8, 'TAKE-22: the menu stops short of its very end: ' + left);
+  assert.ok(left == null || left <= 13, 'the menu is seen to its end (at most its 12 px bottom padding left): ' + left);
   const up = await glide(p, lastItem, { ms: record ? 750 : 120, to: 0 });
   console.log('[TUT-STAGE menu glide px]', down, up);
   return true;
