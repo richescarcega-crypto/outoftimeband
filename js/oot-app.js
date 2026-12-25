@@ -8549,6 +8549,8 @@ function _ootListenBandChat(){
         // The Home ⋮ menu opened before your role arrived (just after the app opens) had no leader items (Change logo,
         // Change band photo, Band activity): draw it again now (FF1).
         if(_was !== _role && document.getElementById('home-menu-popup')){ document.getElementById('home-menu-popup').remove(); try { toggleHomeMenu(); } catch(e2){} }
+        // The same for Mates ⋮ opened right after Create my band or a join: Invite a musician and Roles come in (OB3).
+        if(_was !== _role && document.getElementById('band-roster-action-backdrop')){ document.getElementById('band-roster-action-backdrop').remove(); try { toggleBandRosterMenu(); } catch(e2){} }
       }
     } catch(e){}
     _ootFormerMembers = st.formerRoster ? st.formerRoster() : [];
@@ -32782,14 +32784,19 @@ function _ootAddSampleSongs(){
   appConfirm({ title: 'Add sample songs?', message: 'Adds 20 well-known cover songs, each with a YouTube link, to ' + _ootBandName() + '. Use a practice band, not your real band.', okLabel: 'Add songs', destructive: false }).then(function(ok){
     if(!ok || (library || []).length) return;
     var t0 = Date.now();
+    // SHOW-1: one batch for the songs and one for their details. With the band's data kept on the phone, twenty
+    // separate saves came back one by one, and the list shrank to a few songs and filled up again after the add.
+    var libBatch = db.batch(), detBatch = db.batch();
     OOT_SAMPLE_SONGS.forEach(function(r, i){
       var song = { id: t0 + i, title: r[0], artist: r[1], key: r[2], bpm: r[3], vocal: '', dur: '', keys: false,
         yt: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r[0] + ' ' + r[1]), lyrics: '', discog: '', practice: '', notes: '' };
       library.push(song);
-      _saveLibrarySong(song);
-      _ootSongDetailsWrite(song.id, { keys: false, key: song.key, bpm: song.bpm, vocal: '', dur: '', yt: song.yt, lyrics: '', discog: '', practice: '', notes: '' });
+      libBatch.set(_ootBandScopedCollection('library').doc(String(song.id)), song);
+      detBatch.set(_ootBandScopedCollection('songdetails').doc(String(song.id)), { keys: false, key: song.key, bpm: song.bpm, vocal: '', dur: '', yt: song.yt, lyrics: '', discog: '', practice: '', notes: '' });
       songDetails[String(song.id)] = { key: song.key, bpm: song.bpm, yt: song.yt };
     });
+    _ootBandWrite(function(){ return libBatch.commit(); }, 'song');
+    _ootBandWrite(function(){ return detBatch.commit(); }, 'song');
     rLib();
     toast('20 sample songs added', { tone: 'success' });
   });
@@ -32894,8 +32901,10 @@ function _ootBetaWatch(){
   };
   R.unwatch = [
     // Only the server's answer counts (a copy cached on the phone while offline doesn't close the band).
-    db.doc('betaBands/' + band).onSnapshot(function(s){ if(s.metadata.fromCache || s.metadata.hasPendingWrites) return; seen.band = s.exists ? (s.data() || {}) : null; check(); }, function(){}),
-    db.doc('betaParticipants/' + uid).onSnapshot(function(s){ if(s.metadata.fromCache) return; seen.part = s.exists ? (s.data() || {}) : null; check(); }, function(){})
+    // OFFLINE-SHOW: the phone's saved copy answers first; when the server then agrees with it, only the metadata changes,
+    // so ask for metadata changes too, or the server's answer never arrives here.
+    db.doc('betaBands/' + band).onSnapshot({ includeMetadataChanges: true }, function(s){ if(s.metadata.fromCache || s.metadata.hasPendingWrites) return; seen.band = s.exists ? (s.data() || {}) : null; check(); }, function(){}),
+    db.doc('betaParticipants/' + uid).onSnapshot({ includeMetadataChanges: true }, function(s){ if(s.metadata.fromCache) return; seen.part = s.exists ? (s.data() || {}) : null; check(); }, function(){})
   ];
 }
 /** The dashboard closed: a lockout it held back happens now (the beta screen for the band he just added). */

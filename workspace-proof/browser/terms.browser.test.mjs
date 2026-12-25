@@ -91,7 +91,8 @@ test('TERMS1 a new musician can read the Terms and Privacy policy, can\'t create
   let txt = await legalText(p);
   assert.match(txt, new RegExp(OOT_BRAND.name + ' privacy policy|Privacy policy'));
   assert.match(txt, new RegExp('Last updated: ' + LEGAL.longDate(LEGAL.CONFIG.lastUpdated)));
-  assert.match(txt, /Questions about your information: Send feedback in the app/, 'no address yet: the feedback route');
+  // PRIVACY-CONTACT (Dec 24): the bandleader's privacy address is set, so the page gives it (before: Send feedback).
+  assert.ok(txt.includes('Questions about your information: ' + LEGAL.CONFIG.privacyEmail), 'the privacy address');
   assert.match(txt, /for people 18 and older/);
   assert.match(txt, /laws of the State of California/);
   assert.match(txt, /If you live outside the United States/);

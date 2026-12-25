@@ -95,7 +95,10 @@ test('PUB1 the published page with r968 locked: versioned files, accounts on, an
   await shot(zach.page, 'pub1-welcome-back');
   // Every local script and style came with this build's version (no stale cached file can mix in).
   assert.ok(zach.local.length >= 25, zach.local.join(', '));
-  for (const f of zach.local) assert.ok(f.endsWith('?v=' + sha), 'versioned: ' + f);
+  // SHOW-1 (Dec 24): the service worker keeps one fixed address (a new address would register a second worker), and
+  // the browser itself checks it and the file it imports for changes; those two alone are not versioned.
+  const SW = ['OneSignalSDKWorker.js', 'oot-offline-sw.js'];
+  for (const f of zach.local) if (!SW.includes(f.split('?')[0])) assert.ok(f.endsWith('?v=' + sha), 'versioned: ' + f);
   assert.equal(await zach.page.getAttribute('meta[name="oot-build"]', 'content'), sha);
   assert.deepEqual(zach.errors, []);
 
