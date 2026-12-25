@@ -104,7 +104,7 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   if ((await sam.page.getAttribute('#hlp-t-gigs', 'aria-expanded')) !== 'true') await sam.page.click('#hlp-t-gigs');
   assert.equal(await sam.page.locator('#hlp-p-gigs [data-l="book-gig"]').count(), 1, 'the video is there');
   assert.equal(await sam.page.locator('#hlp-p-gigs [data-g="book-gig"]').count(), 1, 'Show me is there for a musician too');
-  assert.match(await sam.page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"]').innerText(), /Leader task/);
+  assert.match(await sam.page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"]').innerText(), /Bandleader/);
   await sam.page.click('#hlp-p-gigs [data-g="book-gig"]');
   const gate = sam.page.locator('#oot-help .hlp-gate');
   await gate.waitFor();
@@ -120,7 +120,7 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   await sam.page.waitForSelector('#oot-help .hlp-overview');
   for (const t of await sam.page.$$('#oot-help .hlp-tbtn[aria-expanded="false"]')) await t.click();
   assert.equal(await sam.page.locator('#oot-help .hlp-item[data-g="quick-start"]:not([disabled])').count(), 1, 'quick start is open to a musician');
-  assert.match(await sam.page.locator('#oot-help .hlp-legend').innerText(), /Every lesson is open to everyone/);
+  assert.match(await sam.page.locator('#oot-help .hlp-legend').innerText(), /Every lesson is open to everyone\. Bandleader marks/);
   if (DIR) { await sam.page.locator('#oot-help .hlp-item[data-g="quick-start"]').scrollIntoViewIfNeeded(); await sam.page.screenshot({ path: path.join(DIR, 'sam-help-dark.png') });
     await sam.page.evaluate(() => document.body.classList.add('light')); await sam.page.screenshot({ path: path.join(DIR, 'sam-help-light.png') }); await sam.page.evaluate(() => document.body.classList.remove('light'));
     await sam.page.click('#oot-help .hlp-item[data-g="quick-start"]'); await sam.page.locator('#oot-help .hlp-gate').waitFor(); await sam.page.screenshot({ path: path.join(DIR, 'sam-gate-dark.png') });

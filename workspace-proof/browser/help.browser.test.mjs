@@ -260,7 +260,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // A planned lesson with no walkthrough in this band (alerts) shows as planned; one with a walkthrough opens it.
   assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
   await page.locator('#hlp-t-band').click();
-  assert.match(await page.locator('#hlp-p-band .hlp-guideonly').nth(0).innerText(), /Leader task\s*Home\s*Show me, step by step/);
+  assert.match(await page.locator('#hlp-p-band .hlp-guideonly').nth(0).innerText(), /Bandleader\s*Home\s*Show me, step by step/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
@@ -313,20 +313,22 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   await s.ctx.close();
 });
 
-// Request 402 (the designers' combination): a musician who just joined sees "I play in a band" first, with an Up next
-// card that plays the next lesson on that path; finishing it marks it ✓ Watched, moves the count on and moves Up next.
-// The leader sees "I run a band" first. The shelf plays its lesson; Gig night holds the gig-day lessons.
+// TUTORIALS-REORG (the bandleader, Dec 25: "drop" the I play / I run section; "the overview video first and
+// prominent"): the leader and a musician who just joined see the same Help: no role section, the overview first and big
+// with "Watch first"; once watched it folds to one row ("✓ Watched · Watch again"). Leader-only lessons carry a small
+// Bandleader tag. The shelf (now below the headings) plays its lesson; Gig night holds the gig-day lessons.
 // Shortcuts a customer can't take: seekToEnd jumps a video to its last seconds through page.evaluate (the same as
 // HELP1). Sam joins through Pat's real invite link; nothing is seeded.
-test('HELP3 paths: Up next for your role, ✓ Watched and the count move on; the shelf plays; Gig night; Lessons for this tab', { timeout: 240000 }, async () => {
+test('HELP3 no role section; the overview hero (Watch first, then one row); Bandleader tags; the shelf plays; Gig night; Lessons for this tab', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('HELP3-pat', [], null, CTX);
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
   await J.openTab(pat.page, 'home', '#home-menu-btn');
   await openHelp(pat.page);
-  assert.equal(await pat.page.getAttribute('#oot-help .hlp-segb[data-p="run"]', 'aria-selected'), 'true', 'a bandleader starts on I run a band');
-  assert.match(await pat.page.innerText('#oot-help .hlp-prog'), /Bandleader essentials\s*0 of 11/);
-  assert.match(await pat.page.innerText('#oot-help .hlp-upnext'), /Start here[\s\S]*Get your band set up|Start here/);
+  for (const p of [pat.page]) {
+    assert.equal(await p.locator('#oot-help .hlp-path, #oot-help .hlp-segb, #oot-help .hlp-upnext').count(), 0, 'no role section for a bandleader');
+    assert.doesNotMatch(await p.innerText('#oot-help .hlp-list'), /I play in a band|I run a band/);
+  }
   await pat.page.click('#oot-help .hlp-close');
 
   const sam = await J.phone('HELP3-sam', [], null, CTX);
@@ -334,29 +336,45 @@ test('HELP3 paths: Up next for your role, ✓ Watched and the count move on; the
   const page = sam.page;
   await J.openTab(page, 'home', '#home-menu-btn');
   await openHelp(page);
-  assert.equal(await page.getAttribute('#oot-help .hlp-segb[data-p="play"]', 'aria-selected'), 'true', 'a musician starts on I play in a band');
-  assert.match(await page.innerText('#oot-help .hlp-prog'), /Musician essentials\s*0 of 11/);
-  assert.match(await page.innerText('#oot-help .hlp-upnext'), /Start here[\s\S]*Notifications and reminders/);
-  // Every row says in one line what the lesson is for.
+  assert.equal(await page.locator('#oot-help .hlp-path, #oot-help .hlp-segb, #oot-help .hlp-upnext').count(), 0, 'no role section for a musician');
+  // The overview is the first thing in the list, big, with Watch first; Start here follows it.
+  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden])', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
+  assert.deepEqual(order.slice(0, 2), ['hlp-item', 'hlp-topic:start'], 'the overview, then Start here: ' + order.join(' '));
+  const hero = page.locator('#oot-help .hlp-overview');
+  assert.ok(await hero.evaluate((e) => e.classList.contains('hlp-hero') && !e.classList.contains('hlp-hero-done')));
+  assert.equal(await hero.locator('.hlp-first').innerText().then((t) => t.toUpperCase()), 'WATCH FIRST');
+  const hb = await hero.boundingBox();
+  assert.ok(hb.height >= 200 && hb.width >= 340, 'the hero is big: ' + JSON.stringify(hb));
+  // Every row says in one line what the lesson is for; leader-only lessons say Bandleader.
   assert.equal(await page.locator('#oot-help .hlp-topic .hlp-item[data-l]').count(), await page.locator('#oot-help .hlp-topic .hlp-item[data-l] .hlp-desc').count(), 'every lesson row has a one-line description');
-  // Up next plays the lesson; at its end it counts as watched.
-  await page.click('#oot-help .hlp-upnext');
-  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Notifications and reminders');
-  await ready(page, 30);
+  await page.click('#hlp-t-gigs');
+  assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="book-gig"] .hlp-aud').innerText(), 'Bandleader');
+  assert.equal(await page.locator('#hlp-p-gigs .hlp-item[data-l="flyer"] .hlp-aud').count(), 0, 'lessons for everyone carry no tag');
+  assert.match(await page.innerText('#oot-help .hlp-legend'), /Bandleader marks lessons for whoever runs the band/);
+  await page.click('#hlp-t-gigs');
+  // Watch the overview to its end: back in the list, the hero has folded to one row that says ✓ Watched.
+  await hero.click();
+  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Watch the overview');
+  await ready(page, 130);
   await seekToEnd(page);
   await page.waitForSelector('#oot-help .hlp-end:not([hidden])', { timeout: 15000 });
+  assert.match(await page.innerText('#oot-help .hlp-end-next'), /Next: Add your profile photo/);
   await page.click('#oot-help .hlp-end-list');
   await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
-  assert.match(await page.innerText('#oot-help .hlp-prog'), /1 of 11/, 'the count moves on');
-  assert.match(await page.innerText('#oot-help .hlp-upnext'), /Up next[\s\S]*Add your profile photo/, 'Up next moves to the next lesson on the path');
-  assert.equal(await page.locator('#oot-help .hlp-item[data-l="notifications"] .hlp-done').first().innerText(), '✓ Watched');
-  // Switching path is remembered.
-  await page.click('#oot-help .hlp-segb[data-p="run"]');
-  assert.match(await page.innerText('#oot-help .hlp-prog'), /Bandleader essentials\s*0 of 11/);
+  assert.ok(await page.locator('#oot-help .hlp-overview').evaluate((e) => e.classList.contains('hlp-hero-done')), 'watched: one row');
+  assert.match(await page.innerText('#oot-help .hlp-overview'), /✓ Watched · Watch again/);
+  assert.equal(await page.locator('#oot-help .hlp-overview .hlp-first').count(), 0, 'no Watch first once watched');
+  assert.ok((await page.locator('#oot-help .hlp-overview').boundingBox()).height < 130, 'the folded row is short');
+  // It still plays.
+  await page.click('#oot-help .hlp-overview');
+  await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Watch the overview');
+  await page.click('#oot-help .hlp-back');
+  await page.waitForSelector('#oot-help .hlp-list:not([hidden])');
+  // Opening Help again keeps the folded row.
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await openHelp(page);
-  assert.equal(await page.getAttribute('#oot-help .hlp-segb[data-p="run"]', 'aria-selected'), 'true', 'the chosen path is remembered');
+  assert.ok(await page.locator('#oot-help .hlp-overview').evaluate((e) => e.classList.contains('hlp-hero-done')));
   // The shelf: the standout lessons, each plays.
   const shelf = await page.$$eval('#oot-help .hlp-sc b', (bs) => bs.map((b) => b.textContent));
   assert.ok(shelf.length >= 5, 'the shelf lists the standout lessons: ' + shelf.join(' | '));

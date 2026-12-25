@@ -114,11 +114,12 @@ test('HELP-U-KW every lesson has search words, and every set of search words bel
   for (const id of Object.keys(H.KEYWORDS)) assert.ok(ids.includes(id), id + ' is a lesson');
 });
 
-test('HELP-U-PATHS both paths name only lessons that exist; the showcase and New dates name real lessons', () => {
+test('HELP-U-PATHS TUTORIALS-REORG: no role paths; the showcase and New dates name real lessons; Bandleader tag', () => {
   const ids = all.map((l) => l.id);
-  for (const k of ['play', 'run']) for (const id of H.PATHS[k].ids) assert.ok(ids.includes(id), k + ': ' + id);
+  assert.equal(H.PATHS, undefined, 'the I play / I run paths are gone (the bandleader, Dec 25)');
+  assert.equal(H.AUD.leader, 'Bandleader');
   for (const [id] of H.SHOWCASE) assert.ok(H.byId(T, id) && H.byId(T, id).file, 'showcase ' + id + ' has a video');
   assert.equal(H.isNew('change-gig', Date.parse('2026-12-22T12:00:00')), true);
   assert.equal(H.isNew('change-gig', Date.parse('2027-02-01T12:00:00')), false, 'New wears off after 30 days');
-  for (const id of ids) if (H.byId(T, id).file) assert.ok(H.DESC[id], 'a one-line description for ' + id);
+  for (const id of ids) assert.ok(H.DESC[id], 'a one-line description for ' + id);
 });
