@@ -5392,3 +5392,48 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   its ✕ first. Why CI passed SOC1 until Dec 23 isn't established (a Dec 20 build fails the same way locally).
   - **Who gets stuck:** a new bandleader on a mid-size Android phone who has just saved the band's links and can't see them.
   - **Proof:** on a 412 × 846 Galaxy viewport, after saving links with New here? showing, both buttons are visible.
+
+## LOGO-SWEEP: the old logo replaced throughout (the bandleader, Dec 25)
+
+"make sure the old logo's been replaced throughout." The app's logo is the GigLine pack (GigLine-logos/, Dec 25 art).
+Swept by file name and by SHA-256 of every earlier icon and brand file in git history, then by looking at the screens at
+phone size, dark and light (samples/logo-sweep/, made by workspace-proof/samples-tools/logo-sweep-shots.mjs).
+Tutorial videos are outside this sweep (their own check, TS-LOGO).
+
+- [x] **LOGO-SWEEP** Done Dec 25. Every icon and logo picture the app serves is byte-for-byte the pack's (tab icon,
+  install icons 192/512/maskable, iPhone icon, test-app icon, opening screen, welcome/sign-in/invite cards, Home ⋮
+  header, Help, beta page and its og:image); no file in the repository is an earlier app logo. Fixed on the way:
+  - the **staging build left out icon-192.png** as if it were Out of Time art, so on staging the Home ⋮ header showed a
+    broken picture and the tab icon 404'd (samples/logo-sweep/staging-home-menu-before-after.png); the GigLine icons
+    now ship, and Out of Time's band photo (icon.png) still doesn't;
+  - **phone alerts** from the relay (staging/push-worker) now name their picture, the app's own icon-192.png at the
+    app's address, instead of whatever icon the OneSignal app's dashboard holds (the live one was set up for r968);
+    takes effect when the relay is next deployed;
+  - **retired production/app-icon/make-icons.py**, which drew the home-screen icons from Out of Time's round logo:
+    running it would have put the old icon back;
+  - the credits page had no icon (a blank tab): it uses the GigLine icon.
+  *Proof:* LS-U1 (no repository file is any of 39 earlier app-logo versions), LS-U2 (served files = pack files), LS-U3
+  (every logo place points at the pack, never at Logo.png / Logo-display.png / logo.jpg / icon.png; the relay sends the
+  icon), LS-U4 (the icon script stays retired); SB1 (staging ships the icons); PW11 (the alert icon).
+  *Kept as is:* Logo.png, Logo-display.png and logo.jpg (Out of Time's own art, shown only in Out of Time's band and in
+  the original app's name picker), band logos chosen by bands (user content).
+- [ ] **LOGO-ONESIGNAL-DEFAULT** The live OneSignal app's own default notification icon (dashboard: Settings → Push &
+  In-App → Web → default icon) was set up for r968 and is probably the round Out of Time logo; it's used by anything that
+  doesn't name an icon (OneSignal's own prompt or a dashboard message). *Who gets stuck:* a musician who sees the old
+  band logo on an alert. *Fix:* the bandleader uploads icon-512.png there (no repository access to it). *Proof:* a test
+  message sent from the dashboard shows the GigLine icon on an Android phone.
+- [ ] **OG-IMAGE-ABSOLUTE** beta.html's og:image is a relative path (most link previewers, e.g. WhatsApp and Facebook,
+  need a full https address), and index.html has no og:image or og:title, so an invitation link texted to a bandmate
+  previews with no picture, or the iPhone icon at best. *Who gets stuck:* a bandmate deciding whether to tap an invite.
+  *Fix:* build-live writes the full address of brand/GigLine-stacked-gold-480.png into both pages. *Proof:* the live
+  invite link previews with the GigLine logo in Messages and WhatsApp.
+- [ ] **ICON-PHOTO-PUBLISHED** icon.png (Out of Time's band photo, the home-screen icon before Dec 5) is unused but still a
+  tracked root file, so build-live publishes it with the app (staging doesn't). *Who gets stuck:* nobody in the app; the
+  band's photo is public at a guessable address. *Fix (needs the bandleader's yes, as 6bcf427):* remove it from the
+  repository or from the published copy. *Proof:* build-live's dist has no icon.png.
+- [ ] **ICON-INSTALLED-PHONES** Phones that already have the app on their home screen keep their old icon until the
+  phone refreshes it: Android (Chrome) checks the manifest on its own schedule after the app is opened and may ask
+  "Update app icon?"; iPhone never updates it: remove the icon and Add to Home Screen again from Safari, then sign in
+  and allow alerts again (iOS keeps alerts and sign-in per Home Screen app). *Who gets stuck:* Out of Time's
+  musicians on iPhones. *Fix proposal:* a one-time What's New line for iPhone users after the publish that carries the
+  new icons. *Proof:* the line shows once on an iPhone-sized phone with the app opened from the Home Screen.

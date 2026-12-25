@@ -198,6 +198,8 @@ export function appBase(env) {
   return /\/$/.test(u) ? u : u.replace(/\/[^/]*$/, '/');
 }
 const appUrl = (base, q) => base + (q ? '?' + q : '');
+/** The alert's icon: the app's 192 px icon next to its page (https only; none without a known address). */
+export const alertIcon = (base) => (/^https:\/\/[^/]+\//.test(base) ? base + 'icon-192.png' : undefined);
 const noteLine = (ctx, r) => (r.note ? '“' + String(r.note).slice(0, 200) + '” — ' + (ctx.names[String(r.createdBy)] || 'a bandmate') + '\n' : '');
 
 /**
@@ -481,6 +483,9 @@ export async function handle(request, env, deps) {
         include_aliases: { external_id: go.map((r) => r.uid) },
         headings: { en: ev.title.slice(0, 120) }, contents: { en: ev.message.slice(0, 400) },
         url: ev.url, data: Object.assign({ bandId, kind: body.kind }, ev.data),
+        // LOGO-SWEEP: the alert's picture is the app's own icon (the GigLine logo) from the app's address, not whatever
+        // icon the OneSignal app's dashboard holds (the live one was set up for r968). iPhones show the Home Screen icon.
+        chrome_web_icon: alertIcon(ctx.appBase), firefox_icon: alertIcon(ctx.appBase),
         // PUSH-DUPES: a newer alert for the same gig replaces the older one on the phone; Got it clears it (the app).
         web_push_topic: ev.topic ? String(ev.topic).slice(0, 64) : undefined,
         // One alert per event per person: the event's id and who it's for.

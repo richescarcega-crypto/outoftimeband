@@ -4,7 +4,7 @@
 // tests do).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, teamUids, verifyIdToken, allowedNow, prefTag, bandEntry, tagFor, appBase, RATE_PER_HOUR, URGENT, _test } from './worker.mjs';
+import { handle, teamUids, verifyIdToken, allowedNow, prefTag, bandEntry, tagFor, appBase, alertIcon, RATE_PER_HOUR, URGENT, _test } from './worker.mjs';
 
 const P = 'oot-staging-test';
 const BAND = 'fictional-fridays';
@@ -284,6 +284,11 @@ test('PW11 a tapped alert opens inside the app on the live address (/outoftimeba
   const r = await handle(req(await token('u-ed'), gigReq, 'https://x.github.io'), env, w.deps);
   assert.equal(r.status, 200);
   assert.equal(w.calls.onesignal[0].body.url, 'https://x.github.io/outoftimeband/?open=gigchange&band=' + BAND + '&change=c1');
+  // LOGO-SWEEP: the alert's picture is the app's own GigLine icon at the app's address, not the OneSignal dashboard's.
+  assert.equal(w.calls.onesignal[0].body.chrome_web_icon, 'https://x.github.io/outoftimeband/icon-192.png');
+  assert.equal(w.calls.onesignal[0].body.firefox_icon, 'https://x.github.io/outoftimeband/icon-192.png');
+  assert.equal(alertIcon('/'), undefined, 'no address known: no icon (the dashboard\'s stays)');
+  assert.equal(alertIcon('http://x.test/'), undefined, 'https only');
 });
 
 test('PW12 one alert per gig on the phone: a newer change to the same gig replaces the older one (PUSH-DUPES)', async () => {

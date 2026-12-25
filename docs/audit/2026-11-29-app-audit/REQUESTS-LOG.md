@@ -1103,3 +1103,12 @@ it in other places too: sentence structure and word choice.
   the candidate is fully green with the live check done, and he gets the summary when it goes out. Any database
   permission change still needs his Approve on GitHub (live-rules), and anything new outside that list waits for its
   own yes. The assistant is not included.
+
+- **Dec 25, "the new logo is not on the overview video. make sure the old logo's been replaced throughout."**: the app
+  side (LOGO-SWEEP; the videos are the tutorial work's, TS-LOGO). Swept every icon, logo and page by file name and by
+  the fingerprints of all 39 earlier logo files, and looked at each screen in dark and light. The app already showed
+  the new logo on every screen of the app itself; fixed: the staging copy's broken Home ⋮ icon, phone alerts now
+  carry the GigLine icon (relay, at its next deploy), the old icon script that would redraw the Out of Time icon is
+  retired, and the credits page gets the icon. A check (LS-U1 to LS-U4) fails if an old logo comes back. Open for the
+  bandleader: the OneSignal dashboard's own default icon, and iPhones keep the old home-screen icon until re-added.
+  Pictures: samples/logo-sweep/.

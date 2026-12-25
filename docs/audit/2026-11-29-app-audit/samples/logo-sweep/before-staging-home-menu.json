@@ -1,0 +1,10 @@
+{
+  "img": {
+    "src": "icon-192.png",
+    "w": 0
+  },
+  "missing": [
+    "/Logo-display.png",
+    "/icon-192.png"
+  ]
+}

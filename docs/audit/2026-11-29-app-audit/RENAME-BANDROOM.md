@@ -75,7 +75,7 @@ Fixed with it (the band's name leaking into another band's files):
 
 - **Android (installed):** Chrome refreshes the installed app's name from the manifest on its own schedule (it may ask first); until then the icon label keeps the old name.
 - **iPhone (Home Screen):** iOS never renames an icon already on the Home Screen; it reads BandRoom once the app is added again. For Out of Time's own musicians the old label is their band's name, so nothing reads wrong.
-- **Icon:** the home-screen icon is still Out of Time's round logo for every band (BR-3, open): a BandRoom icon needs a designer. Once there is artwork, `production/app-icon/make-icons.py` makes the icon files.
+- **Icon:** superseded: the home-screen icon is the GigLine logo since Dec 15 (BR-3); the icon files are the brand pack's (`GigLine-logos/app-icons`), and the old `production/app-icon/make-icons.py`, which drew them from Out of Time's round logo, was retired in LOGO-SWEEP (Dec 25).
 
 ## Before charging money
 

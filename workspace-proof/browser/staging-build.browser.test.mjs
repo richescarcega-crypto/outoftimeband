@@ -106,6 +106,10 @@ test('SB1 the staging build: accounts on at its plain address, staging name/icon
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8'));
   assert.deepEqual([manifest.short_name, manifest.start_url, manifest.icons[0].src], ['OOT Staging', '/', 'icon-staging-192.png']);
   assert.ok(!fs.existsSync(path.join(DIST, 'band_image_01.png')), 'Out of Time photography not shipped');
+  // LOGO-SWEEP: the GigLine icon and logo files the page shows ship (the Home ⋮ header and the tab icon use icon-192.png;
+  // it was left out as Out of Time art before, so staging drew a broken picture); Out of Time's band photo still doesn't.
+  for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'brand/GigLine-stacked-gold-480.png', 'brand/GigLine-wordmark-gold-shadow.png', 'brand/GigLine-wordmark.png']) assert.ok(fs.existsSync(path.join(DIST, f)), f + ' shipped');
+  assert.ok(!fs.existsSync(path.join(DIST, 'icon.png')), 'Out of Time\'s band photo (the pre-Dec 5 icon) not shipped');
   // Unused *_rNNN.js files at the repo root (not app code) are not shipped;
   // only the *_rNNN.js files the page loads are.
   const rjs = fs.readdirSync(DIST).filter((n) => /_r\d+\.js$/i.test(n)).sort();
