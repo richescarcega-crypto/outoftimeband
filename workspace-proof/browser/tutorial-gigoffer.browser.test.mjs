@@ -1,0 +1,196 @@
+// Browser story TUT-OFFER (Dec 24, the coordinator's lesson list): "Ask the band about a gig offer", live in template 2,
+// paced by tutorial-paced.mjs. HELD: it shows GIG-OFFER, which goes live only with the gig-offer build and its rules
+// (the bandleader's yes). Pat (the bandleader): Calendar → Sat Dec 26 → Gig offer (owners and admins only, said so) →
+// Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, a fee for leaders only → Send to band ("Gig offer
+// sent to 4 bandmates…") → the offer's own sheet (who has answered) → X. Sam: Home ("Gig offer — are you in?") → In
+// ("Answer sent: In. It isn't booked until Pat books it."). Pat: Home → the offer → Book it → New gig, filled in from
+// the offer → Add gig ("Booked. The gig offer is closed; the band has the new gig."). Wording from
+// js/oot-gig-offer-ui.js; steps as gigoffer.browser.test.mjs GO1.
+//
+// Shortcuts a bandleader can't take (named, per CLAUDE.md):
+//   - SEEDED DATA: the band's history is written straight to the emulator database with admin access
+//     (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
+//     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
+//   - the times and the fee are typed with fill() (the phone's time picker isn't filmed);
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
+//   - the band-start approval is off for Pat (composeBrowserRules default);
+//   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startTestAppServer } from './test-app-server.mjs';
+import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
+import { journeys } from './journeys.mjs';
+import { RECORD, lesson, recorder, cut2, flat } from './tutorial-kit.mjs';
+import { lessonBand, VENUES, D } from './lesson-band.mjs';
+import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
+import { glide } from './tutorial-holddim.mjs';
+import { artShows, paced } from './tutorial-paced.mjs';
+import { richRules } from './tutorial-richrules.mjs';
+import { toastTap } from './tutorial-recut.mjs';
+import { typeInLine } from './tutorial-calfind.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let testEnv, server, browser;
+const J = journeys(() => server);
+const L = lesson('gig-offer', { v2: true });
+const N = 16, DAY = D(N).day, YMD = D(N).ymd;   // Sat, Dec 26: nothing on the band's calendar that day
+const V = VENUES.barn;
+
+before(async () => {
+  if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
+  testEnv = await initTestEnv();
+  server = await startTestAppServer({ projectId: PROJECT_ID, firestorePort: FIRESTORE.port, authPort: AUTH.port });
+  browser = await chromium.launch();
+  configureHarness({ browser, origin: server.origin });
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) await server.close();
+  if (testEnv) await testEnv.cleanup();
+});
+
+test('TUT-OFFER Ask the band about a gig offer: Pat sends it, Sam answers In, Pat books it', { timeout: 480000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const R = recorder(L), P = paced(R), RR = richRules(R, L);
+  const pat = await J.phone('TUTOFF-pat', [], L.INIT, L.VCTX);
+  await rollCamera(pat);
+  const p = pat.page;
+  p.on('dialog', (x) => x.dismiss().catch(() => {}));
+  const sam = await J.phone('TUTOFF-sam', [], L.INIT, L.VCTX);
+  await rollCamera(sam);
+  const sp = sam.page;
+  const { bands } = await lessonBand(J, testEnv, { pat, sam });
+  const B = bands.harbor;
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await artShows(sp);
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await artShows(p);   // every lesson starts on Home, with the band's logo and photo
+  const cell = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
+  if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
+  const before0 = Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e && e.date === YMD).length;
+  assert.equal(before0, 0, 'nothing on Dec 26 before the lesson');
+
+  // ── Pat sends the offer. ──
+  let g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 1200);
+  R.say(pat, 'hook');   // the opening line: no ring
+  await P.settle(pat);
+  R.say(pat, 'cal');
+  await P.tap(pat, '#tb-cal', 'Calendar');
+  await p.waitForSelector('#sc-cal .dc');
+  if (await p.locator('#cal-drawer').isVisible()) await J.closeOverlays(p);
+  R.say(pat, 'day');
+  await RR.along(pat, 'day', [[cell, 'Saturday, December 26']]);
+  await P.quick(pat, cell);
+  await p.waitForSelector('#evm.on');
+  const offerBtn = p.locator('#evm button[data-type="gigoffer"]');
+  assert.match(flat(await offerBtn.innerText()), /^(?:\? )?Gig offer A venue offered this date: ask the band first$/);
+  R.say(pat, 'offer');
+  await P.tap(pat, offerBtn, 'Gig offer', offerBtn.locator('xpath=.//*[normalize-space(text())="Gig offer"]'));
+  await p.waitForSelector('#reh-sheet .gof-form');
+  const box = p.locator('#reh-sheet .reh-sheet-box');
+  assert.equal(await p.inputValue('#reh-sheet .gof-date'), YMD, 'the day tapped is the date');
+  R.say(pat, 'date');
+  await RR.along(pat, 'date', [[p.locator('#reh-sheet .gof-date'), 'The date']]);
+  R.say(pat, 'venue');
+  await typeInLine(R, L, pat, '#reh-sheet .gof-f-venue', V.venue, 0.5);
+  await typeInLine(R, L, pat, '#reh-sheet .gof-f-street', V.street, 1);
+  await P.settle(pat);
+  R.say(pat, 'times');
+  if (RECORD) await glide(p, p.locator('#reh-sheet .gof-f-settime'), { margin: 24, ms: 600 });
+  await RR.along(pat, 'times', [[p.locator('#reh-sheet .gof-f-loadin'), 'load-in', async () => p.fill('#reh-sheet .gof-f-loadin', '18:00')], [p.locator('#reh-sheet .gof-f-settime'), 'set time', async () => p.fill('#reh-sheet .gof-f-settime', '19:30')]]);
+  const sent0 = JSON.stringify(await listDocs(testEnv, `bands/${B}/gigOffers`));
+  R.say(pat, 'fee');
+  if (RECORD) await glide(p, p.locator('#reh-sheet .gof-send'), { margin: 16, ms: 600 });
+  const feeIn = p.locator('#reh-sheet .gof-f-fee');
+  await RR.along(pat, 'fee', [[p.locator('#reh-sheet .gof-fee-label'), 'Offered fee', async () => p.fill('#reh-sheet .gof-f-fee', '450')]]);
+  assert.equal(await feeIn.inputValue(), '450');
+  assert.equal(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigOffers`)), sent0, 'nothing sent before Send to band');
+  R.say(pat, 'send');
+  // TOAST LINE: said while it is up, ringed, checked still up at the line's end.
+  await toastTap(R, P, pat, p.locator('#reh-sheet .gof-send'), 'Send to band', 'sent', /^Gig offer sent to 4 bandmates\. Each answers In, Maybe or Out on their phone\.$/);
+  await p.waitForSelector('#reh-sheet .gof-status .gof-card');
+  const offers = await listDocs(testEnv, `bands/${B}/gigOffers`);
+  const [OID, O] = Object.entries(offers)[0];
+  assert.deepEqual(O.dates, [YMD]);
+  assert.equal(O.venue, V.venue); assert.equal(O.loadin, '6:00 PM'); assert.equal(O.settime, '7:30 PM');
+  assert.ok(!/450|fee|terms/i.test(JSON.stringify(O)), 'no money on the offer bandmates read');
+  const status0 = flat(await box.innerText());
+  assert.match(status0, /1 of 5 answered/);
+  assert.match(status0, /Still to answer: Dana Reyes, Eli Brooks, Jo Marsh, Sam Okafor/);
+  R.say(pat, 'status');
+  await RR.along(pat, 'status', [[p.locator('#reh-sheet .gof-status').first(), 'who has answered']]);
+  R.say(pat, 'close');
+  await P.quick(pat, p.locator('#reh-sheet button[aria-label="Close"]').first());
+  await p.waitForFunction(() => { const o = document.getElementById('reh-sheet'); return !o || !o.offsetParent; }, null, { timeout: 10000 });
+  R.seg.end(g, pat);
+
+  // ── Sam answers In. ──
+  await J.openTab(sp, 'home', '#home-menu-btn');
+  await sp.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden])', { timeout: 20000 });
+  const samCard = flat(await sp.innerText('#home-gigoffer'));
+  assert.match(samCard, /^Gig offer — are you in\?/);
+  assert.match(samCard, new RegExp(V.venue + ' · Sat, Dec 26 · Set 7:30 PM'));
+  assert.ok(!/\$|450/.test(flat(await sp.innerText('body'))), 'Sam never sees the fee');
+  g = R.seg.start(sam, 'sam');
+  await P.hold(sam, 900);
+  R.say(sam, 'sam');
+  await RR.along(sam, 'sam', [[sp.locator('#home-gigoffer'), 'Gig offer']]);
+  R.say(sam, 'in');
+  await toastTap(R, P, sam, sp.locator('#home-gigoffer .gof-ans[data-answer="in"]'), 'In', 'ans', /^Answer sent: In\. It isn’t booked until Pat books it\.$/);
+  R.seg.end(g, sam);
+
+  // ── Pat books it. ──
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 20000 });
+  await p.waitForFunction(() => /2 of 5 answered/.test((document.getElementById('home-gigoffer') || {}).innerText || ''), null, { timeout: 20000 });
+  g = R.seg.start(pat, 'pat');
+  await P.hold(pat, 300);
+  R.say(pat, 'pat');
+  await RR.along(pat, 'pat', [[p.locator('#home-gigoffer'), 'offer card']]);
+  R.say(pat, 'see');
+  await P.quick(pat, p.locator('#home-gigoffer .gof-open'));
+  await p.waitForSelector('#reh-sheet .gof-status .gof-card');
+  const status1 = flat(await box.innerText());
+  assert.match(status1, /2 of 5 answered/);
+  assert.match(status1, /✓ In\s*Pat\s*Sam/);
+  assert.match(status1, /Book it\s*Decline/);
+  R.say(pat, 'who');
+  await RR.along(pat, 'who', [[p.locator('#reh-sheet .gof-status').first(), 'Sam is in']]);
+  R.say(pat, 'book');
+  await P.tap(pat, p.locator('#reh-sheet .gof-book'), 'Book it');
+  await p.waitForSelector('#gig-detail-modal.on #gd-venue');
+  await p.waitForFunction(() => /From the gig offer/.test((document.querySelector('#gd-body .oot-af-note') || {}).innerText || ''), null, { timeout: 8000 });
+  assert.equal(await p.inputValue('#gd-venue'), V.venue);
+  assert.equal(await p.inputValue('#gd-street'), V.street);
+  R.say(pat, 'form');
+  await RR.along(pat, 'form', [[p.locator('#gd-body .oot-af-note').first(), 'filled in']]);
+  assert.equal(Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e && e.date === YMD).length, 0, 'nothing booked before Add gig');
+  R.say(pat, 'add');
+  const addBtn = p.locator('#gig-detail-modal #gd-body button.oot-add-gig-save');
+  if (RECORD) await glide(p, addBtn, { margin: 16, ms: 600 });
+  await toastTap(R, P, pat, addBtn, 'Add gig', 'booked', /^Booked\. The gig offer is closed; the band has the new gig\.$/);
+  await R.closing(pat, 'next');
+  R.seg.end(g, pat);
+  R.allQuotedChecked();
+  console.log('[TUT-OFFER taps]', JSON.stringify(P.taps()));
+
+  // What it left behind: one gig on Dec 26 from the offer, the offer booked, the fee kept for leaders.
+  const gig = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e && e.date === YMD && e.type === 'gig');
+  assert.ok(gig, 'the gig is on the calendar');
+  const booked = (await listDocs(testEnv, `bands/${B}/gigOffers`))[OID];
+  assert.equal(booked.status, 'booked'); assert.equal(booked.bookedEventId, gig[0]);
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+
+  if (RECORD) await new Promise((r) => setTimeout(r, 4000));   // the tail of the video is written before the phones close
+  const vp = RECORD ? await p.video().path() : null, vs = RECORD ? await sp.video().path() : null;
+  const closedAt = Date.now();
+  await Promise.all([pat.ctx.close(), sam.ctx.close()]);
+  checkRoll(pat, vp, closedAt, { marked: true }); checkRoll(sam, vs, closedAt, { marked: true });
+  if (RECORD) keepTake(L, { pat: vp, sam: vs }, R);
+  if (RECORD) console.log('[TUT-OFFER cut]', JSON.stringify(cut2(L, { pat: vp, sam: vs }, R.cues, R.segs, R.zooms)));
+});

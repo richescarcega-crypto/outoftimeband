@@ -1,0 +1,145 @@
+{
+  "title": "Ask the band about a gig offer",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Thu 6:20 PM, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
+  "note": "GIG-OFFER lesson (held: goes live only with the gig-offer build and its rules, which need the bandleader’s yes). Pat: Calendar → Sat Dec 26 → Gig offer → Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, fee for leaders only → Send to band. Sam: Home → In. Pat: Home → the offer → Book it → New gig, filled in → Add gig. Wording from js/oot-gig-offer-ui.js; steps from gigoffer.browser.test.mjs GO1. Draft: the lines name screens to be checked against frames when filmed.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "When a venue offers a date, ask the band before you book it."
+    },
+    {
+      "id": "cal",
+      "who": "pat",
+      "text": "At the bottom, tap Calendar.",
+      "taps": [
+        "Calendar"
+      ]
+    },
+    {
+      "id": "day",
+      "who": "pat",
+      "text": "The venue offered Saturday, December 26. Tap that day."
+    },
+    {
+      "id": "offer",
+      "who": "pat",
+      "text": "Only owners and admins send gig offers. Tap Gig offer.",
+      "taps": [
+        "Gig offer"
+      ]
+    },
+    {
+      "id": "date",
+      "who": "pat",
+      "text": "The date you tapped is filled in."
+    },
+    {
+      "id": "venue",
+      "who": "pat",
+      "text": "Type the venue and street: Willow Creek Barn, 9 Mill Lane."
+    },
+    {
+      "id": "times",
+      "who": "pat",
+      "text": "Add load-in, 6:00 PM, and set time, 7:30 PM."
+    },
+    {
+      "id": "fee",
+      "who": "pat",
+      "text": "Offered fee is for leaders only. Bandmates never see it."
+    },
+    {
+      "id": "send",
+      "who": "pat",
+      "text": "To ask the band, tap Send to band.",
+      "taps": [
+        "Send to band"
+      ]
+    },
+    {
+      "id": "sent",
+      "who": "pat",
+      "text": "A green note says the offer went to 4 bandmates."
+    },
+    {
+      "id": "status",
+      "who": "pat",
+      "text": "The offer shows who has answered, and who still has to."
+    },
+    {
+      "id": "close",
+      "who": "pat",
+      "text": "Tap the X to close this screen."
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On Sam’s phone, a Gig offer card shows up on Home: are you in?"
+    },
+    {
+      "id": "in",
+      "who": "sam",
+      "text": "Sam taps In.",
+      "taps": [
+        "In"
+      ]
+    },
+    {
+      "id": "ans",
+      "who": "sam",
+      "text": "A green note says the answer is sent. It isn’t booked yet."
+    },
+    {
+      "id": "pat",
+      "who": "pat",
+      "text": "Back on Pat’s phone, the offer card counts each answer as it comes."
+    },
+    {
+      "id": "see",
+      "who": "pat",
+      "text": "To see the answers, tap the card."
+    },
+    {
+      "id": "who",
+      "who": "pat",
+      "text": "Sam is in. Three bandmates still have to answer."
+    },
+    {
+      "id": "book",
+      "who": "pat",
+      "text": "When enough are in, tap Book it.",
+      "taps": [
+        "Book it"
+      ]
+    },
+    {
+      "id": "form",
+      "who": "pat",
+      "text": "The new gig form opens, filled in from the offer."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "To book the gig, tap Add gig.",
+      "taps": [
+        "Add gig"
+      ]
+    },
+    {
+      "id": "booked",
+      "who": "pat",
+      "text": "A green note says it’s booked, and the band has the new gig."
+    },
+    {
+      "id": "next",
+      "who": "pat",
+      "text": "Next: Book a gig."
+    }
+  ]
+}
