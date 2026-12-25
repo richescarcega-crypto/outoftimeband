@@ -136,6 +136,33 @@ test('TS-LOGO every video uses the current logo', logoOpts, async () => {
   assert.deepEqual(bad, []);
 });
 
+// TS-PHOTO (Dec 25 audit: 20 lessons showed Harbor Street's pre-Dec 24 concert photo on Home, so the band's Home changed
+// from one lesson to the next): no earlier band photo is where the kit reads it, and every lesson filmed on the lesson
+// band shows today's photos. The kit stamps them into tutorials/<id>.json (`photo`). A take with no photo stamp but
+// today's logo stamp was filmed after the logo pack of Dec 25, which came after the photos changed (Dec 24), so it counts.
+// Until the audit's lessons (OLD_PHOTO_LESSONS) are re-filmed, those report as a todo; any other lesson fails at once.
+test('TS-PHOTO every video shows the lesson band\'s current photo', async () => {
+  const L = await import('../browser/tutorial-logo.mjs');
+  const bad = [], todo = [];
+  for (const f of L.PHOTO_FILES) if (L.OLD_PHOTO_SHA1.includes(L.sha1(fs.readFileSync(path.join(ROOT, f))))) bad.push(f + ' is an old band photo');
+  const art = path.join(ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials/overview/art');
+  for (const f of fs.readdirSync(art).filter((f) => /\.(png|jpe?g|webp)$/i.test(f))) if (L.OLD_PHOTO_SHA1.includes(L.sha1(fs.readFileSync(path.join(art, f))))) bad.push(f + ' is an old band photo');
+  const photo = L.photoStamp(ROOT), logo = L.brandStamp(ROOT);
+  for (const l of lessons.filter((x) => x.file)) {
+    const j = path.join(ROOT, 'tutorials', l.id + '.json');
+    const s = fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : null;
+    const current = s && (s.photo ? s.photo === photo : s.logo === logo);
+    if (s && s.photo && s.photo !== photo) bad.push(`${l.id}: filmed with band photos ${s.photo} (today's are ${photo}): re-film it`);
+    else if (!current && L.OLD_PHOTO_LESSONS.includes(l.id)) todo.push(l.id);
+  }
+  assert.deepEqual(bad, []);
+  photoTodo.push(...todo);
+});
+const photoTodo = [];
+test('TS-PHOTO-REFILM the audit\'s lessons with the old band photo are re-filmed', process.env.OOT_TS_PHOTO_STRICT === '1' ? {} : { todo: 'old-photo lessons being re-filmed (LESSONS-STATUS.md, Audit Dec 25)' }, () => {
+  assert.deepEqual(photoTodo, [], 'lessons still showing the old band photo');
+});
+
 // TS-QUIET (HARD RULE 14, the bandleader's decision on the overview, Dec 25: "you and your design team review the long
 // pause parts and determine what is best"): no lesson, the overview included, goes more than 3.5 s without a word, a
 // requested hold included (the settle after a line counts toward it), and the closing hold after the last line is at

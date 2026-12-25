@@ -24,4 +24,22 @@ export function brandStamp(root = REPO) {
   return h.digest('hex').slice(0, 8);
 }
 /** Lessons whose footage shows the GigLine logo or wordmark (onboarding card, Home ⋮, Help, the overview's card). */
-export const LOGO_LESSONS = ['overview', 'notifications', 'band-look', 'invite', 'cancel-invite', 'second-band'];
+export const LOGO_LESSONS = ['overview', 'notifications', 'band-look', 'invite', 'cancel-invite', 'second-band',
+  'announcement'];   // Dec 25 audit: announcement's Home ⋮ shows the wordmark too
+
+// The lesson bands' photos (Dec 25 audit: 20 lessons still showed Harbor Street's pre-Dec 24 concert photo on Home, so a
+// viewer watching two lessons in a row saw the band's Home change). The kit stamps these files into each cut's summary
+// (tutorials/<id>.json `photo`); TS-PHOTO compares it, and fails on any earlier photo file left where the kit reads it.
+export const PHOTO_FILES = ['docs/audit/2026-11-29-app-audit/samples/tutorials/overview/art/harbor-street-stage.jpg',
+  'docs/audit/2026-11-29-app-audit/samples/tutorials/overview/art/low-tide-trio-photo.png'];
+/** sha1 (first 12) of the earlier band photos: Harbor Street's concert photos (8f8476b, e54c7da) and the trio's (a848103). */
+export const OLD_PHOTO_SHA1 = ['8d184c7ba2ea', 'ce8f727ce5d9', 'e1dc182de195'];
+export function photoStamp(root = REPO) {
+  const h = crypto.createHash('sha1');
+  for (const f of PHOTO_FILES) h.update(fs.readFileSync(path.join(root, f)));
+  return h.digest('hex').slice(0, 8);
+}
+/** The Dec 25 audit's list: lessons whose footage showed the old concert photo (a re-film with the stamp clears each). */
+export const OLD_PHOTO_LESSONS = ['band-look', 'invite', 'change-role', 'remove-member', 'cancel-invite', 'contacts',
+  'phone-calendar', 'propose-rehearsal', 'share-rehearsal', 'sub-gig', 'flyer', 'import-songs', 'propose-song', 'build-setlist',
+  'republish-setlist', 'stage-setlist', 'announcement', 'pay', 'pay-me', 'settle-up'];
