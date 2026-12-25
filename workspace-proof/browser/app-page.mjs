@@ -65,6 +65,13 @@ export async function newMusicianPage(label, origin, contextOptions) {
   }, { version: WHATS_NEW_VERSION, accountsBuild: !!harness.accountsBuild, verifyOn: !!process.env.OOT_VERIFY_ON });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => pageErrors.push(`[${label}] ${e.message}`));
+  // CI (Dec 25): now and then a test's reload or goto comes back "net::ERR_ABORTED" because the app's own navigation
+  // (a band switch, a link it is following) was under way. A person's reload then is that load: wait for it; a goto
+  // is tried once more. Any other error fails as before.
+  const aborted = (e) => /ERR_ABORTED|frame was detached/.test(String(e && e.message || e));
+  const reload = page.reload.bind(page), goto = page.goto.bind(page);
+  page.reload = async (...a) => { try { return await reload(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForLoadState('load').catch(() => {}); return null; } };
+  page.goto = async (...a) => { try { return await goto(...a); } catch (e) { if (!aborted(e)) throw e; await page.waitForTimeout(500); return goto(...a); } };
   return { ctx, page, origin: origin || harness.origin };
 }
 
