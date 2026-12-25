@@ -32137,7 +32137,10 @@ function _ootBulkRun(){
     }, function(e){ B.items.push({ s: s, cur: c, res: null, rows: [], ticks: {}, chosen: {}, saved: {}, err: true, slow: !!(e && e.message === 'slow') }); })   // a song that never answered isn't retried in this check
       .then(function(){ active--; B.doneN++; var at = B.act.indexOf(s); if(at >= 0) B.act.splice(at, 1); if(B.stop){ if(live()) _ootBulkRender(); return; } pump(); _ootBulkRender(); });
   };
-  pump();
+  // GD-FILL: edits this phone has just made (the import's songs and their recordings) reach the songs list in two
+  // parts, and for a moment the list can miss a recording just written; a song checked from that moment was searched
+  // without its recording and then left as a question. Start once this phone's own writes are in (up to 5 s).
+  Promise.race([db && db.waitForPendingWrites ? db.waitForPendingWrites().catch(function(){}) : null, new Promise(function(res){ setTimeout(res, 5000); })]).then(pump);
 }
 /** One song, right after it's checked: remember it as looked up, then save its clear matches for blanks. */
 function _ootBulkSaveNow(B, it){
