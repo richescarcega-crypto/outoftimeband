@@ -9,7 +9,9 @@
  *           as a dashed, tentative marker, never as a booked gig.
  *   Leader: who's In, Maybe, Out and who hasn't answered; Book it (the normal New gig form, filled in; its Add gig is the
  *           usual New gig alert, and the offer closes once the gig is saved) or Decline (the band is told, briefly).
- *   Leader: Delete gig offer (GIG-OFFER-DELETE, request 440, Dec 25): one sent by mistake, a duplicate, wrong details.
+ *   Leader: Delete gig offer (GIG-OFFER-DELETE, request 441, Dec 25): one sent by mistake, a duplicate, wrong details.
+ *           Owners and admins, and whoever sent it while still in the band, whatever their role now (GIG-OFFER-DELETE-
+ *           SENDER, Dec 25: "whoever submitted, should be able to delete. the admin always have full access").
  *           The offer and its answers (they live on the offer) and its fee record go for everyone; a booked offer's gig
  *           stays on the Calendar. Sent reminders stay in the outbox (never rewritten) but nothing reads them once the
  *           offer is gone, and no new ones can be written (the rules read the offer). No phone alert.
@@ -326,6 +328,8 @@
     function role() { return session ? session.role : null; }
     function me() { return session ? str(session.memberId) : ''; }
     function isLeader() { return role() === 'owner' || role() === 'admin'; }
+    /** GIG-OFFER-DELETE-SENDER: owners and admins, or whoever sent the offer (a guest never). */
+    function canDelete(o) { return isLeader() || (!!o && !!me() && role() !== 'guest' && str(o.createdBy) === me()); }
     function activity(tx, action, target, summary) {
       var ref = db().collection(P + '/activityLog').doc();
       var data = { who: session.memberId, action: action, target: str(target), summary: clip(summary, 280), ts: FieldValue.serverTimestamp() };
@@ -369,7 +373,7 @@
       ready: ready,
       status: function () { return state; },
       error: function () { return lastError; },
-      me: me, role: role, isLeader: isLeader,
+      me: me, role: role, isLeader: isLeader, canDelete: canDelete,
       bandId: function () { return session ? session.bandId : ''; },
       list: function () { return (offers || []).slice(); },
       get: find,
@@ -450,7 +454,7 @@
       },
 
       /**
-       * Leaders: delete the offer for everyone (GIG-OFFER-DELETE): the offer (its answers are on it), its fee record and
+       * Leaders or its sender: delete the offer for everyone (GIG-OFFER-DELETE): the offer (its answers are on it), its fee record and
        * an activity line, in one transaction. A booked offer's gig is not touched. Resolves { already, answered }.
        */
       remove: function (id, voters) {
@@ -459,8 +463,8 @@
           var ref = db().doc(P + '/gigOffers/' + oid);
           return tx.get(ref).then(function (snap) {
             if (!snap.exists) return { already: true, answered: 0 };
-            if (!isLeader()) throw offerError('permission-denied', 'Only the bandleader (owner or admin) can delete a gig offer.');
             var o = Object.assign({}, snap.data() || {}, { id: snap.id });
+            if (!canDelete(o)) throw offerError('permission-denied', 'Only the person who sent this gig offer, or the bandleader (owner or admin), can delete it.');
             tx.delete(ref);
             tx.delete(db().doc(P + '/gigOfferPrivate/' + oid));
             activity(tx, 'offer.delete', o.id, 'deleted the gig offer ' + headline(o));

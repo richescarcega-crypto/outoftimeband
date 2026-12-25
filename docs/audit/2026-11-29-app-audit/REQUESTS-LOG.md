@@ -1130,6 +1130,13 @@ it in other places too: sentence structure and word choice.
 - The decline itself had worked (no live rules problem): its toast sits at the top while a sheet is open
   (TR-TOAST-COVER). Moving toasts app-wide is a visual proposal (CHECKLIST TOAST-NEAR-ACTION).
 - **Waiting on:** the next publish (the alerts part with the live alert relay).
+- Then: "anyone can submit a gig offer, whoever submitted, should be able to delete. the admin always have full
+  acccess." (GIG-OFFER-DELETE-SENDER). **Today only owners and admins can send a gig offer**: a musician gets "Suggest a
+  gig" (the idea goes to Band chat for the bandleader to book). Widening who can send is not built; Rich to say if he
+  wants it. **Built (dev branch, not live):** Delete shows for owners and admins (full access) and for whoever sent the
+  offer, whatever their role now (an admin who was set back to Musician); nobody else, a guest never. The sender can't
+  be faked or changed, and someone who left the band keeps no right. Proof: rules GO-R5.4, unit GO-U8, browser GOD4.
+  **Waiting on: Rich's Approve of the live database rules at the next publish** (a permission change).
 
 - **Dec 25, "i do't like the I play in a band/i runs a band section of the tutorial. drop that. move the tutorials
   under Start Here. consulte your design team. i want to the overview video first and prominent... we need new tutorial

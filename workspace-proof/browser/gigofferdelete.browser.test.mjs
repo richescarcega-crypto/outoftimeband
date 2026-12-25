@@ -14,6 +14,9 @@
 //        buttons were, Pat's and Sam's Home drop it. No alert for a decline. Then Pat deletes the declined offer.
 //   GOD3 Book it, then Delete on a booked offer: the question says the gig stays; after Delete the gig is still on every
 //        Calendar and only the offer record is gone.
+//   GOD4 The sender may delete (GIG-OFFER-DELETE-SENDER, Dec 25): Pat makes Sam an admin (Mates ⋮ → Roles); Sam sends an
+//        offer; Pat sets Sam back to Musician. Sam (a musician now) still sees Delete on the offer he sent, with the same
+//        question, and deletes it; Eli (a musician who didn't send it) sees no Delete; Pat (owner) does.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - SEEDED DATA: the band's history (gigs, rehearsals, chat, songs) is written straight to the emulator database with
@@ -139,7 +142,7 @@ after(async () => {
 });
 
 
-let S = null;   // the band and phones, shared by GOD1–GOD3
+let S = null;   // the band and phones, shared by GOD1–GOD4
 async function phones() {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const ph = {};
@@ -417,5 +420,66 @@ test('GOD3 a booked offer: Book it, then Delete says the gig stays; afterwards t
   assert.ok(ev && ev.type === 'gig' && ev.date === JAN22.ymd && !ev.canceled, 'the gig stays');
   await sp.waitForTimeout(1500);
   assert.ok(await sp.evaluate((d) => events.some((e) => e.type === 'gig' && e.date === d), JAN22.ymd), 'Sam still has the gig');
+  assert.deepEqual(pageErrors, []);
+});
+
+/** Mates ⋮ → Roles → a role for one bandmate (as the owner does). */
+async function setRole(page, name, role) {
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  await page.waitForFunction((n) => document.getElementById('sc-band').innerText.includes(n), name, { timeout: 15000 });
+  await page.click('#band-roster-menu-btn');
+  await page.locator('#band-roster-action-sheet button', { hasText: 'Roles' }).first().click();
+  await page.locator('#oot-roles .roles-row', { hasText: name }).locator('.roles-set[data-role="' + role + '"]').click();
+  await waitForToast(page, (t) => t.text === 'Role updated');
+  if (await page.locator('#oot-roles .roles-close').count()) await page.click('#oot-roles .roles-close').catch(() => {});
+  await J.openTab(page, 'home', '#home-menu-btn');
+}
+/** Opens an offer's sheet from Calendar ⋮ → Gig offers. */
+async function openFromList(page, id) {
+  await J.closeOverlays(page);
+  await J.openTab(page, 'cal', '#calendar-hero');
+  await page.click('#cal-viewbar .cal-more');
+  await page.locator('#cal-more-menu [data-k="gigoffers"]').click();
+  await page.waitForSelector('#reh-sheet .gof-list');
+  // Tap the card's title: a leader's card has a Nudge button in its middle.
+  await page.locator('#reh-sheet .gof-card[data-offer-id="' + id + '"] .gof-title').click();
+  await page.waitForSelector('#reh-sheet .gof-status .gof-card');
+}
+
+test('GOD4 whoever sent an offer may delete it, whatever their role now (GIG-OFFER-DELETE-SENDER); another musician can\'t; the owner always can', { timeout: 300000 }, async () => {
+  const { ph, B, uid } = S, p = ph.pat.page, sp = ph.sam.page, ep = ph.eli.page;
+  await setRole(p, 'Sam Okafor', 'admin');
+  await sp.reload(); await J.homeShows(sp, S.NAME);
+  await sp.waitForFunction(() => typeof _ootMyBandRole === 'function' && _ootMyBandRole() === 'admin', null, { timeout: 15000 });
+  const JAN29 = D(50);
+  const OID = await sendOffer(sp, JAN29, 'Lakeside Pavilion');
+  assert.equal(String((await bandDocs(B, 'gigOffers'))[OID].createdBy), String(uid.sam));
+  // Pat sets Sam back to Musician; Sam reopens the app as a musician.
+  await setRole(p, 'Sam Okafor', 'member');
+  await sp.reload(); await J.homeShows(sp, S.NAME);
+  await sp.waitForFunction(() => typeof _ootMyBandRole === 'function' && _ootMyBandRole() === 'member', null, { timeout: 15000 });
+  // Eli, a musician who didn't send it: no Delete.
+  await openFromList(ep, OID);
+  assert.equal(await ep.locator('#reh-sheet .gof-delete').count(), 0, 'another musician sees no Delete');
+  await J.closeOverlays(ep);
+  // Pat, the owner: Delete (admins keep full access).
+  await openFromList(p, OID);
+  assert.equal(await p.locator('#reh-sheet .gof-delete').count(), 1, 'the owner sees Delete');
+  await p.click('#reh-sheet [aria-label="Close"]');
+  // Sam, the sender (a musician now): Delete, the same question, and it's gone for everyone.
+  await openFromList(sp, OID);
+  assert.equal(await sp.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline').count(), 0, 'no Book it or Decline for a musician');
+  await sp.waitForSelector('#reh-sheet .gof-delete');
+  await shoot(sp, 'sender-musician-sheet-with-delete');
+  await sp.click('#reh-sheet .gof-delete');
+  await sp.waitForSelector('#app-confirm[style*="flex"]');
+  assert.match(flat(await sp.innerText('#app-confirm-card')), /^Delete this gig offer\?\s*Lakeside Pavilion · Fri, Jan 29 · Set 8:00 PM It disappears for everyone in the band, with its answers\. This can’t be undone\./);
+  await sp.click('#app-confirm-ok');
+  assert.equal(await toastSays(sp, /deleted/), 'Gig offer deleted · it’s gone for the whole band');
+  await waitFor(async () => !(await bandDocs(B, 'gigOffers'))[OID], 'the offer gone');
+  const log = Object.values(await bandDocs(B, 'activityLog')).filter((x) => x.action === 'offer.delete' && String(x.who) === String(uid.sam));
+  assert.equal(log.length, 1, 'Band activity: Sam deleted it');
+  await J.openTab(p, 'home', '#home-menu-btn');
+  assert.equal(await homeCard(p), 0, 'gone from Pat\'s Home');
   assert.deepEqual(pageErrors, []);
 });

@@ -153,7 +153,7 @@ test('GO-U7 the store: create (offer + leaders-only fee + activity), answer, boo
   await assert.rejects(mo.answer(id2, 'in', VOTERS), /declined/);
 });
 
-test('GO-U8 Delete (GIG-OFFER-DELETE): the question says how many bandmates answered an open offer, that a booked gig stays; the store removes the offer, its fee and logs it, leaders only', async () => {
+test('GO-U8 Delete (GIG-OFFER-DELETE): the question says how many bandmates answered an open offer, that a booked gig stays; the store removes the offer, its fee and logs it, for leaders and the offer\'s sender', async () => {
   const o = GO.newOffer({ by: 'lee', now: T0, venue: 'Elks Lodge', dates: ['2027-01-15'], settime: '8:00 PM', expectedResponderIds: VOTERS });
   let q = GO.deleteText(o, VOTERS, T0, 'lee');
   assert.equal(q.title, 'Delete this gig offer?');
@@ -176,7 +176,7 @@ test('GO-U8 Delete (GIG-OFFER-DELETE): the question says how many bandmates answ
   docs['bands/b1/gigOffers/gofX'] = Object.assign({}, o, { id: 'gofX' });
   docs['bands/b1/gigOfferPrivate/gofX'] = { terms: { cents: 500 } };
   const mo = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'mo', role: 'member' }), FieldValue, now: () => T0 });
-  await assert.rejects(mo.remove('gofX', VOTERS), /Only the bandleader/);
+  await assert.rejects(mo.remove('gofX', VOTERS), /Only the person who sent this gig offer, or the bandleader/);
   assert.ok(docs['bands/b1/gigOffers/gofX'], 'a member deletes nothing');
   const lee = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'lee', role: 'owner' }), FieldValue, now: () => T0 });
   assert.deepEqual(await lee.remove('gofX', VOTERS), { already: false, answered: 1 });
@@ -186,4 +186,17 @@ test('GO-U8 Delete (GIG-OFFER-DELETE): the question says how many bandmates answ
   assert.equal(log.length, 1);
   assert.equal(log[0].summary, 'deleted the gig offer Elks Lodge · Fri, Jan 15 · Set 8:00 PM');
   assert.deepEqual(await lee.remove('gofX', VOTERS), { already: true, answered: 0 }, 'twice: nothing more');
+  // GIG-OFFER-DELETE-SENDER: whoever sent it may delete it, whatever their role now; another member can't; a guest never.
+  docs['bands/b1/gigOffers/gofM'] = Object.assign({}, o, { id: 'gofM', createdBy: 'mo' });
+  const ari = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'ari', role: 'member' }), FieldValue, now: () => T0 });
+  await ari.ready;
+  assert.equal(ari.canDelete(docs['bands/b1/gigOffers/gofM']), false);
+  await assert.rejects(ari.remove('gofM', VOTERS), /Only the person who sent this gig offer/);
+  await mo.ready;
+  assert.equal(mo.canDelete(docs['bands/b1/gigOffers/gofM']), true);
+  assert.equal((await mo.remove('gofM', VOTERS)).already, false);
+  assert.equal(docs['bands/b1/gigOffers/gofM'], undefined, 'the sender deleted it');
+  const sub = GO.createStore({ getSession: async () => ({ db, bandId: 'b1', memberId: 'sub', role: 'guest' }), FieldValue, now: () => T0 });
+  await sub.ready.catch(() => {});
+  assert.equal(sub.canDelete(Object.assign({}, o, { createdBy: 'sub' })), false, 'a guest never');
 });

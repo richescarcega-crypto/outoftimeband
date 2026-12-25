@@ -28,7 +28,10 @@ zone, never after the "answer by" day or once the dates have passed).
   the top while the sheet was open and he missed it). A bandmate with the app open gets the banner "Gig offer passed:
   Elks Lodge". Home drops the offer on every phone at once (DECLINE-SEEN: the old "passed" card with OK read as the
   offer still being there). No phone alert.
-- **Delete gig offer** (GIG-OFFER-DELETE, request 440, Dec 25), owners and admins only, under the Book it / Decline row
+- **Delete gig offer** (GIG-OFFER-DELETE, request 441, Dec 25), for owners and admins, and for whoever sent the offer
+  while they're still in the band, whatever their role now (GIG-OFFER-DELETE-SENDER, Dec 25: "whoever submitted, should
+  be able to delete. the admin always have full access"; a guest never). Only owners and admins can send an offer today,
+  so the sender case is a leader who was later made a musician. Under the Book it / Decline row
   (not beside Decline, so the two red choices aren't a thumb apart), for open, declined, expired and booked offers:
   "Delete this gig offer?", the offer, "It disappears for everyone in the band, with its answers. This can't be
   undone.", for an open offer "2 bandmates have answered it.", for a booked one "The gig on Fri, Jan 15 stays on the
@@ -37,6 +40,10 @@ zone, never after the "answer by" day or once the dates have passed).
   bandmate whose offer sheet is open sees it close with "This gig offer was deleted."; Band activity: "Deleted a gig
   offer · deleted the gig offer Elks Lodge · …". No phone alert. The offer's fee record goes with it; reminders already
   sent stay in the outbox (never rewritten) but nothing shows them and no new one can be written.
+  The rules (dev branch, not live until Rich approves the live rules step): delete is allowed to an active owner or admin,
+  or to an active bandmate whose memberId is the offer's `createdBy`; the fee record follows the offer's `createdBy`. A
+  sender can't be forged (create requires `createdBy` to be your own memberId) or changed (no update may touch it), and a
+  former member keeps no right.
 - **Assistant → Gig offer** opens this form filled in from the message (marked, "From your message · Clear fills");
   nothing is sent before Send to band.
 

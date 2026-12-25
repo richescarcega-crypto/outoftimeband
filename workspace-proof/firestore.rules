@@ -1492,11 +1492,20 @@ service cloud.firestore {
           && request.resource.data.answeredAt.keys().hasOnly([myMemberId(bandId)])
           && request.resource.data.reminderState.size() == 0;
         allow update: if gigOfferUpdateOk(bandId);
-        allow delete: if hasRole(bandId, ['owner', 'admin']);
+        // GIG-OFFER-DELETE-SENDER (Rich, Dec 25: "whoever submitted, should be able to delete. the admin always have
+        // full access"): owners and admins, or the person who sent it while they're still an active bandmate (whatever
+        // their role now). createdBy is their own memberId at create and no update may change it (gigOfferUpdateOk).
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && resource.data.createdBy == myMemberId(bandId));
       }
       // The offered fee (js/oot-pay-terms.js shape), owners and admins only, like gigPrivate.terms.
       match /gigOfferPrivate/{offerId} {
-        allow read, delete: if hasRole(bandId, ['owner', 'admin']);
+        allow read: if hasRole(bandId, ['owner', 'admin']);
+        // Deleted with its offer: by a leader, or by the offer's sender while still an active bandmate (GIG-OFFER-DELETE-
+        // SENDER). The offer is read as it was before the delete in the same transaction.
+        allow delete: if hasRole(bandId, ['owner', 'admin'])
+          || (activeMember(bandId) && exists(/databases/$(database)/documents/bands/$(bandId)/gigOffers/$(offerId))
+              && gigOfferAt(bandId, offerId).createdBy == myMemberId(bandId));
         allow create, update: if hasRole(bandId, ['owner', 'admin'])
           && request.resource.data.keys().hasOnly(['terms'])
           && validPayTerms(request.resource.data.terms);

@@ -545,9 +545,10 @@
         box.appendChild(tip);
         if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'reh-status-all gof-mychange'; mc.textContent = 'Change my answer'; mc.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;'; mc.onclick = function () { openAnswer(o.id); }; box.appendChild(mc); }
       }
-      // GIG-OFFER-DELETE: leaders only, for an open, declined, expired or booked offer. Under the decision row, not
+      // GIG-OFFER-DELETE: leaders and the offer's sender, for an open, declined, expired or booked offer. Under the
+      // decision row, not
       // beside Decline, so the two red choices aren't a thumb apart.
-      if (leader()) {
+      if (leader() || (store && store.canDelete && store.canDelete(o))) {   // GIG-OFFER-DELETE-SENDER: its sender too
         var del = doc.createElement('button'); del.type = 'button'; del.className = 'gof-delete';
         del.innerHTML = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z"/></svg><span>Delete gig offer</span>';
         del.onclick = function () { deleteIt(o.id, del); };
@@ -695,7 +696,7 @@
       acts.appendChild(ok); acts.appendChild(keep); box.appendChild(acts);
     });
   }
-  /** GIG-OFFER-DELETE: leaders, after the destructive question; the sheet closes and every phone drops the offer. */
+  /** GIG-OFFER-DELETE: leaders or the offer's sender, after the destructive question; the sheet closes and every phone drops the offer. */
   function deleteIt(id, btn) {
     var o = get(id); if (!o) return;
     var q = GO().deleteText(o, voters(), Date.now(), me());

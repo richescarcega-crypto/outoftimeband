@@ -212,4 +212,37 @@ describe('GO-R5 book it or decline', () => {
     await assertFails(dbAs(OWNER).doc(BP + '/reminders/gof-gof1-' + A.memberId + '-r1').delete());
     await assertFails(dbAs(B).doc(BP + '/reminders/gof-gof1-' + A.memberId + '-r2').set({ to: A.memberId, offerId: 'gof1', reminderNumber: 2, mode: 'auto', title: 't', message: 'm', createdBy: B.memberId, createdAt: NOW, push: 'disabled' }), 'no reminder for a deleted offer');
   });
+  test('GO-R5.4 the sender may delete (GIG-OFFER-DELETE-SENDER): whoever sent it, whatever their role now, while still an active bandmate; another member can\'t; createdBy can\'t be forged or changed; a former member can\'t', async () => {
+    // A member can't send an offer (only owners and admins create), let alone one in someone else's name.
+    await assertFails(dbAs(A).doc(BP + '/gigOffers/gofA').set(offerDoc('gofA', { id: 'gofA', createdBy: A.memberId, answers: {}, answeredAt: {} })), 'a member sending');
+    const forged = offerDoc('gofF', { id: 'gofF', createdBy: A.memberId });
+    forged.answers = { [A.memberId]: { o1: 'in', o2: 'in' } }; forged.answeredAt = { [A.memberId]: NOW };
+    await assertFails(dbAs(ADMIN).doc(BP + '/gigOffers/gofF').set(forged), 'an admin sending in a member\'s name');
+    // No update may change who sent it: not the sender's own answer, not reminder bookkeeping, not a decline.
+    await seedOffer(offerDoc('gof1', { createdBy: A.memberId }));
+    await assertFails(offerRef(ADMIN).update({ createdBy: ADMIN.memberId }), 'a leader re-signing it');
+    await assertFails(offerRef(B).update({ createdBy: B.memberId }), 'a member taking it over');
+    await assertFails(offerRef(B).update({ reminderState: { x: {} }, createdBy: B.memberId }), 'with reminder bookkeeping');
+    await assertFails(offerRef(OWNER).update({ status: 'declined', declinedBy: OWNER.memberId, declinedAt: NOW, createdBy: OWNER.memberId }), 'with a decline');
+    // A sent by it (as an admin who is a member now): A may delete it and its fee record; B (a member) can't; a guest can't.
+    await testEnv.withSecurityRulesDisabled(async (c) => { await c.firestore().doc(BP + '/gigOfferPrivate/gof1').set({ terms: { v: 1, fee: 'flat', cents: 50000 } }); });
+    await assertFails(offerRef(B).delete(), 'another member');
+    await assertFails(offerRef(GUEST).delete(), 'a guest');
+    await assertFails(dbAs(B).doc(BP + '/gigOfferPrivate/gof1').delete(), 'another member, fee record');
+    await assertFails(dbAs(A).doc(BP + '/gigOfferPrivate/gof1').get(), 'the sender, now a member, can\'t read the fee');
+    const da = dbAs(A);
+    await assertSucceeds(da.runTransaction(async (tx) => {
+      tx.delete(da.doc(BP + '/gigOffers/gof1'));
+      tx.delete(da.doc(BP + '/gigOfferPrivate/gof1'));
+      tx.set(da.collection(BP + '/activityLog').doc(), { who: A.memberId, action: 'offer.delete', target: 'gof1', summary: 'deleted the gig offer Elks Lodge', ts: TS.serverTimestamp() });
+    }), 'the sender, with its fee record and the activity line');
+    // A booked one too (the gig itself is a separate record; nothing here touches it).
+    await seedOffer(offerDoc('gof2', { id: 'gof2', createdBy: A.memberId, status: 'booked', bookedBy: A.memberId, bookedAt: NOW, bookedOptionId: 'o1', bookedEventId: 'ev1' }));
+    await assertSucceeds(dbAs(A).doc(BP + '/gigOffers/gof2').delete(), 'the sender, a booked offer');
+    // Someone who has left the band keeps no delete right over what they sent.
+    await seedOffer(offerDoc('gof3', { id: 'gof3', createdBy: GONE.memberId }));
+    await assertFails(dbAs(GONE).doc(BP + '/gigOffers/gof3').delete(), 'a former member');
+    await assertFails(dbAs(GONE).doc(BP + '/gigOfferPrivate/gof3').delete(), 'a former member, fee record');
+    await assertSucceeds(dbAs(ADMIN).doc(BP + '/gigOffers/gof3').delete(), 'an admin still can');
+  });
 });
