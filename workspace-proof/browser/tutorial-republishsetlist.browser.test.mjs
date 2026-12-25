@@ -5,7 +5,7 @@
 // revision 1 (Last Call sixth) and acknowledged by everyone. Pat is also an Admin in The Low Tide Trio.
 // Pat: Setlists → the setlist → ⋮ → Reorder songs → drag Last Call to the top → Save order → ⋮ → Publish for the gig →
 // "Last Call moved to the opener" → Who needs to know (all 4 ticked; Dana unticked: 3 of 4) → Publish revision 2. Sam: Home → the notice says what moved → Open the gig → Got it.
-// Ends: Sam taps View setlist and sees Last Call open the set; "Next: It's gig day: what do I open?"
+// Ends: Sam taps View setlist and sees Last Call open the set; "Next: Find everything for tonight's gig."
 //
 // It also proves what it shows: the second published version opens with Last Call, and Sam's Got it is stored.
 //

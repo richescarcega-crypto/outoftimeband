@@ -267,7 +267,7 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Sent a chat message/);
   // TUTORIAL-TRACK: which lessons Quinn started and watched to the end.
   const tut = await dash(rich.page).locator('.bd-tutorials').innerText();
-  assert.match(tut, /It.s gig day: what do I open\?\s+1\s+\w+ \d+\s+✓ \w+ \d+/, 'the gig-day lesson: played once, watched to the end: ' + tut);
+  assert.match(tut, /Find everything for tonight.s gig\s+1\s+\w+ \d+\s+✓ \w+ \d+/, 'the gig-day lesson: played once, watched to the end: ' + tut);
   assert.match(tut, /Watch the overview\s+1\s+\w+ \d+\s+Not yet/, 'the overview: started, not finished');
   assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Started lesson: It.s gig day[^]*Watched to the end: It.s gig day/);
   await shot(rich.page, 'bd-4-quinn');
@@ -292,7 +292,7 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   assert.match(await sug.innerText(), /Started 1 · finished 0 · left part-way 1/);
   // TUTORIAL-TRACK: per lesson, who started it and who watched it to the end.
   const tutAll = await dash(rich.page).locator('.bd-tutorials').innerText();
-  assert.match(tutAll, /It.s gig day: what do I open\?\s+Started: Quinn Ash\s+To the end: Quinn Ash\s+1\s+1/, tutAll);
+  assert.match(tutAll, /Find everything for tonight.s gig\s+Started: Quinn Ash\s+To the end: Quinn Ash\s+1\s+1/, tutAll);
   assert.match(tutAll, /Watch the overview\s+Started: Quinn Ash\s+1\s+0/, tutAll);
   await shot(rich.page, 'bd-6-features');
   await rich.page.click('#oot-beta-dash [data-range="7d"]');

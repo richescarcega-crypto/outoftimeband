@@ -1,4 +1,4 @@
-// Browser story TUT-D (VID-5; recut TUT-RECUT 22): the lesson "It's gig day: what do I open?", on Sam's phone, in
+// Browser story TUT-D (VID-5; recut TUT-RECUT 22): the lesson "Find everything for tonight's gig" (was "It's gig day: what do I open?"), on Sam's phone, in
 // template 2. It starts from the lesson band (lesson-band.mjs) at Saturday Dec 19, 2:30 PM, the day of the gig: Harbor
 // Street Band with its history, Pier Street Social (load-in 5:30 PM, as changed in "Change or cancel a gig") and its
 // Pier Street Set, revision 2 (Last Call first), read and acknowledged by everyone. Off camera, Pat sends the change the

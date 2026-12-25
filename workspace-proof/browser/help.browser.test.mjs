@@ -396,7 +396,7 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   // Gig night: the lessons for the night itself.
   await page.locator('#hlp-t-night').click();
   const night = await page.$$eval('#hlp-p-night .hlp-item b', (bs) => bs.map((b) => b.textContent));
-  assert.deepEqual(night.slice(0, 2), ['It\'s gig day: what do I open?', 'Print or share a setlist']);
+  assert.deepEqual(night.slice(0, 2), ['Find everything for tonight\'s gig', 'Print or share a setlist']);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'help-gig-night.png') });
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
