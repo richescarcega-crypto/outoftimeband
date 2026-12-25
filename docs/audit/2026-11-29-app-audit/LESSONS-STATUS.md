@@ -27,7 +27,7 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | 8 | Call, text or email from band contacts | re-film | Fixture, old photo |
 | 9 | Your band's calendar | up to date | take 54 (Dec 25) installed in fd675e7; its title flips to "Put band dates in your phone's calendar" when contacts is installed |
 | 10 | See when a bandmate is busy | up to date | take 55 (Dec 25) installed in 389b4a6: EVM-ROWS, the lesson band's photo, the new logo |
-| 11 | Find a rehearsal date everyone can make | up to date | take 55 (Dec 25) installed in 9386b9a (Eli Brooks, the current photo, Calendar ⋮ with Gig offer); Up next card redrawn balanced; ends "Next: Send a rehearsal's details." (title flipped) |
+| 11 | Find a rehearsal date everyone can make | re-film | take 55 (Dec 25) installed in 9386b9a (Eli Brooks, the current photo, Calendar ⋮ with Gig offer); Up next card redrawn balanced; ends "Next: Send a rehearsal's details." (title flipped). **HOME-VOTE-TWICE (Dec 25):** the lesson teaches Home's "1 rehearsal response needed" cue, which now steps aside while the REHEARSAL VOTE pill asks for the vote; re-film tapping the pill's **Your vote needed** (the filming test and the "vote" line are updated; the caption and video still show the cue) |
 | 12 | Send a rehearsal's details | re-film | Fixture, old photo; last line "Next: Send a gig offer, then book it." once that lesson is installed |
 | 13 | Send a gig offer, then book it | **new** | GIG-OFFER is live; the test and script are ready (title and hook per the queue below). Goes before Book a gig (it ends by booking), so Send a rehearsal's details' last line names it |
 | 14 | Book a gig | up to date | take 41 (Dec 25) has EVM-ROWS and the Payment section's new line |

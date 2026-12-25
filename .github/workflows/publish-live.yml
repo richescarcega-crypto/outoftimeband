@@ -325,4 +325,4 @@ jobs:
           esac
       - name: Remove the private inputs from the runner
         if: always()
-        run: rm -f production/youtube.json production/bpm.json production/lyrics.json production/oot-band.json production/push.json
+        run: rm -f production/youtube.json production/bpm.json production/lyrics.json production/oot-band.json production/push.json production/assist.json

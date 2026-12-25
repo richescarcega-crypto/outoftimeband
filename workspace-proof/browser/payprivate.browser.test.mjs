@@ -109,7 +109,8 @@ test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, E
   // ── Sam's phone: only Sam's pay. ──
   await openPay(sp);
   await waitText(sp, '#mc2', new RegExp('^\\' + SAM + '$'));
-  assert.deepEqual([flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcl')), flat(await sp.innerText('#cs'))], ['This year', 'all gigs']);
+  // PAY-MUSICIAN-SAME-NUMBER (audit Dec 25): one card, Your cut (the "This year" card repeated its figure).
+  assert.deepEqual([flat(await sp.innerText('#mc2 >> xpath=..')), await sp.locator('#sc-pay .fs .fc:first-child').isVisible()], ['Your cut ' + SAM + ' all gigs', false]);
   assert.equal(await sp.locator('#pay-balances .pb-mybal').count(), 0, 'Sam is paid: no balance pill');
   await openLog(sp);
   await waitText(sp, '#oot-pay-log #pl', /Elks Lodge .*You’re paid \$231\.43 Your pay$/);

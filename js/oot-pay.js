@@ -41,6 +41,9 @@
 
   // ── Styles (Stage Blue, COLOUR-E: tokens from css/oot-sheets.css; Stage Blue page and #244a85 cards in dark, white cards in light)
   var css = [
+    // PAY-MUSICIAN-SAME-NUMBER: a musician's one card (Your cut) spans the row; the band total card is the leaders'.
+    '#sc-pay .fs.pay-fs-one{grid-template-columns:1fr !important;}',
+    '#sc-pay .fs.pay-fs-one > .fc:first-child{display:none !important;}',
     // Split gig pay (#pf) inside its Pay sheet (PAY-CONSISTENCY, Dec 11): the sheet gives the title, ×, surface, gold
     // sentence-case labels (.onb-label), inputs (.onb-input) and the gold Add (.onb-primary); this only spaces it.
     '.oot-pay-sheet #pf.pay-form{gap:0;}',
@@ -1552,8 +1555,11 @@
     el.textContent = value;
     if (s && sub != null) s.textContent = sub;
   }
+  /** A musician's Pay shows only the Your cut card, across the row; owners and admins see both totals. */
+  function oneCard(on) { var fs = document.querySelector('#pay-body > .fs'); if (fs) fs.classList.toggle('pay-fs-one', !!on); }
   /** rPay for owners and admins: the two totals keep their usual titles (a musician made an admin mid-session). */
   function leaderCards() {
+    oneCard(false);
     var bt = document.getElementById('bt'), mc = document.getElementById('mc2');
     if (bt) { var l = bt.parentNode.querySelector('.fcl'), s = bt.parentNode.querySelector('.fcs'); if (l) l.textContent = 'Band total'; if (s) s.textContent = 'all gigs'; }
     if (mc) { var l2 = mc.parentNode.querySelector('.fcl'); if (l2) l2.textContent = 'Your cut'; }
@@ -1583,15 +1589,19 @@
     var t = String(r.label || ''), tail = ' \u00b7 ' + (g.venue || 'Gig');
     return t.slice(-tail.length) === tail ? t.slice(0, -tail.length) : t;
   }
-  /** rPay for a musician: this year's and all their pay on top; the log lists only their own parts. */
+  /** rPay for a musician: what the band still owes them and their cut on top; the log lists only their own parts. */
   function renderMine() {
     injectCss();
     var all = entries(), rost = roster(), mine = who(), led = L().ledger(all, rost), parts = myParts();
     var yr = String(new Date().getFullYear()), total = 0, year = 0;
     L().movements(all, rost).forEach(function (x) { if (x.personId !== mine || x.type !== 'pay') return; total += x.cents; if (String(x.date || '').slice(0, 4) === yr) year += x.cents; });
     heroCount('Your pay');
-    card('bt', 'This year', fmt(year), yr);
-    card('mc2', 'Your cut', fmt(total), 'all gigs', 'cs');
+    // PAY-MUSICIAN-SAME-NUMBER (audit Dec 25): "This year" beside "Your cut · all gigs" showed one figure twice until pay
+    // spanned two years. A musician has one figure, so one card: Your cut, with this year's part under it once the two
+    // differ. (What the band still owes them is already the Your balance pill just below; a second card for it, or for
+    // the last payout, would repeat a figure on the same screen.)
+    oneCard(true);
+    card('mc2', 'Your cut', fmt(total), total === year ? 'all gigs' : fmt(year) + ' in ' + yr, 'cs');
     var pl = document.getElementById('pl');
     if (pl) {
       pl.innerHTML = parts.length ? parts.map(function (g) {

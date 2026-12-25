@@ -9,6 +9,8 @@
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright, each its own browser context;
 //   - the light-theme pictures flip body.light with page.evaluate (screenshots only; nothing is asserted from them).
+//   - HOME-VOTE-TWICE's checks read the page with page.evaluate (body class, NEEDS YOU's list): read-only probes that
+//     change nothing; every action is still a tap.
 // Screenshots: OOT_WRITE_HOMEVOTE_SAMPLES=1 writes them to docs/audit/2026-11-29-app-audit/samples/homevote/.
 
 import { test, before, after } from 'node:test';
@@ -71,6 +73,17 @@ async function homeSays(page, sel, want, label) {
     .catch(async (e) => { console.log(label, JSON.stringify(flat(await loc.innerText().catch(() => '(none)')))); throw e; });
   return flat(await loc.innerText());
 }
+/** HOME-VOTE-TWICE (audit Dec 25): Home asks for the vote once, on the REHEARSAL VOTE row; the older "1 rehearsal
+ *  response needed" cue over the logo steps aside, and NEEDS YOU doesn't count it. */
+async function oneAsk(page, where) {
+  await page.waitForFunction(() => document.body.classList.contains('oot-vote-cue-aside'), null, { timeout: 15000 });   // read-only probe
+  assert.equal(await page.locator('#home-proposal-micro-cue').isVisible(), false, where + ': the vote is asked once, not twice');
+  const needs = page.locator('#oot-home-needs');
+  if (await needs.count()) assert.doesNotMatch(flat(await needs.innerText()), /rehearsal/i, where + ': NEEDS YOU doesn\'t count the vote a second time');
+  const shown = await page.evaluate(() => (window._ootHomeNeeds ? window._ootHomeNeeds.shown().map((x) => x.src.id) : []));   // read-only probe
+  assert.equal(shown.includes('home-proposal-micro-cue'), false, where + ': not counted in NEEDS YOU');
+  assert.match(flat(await page.locator(where === 'pill' ? '#oot-twin .oot-pill-reh' : '#oot-vote-strip').innerText()), /Your vote needed/);
+}
 async function vote(page, answer) {
   await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   await page.locator('#reh-sheet .reh-card [data-reh-action="vote"]').click();
@@ -117,11 +130,15 @@ test('HV1 an open rehearsal vote on every Home: Dana is asked for her vote from 
   assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} Your vote needed`, 'dana owes'), `REHEARSAL VOTE ${whenA} Your vote needed`);
   assert.equal(await pill(dp).getAttribute('data-kind'), 'owe');
   assert.equal(await dp.locator('#oot-vote-strip').count(), 0, 'no strip: the pill itself carries the vote');
+  await oneAsk(dp, 'pill');
   const hh = await dp.evaluate(() => ['.oot-pill-reh', '.oot-pill-gig'].map((c) => Math.round(document.querySelector('#oot-twin ' + c).getBoundingClientRect().height)));
   assert.ok(hh[0] <= hh[1] + 2, 'the vote pill is no taller than the gig pill: ' + hh);
   await shots(dp, 'hv1-a-dana-vote-needed');
   // Pat (proposer, already in with his own Yes) sees who the band is waiting on.
   assert.equal(await homeSays(p, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} Waiting on Dana and Sam`, 'pat waits'), `REHEARSAL VOTE ${whenA} Waiting on Dana and Sam`);
+  // HOME-VOTE-TWICE: the leader's Home is as before: nothing asks him to vote, and nothing is hidden from him.
+  assert.equal(await p.evaluate(() => document.body.classList.contains('oot-vote-cue-aside')), false, 'Pat owes no vote: the cue isn\'t set aside on his phone');   // read-only probe
+  assert.equal(await p.locator('#home-proposal-micro-cue').isVisible(), false);
 
   // 3. Dana taps the pill: the proposal's status opens; she votes Yes.
   await pill(dp).click();
@@ -155,12 +172,15 @@ test('HV1 an open rehearsal vote on every Home: Dana is asked for her vote from 
   await propose(p, 'Spring Set Run-through', B);
   assert.equal(await homeSays(dp, '#oot-vote-strip', `🗳 REHEARSAL VOTE ${whenB} Your vote needed · 1 of 3 answered`, 'strip'), `🗳 REHEARSAL VOTE ${whenB} Your vote needed · 1 of 3 answered`);
   assert.equal(await dp.locator('#oot-vote-strip').getAttribute('data-kind'), 'owe');
+  await oneAsk(dp, 'strip');
   assert.match(flat(await pill(dp).innerText()), /^NEXT REHEARSAL Winter Set Run-through/);
   const box = await dp.evaluate(() => { const t = document.getElementById('oot-twin').getBoundingClientRect(), s = document.getElementById('oot-vote-strip').getBoundingClientRect(); return { gap: Math.round(s.top - t.bottom), w: Math.round(s.width), tw: Math.round(t.width) }; });
   assert.ok(box.gap >= 0 && box.gap <= 8 && Math.abs(box.w - box.tw) <= 1, 'the strip sits right under the pills, as wide: ' + JSON.stringify(box));
   await shots(dp, 'hv1-d-dana-strip-under-booked');
   await dp.click('#oot-vote-strip');
   await vote(dp, 'yes');
+  await home(dp);
+  await dp.waitForFunction(() => !document.body.classList.contains('oot-vote-cue-aside'), null, { timeout: 15000 });   // read-only probe: she has voted, so nothing is set aside
   assert.equal(await homeSays(dp, '#oot-vote-strip', `🗳 REHEARSAL VOTE ${whenB} 2 of 3 answered · waiting on Sam`, 'strip voted'), `🗳 REHEARSAL VOTE ${whenB} 2 of 3 answered · waiting on Sam`);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   for (const ph of [pat, dana, sam]) await ph.ctx.close();

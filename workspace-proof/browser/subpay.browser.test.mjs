@@ -140,7 +140,7 @@ test('SUBPAY1 a sub sees their own pay: Rosa\'s Pay tab comes with her first pai
   await rp.waitForSelector('#tb-pay', { state: 'visible', timeout: 20000 });
   await openPay(rp);
   await waitText(rp, '#mc2', /^\$150\.00$/);
-  assert.deepEqual([flat(await rp.innerText('#sc-pay .fs .fc:first-child .fcl')), flat(await rp.innerText('#cs')), flat(await rp.innerText('#pay-hero .oot-hero-count'))], ['This year', 'all gigs', 'Your pay']);
+  assert.deepEqual([await rp.locator('#sc-pay .fs .fc:first-child').isVisible(), flat(await rp.innerText('#cs')), flat(await rp.innerText('#pay-hero .oot-hero-count'))], [false, 'all gigs', 'Your pay']);
   assert.equal(await rp.isVisible('#pay-actions'), false, 'a sub doesn\'t log pay');
   await waitText(rp, '#pay-balances .pb-mybal', /^Your balance · Band owes you \$150\.00 ›$/);
   await rp.click('#pay-menu-btn');

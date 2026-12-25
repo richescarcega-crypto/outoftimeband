@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Sam: closes it; Home's rehearsal pill keeps the vote (request 225). Pat: Home's rehearsal pill (All in · pick the date) → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
+  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home → the rehearsal pill's Your vote needed (HOME-VOTE-TWICE, Dec 25: the old cue steps aside) → Vote → Monday Can't, Tuesday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Sam: closes it; Home's rehearsal pill keeps the vote (request 225). Pat: Home's rehearsal pill (All in · pick the date) → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -71,7 +71,7 @@
     {
       "id": "vote",
       "who": "sam",
-      "text": "Everyone is asked to vote. On Sam's phone, Sam taps 1 rehearsal response needed."
+      "text": "Everyone is asked to vote. On Sam's phone, Sam taps Your vote needed."
     },
     {
       "id": "vote2",

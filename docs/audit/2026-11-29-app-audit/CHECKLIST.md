@@ -5706,19 +5706,22 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
   show the current stage photo, so Home's look changes from one lesson to the next. Old drummer "Ed Brooks" in 5.
   List per lesson: LESSONS-STATUS.md "Audit Dec 25". *Who gets stuck:* nobody is blocked; it looks unfinished to a
   paying customer watching two lessons in a row. *Proof:* each re-film on the current fixture; the kit check below.
-- [ ] **TS-BAND-PHOTO** *(found Dec 25; kit gap)* Nothing checks Home's band photo in a lesson, and `LOGO_LESSONS`
+- [x] **TS-BAND-PHOTO** *(found Dec 25; kit gap)* Nothing checks Home's band photo in a lesson, and `LOGO_LESSONS`
   misses `announcement` (it opens Home ⋮ with the old wordmark). *Proof:* the kit stamps the band photo's hash into
   `tutorials/<id>.json` and a TS check fails on a lesson filmed with another; `announcement` added to LOGO_LESSONS
-  (TS-LOGO then lists it as a todo until re-filmed).
-- [ ] **PUBLISH-ASSIST-CLEANUP** *(found Dec 25, minor)* publish-live.yml's clean-up step removes production/push.json
+  (TS-LOGO then lists it as a todo until re-filmed). *Done* in 3909420 by the lessons agent: TS-PHOTO stamps the lesson
+  band's photo into each cut, and `announcement` is in LOGO_LESSONS (the audit-fix pass checked and left it as is).
+- [x] **PUBLISH-ASSIST-CLEANUP** *(found Dec 25, minor)* publish-live.yml's clean-up step removes production/push.json
   but not production/assist.json. The runner is thrown away after each run, so nothing leaks today; it only matters if
-  the job ever runs on a kept machine. *Proof:* the clean-up line lists assist.json.
+  the job ever runs on a kept machine. *Fixed* (Dec 25, lead session's overnight call): the "Remove the private inputs
+  from the runner" step lists production/assist.json after push.json; nothing else in the workflow changed. *Proof:*
+  the clean-up line lists assist.json.
 - [x] **HOME-COUNT-LIGHT** *(found Dec 25 by the audit's Home stress walk)* In light mode Home's NEEDS YOU count was a
   blank red dot (the gold heading's text fill was inherited by the figure), and the lone "Needs my attention" count was
   maroon on red. *Who got stuck:* a bandleader in light mode sees that something needs them but not how many. *Fixed*
   in css/oot-accounts.css: the count sets its own white figure. *Proof:* audit-dec25-walk records every Home count's
   fill colour (white in dark and light; gold and maroon before); samples/dec25-audit/needs-you-count-light-before-after.jpg.
-- [ ] **HOME-VOTE-TWICE** *(found Dec 25; his call, touches a filmed lesson)* A musician who owes a rehearsal vote sees it
+- [x] **HOME-VOTE-TWICE** *(found Dec 25; his call, touches a filmed lesson)* A musician who owes a rehearsal vote sees it
   twice on Home: the REHEARSAL VOTE row ("Your vote needed") and NEEDS YOU ("1 rehearsal response needed", the r838
   cue, older than the Dec 14 vote row). *Who gets stuck:* nobody is blocked; Home reads busier than it is. *Proof:* the
   cue steps aside while the vote row shows the same proposal, and "Find a rehearsal date" is re-filmed to tap the vote
@@ -5727,11 +5730,30 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
   faint see-through circle over the band photo; light mode's is solid. *Fix:* over a photo the shared close is solid in
   dark too (js/oot-newhere.js); same size and place. *Proof:* CB5 (solid, 40 px, dark and light; samples/close-back/
   after-new-here-close-dark.png and -light.png). *Who gets stuck:* a new member who wants the banner gone and can't spot the ×.
+  cue, older than the Dec 14 vote row). *Who gets stuck:* nobody is blocked; Home reads busier than it is. *Fixed*
+  (Dec 25, the lead session's overnight call under the bandleader's delegation): while the REHEARSAL VOTE pill or strip
+  says "Your vote needed", the cue over the logo steps aside (js/oot-app.js `_ootRenderTwin`, body class
+  `oot-vote-cue-aside`) and NEEDS YOU leaves it out of its list and count (js/oot-home-needs.js). The vote row is the
+  one kept: it names the date, sits in the rehearsal's own place and opens the same proposal. The cue returns whenever
+  the row isn't asking; Calendar's tab badge and ACTION NEEDED line are unchanged; the leader's Home (Waiting on …) is
+  unchanged. *Proof:* homevote HV1 (Dana's pill and strip: cue hidden, not in NEEDS YOU; Pat's Home: nothing set
+  aside), proposal-ink, guide-propose-rehearsal and tutorial-proposerehearsal now vote from the pill;
+  samples/audit-fixes-dec25/home-vote-twice-musician-before-after.jpg and home-vote-twice-leader-unchanged.jpg.
+  **Still to do:** "Find a rehearsal date" is re-filmed to tap the pill (its test and script line are updated;
+  LESSONS-STATUS row 11).
+- [ ] **NEWHERE-CLOSE-DARK** *(found Dec 25)* The New-here banner's × in dark mode is a faint see-through circle over the
+  band photo; light mode's is solid. *Who gets stuck:* a new member who wants the banner gone and can't spot the ×.
   *Proof:* the × reads at 3:1 against the photo in dark mode (samples/dec25-audit/new-here-close-dark-vs-light.jpg).
-- [ ] **PAY-MUSICIAN-SAME-NUMBER** *(found Dec 25; a visual proposal)* A musician's Pay shows "This year $970.00" and
+- [x] **PAY-MUSICIAN-SAME-NUMBER** *(found Dec 25; a visual proposal)* A musician's Pay shows "This year $970.00" and
   "Your cut $970.00 · all gigs" side by side, the same figure until pay spans two years. *Who gets stuck:* nobody; it
-  reads as a duplicate. *Proof:* pictures of a second card that says something new (for example Owed to you), then
-  his yes.
+  reads as a duplicate. *Fixed* (Dec 25, the lead session's overnight call under the bandleader's delegation): a
+  musician's Pay shows one card across the row, **Your cut** (the label the leader's card already uses), with "all
+  gigs" under it, or this year's part ("$600.00 in 2026") once pay spans two years, so nothing is lost. An "Owed to
+  you" card was tried and dropped: the Your balance pill just below already says "Band owes you $X", so it would have
+  put one figure on the screen twice; "Last gig" equals Your cut for a new musician's first payout. Owners and admins
+  (and everyone, when the band's pay is open) still see Band total and Your cut. Only the musician's own money shows,
+  as before. *Proof:* payprivate, payopen, payshares, subpay, pay-contacts and leave-delete;
+  samples/audit-fixes-dec25/pay-musician-same-number-before-after.jpg and pay-leader-unchanged.jpg.
 
 ## DUPLICATES-REVIEW: no accidental duplicates, judged one by one (the bandleader, Dec 25)
 

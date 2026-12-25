@@ -197,7 +197,7 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   // ── Off: Sam sees only his own pay; his gig page has no Payment card. Rosa only hers. ──
   await openPay(sp);
   await waitText(sp, '#mc2', /^\$225\.00$/);
-  assert.equal(flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcl')), 'This year');
+  assert.equal(await sp.locator('#sc-pay .fs .fc:first-child').isVisible(), false, 'one card for a musician: Your cut (PAY-MUSICIAN-SAME-NUMBER)');
   await waitText(sp, '#pay-vis', /^Only you and your bandleaders see your pay\. Your bandleader can change this\.$/);
   assert.equal(await sp.locator('#pay-vis .pay-vis-change').count(), 0, 'no Change for a musician');
   await shot(sp, '4-pay-line-member-off');
@@ -266,7 +266,7 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   await openLog(sp);
   await choose(p, 'own', '');
   await waitText(sp, '#mc2', /^\$225\.00$/);
-  await waitText(sp, '#sc-pay .fs .fc:first-child .fcl', /^This year$/);
+  await sp.waitForFunction(() => { const c = document.querySelector('#sc-pay .fs .fc:first-child'); return c && getComputedStyle(c).display === 'none'; }, null, { timeout: 20000 });   // read-only probe: one card again
   await waitText(sp, '#oot-pay-log #pl', /The Anchor .*\$225\.00 Your pay$/);
   assert.equal(await sp.locator('#oot-pay-log #pl .pay-log-row').count(), 1);
   await row(sp, 'The Anchor').click();

@@ -303,8 +303,9 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   assert.match(flat(await row(sp, 'Pier Street Hall').innerText()), /Owed \$75\.71 \$235\.71 Your pay$/);
   assert.doesNotMatch(flat(await sp.innerText('#oot-pay-log')), /\$700\.00|\$800\.00|Dee Lane|Ana Cruz|Pat Rivera/, 'no net, gross or bandmates\' pay');
   assert.equal(flat(await sp.innerText('#mc2')), '$235.71');
-  assert.equal(flat(await sp.innerText('#bt')), gd.getFullYear() === new Date().getFullYear() ? '$235.71' : '$0.00', 'his own pay this year, not the band total');
-  assert.deepEqual([flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcl')), flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcs'))], ['This year', String(new Date().getFullYear())]);
+  // PAY-MUSICIAN-SAME-NUMBER (audit Dec 25): one card, Your cut; the band total card is never on his phone.
+  assert.equal(await sp.locator('#sc-pay .fs .fc:first-child').isVisible(), false, 'no second card repeating his figure, and never the band total');
+  assert.equal(flat(await sp.innerText('#cs')), gd.getFullYear() === new Date().getFullYear() ? 'all gigs' : '$0.00 in ' + new Date().getFullYear());
   assert.match(flat(await sp.innerText('#pay-balances .pb-mybal')), /^Your balance · Band owes you \$75\.71 ›$/);   // Dec 11: the title inside the pill
   await shot(sp, 'pay-tab-member');
   await row(sp, 'Pier Street Hall').click();

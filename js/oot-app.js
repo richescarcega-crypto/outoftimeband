@@ -6068,7 +6068,7 @@ function _ootRenderVoteStrip(el, v, showStrip){
   strip.onclick = function(evt){ evt.stopPropagation(); _ootVoteTap(_ootVoteHome()); };
 }
 function _ootRenderTwin(){
-  if(!_ootTwinEnabled()) return;
+  if(!_ootTwinEnabled()){ try { document.body.classList.remove('oot-vote-cue-aside'); } catch(e){} return; }
   document.body.classList.add('oot-twin');
   var row = document.getElementById('home-social-row');
   if(!row || !row.parentNode) return;
@@ -6127,6 +6127,13 @@ function _ootRenderTwin(){
   el.innerHTML = pill('rehearsal') + pill('gig');
   try { OOT_EVENT_CANCEL.twinExtra(el); } catch(e){}
   try { _ootRenderVoteStrip(el, vote, !el.querySelector('.oot-pill-reh[data-state="vote"]')); } catch(e){}
+  // HOME-VOTE-TWICE (audit Dec 25): while Home's REHEARSAL VOTE row (the pill or the strip) says "Your vote needed",
+  // the older "N rehearsal response needed" cue over the logo steps aside: one ask, in the rehearsal's own place, with
+  // its date. It stays out of NEEDS YOU's count too (oot-home-needs.js), and comes back whenever the row isn't asking.
+  try {
+    var rowAsks = !!(vote && vote.kind === 'owe' && (el.querySelector('.oot-pill-reh[data-state="vote"]') || document.getElementById('oot-vote-strip')));
+    document.body.classList.toggle('oot-vote-cue-aside', rowAsks);
+  } catch(e){}
   el.querySelectorAll('.oot-pill').forEach(function(b){ b.onclick = function(evt){ evt.stopPropagation(); _ootTwinTap(b); }; });
 }
 function _ootTwinOpen(x){

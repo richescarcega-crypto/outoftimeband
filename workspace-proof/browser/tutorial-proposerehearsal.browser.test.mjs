@@ -99,12 +99,15 @@ async function signInOff(J, page, email) {
   try { await J.homeShows(page, BAND); } catch { await J.switchBand(page, BAND); }
 }
 
-/** Off camera, on a bandmate's own phone: Home → the cue → Vote → an answer for each date → Save vote. */
+// HOME-VOTE-TWICE (audit Dec 25): Home asks for a vote once, on the REHEARSAL VOTE pill ("Your vote needed"); the older
+// "1 rehearsal response needed" cue steps aside while the pill asks. The lesson taps the pill (re-film: LESSONS-STATUS).
+const VOTE_PILL = '#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"]';
+/** Off camera, on a bandmate's own phone: Home → the REHEARSAL VOTE pill → Vote → an answer for each date → Save vote. */
 async function voteOff(page, answers) {
   await J.openTab(page, 'home', '#home-menu-btn');
-  const cue = page.locator('#home-proposal-micro-cue');
-  await cue.waitFor({ state: 'visible', timeout: 20000 });
-  await cue.click();
+  const ask = page.locator(VOTE_PILL);
+  await ask.waitFor({ state: 'visible', timeout: 20000 });
+  await ask.click();
   await page.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
   await page.waitForSelector('#reh-sheet .reh-vote-row');
   for (const [i, a] of answers.entries()) await page.locator('#reh-sheet .reh-vote-row').nth(i).locator(`.reh-answer[data-answer="${a}"]`).click();
@@ -214,23 +217,23 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.seg.end(g, pat);
   if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
 
-  // ── Sam votes, from Home. ──
-  const cue = sp.locator('#home-proposal-micro-cue');
-  await cue.waitFor({ state: 'visible', timeout: 15000 });
+  // ── Sam votes, from Home: the rehearsal pill asks for his vote (HOME-VOTE-TWICE: the only ask on Home). ──
+  const ask = sp.locator(VOTE_PILL);
+  await ask.waitFor({ state: 'visible', timeout: 15000 });
   await artShows(sp);   // rule 7
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'vote');
-  assert.equal(flat(await cue.innerText()), '1 rehearsal response needed');
-  // REH-CUE: the line is a thumb-sized target, and a tap on it reaches it (the header row used to take it).
-  const box = await cue.boundingBox();
-  assert.ok(box.height >= 36, 'the cue is ' + box.height + 'px tall');
-  assert.equal(await sp.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#home-proposal-micro-cue'), { x: box.x + box.width / 2, y: box.y + box.height / 2 }), true, 'a tap on it reaches it');
-  // Review r2 (Dec 18): the cue's thumb-sized box runs past the screen edge and over "You: Sam Okafor"; the ring goes
-  // round the words themselves (its own dark pill), and the tap lands on them, inside the cue.
-  const cueWords = cue.locator(':scope > span:last-child');
-  assert.equal(flat(await cueWords.innerText()), '1 rehearsal response needed');
-  await P.tap(sam, cueWords, '1 rehearsal response needed');
+  assert.equal(flat(await ask.innerText()), 'REHEARSAL VOTE 2 dates to choose from Your vote needed');
+  assert.equal(await sp.locator('#home-proposal-micro-cue').isVisible(), false, 'one ask on Home, not two');
+  // The pill is a thumb-sized target, and a tap on it reaches it.
+  const box = await ask.boundingBox();
+  assert.ok(box.height >= 36, 'the pill is ' + box.height + 'px tall');
+  assert.equal(await sp.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#oot-twin .oot-pill-reh'), { x: box.x + box.width / 2, y: box.y + box.height / 2 }), true, 'a tap on it reaches it');   // read-only probe
+  // The ring goes round the red words that name the tap; the tap lands on them, inside the pill.
+  const askWords = ask.locator('.op-need');
+  assert.equal(flat(await askWords.innerText()), 'Your vote needed');
+  await P.tap(sam, askWords, 'Your vote needed');
   await sp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.match(flat(await sp.innerText('#reh-sheet')), new RegExp(TITLE + ' NEEDS YOUR VOTE The Garage, 12 Elm Street · Proposed by Pat Rivera'));
   const vote = sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first();

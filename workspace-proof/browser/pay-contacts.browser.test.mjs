@@ -150,6 +150,7 @@ async function payScreen(page) {
   if (await pill.isVisible().catch(() => false)) { await pill.click(); await page.waitForSelector('#oot-pay-log #pl .pay-log-row'); }
   const out = await page.evaluate(() => ({
     total: document.getElementById('bt').innerText.trim(),
+    one: getComputedStyle(document.getElementById('bt').parentNode).display === 'none',   // a musician's one card (PAY-MUSICIAN-SAME-NUMBER)
     mine: document.getElementById('mc2').innerText.trim(),
     size: document.getElementById('cs').innerText.trim(),
     rows: Array.from(document.querySelectorAll('#pl .pay-log-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim())
@@ -212,11 +213,11 @@ test('PC1 ALPHA (3 members): $100.10 − $90.05 shows $10.05; a new $100 gig spl
   for (let i = 0; i < 50 && !Object.keys(await listDocs(testEnv, `bands/${ALPHA}/payShares`)).some((k) => k.endsWith('_a2') && !k.startsWith(SAME_ID)); i++) await a1.page.waitForTimeout(200);
   await a1.ctx.close();
   // Second member in roster order gets $33.33 of the $100 gig. PAY-PRIVATE (Rich, Dec 24): a musician sees only their
-  // own pay: this year's and all of it on top, never the band's total; each row is their pay, not the gig's net.
+  // own pay: one card, Your cut, never the band's total; each row is their pay, not the gig's net.
   const a2 = await newMusicianPage('PC1-a2', server.origin);
   await openApp(a2.page, q(ALPHA, USERS.a2), server.origin);
   p = await payScreen(a2.page);
-  assert.deepEqual([p.total, p.mine, p.size], ['$36.68', '$36.68', 'all gigs']);
+  assert.deepEqual([p.one, p.mine, p.size], [true, '$36.68', 'all gigs']);
   assert.deepEqual(p.rows.map((r) => r.replace(/ [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}(, \d{4})?/, '')), ['$ ALPHA Pier Night · Owed $33.33 $33.33 Your pay', '$ ALPHA Harbor Room $3.35 Your pay']);
   await a2.ctx.close();
   assert.deepEqual(await sharedSnap(), before, 'shared pay and contacts untouched');
@@ -282,13 +283,13 @@ test('PC4 switching bands in one browser shows each band\'s pay, totals, contact
   await openApp(s.page, q(ALPHA, USERS.both), server.origin);
   await s.page.evaluate((m) => { window.__forbiddenMarkers = m; }, [...SHARED, ...B_MARKS, ...OOT_ROSTER]);
   let p = await payScreen(s.page);
-  // PAY-PRIVATE (Dec 24): Dana is a musician in both bands: her own pay only (this year's, then all of it).
-  assert.deepEqual([p.total, p.mine, p.size], ['$3.35', '$3.35', 'all gigs']);
+  // PAY-PRIVATE (Dec 24): Dana is a musician in both bands: her own pay only (one card, Your cut).
+  assert.deepEqual([p.one, p.mine, p.size], [true, '$3.35', 'all gigs']);
   assert.deepEqual(await contactNames(s.page), ['ALPHA Pat Promoter']);
   await s.page.evaluate((m) => { ootSwitchBand('bravo-unit'); window.__forbiddenSeen = []; window.__forbiddenMarkers = m; }, [...SHARED, ...A_MARKS, ...OOT_ROSTER]);
   await s.page.waitForFunction(() => String(ME) === 'b4', null, { timeout: 15000 });
   p = await payScreen(s.page);
-  assert.deepEqual([p.total, p.mine, p.size], ['$2.51', '$2.51', 'all gigs'], 'fourth in roster order gets $2.51');
+  assert.deepEqual([p.one, p.mine, p.size], [true, '$2.51', 'all gigs'], 'fourth in roster order gets $2.51');
   // Her Share Pay log is her own pay only: no gross, no expenses, no bandmate's cut.
   await openPayExport(s.page);
   await sheetRows(s.page);

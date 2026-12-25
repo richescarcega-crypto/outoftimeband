@@ -67,7 +67,7 @@ test('GD-VOTE Show me: Sam votes on Pat\'s rehearsal dates, tap by tap, ending o
   await waitForToast(p, (t) => t.text === 'Proposal posted');
   const S = texts('propose-rehearsal');
   await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.waitForSelector('#home-proposal-micro-cue', { state: 'visible', timeout: 20000 });
+  await sp.waitForSelector('#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"], #oot-vote-strip[data-kind="owe"]', { state: 'visible', timeout: 20000 });   // Home asks for Sam's vote (HOME-VOTE-TWICE: the pill, not the old cue)
 
   await openGuide(J, sp, 'cal', 'propose-rehearsal', DIR);
   assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^VOTE ON REHEARSAL DATES · STEP 1 OF 6$/);

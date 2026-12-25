@@ -1245,3 +1245,11 @@ it in other places too: sentence structure and word choice.
   fixer and setlist line; Help had none). The open setlist's tempo and length cards are one card, "Missing details:
   1 tempo, 2 lengths · Fix", and Fix asks which fixer. Setlist ⋮ "Stage setlist" is now "Printable setlist" (Find keeps
   "stage setlist"). Pictures: samples/stage-dupes/. Two lessons showing the old label need re-filming. Dev branch only.
+- **Dec 25, audit fixes decided overnight (HOME-VOTE-TWICE, PAY-MUSICIAN-SAME-NUMBER, PUBLISH-ASSIST-CLEANUP,
+  ONB-BACK-TWICE, CLOSE-BACK-PAYTERMS).** The bandleader was asleep and had delegated overnight decisions to the lead
+  session; these four were the lead session's calls under that delegation. A musician's Home asks for a rehearsal vote
+  once (the REHEARSAL VOTE pill or strip; the "1 rehearsal response needed" cue steps aside and NEEDS YOU doesn't count
+  it); a musician's Pay shows one card, Your cut (the "This year" card repeated its figure, and an "Owed to you" card
+  would have repeated the Your balance pill); publish-live.yml's clean-up also removes production/assist.json. (The
+  kit's LOGO_LESSONS already listed announcement, 3909420, so that item was left as is.) "Find a rehearsal date" needs a re-film (LESSONS-STATUS row 11). Pictures:
+  samples/audit-fixes-dec25/. Dev branch only; nothing live.

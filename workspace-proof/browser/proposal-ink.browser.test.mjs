@@ -121,11 +121,11 @@ for (const mode of ['dark', 'light']) {
     await row.locator('.reh-endTime').fill('21:00');
     await p.click('#reh-sheet .reh-save-proposal');
     await p.waitForFunction(() => !document.querySelector('#reh-sheet .reh-save-proposal'), null, { timeout: 15000 });
-    // Sam votes from Home: the cue → Vote → Yes → Save vote.
+    // Sam votes from Home: the REHEARSAL VOTE pill (Your vote needed; HOME-VOTE-TWICE) → Vote → Yes → Save vote.
     await J.openTab(sp, 'home', '#home-menu-btn');
-    const cue = sp.locator('#home-proposal-micro-cue');
-    await cue.waitFor({ state: 'visible', timeout: 20000 });
-    await cue.click();
+    const voteRow = sp.locator('#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"], #oot-vote-strip[data-kind="owe"]');
+    await voteRow.waitFor({ state: 'visible', timeout: 20000 });
+    await voteRow.click();
     await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
     await sp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
     await sp.click('#reh-sheet .reh-save-vote');
@@ -260,11 +260,11 @@ for (const mode of ['dark', 'light']) {
       all[tag] = await sheetInk(p, mode + '-' + tag);
     };
     await patStatus('pat-status');
-    // Sam: Home cue → Proposal status; Vote → the Vote sheet with Maybe chosen; Save → Change vote on the status.
+    // Sam: Home's REHEARSAL VOTE pill → Proposal status; Vote → the Vote sheet with Maybe chosen; Save → Change vote on the status.
     await J.openTab(sp, 'home', '#home-menu-btn');
-    const cue = sp.locator('#home-proposal-micro-cue');
-    await cue.waitFor({ state: 'visible', timeout: 20000 });
-    await cue.click();
+    const voteRow = sp.locator('#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"], #oot-vote-strip[data-kind="owe"]');
+    await voteRow.waitFor({ state: 'visible', timeout: 20000 });
+    await voteRow.click();
     await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().waitFor();
     all['sam-status'] = await sheetInk(sp, mode + '-sam-status');
     await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
