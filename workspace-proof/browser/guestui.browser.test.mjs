@@ -107,7 +107,8 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.ok(musician.songsMenu.includes('Add new song') && musician.songsMenu.includes('Import or paste songs'), 'a musician adds songs');
   // SETLIST-MEMBER-EDIT: a new band keeps setlists to owners and admins (Setlists ⋮ → Who can change setlists).
   assert.ok(!musician.setsMenu.includes('Add setlist'), 'a musician adds setlists only when the band allows it: ' + musician.setsMenu);
-  assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Share band schedule', 'Lessons for this tab', 'Send feedback']);   // request 277
+  // GIG-OFFER-ANY-MEMBER (Dec 25): a musician sends gig offers too (a guest doesn't: guest.calMenu above).
+  assert.deepEqual(musician.calMenu, ['New rehearsal proposal', 'Rehearsal proposals', 'Gig offer', 'Share band schedule', 'Lessons for this tab', 'Send feedback']);   // request 277
   assert.equal(musician.contacts, true, 'a musician sees the band contacts');
   assert.ok(musician.matesMenu.includes('Share contacts'));
 

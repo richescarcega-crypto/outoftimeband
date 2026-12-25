@@ -225,8 +225,9 @@ test('AI2 a musician proposes a rehearsal by talking: the proposal form filled w
   const { rich, sam, eli, B } = await band3('AI2');
   const s = sam.page;
   await openAssistant(s);
-  assert.deepEqual(await chips(s), ['Propose rehearsal', 'I’m busy', 'Suggest a song', 'Add songs', 'Pay me back', 'Ask about the band'], 'a musician sees only her own actions');
-  assert.deepEqual(await groups(s), ['Band', 'Songs', 'Money', 'Ask'], 'only the groups her role allows');
+  // GIG-OFFER-ANY-MEMBER (Dec 25): a musician sends gig offers too.
+  assert.deepEqual(await chips(s), ['Gig offer', 'Propose rehearsal', 'I’m busy', 'Suggest a song', 'Add songs', 'Pay me back', 'Ask about the band'], 'a musician sees only her own actions');
+  assert.deepEqual(await groups(s), ['Gigs', 'Band', 'Songs', 'Money', 'Ask'], 'only the groups her role allows');
   const data0 = await bandData(B);
   await tell(s, `can we rehearse ${D.sayTue} or ${D.sayWed} 7 to 10 at Sam's garage`);
   await waitNote(s);

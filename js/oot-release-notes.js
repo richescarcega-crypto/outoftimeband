@@ -18,6 +18,9 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'Anyone in the band can now send a gig offer: Calendar, tap the date, Gig offer. The band answers In, Maybe or Out, and the bandleader books it. Only owners and admins see the offered fee.'
+    ] },
     { date: '2026-12-25', notes: [
       'New: Who sees the band\'s money, in Pay ⋮ or Mates ⋮. The band\'s owner or admins choose: bandmates see the whole Pay log and each gig\'s payment, or each musician sees only their own pay.',
       'When each musician sees only their own pay, Pay shows your own line on every payout, your pay in the Pay log and your pay in Past gigs.',
