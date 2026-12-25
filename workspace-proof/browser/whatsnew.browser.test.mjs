@@ -82,6 +82,9 @@ test('WN1 What\'s New: dated plain-language notes newest first, the original app
     document.addEventListener('DOMContentLoaded', add);
     window.addEventListener('load', add);
   });
+  // The menu just closed gives its history entry back a moment later (CLOSE-BACK-ALL); a reload in that same moment is
+  // cut short by it, so reload once it has (read-only; a person never reloads within a quarter second).
+  await page.waitForFunction(() => { const s = window.OOT_BACK && OOT_BACK._stats(); return !s || (s.ignore === 0 && s.depth <= s.levels + 1); }, null, { timeout: 5000 });
   await page.reload();
   await J.homeShows(page, 'Harbor Street Band');
   item = await openMenu(page);
