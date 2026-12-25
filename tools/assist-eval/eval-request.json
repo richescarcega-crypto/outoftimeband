@@ -1,1 +1,1 @@
-{ "sets": ["B"], "maxNeurons": 1200, "note": "run 1b: show the model errors (run 1 made 0 model calls)" }
+{ "sets": ["A", "B", "C"], "maxNeurons": 1800, "note": "run 2: real model after the Workers AI Read permission was added" }
