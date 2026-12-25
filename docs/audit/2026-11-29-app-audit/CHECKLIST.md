@@ -5570,7 +5570,6 @@ Tutorial videos are outside this sweep (their own check, TS-LOGO).
   Search chat.
   - *Who's stuck:* a leader looking for these in Help.
   - *Proof:* their entries in TUTORIALS and HELP-U1.
-
 ## FIND-ANYTHING: one box that finds any feature (the bandleader, Dec 25)
 
 "where do i find the Stage Mode thing...i looked in setlist, songs home help menu, then thought, we need a search
@@ -5633,12 +5632,43 @@ function, so i could type in a word like Stage, and id get a list of tappable op
   'stage-mode' and 'on-stage'). *Who gets stuck:* a musician who finds Stage mode but doesn't know Start, the click and
   the pedal. *Proof:* a Show me walkthrough for Stage mode; Find's Stage mode card shows Show me how (FIND2 checks the
   lesson exists).
-- [ ] **FIND-BACK** *(found Dec 25)* After Take me there, nothing leads back to the search if it was the wrong place;
-  he reopens Find (the last words are kept for two minutes). *Proof:* a "‹ Find" back pill on the screen Take me there
-  opened, returning to the results.
+- [x] **FIND-BACK** *(found Dec 25; done Dec 25 in CLOSE-BACK-ALL)* After Take me there, nothing led back to the
+  search if it was the wrong place. *Fix:* closing the screen Take me there opened (its ×, or Back) brings Find back with
+  the same words, scrolled where it was; one more Back closes Find onto Home ⋮ (or Help, from Help's search). No extra
+  pill: the screen's own × and the phone's Back do it (js/oot-back.js, the shared history). *Proof:* CB7.
 - [ ] **FIND-ITEM-MENUS** *(found Dec 25)* The completeness check reads the tab, setlist and gig ⋮ menus; the smaller
   per-item ⋮ menus (a song's, a bandmate's, a day card's event) are covered by hand (remove-member, my-phone,
   change-rehearsal) and a new item there isn't caught. *Proof:* FIND1 also reads _ootMemberMenu and the song editor's ⋮.
+
+## CLOSE-BACK-ALL: a way out of every screen, and Back that never glitches (the bandleader, Dec 25)
+
+"i went to home tab, menu, scrolled down to create andother band, swiped to go back since there's not close button.
+swiping was fragile, glitched, the closed the app on 2nd or 3rd swipe ... why doesnt this screen have a close buton....
+this is the 2nd instance of this type of thing. have you're team review the app and fix this issue in every screen that
+needs it." Then: "when i tap an item, and then close that item ... i should be taken back to the open help menu where i
+navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
+
+- [x] **CLOSE-BACK-ALL** *Who got stuck:* the bandleader on Home ⋮ → Create another band (no ×; Back did nothing; the 2nd
+  or 3rd swipe closed the app), and anyone on a screen Back didn't know about.
+  - *Cause (swipe):* the start-up trap pushed 3 history entries without a tap and 1 more inside every Back; Chrome skips
+    entries a page adds without a tap, so swipes in a row ran out of entries and left the app. *Fix:* one entry per open
+    layer, added at the tap that opened it; a Back never pushes unless a layer is still open with no entry for it;
+    scroll restoration off (js/oot-back.js; `_ootBackLevels`, `_ootGenericLayers` in js/oot-app.js).
+  - *Cause (no way out):* Create another band, Switch band and the 3-band notice had only a text link at the bottom;
+    Back's hand-made list of screens missed What's new, App version, the lyrics editor and others. *Fix:* the standard ×
+    top right on those three (‹ Back top left from Switch band → Create, and on Sign in / Create your account before
+    sign-in); Back finds any screen laid over the app by one rule.
+  - *Return:* closing a screen opened from a ⋮ menu, Find or Help's search brings that place back as it was.
+  - Stage mode is handled separately (STAGE-GIG-FIXES); Back keeps it in step.
+  - *Proof:* closeback.browser.test.mjs CB1–CB7 (every ⋮ row in every tab, as bandleader and musician; screens from
+    cards, lists, Help and inside screens; three rapid Backs; Find and Help's search), plus backnav, help, find,
+    menuwalk, interaction, onboarding, stagegig.
+- [ ] **CLOSE-BACK-PAYTERMS** *(found Dec 25 by the walk)* Gig page → + Add payment terms, then Back with nothing typed,
+  asks "Discard changes?". *Who gets stuck:* a bandleader who opens it to look. *Proof:* the walk's Gig page row reads
+  "closed it" with no prompt.
+- [x] **CLOSE-BACK-STAGE-RETURN** *(decision, Dec 25)* Stage mode is the one exception to "closing brings the ⋮ back":
+  after a song or a set the band lands on the setlist it played (as STAGE-GIG-FIXES built it), not on a menu it would
+  have to close mid-gig. *Proof:* GIG2 ("back on the setlist it came from").
 
 ### Dec 25 audit (independent auditor; ledger in [DEC25-LEDGER.md](DEC25-LEDGER.md))
 

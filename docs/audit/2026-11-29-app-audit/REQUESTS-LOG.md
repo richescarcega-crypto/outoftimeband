@@ -1207,6 +1207,27 @@ it in other places too: sentence structure and word choice.
   - FIND-BACK: closing a screen opened from Find returns to the results (routed to CLOSE-BACK-ALL).
   - Find anything goes out with the next publish if the full suite and the Dec 25 audit are green.
 
+- **Dec 25, "i went to home tab, menu, scrolled down to create another band, swiped to go back since there's not close
+  button. swiping was fragile, glitched, the closed the app on 2nd or 3rd swipe ... why doesnt this screen have a close
+  buton....this is the 2nd instance ... have you're team review the app and fix this issue in every screen that needs
+  it"**, then **"when i tap an item, and then close that item, i'm navigated back to the home tab, i should be taken back
+  to the open help menu where i navigated from"** (CLOSE-BACK-ALL, with FIND-BACK). Audit: CLOSE-BACK-AUDIT.md.
+  - Why the app closed: the old Back trap pushed three history entries at start-up and one more on every Back. Chrome
+    skips entries a page adds without a tap, so each swipe used one up; by the 2nd or 3rd swipe in a row Chrome went
+    past them all and left the app. Create another band and Switch band weren't known to Back at all (Back did nothing,
+    so he swiped again). Chrome also restored the scroll on each same-page Back: the glitch.
+  - Now: one history entry per open screen, added at the tap that opened it; each Back closes exactly one layer. Every
+    screen over the app is found by one shared rule, not a list that missed some (What's new, App version, the lyrics
+    editor, a portrait, Announcements …).
+  - Create another band, Switch band and the 3-band notice have the app's standard × top right; Create another band from
+    Switch band has ‹ Back to it; Sign in and Create your account have ‹ Back to the welcome screen.
+  - Closing a screen opened from any ⋮ menu (×, Cancel, Back, a tap outside) brings that menu back, scrolled where it
+    was; Back again closes the menu. The same for Find anything (Take me there → close → the results, same words and
+    scroll → Back → Home ⋮) and Help's search. Help's lesson → Back → Help where it was → Back → Home ⋮.
+  - The chat thread's ‹ Chats pill keeps its look; its tap area grew to 44 px (it was 33 px tall).
+  - Proof: closeback.browser.test.mjs CB1–CB7 walk every ⋮ row in every tab as the bandleader and as a musician, plus
+    screens from cards, lists, Help and inside screens. Pictures: samples/close-back/. Dev branch only, not published.
+
 - **Dec 25 night, "nothing should be duplicated unless it's meant to be, unless it makes sense ... I need you to make a
   judgment call, not just apply a blanket policy"** (DUPLICATES-REVIEW; decisions taken under the overnight delegation).
   - The whole app was walked at phone size as the bandleader and as a musician; each repeat was judged in

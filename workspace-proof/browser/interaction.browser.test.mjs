@@ -348,13 +348,19 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   const sms = await page.evaluate(() => window.__shared[0].text);
   assert.ok(sms.split('\n').includes(dayShort(R) + ' · Rehearsal · Run-through') && sms.includes('\n7:00–9:00 PM\n') && sms.includes('📍 The Garage'), sms);
   assert.deepEqual(await where(page), fromDrawer, 'after sharing → the same drawer');
+  assert.equal(await page.locator('.oot-action-backdrop').count(), 0, 'sharing finished the job: the ⋮ does not come back');
   // × and Back from the preview → the same drawer.
   await card.locator('.cal-ev-kebab').tap(); await page.locator('.cal-ev-menu .cal-ev-share').tap();
   await page.waitForSelector('#oot-schedshare .ss-one');
   await page.tap('#oot-schedshare .ss-close');
-  assert.deepEqual(await where(page), fromDrawer, '× → the same drawer');
+  // CLOSE-BACK-ALL (the bandleader, Dec 25): closing a screen opened from a ⋮ brings that ⋮ back; its × then closes it.
+  await page.waitForSelector('.oot-action-backdrop[data-oot-returned] .cal-ev-menu', { timeout: 3000 });
+  await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').tap(); await page.waitForTimeout(300);
+  assert.deepEqual(await where(page), fromDrawer, '× → the card’s ⋮ → its × → the same drawer');
   await card.locator('.cal-ev-kebab').tap(); await page.locator('.cal-ev-menu .cal-ev-share').tap();
   await page.waitForSelector('#oot-schedshare .ss-one');
+  await phoneBack(page);
+  assert.equal(await page.locator('.oot-action-backdrop[data-oot-returned] .cal-ev-menu').count(), 1, 'Back → the card’s ⋮ it was opened from');
   await phoneBack(page);
   assert.deepEqual(await where(page), fromDrawer, 'Back → the same drawer');
   // The full details: what a musician came to read; Share lives on the card (no second Share here).

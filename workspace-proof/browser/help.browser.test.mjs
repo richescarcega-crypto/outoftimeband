@@ -51,7 +51,8 @@ after(async () => {
 });
 
 const openHelp = async (page) => {
-  await page.click('#home-menu-btn');
+  // CLOSE-BACK-ALL: closing Help opened from Home ⋮ brings the menu back; Help is then one tap away.
+  if (!(await page.locator('#home-menu-popup').count())) await page.click('#home-menu-btn');
   await page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await page.waitForSelector('#oot-help .hlp-overview');
 };

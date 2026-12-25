@@ -80,6 +80,8 @@ export function journeys(getServer) {
     await homeShows(s.page, bandName);
   }
   async function closeOverlays(page) {
+    // CLOSE-BACK-ALL: a ⋮ menu that came back when the screen opened from it was closed: its ×, as a person would.
+    for (let i = 0; i < 3 && await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').count(); i++) { await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').last().click().catch(() => {}); await page.waitForTimeout(150); }
     for (const sel of ['#oot-stage .stg-close', '#oot-pub .pub-close', '#oot-social .soc-close', '#oot-show .sv-close', '#oot-flyer .fly-close', '#oot-gc .gc-close', '#oot-notice-sheet .ns-close']) {
       if (await page.locator(sel).count()) await page.locator(sel).first().click();
       // An unsaved flyer asks first (Keep editing / Discard changes): leaving, a person discards.

@@ -23,6 +23,7 @@
  "browser/logo.browser.test.mjs": 9,
  "browser/homelayout.browser.test.mjs": 30,
  "browser/homereminders.browser.test.mjs": 107,
+ "browser/closeback.browser.test.mjs": 900,
  "browser/backnav.browser.test.mjs": 71,
  "browser/homelogo.browser.test.mjs": 89,
  "browser/calendaredit.browser.test.mjs": 38,

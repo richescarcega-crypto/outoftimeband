@@ -5094,9 +5094,72 @@ function _ootRenderTrailChip(){
   chip.textContent = '‹ Back to ' + _ootTrailLabel(top);
   chip.setAttribute('aria-label', 'Back to ' + _ootTrailLabel(top));
 }
+/** Shown, and not marked on its way out (OOT_BACK.closing: a layer whose close animates is passed over by the next Back). */
+function _ootBackVis(el){ return !!el && !(window.OOT_BACK && OOT_BACK.closingNow(el)) && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; }
+/**
+ * Any other screen laid over the app (CLOSE-BACK-ALL): a fixed layer straight under <body> that covers a third of the
+ * screen or more, or says it's a modal dialog (What's new, the lyrics editor, Set the timing, Play along, a portrait,
+ * Announcements, a mate's card …). Back closes it with its own × (or ‹ Back), as a tap would; the named lists below
+ * stay first so their order (a confirm over a sheet, an editor over the show view) is kept.
+ */
+var OOT_BACK_NOT_LAYERS = /^(app|app-toast|app-banner|update-banner|force-update-banner|stuck-update-banner|oot-trail-back|oot-offline-note|push-soft-prompt)$/;
+function _ootGenericLayers(){
+  var vw = window.innerWidth, vh = window.innerHeight, out = [];
+  Array.prototype.forEach.call(document.body.children, function(el){
+    if(OOT_BACK_NOT_LAYERS.test(el.id || '') || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName) || (el.classList.contains('ov') && el.classList.contains('on'))) return;   // .ov.on: clM, below
+    if(!_ootBackVis(el)) return;
+    var cs = getComputedStyle(el);
+    if(cs.position !== 'fixed' || cs.pointerEvents === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return;
+    var r = el.getBoundingClientRect();
+    if(r.width * r.height >= vw * vh * 0.3 || el.getAttribute('aria-modal') === 'true') out.push(el);
+  });
+  return out;
+}
+function _ootLayerClose(el){
+  var x = el.querySelector('.oot-close, .songs-sheet-x, [aria-label^="Close"], [class$="-close"], [class*="-close "]');
+  if(!x) x = Array.prototype.filter.call(el.querySelectorAll('button'), function(b){ return /^\s*‹/.test(b.textContent || '') && _ootBackVis(b); })[0];
+  if(x) x.click(); else el.remove();
+}
+/**
+ * How many presses of Back it takes from here to Home with nothing open: one per layer (menu, dialog, sheet, page),
+ * one per step of the return trail, one from another tab to Home. js/oot-back.js keeps one history entry per level.
+ * It counts the levels _ootBackOne closes, in the same order; a level counted short is given an entry on the Back
+ * that finds it still open, and one counted long would be a Back that does nothing, so doubtful cases count short.
+ */
+function _ootBackLevels(){
+  var vis = _ootBackVis, n = 0, seen = [];
+  var one = function(el){ if(el && seen.indexOf(el) < 0 && vis(el)){ seen.push(el); n++; } };
+  try { if(window.OOT_LEGAL && OOT_LEGAL.isOpen()) n++; } catch(e){}
+  try { if(_ootOnbBackable()) n++; } catch(e){}
+  if(!_ootTrailOn()) return n;
+  try { if(window.OOT_STAGE_MODE && OOT_STAGE_MODE.isOpen()){ n++; if(window.OOT_STAGE_SETTINGS && OOT_STAGE_SETTINGS.isOpen()) n++; } } catch(e){}   // Stage mode, and its settings over it (Back closes settings first)
+  Array.prototype.forEach.call(document.querySelectorAll('.oot-action-backdrop'), one);
+  Array.prototype.forEach.call(document.querySelectorAll('.reh-more-menu:not([hidden])'), one);
+  one(document.getElementById('oot-fb'));
+  one(document.getElementById('app-prompt')); one(document.getElementById('app-confirm'));
+  ['oot-edit-review','oot-media','oot-links','oot-invite','oot-prefs','oot-roles','oot-venue','oot-vnote','oot-flyer-view','oot-flyer','oot-stage','oot-pub','oot-social','oot-gc','oot-show','oot-tonight','oot-notice-sheet','oot-calfix','oot-daylist','oot-personal','oot-schedshare','reh-sheet','oot-dl-offer','oot-help','oot-find'].forEach(function(id){ one(document.getElementById(id)); });
+  Array.prototype.forEach.call(document.querySelectorAll('.oot-sheet-ov, #share-chooser-overlay, #r636-setlist-create-backdrop'), one);
+  one(document.getElementById('song-picker'));
+  Array.prototype.forEach.call(document.querySelectorAll('.ov.on'), one);
+  _ootGenericLayers().forEach(function(el){ if(!seen.some(function(o){ return o.contains(el) || el.contains(o); })) one(el); });
+  var hp = document.querySelector('#oot-help .hlp-player'); if(hp && !hp.hidden && vis(document.getElementById('oot-help'))) n++;   // a lesson playing in Help: Back returns to the list first
+  var props = document.getElementById('proposals-list');
+  if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function') n++;
+  var trail = _ootTrail.length;
+  if(vis(document.getElementById('cal-drawer')) && _ootDrawerNow){ var t = _ootTrailTop(); if(!t || t.tab === 'cal') n++; }   // from another tab, closing it goes back there in the same press
+  n += trail;
+  if(!trail){
+    if(vis(document.getElementById('chat-thread-screen'))) n++;
+    else if(typeof setsViewState !== 'undefined' && setsViewState === 'edit' && vis(document.getElementById('se'))) n++;
+  }
+  var on = document.querySelector('.sc.on');
+  var endTab = trail ? _ootTrail[0].tab : (on ? on.id.replace(/^sc-/, '') : 'home');
+  if(endTab && endTab !== 'home') n++;
+  return n;
+}
 /** The phone's Back: dismiss the top layer only. Never leaves the app (as r968). */
 function _ootBackOne(){
-  var vis = function(el){ return !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0; };
+  var vis = _ootBackVis;
   // STAGE-GIG-FIXES: Stage mode covers everything, so the phone's Back closes it (its settings first) before anything
   // underneath; Back used to close the sheet or tab under it while Stage mode stayed open.
   try { if(window.OOT_STAGE_MODE && OOT_STAGE_MODE.back()) return 'stage-mode'; } catch(err){}
@@ -5118,6 +5181,8 @@ function _ootBackOne(){
   // Any sheet built on the shared sheet layer (Edit mate, Change role, …) and the share chooser close the same way.
   Array.prototype.forEach.call(document.querySelectorAll('.oot-sheet-ov, #share-chooser-overlay, #r636-setlist-create-backdrop'), function(el){ if(open.indexOf(el) < 0) open.push(el); });
   open = open.filter(vis);
+  // CLOSE-BACK-ALL: any other screen over the app (What's new, the lyrics editor, a portrait …), unless it's one already listed.
+  _ootGenericLayers().forEach(function(el){ if(el.id !== 'home-menu-popup' && !el.classList.contains('oot-action-backdrop') && !open.some(function(o){ return o.contains(el) || el.contains(o); })) open.push(el); });
   var zOf = function(el){ return parseInt(getComputedStyle(el).zIndex, 10) || 0; };
   // An editor opened over a sheet (✎ Edit gig from the show view) is on top: close it first.
   var ovTop = Array.prototype.slice.call(document.querySelectorAll('.ov.on')).filter(vis).sort(function(a, b){ return zOf(a) - zOf(b); }).pop();
@@ -5127,8 +5192,8 @@ function _ootBackOne(){
     open.sort(function(a, b){ return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1; });
     var top = open[open.length - 1];
     var x = top.querySelector('[class$="-close"], [class*="-close "], [aria-label="Close"]');
-    if(x) x.click(); else top.remove();
-    return top.id;
+    if(x) x.click(); else _ootLayerClose(top);
+    return top.id || top.className || 'layer';
   }
   var picker = document.getElementById('song-picker');
   if(vis(picker)){ hidePicker(); return 'picker'; }
@@ -5258,6 +5323,7 @@ function _ootPopMenu(btn, key, items, head){
   var title = head.title || (btn && btn.getAttribute && String(btn.getAttribute('aria-label') || '').split(':')[0]) || 'Options';
   var wrap = document.createElement('div'); wrap.className = 'oot-action-backdrop oot-pop-backdrop'; wrap.style.zIndex = '10060';
   wrap.onclick = function(x){ if(x.target === wrap) _ootCloseAllPopMenus(); };
+  wrap._ootReopen = function(){ _ootPopMenu(btn, key, items, head); };   // CLOSE-BACK-ALL: built fresh when a screen opened from it closes
   var m = document.createElement('div'); m.className = 'oot-action-sheet cal-ev-menu' + (head.cls ? ' ' + head.cls : ''); m.setAttribute('data-for', String(key));
   m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', title);
   m.onclick = function(x){ x.stopPropagation(); };
@@ -11909,17 +11975,61 @@ function _ootOnbEl(){
   ov.style.display = 'flex';
   return ov;
 }
-function _ootOnbHide(){ var ov = document.getElementById('oot-onboard'); if(ov) ov.style.display = 'none'; }
+function _ootOnbHide(){ var ov = document.getElementById('oot-onboard'); if(ov) ov.style.display = 'none'; OOT_ONB.from = null; }
+/**
+ * CLOSE-BACK-ALL (Dec 25: "why doesn't this screen have a close button"): the band screens a person opens from inside
+ * the app (Create another band, Switch band, the 3-band limit) get the standard × top right, which goes back to the band;
+ * a screen opened from another of these (Create another band from Switch band) gets ‹ Back top left to that one. Before
+ * sign-in, Sign in and Create your account get ‹ Back to the screen they came from. The phone's Back does the same.
+ */
+var OOT_ONB_CLOSABLE = { 'create-band': 1, 'choose-band': 1, 'band-cap': 1 };
+function _ootOnbControls(ov, state){
+  var card = ov.querySelector('.onb-card'); if(!card) return;
+  if(!document.getElementById('onb-ctl-css')){
+    var st = document.createElement('style'); st.id = 'onb-ctl-css';
+    st.textContent = '#oot-onboard .onb-card.has-ctl{position:relative;}' +
+      '#oot-onboard .onb-card.has-ctl{padding-top:62px;}' +
+      '#oot-onboard .onb-x{position:absolute !important;top:12px;right:12px;z-index:2;}' +
+      '#oot-onboard .onb-topback{position:absolute;top:8px;left:8px;z-index:2;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#8fc2ff;font:600 15px/44px \'Exo 2\',sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}' +
+      '#oot-onboard .onb-topback:focus-visible{outline:2px solid #f5c518;outline-offset:2px;}' +
+      'body.light #oot-onboard .onb-topback{color:#1d4f9c;}';   // readable on the light card (the links' navy)
+    document.head.appendChild(st);
+  }
+  var x = OOT_ONB.appStarted && OOT_ONB_CLOSABLE[state];
+  var back = (OOT_ONB.appStarted && OOT_ONB.from && state !== 'loading') ? OOT_ONB.from : (!OOT_ONB.user && (state === 'sign-in' || state === 'create-account') ? _ootOnbRoute : null);
+  if(x){
+    card.insertAdjacentHTML('afterbegin', _ootCloseBtn('onb-x', 'Close, back to ' + (typeof _ootBandName === 'function' && _ootBandName() ? _ootBandName() : 'my band')));
+    card.querySelector('.onb-x').onclick = _ootOnbHide;
+  }
+  if(back){
+    card.insertAdjacentHTML('afterbegin', '<button type="button" class="onb-topback" aria-label="Back">‹ Back</button>');
+    card.querySelector('.onb-topback').onclick = function(){ back(); };
+  }
+  card.classList.toggle('has-ctl', !!(x || back)); card.classList.toggle('has-x', !!x); card.classList.toggle('has-back', !!back);
+}
+/** The onboarding screen has a way back (its ‹ Back or ×): the phone's Back takes it. */
+function _ootOnbBackable(){
+  var ov = document.getElementById('oot-onboard');
+  return !!(ov && ov.style.display !== 'none' && ov.querySelector('.onb-topback, .onb-x'));
+}
+function _ootOnbBack(){
+  if(!_ootOnbBackable()) return null;
+  var ov = document.getElementById('oot-onboard'), b = ov.querySelector('.onb-topback') || ov.querySelector('.onb-x');
+  b.click();
+  return 'onboard';
+}
 /** One screen: title, body html, and the state name (for tests and help). */
 function _ootOnbScreen(state, title, html){
   var ov = _ootOnbEl();
   ov.setAttribute('data-onb', state);
+  OOT_ONB.from = OOT_ONB.fromNext || null; OOT_ONB.fromNext = null;   // CLOSE-BACK-ALL: the screen this one was opened from
   // The full branding image (logo + name) on the first-impression screens only (Dec 15, request 263).
   // ONB-BRANDED (content audit, Dec 24): "Choose a band" and the invitation problem pages carry it too (they were bare).
   var logo = {'welcome':'is-big','welcome-back':'is-mid','invite':'is-mid','sign-in':'is-small','create-account':'is-small','choose-band':'is-small'}[state] || (/^invite-/.test(state) ? 'is-small' : '');
   ov.innerHTML = '<div class="onb-card">' + (logo ? '<img class="onb-logo ' + logo + '" src="brand/GigLine-stacked-gold-480.png" alt="' + _ootOnbEsc(OOT_BRAND.name) + '" width="480" height="480" decoding="async">' : '') + '<div class="onb-brand">YOUR BAND, IN ONE PLACE</div><h1 class="onb-title">' + _ootOnbEsc(title) + '</h1>' + html + '</div>';
   // TERMS-AT-SIGNUP: "Terms · Privacy policy" under the first screens open the pages over the screen.
   Array.prototype.forEach.call(ov.querySelectorAll('.onb-legal'), function(b){ b.onclick = function(){ if(window.OOT_LEGAL) window.OOT_LEGAL.open(b.getAttribute('data-k')); }; });
+  _ootOnbControls(ov, state);
   return ov.querySelector('.onb-card');
 }
 /** TERMS-AT-SIGNUP: the quiet "Terms · Privacy policy" links at the foot of the welcome and sign-in screens. */
@@ -12296,7 +12406,7 @@ function _ootOnbChooser(){
   if(card.querySelector('.onb-signout')) card.querySelector('.onb-signout').onclick = _ootAccountSignOut;
   if(card.querySelector('.onb-back')) card.querySelector('.onb-back').onclick = _ootOnbHide;
   card.querySelectorAll('.onb-band').forEach(function(el){ el.onclick = function(){ var b = bands.find(function(x){ return x.bandId === el.getAttribute('data-band'); }); _ootOnbOpenBand(b); }; });
-  card.querySelector('.onb-new').onclick = _ootOnbCreate;
+  card.querySelector('.onb-new').onclick = function(){ if(OOT_ONB.appStarted) OOT_ONB.fromNext = _ootOpenBandChooser; _ootOnbCreate(); };
   _ootOnbBandLogos(card, bands);
 }
 /** ONB-BAND-LOGOS: fills each band's mark with its logo (the band bar icon, else the logo), as each one loads. */
@@ -25665,6 +25775,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
 
   wrap.appendChild(sheet);
   document.body.appendChild(wrap);
+  wrap._ootReopen = function(){ toggleExpandedSetlistMenu(null, setId, opts); };   // CLOSE-BACK-ALL: built fresh when a screen opened from it closes
 }
 
 // r278: setlist edit-screen action menu. First item only: Share setlist.
@@ -34538,20 +34649,18 @@ document.addEventListener('click', function(e){
 }, false);
 
 // INIT
-// Prevent accidental close / back button
-// Trap Android back button - keep app open
-// Push multiple states so back button has to work harder
-window.history.pushState(null, '', window.location.href);
-window.history.pushState(null, '', window.location.href);
-window.history.pushState(null, '', window.location.href);
-window.addEventListener('popstate', function(e){
-  // Always push back immediately
-  window.history.pushState(null, '', window.location.href);
+// The phone's Back and edge swipe (CLOSE-BACK-ALL, Dec 25): one history entry per open level, armed at the tap that
+// opened it; each Back closes exactly one level (js/oot-back.js says why the old three-entry trap left the app).
+function _ootBackTop(){
   // TERMS-AT-SIGNUP: the Terms or Privacy page goes first, over any screen (the sign-up form under it keeps what was typed).
-  try { if(window.OOT_LEGAL && window.OOT_LEGAL.close()){ window.__ootLastBack = 'legal'; return; } } catch(err){}
+  try { if(window.OOT_LEGAL && window.OOT_LEGAL.close()) return 'legal'; } catch(err){}
+  // Before a band is open (sign-in, Create another band from the welcome screens): the screen's own Back.
+  try { var ob = _ootOnbBack(); if(ob) return ob; } catch(err){}
   // Private bands: the phone's Back dismisses one level (sheet, dialog, details, then back along the trail).
-  try { if(_ootTrailOn()) window.__ootLastBack = _ootBackOne(); } catch(err){}
-});
+  try { if(_ootTrailOn()) return _ootBackOne(); } catch(err){}
+  return 'stay';
+}
+if(window.OOT_BACK) OOT_BACK.install({ levels: _ootBackLevels, back: _ootBackTop, extra: _ootGenericLayers });
 
 // ── Force-repick gate ─────────────────────────────────────────────
 // Bump this constant when rolling out an update that should make every
@@ -34585,6 +34694,7 @@ function toggleHomeMenu(ev){
   var band = _ootIsBandMode();
   var pop = document.createElement('div'); pop.id = 'home-menu-popup'; pop.className = 'oot-action-backdrop';
   pop.onclick = function(e){ if(e.target === pop) pop.remove(); };
+  pop._ootReopen = function(){ toggleHomeMenu(); };   // CLOSE-BACK-ALL: closing a screen opened from here brings the menu back (js/oot-back.js)
   var sheet = document.createElement('div'); sheet.id = 'home-action-sheet'; sheet.className = 'oot-action-sheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'Home options');
   sheet.onclick = function(e){ e.stopPropagation(); };
