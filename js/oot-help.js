@@ -196,7 +196,7 @@
         { id: 'contacts', title: 'Band contacts: call, text, email from the app', newTitle: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:10', rev: '4a8a1069', burned: false }
       ] },
       { id: 'cal', title: 'Calendar & rehearsals', lessons: [
-        { id: 'phone-calendar', title: 'Your band\'s calendar', newTitle: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:34', rev: '628e8a25', burned: false },
+        { id: 'phone-calendar', title: 'Your band\'s calendar', newTitle: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:33', rev: 'd57e1594', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'personal-event', title: 'Add a personal event only you see', aud: ALL },
         // TUT-BUSY (Dec 24): BUSY-MARK, the silver mark, the day's busy card, the note before booking, Agenda's Busy row.

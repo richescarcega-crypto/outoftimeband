@@ -41,7 +41,8 @@ for (const job of jobs) {
   const script = JSON.parse(fs.readFileSync(scriptFile, 'utf8'));
   const last = script.lines[script.lines.length - 1];
   const oldText = last.text;
-  if (oldText === text) { console.log(`${id}: already says "${text}"`); continue; }
+  // OOT_RESAY_FORCE=1 redraws the line and its Up next card even when the words are unchanged (upnext-card.cjs fixes).
+  if (oldText === text && process.env.OOT_RESAY_FORCE !== '1') { console.log(`${id}: already says "${text}"`); continue; }
   // Where the old line starts: the first caption cue of the old line's words (the cues before it are kept).
   const vttFile = path.join(ROOT, 'tutorials', id + '.vtt'), mp4 = path.join(ROOT, 'tutorials', id + '.mp4');
   const cues = fs.readFileSync(vttFile, 'utf8').replace(/^WEBVTT\s*/, '').trim().split(/\n\s*\n/).map((b) => { const [t, ...tx] = b.split('\n'); const [a, e] = t.split(' --> '); return { at: parseTime(a), end: parseTime(e), text: tx.join('\n') }; });
