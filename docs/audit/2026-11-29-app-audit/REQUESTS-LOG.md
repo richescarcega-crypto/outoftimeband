@@ -1041,3 +1041,4 @@ it in other places too: sentence structure and word choice.
   original top-to-bottom gradient (#F4C417 to #E8A800) in the logo and every icon; the Home ⋮ word is back to the
   app's gold (#F5C518).
 - Rich: "too dark... gradient, but more like the original". The main logo now uses a light gradient centred on the original flat gold (#F9D02A to #F0BA0C); the app icons keep the original icon gradient exactly.
+- Rich: "Logo looks good" (Dec 25). Final logo images: commit 84efe65.
