@@ -252,10 +252,11 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, Circle, s
   // Take-4 frame review (blocker, 60.97 s): Save's ring scrolled the sheet 393 px in one frame from Size on Home. A plain
   // dim is held from this ring's end (armed while it's up) through a glide to Save (no film frame over 40 px), as the
   // photo's Save glides; Save is in view and still before its line rings it.
-  if (RECORD) { await R.until(1, 0); await p.waitForTimeout(400); await holdDim(p, '#oot-media .med-save', '#oot-media'); await R.unspot(pat); }
+  // Take 55 (Dec 25): 4.0 s from the end of the Size line to "tap Save" (HARD RULE 14); the 0.4 s wait is gone and the glide is shorter.
+  if (RECORD) { await R.until(1, 0); await holdDim(p, '#oot-media .med-save', '#oot-media'); await R.unspot(pat); }
   await P.settle(pat);
   const logoSave = p.locator('#oot-media .med-save');
-  console.log('[TUT-LOOK logo save glide px]', await glide(p, logoSave, { ms: RECORD ? 1000 : 50, maxMs: 1400 }));
+  console.log('[TUT-LOOK logo save glide px]', await glide(p, logoSave, { ms: RECORD ? 700 : 50, maxMs: 1100 }));
   await glideStep(p, RECORD, 'TUT-LOOK', 'logo save');
   await stillFor(p, logoSave);
   assert.ok(await inView(logoSave), 'the logo\'s Save is in view before its ring');
