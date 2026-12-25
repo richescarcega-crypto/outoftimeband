@@ -53,6 +53,7 @@ band: there was nothing to tap to leave it.
 | Every screen opened from a ⋮ menu (Home, Calendar, Songs, Sets, Chat, Band, Pay, a card's ⋮) | Closing it (× or Back) dropped him on the tab | The menu comes back, scrolled where it was; Back or its × then closes it |
 | Help → a lesson; Find anything → Take me there; Help's search → Take me there | Closing went to the tab | Back to Help / the results, same words and scroll, then Home ⋮ |
 | Chat thread's ‹ Chats | 33 px tall | Same look; tap area 45 px |
+| Home's "New here?" banner × (NEWHERE-CLOSE-DARK, from the Dec 25 audit) | See-through in dark mode, faint over the band photo | Solid in dark as in light; same size and place |
 
 Every other screen the walk reached already had the app's standard × (40 px, with a tap area that reaches past it),
 top right, and Back closed it.
@@ -93,8 +94,13 @@ bandleader swiped again, and again. Chrome also put the scroll back on each same
 
 ## Proposals that need a yes
 
-None. Every change is inside the asked area (ways out of screens). The new × uses the app's existing close button.
-The ‹ Back on onboarding screens reuses the onboarding's own blue link style.
+None needed for what shipped: every change is inside the asked area (ways out of screens). The new × is the app's
+existing close button; the ‹ Back on onboarding screens uses the onboarding's own link colours (light blue on dark,
+navy on light).
+
+For a yes, not built: Create another band and Switch band keep their old text link at the bottom ("Back to my band",
+"Back") under the new ×. Two ways out of one screen is a duplicate he may not want; we kept the link because it is
+where people already look and it says where it goes. If he agrees, drop the bottom link and keep the ×.
 
 ## Adjacent gaps found (logged in CHECKLIST)
 

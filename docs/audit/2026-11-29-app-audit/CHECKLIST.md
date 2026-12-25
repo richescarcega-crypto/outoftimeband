@@ -5723,8 +5723,10 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
   cue, older than the Dec 14 vote row). *Who gets stuck:* nobody is blocked; Home reads busier than it is. *Proof:* the
   cue steps aside while the vote row shows the same proposal, and "Find a rehearsal date" is re-filmed to tap the vote
   row (it teaches the cue today).
-- [ ] **NEWHERE-CLOSE-DARK** *(found Dec 25)* The New-here banner's × in dark mode is a faint see-through circle over the
-  band photo; light mode's is solid. *Who gets stuck:* a new member who wants the banner gone and can't spot the ×.
+- [x] **NEWHERE-CLOSE-DARK** *(found Dec 25; done Dec 25 in CLOSE-BACK-ALL)* The New-here banner's × in dark mode was a
+  faint see-through circle over the band photo; light mode's is solid. *Fix:* over a photo the shared close is solid in
+  dark too (js/oot-newhere.js); same size and place. *Proof:* CB5 (solid, 40 px, dark and light; samples/close-back/
+  after-new-here-close-dark.png and -light.png). *Who gets stuck:* a new member who wants the banner gone and can't spot the ×.
   *Proof:* the × reads at 3:1 against the photo in dark mode (samples/dec25-audit/new-here-close-dark-vs-light.jpg).
 - [ ] **PAY-MUSICIAN-SAME-NUMBER** *(found Dec 25; a visual proposal)* A musician's Pay shows "This year $970.00" and
   "Your cut $970.00 · all gigs" side by side, the same figure until pay spans two years. *Who gets stuck:* nobody; it

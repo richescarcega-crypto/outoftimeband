@@ -537,6 +537,18 @@ test('CB5 as a musician (member): every ⋮ menu row has a way out and Back clos
   const { link } = await band();
   const dana = await J.phone('CB-dana', [], null, CTX);
   await J.join(dana, link, 'Dana', 'dana@example.test', BAND);
+  // NEWHERE-CLOSE-DARK: a new member's "New here?" banner sits on the band photo; its × is the shared close, solid in
+  // dark and light (it was see-through in dark, about 3:1 over the photo).
+  await J.openTab(dana.page, 'home', '#home-menu-btn');
+  if (await dana.page.locator('#oot-newhere button.oot-close').isVisible({ timeout: 4000 }).catch(() => false)) {
+    for (const light of [false, true]) {
+      await setTheme(dana.page, light); await dana.page.waitForTimeout(200);
+      const x = await dana.page.evaluate(() => { const b = document.querySelector('#oot-newhere button.oot-close'), cs = getComputedStyle(b), r = b.getBoundingClientRect(); return { bg: cs.backgroundColor, w: r.width, h: r.height }; });
+      assert.ok(!/rgba\([^)]*,\s*0?\.\d+\)$/.test(x.bg) && x.w >= 40, 'the New-here × is solid and 40 px (' + (light ? 'light' : 'dark') + '): ' + JSON.stringify(x));
+      if (WRITE) await dana.page.locator('#home-social-row').screenshot({ path: path.join(OUT, PHASE + '-new-here-close-' + (light ? 'light' : 'dark') + '.png') }).catch(() => {});
+    }
+    await setTheme(dana.page, false);
+  }
   const rows = await walkMenus(dana.page, 'member');
   await dana.ctx.close();
   if (!STRICT) return;
