@@ -934,10 +934,93 @@
     return fields;
   }
 
+  // ── ASSIST-P4: the confirm card ("Here's what I understood") ─────────────────────────────────────────────────────
+  // Every value that would go in the form is shown in plain words before anything is filled, so a wrong form or an
+  // invented value is visible and harmless. describe() covers EVERY leaf of fields (unknown keys too, as "key: value");
+  // leaves() lists them so a test can prove nothing is left off the card.
+  var CARD_TITLE = { gig: 'New gig', gigOffer: 'Gig offer', gigChange: 'Change a gig', payTerms: 'Payment terms', rehearsal: 'Rehearsal', busy: 'I\u2019m busy',
+    suggestSong: 'Suggest a song', addSongs: 'Add songs', setlistFromDescription: 'Setlist from a description', paySplit: 'Split gig pay', reimbursement: 'Pay me back',
+    announcement: 'Announcement', flyerWording: 'Flyer words', question: 'Question', suggestGig: 'Gig idea for the band' };
+  function leaves(o, pre, out) {
+    out = out || [];
+    if (o == null || o === '') return out;
+    if (Array.isArray(o)) { o.forEach(function (v, i) { leaves(v, pre + '.' + i, out); }); return out; }
+    if (typeof o === 'object') { Object.keys(o).forEach(function (k) { leaves(o[k], pre ? pre + '.' + k : k, out); }); return out; }
+    out.push(pre); return out;
+  }
+  function describe(action, fields, ctx) {
+    ctx = ctx || {}; var f = fields || {}, today = isDay(ctx.today) ? ctx.today : fromUTC(Date.now());
+    var items = [], shown = {};
+    var D = function (k) { return isDay(k) ? dayLabel(k, today) : str(k); }, T = function (t) { return /^\d{2}:\d{2}$/.test(str(t)) ? timeLabel(t) : str(t); };
+    var add = function (keys, text) { keys.forEach(function (k) { shown[k] = 1; }); if (text) items.push({ keys: keys, text: text }); };
+    var has = function (k) { return f[k] != null && f[k] !== ''; };
+    if (has('gigDate')) add(['gigDate'], 'For the gig on ' + D(f.gigDate));
+    if (has('date')) add(['date'], D(f.date));
+    if (action === 'busy' && has('until')) add(['until'], 'through ' + D(f.until));
+    var sameTitle = has('title') && str(f.title) === str(f.venue);
+    if (has('venue')) add(sameTitle ? ['venue', 'title'] : ['venue'], f.venue);
+    if (has('title') && !sameTitle && action !== 'suggestSong') add(['title'], 'Title: ' + f.title);
+    if (has('street') || has('city')) add(['street', 'city'], [f.street, f.city].filter(Boolean).join(', '));
+    if (has('loadin')) add(['loadin'], 'Load-in ' + T(f.loadin));
+    if (has('sc')) add(['sc'], 'Sound check ' + T(f.sc));
+    if (has('settime')) add(has('endtime') ? ['settime', 'endtime'] : ['settime'], (action === 'gigChange' ? 'Start time now ' : 'Start ') + T(f.settime) + (has('endtime') ? ', until ' + T(f.endtime) : ''));
+    if (has('endtime') && !has('settime')) add(['endtime'], 'Ends ' + T(f.endtime));
+    if (has('from') || has('to')) add(['from', 'to'], 'From ' + T(f.from || '?') + (has('to') ? ' to ' + T(f.to) : ''));
+    if (has('booking')) add(['booking'], f.booking === 'hold' ? 'On hold (not confirmed)' : 'Confirmed');
+    var t = f.terms || {};
+    if (t && typeof t === 'object') {
+      var tk = function (k) { return 'terms.' + k; };
+      if (t.cents != null) add([tk('cents'), tk('fee')].filter(function (k) { return k !== tk('fee') || t.fee != null; }), money(t.cents) + (t.fee === 'each' ? ' each' : t.fee === 'flat' ? ' (flat)' : t.fee === 'door' ? ' (door)' : ''));
+      else if (t.fee != null) add([tk('fee')], ({ door: 'Paid from the door', none: 'Unpaid', tbd: 'Pay to be decided', flat: 'Flat fee', each: 'Paid per player' })[t.fee] || ('Fee: ' + t.fee));
+      if (t.players != null) add([tk('players')], t.players + ' players');
+      if (t.pct != null) add([tk('pct')], t.pct + '% of the door');
+      if (t.depCents != null) add(t.depDue != null ? [tk('depCents'), tk('depDue')] : [tk('depCents')], 'Deposit ' + money(t.depCents) + (t.depDue ? ' by ' + D(t.depDue) : ''));
+      if (t.depDue != null && t.depCents == null) add([tk('depDue')], 'Deposit due ' + D(t.depDue));
+      if (t.bal != null) add([tk('bal'), tk('net')], t.bal === 'net' ? 'Balance net ' + (t.net || '?') : t.bal === 'night' ? 'Balance on the night' : t.bal === 'mailed' ? 'Balance mailed after' : 'Balance: ' + t.bal);
+      if (t.net != null && t.bal !== 'net') add([tk('net')], 'Net ' + t.net);
+      if (t.how != null) add([tk('how')], 'Paid by ' + t.how);
+      if (t.notes != null) add([tk('notes')], 'Pay note: ' + t.notes);
+    }
+    if (Array.isArray(f.dates)) f.dates.forEach(function (d, i) { add(['dates.' + i + '.date', 'dates.' + i + '.start', 'dates.' + i + '.end'], 'Option ' + (i + 1) + ': ' + D(d.date) + (d.start ? ', ' + T(d.start) + (d.end ? '\u2013' + T(d.end) : '') : '')); });
+    if (has('location')) add(['location'], 'At ' + f.location);
+    if (Array.isArray(f.songs)) f.songs.forEach(function (x, i) { add(['songs.' + i + '.title', 'songs.' + i + '.artist'], '\u201C' + str(x.title) + '\u201D' + (x.artist ? ' by ' + x.artist : '')); });
+    if (action === 'suggestSong' && has('title')) { add(['title', 'artist'], '\u201C' + f.title + '\u201D' + (f.artist ? ' by ' + f.artist : '')); }
+    else if (has('artist')) add(['artist'], 'By ' + f.artist);
+    if (f.totalCents != null) add(['totalCents'], money(f.totalCents) + ' total');
+    if (f.equal != null) add(['equal'], f.equal ? 'Split evenly' : 'Not split evenly');
+    if (Array.isArray(f.expenses)) f.expenses.forEach(function (x, i) { add(['expenses.' + i + '.label', 'expenses.' + i + '.cents'], 'Expense: ' + str(x.label || '?') + (x.cents != null ? ' ' + money(x.cents) : '')); });
+    if (f.cents != null) add(['cents'], money(f.cents));
+    if (has('label')) add(['label'], 'For ' + f.label);
+    if (has('text')) add(['text'], '\u201C' + f.text + '\u201D');
+    if (action !== 'busy' && has('until')) add(['until'], 'Until ' + D(f.until));
+    if (has('sets') || has('minutes')) add(['sets', 'minutes'], [has('sets') ? f.sets + (f.sets == 1 ? ' set' : ' sets') : '', has('minutes') ? f.minutes + ' minutes' : ''].filter(Boolean).join(', '));
+    if (has('energy')) add(['energy'], ({ low: 'Mellow', mixed: 'Mixed energy', high: 'High energy' })[f.energy] || f.energy);
+    ['notes', 'note'].forEach(function (k) { if (has(k)) add([k], 'Note: ' + f[k]); });
+    // Anything else, said plainly: nothing filled is ever left off the card.
+    leaves(f, '').forEach(function (k) {
+      if (shown[k]) return;
+      var v = k.split('.').reduce(function (o, p) { return o == null ? o : o[p]; }, f);
+      add([k], k.replace(/\./g, ' ') + ': ' + (Array.isArray(v) ? v.join(', ') : str(v)));
+    });
+    return { title: CARD_TITLE[action] || action, items: items };
+  }
+  /** The forms to offer under "Not quite": what the AI and the rules each read, then the closest others. */
+  function likely(text, ctx, ai, current, allowed) {
+    var lower = str(text).toLowerCase(), out = [];
+    var push = function (a) { if (a && a !== current && out.indexOf(a) < 0 && (!allowed || allowed.indexOf(a) >= 0)) out.push(a); };
+    push(ai && ai.action); push(intent(lower)); push(parse(text, { today: ctx && ctx.today, venues: ctx && ctx.venues }).action);
+    var dates = findDates(lower, isDay(ctx && ctx.today) ? ctx.today : fromUTC(Date.now())).length, times = findTimes(lower).length, cash = findMoney(lower, true).length;
+    if (dates && times) { push('gig'); push('gigOffer'); push('rehearsal'); push('gigChange'); }
+    if (cash) { push('paySplit'); push('payTerms'); push('reimbursement'); }
+    if (dates) push('busy');
+    push('announcement');
+    return out.slice(0, 4);
+  }
+
   var api = { redact: redact, clean: clean, parse: parse, evidence: evidence, prep: prep, named: named, intent: intent, merge: merge, combine: combine, setPath: setPath, injected: injected,
     digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
     questionOf: questionOf, savedVenue: savedVenue, venueFromWords: venueFromWords, dayLabel: dayLabel, timeLabel: timeLabel, money: money, addDays: addDays, weekday: weekday,
-    ACTIONS: ACTIONS, QUESTIONS: QUESTIONS };
+    ACTIONS: ACTIONS, QUESTIONS: QUESTIONS, describe: describe, leaves: leaves, likely: likely, CARD_TITLE: CARD_TITLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.OOT_ASSIST_PARSE = api;
 })(typeof window !== 'undefined' ? window : null);

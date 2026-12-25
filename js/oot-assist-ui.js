@@ -231,6 +231,11 @@
     X + 'body.light #oot-assist .as-preview{color:#1c2f52;}',
     X + '#oot-assist .as-preview li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--sh-line,rgba(255,255,255,.17));}',
     X + '#oot-assist .as-preview li span:first-child{flex:1;min-width:0;}',
+    X + '#oot-assist .as-card-title{font:800 17px/1.3 "Exo 2",sans-serif;color:var(--sh-value,#fff);margin:2px 0 6px;}',
+    X + 'body.light #oot-assist .as-card-title,' + X + 'body.light #oot-assist .as-card-items{color:#1c2f52;}',
+    X + '#oot-assist .as-card-items{margin:0 0 12px;padding:0;list-style:none;font:500 14px/1.5 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
+    X + '#oot-assist .as-card-items li{padding:3px 0;border-bottom:1px solid var(--sh-line,rgba(255,255,255,.17));}',
+    X + '#oot-assist .as-confirm .as-opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
     X + '#oot-assist .as-note{margin:6px 0 0;font:500 12.5px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
     X + 'body.light #oot-assist .as-note{color:#4a5a78;}',
     X + '#oot-assist .ps-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}',
@@ -401,7 +406,7 @@
         if (fb) res.action = fb; else { cannot(raw, 'role', res.action); return; }
       }
       if (!res.action || res.action === 'none') { cannot(raw, ai && ai.cannot, ''); return; }
-      S.res = res; S.note = note;
+      S.res = res; S.note = note; S.raw = raw; S.red = red.text; S.ctx = ctx; S.ai = ai; S.confirmed = false;
       clarify();
     });
   }
@@ -451,11 +456,44 @@
       return;
     }
     if (res.action === 'setlistFromDescription') return setlistPreview(res.fields);
+    // ASSIST-P4: show what was understood before any form is filled.
+    if (!S.confirmed && W.OOT_ASSIST_CONFIRM === true && S.red != null) return confirmCard();   // a build switch until chosen
     // Done reading: these words are used, so the draft goes.
     delete drafts[b];
     close();
     if (note) toast(note, 'info');
     openAction(res.action, res.fields, b);
+  }
+  /** ASSIST-P4 "Here's what I understood": the form and every value it would get, in plain words. A wrong form or a
+   *  wrong value is seen here, before anything is filled; nothing is saved until the form's own button, as before. */
+  function confirmCard() {
+    var res = S.res, P = PARSE(), d = P.describe(res.action, res.fields, { today: today() });
+    var box = S.ov.querySelector('.as-ask');
+    box.innerHTML = '<div class="as-confirm"><div class="as-q">Here\u2019s what I understood</div>' +
+      '<div class="as-card-title">' + esc(d.title) + '</div>' +
+      (d.items.length ? '<ul class="as-card-items">' + d.items.map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('') + '</ul>'
+        : '<div class="as-note">Nothing to fill in from your words; the form opens empty.</div>') +
+      '<div class="as-opts"><button type="button" class="onb-primary as-open-form">Open the form</button>' +
+      '<button type="button" class="as-chip as-notquite">Not quite: change type</button></div></div>';
+    box.hidden = false; reveal(box);
+    // One main button at a time: the card's "Open the form" stands in for "Fill the form" until the words change.
+    var foot = S.ov.querySelector('.as-foot'), back = function () { foot.style.display = ''; };
+    foot.style.display = 'none';
+    var ta = S.ov.querySelector('.as-text');
+    ta.addEventListener('input', function once() { ta.removeEventListener('input', once); box.hidden = true; back(); });
+    var s0 = S.seq;
+    box.querySelector('.as-open-form').onclick = function () { if (!alive(s0)) return; S.confirmed = true; box.hidden = true; finish(); };
+    box.querySelector('.as-notquite').onclick = function () {
+      if (!alive(s0)) return;
+      var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
+      choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
+        if (!v) { back(); cannot(S.raw, '', ''); return; }
+        // The rules read the words again for the form picked (no second AI request).
+        var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), null);
+        r.action = v; S.res = r; S.rounds = 0; clarify();
+      });
+    };
+    try { box.querySelector('.as-open-form').focus(); } catch (e) {}
   }
   function data() {
     var R = W.OOT_REHEARSAL, st = null; try { st = call('_ootRehStore'); } catch (e) {}

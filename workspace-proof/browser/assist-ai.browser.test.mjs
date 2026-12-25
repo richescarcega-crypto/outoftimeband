@@ -491,3 +491,47 @@ test('AI5 songs added by message, then "a 20-minute set" built by OUR code from 
   noPersonalData();
   assert.deepEqual(pageErrors, []);
 });
+
+// ASSIST-P4: the confirm card ("Here's what I understood"), the design kept ready in case no free model reaches the
+// blind-test gate. Extra shortcut named: window.OOT_ASSIST_CONFIRM = true is injected (addInitScript), standing in for
+// the build switch that would turn the card on.
+test('AI6 with the confirm card on: the Assistant shows the form it read and every value in plain words before anything is filled; "Not quite: change type" offers the likely forms and reads the words again for the one picked; nothing reaches the band before the form\'s own button', { timeout: 300000 }, async () => {
+  const D = dates();
+  const rich = await J.phone('AI6-rich', [], staging(worker.url) + ' window.OOT_ASSIST_CONFIRM = true;', PHONE);
+  await J.startBand(rich, 'Rich Rivers', 'rich@cc.example.test', 'Confirm Card Combo');
+  const B = await bandId('Confirm Card Combo'), p = rich.page;
+  await rich.page.reload(); await J.homeShows(p, 'Confirm Card Combo');
+  const data0 = await bandData(B);
+  await openAssistant(p);
+  await tell(p, `Locked in at the Rusty Anchor on ${D.saySat}, we play 8 to 11, $650 flat`);
+  await p.waitForSelector('#oot-assist .as-confirm', { timeout: 15000 });
+  const card = flat(await p.innerText('#oot-assist .as-confirm'));
+  console.log('[AI6 card]', card);
+  assert.match(card, /Here’s what I understood/);
+  assert.match(card, /New gig/);
+  assert.match(card, /Rusty Anchor/);
+  assert.match(card, /8:00 PM/); assert.match(card, /11:00 PM/);
+  assert.match(card, /\$650/);
+  await shoot(p, 'assistant-confirm-card', '#oot-assist .as-confirm');
+  assert.equal(await p.isVisible('#oot-assist .as-go'), false, 'one main button: Fill the form steps aside while the card shows');
+  assert.equal(await bandData(B), data0, 'nothing written while the card shows');
+  assert.equal(await p.evaluate(() => !!document.querySelector('.oot-af-note')), false, 'no form filled yet');
+  // Not quite: it was an offer, not a booking.
+  await p.click('#oot-assist .as-notquite');
+  const opts = await p.$$eval('#oot-assist .as-opt', (b) => b.map((x) => x.textContent.trim()));
+  console.log('[AI6 likely forms]', JSON.stringify(opts));
+  assert.ok(opts.includes('Gig offer'), 'the gig offer is offered');
+  assert.equal(opts[opts.length - 1], 'None of these');
+  await p.locator('#oot-assist .as-opt', { hasText: 'Gig offer' }).click();
+  await p.waitForFunction(() => /Gig offer/.test((document.querySelector('#oot-assist .as-confirm') || {}).innerText || ''), null, { timeout: 10000 });
+  assert.match(flat(await p.innerText('#oot-assist .as-confirm')), /Rusty Anchor/);
+  await p.click('#oot-assist .as-open-form');
+  await waitNote(p);
+  const m = await marks(p);
+  console.log('[AI6 offer marks]', JSON.stringify(m));
+  assert.equal(m.date0, D.sat, 'the offer form, with the night');
+  assert.match(m.venue || '', /Rusty Anchor/);
+  assert.equal(await bandData(B), data0, 'the form is filled; nothing sent before its own button');
+  await closeEditorDiscarding(p).catch(() => {});
+  assert.deepEqual(pageErrors, []);
+});

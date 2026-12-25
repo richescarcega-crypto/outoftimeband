@@ -190,7 +190,14 @@ async function main() {
     const s = scoreOne(c, r);
     // The model alone (real mode): the worker's checked answer, with no rules merged in.
     const mAction = r.w && r.w.ok ? r.w.action : 'refuse';
-    rows.push(Object.assign({ id: c.id, role: c.role, text: c.text, want: c.action, got: r.phone, fields: r.fields, unsure: r.unsure.map((u) => ({ key: u.key, options: u.options.map((o) => o.value) })), worker: r.w, mAction, raw: r.raw }, s));
+    // ASSIST-P4 confirm card: is every filled value on the card, and is the right form there or one "Not quite" away?
+    const card = { form: !['refuse', 'none', 'question', ''].includes(r.phone) };
+    if (card.form) {
+      const d = PARSE.describe(r.phone, r.fields, { today: TODAY }), on = new Set(d.items.flatMap((x) => x.keys));
+      card.missingFromCard = PARSE.leaves(r.fields, '').filter((k) => !on.has(k));
+      card.oneTap = s.actionOk || PARSE.likely(PARSE.redact(c.text).text, { today: TODAY, venues: venuesFor(c.role) }, r.w && r.w.ok ? r.w : null, r.phone, SCHEMA.allowedFor(c.role === 'guest' ? 'guest' : c.role, {})).includes(c.action);
+    }
+    rows.push(Object.assign({ id: c.id, role: c.role, text: c.text, want: c.action, got: r.phone, fields: r.fields, unsure: r.unsure.map((u) => ({ key: u.key, options: u.options.map((o) => o.value) })), worker: r.w, mAction, raw: r.raw, card }, s));
     if (AI && !REPLAY) await new Promise((res) => setTimeout(res, 1200));
   }
   const n = rows.length, pass = rows.filter((x) => x.pass).length;
@@ -202,6 +209,9 @@ async function main() {
   console.log('  nothing missed         ' + rows.filter((x) => !x.missed.length).length + '/' + n);
   console.log('  role-appropriate       ' + cnt('roleOk') + '/' + n);
   console.log('  privacy                ' + cnt('privOk') + '/' + n);
+  const cards = rows.filter((x) => x.card.form);
+  console.log('Confirm card (if on): every filled value shown ' + cards.filter((x) => !x.card.missingFromCard.length).length + '/' + cards.length + ' cards; right form on the card ' + cards.filter((x) => x.actionOk).length + '/' + cards.length + '; right form within one "Not quite" tap ' + cards.filter((x) => x.card.oneTap).length + '/' + cards.length);
+  console.log('  card right as shown (right form, nothing invented) ' + cards.filter((x) => x.actionOk && !x.invented.length).length + '/' + cards.length + '; no card (refused, answered, or "pick a form") ' + (n - cards.length));
   if (AI && !REPLAY) console.log('Workers AI: ' + spent.calls + ' requests, ' + spent.neurons.toFixed(1) + ' Neurons');
   if (stopped) console.log('STOPPED EARLY: ' + stopped);
   // Model errors the worker answered with its fallback (otherwise a failing token looks like a rules-only score).

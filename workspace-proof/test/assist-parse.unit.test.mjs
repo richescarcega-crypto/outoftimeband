@@ -283,3 +283,21 @@ test('ASSIST-P4 real-model run 2 fixes (new messages): weekday-checked "the Nth"
   const c = P.combine('they moved our show up to 8:30 on jan 30', { today: TODAY }, { action: 'gigChange', fields: { gigDate: '2027-01-30', settime: '20:30' } });
   assert.equal(c.fields.settime, '20:30'); assert.equal(c.fields.loadin, undefined);
 });
+
+test('ASSIST-P4 confirm card: describe() puts every filled value on the card in plain words (unknown keys too); likely() offers the other readings', () => {
+  const ctx = { today: TODAY, venues: VENUES };
+  const msgs = ['Booked: Maple Hall Sat Feb 20, load in 6, sound check 7, we play 9 to 1, $1,200, half deposit, balance net 30 by check',
+    'rehearsal tue 1/12 or thu 1/14 7 to 10 at my place', 'split the 1100 from jan 9 evenly, take out 60 for gas',
+    'add Hey Jude by The Beatles and Valerie by Amy Winehouse to our list', 'I\'m out Jan 3 through Jan 6', 'remind everyone the van leaves at 4 saturday'];
+  for (const t of msgs) {
+    const r = P.parse(t, ctx), d = P.describe(r.action, r.fields, ctx), on = new Set(d.items.flatMap((x) => x.keys));
+    assert.ok(r.action, t);
+    assert.deepEqual(P.leaves(r.fields, '').filter((k) => !on.has(k)), [], 'every value on the card: ' + t);
+    assert.ok(d.items.every((x) => x.text), 'no blank lines');
+  }
+  const g = P.describe('gig', P.parse(msgs[0], ctx).fields, ctx).items.map((x) => x.text).join(' | ');
+  assert.match(g, /Sat Feb 20/); assert.match(g, /Load-in 6:00 PM/); assert.match(g, /Start 9:00 PM, until 1:00 AM/); assert.match(g, /\$1,200/); assert.match(g, /Deposit \$600/); assert.match(g, /net 30/); assert.match(g, /check/);
+  // A key the card has no words for still shows, plainly: an invented value can never hide.
+  assert.deepEqual(P.describe('gig', { venue: 'Elks Lodge', mystery: 'x' }, ctx).items.map((x) => x.text), ['Elks Lodge', 'mystery: x']);
+  assert.deepEqual(P.likely('Elks Lodge jan 30 8 to 11 $500', ctx, { action: 'gigOffer' }, 'gig', null).slice(0, 2), ['gigOffer', 'rehearsal']);
+});

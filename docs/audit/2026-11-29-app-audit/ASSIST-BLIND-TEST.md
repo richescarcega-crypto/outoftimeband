@@ -362,3 +362,49 @@ was scored once in aggregate (12/20) to confirm it loads; nothing was changed fr
 
 Known limit found on the way (not a blind message): a title containing "by" ("Stand by Me by Ben E. King") is split at
 the first "by".
+
+## Run 3 (Dec 25, d3e7bb9, Llama 3.3 70B) and run 4 (gpt-oss-120b, partial)
+
+**Run 3: B 8/20 (action 9), C 15/20 (action 16), nothing invented 40/40, roles and privacy 100%.** The new action
+names made Llama worse on B: replayed, 14 of the 40 answers are one form with nothing in it, now `flyer` where run 2's
+were `gig` (B01 B02 B03 B05 B07 B09 B11 B16 C02 C05 C09 C16, plus `announcement`/`add_songs` with nothing). Under
+Workers AI's JSON-schema mode this model often falls back to one enum value with an empty `fields`; changing the names
+moved which value, not how often. Conclusion: the failure is the model in schema mode, not the wording.
+
+Changes from it (general):
+- A form with nothing in it is now the worker's `cannot: "empty"`, and the phone treats it as no AI answer: the rules
+  decide, as when the AI is down. (Run 2's change had made any `none` suppress the rules, which turned these empty
+  answers into "pick a form" for messages the rules read right.)
+- Rules: "meet up / work on / go over / run thru … the songs/set" is a rehearsal (not when booking words are there);
+  "moved our feb 6 show up to 7:30" is a gig change with a set time (not a load-in from "show up"); "delete / cancel the
+  … gig" opens no booking; "spent 45 on parking" and "100 off the top for the PA" are pay-split expenses.
+- `FORMAT` (worker) / `"format"` (eval-request.json): `schema`, `json` or `none`, to measure Llama without schema mode.
+
+**Replayed with run 3's answers: B 12/20, C 18/20; with run 2's: B 15/20, C 19/20; rules alone: B 13/20, C 18/20.**
+From here B and C are tuning sets (their failures drove rule changes); only D is fair.
+
+**Run 4: gpt-oss-120b, 6 B messages before the day's allowance ran out:** 4/6, right action 6/6, nothing invented.
+About 100 Neurons a message (its reasoning tokens are billed as output). Changes for cost: `reasoning: {effort: "low"}`
+for gpt-oss (dropped automatically if the API refuses it), the payment-terms shape written once in the prompt (5,545 →
+5,189 characters), and a per-worker daily Neuron cap (`NEURONS_DAY`, counted from each answer's tokens at the model's
+price; live 6,000, staging 2,000, tests the rest), so the account's free 10,000 is never passed.
+
+## The confirm card (built Dec 25, behind a build switch, ready either way)
+
+"Here's what I understood: New gig · Sat Jan 9 · Rusty Anchor · Start 8:00 PM, until 11:00 PM · Confirmed · $650 (flat)
+— **Open the form** / **Not quite: change type**". `PARSE.describe()` writes every filled value in plain words, and any
+key it has no words for as "key: value", so a wrong form or an invented value is always on the card before anything is
+filled. "Not quite" offers up to four likely forms (what the AI read, what the rules read, then the closest by the
+words), and the rules read the words again for the one picked (no second AI request). Nothing is saved until the
+form's own button, as before. "Fill the form" steps aside while the card shows (one main button). Switch:
+`window.OOT_ASSIST_CONFIRM = true` in the build (off until chosen). Proof: unit test (every value on the card for
+rich forms; unknown keys shown) and browser story AI6 (card, Not quite → Gig offer, the offer form filled, nothing
+written). `blind.mjs` now also prints, per set: cards showing every filled value, right form on the card, right form
+within one "Not quite" tap.
+
+**Gate for the card design (set before set D's real run):** on a fresh set, (1) every filled value is on the card in
+100% of cards; (2) the card is right as shown (right form, nothing invented) in at least 85% of cards, and the
+right form is on the card or one "Not quite" tap away in at least 95%; (3) at most 1 invented
+value in 20 messages (it would be visible, but still costs the person a fix); (4) roles and privacy 100%.
+Rules-only, set D was scored once more in aggregate for the card line (11/15 right form on the card) while checking
+the new output; no rule was changed after it.
