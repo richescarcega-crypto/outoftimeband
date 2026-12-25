@@ -119,7 +119,11 @@ for (const mode of ['dark', 'light']) {
     // IMPORT-DETAILS: "Look up recordings and details" is ticked by default; Rich unticks it, to check the Songs tab's button.
     await rp.click('#import-songs-preview-btn'); await rp.uncheck('#import-songs-lookup'); await rp.click('#import-songs-commit-btn');
     await waitForToast(rp, (t) => /3 songs/.test(t.text), 20000);
-    assert.ok(await libRow(B, NEW) && !(await libRow(B, OLD)), 'the pasted old capitals came in fixed');
+    // The "Added 3 songs" note shows as the songs are written (the write is not awaited, so the app works offline);
+    // the shared copy lands a moment later, so this reads it until it is there (up to 10 s) before checking its capitals.
+    let fixedIn = false;
+    for (const until = Date.now() + 10000; Date.now() < until && !fixedIn;) { fixedIn = !!(await libRow(B, NEW)) && !(await libRow(B, OLD)); if (!fixedIn) await rp.waitForTimeout(250); }
+    assert.ok(fixedIn, 'the pasted old capitals came in fixed');
 
     // ── 2. The Songs tab: Find missing details (3) → saved as it checks → What's left to add. ──
     await J.openTab(rp, 'songs', '#song-search');
