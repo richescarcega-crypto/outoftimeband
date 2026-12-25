@@ -34,7 +34,7 @@
       'New: lyrics in Stage mode. Paste a song\'s words in Song details, tap along once to time them, and on stage the current line lights up with a click and a count-in.',
       'Stage settings: the click, text size, get-ready bars and stomp-box or page-turner pedal buttons. Pinch the words to resize them.',
       'Tonight\'s show works with no signal: the gig, setlist, songs and notes you last opened stay on your phone, and changes send when the signal is back.',
-      'A fresh look for the GigLine logo. Your phone\'s Home Screen icon updates after you add the app again, or when your phone refreshes it.'
+      'A fresh look for the app\'s logo. Your phone\'s Home Screen icon updates after you add the app again, or when your phone refreshes it.'
     ] },
     { date: '2026-12-24', notes: [
       'New: Stage mode. Open a setlist, tap ⋮ → Stage mode, and play from your phone: one song at a time in big text, swipe or use a page-turner pedal for the next song, and the screen stays on.',
