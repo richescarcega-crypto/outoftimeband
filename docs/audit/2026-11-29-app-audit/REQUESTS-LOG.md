@@ -1175,3 +1175,10 @@ it in other places too: sentence structure and word choice.
   - Count-in: 3 bars of 1 2 3 4 (was 1), accents kept; Stage settings → Count-in 1–4 bars; the words still land on time.
   - Dev branch only, not published. Tests: GIG1–GIG4, LYR1–LYR5, stage-lyrics unit.
   - **For the bandleader:** a song's own 3–4 bar count-in needs a database rule change (yes/no).
+
+- **Dec 25, "tutorial page B the overview is way to big. go with C", then "if not C, becuase it has problems you
+  outlined. go with B but make the overview smaller."** Kept B and made the overview one short gold card (5eff8cf).
+  - Watch first, the title, 8:17 and ▶.
+  - At most 100 px tall (243 before); "✓ Watched · Watch again" once seen.
+  - Start here shows on a phone's first screen.
+  - Pictures: samples/tutorials-reorg/after-b2-*. On staging only.

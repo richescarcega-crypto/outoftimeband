@@ -41,7 +41,22 @@ They're honest alternatives, not three independent people. Mocks: `samples/tutor
   makes the overview the biggest thing on the page in the same gold as the live card, and orders the jobs the way a new
   band lives them. Its order also keeps every filmed lesson's position, so no video's "Next: …" line is wrong today.
 
-## Recommendation: Designer B, with A's "hide what isn't filmed"
+## The bandleader's decision (Dec 25): B, with a smaller overview
+
+> "tutorial page B the overview is way to big. go with C" — then — "if not C, becuase it has problems you outlined.
+> go with B but make the overview smaller."
+
+Built as B, with the overview card cut to one short gold row (5eff8cf):
+- a 56 × 76 poster, the WATCH FIRST pill, "Watch the overview", "8:17 · The whole app" and a round ▶;
+- at most 100 px tall, against 243 px in the first build;
+- the one-line promise is read to screen readers;
+- once watched, it's at most 72 px: "✓ Watched · Watch again".
+
+Start here is now on the first screen of a 390 × 844 and a 360 × 780 phone (HELP3 checks both). Nothing else changed
+from B. Pictures: `samples/tutorials-reorg/after-b2-*-{dark,light}.png`, beside `before-*` (live) and `after-*` (the
+first B build).
+
+## Recommendation: Designer B, with A's "hide what isn't filmed" (first build, before the bandleader's size note)
 
 Built that way:
 
@@ -150,6 +165,8 @@ Before is the build just before this change (220869b, the same Help as live); af
 | First visit | `samples/tutorials-reorg/before-1-first-{dark,light}.png` | `after-1-first-{dark,light}.png` |
 | Overview watched, Start here open | `before-2-watched-{dark,light}.png` | `after-2-watched-{dark,light}.png` |
 | Bottom of the list | `before-3-bottom-{dark,light}.png` | `after-3-bottom-{dark,light}.png` |
+
+The bandleader's chosen version (B with a smaller overview) is `after-b2-{1-first,2-watched,3-bottom}-{dark,light}.png`.
 
 How they're made: `workspace-proof/samples-tools/tutorials-reorg-shots.mjs`. The shortcuts are named in its header:
 light mode is switched through page.evaluate, and "watched" is written to the phone's list instead of watching 8
