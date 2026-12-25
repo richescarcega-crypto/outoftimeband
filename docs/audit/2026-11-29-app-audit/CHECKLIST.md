@@ -5577,9 +5577,11 @@ function, so i could type in a word like Stage, and id get a list of tappable op
 - [x] **FIND-ANYTHING** *Who got stuck:* the bandleader himself, looking for Stage mode (Setlists → a setlist → ⋮ →
   Stage mode) in Setlists ⋮, Songs ⋮, Home ⋮ and Help. Help's search only finds lessons, and Stage mode has none.
   *Fix (staging; js/oot-find.js):*
-  - **Where the box is:** at the top of Home ⋮, above Help (it looks like the search box it opens), and in Help, under
-    Help's own search: "Looking for a feature, not a lesson? Find anything", which becomes "Find "stage" anywhere in
-    the app" as he types and opens Find with the same words. Help keeps its one search box.
+  - **Where the box is:** at the top of Home ⋮, above Help (it looks like the search box it opens). In Help, Help's own
+    search box ("Search: try pedal, venmo or print") is still the only search on the page, and it now finds features
+    too: typing "stage" lists Stage mode, where it lives and Take me there under "In the app", above the lessons, in
+    one list. (A first version put a separate "Looking for a feature, not a lesson? Find anything" card in Help; the
+    bandleader, Dec 25: "you added a second search bar get rid of that second one". Removed the same day.)
   - **Features:** a plain name, where it lives ("Setlists → a setlist → ⋮ → Stage mode"), **Take me there** and, where a
     Help lesson or Show me walkthrough exists, **Show me how**. Take me there really opens it: a tab's ⋮ item is
     tapped for him with the menu kept out of sight; "which setlist?" opens the next gig's setlist (or the band's only
@@ -5610,12 +5612,14 @@ function, so i could type in a word like Stage, and id get a list of tappable op
     adds songs, a gig and its setlist and sends it, all through the app; Rue joins with Kit's link and, as a musician
     with no shortcuts, types "stage" (Take me there opens Stage mode on Dockside Set), "lyrics" (Songs, the hint, the
     Lyrics card ringed), "alerts" (My notifications), "on stage" (the On stage row ringed), "harbor" (the song); sees
-    Publish and Invite as Bandleader only while Kit gets Take me there; Help's search hands "stage" to Find; and with
+    Publish and Invite as Bandleader only while Kit gets Take me there; Help's one search box lists Stage mode with Take me there above the
+    lessons, and Help has exactly one search input; and with
     her phone offline, Find and Take me there still work. Shortcuts named in the test: emulator accounts, Playwright's
     offline switch, the theme switch for pictures. Unit FIND1–FIND6. Pictures:
     [samples/find/](samples/find/) (430 px, dark and light).
 - [ ] **FIND-TAB-MENUS** *(a visual change outside Home ⋮ and Help: needs the bandleader's yes)* The same Find anything
-  box at the top of every tab's ⋮ (Setlists, Songs, Calendar, Chat, Mates, Pay), where he looked first. Built and off
+  box at the top of the ⋮ of the tabs with no search of their own (Setlists, Calendar, Mates, Pay; not Songs or Chat,
+  which have their own search box: one search per screen), where he looked first. Built and off
   (`window.OOT_FIND_IN_TAB_MENUS`); turning it on is one line. *Who gets stuck without it:* someone who, like him, opens
   the ⋮ of the tab they think it's on. *Pictures:* samples/find/proposal-tabmenu-before/after-{dark,light}.png.
   *Proof:* each tab's ⋮ shows the box first; the menu tests' item lists are unchanged (it isn't a menu row).

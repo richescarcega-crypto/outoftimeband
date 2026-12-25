@@ -33314,8 +33314,9 @@ function _ootHelpSheetEntry(sheet, closeFn, tab){
   b.innerHTML = '<span class="songs-sheet-btn-icon">▶</span><span style="flex:1;"><span class="songs-sheet-btn-label">Lessons for this tab</span></span>';
   b.onclick = function(e){ e.stopPropagation(); try { closeFn(); } catch(x){} setTimeout(function(){ _ootOpenHelp({ groups: groups }); }, 0); };
   sheet.appendChild(b);
-  // FIND-ANYTHING proposal (not on until the bandleader says yes): the Find anything box at the top of every tab's ⋮.
-  if(window.OOT_FIND && window.OOT_FIND_IN_TAB_MENUS){ var hd = sheet.querySelector('.songs-sheet-head'); var fe = OOT_FIND.entry(closeFn); if(hd && hd.nextSibling) sheet.insertBefore(fe, hd.nextSibling); else sheet.appendChild(fe); }
+  // FIND-ANYTHING proposal (not on until the bandleader says yes): the Find anything box at the top of a tab's ⋮, except
+  // Songs and Chat, which have their own search (one search per screen).
+  if(window.OOT_FIND && window.OOT_FIND_IN_TAB_MENUS && tab !== 'songs' && tab !== 'chat'){ var hd = sheet.querySelector('.songs-sheet-head'); var fe = OOT_FIND.entry(closeFn); if(hd && hd.nextSibling) sheet.insertBefore(fe, hd.nextSibling); else sheet.appendChild(fe); }
 }
 /** The same entry in the small ⋮ menus (Add Song, Song details, the flyer, Chat). */
 function _ootFbPopItem(){ return _ootFbOnNow() ? { label: '💬 ' + _ootFbEntryLabel(), cls: 'oot-fb-entry', fn: _ootFbOpen } : null; }

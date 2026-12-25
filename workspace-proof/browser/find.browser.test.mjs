@@ -10,8 +10,8 @@
 //         rings the On stage row. "harbor" finds the song under In your band and opens it.
 //   FIND2 role-aware: Rue sees Publish and Invite only as "Bandleader only" (no Take me there); Kit, on his phone, gets
 //         Take me there for both. A search with no match says so kindly and offers Send feedback, filled in.
-//   FIND3 Help: Help's own search box offers "Find … anywhere in the app", which opens Find with the same words; the
-//         phone's Back closes Find.
+//   FIND3 Help: Help keeps its one search box, and typing "stage" there lists Stage mode (where it lives, Take me there)
+//         above the lessons; Take me there opens it. The phone's Back closes Find.
 //   FIND4 no signal: with Rue's phone offline, Find still lists everything and Take me there still opens Stage mode.
 // Shortcuts a musician can't take (named, per CLAUDE.md): emulator accounts and the test build (`?accounts=1`); no signal
 // is Playwright's offline switch on Rue's browser (a phone in a basement venue); the phone's Back is page.goBack();
@@ -241,22 +241,36 @@ test('FIND2 leader-only actions show to a musician as Bandleader only; the bandl
   await k.waitForSelector('#oot-stageset', { state: 'visible' });
 });
 
-test('FIND3 Help\'s search box offers Find … anywhere in the app', { timeout: 120000 }, async () => {
+test('FIND3 Help keeps one search box, and it finds features too: "stage" lists Stage mode with Take me there, plus the lessons', { timeout: 120000 }, async () => {
   const p = rue.page;
   await J.openTab(p, 'home', '#home-menu-btn');
   await openHomeMenu(p);
   await p.click('#home-action-sheet .hm-help');
   await p.waitForSelector('#oot-help #hlp-find-input');
-  assert.match(await p.innerText('#oot-help .hlp-findall'), /Looking for a feature, not a lesson\? Find anything/);
+  // The bandleader, Dec 25: "you added a second search bar get rid of that second one". One search on Help.
+  assert.equal(await p.locator('#oot-help input').count(), 1, 'Help has exactly one search input');
+  assert.equal(await p.locator('#oot-help input[type="search"]').count(), 1);
+  assert.equal(await p.locator('#oot-help .oot-find-entry, #oot-help .hlp-findall').count(), 0, 'no second entry point to search');
+  assert.ok(await p.locator('#oot-help .hlp-feats').isHidden(), 'nothing extra before typing');
   await p.fill('#oot-help #hlp-find-input', 'stage');
-  assert.match(await p.innerText('#oot-help .hlp-findall'), /Find “stage” anywhere in the app/);
-  await shot(p, 'help-findall');
-  await p.click('#oot-help .hlp-findall');
-  await p.waitForSelector('#oot-find #fnd-input');
+  await p.waitForTimeout(80);
+  const feats = await p.$$eval('#oot-help .hlp-feats .hlp-ff:not(.hlp-ff-lo) .hlp-ff-n', (els) => els.map((e) => e.textContent));
+  assert.equal(feats[0], 'Stage mode', 'the feature first: ' + feats);
+  const card = p.locator('#oot-help .hlp-ff[data-f="stage-mode"]');
+  assert.equal(await card.locator('.hlp-ff-w').innerText(), 'Setlists → a setlist → ⋮ → Stage mode');
+  const lessons = await p.$$eval('#oot-help .hlp-topic:not([hidden]) .hlp-item:not([hidden]) b', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent));
+  assert.ok(lessons.includes('Print or share a setlist'), 'and the lessons, in the same list: ' + lessons);
+  assert.ok(await p.locator('#oot-help .hlp-nofind').isHidden());
+  await shot(p, 'help-search-stage');
+  await card.locator('.hlp-ff-go').click();
+  await p.waitForSelector('#oot-stagemode');
   assert.equal(await p.locator('#oot-help').count(), 0, 'Help closed');
-  assert.equal(await p.inputValue('#oot-find #fnd-input'), 'stage');
-  assert.ok((await featureNames(p)).includes('Stage mode'));
+  assert.equal(await p.innerText('#oot-stagemode .sm-title'), 'Harbor Lights', 'Stage mode on the next gig\'s setlist');
+  await p.click('#oot-stagemode .sm-x');
+  await p.waitForSelector('#oot-stagemode', { state: 'detached' });
   // The phone's Back closes Find and stays in the app (Playwright's goBack is the history step Android's Back takes).
+  await J.openTab(p, 'home', '#home-menu-btn');
+  await openFind(p);
   await p.goBack({ waitUntil: 'commit' }).catch(() => {});
   await p.waitForSelector('#oot-find', { state: 'detached', timeout: 5000 });
   assert.ok(await p.locator('#tb-home').isVisible(), 'still in the app');

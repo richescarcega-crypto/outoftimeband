@@ -290,7 +290,7 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
   }
   await box.fill('zzqx');
   assert.equal(await shown().then((a) => a.length), 0);
-  assert.match(await page.innerText('#oot-help .hlp-nofind'), /No tutorials match "zzqx"/);
+  assert.match(await page.innerText('#oot-help .hlp-nofind'), /Nothing matches "zzqx"/);
   await page.click('#oot-help .hlp-fclear');
   assert.equal(await box.inputValue(), '');
   assert.ok(await page.locator('#oot-help .hlp-nofind').isHidden());
@@ -338,7 +338,7 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await openHelp(page);
   assert.equal(await page.locator('#oot-help .hlp-path, #oot-help .hlp-segb, #oot-help .hlp-upnext').count(), 0, 'no role section for a musician');
   // The overview is the first thing in the list, big, with Watch first; Start here follows it.
-  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-findall)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
+  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-feats)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
   assert.deepEqual(order.slice(0, 2), ['hlp-item', 'hlp-topic:start'], 'the overview, then Start here: ' + order.join(' '));
   const hero = page.locator('#oot-help .hlp-overview');
   assert.ok(await hero.evaluate((e) => e.classList.contains('hlp-hero') && !e.classList.contains('hlp-hero-done')));

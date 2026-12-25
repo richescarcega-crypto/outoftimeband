@@ -464,13 +464,21 @@
     '#oot-help .hlp-find .hlp-fico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;}',
     '#oot-help .hlp-find .hlp-fclear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#cfe0ff;font-size:20px;cursor:pointer;}',
     '#oot-help .hlp-nofind{margin:14px 4px;color:#cfe0ff;font-size:15px;}',
-    // FIND-ANYTHING: the way from Help's search to the whole app's (js/oot-find.js).
-    '#oot-help .hlp-findall{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:48px;margin:12px 0 2px;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(245,197,24,.75);background:rgba(245,197,24,.1);color:#fff;font:500 15px/1.3 "Exo 2",system-ui,sans-serif;text-align:left;cursor:pointer;}',
-    '#oot-help .hlp-findall .hlp-fa-tx{flex:1;min-width:0;}',
-    '#oot-help .hlp-findall b{color:#f5c518;}',
-    '#oot-help .hlp-findall .hlp-fa-chev{color:#f5c518;font-size:20px;}',
-    'body.light #oot-help .hlp-findall{background:#fff6cf;color:#14213d;border-color:#c99a00;}',
-    'body.light #oot-help .hlp-findall b,body.light #oot-help .hlp-findall .hlp-fa-chev{color:#7a5600;}',
+    // FIND-ANYTHING (Dec 25): Help's one search box also lists the app's features (js/oot-find.js), above the lessons.
+    '#oot-help .hlp-feats{margin:12px 0 4px;}',
+    '#oot-help .hlp-feats-h{margin:0 4px 8px;font:700 13px/1.2 "Exo 2",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f5c518;}',
+    '#oot-help .hlp-ff{margin:0 0 10px;padding:12px;border-radius:14px;background:#13254a;border:1.5px solid rgba(143,194,255,.35);}',
+    '#oot-help .hlp-ff-n{display:block;font:700 17px/1.25 "Exo 2",system-ui,sans-serif;color:#fff;}',
+    '#oot-help .hlp-ff-w{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:#cfe0ff;}',
+    '#oot-help .hlp-ff-go{margin-top:10px;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid #f5c518;background:#f5c518;color:#14213d;font:700 15px/1.1 "Exo 2",system-ui,sans-serif;cursor:pointer;}',
+    '#oot-help .hlp-ff.hlp-ff-lo{background:transparent;border-style:dashed;}',
+    '#oot-help .hlp-ff-pill{display:inline-block;margin-top:8px;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:650;color:#cfe0ff;border:1px solid rgba(207,224,255,.5);}',
+    'body.light #oot-help .hlp-feats-h{color:#7a5600;}',
+    'body.light #oot-help .hlp-ff{background:#f3f6fc;border-color:#c5d2ea;}',
+    'body.light #oot-help .hlp-ff.hlp-ff-lo{background:transparent;}',
+    'body.light #oot-help .hlp-ff-n{color:#14213d;}',
+    'body.light #oot-help .hlp-ff-w,body.light #oot-help .hlp-ff-pill{color:#3a4a6b;border-color:#8a9abb;}',
+    'body.light #oot-help .hlp-ff-go{background:#14213d;border-color:#14213d;color:#f5c518;}',
     'body.light #oot-help .hlp-find input{background:#fff;color:#14213d;border-color:#9cbcf0;}',
     'body.light #oot-help .hlp-find input::placeholder{color:#5a6a86;}',
     'body.light #oot-help .hlp-find .hlp-fclear,body.light #oot-help .hlp-nofind{color:#2a3650;}',
@@ -634,7 +642,7 @@
         FIND + '</div>' +
       '<div class="hlp-list">' +
         hero() +
-        '<button type="button" class="hlp-findall" hidden></button>' +
+        '<div class="hlp-feats" hidden></div>' +
         '<p class="hlp-nofind" role="status" hidden></p>' +
         feat + '<p class="hlp-legend">Every lesson is open to everyone. <b>Bandleader</b> marks lessons for whoever runs the band.</p>' +
         mid + '<div class="hlp-topics">' + tabs + '</div>' + shelf +
@@ -766,25 +774,34 @@
     // HELP-SEARCH (Dec 21): typing narrows every group to the lessons whose name, group or tab holds each word typed;
     // groups with a match open, the rest hide. Clearing puts the groups back as they were.
     (function () {
-      var inp = q('#hlp-find-input'), clr = q('.hlp-fclear'), none = q('.hlp-nofind'), all = q('.hlp-findall');
-      // FIND-ANYTHING (Dec 25): the same words, searched across the whole app (features, songs, setlists: js/oot-find.js).
+      var inp = q('#hlp-find-input'), clr = q('.hlp-fclear'), none = q('.hlp-nofind'), feats = q('.hlp-feats');
+      // FIND-ANYTHING (Dec 25): the same box finds the app's features too (js/oot-find.js): name, where it lives and
+      // Take me there, above the lessons. One box, one list (the bandleader: no second search on Help).
       var F = function () { return typeof window !== 'undefined' && window.OOT_FIND; };
-      var paintAll = function () {
-        if (!all) return;
-        all.hidden = !F();
-        if (!F()) return;
-        var t = inp.value.trim();
-        all.innerHTML = '<span class="hlp-fa-ico" aria-hidden="true">🔎</span><span class="hlp-fa-tx">' + (t ? 'Find \u201c' + esc(t) + '\u201d anywhere in the app' : 'Looking for a feature, not a lesson? <b>Find anything</b>') + '</span><span class="hlp-fa-chev" aria-hidden="true">›</span>';
+      var shown = [];
+      var paintFeats = function (words) {
+        shown = [];
+        if (!feats) return 0;
+        if (!words.length || !F()) { feats.hidden = true; feats.innerHTML = ''; return 0; }
+        var r; try { r = F().search(inp.value, F().ctx()); } catch (e) { r = null; }
+        if (!r) { feats.hidden = true; return 0; }
+        var yes = r.features.slice(0, 4), lo = r.leaderOnly.slice(0, yes.length >= 4 ? 1 : 2);
+        shown = yes;
+        feats.innerHTML = (yes.length || lo.length ? '<p class="hlp-feats-h">In the app</p>' : '') +
+          yes.map(function (f, i) { return '<div class="hlp-ff" data-f="' + esc(f.id) + '"><span class="hlp-ff-n">' + esc(f.name) + '</span><span class="hlp-ff-w">' + esc(f.where) + '</span><button type="button" class="hlp-ff-go" data-i="' + i + '">Take me there</button></div>'; }).join('') +
+          lo.map(function (f) { return '<div class="hlp-ff hlp-ff-lo" data-f="' + esc(f.id) + '"><span class="hlp-ff-n">' + esc(f.name) + '</span><span class="hlp-ff-w">' + esc(f.where) + '</span><span class="hlp-ff-pill">Bandleader only</span></div>'; }).join('');
+        feats.hidden = !(yes.length || lo.length);
+        return yes.length + lo.length;
       };
-      if (all) all.onclick = function () { var t = inp.value; st.top = 0; save(); box.remove(); F().open({ q: t }); };
+      if (feats) feats.onclick = function (e) { var b = e.target.closest('.hlp-ff-go'); if (!b) return; var f = shown[+b.getAttribute('data-i')]; if (!f) return; st.top = 0; save(); box.remove(); F().run(f); };
       var norm = function (t) { return String(t || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
       var rowOf = function (b) { return b.closest('.hlp-irow') || b; };
       var apply = function () {
         var words = norm(inp.value).split(' ').filter(Boolean);
         clr.hidden = !inp.value;
-        paintAll();
         list.classList.toggle('hlp-searching', !!words.length);
         box.querySelectorAll('.hlp-allbar, .hlp-section-title, .hlp-shelfw, .hlp-legend').forEach(function (el) { el.hidden = !!words.length; });
+        var nf = paintFeats(words);
         if (!words.length) { none.hidden = true; box.querySelectorAll('.hlp-topic, .hlp-topic .hlp-item, .hlp-topic .hlp-irow, .hlp-overview').forEach(function (el) { el.hidden = false; }); setOpen(st.open); return; }
         var hits = 0;
         var ovB = q('.hlp-overview'); if (ovB) { var okO = words.every(function (w) { return norm(ovB.textContent + ' overview tour start ' + KEYWORDS.overview).indexOf(w) >= 0; }); ovB.hidden = !okO; if (okO) hits++; }
@@ -801,10 +818,10 @@
           tp.querySelector('.hlp-tbtn').setAttribute('aria-expanded', String(!!n));
           tp.querySelector('.hlp-panel').hidden = !n;
         });
+        hits += nf;
         none.hidden = !!hits;
-        none.textContent = hits ? '' : 'No tutorials match "' + inp.value.trim() + '". ' + (F() ? 'Find it anywhere in the app with the button above, or try another word, like gig, setlist or pay.' : 'Try another word, like gig, setlist or pay, or tell us what you were looking for: Home ⋮ → Send feedback.');
+        none.textContent = hits ? '' : 'Nothing matches "' + inp.value.trim() + '". Try another word, like gig, setlist or pay, or tell us what you were looking for: Home ⋮ → Send feedback.';
       };
-      paintAll();
       inp.addEventListener('input', apply);
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; apply(); } });
       clr.onclick = function () { inp.value = ''; apply(); inp.focus(); };

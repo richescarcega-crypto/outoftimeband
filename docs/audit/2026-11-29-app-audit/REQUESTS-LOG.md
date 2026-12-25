@@ -1152,7 +1152,8 @@ it in other places too: sentence structure and word choice.
 - **Dec 25, "where do i find the Stage Mode thing...i looked in setlist, songs home help menu, then thought, we need a
   search function, so i could type in a word like Stage, and id get a list of tappable options, including take me
   there."** (FIND-ANYTHING): Stage mode is Setlists → a setlist → ⋮ → Stage mode. Built on staging: Find anything, a box
-  at the top of Home ⋮ and in Help ("Find … anywhere in the app"). Typing lists features with where each lives, Take me
+  at the top of Home ⋮, and Help's own search box finds features too (no second box on Help, after his "get rid of that
+  second one"). Typing lists features with where each lives, Take me
   there (it really opens it: "stage" opens Stage mode on the next gig's setlist) and Show me how where a lesson exists;
   the band's own songs, setlists, gigs and mates under In your band; the matching lessons. Leader jobs show to musicians
   as Bandleader only. Works with no signal. A check fails if a ⋮ item or lesson is added without an index entry. Needs
@@ -1182,3 +1183,7 @@ it in other places too: sentence structure and word choice.
   - At most 100 px tall (243 before); "✓ Watched · Watch again" once seen.
   - Start here shows on a phone's first screen.
   - Pictures: samples/tutorials-reorg/after-b2-*. On staging only.
+- **Dec 25, "It looks like we already had a search bar at the top ... you added a second search bar get rid of that
+  second one"** (FIND-ANYTHING): the "Find anything" card under Help's search is gone. Help's one search box now lists
+  the matching features (where each lives, Take me there) above the lessons. A test checks Help has exactly one search
+  input. Pictures: samples/find/help-search-stage-{dark,light}.png.

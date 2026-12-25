@@ -787,5 +787,5 @@
 
   return { FEATURES: FEATURES, NOT_INDEXED: NOT_INDEXED, LESSON_ONLY: LESSON_ONLY, MENUS: MENUS, TAB_NAMES: TAB_NAMES, SUGGEST: SUGGEST,
     norm: norm, tokens: tokens, score: score, access: access, search: search, pickSetlist: pickSetlist, nextGig: nextGig,
-    open: open, entry: entry, run: run, CSS: CSS };
+    open: open, entry: entry, run: run, ctx: ctxNow, CSS: CSS };
 });
