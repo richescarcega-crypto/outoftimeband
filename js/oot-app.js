@@ -5594,7 +5594,13 @@ function _ootFlyerNeeds(ev){
     return _ootFlyerVenue(det, f).then(function(v){ var nowT = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), v); _ootFlyerRecordSource(ev, f, nowT); return _ootFlyerStale(f, nowT, det.canceled); });
   };
   if(c !== undefined && c !== null) return Promise.resolve(calc(c)).catch(function(){ return []; });
-  return _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){ _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; return calc(_ootFlyerCache[String(ev.id)]); }).catch(function(){ return []; });
+  return _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){
+    // OFFLINE-SHOW (Dec 25): while the app is still reaching the server, the answer can come from the phone's copy,
+    // which may not hold a flyer saved elsewhere (another phone, the r968 move: migration MIG3). "None here" from the
+    // copy is not known yet, so the button stays "Flyer" and asks again instead of saying "Make flyer".
+    if(!s.exists && s.metadata && s.metadata.fromCache && navigator.onLine !== false) return [];
+    _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; return calc(_ootFlyerCache[String(ev.id)]);
+  }).catch(function(){ return []; });
 }
 /** "date and show time" from flyerReasons ("Date changed from … to …"). */
 function _ootFlyerWhat(reasons){
