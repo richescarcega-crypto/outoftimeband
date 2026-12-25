@@ -211,7 +211,7 @@
   },
   {
    "id": "flyerlook",
-   "text": "Your new photo is in, with the gig's details on top.",
+   "text": "A green note says Photo added to this flyer. The gig's details stay on top.",
    "who": "pat"
   },
   {
@@ -526,7 +526,7 @@
   {
    "id": "end4",
    "who": "pat",
-   "text": "Here they are, sorted by task."
+   "text": "This overview comes first, then the lessons, sorted by task."
   },
   {
    "id": "end5",
@@ -546,13 +546,13 @@
   {
    "id": "fb1",
    "who": "pat",
-   "text": "From Home, tap the three dots.",
+   "text": "Closing Help brings back the menu.",
    "menuAgain": true
   },
   {
    "id": "fb2",
    "who": "pat",
-   "text": "Then tap Send feedback.",
+   "text": "Tap Send feedback.",
    "taps": [
     "Send feedback"
    ]

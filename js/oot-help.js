@@ -170,7 +170,7 @@
   // (only a Show me walkthrough lists it), never shown as a dead "Coming soon" row. The filming queue is LESSONS-STATUS.md.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'An app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '8:17', rev: '85cb35e3', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '7:44', rev: '2ef46e5d', burned: false },   // narrated, no captions in the picture
     topics: [
       { id: 'start', title: 'Start here', lessons: [
         // 'start-band' (Create your band) and 'invited' (Got an invite?) retired Dec 13 (second-band and invite teach them).

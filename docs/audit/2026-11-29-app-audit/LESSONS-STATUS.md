@@ -16,7 +16,7 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 
 | # | Lesson | Status | Why |
 |---|---|---|---|
-| 0 | Watch the overview | re-film | Stage (setlist ⋮), Logo (Home ⋮, the closing logo), Fixture; the long requested holds (the bandleader asked the design team to decide, Dec 25) |
+| 0 | Watch the overview | installed Dec 25 (take 59 at 2703a31, 7:44, rev 2ef46e5d) | New GigLine title and end cards (seamless gold), Printable setlist in the setlist ⋮, Switch band with only the ×, Help closing back to the menu, Home (no menu) after Done; every pause 3 s or less (HARD RULE 14) |
 | 1 | Add your profile photo | up to date | filmed Dec 24 on the lesson band; last line re-voiced Dec 25 for the new title ("Next: Read reminders and choose your alerts.", 593566c) |
 | 2 | Read reminders and choose your alerts | up to date | take 50 (Dec 25: new logo, lesson band) installed in 9a9a02c; last line re-voiced for Band look's new title (593566c) |
 | 3 | Add your band's logo and photo | re-film | Logo (Home ⋮), Fixture; filmed Dec 18. Take 55 (Dec 25) not installed: 4.0 s quiet before "tap Save" (HARD RULE 14, trimmed for the next take) and filmed before CLOSE-BACK-ALL (Change logo's X now returns to the Home ⋮ menu) |

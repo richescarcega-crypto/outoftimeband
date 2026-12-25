@@ -55,8 +55,14 @@ async function logoCard(pg, on) {
     if (!show) { if (c) c.remove(); return; }
     if (c) return;
     c = document.createElement('div'); c.id = 'ov-logo-card';
-    c.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#f5c619;display:flex;align-items:center;justify-content:center;padding:6vw;';
-    c.innerHTML = '<img src="brand/GigLine-stacked-gold.png" alt="GigLine" style="width:100%;max-width:100%;max-height:92vh;object-fit:contain;display:block">';
+    // Logo review (Dec 25, take 55): the new pack's square has its own gold gradient (#f8cf29 at the top to #f0ba0c at the
+    // bottom), so on a flat gold card it showed as a pasted box. The square now fills the width, and the card above and
+    // below it carries on its own top and bottom rows (the same picture, stretched), so no edge shows.
+    const L = 'brand/GigLine-stacked-gold.png';
+    c.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#f5c619;display:flex;flex-direction:column;';
+    c.innerHTML = '<div style="flex:1;background:url(' + L + ') top/100% 4000% no-repeat"></div>' +
+      '<img src="' + L + '" alt="GigLine" style="width:100%;display:block">' +
+      '<div style="flex:1;background:url(' + L + ') bottom/100% 4000% no-repeat"></div>';
     document.body.appendChild(c);
   }, on);
   if (on) await pg.waitForFunction(() => { const i = document.querySelector('#ov-logo-card img'); return i && i.complete && i.naturalWidth > 0; });
@@ -236,11 +242,10 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   assert.deepEqual((await p.locator('#oot-onboard .onb-band b').allInnerTexts()).sort(), [SIDE, 'Harbor Street Band'].sort(), 'Pat is in both bands');
   const harbor = p.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).first();
   R.say(pat, 'switchback');
-  if (RECORD) R.afterNextTap(async () => { await J.waitOnb(p, 'none'); await clearTapRing(p); await p.waitForTimeout(900); });
+  if (RECORD) R.afterNextTap(async () => { await J.waitOnb(p, 'none'); await clearTapRing(p); });   // take 56: 3.6 s with 300 ms more
   await P.tap(pat, harbor, 'Harbor Street Band', harbor.locator('b').first());
   await J.waitOnb(p, 'none');
-  await J.homeShows(p, 'Harbor Street Band');
-  await R.settle();
+  await J.homeShows(p, 'Harbor Street Band');   // OV-QUIET take 55: 5.8 s here; "Home is where you start" follows at once
   const reh = p.locator('#oot-twin .oot-pill-reh').first(), gigPill = p.locator('#oot-twin .oot-pill-gig').first();
   assert.match(flat(await reh.innerText()), /^NEXT REHEARSAL Run-through for Pier Street Tue, Dec 15 · 7:00 PM$/);
   assert.match(flat(await gigPill.innerText()), new RegExp('^NEXT GIG ' + GIG + ' Sat, Dec ' + DAY + ' · Load-in ' + PIER.loadin + '$'));
@@ -371,20 +376,40 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
   // The phone's own picker can't be filmed: Playwright takes the file chooser the tap opens (SHORTCUT: fileChooser.setFiles).
   const chooser = p.waitForEvent('filechooser');
+  // OV-QUIET (design review, Dec 25): the photo arrives at once, so no 2 s hold after this tap (it was 4.6 s of quiet).
+  if (RECORD) R.afterNextTap(async () => { await p.waitForTimeout(300); });
   await P.tap(pat, choose, 'Choose a photo', choose.locator('.med-pick-t'));
   await (await chooser).setFiles(path.join(FIX, 'flyer-waterfront-mic.jpg'));
   await p.locator('#oot-flyer-import .fim-stage').waitFor({ state: 'visible' });
   await R.settle();
-  if (RECORD) await p.waitForTimeout(800);
   R.say(pat, 'flyeruse');
+  // OV-QUIET: the green note was up for 4 s with nothing said about it (style: a note is spoken while it's up). The
+  // next line starts as the photo lands and names the note, ringed, then the flyer.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-flyer-import', { state: 'detached' }); await p.waitForTimeout(200); });
   await P.tap(pat, p.locator('#oot-flyer-import .fim-use'), 'Use this image');
   await p.waitForSelector('#oot-flyer-import', { state: 'detached' });
   assert.equal(await canvas.getAttribute('data-design'), 'band-photo');
-  await toastsOff(p);
   R.say(pat, 'flyerlook');
-  await R.show(pat, canvas);
+  const addedNote = p.locator('#app-toast', { hasText: 'Photo added to this flyer' });
+  // Take 51: the ring was asked for while the note and the flyer were still sliding in (never "stable"); they settle first.
+  if (RECORD) {
+    await addedNote.waitFor({ state: 'visible', timeout: 5000 });
+    await p.waitForTimeout(350);
+    // The note sits over the flyer's top bar while the flyer sheet is open and is never "still" to Playwright (takes 51
+    // and 53 timed out on it), so its ring is drawn on its box as it stands (footage only, like every ring).
+    const nb = await addedNote.boundingBox();
+    if (nb) await p.evaluate((x) => window.__spot(x), nb);
+    await p.waitForTimeout(1400);
+    // Takes 51 and 53: the flyer was still gliding into place after the photo landed, so the ring never found it
+    // still. It's ringed once its box has stopped moving.
+    let last = null;
+    for (let k = 0; k < 25; k++) { const b = await canvas.boundingBox(); if (last && b && Math.abs(b.y - last.y) < 1 && Math.abs(b.height - last.height) < 1) break; last = b; await p.waitForTimeout(200); }
+    await R.spot(pat, canvas); await p.waitForTimeout(1300); await R.unspot(pat);
+  }
   await R.settle();
+  await toastsOff(p);
   // Review r1-B: each size ringed as it's named (Post and Story, then Print). FLYER-B: they're in Size ▾.
+  if (RECORD) R.afterNextTap(async () => { await p.locator('.cal-ev-menu[data-for="flyer-size"] .fly-format[data-format="print"]').waitFor({ state: 'visible' }); await p.waitForTimeout(200); });
   await P.tap(pat, p.locator('#oot-flyer .fly-size'), null);
   const fmt = (k) => p.locator('.cal-ev-menu[data-for="flyer-size"] .fly-format[data-format="' + k + '"]');
   await fmt('print').waitFor({ state: 'visible' });
@@ -395,7 +420,6 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   R.say(pat, 'flyer4');
   await R.showEach(pat, [fmt('print')], 1500);
   await R.settle();
-  if (RECORD) await p.waitForTimeout(800);
   await p.click('.cal-ev-menu[data-for="flyer-size"] .songs-sheet-x');
   // Request 322: no "Tap the X" lines. The unsaved flyer would ask "Close without saving?", so the flyer and the gig
   // page close between cuts (off camera) and the tour picks up on the Calendar.
@@ -411,7 +435,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await toastsOff(p); await clearTapRing(p);
   if (RECORD) await p.waitForTimeout(1200);
   g = R.seg.start(pat, 'pat');
-  await P.hold(pat, 1200);
+  await P.hold(pat, 600);   // OV-QUIET: the Calendar is up before Songs is named
 
   // ── Songs. ──
   R.say(pat, 'songs');
@@ -443,20 +467,21 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.show(pat, p.locator('#library-list'));
   await R.settle();
   R.say(pat, 'songs7');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#song-info-modal.on'); await clearTapRing(p); await p.waitForTimeout(900); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#song-info-modal.on'); await clearTapRing(p); await p.waitForTimeout(300); });
   const sallyTitle = sally.locator('.song-card-title').first();
   await sally.scrollIntoViewIfNeeded();   // SHORTCUT (a finger scroll)
   assert.ok(L.LINE.songs7.text.includes(SALLY));
   await P.tap(pat, sallyTitle, SALLY);
   await p.waitForSelector('#song-info-modal.on');
   await ovShot(p, 'song-details');
-  if (RECORD) await p.waitForTimeout(1500);
+  if (RECORD) await p.waitForTimeout(700);   // OV-QUIET: the song's details are seen before the line
   R.say(pat, 'songs8');
   await R.settle();
-  // Request 275: the line lingers two seconds, so the thought is clearly done before setlists start.
-  if (RECORD) await p.waitForTimeout(2000);
+  // Request 275: the line lingers two seconds, so the thought is clearly done before setlists start (OV-QUIET: the
+  // settle's 0.8 s counts toward them).
+  if (RECORD) await p.waitForTimeout(700);   // with the settle and the close's ring, about 2.5 s before anything moves
   // Request 322: the song closes without a line of its own.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(900); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(400); });
   await R.closeTap(pat, p.locator('#song-info-modal button[aria-label="Close song details"]'));
   await p.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 8000 });
 
@@ -508,7 +533,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(pat, 'sets8');
   await R.settle();
-  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => ![...document.querySelectorAll('button.songs-sheet-btn')].some((b) => b.offsetParent), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(700); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => ![...document.querySelectorAll('button.songs-sheet-btn')].some((b) => b.offsetParent), null, { timeout: 8000 }); await clearTapRing(p); await p.waitForTimeout(300); });
   await R.closeTap(pat, p.locator('.songs-sheet-x:visible').first());
   await p.waitForFunction(() => ![...document.querySelectorAll('button.songs-sheet-btn')].some((b) => b.offsetParent), null, { timeout: 8000 });
 
@@ -528,20 +553,21 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   // Request 294: open Band Chat to show Sam's message, let it linger, then a break before the next tab.
   R.say(pat, 'chatband');
   const samMsg = p.locator('#cmsgs', { hasText: EARLY });
-  if (RECORD) R.afterNextTap(async () => { await samMsg.waitFor({ state: 'visible' }); await p.waitForTimeout(700); });
+  if (RECORD) R.afterNextTap(async () => { await samMsg.waitFor({ state: 'visible' }); await p.waitForTimeout(300); });
   const bandRow = p.locator('#chat-threads .chat-band-row .chat-thread-open');
   await P.tap(pat, bandRow, 'Band Chat', bandRow.getByText('Band Chat', { exact: true }).first());
   await p.waitForSelector('#chat-thread-screen', { state: 'visible' });
   await samMsg.waitFor({ state: 'visible', timeout: 15000 });
   await R.settle();
-  if (RECORD) await p.waitForTimeout(2000);   // the message lingers on screen
+  // Request 294: the message lingers on screen. OV-QUIET (design review): ringed while it lingers, so the eye is on it.
+  if (RECORD) { await R.spot(pat, p.locator('#cmsgs').getByText(EARLY).last()); await p.waitForTimeout(900); await R.unspot(pat); }   // take 56: 3.6 s with a 1.5 s ring
   R.say(pat, 'chatmore');   // request 322: the chat lessons, said over the open chat
-  await R.settle();
+  // OV-QUIET take 55 (5.1 s): Back is ringed as the line ends, not after a settle.
   // Request 322: the chat closes (Back) and the tour returns to Home, with no line of its own.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(600); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
   await R.closeTap(pat, p.locator('#chat-thread-screen .chat-back-btn'));
   await p.waitForSelector('#chat-threads .chat-band-row', { state: 'visible' });
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-home.on #home-menu-btn'); await clearTapRing(p); await p.waitForTimeout(900); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-home.on #home-menu-btn'); await clearTapRing(p); await p.waitForTimeout(400); });
   await R.closeTap(pat, p.locator('#tb-home'));
   await p.waitForSelector('#sc-home.on #home-menu-btn');
 
@@ -625,15 +651,17 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.quick(pat, owedPill);   // review r1-B: "Tap it" (no curly-apostrophe label in the captions)
   await p.waitForSelector('#oot-pay-owed .po-row');
   assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 5, 'Who’s owed lists the five people');
-  if (RECORD) await p.waitForTimeout(1500);   // the list stays on screen before it closes
+  if (RECORD) await p.waitForTimeout(700);   // the list is seen before the line (OV-QUIET)
   await ovShot(p, 'pay-owed');
   // Request 276: while the list is open, point to the Pay lessons for recording a payment and clearing what's owed.
   R.say(pat, 'payowedtip');
   await R.settle();
-  if (RECORD) await p.waitForTimeout(1800);   // request 276: the list lingers another second after the line
+  // Request 276: the list lingers another second after the line (the settle, this and the X's ring: about 2.2 s).
+  // OV-QUIET take 55: 6.0 s here; the next line starts as the list closes.
+  // Take 56: still 4.9 s (the close's ring and its 2 s after-wait); the next line now starts as the sheet goes.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-owed', { state: 'detached' }); });
   await R.closeTap(pat, p.locator('#oot-pay-owed .ps-close'));   // request 322: no "Tap the X" line
   await p.waitForSelector('#oot-pay-owed', { state: 'detached' });
-  await R.settle();
   const newEntry = p.locator('#sc-pay button.ab').first();
   // Review r1-B + MENU-RULE: New pay entry is ringed and named, not opened (its choices are the Getting paid lessons).
   // Request 322 (an overview-only exception to the menu rule, asked for by the bandleader): New pay entry opens and
@@ -647,9 +675,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.show(pat, p.locator('#pay-more .pay-new-split'));
   await R.settle();
   R.say(pat, 'paynew3');
-  await R.show(pat, p.locator('#pay-more .pm-ask-btn'));
-  await R.settle();
-  if (RECORD) R.afterNextTap(async () => { await p.locator('#pay-more').waitFor({ state: 'hidden' }); await clearTapRing(p); await p.waitForTimeout(500); });
+  await R.show(pat, p.locator('#pay-more .pm-ask-btn'));   // OV-QUIET take 55: no settle; the fold's ring follows
+  if (RECORD) R.afterNextTap(async () => { await p.locator('#pay-more').waitFor({ state: 'hidden' }); await clearTapRing(p); await p.waitForTimeout(200); });
   await R.closeTap(pat, newEntry);
   await p.locator('#pay-more').waitFor({ state: 'hidden' });
   const logPill = p.locator('#pay-balances .pb-pill', { hasText: 'Pay log' }).first();
@@ -661,13 +688,12 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await ovShot(p, 'pay-log');
   // Review r2-B: what the Pay log holds, then closed and back to Home on camera.
   R.say(pat, 'paylog2');
-  await R.show(pat, p.locator('#oot-pay-log #pl'));
-  await R.settle();
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 }).catch(() => {}); await clearTapRing(p); await p.waitForTimeout(700); });
+  await R.show(pat, p.locator('#oot-pay-log #pl'));   // OV-QUIET take 55 (3.9 s): the X is ringed as the line ends
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 }).catch(() => {}); await clearTapRing(p); await p.waitForTimeout(300); });
   await R.closeTap(pat, p.locator('#oot-pay-log .ps-close'));   // request 322: no line of its own
   await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 });
   R.say(pat, 'payhome');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-home.on #home-menu-btn'); await clearTapRing(p); await p.waitForTimeout(900); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-home.on #home-menu-btn'); await clearTapRing(p); await p.waitForTimeout(400); });
   await P.tap(pat, p.locator('#tb-home'), 'Home', p.locator('#tb-home span').nth(1));
   await p.waitForSelector('#sc-home.on #home-menu-btn');
   await R.settle();
@@ -687,8 +713,11 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.waitForSelector('#oot-help .hlp-overview', { state: 'visible' });
   const startBtn = p.locator('#oot-help #hlp-t-start');
   assert.equal(await startBtn.getAttribute('aria-expanded'), 'false');   // every group closed, so all of them show
+  // TUTORIALS-REORG (ec38fc0): Help opens on the overview's gold Watch first card, then Start here and All lessons.
+  // The card, then the headings, each ringed as it's named.
+  await p.locator('#oot-help .hlp-hero .hlp-first').waitFor({ state: 'visible' });
   R.say(pat, 'end4');
-  await R.show(pat, p.locator('#oot-help .hlp-topics'));
+  await R.showEach(pat, [p.locator('#oot-help .hlp-hero'), p.locator('#oot-help .hlp-topics')], 1500);
   await R.settle();
   R.say(pat, 'end5');
   if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-help #hlp-p-start').waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(400); });
@@ -696,29 +725,27 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await p.locator('#oot-help #hlp-p-start').waitFor({ state: 'visible' });
   assert.equal(await startBtn.getAttribute('aria-expanded'), 'true');
   await R.settle();
-  if (RECORD) await p.waitForTimeout(2000);   // Dec 15: the first lessons stay on screen two seconds
+  if (RECORD) await p.waitForTimeout(800);   // Dec 15: the first lessons stay on screen two seconds (from the tap: 0.4 + 0.8 + 0.8)
   R.say(pat, 'end6');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => document.querySelector('#oot-help #hlp-t-start').getAttribute('aria-expanded') === 'false'); await clearTapRing(p); await p.waitForTimeout(1200); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForFunction(() => document.querySelector('#oot-help #hlp-t-start').getAttribute('aria-expanded') === 'false'); await clearTapRing(p); await p.waitForTimeout(400); });
   await P.quick(pat, startBtn);
   await p.waitForFunction(() => document.querySelector('#oot-help #hlp-t-start').getAttribute('aria-expanded') === 'false');
-  await R.settle();
-  if (RECORD) await p.waitForTimeout(1200);
 
   // ── Request 277: a GigLine welcome on the logo, how to send comments, and the logo again to close. ──
+  // The bandleader (Dec 17): feedback comes before the closing, so the video ends on the welcome and the logo.
+  // OV-QUIET take 55 (6.6 s between "close it" and this line): Help closes under the line's first words.
+  R.say(pat, 'logo3');
   await R.closeTap(pat, p.locator('#oot-help .hlp-close'));   // request 322: no "Tap the X" line
   await p.waitForSelector('#oot-help', { state: 'detached' });
   await R.settle();
-  // The bandleader (Dec 17): feedback comes before the closing, so the video ends on the welcome and the logo.
-  R.say(pat, 'logo3');
-  await R.settle();
+  // CLOSE-BACK-ALL (99ed079): Help, opened from Home ⋮, closes back onto the menu, so fb1 says so (it said "From Home,
+  // tap the three dots" when the X went to Home) and the menu's Send feedback is tapped from there.
   R.say(pat, 'fb1');
-  await P.quick(pat, p.locator('#home-menu-btn'));
   const fbItem = p.locator('#home-menu-popup .oot-fb-entry');
   await fbItem.waitFor({ state: 'visible' });
-  // Request 345 (the bandleader, Dec 20): the menu line was said at end2 already, so it isn't said again here; the menu
-  // stays open a moment so the viewer sees it, then fb2 taps Send feedback.
-  await R.settle();
-  if (RECORD) await p.waitForTimeout(1200);
+  if (RECORD) await R.spot(pat, p.locator('#home-menu-popup #home-action-sheet'));
+  await R.settle();   // OV-QUIET take 55 (4.6 s): the menu is seen during the settle; no extra wait
+  if (RECORD) await R.unspot(pat);
   R.say(pat, 'fb2');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-card'); await p.waitForTimeout(500); });
   await P.tap(pat, fbItem, 'Send feedback', fbItem.getByText('Send feedback', { exact: true }).first());
@@ -728,16 +755,15 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await P.tap(pat, idea, 'I have an idea', idea);
   assert.equal(await idea.getAttribute('aria-checked'), 'true');
   R.say(pat, 'fb4');
-  await R.type(pat, p.locator('#oot-fb .fb-text'), 'Love the Pay tab! Could it remind us when someone is still owed?', 45);
+  await R.type(pat, p.locator('#oot-fb .fb-text'), 'Love the Pay tab! Could it remind us when someone is still owed?', 30);
   const send = p.locator('#oot-fb .fb-send');
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-done', { timeout: 30000 }); await p.waitForTimeout(500); });
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-fb .fb-done', { timeout: 30000 }); await p.waitForTimeout(300); });
   await P.tap(pat, send, 'Send', send);
   await p.waitForSelector('#oot-fb .fb-done', { timeout: 30000 });
   assert.match(flat(await p.innerText('#oot-fb .fb-done')), /Sent\. Thank you!.*The GigLine team will see it/);
   await ovShot(p, 'feedback-sent');
   R.say(pat, 'fb5');
   await R.settle();
-  if (RECORD) await p.waitForTimeout(800);
   R.say(pat, 'fb6');
   const done = p.locator('#oot-fb button', { hasText: /^Done$/ }).first();
   await P.tap(pat, done, 'Done', done);
@@ -748,9 +774,9 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await logoCard(p, true);
   R.seg.badge(g, pat, '');   // no "Pat's phone" badge over the closing logo
   await ovShot(p, 'logo-card');
-  if (RECORD) await p.waitForTimeout(800);
+  if (RECORD) await p.waitForTimeout(400);
   for (const id of ['close1', 'close2', 'close3']) { R.say(pat, id); await R.settle(); }
-  if (RECORD) await p.waitForTimeout(3000);   // the GigLine logo holds as the video ends
+  if (RECORD) await p.waitForTimeout(2200);   // the GigLine logo holds as the video ends (OV-QUIET: with the settle, 3 s)
   R.seg.end(g, pat);
   R.allQuotedChecked();
 
