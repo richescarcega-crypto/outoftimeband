@@ -1066,3 +1066,33 @@ it in other places too: sentence structure and word choice.
   the app and set Pay ⋮ → Who sees the band's money → "Bandmates see the band's money" ("done"). Still open: the
   `oot-cleaner` key (yes-line 4), within three weeks of the first band deletion. The lyrics rule is now live, so
   entry 438 waits only on the next publish.
+
+## 440 — Dec 25: Rich: invitations nobody accepted (Zach and Rachel)
+- "Zach and Rachel... neither has joined the band. I should get some sort of notification and a choice of what to do
+  about it: resend, cancel, etc. That doesn't exist? It needs to. I want to send another invite to them."
+- It didn't exist: a link showed only right after it was made, an expired one couldn't be renewed, and nothing reminded
+  the leader.
+- **Built (dev branch, not live; CHECKLIST "Invitations nobody accepted"):** for owners and admins only.
+  - Invite a musician: each pending row says when it went out ("Sent Dec 12 · not accepted yet") and offers
+    **Send again** (the same link: Copy link, Text it, Share, "Works until …") and Cancel invitation. An expired or
+    canceled one offers **Invite again** (a new link for the same name and role in one tap). The app can't tell
+    whether a link was opened, so it doesn't say.
+  - Home's Needs my attention: "3 invitations not accepted yet · Riley, Sam, Zeke" once a link has waited 3 days or
+    expired unused, and for musicians moved from the original app who haven't joined. Tapping it opens the invitation
+    list; **Stop reminding me** on each row turns it off for that person (saved with my own notification settings).
+    No phone alerts.
+  - Mates: a "Not joined yet" musician from the original app has **Send Zeke an invitation** on their card and in
+    their ⋮. It uses the original app's linking: they're asked "Are you Zeke Marlow?", you confirm on Mates, and their
+    history stays theirs.
+  - No database rules change. Proof: browser IF1–IF2, unit IFU-U1–U4.
+- For Zach and Rachel on the live band (not checked: live data stays untouched): if Mates shows them as "Not joined
+  yet", they're musicians moved from the original app, and once this is published Rich sees them on Home and taps
+  **Send Zach an invitation** on Mates. If they were sent ordinary links, their rows in Invite a musician offer Send
+  again or Invite again. Until it's published, Mates ⋮ → Musicians from the original app → Invite Zach / Copy their
+  link works today.
+
+- **Dec 25, live alerts setup ("let's get the alerts set up")**: the live relay `oot-push-live` was put up by the
+  publish tool's relay action. The bandleader turned off OneSignal's automatic prompt and welcome alert, made a REST key
+  and typed it into Cloudflare as a secret himself; the relay check printed Ready. He added the live-app variable
+  LIVE_PUSH_URL. The switch turns on at the next publish, with gig offer alerts (GIG-OFFER-PUSH), new-rehearsal alerts
+  and the reinstall notice. Found on the way: the live app had sent no phone alerts since Dec 8 (LIVE-GAPS.md).
