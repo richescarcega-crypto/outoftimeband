@@ -248,8 +248,9 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   await dp.evaluate(() => _closeImageLightbox());
   // How small it shows in chat: still readable?
   // CI-FLAKES: measure once the chat image has loaded (it reads 0 px wide before that).
-  await dp.waitForFunction(() => { const i = document.querySelector('#cmsgs img[alt="Flyer"]'); return i && i.complete && i.getBoundingClientRect().width > 0; }, null, { timeout: 15000 });
-  const thumb = await dp.$eval('#cmsgs img[alt="Flyer"]', (i) => Math.round(i.getBoundingClientRect().width));
+  // The thread can redraw once more (the flyer's "Current" state arriving), replacing the image with one still loading:
+  // read the width in the same moment it is seen loaded.
+  const thumb = await (await dp.waitForFunction(() => { const i = document.querySelector('#cmsgs img[alt="Flyer"]'); const w = i && i.complete ? Math.round(i.getBoundingClientRect().width) : 0; return w > 0 ? w : false; }, null, { timeout: 15000 })).jsonValue();
   await hide(dp); await elShot(dp.locator('#cmsgs img[alt="Flyer"]').last(), path.join(OUT, 'fk1-g-chat-thumbnail.png'));
 
   // ── 3. Formats, caption, a wide six-person photo ──
