@@ -243,7 +243,10 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   await samRow.click();
   const samSession = await dashCard(rich.page, '.bd-session', 'Song suggestions');
   const samText2 = await samSession.innerText();
-  assert.match(samText2, /Opened the app → Songs → Song suggestions$/, 'where Sam stopped: the suggestions list, nothing suggested');
+  // OFFLINE-SHOW (Dec 25): Home now draws from the phone's copy while the band finishes opening, so it can be on screen for
+  // a second or more before Sam taps Songs, and the trail then says so. His first tap still works at once (measured: the
+  // tab opened 72 ms after the tap). What's checked is where he stopped.
+  assert.match(samText2, /Opened the app → (Home → )?Songs → Song suggestions$/, 'where Sam stopped: the suggestions list, nothing suggested');
   const samOn = Number(/on screen (\d+) s/.exec(samText2)[1]);
   assert.ok(samOn >= 4 && samOn < 15, 'the 4 s reading the list counted; the time in the other app did not (' + samOn + ' s)');
   assert.match(await dash(rich.page).locator('.bd-cameback').innerText(), /Came back after first try\s*No/);
