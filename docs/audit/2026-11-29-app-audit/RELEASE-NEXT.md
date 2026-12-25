@@ -79,6 +79,7 @@ Then do the one-time steps below.
   line. Changes made with no signal are sent when the signal comes back.
 - Stage mode and the show view say what is saved for the next gig.
 - Signing out, leaving a band, a deleted band and a deleted account clear that phone's saved copy.
+- If the app is open in two browser tabs, only the first keeps the saved copy. The other works normally with signal.
 - Proven in desktop Chrome so far. A real iPhone, iPad and Android check in airplane mode is on the checklist
   (OFFLINE-REAL-DEVICES).
 
@@ -214,6 +215,9 @@ safe for every change except one short gap:
    file keeper next to the alert service. It is built so alerts stay as they are, but alerts can only be proven on
    the live app. Ask a bandmate to send a band chat message with your phone locked, and check the alert arrives.
    Tell Claude if it doesn't.
+   - While you're there (Android): tap the band's Facebook button on Home, then Back, then change something small
+     (a setlist note) and check a bandmate sees it. The saved copy closes when a page is set aside like that, and
+     only a real phone shows whether it comes back working (OFFLINE-BFCACHE).
 7. **Optional: the new icon on your Home Screen.** Remove the app's icon and add it again from the browser's Share or
    menu → Add to Home Screen. Your sign-in and band stay as they are.
 

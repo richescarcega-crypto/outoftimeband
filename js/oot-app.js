@@ -12681,7 +12681,7 @@ function _ootListenBranding(){
   var gen = _ootBrand.gen = _ootBandListenerGen;
   _ootBrand.branding = {}; _ootBrand.homeSrc = ''; _ootBrand.logoSrc = ''; _ootBrand.portraits = {}; _ootBrand.loading = {};
   _ootBrand.ready = false;
-  var brandReady = function(){ if(gen !== _ootBandListenerGen) return; _ootBrand.ready = true; _ootRenderBandHomeImages(); };
+  var brandReady = function(){ if(gen !== _ootBandListenerGen) return; _ootBrand.ready = true; _ootRenderBandHomeImages(); _ootMediaSheetCatchUp(); };
   var st; try { st = _ootSetlistStore(); } catch(e){ _ootBrand.ready = true; return; }
   st.ready.then(function(){
     if(gen !== _ootBandListenerGen) return;
@@ -16203,6 +16203,22 @@ function _ootPortraitTapTarget(el, m){
   el.onclick = function(ev){ ev.stopPropagation(); _ootPortraitTap(m.id); };
   el.onkeydown = function(ev){ if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ev.stopPropagation(); _ootPortraitTap(m.id); } };
 }
+/**
+ * FH-BANDPHOTO (Dec 25): Change band photo or Change logo opened while the band's pictures are still loading (right
+ * after the app opens: Home draws from the phone's saved copy first) showed only the "add a picture" choices, with no
+ * current photo to reframe. Once the pictures are in, an untouched sheet is drawn again with them.
+ */
+function _ootMediaSheetCatchUp(){
+  var ov = document.getElementById('oot-media'), m = _ootMedia;
+  if(!ov || !m || m.img || m.source || ov.hasAttribute('data-wait') || ov.hasAttribute('data-touched') || ov.querySelector('.med-current')) return;
+  if(String(m.bandId) !== String(_ootBandIdNow())) return;
+  var slot = m.slot;
+  if(!((slot === 'home' && _ootBrand.homeSrc && _ootBrand.branding.homePhoto) || (slot === 'logo' && _ootBrand.logoSrc && _ootBrand.branding.logo))) return;
+  var onSaved = m.onSaved, x = ov.querySelector('.med-close');
+  if(!x) return;
+  x.click();
+  _ootOpenMediaEditor(slot, { onSaved: onSaved });
+}
 function _ootOpenMediaEditor(slot, opts){
   opts = opts || {};
   if(slot !== 'portrait' && !_ootIsBandAdmin()){ toast('Only the bandleader (owner or admin) can change the band\'s images.', {tone:'info', duration:4500}); return; }
@@ -16250,6 +16266,9 @@ function _ootOpenMediaEditor(slot, opts){
     // name his band in a staging config), so it sits closed under "Support details" instead of in monospace for everyone.
     (slot === 'logo' ? '<details class="onb-help med-support"><summary>Support details</summary><div class="onb-muted med-band-id">Band ID, if support asks for it: <code>' + _ootE(_ootBandIdNow()) + '</code></div></details>' : '') + '</div>';
   ov.style.display = 'flex';
+  // Once the leader starts (a tap, a typed credit, a file handed in), the sheet is never drawn again under them.
+  ov.removeAttribute('data-touched');
+  ov.onpointerdown = ov.onchange = ov.oninput = function(){ ov.setAttribute('data-touched', '1'); };
   var close = function(){ ov.remove(); _ootMedia = null; if(choices) choices.stop(); }, choices = null;
   ov.querySelector('.med-close').onclick = close;
   ov.onclick = function(e){ if(e.target === ov && !ov.hasAttribute('data-wait')) close(); };

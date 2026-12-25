@@ -5292,13 +5292,26 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
   and sweaty fingers at a rehearsal.
   - **Who gets stuck:** the drummer or singer, if a word is too quiet through the speaker or a stomp box sends keys
-- [ ] **FH-BANDPHOTO** *(seen Dec 25 while running fixedheaders; not from the stage work: it fails the same on
+    the setup doesn't see (some send media keys).
+  - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
+- [x] **FH-BANDPHOTO** *(seen Dec 25 while running fixedheaders; not from the stage work: it fails the same on
   `1dded33`)* — FH2 says the Band photo sheet is longer than the screen with nothing to scroll ("room":0), and FH4
   no longer finds "Or add a new image" in it.
   - **Who gets stuck:** a bandleader adding a band photo on a phone, if the sheet's bottom is cut off.
+  - **Cause (app bug, from the offline show):** Home now draws from the phone's saved copy before the band's pictures
+    have loaded. Change band photo (or Change logo) opened in that moment showed only the "add a picture" choices: no
+    current photo, no Reframe this photo, no Choose from band images. The sheet was drawn once and never caught up.
+  - **Fix (Dec 25):** when the pictures arrive, a sheet the leader hasn't touched yet is drawn again with them
+    (`_ootMediaSheetCatchUp`). FH4 now waits for the current photo before reading the sheet, as a person would see it.
   - **Proof:** fixedheaders FH2 and FH4 pass.
-    the setup doesn't see (some send media keys).
-  - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
+- [ ] **HOMEMENU-HEADER-CLIP** *(seen Dec 25; older than the new logo)* — In Home ⋮, about the bottom 16 px of the
+  logo and GigLine row sits under the menu's fixed 98 px header (the sheet's 104 px top padding in `css/oot-app.css`
+  around line 12469 doesn't fully clear it).
+  - **Who gets stuck:** everyone who opens Home ⋮: the brand row looks cut off at the bottom.
+  - **Waits for:** a before/after picture in dark and light, and the bandleader's yes (a layout change outside any
+    asked area). Not fixed.
+  - **Proof of a fix:** in Home ⋮ at 390 × 844 and 412 × 915, dark and light, the whole logo and GigLine row shows
+    above the first item, with nothing under the header.
 - [x] **STAGE-LYRICS-TEMPO-GUEST** — covered by TMP5 (Dec 24): Kit invites Rosa as a sub (Guest); her setlist line
   and her show view's line open the list as "Ask your bandleader…", with no Find tempos, BPM field or Save; Kit's show
   view for tonight's gig shows "1 song has no tempo: no click or count-in for it" with Fix.

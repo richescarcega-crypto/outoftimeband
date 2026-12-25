@@ -282,6 +282,8 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await page.screenshot({ path: path.join(OUT, 'dark-case-change-gig.png') });
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn'); await page.click('#home-menu-btn'); await homeMenuImage(page, 'home');
+  // FH-BANDPHOTO: right after the app opens the band's photo may still be loading; the sheet shows it once it's in.
+  await page.waitForSelector('#oot-media .med-current img', { timeout: 15000 });
   await seen('Band photo', ['Band photo', 'Or add a new image']);
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await openSong(page, 'Twist and Shout');
