@@ -445,6 +445,9 @@ test('LOOK5 a check cut short keeps what it found, and the next one picks up whe
   const p = rich.page;
   await J.openTab(p, 'songs', '#song-search');
   await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  // The six songs reach the phone in more than one go (with the band's data kept on the phone since 40381bd), so
+  // Rich taps once all six are on his list and the button counts them.
+  await p.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (6)', null, { timeout: 15000 });
   await p.click('#songs-find-missing');
   await p.waitForFunction(() => /^Checking 4 of 6 .*saved so far/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
   await p.reload();   // the app closes mid-check
@@ -494,6 +497,7 @@ test('LOOK6 a song whose lookup never answers is skipped, and the check carries 
   const p = rich.page;
   await J.openTab(p, 'songs', '#song-search');
   await p.waitForSelector('#songs-find-missing:not([hidden])', { timeout: 15000 });
+  await p.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (3)', null, { timeout: 15000 });   // all three on the list (as LOOK5)
   await p.click('#songs-find-missing');
   await p.waitForFunction(() => /Stuck Song/.test(document.querySelector('#oot-bulk .bk-prog')?.textContent || ''), null, { timeout: 60000 });
   await p.waitForSelector('#oot-bulk .bk-still, #oot-bulk .bk-fill', { timeout: 100000 });   // no retry for a song that never answered
