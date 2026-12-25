@@ -182,7 +182,12 @@
     };
     var c0 = cached(song.id);
     if (c0 !== undefined) paint(c0);
-    get(song.id).then(paint, function () { if (c0 === undefined) paint(null); });
+    // TUT-P: the card sits above Length, BPM and the recording, so filling it in when the read came back pushed those
+    // fields down under the person's finger. While it loads, the empty card (Add lyrics) holds its place unseen, so
+    // a song without lyrics (the usual case) doesn't move at all.
+    else { paint(null); box.style.visibility = 'hidden'; }
+    var shown = function (doc) { box.style.visibility = ''; paint(doc); };
+    get(song.id).then(shown, function () { if (c0 === undefined) shown(null); else box.style.visibility = ''; });
     return box;
   }
   function refreshCards(songId) {
