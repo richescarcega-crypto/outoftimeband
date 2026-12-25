@@ -319,6 +319,12 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     // TERMS-AT-SIGNUP: the account was made on 3d5bf16, before the Terms, so the app asks once; Rich taps Agree.
     await J.waitOnb(page, 'none');
     await J.homeShows(page, 'OOT Staging Band').catch(() => {});
+    // PAY-OPEN-SETTING (718a4bc): a band from before that setting gets a one-time Home card for its owner, and a busy
+    // Home shrinks the logo panel (HOME-CROWDED, approved), so the logo read 0.948 under it. Rich reads it and taps
+    // Got it, as an owner does; the logo is then measured on his everyday Home.
+    await page.waitForSelector('#home-payopen-notice .hpo-ok', { timeout: 20000 });
+    await page.click('#home-payopen-notice .hpo-ok');
+    await page.waitForSelector('#home-payopen-notice', { state: 'detached' });
     await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
     const now = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
     const panelsNow = await measure(page);
