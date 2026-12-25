@@ -5346,7 +5346,7 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
   - **Fix (Dec 25):** when the pictures arrive, a sheet the leader hasn't touched yet is drawn again with them
     (`_ootMediaSheetCatchUp`). FH4 now waits for the current photo before reading the sheet, as a person would see it.
   - **Proof:** fixedheaders FH2 and FH4 pass.
-- [ ] **HOMEMENU-HEADER-CLIP** *(seen Dec 25; older than the new logo)* — In Home ⋮, about the bottom 16 px of the
+- [x] **HOMEMENU-HEADER-CLIP** *(seen Dec 25; older than the new logo; Rich reported it from his phone the same day: "The logo at the top is cut off")* — In Home ⋮, about the bottom 16 px of the
   logo and GigLine row sits under the menu's fixed 98 px header (the sheet's 104 px top padding in `css/oot-app.css`
   around line 12469 doesn't fully clear it).
   - **Who gets stuck:** everyone who opens Home ⋮: the brand row looks cut off at the bottom.
@@ -5354,6 +5354,11 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
     asked area). Not fixed.
   - **Proof of a fix:** in Home ⋮ at 390 × 844 and 412 × 915, dark and light, the whole logo and GigLine row shows
     above the first item, with nothing under the header.
+  - **Done Dec 25:** the real cause was the pinned title bar's -14px pull-up and the 14 px band of sheet colour it paints
+    above itself (SHEET-SCROLL-ABOVE-HEADER), which in Home ⋮ landed on the logo row. In that one menu the bar now starts
+    under the row (js/oot-fixed-heads.js); it still pins at the top once scrolled. Proof: homemenu HM1 now checks the bar
+    starts under the logo and paints no band above it (fails on the old code, passes on the new). Picture:
+    samples/homemenu-clip/menu-logo-after.png.
 - [ ] **STAGE-LYRICS-REHEARSAL** — the simpler screen, the spoken cue and the pedal buttons are proven in a browser
   (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
   and sweaty fingers at a rehearsal.

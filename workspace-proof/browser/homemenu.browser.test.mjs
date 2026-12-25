@@ -107,7 +107,8 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
     const r = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect().toJSON(); };
     const img = document.querySelector('#home-action-sheet .hm-glrow img');
     return { mark: r('#home-action-sheet .hm-glrow img'), word: r('#home-action-sheet .hm-glword'), title: r('#home-action-sheet .songs-sheet-title'),
-      x: r('#home-action-sheet .songs-sheet-x'), loaded: !!(img && img.complete && img.naturalWidth > 0),
+      x: r('#home-action-sheet .songs-sheet-x'), head: r('#home-action-sheet .songs-sheet-head'),
+      headShadow: getComputedStyle(document.querySelector('#home-action-sheet .songs-sheet-head')).boxShadow, loaded: !!(img && img.complete && img.naturalWidth > 0),
       label: document.querySelector('#home-action-sheet .hm-glword')?.getAttribute('aria-label') };
   });
   assert.ok(gl.mark && gl.word && gl.loaded, 'the GigLine mark and word are at the top of the menu');
@@ -115,6 +116,10 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.ok(gl.word.left >= gl.mark.right, 'the word sits to the right of the mark');
   assert.ok(Math.abs((gl.word.top + gl.word.height / 2) - (gl.mark.top + gl.mark.height / 2)) <= 1.5, 'the word is centered on the mark top to bottom: ' + JSON.stringify(gl));
   assert.ok(gl.title.top >= gl.mark.bottom, 'Menu sits under the logo row');
+  // HOMEMENU-HEADER-CLIP (Rich, Dec 25: "the logo at the top is cut off"): the title bar, which paints the sheet's
+  // colour, starts under the logo, so no part of the mark is hidden behind it (nor behind a band painted above it).
+  assert.ok(gl.head.top >= gl.mark.bottom - 0.5, 'the title bar starts under the logo: ' + JSON.stringify({ mark: gl.mark, head: gl.head }));
+  assert.equal(gl.headShadow, 'none', 'no colour band is painted above the title bar over the logo');
   assert.ok(gl.x.left >= gl.word.right || gl.x.top >= gl.word.bottom, 'the X does not cover the word');
   const i = L.indexOf('Change logo');
   assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
