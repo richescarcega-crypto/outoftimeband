@@ -42,6 +42,19 @@ body.light .onb-logo.is-small{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgb
 body.light #oot-invite a.inv-text{background:#fff;color:#1d3a6e;-webkit-text-fill-color:#1d3a6e;border-color:#8fa8d0;}
 body.light #oot-invite .inv-revoke{color:#1d4fa0;}
 .inv-row .onb-link{margin:0;padding:0;}
+/* INVITE-FOLLOWUP (Dec 25): when a link went out, and what to do about it (Send again, Invite again, Stop reminding me) on its own line. */
+.inv-row{flex-wrap:wrap;}
+.inv-row > span:first-child{flex:1 1 auto;min-width:0;}
+.inv-row .inv-sent{display:block;font-size:11.5px;color:#9fb3cc;margin-top:2px;}
+.inv-row .inv-acts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;flex-basis:100%;}
+.inv-row .inv-acts .onb-link{min-height:34px;font-size:13px;}
+body.light #oot-invite .inv-row .inv-sent{color:#4a5a78;}
+body.light #oot-invite .inv-acts .onb-link{color:#1d4fa0;}
+.mbr-nj{margin:0 0 10px;padding:9px 11px 11px;border-radius:10px;border:1px dashed rgba(245,197,24,.5);background:rgba(245,197,24,.07);}
+.mbr-nj-t{font-size:13px;line-height:1.35;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#e8f0ff;}
+.mbr-nj .onb-primary{margin-top:8px;padding:10px;font-size:13px;border-radius:10px;}
+body.light .mbr-nj{background:rgba(245,197,24,.13);border-color:#c99a1c;}
+body.light .mbr-nj-t{color:#1a2a4a;}
 #oot-r968-links{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;}
 #oot-r968-links .r968-card{max-height:86vh;overflow-y:auto;}
 #oot-r968-links .inv-close{width:32px;height:32px;border-radius:50%;background:rgba(74,158,255,.10);border:1px solid rgba(74,158,255,.35);color:#dbe9ff;font-size:20px;cursor:pointer;}
@@ -539,6 +552,7 @@ body.light #oot-trail-back{background:#fff;color:#8a6200;border-color:#c99a00;}
 body.light #oot-home-notices{background:linear-gradient(135deg,#ffe3e9,#fff7f9) !important;color:#3b0a16 !important;border-color:#e0486a !important;}
 body.light #oot-home-notices b{color:#b4123a !important;-webkit-text-fill-color:#b4123a !important;}
 body.light #oot-home-notices span:not(.hn-sub){color:#3b0a16 !important;-webkit-text-fill-color:#3b0a16 !important;}
+body.light #oot-home-notices span.oot-count{color:#fff !important;-webkit-text-fill-color:#fff !important;}   /* the red count keeps its white figure */
 body.light #oot-home-notices .hn-sub{color:#4a5a78 !important;-webkit-text-fill-color:#4a5a78 !important;}
 body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-main{color:#fff !important;-webkit-text-fill-color:#fff !important;}
 body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-sub{color:#9fc2ff !important;-webkit-text-fill-color:#9fc2ff !important;}
@@ -1299,6 +1313,8 @@ body.light .lk-replace{color:#8a6100;}
 /* ATTN-RED (Rich, Dec 12): a number that means "waiting for you" is a red count, the same red as the Chat and bell badges, everywhere. */
 .oot-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#d92638;color:#fff;font:700 12px/1 "Russo One",system-ui,sans-serif;letter-spacing:0;vertical-align:2px;margin-left:6px;flex:0 0 auto;}
 body.light .oot-count{background:#d92638;color:#fff;}
+/* Set on the count itself, so a gold heading's inherited text fill (Home's light NEEDS YOU) can't blank the figure. */
+.oot-count{-webkit-text-fill-color:#fff;}
 #cal-agenda .ag-scope-row{display:flex;gap:8px;align-items:stretch;margin:8px 0;}
 #cal-agenda .ag-scope-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
 #cal-agenda select.ag-scope{appearance:none;-webkit-appearance:none;margin:0;min-height:40px;padding:6px 30px 6px 12px;border-radius:20px;border:1.5px solid rgba(74,158,255,.55);background:#0a1628;color:#e8f0ff;font-family:'Russo One',sans-serif;font-size:12.5px;cursor:pointer;}

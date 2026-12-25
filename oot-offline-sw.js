@@ -11,7 +11,10 @@
  *  - A page opened from the copy gets the rest of its files from the copy too, so an old page never mixes with new
  *    scripts. The next load with a signal is the new version, and the app's update banner still clears this cache.
  *  - Only GET requests for this app's own files and the Firebase library. Firestore, sign-in, pushes, photos and
- *    anything with a query string (the update check) are never touched.
+ *    anything with a query string (the update check) are never touched, except the published page's own version stamp
+ *    (`?v=<commit>`, production/build-live.mjs), which every script and style link carries on the live app: without it
+ *    the live copy kept only the page and no script, so a reload with no signal opened a blank app (OFFLINE-LIVE-STAMP).
+ *    Each fresh page drops the stamped files of older versions from the copy, so it doesn't grow with every release.
  */
 /* eslint-env serviceworker */
 (function (sw) {
@@ -21,6 +24,7 @@
   var SCOPE = (sw.registration && sw.registration.scope) || new URL('./', sw.location.href).href;
   var INDEX = SCOPE;   // the page is kept under the app's address, with or without index.html or ?query
   var offlineClients = {};   // pages opened from the copy: their files come from the copy too (one version)
+  var STAMP = /^\?v=[0-9a-f]{7,40}$/;   // the published page's version stamp on its own scripts and styles
 
   /** Requests this file handles: GET, this app's own files (no query string) or the Firebase library. */
   function handles(req) {
@@ -29,7 +33,7 @@
     if (req.mode === 'navigate') return u.origin + u.pathname === SCOPE || u.origin + u.pathname === SCOPE + 'index.html';   // the app, not its other pages
     if (req.headers.get('range')) return false;   // videos
     if (u.origin === 'https://www.gstatic.com' && u.pathname.indexOf('/firebasejs/') === 0) return true;
-    if (u.href.indexOf(SCOPE) !== 0 || u.search) return false;
+    if (u.href.indexOf(SCOPE) !== 0 || (u.search && !STAMP.test(u.search))) return false;
     return /\.(js|css|png|jpg|jpeg|svg|webp|ico|json|woff2?)$/i.test(u.pathname);
   }
   function keyFor(req) {
@@ -42,11 +46,20 @@
     caches.open(CACHE).then(function (c) { return c.put(key, copy); }).catch(function () {});
   }
   function fromCopy(key) { return caches.open(CACHE).then(function (c) { return c.match(key); }); }
+  /** After a fresh page is kept: forget stamped files (?v=…) that this page no longer loads (older versions). */
+  function prune(html) {
+    var wanted = shellList(html);
+    return caches.open(CACHE).then(function (c) {
+      return c.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return /[?&]v=/.test(k.url) && wanted.indexOf(k.url) < 0; }).map(function (k) { return c.delete(k); }));
+      });
+    }).catch(function () {});
+  }
 
   /** The page: network first; the copy when the network fails, or answers too slowly and a copy exists. */
   function page(e) {
     var net = fetch(e.request).then(function (res) {
-      if (res && res.ok && /text\/html/.test(res.headers.get('content-type') || '')) keep(INDEX, res);
+      if (res && res.ok && /text\/html/.test(res.headers.get('content-type') || '')) { keep(INDEX, res); res.clone().text().then(prune, function () {}); }
       return res;
     });
     var copy = function () {

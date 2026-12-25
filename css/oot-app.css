@@ -685,6 +685,9 @@ body.light .chat-former-note{color:#3a4a66;}
 .chat-thread-header{border-bottom-color:rgba(245,197,24,.18) !important;box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);}
 .chat-back-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(74,158,255,.34);background:rgba(12,28,58,.72);color:#d7e6ff;border-radius:999px;padding:7px 10px 7px 8px;font-family:"Russo One",sans-serif;font-size:10px;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04);}
 .chat-back-btn svg{display:block;flex-shrink:0;}
+/* CLOSE-BACK-ALL: the pill stays as drawn; its tap area grows to 44 px+ (it was 33 px tall). */
+.chat-back-btn{position:relative;}
+.chat-back-btn::before{content:"";position:absolute;inset:-6px -6px;border-radius:999px;}
 .chat-back-btn:active{transform:scale(.97);}
 .chat-input-bar{box-shadow:0 -8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04);}
 #cmsgs{background:radial-gradient(circle at 50% 0%,rgba(245,197,24,.12),transparent 28%),linear-gradient(180deg,#203b72 0%,#172b55 48%,#101f3f 100%) !important;}

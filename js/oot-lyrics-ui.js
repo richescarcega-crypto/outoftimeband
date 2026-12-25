@@ -165,7 +165,7 @@
       c.appendChild(el('div', 'sd-lyr-sum', short + ' · ' + sm.lines + ' line' + (sm.lines === 1 ? '' : 's')));
       var t = L.timingFor(doc), who = memberName(doc.updatedBy), when = whenText(doc.updatedAt);
       var by = (who ? 'Edited by ' + who + (when ? ' · ' + when : '') : (when ? 'Edited ' + when : ''));
-      var timed = t ? 'Timing set' + (memberName(t.by) ? ' by ' + memberName(t.by) : '') + ': the line moves by itself' : (doc.timing ? 'The lines changed: set the timing again' : 'No timing yet: a tap or swipe moves the line');
+      var timed = t ? 'Timing set' + (memberName(t.by) ? ' by ' + memberName(t.by) : '') + ': the line moves by itself' : (doc.timing ? 'The lines changed: set the timing again' : 'No timing yet: the line moves at an even pace');
       c.appendChild(el('div', 'sd-lyr-by', by));
       c.appendChild(el('div', 'sd-lyr-by sd-lyr-timed', timed));
       var row = el('div', 'sd-lyr-row');
@@ -177,6 +177,12 @@
         tm.onclick = function () { openTiming(song); };
         row.appendChild(tm);
       }
+      // LYR-PLAYALONG (Rich Dec 25): hear the recording and watch the words scroll with it (js/oot-lyrics-play.js).
+      if (L.openPlayAlong && ytIdFor(song)) {
+        var pa = btn('sd-lyr-play', '▶ Play along');
+        pa.onclick = function () { L.openPlayAlong(song); };
+        row.appendChild(pa);
+      }
       c.appendChild(row);
       box.appendChild(c);
     };
@@ -186,8 +192,11 @@
     // fields down under the person's finger. While it loads, the empty card (Add lyrics) holds its place unseen, so
     // a song without lyrics (the usual case) doesn't move at all.
     else { paint(null); box.style.visibility = 'hidden'; }
-    var shown = function (doc) { box.style.visibility = ''; paint(doc); };
-    get(song.id).then(shown, function () { if (c0 === undefined) shown(null); else box.style.visibility = ''; });
+    var same = function (a, b) { return a === b || (!!a && !!b && a.text === b.text && JSON.stringify(a.timing || null) === JSON.stringify(b.timing || null) && a.updatedBy === b.updatedBy); };
+    var shown = function (doc) { box.style.visibility = ''; if (c0 !== undefined && same(c0, doc)) return; paint(doc); };
+    // Read afresh each time the song is opened (LYR-FOLDER: a bandmate's import or edit since this phone last looked
+    // shows, and the editor starts from it); the phone's copy is shown meanwhile.
+    get(song.id, true).then(shown, function () { if (c0 === undefined) shown(null); else box.style.visibility = ''; });
     return box;
   }
   function refreshCards(songId) {
@@ -221,6 +230,15 @@
       tools = el('div', 'lyr-tools');
       var inst = btn('onb-secondary lyr-addinst', '+ Solo or instrumental');
       tools.appendChild(inst);
+      // LYR-OPENPAGE (Rich Dec 25): the song's lyrics page (Songs tab / Find missing details), so copy and paste is a
+      // few taps: open it, copy the words, come back and paste. Nothing is fetched from it.
+      var pageUrl = lyricsPage(song);
+      if (pageUrl && root._openExternalUrl) {
+        var openB = btn('onb-secondary lyr-openpage', '↗ Open lyrics page');
+        openB.title = pageUrl;
+        openB.onclick = function () { root._openExternalUrl(pageUrl); };
+        tools.insertBefore(openB, tools.firstChild);   // first: open the page, copy, come back and paste
+      }
       if (root.OOT_CHORDPRO) {
         var impB = btn('onb-secondary lyr-import', '📄 Import ChordPro');
         impB.onclick = function () { openImport(song); };
@@ -335,6 +353,13 @@
       });
     };
     return ov;
+  }
+
+  /** The song's saved lyrics page (a web address), or ''. */
+  function lyricsPage(song) {
+    var det = (root.songDetails || {})[String(song.id)] || {};
+    var u = String(det.lyrics || song.lyrics || '').trim();
+    try { return root._ootWebUrl ? root._ootWebUrl(u) : (/^https?:\/\/\S+$/i.test(u) ? u : ''); } catch (e) { return ''; }
   }
 
   /** A part's lines in a preview: bold, italic and highlighted lines, and performer notes where they come. */
@@ -722,7 +747,7 @@
       if (!st.bpm) {
         ask = el('div', 'lt-ask'); ask.setAttribute('role', 'group'); ask.setAttribute('aria-label', 'The song\'s tempo');
         ask.appendChild(el('b', 'lt-ask-h', 'First, the song\'s tempo'));
-        ask.appendChild(el('div', 'lt-ask-say', 'The click, the count-in and the moving lyrics follow the BPM. Type it, or tap along with the song.'));
+        ask.appendChild(el('div', 'lt-ask-say', 'The click and the count-in run on the BPM. Type it, or tap along with the song.'));
         var arow = el('div', 'lt-ask-row');
         var aIn = el('input', 'lt-ask-bpm'); aIn.type = 'number'; aIn.min = '30'; aIn.max = '300'; aIn.inputMode = 'numeric'; aIn.placeholder = 'BPM'; aIn.setAttribute('aria-label', 'Song BPM');
         var aTap = btn('lt-ask-tap', 'Tap tempo', 'Tap tempo: tap on the beat');
@@ -803,7 +828,8 @@
         if (!yt) srcYt.title = 'Save the song\'s YouTube link in Song details first';
         var m = mtr();
         bpmWord.textContent = 'BPM ' + m.note + ' ';
-        cVal.textContent = st.bpm > 0 ? st.countBars + ' bar' + (st.countBars === 1 ? '' : 's') : st.countSec + ' s';
+        // STAGE-GIG-FIXES: the count-in is each player's Stage setting (3 bars unless changed); 2 here is this song's floor.
+        cVal.textContent = st.bpm > 0 ? (st.countBars === 2 ? '2+ bars' : 'Device') : st.countSec + ' s';
         cMinus.disabled = st.bpm > 0 ? st.countBars === 1 : st.countSec <= 0; cPlus.disabled = st.bpm > 0 ? st.countBars === 2 : st.countSec >= 15;
         g4.hidden = !(st.bpm > 0 && m.compound);
         var nums = []; for (var q = 1; q <= m.pulses; q++) nums.push(q);
@@ -969,5 +995,5 @@
 
   Object.assign(L, { get: get, cached: cached, many: many, save: save, removeFor: removeFor, card: card, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
     openImport: openImport, importMany: importMany,
-    _liveClock: liveClock });
+    _liveClock: liveClock, _ytApi: ytApi, _ytIdFor: ytIdFor });
 })(typeof self !== 'undefined' ? self : this);

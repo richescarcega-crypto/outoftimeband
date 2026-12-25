@@ -8,7 +8,7 @@
  *                                           reorder, add and remove songs and breaks, link a gig and delete setlists.
  *                                'everyone' — musicians do too (deleting only the setlists they made). Guests never.
  *
- * Everyone can always open a setlist, share it and use Stage setlist. Only owners and admins publish (unchanged).
+ * Everyone can always open a setlist, share it and use the printable setlist. Only owners and admins publish (unchanged).
  * Enforced by firestore.rules (setlistsOpenToAll); js/oot-band-access.js can(…, band) mirrors it for the screens.
  *
  * Here: the live listener on the band record (so a musician's phone follows a change at once), the setting's sheet
@@ -29,7 +29,7 @@
     admins: 'Musicians and guests can\'t change setlists',
     everyone: 'Musicians make and change setlists too (not guests)'
   };
-  var HELP = 'Everyone can always open setlists, share them and use Stage mode and Stage setlist.';
+  var HELP = 'Everyone can always open setlists, share them and use Stage mode and the printable setlist.';
 
   // The band on screen: its setting, and which band and listener generation it belongs to.
   var state = { value: ADMINS, loaded: false, gen: -1, bandId: '' };

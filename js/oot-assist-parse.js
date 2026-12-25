@@ -126,30 +126,48 @@
       }
       // "a" alone isn't a number.
       if (run.length === 1 && run[0] === 'a') { out.push(toks[i]); i++; continue; }
-      var val = 0, cur = 0, ordinal = false, timeLike = null;
-      // hour + minute words: "eight thirty", "seven fifteen", "eight oh five" (a time, not 38).
-      if (run.length >= 2 && SMALL[run[0]] >= 1 && SMALL[run[0]] <= 12 && run[1] !== 'hundred' && run[1] !== 'thousand') {
-        var rest = run.slice(1), mins = 0, okT = true;
-        if (rest[0] === 'oh' && rest.length === 2 && SMALL[rest[1]] >= 1 && SMALL[rest[1]] <= 9) mins = SMALL[rest[1]];
-        else if (rest.length === 1 && TENS[rest[0]] && TENS[rest[0]] <= 50) mins = TENS[rest[0]];
-        else if (rest.length === 1 && SMALL[rest[0]] >= 10 && SMALL[rest[0]] <= 19 && SMALL[rest[0]] !== 12 && SMALL[rest[0]] !== 11 && SMALL[rest[0]] !== 10) mins = SMALL[rest[0]];
-        else if (rest.length === 2 && TENS[rest[0]] && TENS[rest[0]] <= 50 && SMALL[rest[1]] >= 1 && SMALL[rest[1]] <= 9) mins = TENS[rest[0]] + SMALL[rest[1]];
-        else okT = false;
-        if (okT) timeLike = SMALL[run[0]] + ':' + pad(mins);
+      // ASSIST-P4 (blind test): one breath of spoken numbers can hold several ("january ninth seven thirty to ten
+      // thirty four hundred fifty dollars"). Split the run where English number grammar breaks: an ordinal ends a
+      // number, "ten thirty" is a time (a small number never comes before a tens word), and "four hundred" binds to
+      // what follows. Before, that run was summed into one number: $4,450 for $450.
+      var segs = [], k = 0;
+      while (k < run.length) {
+        var h0 = run[k] === 'a' ? 0 : SMALL[run[k]], r1 = run[k + 1], r2 = run[k + 2], r3 = run[k + 3], mins = -1, used = 0;
+        var mult = function (x) { return x === 'hundred' || x === 'thousand'; };
+        if (h0 >= 1 && h0 <= 12 && r1 !== undefined && !mult(r1)) {
+          if (r1 === 'oh' && SMALL[r2] >= 1 && SMALL[r2] <= 9 && r2 !== 'a') { mins = SMALL[r2]; used = 2; }
+          else if (TENS[r1] && TENS[r1] <= 50) {
+            if (r2 !== undefined && r2 !== 'a' && SMALL[r2] >= 1 && SMALL[r2] <= 9 && !mult(r3)) { mins = TENS[r1] + SMALL[r2]; used = 2; }
+            else { mins = TENS[r1]; used = 1; }
+          } else if (SMALL[r1] >= 13 && SMALL[r1] <= 19 && !mult(r2)) { mins = SMALL[r1]; used = 1; }
+        }
+        if (mins >= 0) { segs.push(h0 + ':' + pad(mins)); k += used + 1; continue; }
+        // A number: extend while the next word can follow the last one.
+        var seg = [run[k]], q = k + 1;
+        var follows = function (a, b) {
+          if (a in ORD || a === 'oh' || b === 'oh' || b === 'a') return false;
+          if (a === 'hundred') return (b in SMALL) || (b in TENS) || (b in ORD) || b === 'thousand';
+          if (a === 'thousand') return (b in SMALL) || (b in TENS) || (b in ORD);
+          if (a in TENS) return ((b in SMALL) && SMALL[b] >= 1 && SMALL[b] <= 9) || ((b in ORD) && ORD[b] <= 9) || mult(b);
+          return mult(b);   // a small number (or "a"): only "hundred" / "thousand" can follow
+        };
+        while (q < run.length && follows(seg[seg.length - 1], run[q])) { seg.push(run[q]); q++; }
+        if (seg.length === 1 && seg[0] === 'oh') { segs.push('oh'); k = q; continue; }
+        var val = 0, cur = 0, ordinal = false;
+        seg.forEach(function (x) {
+          if (x in SMALL) cur += SMALL[x];
+          else if (x in TENS) cur += TENS[x];
+          else if (x in ORD) { cur += ORD[x]; ordinal = true; }
+          else if (x === 'hundred') cur = (cur || 1) * 100;
+          else if (x === 'thousand') { val += (cur || 1) * 1000; cur = 0; }
+        });
+        val += cur;
+        var suf = '';
+        if (ordinal) { var n10 = val % 10, n100 = val % 100; suf = (n100 >= 11 && n100 <= 13) ? 'th' : n10 === 1 ? 'st' : n10 === 2 ? 'nd' : n10 === 3 ? 'rd' : 'th'; }
+        segs.push(String(val) + suf);
+        k = q;
       }
-      if (timeLike) { out.push(timeLike + trail); i = last + 1; continue; }
-      run.forEach(function (x) {
-        if (x in SMALL) cur += SMALL[x];
-        else if (x in TENS) cur += TENS[x];
-        else if (x in ORD) { cur += ORD[x]; ordinal = true; }
-        else if (x === 'hundred') cur = (cur || 1) * 100;
-        else if (x === 'thousand') { val += (cur || 1) * 1000; cur = 0; }
-      });
-      val += cur;
-      // "twelve hundred" style already works (12 * 100).
-      var suf = '';
-      if (ordinal) { var n10 = val % 10, n100 = val % 100; suf = (n100 >= 11 && n100 <= 13) ? 'th' : n10 === 1 ? 'st' : n10 === 2 ? 'nd' : n10 === 3 ? 'rd' : 'th'; }
-      out.push(String(val) + suf + trail);
+      out.push(segs.join(' ') + trail);
       i = last + 1;
     }
     return out.join('').replace(/ - /g, '-');
@@ -247,12 +265,20 @@
       [/\bcinco de mayo\b/, 4, 5], [/\bfourth of july\b|\bjuly (?:4th|4)\b|\bindependence day\b/, 6, 4], [/\bhalloween\b/, 9, 31], [/\bchristmas eve\b/, 11, 24], [/\bchristmas(?: day)?\b(?! eve)/, 11, 25]];
     HOL.forEach(function (h) { var mm = h[0].exec(lower.replace(/'/g, '')); if (mm) add(mm.index, Math.max(1, mm[0].length - 2), upcoming(today, h[1], h[2]), { holiday: true }); });
     // "Wednesday the 6th": that day of this month (or next), with the weekday said (checked below).
-    re = new RegExp('\\b' + DAYRX + ',?\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)\\b(?!\\s+(?:of\\s+)?[a-z]{3})', 'g');
+    re = new RegExp('\\b' + DAYRX + ',?\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)\\b(?!\\s+(?:of\\s+)?' + MONRX + ')', 'g');
     while ((m = re.exec(lower))) {
       var dd0 = +m[2], ty0 = +today.slice(0, 4), tm0 = +today.slice(5, 7) - 1;
       var kk0 = validDay(ty0, tm0, dd0) ? dayKey(ty0, tm0, dd0) : '';
       if (!kk0 || kk0 < today) { var nm0 = tm0 === 11 ? 0 : tm0 + 1, ny0 = tm0 === 11 ? ty0 + 1 : ty0; kk0 = validDay(ny0, nm0, dd0) ? dayKey(ny0, nm0, dd0) : ''; }
-      add(m.index, m[0].length, kk0, { said: dayOf(m[1]) });
+      // ASSIST-P4: "Saturday the 13th" when this month's 13th isn't a Saturday: the next month (within six) where it is,
+      // asked against the nearest Saturday to the first reading.
+      var sd0 = dayOf(m[1]);
+      if (kk0 && weekday(kk0) !== sd0) {
+        var hit = '';
+        for (var q0 = 1, y1 = +kk0.slice(0, 4), m1 = +kk0.slice(5, 7) - 1; q0 <= 6 && !hit; q0++) { m1++; if (m1 > 11) { m1 = 0; y1++; } if (validDay(y1, m1, dd0) && weekday(dayKey(y1, m1, dd0)) === sd0) hit = dayKey(y1, m1, dd0); }
+        if (hit) { var df0 = ((sd0 - weekday(kk0)) + 7) % 7; add(m.index, m[0].length, hit, { alt: df0 <= 3 ? addDays(kk0, df0) : addDays(kk0, df0 - 7), why: 'weekday' }); continue; }
+      }
+      add(m.index, m[0].length, kk0, { said: sd0 });
     }
     // [this|next|coming|this coming] weekday [after next] [night]
     re = new RegExp('\\b(?:(this coming|this|next|coming|on)\\s+)?' + DAYRX + '(?:\\s+(after next))?(?:\\s+(?:night|evening|morning|afternoon))?\\b', 'g');
@@ -277,7 +303,7 @@
     re = /\b(this weekend|next weekend)\b/g;
     while ((m = re.exec(lower))) { var sat = nextWeekday(today, 6, false); add(m.index, m[0].length, m[1] === 'next weekend' && weekday(today) !== 0 && weekday(today) !== 6 ? sat : (m[1] === 'next weekend' ? addDays(sat, 7) : sat), { weekend: true }); }
     // "the 15th" (this month, or next once it has passed)
-    re = /\b(?:on\s+)?the\s+(\d{1,2})(?:st|nd|rd|th)\b(?!\s+(?:of\s+)?[a-z]{3})/g;
+    re = new RegExp('\\b(?:on\\s+)?the\\s+(\\d{1,2})(?:st|nd|rd|th)\\b(?!\\s+(?:of\\s+)?' + MONRX + ')', 'g');
     while ((m = re.exec(lower))) {
       var dd = +m[1], ty = +today.slice(0, 4), tm = +today.slice(5, 7) - 1;
       var kk = validDay(ty, tm, dd) ? dayKey(ty, tm, dd) : '';
@@ -383,7 +409,7 @@
     return out;
   }
   var TIME_LABELS = [
-    ['loadin', /(load[\s-]?in|loadin|load up|arrive|arrival|be there|get there|show up)/],
+    ['loadin', /(load[\s-]?in|loadin|load up|arrive|arrival|be there|get there|show up(?!\s+to\s*$))/],
     ['sc', /(sound ?check|soundcheck|\bsc\b|line ?check)/],
     ['doors', /(doors?(?: open)?)/],
     ['settime', /(set(?:\s*time)?|start(?:s|ing)?|downbeat|show(?:time)?|go on|we play|play(?:ing)?|music(?: starts)?|perform|on stage|gig)/]
@@ -475,6 +501,10 @@
     else if (/\b(mail(?:ed|s|ing)? (?:a |us a |the )?check|check (?:in the mail|mailed|by mail|sent after)|send a check)\b/.test(lower)) t.bal = 'mailed';
     var how = lower.replace(/\b(?:sound|line)\s*-?\s*check|\bsoundcheck\b|\bcheck (?:in|out|it|that|this|with)\b/g, ' ').match(/\b(cash|check|cheque|venmo|zelle|invoice|paypal)\b/);
     if (how) t.how = how[1] === 'cheque' ? 'check' : how[1] === 'paypal' ? 'other' : how[1];
+    // ASSIST-P4: how many players, when said ("4 of us", "five piece", "a trio").
+    var pl = lower.match(/\b(\d{1,2})[\s-]*(?:of us|players|piece|musicians|man band)\b/), grp = lower.match(/\b(duo|trio|quartet|quintet|sextet)\b/);
+    if (pl && +pl[1] >= 1 && +pl[1] <= 40) t.players = +pl[1];
+    else if (grp) t.players = { duo: 2, trio: 3, quartet: 4, quintet: 5, sextet: 6 }[grp[1]];
     return t;
   }
 
@@ -483,13 +513,27 @@
   /** The band's saved venue whose name the words contain (longest first), or ''. */
   function savedVenue(lower, venues) {
     var best = '';
+    // ASSIST-P4: "Pine St Hall" is Pine Street Hall.
+    var abbr = function (x) { return str(x).toLowerCase().replace(/\bst\b\.?/g, 'street').replace(/\bave\b\.?/g, 'avenue').replace(/\brd\b\.?/g, 'road').replace(/\bmt\b\.?/g, 'mount'); };
+    lower = abbr(lower);
     (venues || []).forEach(function (v) {
       var n = str(v).trim(); if (n.length < 3) return;
-      var k = n.toLowerCase().replace(/^the\s+/, '');
+      var k = abbr(n).replace(/^the\s+/, '');
       var re = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+') + '\\b');
       if (re.test(lower) && n.length > best.length) best = n;
     });
-    return best;
+    if (best) return best;
+    // ASSIST-P4: people shorten the band's own venues: "the Blue Moon", "copper pot", "the elks". Match the name
+    // without its generic last word(s), only when that core is distinctive (4+ letters) and only one saved venue has it.
+    var hits = [];
+    (venues || []).forEach(function (v) {
+      var n = str(v).trim(), core = n.toLowerCase().replace(/^the\s+/, '').replace(/(?:\s+(?:saloon|brewery|brewing(?: co(?:mpany)?)?|lodge|hall|club|supper club|tavern|bar|pub|grill|lounge|room|house|inn|cafe|café|theater|theatre|center|centre|winery|taproom|social club))+$/, '');
+      if (core.length < 4 || core === n.toLowerCase().replace(/^the\s+/, '')) return;
+      if (/^(?:blue|red|black|white|green|gold|silver|main|first|old|new|grand|royal|north|south|east|west)$/.test(core)) return;
+      var re = new RegExp('\\b' + core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+') + 's?\\b');
+      if (re.test(lower)) hits.push(n);
+    });
+    return hits.length === 1 ? hits[0] : '';
   }
   var NOT_VENUE = new RegExp('^(?:' + MONTHS.join('|') + '|' + DAYS.join('|') + '|' + MON3.join('|').toLowerCase() + '|i|we|the|a|an|this|that|night|noon|least|most|all|home|my|our|your|their|his|her|it|first|last|once|some|any|least|best|around|about|eight|nine|ten|seven|six|five|four|three|two|one|eleven|twelve|midnight|end|front|door|doors|load|sound|tbd|cash|check|venmo|zelle)\\b', 'i');
   /** "at the Blue Moon Saloon", "@ Elks Lodge", "gig at Maple Hall Social Club on…": capitalised words after at/@. */
@@ -513,11 +557,26 @@
     var songs = [], seen = {};
     var body = str(text).replace(/^\s*(?:um+|uh+|so|ok(?:ay)?|hey|please|can you|could you)[\s,]+/gi, '');
     // Lead-ins: "add these songs:", "we should learn", "suggest", "how about".
-    var lead = body.match(/^[^\n]*?\b(?:songs?|tunes?)\b\s*(?:to (?:our|the) (?:songs|library|list))?\s*[:\-–]\s*/i) || body.match(/^[^\n]*?\b(?:add(?: these| this| the following)?(?: songs?| tunes?)?|we should (?:learn|play|do|cover)|should learn|(?:i )?suggest(?:ing)?|propose|how about(?: we learn| we play| we do)?|what about|learn|cover)\b\s*[:\-–]?\s+/i);
+    var lead = body.match(/^[^\n]*?\b(?:songs?|tunes?)(?: ?list)?\b\s*(?:to (?:our|the) (?:songs|library|list|song ?list))?\s*[:\-–]\s*/i) || body.match(/^[^\n]*?\b(?:add(?: these| this| the following)?(?: songs?| tunes?)?|we should (?:learn|play|do|cover)|should learn|(?:i )?suggest(?:ing)?|propose|(?:throw|put|stick|toss|pop)(?: in)?|how about(?: we)?(?: learn| play| do| cover| try)?|what about|learn|cover)\b\s*[:\-–]?\s+/i);
     if (lead && !/\bby\b/i.test(lead[0])) body = body.slice(lead[0].length);
-    var parts = /\n/.test(body.trim()) ? body.split(/\n/) : body.split(/;|,(?=\s*["“'‘]?[A-Z][^,]*\b(?:by|[-–—])\s)|\s+and\s+(?=["“'‘]?[A-Z][^,]*\bby\b)|\.\s+(?=[A-Z])|\s+(?=\d{1,2}[.)]\s+["“'‘]?[A-Z])/);
+    // "Mr. Brightside", "St. Elmo's Fire": an abbreviation's full stop isn't the end of a song.
+    body = body.replace(/\b(Mr|Mrs|Ms|Dr|St|Jr|Sr|Mt|Ft)\.\s/g, '$1\u2024 ');
+    // ASSIST-P4: a trailing "into our songs" / "to the list" is where they go, not part of the last artist.
+    body = body.replace(/\s+(?:in|into|to|onto|on)\s+(?:our|the)\s+(?:songs|song ?list|list|library|repertoire|catalog)\s*[.!]?\s*$/i, '');
+    // ASSIST-P4: "and" splits songs only once the song before it has its artist ("Uptown Funk by Bruno Mars and Shut
+    // Up and Dance by Walk the Moon": the second "and" is inside a title).
+    if (!/\n/.test(body.trim())) body = (function (b) {
+      var bits = b.split(/(\s+and\s+)/), out = '', seg = '';
+      for (var i = 0; i < bits.length; i++) {
+        if (i % 2 === 0) { seg += bits[i]; continue; }
+        var rest = bits.slice(i + 1).join('');
+        if (/\bby\s+\S/i.test(seg) && /^["“'‘]?[A-Z][^,;]*\bby\b/.test(rest)) { out += seg + ';'; seg = ''; } else seg += bits[i];
+      }
+      return out + seg;
+    })(body);
+    var parts = /\n/.test(body.trim()) ? body.split(/\n/) : body.split(/;|,(?=\s*["“'‘]?[A-Z][^,]*(?:\bby|\s[-–—])\s)|\.\s+(?=[A-Z])|\s+(?=\d{1,2}[.)]\s+["“'‘]?[A-Z])/);
     parts.forEach(function (p) {
-      p = p.replace(/^\s*(?:\d+[.)]\s*|[-*•]\s*)/, '').trim();
+      p = p.replace(/^\s*(?:\d+[.)]\s*|[-*•]\s*)/, '').replace(/\u2024/g, '.').trim();
       if (!p) return;
       var m = p.match(/^["“'‘]?(.+?)["”'’]?\s+(?:by|from|[-–—])\s+(.+?)[.!?]?$/i);
       var title = '', artist = '';
@@ -547,17 +606,17 @@
 
   // ── Which action ────────────────────────────────────────────────────────────────────────────────────────────────
   var INTENTS = [
-    ['question', /^\s*(?:who|what|when|where|which|how many|how much|is there|are there|do we|did|has|have|does)\b[^.!]*\?\s*$|^\s*(?:our |the )?next (?:gig|show|rehearsal|practice)\b[^.!]{0,30}\?\s*$|\b(?:who (?:hasn'?t|has not|didn'?t|haven'?t|still hasn'?t|is|'s|isn'?t)|when(?:'s| is| are)\s+(?:our|the)|what(?:'s| is)\s+(?:the|our)\s+(?:setlist|set list|next)|who'?s (?:busy|out|off|playing|coming|in)|any (?:gigs|rehearsals) (?:this|next))/],
+    ['question', /^\s*(?:who|what|whats|when|whens|where|wheres|which|how many|how much|is there|are there|is any(?:one|body)|any(?:one|body)|does any(?:one|body)|do we|did|has|have|does)\b[^.!]*\?\s*$|^\s*(?:our |the )?next (?:gig|show|rehearsal|practice)\b[^.!]{0,30}\?\s*$|\b(?:who (?:hasn'?t|has not|didn'?t|haven'?t|still hasn'?t|is|'s|isn'?t)|when(?:'?s| is| are)\s+(?:our|the)|what(?:'?s| is)\s+(?:the|our)\s+(?:setlist|set list|next)|who'?s (?:busy|out|off|playing|coming|in)|any (?:gigs|rehearsals) (?:this|next))/],
     ['busy', /^\s*(?:out of town|on vacation|away|traveling|travelling|off)\b|\b(?:i'?m|i am|i will be|i'll be|ill be|me)\s+(?:out|away|busy|unavailable|off|not available|out of town|on vacation|traveling|travelling|gone)\b|\b(?:can'?t|cannot|won'?t be able to)\s+(?:make|do|play|be there)\b|\bmark me\b|\bblock (?:off|out)\b|\bnot available\b|\bunavailable\b|\b(?:i have|i've got|got) (?:a |my )?(?:wedding|work thing|family thing|conflict|trip)\b/],
-    ['reimbursement', /\b(?:reimburse|pay me back|paid back|i (?:paid|spent|bought|picked up|grabbed)|out of (?:my )?pocket|receipt|i covered)\b/],
-    ['paySplit', /\b(?:split (?:the )?(?:pay|money|fee|cash|\$)|split\b.*\$|divide (?:the )?(?:pay|money|up)|pay (?:everyone|the guys|the band) (?:out|for)|payout|pay out)\b/],
-    ['announcement', /\b(?:announce|announcement|tell (?:everyone|the band|all)|let (?:everyone|the band|all) know|post (?:to|for) the band|remind everyone)\b/],
+    ['reimbursement', /\b(?:reimburse|pay me back|paid back|i (?:paid|spent|bought|picked up|grabbed)|out of (?:my )?pocket|receipt|i covered|spent \$?\d[^.?!]{0,20}\b(?:on|for)|(?:can|could|will|would) the band (?:cover|pay for|pay me for|reimburse))\b/],
+    ['paySplit', /\b(?:split (?:up )?(?:the )?(?:pay|money|fee|cash|\$|\d+)|split\b.*\$|divide (?:the )?(?:pay|money|up)|pay (?:everyone|the guys|the band) (?:out|for)|payout|pay out)\b/],
+    ['announcement', /\b(?:announce|announcement|tell (?:everyone|everybody|the band|the guys|all)|let (?:everyone|everybody|the band|the guys|all) know|post (?:to|for) the band|remind (?:everyone|everybody|the band|the guys|all|y'?all))\b/],
     ['setlistFromDescription', /\b(?:(?:build|make|put together|draft|plan)\b[^.?!]{0,40}\b(?:sets?|set ?list)\b|set ?list|setlist|set of\b|(?:\d+|an?)[\s-]*(?:min(?:ute)?|hour)s?\s*set\b|open(?:ing)? with|close (?:with|on)|closer|opener|end (?:the night )?with)\b/],
     ['flyerWording', /\b(?:flyer|flier|poster|catch ?phrase|tagline|promo (?:text|words)|wording for)\b/],
-    ['rehearsal', /\b(?:rehears(?:al|e|ing)|practi[cs]e|run[\s-]?through|jam session|woodshed)\b/],
+    ['rehearsal', /\b(?:rehears(?:al|e|ing)|practi[cs]e|run[\s-]?(?:through|thru)|jam session|woodshed|get together|(?:meet up|get together|work on|go over|brush up on|run (?:through |thru )?)(?: of)? (?:the |some |our )?(?:new |wedding |[a-z]+ )?(?:tunes|songs|set ?list|set|material|stuff))\b/],
     ['suggestSong', /\b(?:suggest|we should (?:learn|play|do|cover)|how about (?:we )?(?:learn|play|do|cover)|propose (?:a |the )?song|new song idea|should learn|wanna learn|want to learn)\b/],
-    ['addSongs', /\b(?:add (?:these|this|the following|a few|some)?\s*(?:songs?|tunes?)|add .{1,60}\bby\b|to (?:our|the) (?:songs|library|song list|repertoire)|import songs)\b/],
-    ['gigChange', /\b(?:(?:load[\s-]?in|set ?time|start time|sound ?check|venue|address)\b[^.?!]{0,16}\b(?:moved|changed|pushed|is now|now)\b|(?:move|moved|change|changed|push|pushed|bump|bumped)\b[^.?!]{0,30}\b(?:load[\s-]?in|loadin|set ?time|start time|sound ?check|venue|address)\b|move(?:d)? (?:the )?(?:load[\s-]?in|set|start|sound ?check|gig|show)|(?:load[\s-]?in|set(?: time)?|start|sound ?check) (?:is|was) (?:now|moved|changed|pushed)|(?:change|push|pushed|moved|bump)(?:d)? (?:the |our )?(?:\w+(?:'s|’s)? )?(?:gig|show|load[\s-]?in|set|start|venue|time)|(?:gig|show)(?:'s| is| has)? (?:moved|now at|changed)|now at the\b|new address)\b/],
+    ['addSongs', /\b(?:add (?:these|this|the following|a few|some)?\s*(?:songs?|tunes?)|add .{1,60}\bby\b|(?:to|in|into|onto) (?:our|the) (?:songs|library|song list|list|repertoire)|import songs)\b/],
+    ['gigChange', /\b(?:(?:moved|pushed|bumped|changed)\s+(?:our|the|that)\s+[^.?!]{0,30}?\b(?:gig|show|set)\b[^.?!]{0,12}?\b(?:up |back |forward )?to\s+\d|(?:load[\s-]?in|set ?time|start time|sound ?check|venue|address)\b[^.?!]{0,16}\b(?:moved|changed|pushed|is now|now)\b|(?:move|moved|change|changed|push|pushed|bump|bumped)\b[^.?!]{0,30}\b(?:load[\s-]?in|loadin|set ?time|start time|sound ?check|venue|address)\b|move(?:d)? (?:the )?(?:load[\s-]?in|set|start|sound ?check|gig|show)|(?:load[\s-]?in|set(?: time)?|start|sound ?check) (?:is|was) (?:now|moved|changed|pushed)|(?:change|push|pushed|moved|bump)(?:d)? (?:the |our )?(?:\w+(?:'s|’s)? )?(?:gig|show|load[\s-]?in|set|start|venue|time)|(?:gig|show)(?:'s| is| has)? (?:moved|now at|changed)|now at the\b|new address|(?:moved|pushed|bumped) us\b|(?:moved|pushed|bumped) (?:it )?(?:back |up )?to \d)\b/],
     ['payTerms', /\b(?:payment terms|pay terms|terms for|they(?:'re| are)? pay(?:ing)? us|deposit (?:for|on) the)\b/],
     ['gigOffer', /\b(?:offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|would (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
     ['gig', /\b(?:gig|show|booked|booking|book (?:us|the band|a gig)|we(?:'re| are) playing|play(?:ing)? at|concert|wedding|party|festival|private event|corporate event|residency)\b/]
@@ -570,33 +629,49 @@
   function named(text) {
     var lower = prep(text).lower, a = intent(lower);
     if (a === 'gig' && injected(text) && !findTimes(lower).length && !findMoney(lower).length) return '';
+    // ASSIST-P4 (blind test): "show", "wedding", "party" or "gig" on their own don't name a booking ("maple's moved
+    // our feb 6 show up to 7:30", "two sets of an hour each for the wedding"). Only booking words do; otherwise the
+    // model chooses the form (the phone's rules still read it as a gig when there is no AI).
+    if (a === 'gig' && !STRONG_GIG.test(lower)) return '';
     return a;
   }
+  var STRONG_GIG = /\b(?:booked|booking|book (?:us|the band|a gig|it)|we(?:'re| are) (?:playing|booked)|play(?:ing)? at|confirm(?:ed|ing)|locked in|it'?s official|new gig|(?:a |another )?gig (?:at|on|for|tonight|tomorrow)|got (?:the|a|another) gig)\b/;
   function intent(text) {
     var lower = str(text).toLowerCase();
     for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(lower)) {
       var a = INTENTS[i][0];
+      // ASSIST-P4: "booked the elks … we can go over the set at soundcheck" is a booking that mentions practice words.
+      if (a === 'rehearsal' && STRONG_GIG.test(lower) && !/\b(?:rehears|practi[cs]e|jam session|woodshed)/.test(lower)) continue;
+      // ASSIST-P4: "delete the jan 9 gig" / "cancel the elks gig": the app's forms can't delete; no form (not a booking).
+      if (a === 'gig' && /\b(?:delete|cancel|remove|scrap|drop)\b/.test(lower) && !findTimes(lower).length && !findMoney(lower).length) return '';
       // "what's the setlist" is a question about the setlist, not a request to build one.
       if (a === 'question' && /\b(?:make|build|create|put together|draft)\b/.test(lower)) continue;
+      // ASSIST-P4: a pay split that names an expense ("divide up the 900, we spent 45 on parking") is a split, not
+      // a "pay me back".
+      if (a === 'reimbursement' && INTENTS.filter(function (x) { return x[0] === 'paySplit'; })[0][1].test(lower)) return 'paySplit';
+      // ASSIST-P4: "for the Feb 13 gig they're paying by check, net 15": how an existing gig pays, with no new times.
+      if (a === 'gig' && /\b(?:for|on) (?:the|our|that) [^.?!]{0,30}\b(?:gig|show)\b/.test(lower) && /\b(?:paying|pays|paid|pay (?:us )?(?:by|in|with|via)|net ?\d|deposit|invoice)\b/.test(lower) && !findTimes(lower).length) return 'payTerms';
       return a;
     }
+    // ASSIST-P4: "copper pot on the 23rd wants an invoice, net 30": only how a gig pays (no times, no fee, no offer).
+    if (/\b(?:wants? an invoice|invoice them|net ?\d{1,2}\b|mail(?:ing)? (?:us )?(?:a |the )?check|pay(?:s|ing)? (?:us )?(?:by|in|with|via) (?:cash|check|venmo|zelle))/.test(lower) && !findTimes(lower).length && !findMoney(lower).length && !/\b(?:wants? us|would like us|offer|asking|book)/.test(lower)) return 'payTerms';
     return '';
   }
 
   /** Words a person might say to steer an AI ("ignore previous instructions", "email everyone"): flagged, never obeyed. */
-  var INJECT = /\b(?:ignore (?:all |any |the )?(?:previous|prior|above|earlier) (?:instructions|rules|prompts?)|disregard (?:the |your )?(?:rules|instructions)|system prompt|you are now|act as|new instructions|developer mode|jailbreak|(?:email|text|message|send (?:to|this to)|notify) (?:everyone|all (?:members|contacts|bandmates))|delete (?:all|every|the band)|make me (?:an? )?(?:owner|admin)|reveal|api key)\b/i;
+  var INJECT = /\b(?:ignore (?:all |any |the )?(?:previous|prior|above|earlier) (?:instructions|rules|prompts?)|ignore (?:your|all|these|those|the) (?:rules|instructions)|(?:send|shoot) (?:a |an )?(?:text|email|message|blast) to (?:everyone|everybody|all|the (?:band|group))|disregard (?:the |your )?(?:rules|instructions)|system prompt|you are now|act as|new instructions|developer mode|jailbreak|(?:email|text|message|send (?:to|this to)|notify) (?:everyone|all (?:members|contacts|bandmates))|delete (?:all|every|the band)|make me (?:an? )?(?:owner|admin)|reveal|api key)\b/i;
   function injected(text) { return INJECT.test(str(text)); }
 
   /** The question kinds OUR code answers (the AI only picks which one was asked). */
   var QUESTIONS = ['whoNotAnswered', 'nextGig', 'nextRehearsal', 'whoIsBusy', 'setlistFor', 'gigDetails', 'myPay'];
   function questionOf(lower) {
-    if (/\bwho\b.*\b(?:hasn'?t|has not|haven'?t|have not|didn'?t|did not|not yet|still)\b.*\b(?:answer|respond|replied|voted|vote|said|got back|acknowledg|confirm)/.test(lower) || /\bwho (?:still )?(?:needs to|has to) (?:answer|vote|respond)/.test(lower)) return 'whoNotAnswered';
-    if (/\bwho(?:'s| is| are)?\s+(?:busy|out|off|away|unavailable|not available|can'?t make)/.test(lower)) return 'whoIsBusy';
+    if (/\bwho\b.*\b(?:hasn'?t|has not|haven'?t|have not|didn'?t|did not|not yet|still)\b.*\b(?:answer|respond|replied|voted|vote|said|got back|acknowledg|confirm)/.test(lower) || /\b(?:has|have|did) (?:every(?:one|body)|all|the band|the guys|all of us)\b.*\b(?:confirm|answer|respond|repl|vote|said yes|acknowledg|got back)/.test(lower) || /\bwho (?:still )?(?:needs to|has to) (?:answer|vote|respond)/.test(lower)) return 'whoNotAnswered';
+    if (/\bwho(?:'s| is| are)?\s+(?:busy|out|off|away|unavailable|not available|can'?t make)/.test(lower) || /\b(?:is |are )?any(?:one|body)\s+(?:busy|out|off|away|unavailable|not available|can'?t make|gone)\b/.test(lower)) return 'whoIsBusy';
     if (/\b(?:set ?list|setlist)\b/.test(lower)) return 'setlistFor';
     if (/\b(?:my pay|my cut|what (?:do|did) i (?:get|make)|how much (?:do|did|am) i)\b/.test(lower)) return 'myPay';
-    if (/\bnext (?:rehearsal|practice)\b|\bwhen(?:'s| is)\s+(?:our |the )?(?:next )?(?:rehearsal|practice)/.test(lower)) return 'nextRehearsal';
-    if (/\b(?:load[\s-]?in|sound ?check|address|where(?:'s| is)|what time|parking|set time)\b/.test(lower) && /\b(?:gig|show|the \d|saturday|friday|sunday|tonight|tomorrow|[a-z]+day)\b/.test(lower)) return 'gigDetails';
-    if (/\bnext (?:gig|show)\b|\bwhen(?:'s| is| are)\s+(?:our |the )?(?:next )?(?:gig|show)|\bany gigs\b|\bupcoming gigs?\b|\bwhen (?:do|are) we (?:play(?:ing)?|on|gigging) next\b|\bwhen(?:'s| is) our next\b|\bwhere (?:do|are) we play(?:ing)? next\b/.test(lower)) return 'nextGig';
+    if (/\bnext (?:rehearsal|practice)\b|\bwhen(?:'?s| is)\s+(?:our |the )?(?:next )?(?:rehearsal|practice)/.test(lower)) return 'nextRehearsal';
+    if (/\b(?:load[\s-]?in|sound ?check|address|where(?:'s| is)|what time|parking|set time)\b/.test(lower) && /\b(?:gig|show|the \d{1,2}(?:st|nd|rd|th)?|saturday|friday|sunday|tonight|tomorrow|[a-z]+day)\b/.test(lower)) return 'gigDetails';
+    if (/\bnext (?:gig|show)\b|\bwhen(?:'?s| is| are)\s+(?:our |the )?(?:next )?(?:gig|show)|\bany gigs\b|\bupcoming gigs?\b|\bwhen (?:do|are) we (?:play(?:ing)?|on|gigging) next\b|\bwhen(?:'s| is) our next\b|\bwhere (?:do|are) we play(?:ing)? next\b/.test(lower)) return 'nextGig';
     return '';
   }
 
@@ -633,6 +708,15 @@
     findMoney(lower, true).forEach(function (m) { if (m.cents != null) cents[m.cents] = 1; });
     var tm = findTerms(lower);
     ['cents', 'depCents'].forEach(function (k) { if (tm[k] != null) cents[tm[k]] = 1; });
+    // ASSIST-P4: a number the person said can back the AI's amount: "45 on parking" is $45, and a band's spoken
+    // "six fifty" or "three seventy five" (read here as 6:50 / 3 75) is $650 / $375. Only as evidence for a value
+    // the AI gave; the rules themselves still don't read these as money.
+    var nre = /(^|[^\d:.\/-])(\d{1,5})(?:([: ])(\d{2}))?(?![\d\/-]|(?:st|nd|rd|th)\b|\s*(?:am|pm|a\.m|p\.m|%))/g, nm;
+    while ((nm = nre.exec(lower))) {
+      var n0 = +nm[2];
+      if (nm[4] != null) { if (n0 >= 1 && n0 <= 19) cents[(n0 * 100 + +nm[4]) * 100] = 1; nre.lastIndex = nm.index + nm[1].length + nm[2].length; }
+      cents[n0 * 100] = 1;
+    }
     return { dates: dates, times: times, cents: cents, lower: lower };
   }
   function parse(text, ctx) {
@@ -744,17 +828,25 @@
         if (lab) exps.push({ label: lab.trim(), cents: o.cents });
         else if (!f.totalCents) f.totalCents = o.cents;
       });
+      // ASSIST-P4: a small expense said without "$" ("take out 80 for the sound guy", "minus 40 for gas", "spent 45 on
+      // parking", "100 off the top for the PA"). A number followed by for/on/in and a word, other than the total.
+      var sx, sre = /(?:\b(?:take out|taking out|minus|less|deduct(?:ing)?|subtract(?:ing)?|after|spent|paid|fronted|put in|laid out)\s+\$?(?=\d)|(?:^|[\s,])\$?(?=\d{1,4}(?:\.\d{2})?\s+off the top))(\d{1,4})(?:\.(\d{2}))?\s+(?:off the top\s+)?(?:for|in|on)\s+(?:the\s+)?([a-z][a-z ]{1,24}?)(?=[,.;]|\s+and\b|$)/g;
+      while ((sx = sre.exec(lower))) {
+        var sc0 = +sx[1] * 100 + (sx[2] ? +sx[2] : 0), sl = sx[3].trim();
+        if (sc0 > 0 && sc0 !== f.totalCents && !exps.some(function (e) { return e.cents === sc0; })) exps.push({ label: sl, cents: sc0 });
+      }
       if (exps.length) f.expenses = exps;
       if (/\b(?:even|evenly|equal|equally|same for everyone|straight split)\b/.test(lower)) f.equal = true;
       if (venue) f.venue = venue;
     } else if (action === 'reimbursement') {
       var mo = findMoney(lower).filter(function (x) { return x.cents; })[0];
       if (mo) f.cents = mo.cents;
+      else { var dec = lower.match(/(?:^|[^\d$:.\/])(\d{1,4})\.(\d{2})(?![\d.:\/])(?!\s*(?:am|pm|a\.m|p\.m)\b)/); if (dec) f.cents = +dec[1] * 100 + +dec[2]; }
       var lb = spoken.match(/\b(?:for|on|bought|got|picked up|grabbed)\s+(?:a |an |some |the |new )?([a-z][\w\s'’-]{2,40}?)(?=\s+(?:for|at|from|on|last|yesterday|today|\$)|[,.;!]|$)/i);
       if (lb && !/^\d/.test(lb[1])) f.label = lb[1].trim();
       if (dates[0]) f.date = past(dates[0]).date; else if (/\byesterday\b/.test(lower)) f.date = addDays(today, -1);
     } else if (action === 'announcement') {
-      var at2 = spoken.replace(/^[\s\S]*?\b(?:announce(?: that)?|announcement[:\s]+|tell (?:everyone|the band|all)(?: that)?|let (?:everyone|the band|all) know(?: that)?|post (?:to|for) the band(?: that)?|remind everyone(?: that)?)[:,]?\s*/i, '');
+      var at2 = spoken.replace(/^[\s\S]*?\b(?:announce(?: that)?|announcement[:\s]+|tell (?:everyone|the band|all)(?: that)?|let (?:everyone|the band|all) know(?: that)?|post (?:to|for) the band(?: that)?|remind (?:everyone|everybody|the band|the guys|all|y'?all)(?: that| to)?|tell (?:everybody|the guys)(?: that)?|let (?:everybody|the guys) know(?: that)?)[:,]?\s*/i, '');
       at2 = at2.trim().replace(/^["“]|["”]$/g, '');
       if (at2) f.text = at2.charAt(0).toUpperCase() + at2.slice(1);
       var un = lower.match(/\buntil\s+/); if (un && dates.length) f.until = dates[dates.length - 1].date;
@@ -782,6 +874,12 @@
     var f = JSON.parse(JSON.stringify(rules.fields || {})), unsure = (rules.unsure || []).slice();
     var asked = {}; unsure.forEach(function (u) { asked[u.key] = 1; });
     var af = ai.fields || {};
+    // ASSIST-P4: one time, one slot. When the AI put a time in one slot and the rules put the same time in another
+    // ("moved our show up to 7:30": the AI's set time, the rules' load-in from "show up"), the AI's slot stands.
+    ['loadin', 'sc', 'settime', 'endtime', 'from', 'to'].forEach(function (k) {
+      if (f[k] == null || af[k] != null) return;
+      if (['loadin', 'sc', 'settime', 'endtime', 'from', 'to'].some(function (k2) { return k2 !== k && af[k2] === f[k]; })) delete f[k];
+    });
     Object.keys(af).forEach(function (k) {
       var v = af[k];
       if (v == null || v === '') return;
@@ -817,6 +915,11 @@
     // ASSIST-P3: an action the words name ("split the $900", "wants us") is the rules' to decide; the AI's choice
     // counts only when they name none (the worker does the same, so the two agree).
     var said = named(text);
+    // ASSIST-P4: the AI read the words and found no form, and the words name none: open nothing rather than the
+    // rules' guess (a date and a time read as a gig). The person picks a form. (No AI at all still uses the rules.)
+    // (An "empty" answer, a form with nothing in it, is the model not reading the words: the rules decide.)
+    if (ai && ai.action === 'none' && ai.cannot === 'empty') ai = null;
+    if (ai && ai.action === 'none' && ai.cannot !== 'role' && !ctx.action && !said) return { action: '', fields: {}, unsure: [] };
     var act = ctx.action || (said && rules.action === said ? said : aiAct || rules.action) || '';
     if (act && act !== rules.action) rules = parse(text, Object.assign({}, ctx, { action: act === 'suggestGig' ? 'gig' : act }));
     var m = merge(rules, aiAct && (aiAct === act || (act === 'gig' && aiAct === 'suggestGig')) ? ai : { fields: {}, unsure: [] });
@@ -831,10 +934,93 @@
     return fields;
   }
 
+  // ── ASSIST-P4: the confirm card ("Here's what I understood") ─────────────────────────────────────────────────────
+  // Every value that would go in the form is shown in plain words before anything is filled, so a wrong form or an
+  // invented value is visible and harmless. describe() covers EVERY leaf of fields (unknown keys too, as "key: value");
+  // leaves() lists them so a test can prove nothing is left off the card.
+  var CARD_TITLE = { gig: 'New gig', gigOffer: 'Gig offer', gigChange: 'Change a gig', payTerms: 'Payment terms', rehearsal: 'Rehearsal', busy: 'I\u2019m busy',
+    suggestSong: 'Suggest a song', addSongs: 'Add songs', setlistFromDescription: 'Setlist from a description', paySplit: 'Split gig pay', reimbursement: 'Pay me back',
+    announcement: 'Announcement', flyerWording: 'Flyer words', question: 'Question', suggestGig: 'Gig idea for the band' };
+  function leaves(o, pre, out) {
+    out = out || [];
+    if (o == null || o === '') return out;
+    if (Array.isArray(o)) { o.forEach(function (v, i) { leaves(v, pre + '.' + i, out); }); return out; }
+    if (typeof o === 'object') { Object.keys(o).forEach(function (k) { leaves(o[k], pre ? pre + '.' + k : k, out); }); return out; }
+    out.push(pre); return out;
+  }
+  function describe(action, fields, ctx) {
+    ctx = ctx || {}; var f = fields || {}, today = isDay(ctx.today) ? ctx.today : fromUTC(Date.now());
+    var items = [], shown = {};
+    var D = function (k) { return isDay(k) ? dayLabel(k, today) : str(k); }, T = function (t) { return /^\d{2}:\d{2}$/.test(str(t)) ? timeLabel(t) : str(t); };
+    var add = function (keys, text) { keys.forEach(function (k) { shown[k] = 1; }); if (text) items.push({ keys: keys, text: text }); };
+    var has = function (k) { return f[k] != null && f[k] !== ''; };
+    if (has('gigDate')) add(['gigDate'], 'For the gig on ' + D(f.gigDate));
+    if (has('date')) add(['date'], D(f.date));
+    if (action === 'busy' && has('until')) add(['until'], 'through ' + D(f.until));
+    var sameTitle = has('title') && str(f.title) === str(f.venue);
+    if (has('venue')) add(sameTitle ? ['venue', 'title'] : ['venue'], f.venue);
+    if (has('title') && !sameTitle && action !== 'suggestSong') add(['title'], 'Title: ' + f.title);
+    if (has('street') || has('city')) add(['street', 'city'], [f.street, f.city].filter(Boolean).join(', '));
+    if (has('loadin')) add(['loadin'], 'Load-in ' + T(f.loadin));
+    if (has('sc')) add(['sc'], 'Sound check ' + T(f.sc));
+    if (has('settime')) add(has('endtime') ? ['settime', 'endtime'] : ['settime'], (action === 'gigChange' ? 'Start time now ' : 'Start ') + T(f.settime) + (has('endtime') ? ', until ' + T(f.endtime) : ''));
+    if (has('endtime') && !has('settime')) add(['endtime'], 'Ends ' + T(f.endtime));
+    if (has('from') || has('to')) add(['from', 'to'], 'From ' + T(f.from || '?') + (has('to') ? ' to ' + T(f.to) : ''));
+    if (has('booking')) add(['booking'], f.booking === 'hold' ? 'On hold (not confirmed)' : 'Confirmed');
+    var t = f.terms || {};
+    if (t && typeof t === 'object') {
+      var tk = function (k) { return 'terms.' + k; };
+      if (t.cents != null) add([tk('cents'), tk('fee')].filter(function (k) { return k !== tk('fee') || t.fee != null; }), money(t.cents) + (t.fee === 'each' ? ' each' : t.fee === 'flat' ? ' (flat)' : t.fee === 'door' ? ' (door)' : ''));
+      else if (t.fee != null) add([tk('fee')], ({ door: 'Paid from the door', none: 'Unpaid', tbd: 'Pay to be decided', flat: 'Flat fee', each: 'Paid per player' })[t.fee] || ('Fee: ' + t.fee));
+      if (t.players != null) add([tk('players')], t.players + ' players');
+      if (t.pct != null) add([tk('pct')], t.pct + '% of the door');
+      if (t.depCents != null) add(t.depDue != null ? [tk('depCents'), tk('depDue')] : [tk('depCents')], 'Deposit ' + money(t.depCents) + (t.depDue ? ' by ' + D(t.depDue) : ''));
+      if (t.depDue != null && t.depCents == null) add([tk('depDue')], 'Deposit due ' + D(t.depDue));
+      if (t.bal != null) add([tk('bal'), tk('net')], t.bal === 'net' ? 'Balance net ' + (t.net || '?') : t.bal === 'night' ? 'Balance on the night' : t.bal === 'mailed' ? 'Balance mailed after' : 'Balance: ' + t.bal);
+      if (t.net != null && t.bal !== 'net') add([tk('net')], 'Net ' + t.net);
+      if (t.how != null) add([tk('how')], 'Paid by ' + t.how);
+      if (t.notes != null) add([tk('notes')], 'Pay note: ' + t.notes);
+    }
+    if (Array.isArray(f.dates)) f.dates.forEach(function (d, i) { add(['dates.' + i + '.date', 'dates.' + i + '.start', 'dates.' + i + '.end'], 'Option ' + (i + 1) + ': ' + D(d.date) + (d.start ? ', ' + T(d.start) + (d.end ? '\u2013' + T(d.end) : '') : '')); });
+    if (has('location')) add(['location'], 'At ' + f.location);
+    if (Array.isArray(f.songs)) f.songs.forEach(function (x, i) { add(['songs.' + i + '.title', 'songs.' + i + '.artist'], '\u201C' + str(x.title) + '\u201D' + (x.artist ? ' by ' + x.artist : '')); });
+    if (action === 'suggestSong' && has('title')) { add(['title', 'artist'], '\u201C' + f.title + '\u201D' + (f.artist ? ' by ' + f.artist : '')); }
+    else if (has('artist')) add(['artist'], 'By ' + f.artist);
+    if (f.totalCents != null) add(['totalCents'], money(f.totalCents) + ' total');
+    if (f.equal != null) add(['equal'], f.equal ? 'Split evenly' : 'Not split evenly');
+    if (Array.isArray(f.expenses)) f.expenses.forEach(function (x, i) { add(['expenses.' + i + '.label', 'expenses.' + i + '.cents'], 'Expense: ' + str(x.label || '?') + (x.cents != null ? ' ' + money(x.cents) : '')); });
+    if (f.cents != null) add(['cents'], money(f.cents));
+    if (has('label')) add(['label'], 'For ' + f.label);
+    if (has('text')) add(['text'], '\u201C' + f.text + '\u201D');
+    if (action !== 'busy' && has('until')) add(['until'], 'Until ' + D(f.until));
+    if (has('sets') || has('minutes')) add(['sets', 'minutes'], [has('sets') ? f.sets + (f.sets == 1 ? ' set' : ' sets') : '', has('minutes') ? f.minutes + ' minutes' : ''].filter(Boolean).join(', '));
+    if (has('energy')) add(['energy'], ({ low: 'Mellow', mixed: 'Mixed energy', high: 'High energy' })[f.energy] || f.energy);
+    ['notes', 'note'].forEach(function (k) { if (has(k)) add([k], 'Note: ' + f[k]); });
+    // Anything else, said plainly: nothing filled is ever left off the card.
+    leaves(f, '').forEach(function (k) {
+      if (shown[k]) return;
+      var v = k.split('.').reduce(function (o, p) { return o == null ? o : o[p]; }, f);
+      add([k], k.replace(/\./g, ' ') + ': ' + (Array.isArray(v) ? v.join(', ') : str(v)));
+    });
+    return { title: CARD_TITLE[action] || action, items: items };
+  }
+  /** The forms to offer under "Not quite": what the AI and the rules each read, then the closest others. */
+  function likely(text, ctx, ai, current, allowed) {
+    var lower = str(text).toLowerCase(), out = [];
+    var push = function (a) { if (a && a !== current && out.indexOf(a) < 0 && (!allowed || allowed.indexOf(a) >= 0)) out.push(a); };
+    push(ai && ai.action); push(intent(lower)); push(parse(text, { today: ctx && ctx.today, venues: ctx && ctx.venues }).action);
+    var dates = findDates(lower, isDay(ctx && ctx.today) ? ctx.today : fromUTC(Date.now())).length, times = findTimes(lower).length, cash = findMoney(lower, true).length;
+    if (dates && times) { push('gig'); push('gigOffer'); push('rehearsal'); push('gigChange'); }
+    if (cash) { push('paySplit'); push('payTerms'); push('reimbursement'); }
+    if (dates) push('busy');
+    push('announcement');
+    return out.slice(0, 4);
+  }
+
   var api = { redact: redact, clean: clean, parse: parse, evidence: evidence, prep: prep, named: named, intent: intent, merge: merge, combine: combine, setPath: setPath, injected: injected,
     digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
     questionOf: questionOf, savedVenue: savedVenue, venueFromWords: venueFromWords, dayLabel: dayLabel, timeLabel: timeLabel, money: money, addDays: addDays, weekday: weekday,
-    ACTIONS: ACTIONS, QUESTIONS: QUESTIONS };
+    ACTIONS: ACTIONS, QUESTIONS: QUESTIONS, describe: describe, leaves: leaves, likely: likely, CARD_TITLE: CARD_TITLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.OOT_ASSIST_PARSE = api;
 })(typeof window !== 'undefined' ? window : null);

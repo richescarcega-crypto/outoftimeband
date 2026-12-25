@@ -54,6 +54,10 @@
     // band of its colour above it covers any gap if a sheet's padding differs. Text stays where it was.
     R + '.oot-action-sheet > .songs-sheet-head{position:sticky !important;top:-14px !important;z-index:5 !important;background:var(--sh-bg, #1d3d73) !important;' +
       'margin:-14px -12px 0 !important;padding:14px 64px 10px 12px !important;border-radius:0 !important;box-shadow:0 -14px 0 0 var(--sh-bg, #1d3d73) !important;}',
+    // HOMEMENU-HEADER-CLIP (Rich, Dec 25: "the logo at the top is cut off"): in Home ⋮ the product-name logo row sits above the
+    // title bar, so the bar's -14px pull-up and its 14 px band above covered the logo's bottom edge. There the bar starts
+    // under the row instead; once the row scrolls away the bar pins at the sheet's top edge as before.
+    R + '.oot-action-sheet > .hm-glrow + .songs-sheet-head{margin-top:0 !important;box-shadow:none !important;}',
     R + '.oot-action-sheet > .songs-sheet-head > .songs-sheet-x{position:absolute !important;top:14px !important;right:12px !important;left:auto !important;bottom:auto !important;z-index:2 !important;}',
     // A field the keyboard brings into view lands below the pinned bar, not under it.
     R + ':is(.oot-sheet-card, .ov > .mo, .oot-action-sheet, #oot-show){scroll-padding-top:76px;scroll-padding-bottom:16px;}',

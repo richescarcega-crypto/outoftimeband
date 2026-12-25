@@ -508,6 +508,7 @@
     'offer.answer': 'Answered a gig offer',
     'offer.book': 'Booked a gig offer',
     'offer.decline': 'Declined a gig offer',
+    'offer.delete': 'Deleted a gig offer',
     'offer.remind': 'Reminded',
     'offer.autoremind': 'Automatic reminder'
   };

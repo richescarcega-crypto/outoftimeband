@@ -77,7 +77,11 @@
     '#oot-newhere .nh-go{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;font:600 14px "Exo 2",sans-serif;color:#0a1628;background:#f5c518;border:0;border-radius:12px;padding:9px 12px;min-height:44px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);}' +
     '#oot-newhere .nh-go b{font-weight:800;}' +
     '#oot-newhere .nh-play{flex:0 0 26px;height:26px;border-radius:50%;background:#0a1628;color:#f5c518;display:flex;align-items:center;justify-content:center;font-size:12px;}' +
-    '#oot-newhere .nh-x{flex:0 0 44px;min-height:44px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:15px;cursor:pointer;}';
+    '#oot-newhere .nh-x{flex:0 0 44px;min-height:44px;border-radius:12px;border:1px solid rgba(74,158,255,.55);background:rgba(6,14,28,.86);color:#e8f0ff;font-size:15px;cursor:pointer;}' +
+    // NEWHERE-CLOSE-DARK (Dec 25 audit): the shared close (js/oot-close.js) is see-through in dark mode, which over the
+    // band photo read faint (about 3:1). Over a photo it is solid, as in light mode: the dark sheets' quiet colour, opaque.
+    ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12):not(#_13) body:not(.light) #oot-newhere button.oot-close{background:#2b3c58 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;}' +
+    '#oot-newhere button.oot-close{align-self:center;}';
   document.head.appendChild(css);
   setInterval(function () { try { render(); } catch (e) {} }, 1500);
   window._ootNewHere = { render: render, due: due, SHIPPED: SHIPPED };

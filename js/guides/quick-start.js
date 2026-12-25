@@ -9,7 +9,7 @@
   function click(id) { var b = document.getElementById(id); if (b) b.click(); }
   function gone(sel) { var e = document.querySelector(sel); if (e) e.remove(); }
   G.add('quick-start', {
-    title: 'Bandleader quick start',
+    title: 'Set up your band: songs, a gig, invites',   // Help's title (TUTORIALS-REORG)
     role: 'leader',
     auto: true,
     steps: [

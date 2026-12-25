@@ -5,11 +5,18 @@
  *   Leader   Calendar + → Gig offer (the day picked), or Calendar ⋮ → Gig offer: venue, address, date (up to three
  *            options), load-in / sound check / set time, "answer by", the offered fee (leaders only) and notes.
  *            Send to band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
- *            date, the next automatic reminder, Nudge, Book it and Decline.
+ *            date, the next automatic reminder, Nudge, Book it and Decline; below them, Delete gig offer (any status).
  *   Member   Home: "Gig offer — are you in?" with In · Maybe · Out (one date), or Answer for each date (two or three).
  *            Calendar: a dashed "?" marker on the date (never a gig's marker); tapping the day shows the offer.
- *   Everyone A banner while the app is open when an offer arrives, a reminder arrives, or the leader declines; the
- *            decline also waits on Home until it's read.
+ *   Everyone A banner while the app is open when an offer arrives, a reminder arrives, or the leader declines. Home
+ *            shows only offers still asking the band: a declined, booked, expired or deleted one leaves Home at once
+ *            (DECLINE-SEEN, Dec 25: a "passed" card that waited for OK read as the offer still being there).
+ *   Phones   A phone alert when an offer is sent and for each reminder (GIG-OFFER-PUSH: staging/push-worker kinds
+ *            'offer-posted' and 'reminder'); Decline and Delete send none.
+ *
+ * After Decline or Delete the page itself changes where the leader is looking (DECLINE-FEEDBACK, Dec 25): Decline
+ * redraws the offer as Declined with a green "Gig offer declined · the band was told" line where its buttons were;
+ * Delete closes the sheet. A bandmate whose sheet shows an offer that was deleted sees it close, with a short note.
  *
  * Book it opens the normal New gig form, filled in from the offer (OOT_ASSIST 'gig'), so its own Add gig sends the
  * usual New gig alert; once that gig is saved on one of the offer's dates the offer closes (Booked). The assistant's
@@ -49,8 +56,6 @@
     '#home-gigoffer .gof-btns{display:flex;gap:8px;margin-top:9px;}',
     '#home-gigoffer .gof-btns button{flex:1;min-height:44px;border-radius:12px;background:transparent;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;touch-action:manipulation;}',
     '#home-gigoffer .gof-open{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:9px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(245,197,24,.6);background:rgba(245,197,24,.08);color:#ffe08a;font:600 14px/1.2 "Exo 2",sans-serif;cursor:pointer;}',
-    '#home-gigoffer.gof-passed{border-color:rgba(138,168,214,.55);border-left-color:#8aa8d6;background:linear-gradient(135deg,rgba(138,168,214,.14),rgba(6,14,28,.92));}',
-    '#home-gigoffer.gof-passed .gof-k{color:#c5d6f0;}',
     'body.light #home-gigoffer{background:#fff8e1;color:#1a2a4a;border-color:#c99a00;}',
     'body.light #home-gigoffer .gof-k,body.light #home-gigoffer .gof-rem{color:#7a5600;}',
     'body.light #home-gigoffer .gof-what{color:#1a2a4a;}',
@@ -60,8 +65,6 @@
     'body.light #home-gigoffer .gof-ans[data-answer="in"],body.light #reh-sheet .gof-pick[data-answer="in"][aria-pressed="false"]{color:#047a5a!important;border-color:#06a57c!important;}',
     'body.light #home-gigoffer .gof-ans[data-answer="maybe"],body.light #reh-sheet .gof-pick[data-answer="maybe"][aria-pressed="false"]{color:#7a5600!important;border-color:#c99a00!important;}',
     'body.light #home-gigoffer .gof-ans[data-answer="out"],body.light #reh-sheet .gof-pick[data-answer="out"][aria-pressed="false"]{color:#3a4f75!important;border-color:#6f86ad!important;}',
-    'body.light #home-gigoffer.gof-passed{background:#eef3fb;border-color:#8aa0c4;border-left-color:#5a6f94;}',
-    'body.light #home-gigoffer.gof-passed .gof-k{color:#3a4f75;}',
     // The tentative Calendar marker: a dashed ring with "?", in the gig gold, never the gig's own icon.
     '.gof-pip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border:1.5px dashed #f5c518;border-radius:50%;color:#f5c518;font:700 10px/1 "Exo 2",sans-serif;box-sizing:border-box;cursor:pointer;opacity:.95;}',
     'body.light .gof-pip{border-color:#a67c00;color:#a67c00;}',
@@ -71,7 +74,7 @@
     'body.light .gof-daynote b{color:#7a5600;}',
     // In the proposal sheet: the offer card and form keep the proposal's look; only sizes are raised to 13 px.
     X + '#reh-sheet .gof-card *{font-size:max(13px,1em);}',
-    X + '#reh-sheet .gof-form .oot-form-label{font-size:13px !important;}',
+    X + '#reh-sheet .gof-form .oot-form-label,' + X + '#reh-sheet .gof-decline-ask .oot-form-label{font-size:13px !important;}',
     X + '#reh-sheet .gof-card .gof-title{font-family:"Russo One",sans-serif;font-size:16px;color:#f5c518;}',
     // The offer card stays dark in light mode (its inline colours are for a dark card), so its gold and fee lines keep
     // their dark-mode colours there too.
@@ -86,7 +89,14 @@
     X + '#reh-sheet button.gof-book{background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
     X + '#reh-sheet button.gof-decline{background:transparent !important;border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
     X + 'body.light #reh-sheet button.gof-decline{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:#c8102e !important;}',
-    X + '#reh-sheet .reh-answer{font-size:15px !important;}'
+    X + '#reh-sheet .reh-answer{font-size:15px !important;}',
+    // DECLINE-FEEDBACK: what just happened, where the buttons were (green, like the app's success notes).
+    X + '#reh-sheet .gof-done{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid #06d6a0;background:rgba(6,214,160,.12);color:#8ff5d6;font:600 15px/1.3 "Exo 2",sans-serif;}',
+    X + 'body.light #reh-sheet .gof-done{color:#047a5a;background:#e6fbf4;border-color:#06a57c;}',
+    // GIG-OFFER-DELETE: a quieter danger button under the decision row (red text, thin red edge, a bin).
+    X + '#reh-sheet button.gof-delete{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;min-height:44px;border-radius:12px;background:transparent !important;border:1px solid rgba(255,71,87,.5) !important;color:#ff6b78 !important;-webkit-text-fill-color:#ff6b78 !important;font:600 14px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    X + 'body.light #reh-sheet button.gof-delete{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:rgba(200,16,46,.55) !important;}',
+    X + '#reh-sheet .gof-decline-note{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:4px;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-gof-style')) return;
@@ -96,10 +106,20 @@
 
   // ── Store and listeners ──
   var store = null, gen = 0, known = null, statusSeen = {}, seenRem = null, sweepTimer = null, hooks = false, pending = null, sig = '';
+  var deleting = {}, flash = null;   // offers this phone is deleting (no "was deleted" note for them); the line after Decline
+  // What this phone just did, shown at once while the band's copy catches up (a transaction's change reaches the
+  // listener a moment after it commits): { id: 'gone' } after Delete, { id: { status: 'declined', … } } after Decline.
+  var overlay = {};
   function bandKey() { return store ? store.bandId() : ''; }
   function loadSeen(k) { try { return JSON.parse(W.localStorage.getItem(k + bandKey()) || '{}') || {}; } catch (e) { return {}; } }
   function saveSeen(k, v) { try { W.localStorage.setItem(k + bandKey(), JSON.stringify(v)); } catch (e) {} }
-  function list() { return store && store.status() === 'ready' ? store.list() : []; }
+  function list() {
+    if (!store || store.status() !== 'ready') return [];
+    return store.list().filter(function (o) { return overlay[o.id] !== 'gone'; }).map(function (o) {
+      var x = overlay[o.id];
+      return x && typeof x === 'object' && o.status === 'open' ? Object.assign({}, o, x) : o;
+    });
+  }
   function get(id) { return list().filter(function (o) { return String(o.id) === String(id); })[0] || null; }
   function live(o) { return GO().isLive(o, Date.now()); }
   function owesMe(o) { return live(o) && voters().indexOf(me()) >= 0 && !GO().hasAnswered(o, me()); }
@@ -107,11 +127,11 @@
   function reset() {
     gen++;
     if (store) { try { store.dispose(); } catch (e) {} }
-    store = null; known = null; statusSeen = {}; seenRem = null; pending = null; sig = '';
+    store = null; known = null; statusSeen = {}; seenRem = null; pending = null; sig = ''; deleting = {}; flash = null; overlay = {};
     var h = doc.getElementById('home-gigoffer'); if (h) h.remove();
   }
   function listen() {
-    reset();
+    reset(); rosterRetry = 0;
     if (!bandOn() || !GO() || !W.firebase) return;
     inject();
     var g = gen;
@@ -135,11 +155,30 @@
       known = {}; rows.forEach(function (o) { known[o.id] = true; statusSeen[o.id] = o.status; });
     }
     deliverReminders();
+    if (store.status() === 'ready') goneOffers();
     renderHome();
     var s = rows.filter(live).map(function (o) { return o.id + ':' + (o.dates || []).join(','); }).join('|');
     if (s !== sig) { sig = s; try { var cal = doc.getElementById('sc-cal'); if (cal && cal.classList.contains('on')) call('rCal'); } catch (e) {} }
     refreshSheet();
   }
+  /** GIG-OFFER-DELETE: a sheet or Calendar day still showing an offer that was deleted (or closed) catches up. */
+  function goneOffers() {
+    var box = doc.querySelector('#reh-sheet .reh-sheet-box[data-gof-offer]');
+    if (box) {
+      var bid = box.getAttribute('data-gof-offer');
+      if (!get(bid)) {
+        if (flash && flash.id === bid) flash = null;
+        call('_ootRehCloseSheet');
+        if (!deleting[bid]) toast('This gig offer was deleted.', 'info');
+      }
+    }
+    Array.prototype.forEach.call(doc.querySelectorAll('.gof-daynote[data-offer]'), function (b) {
+      var o = get(b.getAttribute('data-offer'));
+      if (!o || !live(o)) b.remove();
+    });
+  }
+  /** Marks a sheet as showing offer id (goneOffers closes it if the offer is deleted). */
+  function tag(box, id) { if (box && box.setAttribute) box.setAttribute('data-gof-offer', String(id)); return box; }
   function banner(o) {
     try { if (call('_ootNotifAllows', 'direct') === false) return; } catch (e) {}
     try { call('showAppBanner', Object.assign({ icon: '🎸' }, o)); } catch (e) {}
@@ -156,10 +195,28 @@
     });
     if (changed) saveSeen('oot_gof_seen_', seenRem);
   }
+  var rosterRetry = 0;
   function sweepNow() {
+    if (store && (store.status() === 'loading' || (store.status() === 'ready' && !members().length)) && rosterRetry < 20) {
+      // The offers or the roster aren't in yet (a slow start): try again shortly rather than wait half an hour for the
+      // next sweep.
+      rosterRetry++; var g = gen; setTimeout(function () { if (g === gen) sweepNow(); }, 1500);
+      return Promise.resolve([]);
+    }
     if (!store || store.status() !== 'ready' || !members().length) return Promise.resolve([]);
+    rosterRetry = 0;
     var n = {}; members().forEach(function (m) { n[m.id] = m.name; });
-    return store.sweep(voters(), n).catch(function () { return []; });
+    return store.sweep(voters(), n).then(function (all) {
+      // GIG-OFFER-PUSH: each automatic reminder this phone wrote also reaches its one recipient's phone.
+      var sent = [];
+      (all || []).forEach(function (j) { (j.results || []).forEach(function (r) { if (r.sent) sent.push(r); }); });
+      if (sent.length) pushReminders(sent);
+      return all;
+    }).catch(function () { return []; });
+  }
+  /** Phone alerts for reminders this phone just wrote ([{ memberId, sent, notificationId }]); never throws. */
+  function pushReminders(results) {
+    try { return Promise.resolve(call('_ootPushReminders', results)).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
   }
   function ensureSweep() {
     if (!sweepTimer) sweepTimer = setInterval(sweepNow, GO().SWEEP_EVERY_MS);
@@ -179,10 +236,6 @@
     }
     return el;
   }
-  function passedForMe() {
-    var seen = loadSeen('oot_gof_passed_');
-    return list().filter(function (o) { return o.status === 'declined' && String(o.declinedBy) !== me() && !seen[o.id] && Date.now() - Number(o.declinedAt || 0) < 14 * 864e5; })[0] || null;
-  }
   var rosterWait = null;
   function renderHome() {
     var el = homeHost(); if (!el) return;
@@ -190,8 +243,8 @@
     if (!voters().length) { el.hidden = true; if (!rosterWait) rosterWait = setTimeout(function () { rosterWait = null; if (store) apply(); }, 700); return; }
     var rows = list(), html = '', mode = '';
     var mine = rows.filter(owesMe)[0];
+    // Only offers still asking the band (open, a date ahead): declined, booked, expired and deleted ones leave Home.
     var lead = leader() ? rows.filter(function (o) { return live(o) && !owesMe(o); })[0] : null;
-    var passed = passedForMe();
     if (mine) {
       mode = 'answer:' + mine.id;
       var rem = (store.reminders() || []).filter(function (r) { return String(r.offerId) === String(mine.id); });
@@ -207,24 +260,17 @@
       html = '<div class="gof-k">Gig offer · ' + esc(s.countText) + '</div><div class="gof-what">' + esc(GO().headline(lead)) + '</div>' +
         '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : 'Everyone has answered: book it or decline.') + '</div>' +
         '<button type="button" class="gof-open">See who’s in <span aria-hidden="true">›</span></button>';
-    } else if (passed) {
-      mode = 'passed:' + passed.id;
-      var t = GO().declineText(passed);
-      html = '<div class="gof-k">' + esc(t.title) + '</div><div class="gof-sub">' + esc(t.message) + (passed.declineNote ? ' “' + esc(passed.declineNote) + '”' : '') + '</div>' +
-        '<button type="button" class="gof-open gof-ok">OK <span aria-hidden="true">›</span></button>';
     }
-    el.classList.toggle('gof-passed', mode.indexOf('passed:') === 0);
     if (el.getAttribute('data-html') !== html) {
       el.innerHTML = html; el.setAttribute('data-html', html);
       el.setAttribute('data-mode', mode.split(':')[0]); el.setAttribute('data-offer', mode.split(':')[1] || '');
-      el.setAttribute('aria-label', mode ? (mode.indexOf('answer') === 0 ? 'Gig offer, are you in?' : mode.indexOf('lead') === 0 ? 'Gig offer answers' : 'Gig offer passed') : 'Gig offer');
+      el.setAttribute('aria-label', mode.indexOf('answer') === 0 ? 'Gig offer, are you in?' : 'Gig offer answers');
       Array.prototype.forEach.call(el.querySelectorAll('.gof-ans'), function (b) {
         b.onclick = function (e) { e.stopPropagation(); answerAll(mine.id, b.getAttribute('data-answer'), b); };
       });
       var op = el.querySelector('.gof-open');
       if (op) op.onclick = function (e) {
         e.stopPropagation();
-        if (mode.indexOf('passed:') === 0) { var sn = loadSeen('oot_gof_passed_'); sn[passed.id] = Date.now(); saveSeen('oot_gof_passed_', sn); renderHome(); return; }
         if (mode.indexOf('answer:') === 0) openAnswer(mine.id); else openOffer(lead.id);
       };
     }
@@ -364,6 +410,7 @@
       var others = voters().filter(function (m) { return m !== me(); });
       toast('Gig offer sent to ' + (others.length === 1 ? '1 bandmate' : others.length + ' bandmates') + '. Each answers In, Maybe or Out on their phone.', 'success');
       try { call('_ootBeta', 'offer.sent'); } catch (e) {}
+      try { call('_ootPushEvent', 'offer-posted', 'id', id); } catch (e) {}   // GIG-OFFER-PUSH: each bandmate's phone
       setTimeout(function () { openOffer(id); }, 400);
     }, function (err) { btn.disabled = false; fail('Not sent', err); });
   }
@@ -392,7 +439,10 @@
 
   // ── The offer: leader's view (and a member's read of it) ──
   var openId = null;
-  function card(o) {
+  /** opts.list: a card in Calendar ⋮ → Gig offers, where a tap anywhere opens the offer, so it carries no buttons
+   *  (GIG-OFFER-LIST-NUDGE-TAP: a tap meant to open it sent reminders). Nudge lives in the offer's own sheet. */
+  function card(o, opts) {
+    var inList = !!(opts && opts.list);
     var G = GO(), s = G.summarize(o, members()), shown = G.displayStatus(o, Date.now()), isOpen = shown === 'open', lead = leader();
     var color = o.status === 'booked' ? '#06d6a0' : (isOpen ? '#f5c518' : '#8a93a6');
     var c = doc.createElement('div');
@@ -445,7 +495,7 @@
         fee.hidden = false; fee.textContent = 'Offered fee · leaders only: ' + P.money(terms.cents);
       });
       var nudgeIds = s.owed.filter(function (id) { return id !== me(); });
-      if (nudgeIds.length) {
+      if (nudgeIds.length && !inList) {
         var nb = call('_ootRehBtn', 'remind', 'Nudge ' + (nudgeIds.length === 1 ? first(nudgeIds[0]) : nudgeIds.length + ' bandmates'), function () { nudge(o.id, nudgeIds, nb); });
         if (nb) { nb.classList.add('gof-nudge'); nb.style.fontSize = '13px'; c.querySelector('.gof-nudge-slot').appendChild(nb); }
       }
@@ -467,10 +517,17 @@
     if (!o) { toast('That gig offer is no longer here.', 'info'); return; }
     inject();
     openId = o.id;
+    var done = flash && flash.id === o.id ? flash : null;
     call('_ootRehSheet', 'Gig offer', function (box) {
       box.classList.add('gof-status');
       box.setAttribute('data-offer-id', o.id);
+      tag(box, o.id);
       box.appendChild(card(o));
+      if (done) {
+        var dl = doc.createElement('div'); dl.className = 'gof-done'; dl.setAttribute('role', 'status');
+        dl.innerHTML = '<span aria-hidden="true">✓</span><span>' + esc(done.text) + '</span>';
+        box.appendChild(dl);
+      }
       var isOpen = GO().displayStatus(o, Date.now()) === 'open';
       if (isOpen && owesMeOrAnswered(o)) {
         var ch = doc.createElement('button'); ch.type = 'button'; ch.className = 'sb gof-answer-btn';
@@ -491,11 +548,21 @@
         box.appendChild(tip);
         if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'reh-status-all gof-mychange'; mc.textContent = 'Change my answer'; mc.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;'; mc.onclick = function () { openAnswer(o.id); }; box.appendChild(mc); }
       }
+      // GIG-OFFER-DELETE: leaders and the offer's sender, for an open, declined, expired or booked offer. Under the
+      // decision row, not
+      // beside Decline, so the two red choices aren't a thumb apart.
+      if (leader() || (store && store.canDelete && store.canDelete(o))) {   // GIG-OFFER-DELETE-SENDER: its sender too
+        var del = doc.createElement('button'); del.type = 'button'; del.className = 'gof-delete';
+        del.innerHTML = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z"/></svg><span>Delete gig offer</span>';
+        del.onclick = function () { deleteIt(o.id, del); };
+        box.appendChild(del);
+      }
       var all = doc.createElement('button'); all.type = 'button'; all.className = 'reh-status-all gof-all'; all.textContent = 'All gig offers';
       all.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;';
       all.onclick = openList;
       box.appendChild(all);
     });
+    if (done) { flash = null; var dn = doc.querySelector('#reh-sheet .gof-done'); if (dn && dn.scrollIntoView) try { dn.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   }
   function owesMeOrAnswered(o) { return voters().indexOf(me()) >= 0; }
   function refreshSheet() {
@@ -516,6 +583,7 @@
     var picks = Object.assign({}, GO().answersFor(o, me()));
     call('_ootRehSheet', 'Gig offer — are you in?', function (box) {
       box.classList.add('gof-answer');
+      tag(box, o.id);
       var info = doc.createElement('div'); info.className = 'gof-help';
       info.textContent = GO().headline(o) + '. ' + (o.answerBy ? 'Answer by ' + GO().prettyDate(o.answerBy) + '. ' : '') + 'Not booked yet: ' + first(o.createdBy) + ' books it once the band has answered.';
       box.appendChild(info);
@@ -547,12 +615,26 @@
   }
 
   // ── Nudge, Book it, Decline ──
+  /** Nudge asks first: it sends phone alerts (GIG-OFFER-LIST-NUDGE-TAP). */
   function nudge(id, ids, btn) {
+    var q = nudgeText(ids);
     if (btn) btn.disabled = true;
+    Promise.resolve(call('appConfirm', { title: q.title, message: q.message, okLabel: q.okLabel, cancelLabel: q.cancelLabel, destructive: false })).then(function (yes) {
+      if (yes) sendNudge(id, ids, btn); else if (btn) btn.disabled = false;
+    }, function () { if (btn) btn.disabled = false; });
+  }
+  function nudgeText(ids) {
+    var one = ids.length === 1;
+    return { title: one ? 'Send a reminder to ' + first(ids[0]) + '?' : 'Send a reminder to ' + ids.length + ' bandmates?',
+      message: (one ? '' : names(ids) + '.\n\n') + (one ? 'They get' : 'They each get') + ' a phone alert asking them to answer this gig offer.',
+      okLabel: 'Send reminder', cancelLabel: 'Not now' };
+  }
+  function sendNudge(id, ids, btn) {
     var n = {}; members().forEach(function (m) { n[m.id] = m.name; });
     store.remind(id, ids, { mode: 'manual', actionId: 'n' + Date.now(), voters: voters(), names: n }).then(function (res) {
       var sent = res.filter(function (r) { return r.sent; }).map(function (r) { return r.memberId; });
       toast(sent.length ? 'Reminder sent to ' + names(sent) + '.' : 'No reminder needed: they\u2019ve answered.', sent.length ? 'success' : 'info');
+      if (sent.length) pushReminders(res);   // GIG-OFFER-PUSH: their phones too
     }, function (err) { fail('Not sent', err); }).then(function () { if (btn) btn.disabled = false; });
   }
   function bookIt(id) {
@@ -560,6 +642,7 @@
     var s = GO().summarize(o, members());
     if ((o.options || []).length > 1) {
       call('_ootRehSheet', 'Book it — which date?', function (box) {
+        tag(box, o.id);
         var info = doc.createElement('div'); info.className = 'gof-help'; info.textContent = 'Pick the date to book. The others are let go.';
         box.appendChild(info);
         s.options.forEach(function (row) {
@@ -596,12 +679,52 @@
       if (!r.already) toast('Booked. The gig offer is closed; the band has the new gig.', 'success');
     }, function (err) { fail('The gig is saved, but the offer is still open', err); });
   }
+  /** Decline asks first, in the sheet (DECLINE-FEEDBACK): the band is told you passed, with an optional note. */
   function declineIt(id) {
+    var o = get(id); if (!o || !live(o)) { toast('This gig offer is already closed.', 'info'); return; }
+    call('_ootRehSheet', 'Decline this gig offer?', function (box) {
+      box.classList.add('gof-decline-ask');
+      tag(box, o.id);
+      var info = doc.createElement('div'); info.className = 'gof-help';
+      info.textContent = GO().headline(o) + '. The band is told you passed, and reminders stop.';
+      box.appendChild(info);
+      var lab = doc.createElement('label'); lab.className = 'oot-form-label';
+      lab.style.cssText = 'display:block;font-size:13px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:.5px;margin-bottom:8px;';
+      lab.textContent = 'A note for the band (optional)';
+      var note = doc.createElement('textarea'); note.className = 'fi2 gof-decline-note'; note.maxLength = 200; note.placeholder = 'e.g. The venue went with another band';
+      lab.appendChild(note); box.appendChild(lab);
+      var acts = doc.createElement('div'); acts.className = 'gof-acts';
+      var ok = doc.createElement('button'); ok.type = 'button'; ok.className = 'gof-decline gof-decline-ok'; ok.textContent = 'Decline offer';
+      var keep = doc.createElement('button'); keep.type = 'button'; keep.className = 'gof-keep'; keep.textContent = 'Keep it';
+      keep.style.cssText = 'background:transparent;border:1px solid rgba(138,168,214,.55);color:#dbe9ff;';
+      keep.onclick = function () { openOffer(o.id); };
+      ok.onclick = function () {
+        ok.disabled = true; keep.disabled = true; ok.textContent = 'Declining…';
+        store.decline(o.id, note.value).then(function () {
+          overlay[o.id] = { status: 'declined', declinedBy: me(), declinedAt: Date.now() };
+          if (note.value.trim()) overlay[o.id].declineNote = note.value.trim().slice(0, 200);
+          apply();
+          flash = { id: o.id, text: 'Gig offer declined · the band was told' };
+          openOffer(o.id);
+          toast('Gig offer declined · the band was told', 'success');
+        }, function (err) { ok.disabled = false; keep.disabled = false; ok.textContent = 'Decline offer'; fail('Not declined', err); });
+      };
+      acts.appendChild(ok); acts.appendChild(keep); box.appendChild(acts);
+    });
+  }
+  /** GIG-OFFER-DELETE: leaders or the offer's sender, after the destructive question; the sheet closes and every phone drops the offer. */
+  function deleteIt(id, btn) {
     var o = get(id); if (!o) return;
-    var t = GO().declineText(o);
-    Promise.resolve(call('appConfirm', { title: 'Decline this gig offer?', message: GO().headline(o) + '\n\nThe band is told: \u201C' + t.message + '\u201D Reminders stop.', okLabel: 'Decline offer', cancelLabel: 'Keep it', destructive: true })).then(function (ok) {
-      if (!ok) return;
-      store.decline(id).then(function () { toast('Declined. The band has been told.', 'success'); }, function (err) { fail('Not declined', err); });
+    var q = GO().deleteText(o, voters(), Date.now(), me());
+    Promise.resolve(call('appConfirm', { title: q.title, message: q.message, okLabel: q.okLabel, cancelLabel: q.cancelLabel, destructive: true })).then(function (yes) {
+      if (!yes) return;
+      if (btn) btn.disabled = true;
+      deleting[o.id] = true;
+      store.remove(o.id, voters()).then(function () {
+        overlay[o.id] = 'gone'; apply();
+        if (doc.querySelector('#reh-sheet .reh-sheet-box[data-gof-offer="' + String(o.id).replace(/"/g, '') + '"]')) call('_ootRehCloseSheet');
+        toast('Gig offer deleted · it\u2019s gone for the whole band', 'success');
+      }, function (err) { delete deleting[o.id]; if (btn) btn.disabled = false; fail('Not deleted', err); });
     });
   }
 
@@ -621,7 +744,7 @@
       if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help'; e.textContent = 'No open gig offers.'; box.appendChild(e); }
       open.concat(past).forEach(function (o, i) {
         if (i === open.length && past.length) { var hh = doc.createElement('div'); hh.className = 'gof-help'; hh.style.margin = '12px 2px 6px'; hh.textContent = 'History · booked, declined and expired'; box.appendChild(hh); }
-        var c = card(o); c.style.cursor = 'pointer'; c.onclick = function () { openOffer(o.id); };
+        var c = card(o, { list: true }); c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', 'Open gig offer: ' + GO().placeOf(o)); c.onclick = function () { openOffer(o.id); }; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOffer(o.id); } };
         box.appendChild(c);
       });
     });
@@ -652,6 +775,17 @@
   register();
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', register);
 
-  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, openForm: openForm, openOffer: openOffer, openAnswer: openAnswer, openList: openList,
+  /** For a phone alert's link: true / false once the band's offers have loaded, null before. */
+  function has(id) {
+    var st = store ? store.status() : 'loading';
+    return st === 'ready' ? !!get(id) : (st === 'denied' || st === 'error') ? false : null;
+  }
+  /** A tapped alert: the answer sheet if I still owe one on a live offer, else the offer's sheet. */
+  function openFromAlert(id, tries) {
+    // Who owes an answer needs the roster: wait for it (a few seconds at most) rather than open the wrong sheet.
+    if (!voters().length && (tries || 0) < 30) { setTimeout(function () { openFromAlert(id, (tries || 0) + 1); }, 200); return; }
+    var o = get(id); if (o && owesMe(o)) openAnswer(id); else openOffer(id);
+  }
+  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, openForm: openForm, openOffer: openOffer, openAnswer: openAnswer, openList: openList, has: has, openFromAlert: openFromAlert,
     pip: pip, dayNote: dayNote, afterSave: afterSave, dueCount: dueCount, count: function () { return list().length; }, sweep: sweepNow, renderHome: renderHome };
 })(typeof window !== 'undefined' ? window : null);

@@ -9,13 +9,20 @@
  *           as a dashed, tentative marker, never as a booked gig.
  *   Leader: who's In, Maybe, Out and who hasn't answered; Book it (the normal New gig form, filled in; its Add gig is the
  *           usual New gig alert, and the offer closes once the gig is saved) or Decline (the band is told, briefly).
+ *   Leader: Delete gig offer (GIG-OFFER-DELETE, request 441, Dec 25): one sent by mistake, a duplicate, wrong details.
+ *           Owners and admins, and whoever sent it while still in the band, whatever their role now (GIG-OFFER-DELETE-
+ *           SENDER, Dec 25: "whoever submitted, should be able to delete. the admin always have full access").
+ *           The offer and its answers (they live on the offer) and its fee record go for everyone; a booked offer's gig
+ *           stays on the Calendar. Sent reminders stay in the outbox (never rewritten) but nothing reads them once the
+ *           offer is gone, and no new ones can be written (the rules read the offer). No phone alert.
  *
  * Records (private bands):
  *   bands/{b}/gigOffers/{id}        the offer: everything members see (no money). Members write only their own answer.
  *   bands/{b}/gigOfferPrivate/{id}  { terms }: the offered fee (js/oot-pay-terms.js shape). Owners and admins only.
  *   bands/{b}/reminders/gof-…       the shared reminder outbox (js/oot-asks.js POLICY.gigOffer: 12 h, then a day later,
  *                                   at most two automatic reminders, waking hours on the band's clock).
- *   bands/{b}/activityLog/…         offer.create / offer.answer / offer.book / offer.decline / offer.remind / offer.autoremind
+ *   bands/{b}/activityLog/…         offer.create / offer.answer / offer.book / offer.decline / offer.delete / offer.remind /
+ *                                   offer.autoremind
  *
  * Offer shape:
  *   { id, title, venue, street, city, loadin, sc, settime, notes,
@@ -272,6 +279,28 @@
   function declineText(o) {
     return { title: 'Gig offer passed: ' + placeOf(o), message: datesText(o) + ' isn\u2019t happening. Thanks for answering.' };
   }
+  /** Bandmates (not the sender, not `me`) who have answered every date. */
+  function answeredOthers(o, voters, me) {
+    var by = str(o && o.createdBy), m = str(me);
+    return expectedIds(o, voters).filter(function (id) { return id !== by && id !== m && hasAnswered(o, id); });
+  }
+  /**
+   * The Delete question (GIG-OFFER-DELETE): { title, message, okLabel, cancelLabel }. An open offer says how many
+   * bandmates answered; a booked one says its gig stays on the Calendar.
+   */
+  function deleteText(o, voters, now, me) {
+    var lines = [headline(o), '', 'It disappears for everyone in the band, with its answers. This can\u2019t be undone.'];
+    var shown = displayStatus(o, now);
+    if (shown === 'open') {
+      var n = answeredOthers(o, voters, me).length;
+      if (n) lines.push('', (n === 1 ? '1 bandmate has' : n + ' bandmates have') + ' answered it.');
+    }
+    if (o && o.status === 'booked') {
+      var opt = ((o.options || []).filter(function (x) { return str(x.id) === str(o.bookedOptionId); })[0] || {});
+      lines.push('', 'The gig' + (opt.date ? ' on ' + prettyDate(opt.date) : '') + ' stays on the Calendar. Only this offer is deleted.');
+    }
+    return { title: 'Delete this gig offer?', message: lines.join('\n'), okLabel: 'Delete', cancelLabel: 'Keep it' };
+  }
   /** A prefill for the New gig form (js/oot-assist.js gigPrefill keys) from an offer and one of its dates. */
   function gigPrefill(o, optionId, terms) {
     var opt = ((o && o.options) || []).filter(function (x) { return str(x.id) === str(optionId); })[0] || ((o && o.options) || [])[0] || {};
@@ -299,6 +328,8 @@
     function role() { return session ? session.role : null; }
     function me() { return session ? str(session.memberId) : ''; }
     function isLeader() { return role() === 'owner' || role() === 'admin'; }
+    /** GIG-OFFER-DELETE-SENDER: owners and admins, or whoever sent the offer (a guest never). */
+    function canDelete(o) { return isLeader() || (!!o && !!me() && role() !== 'guest' && str(o.createdBy) === me()); }
     function activity(tx, action, target, summary) {
       var ref = db().collection(P + '/activityLog').doc();
       var data = { who: session.memberId, action: action, target: str(target), summary: clip(summary, 280), ts: FieldValue.serverTimestamp() };
@@ -342,7 +373,7 @@
       ready: ready,
       status: function () { return state; },
       error: function () { return lastError; },
-      me: me, role: role, isLeader: isLeader,
+      me: me, role: role, isLeader: isLeader, canDelete: canDelete,
       bandId: function () { return session ? session.bandId : ''; },
       list: function () { return (offers || []).slice(); },
       get: find,
@@ -422,6 +453,26 @@
         });
       },
 
+      /**
+       * Leaders or its sender: delete the offer for everyone (GIG-OFFER-DELETE): the offer (its answers are on it), its fee record and
+       * an activity line, in one transaction. A booked offer's gig is not touched. Resolves { already, answered }.
+       */
+      remove: function (id, voters) {
+        return inTx(function (tx) {
+          var oid = requireId(id);
+          var ref = db().doc(P + '/gigOffers/' + oid);
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) return { already: true, answered: 0 };
+            var o = Object.assign({}, snap.data() || {}, { id: snap.id });
+            if (!canDelete(o)) throw offerError('permission-denied', 'Only the person who sent this gig offer, or the bandleader (owner or admin), can delete it.');
+            tx.delete(ref);
+            tx.delete(db().doc(P + '/gigOfferPrivate/' + oid));
+            activity(tx, 'offer.delete', o.id, 'deleted the gig offer ' + headline(o));
+            return { already: false, answered: answeredOthers(o, voters, me()).length };
+          });
+        });
+      },
+
       /** Reminders, each re-checked in its own transaction. opts: { mode, actionId, voters, names, note }. */
       remind: function (id, memberIds, o2) {
         o2 = o2 || {};
@@ -490,6 +541,7 @@
     allAnswers: allAnswers, answerPatch: answerPatch, summarize: summarize,
     isOpen: isOpen, isLive: isLive, allDatesPassed: allDatesPassed, answerByPassed: answerByPassed, displayStatus: displayStatus,
     reminderStopReason: reminderStopReason, reminderDue: reminderDue, nextReminders: nextReminders, reminderMessage: reminderMessage,
-    planReminder: planReminder, declineText: declineText, gigPrefill: gigPrefill, createStore: createStore
+    planReminder: planReminder, declineText: declineText, answeredOthers: answeredOthers, deleteText: deleteText, gigPrefill: gigPrefill,
+    createStore: createStore
   };
 });

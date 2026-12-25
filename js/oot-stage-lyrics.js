@@ -3,7 +3,8 @@
  * cue"). A song with lyrics inside Stage mode (js/oot-stage-mode.js hands this module its card's body). Phone first,
  * one design that grows with the screen to an 820 x 1180 or 1180 x 820 tablet.
  *
- * While the song plays the screen is only the words and the click (the two boxes in Stage mode's top bar): no buttons.
+ * While the song plays the screen is only the words and the click (the two boxes in Stage mode's top corners) and the
+ * close button.
  * Part names (CHORUS, VERSE 2) sit in the lyrics as small labels. The gold current line stays about a third down with
  * the last 2 lines sung above it (3 on a tablet) and as many next lines as fit below.
  *
@@ -13,10 +14,17 @@
  *  - Get ready: 1 bar of the click by default (Stage settings: none to 4 bars; a song can have its own). A calm ring
  *    beside GET READY.
  *  - The cue bar: one bar of big words on the beat: READY · SET · 3 · 4 (3/4: READY · SET · 3; 2/4: READY · SET).
- *  - The count-in he says to the band: 1 or 2 bars of big 1 · 2 · 3 · 4. With the click set to Audio or Both, the cue
- *    and the count are spoken on their beats too (js/oot-stage-click.js say). With no BPM: a countdown in seconds.
+ *  - The count-in he says to the band: 3 bars of big 1 · 2 · 3 · 4 unless changed (STAGE-GIG-FIXES, Rich Dec 25: "i
+ *    need two more bars of count in"; Stage settings → Count-in, 1 to 4 bars). With the click set to Audio or Both, the
+ *    cue and the count are spoken on their beats too (js/oot-stage-click.js say). With no BPM: a countdown in seconds.
  *  - Play: the song's first beat; the lyrics clock starts there.
  *  The back pedal or the small Cancel goes back to Ready (a false start is easy to fix).
+ *
+ * Hands-free (STAGE-GIG-FIXES, Rich Dec 25: "there will hardly ever be a time during a live gig when i'll be able to
+ * reach for the screen to tap it"): the gold line moves by itself from the song's beat 1 to its last line and the song
+ * ends by itself. A timed song follows its timing; a song with no timing yet moves at an even pace from its length (or
+ * 2 bars a line at its BPM), with "Not timed yet · scrolling at an even pace" under the words. Nothing ever waits for a
+ * tap, and the line never turns into a "Tap your line" box. Taps, swipes and the pedal stay as optional corrections.
  *
  * Catching up, with no buttons (the design team's review, Dec 24):
  *  - Tap the line you're on: it becomes the current line and teaches tonight's tempo. A tap is under 10 px of movement
@@ -25,17 +33,16 @@
  *  - A quick sideways swipe moves one line. Two fingers pinch the text size (Stage mode), never a tap or a drag.
  *  - Pedal (approved Dec 24): press = next line, back = back a line, hold forward = next part, hold back = the start
  *    of this part (at the start of the first part: stop the song). A stomp box can teach each job a button.
- *  - Guessing (no correction for 3 lines): a dashed outline with "Tap your line".
- *  - The song ends by itself after the last line. To stop early: hold Stage mode's ✕, hold the back pedal at the start
- *    of the song, or the End key.
+ *  - The song ends by itself after the last line. To stop early: hold the back pedal at the start of the song, or the
+ *    End key. Stage mode's ✕ closes Stage mode (one tap) and stops the song; reopening comes back to it at Ready.
  *  - Ready: ▶ Start, the first lines waiting; between songs the pedal, a swipe or the buttons change songs.
  *  - Done: "Song done" and ↺ Start again; Next song is Stage mode's button.
  * Words go in through textContent only (SAFE-TEXT).
  *
- * mount(body, item, ctx) -> { key(e), swipe(dir), running(), state(), stopSong(), cancelTouch(), relayout(), destroy() };
+ * mount(body, item, ctx) -> { key(e), swipe(dir), running(), state(), stopSong(), toReady(), cancelTouch(), relayout(), destroy() };
  * reset(memKey).
  * item: Stage mode's song card (bpm, ts, key) with .lyrics = { parts, timing, countBars, countBy, countSec, settleBars };
- * ctx: { memKey, ov, boxSlot (the top bar's place for the click), clock, bpm, tempoLine, nextSong(), prevSong(),
+ * ctx: { memKey, ov, boxSlots ([left, right]: the top corners for the click's two boxes), clock, bpm, tempoLine, nextSong(), prevSong(),
  *   pinching(), onPhase(phase) }.
  */
 (function (root) {
@@ -119,10 +126,6 @@
       '#oot-stagemode .sl-line.lf-h{background:rgba(255,216,74,.13);border-radius:0 10px 10px 0}',
       '#oot-stagemode .sl-line.lf-h:not(.cur){box-shadow:inset 0 -3px 0 rgba(255,216,74,.45)}',
       '#oot-stagemode .sl-line.cur{opacity:1;font-size:var(--sl-cur);font-weight:800;color:#ffd84a;border-left-color:#ffd84a;background:rgba(255,216,74,.1);border-radius:0 10px 10px 0;padding-top:.14em;padding-bottom:.14em}',
-      // Guessing: an outline instead of solid gold, so a wrong guess never looks certain, and what to do.
-      '#oot-stagemode .sl-line.cur.guess{background:none;border-left-color:transparent;outline:2px dashed #ffd84a;outline-offset:-2px;color:#ffe9a3;border-radius:10px}',
-      '#oot-stagemode .sl-line.cur.guess::after{content:"Tap your line";display:block;font:700 max(12px,calc(var(--sl-base)*.48)) "Exo 2",system-ui,sans-serif;letter-spacing:.04em;color:#ffd84a;margin-top:.2em}',
-      '#oot-stagemode .sl.guessing .sl-line[data-d="-1"],#oot-stagemode .sl.guessing .sl-line[data-d="1"]{opacity:1}',
       // Ready, the count-in and the intro: the first line waits in white at the reading spot.
       '#oot-stagemode .sl-line.ready{opacity:1;font-size:var(--sl-cur);font-weight:800;color:#fff;border-left-color:#3a4a6a}',
       // The panel above the reading spot (Start, get ready, the cue bar, the count-in, the intro, Song done). place()
@@ -165,6 +168,13 @@
       // First song of the night only: how to catch up, faint, at the very bottom.
       '#oot-stagemode .sl-hint{text-align:center;font-size:clamp(13px,3.3vw,20px);color:#5d6680;padding:4px 0 clamp(8px,1.4vh,14px)}',
       '#oot-stagemode .sl-hint[hidden]{display:none}',
+      // A song with no timing yet: what the line is doing, at Ready and (quietly) under the words while it plays.
+      '#oot-stagemode .sl-even{font-size:clamp(14px,3.3vw,22px);color:#c9d8f5;line-height:1.3;border-left:3px solid #8a93a8;padding-left:8px}',
+      '#oot-stagemode .sl-evenrun{text-align:center;font-size:clamp(13px,3.1vw,19px);color:#8a93a8;padding:4px 0 clamp(8px,1.4vh,14px)}',
+      '#oot-stagemode .sl-evenrun[hidden]{display:none}',
+      // The count-in's bars: "×3" under Start, "bar 2 of 3" while counting.
+      '#oot-stagemode .sl-beats em{font-style:normal;color:#64779e;font-size:.8em}',
+      '#oot-stagemode .sl-beats em.on{color:#ffd84a}',
       '#oot-stagemode .sl-ctl{display:flex;gap:clamp(6px,1.6vw,12px);padding:8px 0 clamp(8px,1.4vh,14px);justify-content:center}',
       '#oot-stagemode .sl-ctl[hidden],#oot-stagemode .sl-ctl button[hidden]{display:none}',
       // Before the song: a small Cancel (the back pedal does the same).
@@ -187,7 +197,10 @@
     var timing = L.timingFor(doc), times = timing ? L.timesAt(timing, bpm) : null;
     var CL = root.OOT_STAGE_CLICK;
     var clock = ctx.clock || null;
-    var count = L.countIn(doc, clock ? clock.beatMs : 0, clock ? clock.beatsPerBar : 0);
+    var count = L.countIn(doc, clock ? clock.beatMs : 0, clock ? clock.beatsPerBar : 0, CL ? CL.prefs().countBars : null);
+    // No timing yet: an even pace from the song's length, else its BPM (STAGE-GIG-FIXES). Taps and the pedal correct it.
+    var even = !timing && n ? L.evenTimes(ls, { dur: L.durSec(it.dur), beatMs: clock ? clock.beatMs : 0, clicks: clock ? clock.beatsPerBar : 4 }) : null;
+    if (even) times = even.times;
     var words = L.cueWords(count.clicks, count.bars);
     var PRE = { settle: 1, cue: 1, count: 1 };   // after Start, before the song
     var k = ctx.memKey || 'x';
@@ -211,11 +224,14 @@
     }
     if (it.note) pre.appendChild(el('div', 'sl-note', 'Band note: ' + it.note));
     if (it.cue) pre.appendChild(el('div', 'sl-note cue', 'My cue: ' + it.cue));
+    // One notice, never two (STAGE-GIG-DUPES): a song with no tempo says it all in its no-tempo line.
+    if (even && !(ctx.tempoLine && ctx.tempoLine.getAttribute('data-says') === 'words')) pre.appendChild(el('div', 'sl-even', 'Not timed yet · the words will scroll at an even pace.'));
     if (ctx.tempoLine) pre.appendChild(ctx.tempoLine);
     wrap.appendChild(pre);
-    // The click: the two boxes in Stage mode's top bar (hidden unless the click is Visual or Both).
+    // The click: the two boxes, one in each top corner of Stage mode (hidden unless the click is Visual or Both).
     var bx = clock && CL ? CL.boxes(clock) : null;
-    if (bx && ctx.boxSlot) { ctx.boxSlot.textContent = ''; ctx.boxSlot.appendChild(bx.el); }
+    if (bx && ctx.boxSlots) bx.split(ctx.boxSlots[0], ctx.boxSlots[1]);
+    else if (bx && ctx.boxSlot) { ctx.boxSlot.textContent = ''; ctx.boxSlot.appendChild(bx.el); }
     var view = el('div', 'sl-view');
     var col = el('div', 'sl-col');
     // The column: part names (an instrumental part's line already names it), performer notes from a ChordPro import
@@ -240,6 +256,8 @@
     wrap.appendChild(view);
     var hint = el('div', 'sl-hint', 'Drag to look · tap your line to catch up'); hint.hidden = true;
     wrap.appendChild(hint);
+    var evenRun = el('div', 'sl-evenrun', 'Not timed yet · scrolling at an even pace'); evenRun.hidden = true;
+    wrap.appendChild(evenRun);
     var ctl = el('div', 'sl-ctl');
     var cCancel = button('sl-cancel', 'Cancel', 'Cancel: back to Start');
     cCancel.onclick = function (e) { e.stopPropagation(); stop('ready'); };
@@ -349,7 +367,8 @@
       var bs = el('div', 'sl-beats'); bs.setAttribute('aria-hidden', 'true');
       words.cue.forEach(function (w) { bs.appendChild(el('span', 'c', w)); });
       bs.appendChild(el('i'));
-      words.count.forEach(function (w) { bs.appendChild(el('span', 'n', w)); });
+      words.count.slice(0, count.clicks).forEach(function (w) { bs.appendChild(el('span', 'n', w)); });   // one bar's numbers
+      if (count.bars > 1) bs.appendChild(el('em', 'sl-bars', '×' + count.bars));
       return bs;
     }
     function settleNow() { return CL ? CL.settleFor(count.bars ? count.beatMs : 0, count.clicks, doc.settleBars) : { ms: 0 }; }
@@ -371,7 +390,7 @@
         if (count.bars) {
           if (sf.ms > 0) bits.push(document.createTextNode('click ' + sf.bars + ' bar' + (sf.bars === 1 ? '' : 's')));
           bits.push(el('b', 'c', words.cue.join(' ')));
-          bits.push(el('b', 'n', words.count.slice(0, count.clicks).join(' ') + (count.bars === 2 ? ' ×2' : '')));
+          bits.push(el('b', 'n', words.count.slice(0, count.clicks).join(' ') + (count.bars > 1 ? ' ×' + count.bars : '')));
         } else bits.push(document.createTextNode(count.secs ? count.secs + '-second countdown' : 'no countdown'));
         bits.forEach(function (x, j) { if (j) say.appendChild(document.createTextNode(' · ')); say.appendChild(x); });
         box.appendChild(say);
@@ -412,8 +431,11 @@
         var c = over.querySelector('.sl-count'), big, k2 = -1, sub = '';
         if (!count.bars) { big = String(Math.max(1, Math.ceil((S.songAt - t) / 1000 - 1e-6))); sub = 'Starts in'; }
         else if (S.phase === 'cue') { k2 = Math.max(0, Math.min(count.clicks - 1, Math.floor((t - S.cueAt) / count.beatMs + 1e-6))); big = words.cue[k2]; }
-        else { var kk = Math.max(0, Math.min(words.count.length - 1, Math.floor((t - S.countAt) / count.beatMs + 1e-6))); big = words.count[kk]; k2 = count.clicks + kk; }
-        if (c && c.getAttribute('data-n') !== big) {
+        else { var kk = Math.max(0, Math.min(words.count.length - 1, Math.floor((t - S.countAt) / count.beatMs + 1e-6))); big = words.count[kk]; k2 = count.clicks + kk % count.clicks; var barNo = Math.floor(kk / count.clicks) + 1; }
+        var bt = over.querySelector('.sl-bars');
+        if (bt) { var btx = S.phase === 'count' ? 'bar ' + barNo + ' of ' + count.bars : '×' + count.bars; if (bt.textContent !== btx) { bt.textContent = btx; bt.classList.toggle('on', S.phase === 'count'); } }
+        if (c && (c.getAttribute('data-n') !== big || c.getAttribute('data-k') !== String(k2 + (barNo || 0) * 100))) {
+          c.setAttribute('data-k', String(k2 + (barNo || 0) * 100));
           c.setAttribute('data-n', big); c.textContent = big; if (sub) c.insertBefore(el('small', '', sub), c.firstChild);
           c.classList.toggle('num', S.phase === 'cue' && /^\d/.test(big));   // READY SET in white, then gold numbers
           var pop = c.classList.contains('a') ? 'b' : 'a'; c.classList.remove('a', 'b'); c.classList.add(pop);
@@ -426,13 +448,11 @@
         var txt = play ? 'Play' : (u != null && u > 0 ? String(Math.ceil(u)) : '');
         if (ci && ci.getAttribute('data-n') !== txt) { ci.setAttribute('data-n', txt); ci.textContent = txt; ci.classList.toggle('play', play); if (!play && txt) ci.insertBefore(el('small', '', 'First line in'), ci.firstChild); }
       }
-      wrap.classList.toggle('guessing', S.phase === 'run' && S.guess);
       var curPart = waiting ? -1 : (ls[S.cur] || {}).part;
       rows.forEach(function (r, i) {
         var d = waiting ? i : i - S.cur;
         var isCur = !waiting && d === 0;
         r.classList.toggle('cur', isCur);
-        r.classList.toggle('guess', isCur && S.guess);
         r.classList.toggle('ready', waiting && i === 0);
         if (isCur) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
         var dd = d < -3 ? 'p' : d > 8 ? 'f' : String(d);
@@ -447,6 +467,7 @@
       lb.forEach(function (x) { x.hidden = S.phase !== 'run'; });
       if (lb.length) lb[2].disabled = nextPartFrom(S.cur) < 0;
       hint.hidden = !(S.phase === 'run' && S.hint);
+      evenRun.hidden = !(even && S.phase === 'run');
       if (!waiting && ls[S.cur] && sr.getAttribute('data-i') !== String(S.cur)) { sr.setAttribute('data-i', String(S.cur)); sr.textContent = ls[S.cur].text; }
       place();
     }
@@ -458,7 +479,7 @@
       if (S.phase === 'count' && t >= S.songAt) startSong();
       else if (S.phase === 'run' && S.follow) {
         var a = S.follow.at(t);
-        if (a.i !== S.cur || a.guessing !== S.guess) { S.cur = a.i; S.guess = a.guessing; }
+        if (a.i !== S.cur) S.cur = a.i;   // never "guessing": the line just moves on
         // The song ends by itself after the last line (its length: the gap before it, 2 to 8 s).
         if (S.cur === n - 1 && times && n) {
           var tail = n > 1 ? Math.max(2, Math.min(8, times[n - 1] - times[n - 2])) : 4;
@@ -524,8 +545,9 @@
       var seen = ''; try { seen = localStorage.getItem(HINT) || ''; } catch (e) {}
       S.hint = seen !== day();
       try { localStorage.setItem(HINT, day()); } catch (e) {}
-      if (times) { S.follow = L.follower(times); S.follow.start(S.songAt); var a = S.follow.at(now()); S.cur = a.i; S.guess = a.guessing; }
-      else { S.cur = 0; S.guess = false; }
+      S.guess = false;
+      if (times) { S.follow = L.follower(times); S.follow.start(S.songAt); S.cur = S.follow.at(now()).i; }
+      else S.cur = 0;
       paint();
     }
     function stop(phase) {
@@ -538,8 +560,8 @@
     function jump(i, isPart) {
       if (S.phase !== 'run') return;
       i = Math.max(0, Math.min(n - 1, i));
-      if (S.follow) { var a = S.follow.snap(i, now(), { jump: isPart || i < S.cur }); S.cur = a.i; S.guess = a.guessing; }
-      else { S.cur = i; S.guess = false; }
+      if (S.follow) S.cur = S.follow.snap(i, now(), { jump: isPart || i < S.cur }).i;
+      else S.cur = i;
       paint();
     }
     function step(d) {
@@ -548,7 +570,7 @@
       if (d < 0 && S.cur <= 0) return;
       var to = S.cur < 0 ? 0 : S.cur + d;
       endLook(false);
-      if (S.follow) { var a = S.follow.snap(to, now(), { jump: d < 0 }); S.cur = a.i; S.guess = a.guessing; }
+      if (S.follow) S.cur = S.follow.snap(to, now(), { jump: d < 0 }).i;
       else S.cur = to;
       paint();
     }
@@ -626,9 +648,10 @@
       running: function () { return !!PRE[S.phase] || S.phase === 'run'; },
       phase: function () { return S.phase; },
       stopSong: function () { finish(); },
+      toReady: function () { if (PRE[S.phase] || S.phase === 'run') stop('ready'); },
       cancelTouch: function () { cancelTouch(); },
       relayout: function () { place(); },
-      state: function () { return { phase: S.phase, cur: S.cur, guess: S.guess, timed: !!timing, lines: n, looking: !!look, follow: S.follow ? S.follow.state() : null }; },
+      state: function () { return { phase: S.phase, cur: S.cur, guess: false, timed: !!timing, even: even ? { from: even.from, unit: even.unit } : null, count: { bars: count.bars, clicks: count.clicks, beatMs: count.beatMs }, songAt: S.songAt, countAt: S.countAt, cueAt: S.cueAt, lines: n, looking: !!look, follow: S.follow ? S.follow.state() : null }; },
       destroy: function () {
         dead = true; clearInterval(timer); clearTimeout(edgeT); clearTimeout(lookT); if (tp) clearTimeout(tp.holdT);
         if (bx) { bx.destroy(); if (bx.el.parentNode) bx.el.remove(); }
