@@ -196,6 +196,79 @@ and Next part buttons do just that, Next song only between songs.
 - **Not checked against a real Songbook export:** the formatting markup above is ChordPro's, and `{soh}`/`{eoh}` is
   Songbook's highlight as documented. A real export from Rich's Songbook would confirm it (CHECKLIST).
 
+### Import lyrics files, Play along and Open lyrics page (Rich, Dec 25)
+Rich copies lyrics from websites into Notepad files, one per song (sometimes ChordPro), and keeps about 50 of them in
+a folder. Songbook by Linkesoft opens them. He asked: "can I just point the app at that folder, have it imported and
+identify each with a song?" Other musicians keep theirs in Word or PDF. He also wants what Songbook gives him: open a
+song, press play, hear the recording and watch the lyrics scroll with it. **Lyrics are never fetched from the
+internet** (they're copyrighted and the licensed services cost money): the words are always the band's own files or
+pastes.
+
+**Import lyrics files** (Songs ⋮ → Import lyrics files; for whoever can edit songs, in a band):
+- **Choosing:** on a computer, **📁 Choose a folder** (the whole folder at once; files in sub-folders count too). On a
+  phone, **📄 Choose files** (several at once). Hidden files and files that aren't lyrics (pictures, …) are left out
+  and counted ("1 other file in the folder (not lyrics files) left out").
+- **File kinds:**
+  - `.txt` and `.text` (UTF-8, Notepad's "Unicode" UTF-16, or older Windows text): through the paste-and-split. A
+    first line that is the song's title as a lyrics site writes it ("Harbor Lights Lyrics", "Title - Artist") is
+    left out of the words.
+  - ChordPro (`.cho`, `.chopro`, `.chordpro`, `.pro`, `.crd`, or a `.txt` with ChordPro in it): through the ChordPro
+    reader, with its formatting, notes and hidden chords. `{new_song}` makes more than one song from one file.
+  - Word `.docx`: a line per paragraph; an empty paragraph starts a new part; a paragraph of several lines (soft line
+    breaks) is a verse. A short line that is all bold or in a Heading style is a part name; the first, or one in the
+    Title style, is the song's title. Read by the app's own code with the browser's built-in unzip (no library).
+  - PDF: its text, with lines rebuilt from where the words sit; a gap well over the usual line spacing starts a new
+    part; a page in two columns is read the left column first; page numbers are dropped. Read with PDF.js 4.10.38
+    (Mozilla, Apache 2.0), kept in the app at `js/vendor/pdfjs/` and loaded only when a PDF is chosen, so the app's
+    start-up is unchanged. Up to 40 pages.
+  - `.rtf`: stripped to plain text (paragraphs and line breaks kept).
+  - **Listed and skipped, each with what to do:** a PDF that is a picture of the words ("This PDF is a picture of the
+    words, so the app can't read it. Paste the words instead." No OCR), an old Word `.doc` ("save it as .docx or
+    .txt, then try again"), a PDF with a password, an empty or unreadable file.
+- **Matching** (`js/oot-lyrics-files.js`): the ChordPro `{title:}` (or a Word title) if there is one, else the file
+  name without its extension, track number ("03 - ", "Track 4"), "lyrics"/"chords" and underscores. "Artist - Title"
+  and "Title - Artist" are both tried. Forgiving about case, accents, punctuation, "the", "a", "&"/"and" and "(live)"
+  tags, and small typos (an edit-distance score, or the words in common). The artist, when both have one, breaks
+  ties. **Sure** = the same title once forgiven, or a score of 0.9+ (0.8+ when well ahead of the next song).
+  Otherwise the closest song (0.6+) is only offered. Two files that match one song: the closer keeps it, the other is
+  asked.
+- **The review, before anything is saved** (a card per file, two columns on a tablet; the files that need a choice
+  first):
+  - **✓ Matched to <song>**, with a song picker to change it;
+  - **? Pick a song**, with "Closest in your songs: Lantern Road. Is it that one?" and **Use Lantern Road**, or "No
+    song called "Midnight Ferry" in your songs";
+  - **+ Add as a new song** (its title editable) and **Skip**, on every unsure card and in the picker;
+  - a song that already has lyrics: **Replace current lyrics?** (unticked: its lyrics are kept; says the timing has to
+    be set again when it had one);
+  - the file's parts and lines and its first three lines;
+  - a file too big for the lyrics rule (over 20,000 characters, 80 parts, 600 lines in a part, or a 300-character
+    line, which means a file with no line breaks) is flagged with what to do, **never cut**.
+  - A summary on top ("14 files · 6 matched · 1 new song · keeping 1 song's lyrics · 1 to pick · 1 skipped · 4 can't
+    be imported") and one **Import N** button.
+- **Import:** new songs are added to the band's list first (the lyrics rule needs the song), then the lyrics are saved
+  four at a time with "Importing 12 of 47…". The finish is honest: "Imported 7 · 6 skipped · 1 needs a song", with
+  the new songs, kept lyrics, skipped, unreadable and unpicked files and anything not saved listed by name. Nothing
+  about key or BPM is changed by a bulk import.
+- **Every bandmate sees them:** Song details now reads a song's lyrics afresh each time it is opened (it used to keep
+  the first copy it read for the whole session, so a bandmate's import or edit didn't show until the app reloaded;
+  found while testing this).
+
+**▶ Play along** (Song details, on a song with lyrics and a YouTube recording; everyone in the band, subs too):
+- The recording plays in the app's own YouTube player (the one Set the timing uses). Always dark, like Stage mode.
+  Phone: the player small at the top, Start over and Play below it, the words big under them. A tablet held sideways:
+  the player and buttons on the left, the words on the right.
+- **Timed to this recording:** the gold line is the line the recording has reached (the saved first downbeat plus each
+  line's offset, in the recording's seconds), so it follows play, pause, the player's own scrubber and replay. A tap
+  on a line plays from 0.4 s before it. Space plays or pauses; Escape closes.
+- **Not timed to it yet** (no timing, or tapped live at rehearsal, or to another recording): "The words aren't timed to
+  this recording yet" offers **⏱ Set the timing** (whoever edits songs: tap along once) or **▶ Play with even
+  scrolling**, which says plainly: "No timing yet, so the words move at an even pace through the recording. They
+  won't match the singer exactly."
+
+**↗ Open lyrics page** (Add lyrics / Edit lyrics, under the paste box): when the song has a lyrics page (the Songs
+tab's lyrics link, or one Find missing details found), it opens in a new tab, so copy and paste takes a few taps.
+Nothing is read from the page by the app.
+
 ### Songs with no tempo
 The click, get ready, the cue bar, the count-in and the moving lyrics all need a BPM, so members are told quietly
 where one is missing. There is no push and no Home banner, and it's easy to ignore.
@@ -306,6 +379,26 @@ shape, signature, the timing owner, the count-in limits and delete.
   - **LYR4:** ChordPro. Kit imports an invented .cho from the lyrics card with its preview; Jo sees the formatting in
     Stage mode on his own phone; a paste offers the import; importing over Harbor Lights asks first; Songs ⋮ takes
     a file with two songs.
+- **Unit:** `workspace-proof/test/lyrics-files.unit.test.mjs`: file names as titles; the matcher (exact, case and
+  punctuation, a letter off or missing, "&"/"and", "the" left off, Artist - Title both ways, the ChordPro title, two
+  songs of one name told apart by the artist or asked, a guess only, nothing close); two files for one song; plain
+  text with a site's title line; ChordPro with two songs; Word paragraphs, bold and heading part names and the title;
+  RTF; PDF lines, part gaps, two columns, page numbers and no text; the limits; UTF-8, UTF-16 and Windows text; play
+  along synced, tapped to another recording, tapped live, even pace and no length.
+- **Browser:** `workspace-proof/browser/lyricsimport.browser.test.mjs`, from nothing (no seeded users or records):
+  - **LYI1:** Dell makes Harbor Street and seven songs, pastes Harbor Lights' words, then Choose a folder with 14
+    invented files (plus a picture and a hidden file): exact, misspelt, already has lyrics (kept), garbled (the guess
+    used), a new song (added), one skipped, one left unpicked, ChordPro, Word, a text PDF, a picture-only PDF, an old
+    .doc, an empty file and one too long. The picker refuses a song another file has. The finish reads "Imported 7 ·
+    6 skipped · 1 needs a song", and what was saved is read back. Tam sees the new song and its lyrics on her phone,
+    then on it (412 px, touch: no folder button) imports two files and ticks Replace current lyrics.
+  - **LYI2:** Play along with no timing: the question, even scrolling (said plainly) moving with the recording; Set
+    the timing from there; then the gold line follows the recording through play, a seek back, pause, a tap on a line
+    and Start over, on a phone, an 820 x 1180 tablet and 1180 x 820 (player beside the words).
+  - **LYI3:** Open lyrics page opens the song's lyrics page in a new tab; a song without one has no button.
+  - Shortcuts: emulator accounts; setInputFiles for the folder and file pickers; the files, the Word file and both
+    PDFs are invented and made by the test; the stand-in YouTube player; what was saved read back with rules off; the
+    lyrics page caught as a new tab (not loaded); viewport sizes for tablets; theme switching for pictures.
 - **Browser:** `workspace-proof/browser/stagetempo.browser.test.mjs` (TMP1–TMP5) covers:
   - the setlist line (only songs that matter), dismissing it, and its return
   - Tap tempo for tonight, checked as not saved to the band
@@ -326,6 +419,8 @@ shape, signature, the timing owner, the count-in limits and delete.
     sound); the pinch's two fingers sent as touch points through the browser's DevTools input; a stomp box's buttons
     are key presses
   - TMP5: the invitation link handed from Kit's phone to Rosa's
+- **Pictures (Dec 25):** `samples/lyrics-import/`: the import's start, review and finish on a 412 px phone and an
+  820 x 1180 tablet, Play along (phone; tablet standing up and sideways) and Open lyrics page, dark and light.
 - **Pictures:** `samples/stage-lyrics/`, at 412 px phone, 820 x 1180 and 1180 x 820, dark and light (Stage mode is
   dark in both), from the LYR and TMP runs on the committed version. The simpler screen: phone-6 Ready, phone-7 get
   ready / cue / intro, phone-8 a line, phone-9 Song done, phone-14 Stage settings, phone-15 pinch and Keep this size,

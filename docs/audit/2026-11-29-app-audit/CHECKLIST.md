@@ -5292,6 +5292,50 @@ summary for the bandleader is [RELEASE-NEXT.md](RELEASE-NEXT.md).
 - [x] **STAGE-LYRICS-PEDAL-READY** — approved by Rich (Dec 24): at Ready press = Start (on release), hold = next
   song; in a song press = next line, back = back a line, hold forward = next part, hold back = start of this part. A
   stomp box with more buttons can give Next song and Next part their own (Stage settings → Pedal buttons; LYR5).
+- [ ] **STAGE-LYRICS-REHEARSAL** — the simpler screen, the spoken cue and the pedal buttons are proven in a browser
+  (the audio schedule, not the sound). Not yet tried with a real Bluetooth stomp box, a phone speaker and headphones,
+  and sweaty fingers at a rehearsal.
+  - **Who gets stuck:** the drummer or singer, if a word is too quiet through the speaker or a stomp box sends keys
+    the setup doesn't see (some send media keys).
+  - **Proof:** Rich's band runs a set with it; any key a stomp box sends shows in Stage settings' pedal test line.
+- [x] **LYR-FOLDER** *(Rich, Dec 25)* — Songs ⋮ → Import lyrics files: a folder (computer) or several files (phone) of
+  lyrics in text, ChordPro, Word (.docx), PDF or .rtf, each matched to a song and checked before anything saves.
+  Built on the dev branch (not live). See STAGE-LYRICS.md "Import lyrics files, Play along and Open lyrics page".
+  - **Who was stuck:** a bandleader with 50 lyrics files on his computer (Rich's Notepad folder for Songbook), who
+    would otherwise open each song and paste its words one at a time.
+  - **Proof:** browser LYI1 (from nothing: 14 invented files including Word, a text PDF, a picture-only PDF, an old
+    .doc, an empty file and one too long; every choice; the finish; the bandmate's phone), unit `lyrics-files.unit`.
+  - **Library:** PDF.js 4.10.38 (Apache 2.0) self-hosted in `js/vendor/pdfjs/`, loaded only when a PDF is chosen;
+    listed in `js/vendor/LICENSES.md`. No CSP in the app or hosting config to change. The offline service worker
+    passes `.mjs` files straight to the network (it keeps only `.js`, `.css` and pictures), so a PDF import needs a
+    signal; text, ChordPro, Word and RTF files read with none.
+- [x] **LYR-PLAYALONG** *(Rich, Dec 25)* — ▶ Play along in Song details: the recording in the app's YouTube player and
+  the gold line following its time (play, pause, seek, replay; a tap on a line plays from it). Not timed to this
+  recording yet: Set the timing first, or an even pace said plainly. Phone first; the player beside the words on a
+  tablet held sideways.
+  - **Proof:** browser LYI2 (a stand-in player whose time the test sets), unit `lyrics-files.unit` (play along).
+- [x] **LYR-OPENPAGE** *(Rich, Dec 25)* — ↗ Open lyrics page beside the paste box when the song has a lyrics page.
+  - **Proof:** browser LYI3.
+- [x] **LYR-STALE-CARD** *(found Dec 25 while testing LYR-FOLDER)* — Song details kept the first copy of a song's
+  lyrics it read for the whole session, so a bandmate's import or edit didn't show (and the editor started from the
+  old words) until the app reloaded. The card now reads afresh each time the song is opened, showing the phone's
+  copy meanwhile and redrawing only when something changed.
+  - **Who got stuck:** a singer whose bandleader just imported or fixed lyrics, opening the song again on the same day.
+  - **Proof:** LYI1 (Tam replaces Harbor Lights' words; Dell's editor then opens on Tam's words).
+- [ ] **LYR-FOLDER-REAL-FILES** — the Word and PDF readers are proven with files the test makes. Not yet tried with
+  Rich's real Notepad folder, a Word file saved by Word itself, or a PDF exported from Word, Pages or a lyrics site.
+  - **Who gets stuck:** a musician whose PDF splits lines oddly (some PDF makers place each word separately or use
+    three columns), or whose Notepad files use an unusual encoding.
+  - **Proof:** Rich imports his folder on the dev build and reports any file that matched wrongly or read oddly; a
+    unit test with a made-up copy of that file's layout.
+- [ ] **LYR-FOLDER-FACTS** *(proposal)* — a bulk import doesn't fill a song's blank key, BPM or time signature from a
+  ChordPro file (the one-song import does, with ticks). Proposed: fill blanks only, listed in the review.
+  - **Who gets stuck:** a Songbook user whose files carry `{key:}` and `{tempo:}`; they'd type them again.
+  - **Proof:** LYI1 extended with a `{key:}` file; the song's key read back.
+- [ ] **LYR-PLAYALONG-LESSON** — Song details' lyrics card has a new ▶ Play along button, Songs ⋮ has a new Import
+  lyrics files item, and Add lyrics has ↗ Open lyrics page. Lessons that film Song details or Songs ⋮ (import songs,
+  fill details, add song) need a frame check before re-filming; a lesson for importing lyrics may be worth adding.
+  - **Proof:** the five-gate review on those lessons.
 - [x] **FH-BANDPHOTO** *(seen Dec 25 while running fixedheaders; not from the stage work: it fails the same on
   `1dded33`)* — FH2 says the Band photo sheet is longer than the screen with nothing to scroll ("room":0), and FH4
   no longer finds "Or add a new image" in it.

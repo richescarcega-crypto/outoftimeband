@@ -1042,3 +1042,20 @@ it in other places too: sentence structure and word choice.
   app's gold (#F5C518).
 - Rich: "too dark... gradient, but more like the original". The main logo now uses a light gradient centred on the original flat gold (#F9D02A to #F0BA0C); the app icons keep the original icon gradient exactly.
 - Rich: "Logo looks good" (Dec 25). Final logo images: commit 84efe65.
+
+## 438 — Dec 25: Rich: import a folder of lyrics files, and play along with the recording
+- "I copy lyrics from let's say genius or any lyrics… copy it to notebook and then I load notebook into songbook app
+  and it accepts notebook as a cord pro file… I have a bunch of notebook files sitting on my hard drive… a folder with
+  50 files in it… can I just point the app say that folder have it imported and somehow identify it with a song."
+- "When I open up songbook… there's a button on the screen or I can play the song and the scroll will start I can hear
+  the song and watch the lyrics scroll at the same time."
+- "Other musicians may use PDF and word documents we want to be able to allow people to import those file formats as
+  well yes?"
+- No lyrics from the internet (they're copyrighted and licensed services cost money): the words are the band's own.
+- **Built (dev branch, not live; STAGE-LYRICS.md "Import lyrics files, Play along and Open lyrics page"):** Songs ⋮ →
+  Import lyrics files (a folder on a computer, several files on a phone; text, ChordPro, Word .docx, PDF and .rtf;
+  each file matched to a song, forgiving about typos; a review with Matched / Pick a song / Add as a new song / Skip
+  and Replace current lyrics? before anything saves; an honest finish). ▶ Play along in Song details (the recording
+  in the app's player, the gold line following it; Set the timing first or an even pace, said plainly). ↗ Open lyrics
+  page beside the paste box. Proof: browser LYI1–LYI3, unit lyrics-files. **Waiting on:** the lyrics rule publish
+  (same as STAGE-LYRICS-P1).
