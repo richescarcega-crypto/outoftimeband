@@ -33,6 +33,7 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
+import { brandStamp } from './tutorial-logo.mjs';   // TS-LOGO: the logo pack this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -961,7 +962,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
   // The payoff screen just before the UP NEXT card fades in (a poster of the card would show the next lesson's title).
   makePoster(final, nextCue ? Math.max(0, nextCue.at - 0.3) : Math.max(0, last.off + last.len - 1), poster);
   const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(Math.round(off) / 60) + ':' + String(Math.round(off) % 60).padStart(2, '0'),
-    rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), cues: caps.length, zooms: zooms.length,
+    rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), logo: brandStamp(), cues: caps.length, zooms: zooms.length,
     segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })) };
   fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify(summary, null, 1));
   // With narration, and not a trial: the app plays it from tutorials/ (then copy len and rev into js/oot-help.js).

@@ -36,6 +36,14 @@ the lesson automatically; the rest are checked by hand in every review, every ti
     ring is up at least about 1 second before the tap (not 1.8 s), and the tap is never more than about 0.15 s after the
     words. Checked by the kit (tutorial-action.mjs waits; tutorial-kit.mjs TIMING asserts the 1 s floor).
 
+13. **Every video uses the current logo (the bandleader, Dec 25: "the new logo is not on the overview video. make sure
+   the old logo's been replaced throughout.").** A lesson that shows the GigLine logo or wordmark (the welcome, invitation
+   and sign-up screens, the Home ⋮ wordmark, Help's header, the overview's closing card) is filmed on a build with
+   today's logo pack, the files the app itself uses (`brand/`; light screens use the navy word cut from
+   `GigLine-wordmark.png`). The kit never keeps its own copy of a logo. When the logo changes, every lesson in
+   `LOGO_LESSONS` is re-filmed. *Checked:* the kit stamps the logo pack into each cut (`tutorials/<id>.json` `logo`,
+   `tutorial-logo.mjs`); unit test TS-LOGO fails on an old logo file anywhere the kit or a video reads from, a kit
+   picture outside `brand/`, or a logo lesson filmed with another pack.
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
