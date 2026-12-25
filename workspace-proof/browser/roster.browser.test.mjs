@@ -241,7 +241,8 @@ async function rm1(sender) {
   assert.equal(link.searchParams.get('band'), bandId);
   const appUrl = new URL(J.appUrl());
   for (const [k, v] of link.searchParams) appUrl.searchParams.set(k, v);
-  await dp.goto(appUrl.href);
+  // A band switch can still be reloading the app as the link opens (CI: "page.goto: net::ERR_ABORTED"): open it again.
+  await dp.goto(appUrl.href).catch(async (e) => { if (!/ERR_ABORTED|frame was detached/.test(String(e))) throw e; await dp.waitForTimeout(500); await dp.goto(appUrl.href); });
   try { await dp.waitForSelector('#gig-detail-modal.on #oot-gc-box .gc-ack', { timeout: 30000 }); }
   catch (e) {   // what Dana's app was doing, if the alert's link didn't open the gig
     await dp.screenshot({ path: path.join(OUT, 'DEBUG-deeplink.png') });
