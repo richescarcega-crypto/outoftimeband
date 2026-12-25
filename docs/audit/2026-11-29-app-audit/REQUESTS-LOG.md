@@ -1273,3 +1273,21 @@ it in other places too: sentence structure and word choice.
   musician's gig offer into "Suggest a gig"). Until the relay is redeployed, a musician's offer reaches bandmates'
   Home and banner but not their lock screens.
 
+
+## 443 — Dec 25: Rich: "We also need to make sure this is going to work on Android tablets and iPads."
+- "We also need to make sure this is going to work on Android tablets and iPads."
+- **Walked (dev branch, not live; CHECKLIST "TABLETS"):** from nothing (start a band on an iPad, join on a Galaxy Tab),
+  every tab, every ⋮ row as owner and musician, Help with a lesson playing, Find anything, Stage mode, Play along, the
+  flyer editor, a gig offer, the invitation page and sign-in, on iPad mini, iPad Pro 11, iPad (gen 7), Galaxy Tab S4
+  and an 800 x 1280 Android tablet, upright and sideways, dark and light, turning the tablet with screens open. Nothing
+  was broken in the layout: no sideways scroll, nothing cut off, every × on screen and tappable, the tab bar always
+  reachable. Pictures: samples/tablets/.
+- **Fixed:** an iPad whose Safari reports itself as a Mac (the iPadOS default) was offered "Turn on alerts", which
+  can't work in a Safari tab, and the Add to Home Screen steps never appeared; My notifications said "Off". Now it gets
+  the Home Screen steps and "On iPad, alerts need GigLine on your Home Screen (iPadOS 16.4 or later)". Open in Maps and
+  the stuck-update help treat it as an iPad too. Proof: TAB1–TAB3 (browser/tablets.browser.test.mjs).
+- **Needs his decision (pictures first, nothing applied):** (1) a wider app column on tablets
+  (samples/tablets/proposal-wider-column-*.png); recommendation: not this, a proper two-pane tablet design later;
+  (2) letting the installed Android app turn sideways (TABLET-ROTATE; it is locked upright today).
+- **Needs a real device:** iPad Safari itself, Add to Home Screen and real alerts on iPad (iPadOS 16.4+), Chrome's
+  Install and alerts on an Android tablet (CHECKLIST TABLET-REAL-DEVICE lists the steps).

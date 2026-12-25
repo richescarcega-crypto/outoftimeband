@@ -4259,7 +4259,9 @@ Who gets stuck: a new musician signing up on their own phone, and a bandleader c
   - Built Dec 22 (js/oot-stage-mode.js): Setlists ⋮ → Stage mode, for everyone in the band. One song a screen: number, title (46px), artist, key in gold, BPM, length, the band's song note and my own cue (marked as only on my phone); "Next: …" underneath; big Back / Next buttons, a sideways swipe, or a page-turner pedal (arrow and page keys). A Set 2 / Encore card between sets. A−/A+ text size, remembered. Reopening goes back to the same song (per setlist version, on this phone). After the last song, Next says Back to the start. Keeps the screen awake where the phone allows (Wake Lock); otherwise says to turn off Auto-Lock. Always dark, whichever theme. A musician gets the sent version; before the first send it's the draft, labelled. Proof: STAGE1 (browser/stagemode.browser.test.mjs), unit stage-mode.unit.test.mjs. Shortcuts: emulator accounts; swipe = mouse drag; pedal = key press; theme switch for pictures. Rich approved the look (Dec 22). Waiting on: a real-phone check that the screen stays awake (iPhone Safari 16.4+ and Chrome support it).
   - **Tablets (Dec 24, SHOW-1 phase 0):** on a screen at least 700 x 600 px Stage mode's text and buttons grow with the screen's shorter side (clamp on vmin): on an 820 x 1180 iPad upright and 1180 x 820 sideways the title goes from 46 px to about 94 px, the key and notes from 26/20 px to about 46/33 px, Next/Back from 64 to 82 px tall. The phone sizes are the floor and phones are untouched: OS2 opens the earlier module and the new one side by side at 412 px and every measured size matches. "This phone may dim" is now "The screen may dim". Stage mode also shows the saved-for-the-gig line. Proof: `offlineshow.browser.test.mjs` OS2; pictures `samples/offline-show/os2-stage-*-before/after-*.png`.
 - [ ] **TABLET-ROTATE** The installed Android app is locked upright (`manifest.json` `"orientation": "portrait"`), so a tablet on a mic stand can't turn Stage mode sideways; iPad Home Screen apps ignore it. Who gets stuck: a singer with an Android tablet in landscape on a stand (Rich uses a tablet for lyrics). Not changed: unlocking it turns every screen sideways, a visual change outside this task. Needs Rich's yes, pictures first (each tab at 1180 x 820). Proof of a fix: the installed app turns with the tablet and every tab is checked sideways.
+  *Dec 25 (TABLETS):* the pictures now exist: every tab sideways on iPad mini, iPad Pro 11, Galaxy Tab S4 and a 1280 x 800 Android tablet (`samples/tablets/tabs-*-land-*.png`, `tabs-android-1280x800-*.png`), each measured with no sideways scroll, nothing cut off and the tab bar tappable (TAB1). **Recommendation:** unlock it (`"orientation": "any"`) once Rich has looked at those pictures and at a phone held sideways (an unlocked phone turns too; the app is then a short 480 px column). Still needs his yes.
 - [ ] **TABLET-LAYOUT-APP** On an iPad or Android tablet the rest of the app is a 480 px phone strip in the middle of the screen. Stage mode now uses the whole screen; nothing else was changed (visual change outside the asked area). Who gets stuck: a bandleader planning on a tablet (setlists, calendar, chat), who gets small text and wide empty margins. Needs a design pass and Rich's yes with pictures (820 x 1180 and 1180 x 820, dark and light). Proof of a fix: side-by-side tablet pictures of every tab, and the phone pictures unchanged.
+  *Dec 25 (TABLETS):* proposal pictures made, not applied: `samples/tablets/proposal-wider-column-*.png` (each tab now and at up to 720 px). See TABLETS below for the recommendation.
 - [ ] Later: agent/fuel off the fee before the split, set flow checker, accept/decline from email, tasks/checklists, preview as member, CSV import, rehearsal audio (needs paid storage: Rich's yes), synced lyrics, Bandsintown/other site export, stage plot + input list PDF, chord charts with transpose, timed setlist moments, band money payouts, offline mode, clients and venues list, date polls, email reminders, public guides site.
 
 - [x] **BACKUP-ALL** *(built Dec 21)* One command backs up every band into a dated private folder (`production/BACKUP-ALL.md`, `band-backup.mjs backup-all`). Read-only. *Who gets stuck without it:* every beta band, if a record is lost. *Proof:* SW5 (emulator, two fictional bands). *Waiting on Rich:* the first real run on his PC (Step 1 makes a read-only key). Records outside the bands are saved too (BACKUP-USERS). **First live run Dec 22 (Rich's PC): 1 band (Out of Time, 913 records) + 1,494 records outside the bands, into oot-private\backups\2026-12-22.** Found on the way: the tool exited silently on Rich's Windows (run-directly check); fixed (is-main.mjs) and it now says "Reading every band..." first.
@@ -5821,3 +5823,57 @@ The whole app was walked at phone size as the bandleader and as a musician; ever
 - [ ] **DUP-CLOSEBACK-LEFTOVER** *(sent to the close/Back agent; their uncommitted work, not HEAD)* After Stage mode
   closes, the "Setlist actions" ⋮ stays in the page, hidden under the app, and its × can't be tapped. *Proof:*
   dupwalk DUP2/DUP3 pass with CLOSE-BACK-ALL in (they read every ⋮ menu after Stage mode).
+
+## TABLETS: GigLine on iPads and Android tablets (the bandleader, Dec 25)
+
+"We also need to make sure this is going to work on Android tablets and iPads." Walked from nothing: Pat starts the
+lesson band on an iPad Pro 11, Sam joins on a Galaxy Tab S4, then every tab, every ⋮ row (owner and musician), Help
+with a lesson playing, Find anything, Stage mode, Play along, the flyer editor, a gig offer, the invitation page,
+create account and sign-in, on iPad mini, iPad Pro 11 and Galaxy Tab S4 (upright and sideways), iPad (gen 7) and an
+800 x 1280 Android tablet (both ways), in dark and light, turning the tablet with Stage mode, Play along, Help and a ⋮
+menu open. Tool: `workspace-proof/browser/tablet-walk.mjs`; test: `browser/tablets.browser.test.mjs` (TAB1–TAB3);
+pictures: `samples/tablets/`.
+
+What the walk found: the app is a 480 px column centred on the screen, and at every size and both ways nothing scrolls
+sideways, nothing is cut off past the edges, the tab bar is on screen and tappable, every sheet and screen opened from a
+⋮ fits the screen with its × on screen and tappable, and turning the tablet keeps them so. Stage mode and Play along
+already use the whole screen (Play along puts the player beside the words when sideways). Lesson videos play at
+538 px wide in Help on every tablet. Text under 13 px and controls under 44 px occur at the same counts on a phone
+(412 x 915) as on the tablets (e.g. Calendar 23 / 3 on both): app-wide, not tablet problems (phone audits own them).
+
+- [x] **TABLET-IPAD-ALERTS** An iPad whose Safari reports a Mac (iPadOS 13 and later ask for desktop sites:
+  "Macintosh" with a touch screen) was not treated as iOS by the alerts code. *Who got stuck:* a musician on an iPad in
+  Safari: right after starting or joining, "Get band alerts on this phone? Turn on alerts" popped up, which can't work in
+  a Safari tab on iPad, and while it was up the Add to Home Screen steps never showed; My notifications said "Off for
+  this phone" with Turn on phone alerts. *Fix:* one check for iPhone, iPad and iPod including the Mac-reporting iPad
+  (`_ootIsAppleTouch()` in index.html), used by the alerts state, the Install steps, Open in Maps (Apple Maps on iPad)
+  and the stuck-update help (Safari's steps, not Chrome's). *Proof:* TAB3 fails on the previous build ("not offered
+  Turn on alerts in a Safari tab") and passes now; AL1, AL3, AL4 and IOSI1 (phones) still pass. Pictures:
+  `samples/tablets/ipad-alerts-before-after-{dark,light}.png`.
+- [x] **TABLET-IPAD-WORDING** On any iPad, My notifications and the alerts offer said "On iPhone, alerts need GigLine on
+  your Home Screen (iOS 16.4 or later)". *Fix:* "On iPad, … (iPadOS 16.4 or later)" on an iPad; iPhones read exactly as
+  before. "Can't show alerts" and "blocked" help now say "iPhone or iPad", and How phone alerts work says "on iPhone
+  and iPad … (iOS or iPadOS 16.4 or later)". *Proof:* TAB3.
+- [ ] **TABLET-PHONE-WORDS** On a tablet the app still says "this phone" (Phone alerts on this phone, Get band alerts
+  on this phone?, Your phone's settings). *Who gets stuck:* nobody is blocked; it reads oddly to a bandleader on an iPad.
+  Not changed: wording across many screens and lessons (some lessons show it). *Proof of a fix:* "this device" or the
+  device's own word on a tablet, with the lessons that show it re-filmed or left as phone footage.
+- [ ] **TABLET-ERRORLOG-OS** A problem report sent from an iPad that reports a Mac says "Safari · Mac"
+  (`js/oot-error-log.js` browserOf reads the user agent only). *Who gets stuck:* whoever reads Send feedback reports
+  (Rich), looking for a Mac bug that is an iPad one. *Proof of a fix:* a unit test where a Macintosh user agent with
+  touch reads "iOS".
+- [ ] **TABLET-LAYOUT-APP (recommendation, Dec 25)** Pictures of the simplest change, a wider column (up to 720 px on
+  tablets), are in `samples/tablets/proposal-wider-column-*.png`. It fits without breaking anything measured, but it
+  only stretches the phone layout: Home's band photo is cropped tighter sideways, the logo panel gets wider empty sides,
+  and lists get long empty rows. **Recommendation:** keep the 480 px column for now (it works everywhere, as measured)
+  and do a real tablet design pass later (two panes sideways: Calendar month beside the day, Songs or Setlists list
+  beside the open item, Chat threads beside the conversation), designed with the design team and shown to Rich first.
+  Not applied; needs Rich's yes.
+- [ ] **TABLET-REAL-DEVICE** Proven in desktop Chromium with tablet screens and user agents only. Rich (or a beta
+  tester) on a real iPad with iPadOS 16.4 or later, in Safari: start or open the band; the first pop-up should be "Add
+  GigLine to your Home Screen … On iPad", with Share at the top right; Home ⋮ → My notifications should say "On iPad,
+  alerts need GigLine on your Home Screen"; then add it to the Home Screen, open it from the icon, turn alerts on and
+  send a test alert from another phone. On an Android tablet in Chrome: Install, open from the icon, turn alerts on,
+  test alert; then hold it sideways (the installed app stays upright today: TABLET-ROTATE). On both: Stage mode on a
+  stand sideways, and a lesson video in Help. *Proof:* his note of what he saw on each.
+

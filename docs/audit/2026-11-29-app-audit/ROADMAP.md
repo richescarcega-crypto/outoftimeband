@@ -395,6 +395,7 @@ These are now marked in [CHECKLIST.md](CHECKLIST.md) so they stop reappearing as
 ### 4.2 Carried forward (still open)
 
 - **Real-phone checks:** PH-1 to PH-17. They come together in one device session per platform, after Release A (section 6), because the sign-in and install flow changes what we'd test.
+- **Tablets (Dec 25, CHECKLIST TABLETS):** the app works on iPads and Android tablets as a centred phone column (measured at nine sizes, both ways). Open: the device session adds an iPad (iPadOS 16.4+) and an Android tablet (TABLET-REAL-DEVICE); unlocking sideways for the installed app (TABLET-ROTATE) and a real two-pane tablet design (TABLET-LAYOUT-APP) wait for Rich's yes.
 - **Availability limits:**
   - AV-1: a range is edited one day at a time.
   - AV-2: no overnight entries.

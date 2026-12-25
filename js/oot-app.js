@@ -7063,7 +7063,7 @@ function openInMaps(address){
   if(!address || !address.trim()) return;
   var q = encodeURIComponent(address.trim());
   var ua = navigator.userAgent || '';
-  var isIOS = /iPhone|iPad|iPod/.test(ua) && !window.MSStream;
+  var isIOS = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
   var isAndroid = /Android/i.test(ua);
   // r48a: detect installed-PWA mode. When installed (no browser chrome),
   // window.open() to https URLs strands the user inside maps with no
@@ -16030,15 +16030,15 @@ function _ootNotifAllows(cat){
 }
 /** Can this phone get a lock-screen alert, and what must the musician do? { state, text, action } */
 function _ootPhoneAlertState(){
-  var ua = navigator.userAgent || '';
-  var ios = /iPhone|iPad|iPod/.test(ua);
+  var ios = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
+  var dev = _ootIsIPad() ? 'iPad' : 'iPhone';
   var standalone = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
   var supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
   var receive = !!(window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.appId && window.OneSignal);
   if(!receive) return { state: 'not-set-up', text: 'Not set up in this version yet, so a closed app gets nothing. Changes wait for you in Needs my attention and on the 🔔 when you open the app.' };
-  if(ios && !standalone) return { state: 'ios-install', text: 'On iPhone, alerts need ' + OOT_BRAND.name + ' on your Home Screen (iOS 16.4 or later). Add it, open it from that icon, then turn alerts on here.', action: 'Show me how' };
-  if(!supported) return { state: 'unsupported', text: 'This browser can\'t show phone alerts. On Android use Chrome; on iPhone add the app to your Home Screen.' };
-  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or ' + OOT_BRAND.name + ') → Notifications → Allow. iPhone: Settings → Notifications → ' + OOT_BRAND.name + ' → Allow.' };
+  if(ios && !standalone) return { state: 'ios-install', text: 'On ' + dev + ', alerts need ' + OOT_BRAND.name + ' on your Home Screen (' + (dev === 'iPad' ? 'iPadOS' : 'iOS') + ' 16.4 or later). Add it, open it from that icon, then turn alerts on here.', action: 'Show me how' };
+  if(!supported) return { state: 'unsupported', text: 'This browser can\'t show phone alerts. On Android use Chrome; on iPhone or iPad add the app to your Home Screen.' };
+  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or ' + OOT_BRAND.name + ') → Notifications → Allow. iPhone or iPad: Settings → Notifications → ' + OOT_BRAND.name + ' → Allow.' };
   // On means the browser allows it AND this phone is subscribed with OneSignal (gap d: permission alone isn't a subscription).
   var subscribed = false;
   try { subscribed = !!(window.OneSignal.User && window.OneSignal.User.PushSubscription && window.OneSignal.User.PushSubscription.optedIn); } catch(e){}
@@ -16204,7 +16204,7 @@ function _ootOpenNotifPrefs(){
       '<button type="button" class="onb-secondary np-test">Test my alerts</button><div class="np-test-out onb-muted"></div>' +
       '<button type="button" class="onb-primary np-save">Save</button>' +
       (_ootBandPushConfigured()
-        ? _ootOnbHelp('How phone alerts work', 'With phone alerts on, these choices decide what reaches your lock screen, even when the app is closed. Schedule changes always come through unless you choose Just keep a record; quiet hours and On stage hold everything else. Alerts can\'t arrive if they\'re blocked in your phone\'s settings, and on iPhone only from the Home Screen app (iOS 16.4 or later). Sounds and vibration follow your phone\'s own settings.')
+        ? _ootOnbHelp('How phone alerts work', 'With phone alerts on, these choices decide what reaches your lock screen, even when the app is closed. Schedule changes always come through unless you choose Just keep a record; quiet hours and On stage hold everything else. Alerts can\'t arrive if they\'re blocked in your phone\'s settings, and on iPhone and iPad only from the Home Screen app (iOS or iPadOS 16.4 or later). Sounds and vibration follow your phone\'s own settings.')
         : _ootOnbHelp('Sounds and phone notifications', 'Phone notifications for bands aren\'t switched on yet, so nothing reaches a closed app and no sound plays. These choices decide what pops up while the app is open. Sounds, vibration and badges will be checked on real phones before we promise them.')) + '</div>';
     var q = function(s){ return ov.querySelector(s); };
     q('.np-close').onclick = function(){ ov.remove(); };
@@ -35123,8 +35123,7 @@ function _verifyPendingUpdate(){
 
 function _showStuckUpdateBanner(expectedVer){
   if(document.getElementById('stuck-update-banner')) return;
-  var ua = (navigator.userAgent||'').toLowerCase();
-  var isIOS = /iphone|ipad|ipod/.test(ua);
+  var isIOS = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
   var manual = isIOS
     ? 'Open Settings \u2192 Safari \u2192 Clear History and Website Data, then reopen the app.'
     : 'Open Chrome menu \u2192 Settings \u2192 Privacy \u2192 Clear browsing data \u2192 Cached files only \u2192 Clear, then reopen the app.';

@@ -1313,9 +1313,22 @@ function _isStandalonePWA(){
   } catch(e){}
   return false;
 }
+/** iPhone, iPad or iPod, including an iPad whose Safari reports a Mac (iPadOS 13+ asks for desktop sites: "Macintosh"
+ *  with a touch screen). Apple's rules apply to all of them: alerts only from the Home Screen app (16.4+), Share → Add
+ *  to Home Screen, Apple Maps (TABLETS, Dec 25). */
+function _ootIsAppleTouch(){
+  try {
+    var ua = navigator.userAgent || '';
+    return /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && Number(navigator.maxTouchPoints || 0) > 1);
+  } catch(e){ return false; }
+}
+/** An iPad (either way it reports itself), for wording: "On iPad, …". */
+function _ootIsIPad(){
+  try { return _ootIsAppleTouch() && !/iphone|ipod/i.test(navigator.userAgent || ''); } catch(e){ return false; }
+}
 function _isIOS(){
   try {
-    return /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !/CriOS|FxiOS/i.test(navigator.userAgent || '');
+    return _ootIsAppleTouch() && !/CriOS|FxiOS/i.test(navigator.userAgent || '');
   } catch(e){ return false; }
 }
 
