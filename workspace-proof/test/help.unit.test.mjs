@@ -16,17 +16,23 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const T = H.TUTORIALS;
 const all = [T.overview, ...T.topics.flatMap((t) => t.lessons)];
 
-test('HELP-U1 the menu: the plan\'s groups and order; every topic is for every band (none about the original app)', () => {
-  assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Gigs & rehearsals', 'Songs & setlists', 'Chat, flyers & sharing', 'Running the band']);
+test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Start here and nine headings; every topic is for every band (none about the original app)', () => {
+  assert.deepEqual(T.topics.map((t) => t.title), ['Start here', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   assert.equal(all.some((l) => /original app/i.test(l.title)), false, 'no lesson title mentions the original app');
-  assert.deepEqual(T.topics[4].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Bring in a sub for a gig', 'Split the gig pay', 'How to pay me', 'Mark people paid, or report a pay mistake', 'Band contacts: call, text, email from the app', 'Start or join a second band, and switch between them']);
-  assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Get alerts on your phone', 'Notifications and reminders', 'Bandleader quick start: songs, first gig, invites', 'Add your profile photo', 'Invite your musicians']);
+  assert.deepEqual(T.topics[0].lessons.map((l) => l.id), ['install', 'alerts', 'profile-photo', 'notifications', 'find-anything', 'assistant']);
+  assert.deepEqual(T.topics[1].lessons.filter((l) => l.file).map((l) => l.title), ['Make it your band: logo and band photo', 'Invite your musicians', 'Change someone\'s role', 'Remove someone from the band', 'Cancel a pending invitation', 'Band contacts: call, text, email from the app']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const l of all) assert.ok(['leader', 'everyone'].includes(l.aud), l.id + ' says who it is for');
   assert.equal(T.overview.title, 'Watch the overview');
   assert.equal(T.overview.sub, 'An app for the whole band: plan it once, everyone knows what\'s next.');
   assert.equal(all.some((l) => /start-your-band/.test(l.file || '')), false, 'the orphan is gone');
+  // The agreed action-led titles wait in newTitle until the lesson (and the one before it) is re-filmed: HARD RULE 2.
+  for (const l of all) if (l.newTitle) { assert.ok(l.file, l.id + ': only a filmed lesson keeps its old title for now'); assert.notEqual(l.newTitle, l.title); assert.ok(l.newTitle.split(' ').length <= 8, l.id + ' newTitle is short'); }
+  for (const l of all) if (!l.file) assert.equal(l.newTitle, undefined, l.id + ': a lesson not filmed yet takes its new title now');
+  // Every lesson for the new features is in the catalogue, in its heading (hidden until it has a video or a Show me).
+  const where = Object.fromEntries(T.topics.flatMap((t) => t.lessons.map((l) => [l.id, t.id])));
+  for (const [id, t] of Object.entries({ install: 'start', alerts: 'start', 'find-anything': 'start', assistant: 'start', 'invite-again': 'band', 'band-pictures': 'band', 'personal-event': 'cal', 'gig-offer': 'gigs', 'answer-offer': 'gigs', 'lyrics-import': 'songs', 'lyrics-timing': 'songs', 'vote-song': 'songs', 'stage-mode': 'night', 'play-along': 'night', 'offline-show': 'night', 'pay-open': 'pay', 'leave-band': 'account' })) assert.equal(where[id], t, id + ' is under ' + t);
 });
 
 test('HELP-U2 every recorded lesson: its length, a rev that changes with the video, a small poster, captions flag', () => {
@@ -41,10 +47,10 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'bandmate-busy', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band']);
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id).sort(), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'bandmate-busy', 'share-rehearsal', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band'].sort());
 });
 
-test('HELP-U3 Next follows the listed order (request 402: 12 headings in a band\'s order, with Gig night); planned ones never play', () => {
+test('HELP-U3 Next follows the listed order (TUTORIALS-REORG keeps the filmed lessons\' order, so every video\'s Next line stays true); planned ones never play', () => {
   const plain = H.order(T, {}).map((l) => l.id);
   assert.deepEqual(plain, ['overview',  'profile-photo',  'notifications',  'band-look',  'invite',  'change-role',  'remove-member',  'cancel-invite',  'contacts',  'phone-calendar',  'bandmate-busy',  'propose-rehearsal',  'share-rehearsal',  'book-gig',  'change-gig',  'sub-gig',  'flyer',  'import-songs',  'add-song',  'fill-details',  'propose-song',  'build-setlist',  'publish-setlist',  'republish-setlist',  'gig-day',  'stage-setlist',  'chat',  'announcement',  'pay',  'pay-me',  'settle-up',  'second-band']);
   assert.deepEqual(H.order(T, { planned: true }).map((l) => l.id), plain, 'the planned-lessons preview lists them but Next never lands on one');
@@ -62,19 +68,21 @@ test('HELP-U3 Next follows the listed order (request 402: 12 headings in a band\
   assert.deepEqual(H.order(T, { layout: 'tabs' }).map((l) => l.id).slice(0, 4), ['overview', 'profile-photo', 'invite', 'notifications']);
 });
 
-test('HELP-U5 HELP-JOBS (requests 307, 402): 12 headings; every lesson listed once (none left for More); each has its tab chip', () => {
-  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Set up your band', 'Members & contacts', 'Calendar', 'Rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
+test('HELP-U5 HELP-JOBS (TUTORIALS-REORG, Dec 25): ten headings; every lesson listed once (none left for More); each has its tab chip', () => {
+  assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   const shown = H.groups(T, { planned: true });
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
   assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 1, 'each lesson is listed once');
   const ids = H.JOB_GROUPS.flatMap((g) => g.ids);
   assert.equal(new Set(ids).size, ids.length, 'no lesson id is listed under two headings');
   assert.ok(H.JOB_GROUPS.every((g) => !/^#(e|f)[0-4]/i.test(g.c)), 'no red groups: red is only for delete');
-  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'setup', 'members', 'cal', 'reh', 'gigs', 'songs', 'sets', 'night', 'talk', 'pay', 'account'], 'every heading holds a recorded lesson today');
-  for (const l of all.filter((x) => x.file && x.id !== 'overview')) assert.ok(H.tabOf(l.id), l.id + ' names its tab');
+  assert.deepEqual(H.groups(T, {}).map((g) => g.id), ['start', 'band', 'cal', 'gigs', 'songs', 'sets', 'night', 'talk', 'pay', 'account'], 'every heading holds a recorded lesson today');
+  for (const l of all.filter((x) => x.id !== 'overview')) assert.ok(H.tabOf(l.id), l.id + ' names its tab');
   assert.equal(H.tabOf('book-gig'), 'Calendar'); assert.equal(H.tabOf('change-gig'), 'Calendar'); assert.equal(H.tabOf('change-role'), 'Mates'); assert.equal(H.tabOf('invite'), 'Mates');
   assert.equal(H.byId(T, 'stage-setlist').aud, 'everyone', 'everyone can print or share a setlist');
   assert.equal(H.byId(T, 'stage-setlist').title, 'Print or share a setlist', 'retitled (all three designers)');
+  // Lessons for this tab (each tab's ⋮) opens headings that exist.
+  for (const [tab, gs] of Object.entries(H.TAB_GROUPS)) for (const g of gs) assert.ok(H.JOB_GROUPS.some((x) => x.id === g), tab + ' → ' + g);
 });
 
 test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing between cues', () => {

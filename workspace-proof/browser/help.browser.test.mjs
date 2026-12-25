@@ -92,7 +92,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   assert.equal(await ov.locator('small').first().innerText(), 'An app for the whole band: plan it once, everyone knows what\'s next.');
   assert.deepEqual(await rows(page, '#oot-help .hlp-overview'), [['Watch the overview', '', LEN('overview')]]);
   // HELP-JOBS (Dec 12): grouped by what a musician is doing, in the order a band meets it; Start here open the first time.
-  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Set up your band', 'false', true], ['Members & contacts', 'false', true], ['Calendar', 'false', true], ['Rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Gig night', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
+  assert.deepEqual(await topicsOf(page), [['Start here', 'true', false], ['Your band & members', 'false', true], ['Calendar & rehearsals', 'false', true], ['Gigs', 'false', true], ['Songs', 'false', true], ['Setlists', 'false', true], ['Gig night', 'false', true], ['Chat & announcements', 'false', true], ['Getting paid', 'false', true], ['Your bands & account', 'false', true]],
     'Start here, then the jobs in order; Start here open the first time; no original-app topic for a new band');
   assert.equal(await page.innerText('#oot-help .hlp-all'), 'Open all');
   // Every row: who it is for and how long. Only lessons with a video are listed.
@@ -117,8 +117,7 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // Dec 14: Fill in missing details has its video now, so Songs lists no walkthrough-only row.
   assert.deepEqual(await page.$$eval('#hlp-p-songs .hlp-guideonly', (bs) => bs.map((b) => [b.getAttribute('data-g'), b.querySelector('.hlp-gtag').textContent])), []);
   assert.deepEqual(want.gigs.map((r) => r[0]), ['Book a gig', 'Change or cancel a gig', 'Bring in a sub for a gig', 'Make and share a gig flyer']);
-  assert.deepEqual(want.cal.map((r) => r[0]), ['Your band\'s calendar', 'See when a bandmate is busy']);   // Dec 24: the busy lesson (9aa18b5)
-  assert.deepEqual(want.reh.map((r) => r[0]), ['Find a rehearsal date everyone can make', 'Share a rehearsal']);
+  assert.deepEqual(want.cal.map((r) => r[0]), ['Your band\'s calendar', 'See when a bandmate is busy', 'Find a rehearsal date everyone can make', 'Share a rehearsal']);   // TUTORIALS-REORG: Calendar & rehearsals
   assert.deepEqual(want.talk.map((r) => r[0]), ['Band chat and direct messages', 'Post an announcement']);
   assert.equal(await page.locator('#oot-help .hlp-item[disabled]').count(), 0, 'lessons not recorded yet are not listed');
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, 'help-list-390x844.png') }); await page.setViewportSize(CTX.viewport); }
@@ -164,9 +163,9 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   // ── Dec 14: the last lessons with captions in the picture (Adding photos and images; Members, invitations and roles)
   //    are retired, so every listed lesson has the caption strip, and neither old title is listed. ──
   assert.equal(await page.evaluate(() => window.OOT_HELP.TUTORIALS.topics.flatMap((t) => t.lessons).filter((l) => l.file && l.burned).length), 0, 'no listed lesson has captions burned in');
-  await page.locator('#oot-help .hlp-topic[data-t="setup"] .hlp-tbtn').click();   // open Set up your band
-  for (const gone of ['Adding photos and images', 'Members, invitations and roles']) assert.equal(await page.locator('#hlp-p-setup .hlp-item', { hasText: gone }).count(), 0, gone + ' is retired');
-  await page.locator('#oot-help .hlp-topic[data-t="setup"] .hlp-tbtn').click();   // close Set up your band again
+  await page.locator('#oot-help .hlp-topic[data-t="band"] .hlp-tbtn').click();   // open Your band & members
+  for (const gone of ['Adding photos and images', 'Members, invitations and roles']) assert.equal(await page.locator('#hlp-p-band .hlp-item', { hasText: gone }).count(), 0, gone + ' is retired');
+  await page.locator('#oot-help .hlp-topic[data-t="band"] .hlp-tbtn').click();   // close Your band & members again
 
   // ── The end of a lesson: Next (the list's order), Replay, All tutorials. ──
   await page.locator('#hlp-t-start').click();   // close Start here
@@ -230,18 +229,16 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await page.click('#oot-help .hlp-close');
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await openHelp(page);
-  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), Array(12).fill('false'), 'Start here opens by itself only the first time');
+  assert.deepEqual((await topicsOf(page)).map((t) => t[1]), Array(10).fill('false'), 'Start here opens by itself only the first time');
   await page.click('#oot-help .hlp-close');
 
   // ── Set up your band lists the roles lessons for every band; no topic is about the original app. ──
   await openHelp(page);
   assert.equal((await topicsOf(page)).some((t) => /original app/i.test(t[0])), false);
-  await page.locator('#hlp-t-setup').click();
-  assert.deepEqual(await rows(page, '#hlp-p-setup .hlp-item:not(.hlp-guideonly)'), want.setup);
-  assert.ok(want.setup.some((r) => r[0] === 'Invite your musicians'));
-  await page.locator('#hlp-t-members').click();
-  assert.deepEqual(await rows(page, '#hlp-p-members .hlp-item:not(.hlp-guideonly)'), want.members);
-  assert.ok(want.members.some((r) => r[0] === 'Change someone\'s role'));
+  await page.locator('#hlp-t-band').click();
+  assert.deepEqual(await rows(page, '#hlp-p-band .hlp-item:not(.hlp-guideonly)'), want.band);
+  assert.ok(want.band.some((r) => r[0] === 'Invite your musicians'));
+  assert.ok(want.band.some((r) => r[0] === 'Change someone\'s role'));
   // HELP-TOP (Rich, Dec 12): he scrolls down (Set up your band is open, so the list is long), closes Help, opens it again: it
   // starts at the top, not where he left it.
   await page.mouse.move(195, 600); await page.mouse.wheel(0, 2000); await page.waitForTimeout(400);
@@ -259,11 +256,11 @@ test('HELP1 Help & tutorials: the plan\'s menu with who and how long, Start here
   await openHelp(page);
   await page.locator('#hlp-t-start').click();
   assert.deepEqual(await page.$$eval('#hlp-p-start .hlp-item', (bs) => bs.map((b) => [b.querySelector('b').textContent, b.disabled])),
-    [['Get alerts on your phone', true], ['Add your profile photo', false], ['Notifications and reminders', false]]);
+    [['Add GigLine to your Home Screen', true], ['Turn on phone alerts', true], ['Add your profile photo', false], ['Notifications and reminders', false], ['Find anything with search', true], ['Ask the Assistant', true]]);
   // A planned lesson with no walkthrough in this band (alerts) shows as planned; one with a walkthrough opens it.
   assert.match(await page.locator('#hlp-p-start .hlp-item[disabled]').first().innerText(), /Planned — not recorded yet/);
-  await page.locator('#hlp-t-setup').click();
-  assert.match(await page.locator('#hlp-p-setup .hlp-guideonly').nth(0).innerText(), /Leader task\s*Home\s*Show me, step by step/);
+  await page.locator('#hlp-t-band').click();
+  assert.match(await page.locator('#hlp-p-band .hlp-guideonly').nth(0).innerText(), /Leader task\s*Home\s*Show me, step by step/);
   await page.click('#oot-help .hlp-close');
   await s.ctx.close();
 });
