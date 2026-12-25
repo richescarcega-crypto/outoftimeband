@@ -200,7 +200,7 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   await quinn.page.fill('#cin', 'Running ten minutes late');
   await quinn.page.click('#send-btn');
   await quinn.page.waitForTimeout(2500);
-  // TUTORIAL-TRACK: Quinn watches "It's gig day" to the end, then starts the overview and closes it part-way.
+  // TUTORIAL-TRACK: Quinn watches "Find everything for tonight's gig" to the end, then starts the overview and closes it part-way.
   await J.openTab(quinn.page, 'home', '#home-menu-btn');
   await (await homeMenu(quinn.page, 'Help & tutorials')).click();
   await quinn.page.click('#hlp-t-night');
@@ -269,7 +269,7 @@ test('BD1 Beta dashboard: two fictional bands, opt-in on each phone, a tester wh
   const tut = await dash(rich.page).locator('.bd-tutorials').innerText();
   assert.match(tut, /Find everything for tonight.s gig\s+1\s+\w+ \d+\s+✓ \w+ \d+/, 'the gig-day lesson: played once, watched to the end: ' + tut);
   assert.match(tut, /Watch the overview\s+1\s+\w+ \d+\s+Not yet/, 'the overview: started, not finished');
-  assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Started lesson: It.s gig day[^]*Watched to the end: It.s gig day/);
+  assert.match(await (await dashCard(rich.page, '.bd-session', 'Chat')).innerText(), /Started lesson: Find everything for tonight.s gig[^]*Watched to the end: Find everything for tonight.s gig/);
   await shot(rich.page, 'bd-4-quinn');
 
   // People: filters across both bands.
