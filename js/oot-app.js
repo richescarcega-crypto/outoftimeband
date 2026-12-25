@@ -15846,6 +15846,7 @@ function _ootSyncAlertTag(){
           if(drop.length) await OneSignal.User.removeTags(drop);
           var add = {}; T.KEYS.forEach(function(k){ if(packed[k]) add[k] = packed[k]; });
           await OneSignal.User.addTags(add);
+          _ootAlertsWereOn(user.uid, true);
           resolve(true);
         } catch(e){ resolve(false); }
       });
@@ -15869,6 +15870,7 @@ function _ootTurnOnPhoneAlerts(){
         if(!OneSignal.Notifications.permission){ finish(Notification.permission === 'denied' ? 'denied' : 'default'); return; }
         if(user) await OneSignal.login(user.uid);
         await OneSignal.User.PushSubscription.optIn();
+        if(user) _ootAlertsWereOn(user.uid, true);
         finish('granted');
         _ootSyncAlertTag();
       } catch(e){ finish('failed'); }
@@ -15911,26 +15913,47 @@ function _ootQuietWhileOpen(){
     } catch(e){}
   });
 }
-/** Once per band on this phone: "Get band alerts on this phone?" (request 149). Never while a lesson films or a sheet is open. */
-function _ootMaybeOfferPhoneAlerts(){
+/** ALERTS-LOST-ON-REINSTALL: whether this account had phone alerts on, on this phone (kept in this browser's storage,
+ *  which survives removing and re-adding the Home Screen app; the alert sign-up itself doesn't). set: true / false. */
+function _ootAlertsWereOn(uid, set){
+  if(!uid) return false;
+  var k = 'oot_alerts_were_on_' + uid;
+  try {
+    if(set === true) localStorage.setItem(k, String(Date.now()));
+    else if(set === false) localStorage.removeItem(k);
+    return !!localStorage.getItem(k);
+  } catch(e){ return false; }
+}
+/** Once per band on this phone: "Get band alerts on this phone?" (request 149). Never while a lesson films or a sheet is open.
+ *  ALERTS-LOST-ON-REINSTALL: a phone that had alerts on and has lost them (the app removed and added again, or its sign-up
+ *  cleared) is told, and offered them back, even if it was offered before. "Not now" stops that until they're on again. */
+function _ootMaybeOfferPhoneAlerts(checked){
   if(!_ootIsBandMode() || !_ootBandPushConfigured()) return;
   _ootQuietWhileOpen();
   var bandId = _ootBandIdNow(), key = 'oot_alert_offer_' + bandId;
-  try { if(localStorage.getItem(key)) return; } catch(e){ return; }
+  var user = firebase.auth().currentUser, uid = user && user.uid;
   var pa = _ootPhoneAlertState();
+  if(pa.state === 'on' && uid) _ootAlertsWereOn(uid, true);
   if(pa.state !== 'off' && pa.state !== 'ios-install') return;
+  var lost = !!(uid && _ootAlertsWereOn(uid));
+  try { if(localStorage.getItem(key) && !lost) return; } catch(e){ return; }
+  // Before saying alerts stopped, let OneSignal finish starting up (a slow phone can read "not signed up" for a moment).
+  if(lost && checked !== true && window.OneSignalDeferred){ window.OneSignalDeferred.push(function(){ setTimeout(function(){ _ootMaybeOfferPhoneAlerts(true); }, 1500); }); return; }
   if(document.querySelector('.oot-sheet-ov, #app-confirm.on')) return;
   var ov = document.createElement('div'); ov.id = 'oot-alert-offer'; ov.className = 'oot-sheet-ov';
+  if(lost) ov.setAttribute('data-lost', '1');
   var ios = pa.state === 'ios-install';
-  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div class="onb-brand" style="margin:0 0 6px">Get band alerts on this phone?</div>' +
-    '<div class="onb-muted">Gig changes, new gigs, messages, rehearsal votes and setlists for ' + _ootE(_ootBandName()) + ' reach your lock screen, even when the app is closed. You choose what alerts you in My notifications.</div>' +
-    (ios ? '<div class="onb-muted" style="margin-top:8px">' + _ootE(pa.text) + '</div>' + _ootBtn('primary', 'Show me how', 'aof-how') + _ootBtn('secondary', 'Not now', 'aof-later') : _ootBtn('primary', 'Turn on alerts', 'aof-on') + _ootBtn('secondary', 'Not now', 'aof-later')) + '</div>';
+  ov.innerHTML = '<div class="onb-card oot-sheet-card"><div class="onb-brand" style="margin:0 0 6px">' + (lost ? 'Phone alerts stopped on this phone' : 'Get band alerts on this phone?') + '</div>' +
+    (lost
+      ? '<div class="onb-muted">They were on before, but this phone isn\'t signed up for them any more. That happens when the app is removed and added again, or the browser\'s data is cleared. Gig changes for ' + _ootE(_ootBandName()) + ' won\'t reach your lock screen until you turn them back on.</div>'
+      : '<div class="onb-muted">Gig changes, new gigs, messages, rehearsal votes and setlists for ' + _ootE(_ootBandName()) + ' reach your lock screen, even when the app is closed. You choose what alerts you in My notifications.</div>') +
+    (ios ? '<div class="onb-muted" style="margin-top:8px">' + _ootE(pa.text) + '</div>' + _ootBtn('primary', 'Show me how', 'aof-how') + _ootBtn('secondary', 'Not now', 'aof-later') : _ootBtn('primary', lost ? 'Turn alerts back on' : 'Turn on alerts', 'aof-on') + _ootBtn('secondary', 'Not now', 'aof-later')) + '</div>';
   document.body.appendChild(ov);
   var close = function(){ try { localStorage.setItem(key, String(Date.now())); } catch(e){} ov.remove(); };
   var q = function(c){ return ov.querySelector(c); };
   // iPhone in a browser tab: the Add to Home Screen steps for this browser (js/oot-ios-install.js).
   if(q('.aof-how')) q('.aof-how').onclick = function(){ close(); try { window._ootIosInstall.show(true); } catch(e){} };
-  if(q('.aof-later')) q('.aof-later').onclick = function(){ close(); toast('You can turn them on any time in My notifications.', {tone:'info'}); };
+  if(q('.aof-later')) q('.aof-later').onclick = function(){ if(lost) _ootAlertsWereOn(uid, false); close(); toast('You can turn them on any time in My notifications.', {tone:'info'}); };
   if(q('.aof-on')) q('.aof-on').onclick = function(){
     this.disabled = true;
     _ootTurnOnPhoneAlerts().then(function(r){
@@ -24505,6 +24528,9 @@ function saveRehearsalSheet(evId, isNew){
       endTime:v.endTime || '',
       focus:v.focus || ''
     }));
+    // REHEARSAL-ADDED-NO-ALERT: a new rehearsal alerts the band's phones, as a new gig does (the sender reads the event;
+    // a leader only). A proposal's confirmed date has its own "rehearsal confirmed" alert and doesn't come through here.
+    if(isNew && _ootIsBandMode() && pendingReh && pendingReh.then){ var rehBand = _ootBandIdNow(); pendingReh.then(function(){ _ootPushEvent('event-added', 'id', id, null, rehBand); }, function(){}); }
 
     // Persist agenda fields
     var ag = _getAgenda(id);

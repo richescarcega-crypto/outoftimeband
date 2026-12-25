@@ -6,6 +6,9 @@
 //   - while the app is open in this band, its alerts aren't also shown on the phone; another band's still are (PUSH-DUPES);
 //   - Got it clears that gig's alert from the phone's list (PUSH-DUPES);
 //   - Sign out takes this phone off the account's alerts before signing out (PUSH-SIGNOUT).
+// AL4: a phone whose alerts were on and got lost (the app removed and added again) is told and offered them back
+//   (ALERTS-LOST-ON-REINSTALL). SIMULATED: a reload with the stand-in, which keeps no sign-up between loads, plays the
+//   reinstalled app (this browser's storage kept, the alert sign-up gone); a real Galaxy reinstall is still to do.
 //
 // Shortcuts that remain (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; one phone emulated with Playwright;
@@ -150,4 +153,36 @@ test('AL3 iPhone in Safari: the alerts offer and My notifications say the app mu
   await kp.click('#oot-prefs .np-phone-on');
   await kp.waitForSelector('#oot-ios-install', { state: 'visible' });
   assert.equal(await kp.locator('#oot-prefs').count(), 0, 'the settings close so the steps are in view');
+});
+
+test('AL4 alerts lost after a reinstall: the phone says so and offers them back; Not now stops it (ALERTS-LOST-ON-REINSTALL)', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const sam = await J.phone('AL4-sam', [], oneSignalStandIn, CTX);
+  const sp = sam.page;
+  await J.startBand(sam, 'Sam', 'sam@example.test', 'Fictional Fridays');
+  // 1. The first offer, as before; Sam turns alerts on.
+  await sp.waitForSelector('#oot-alert-offer', { timeout: 15000 });
+  assert.match(await sp.innerText('#oot-alert-offer'), /Get band alerts on this phone\?/);
+  await sp.click('#oot-alert-offer .aof-on');
+  await waitForToast(sp, (t) => /Band alerts are on for this phone/.test(t.text));
+  // 2. The app is removed and added again: this phone isn't signed up any more. Opening it says so (it was offered before).
+  await sp.reload();
+  await J.homeShows(sp, 'Fictional Fridays');
+  await sp.waitForSelector('#oot-alert-offer[data-lost="1"]', { timeout: 20000 });
+  const text = await sp.innerText('#oot-alert-offer');
+  assert.match(text, /Phone alerts stopped on this phone/);
+  assert.match(text, /removed and added again/);
+  assert.match(text, /Turn alerts back on/);
+  await sp.click('#oot-alert-offer .aof-on');
+  await waitForToast(sp, (t) => /Band alerts are on for this phone/.test(t.text));
+  // 3. Lost again, and this time Not now: the phone stops asking.
+  await sp.reload();
+  await J.homeShows(sp, 'Fictional Fridays');
+  await sp.waitForSelector('#oot-alert-offer[data-lost="1"]', { timeout: 20000 });
+  await sp.click('#oot-alert-offer .aof-later');
+  await waitForToast(sp, (t) => /turn them on any time in My notifications/.test(t.text));
+  await sp.reload();
+  await J.homeShows(sp, 'Fictional Fridays');
+  await sp.waitForTimeout(8000);
+  assert.equal(await sp.locator('#oot-alert-offer').count(), 0, 'no offer after Not now');
 });

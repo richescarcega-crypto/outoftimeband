@@ -1,5 +1,5 @@
 // Browser story AL2 (ALERTS-PLAN.md step 1c, NOTIF-RULES): the new phone alerts, each from the app's own screens.
-// Pat (bandleader) adds a gig, posts an announcement, writes in band chat, sends Sam a direct message and publishes the
+// Pat (bandleader) adds a gig and a rehearsal, posts an announcement, writes in band chat, sends Sam a direct message and publishes the
 // gig's setlist. Each one reaches Sam's phone (never Pat's own), with words built from the record, and tapping it opens
 // that thing in the band: the gig on the Calendar, Home, the band chat, Pat's conversation, the setlist's Got it.
 //
@@ -94,6 +94,17 @@ test('AL2 a new gig, an announcement, band chat, a direct message and a publishe
     await sp.waitForFunction(() => /Harbor Night/.test(document.body.innerText), null, { timeout: 10000 });
     await J.closeOverlays(sp);
 
+    // 1b. A new rehearsal straight on the Calendar (REHEARSAL-ADDED-NO-ALERT): the same "new" alert as a gig.
+    await J.addRehearsal(pp, { months: F.months, day: F.day === 1 ? 2 : F.day - 1, title: 'Harbor Run-through', loc: 'Pat\'s garage', start: '19:00' });
+    const reh = await waitAlert(sender, /new rehearsal/);
+    toSam(reh);
+    assert.equal(reh.title, 'Fictional Fridays: new rehearsal · Harbor Run-through');
+    assert.match(reh.message, /Pat's garage\nTap to see it on the Calendar\.$/);
+    await tapAlert(sp, reh);
+    await sp.waitForFunction(() => document.getElementById('tb-cal').classList.contains('on'), null, { timeout: 20000 });
+    await sp.waitForFunction(() => /Harbor Run-through/.test(document.body.innerText), null, { timeout: 10000 });
+    await J.closeOverlays(sp);
+
     // 2. An announcement.
     await J.openTab(pp, 'home', '#home-social-row');
     await pp.click('#home-menu-btn');
@@ -172,7 +183,7 @@ test('AL2 a new gig, an announcement, band chat, a direct message and a publishe
 
     // Every request was answered, and nothing ever went to Pat's own phone.
     assert.deepEqual(sender.got.map((g) => g.body.kind).filter((k) => /added|announcement|chat|dm|setlist/.test(k)).sort(),
-      ['announcement-posted', 'chat-posted', 'dm-posted', 'event-added', 'setlist-published']);
+      ['announcement-posted', 'chat-posted', 'dm-posted', 'event-added', 'event-added', 'setlist-published']);
     assert.ok(sender.alerts.every((a) => !a.to.includes(patM[1].uid)), 'never the sender');
   } finally {
     await sender.close();
