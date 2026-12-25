@@ -1059,3 +1059,10 @@ it in other places too: sentence structure and word choice.
   in the app's player, the gold line following it; Set the timing first or an even pace, said plainly). ↗ Open lyrics
   page beside the paste box. Proof: browser LYI1–LYI3, unit lyrics-files. **Waiting on:** the lyrics rule publish
   (same as STAGE-LYRICS-P1).
+
+- **439 (Dec 25) "Publish"**: the bandleader approved the publish, the database permission changes and the Privacy
+  wording. Published `b3833e6` (main `8718079`, 9:21 UTC); the rules deployed first after his approval on GitHub
+  (live-rules). The first try timed out while GitHub downloaded the project; the re-run went through. He then opened
+  the app and set Pay ⋮ → Who sees the band's money → "Bandmates see the band's money" ("done"). Still open: the
+  `oot-cleaner` key (yes-line 4), within three weeks of the first band deletion. The lyrics rule is now live, so
+  entry 438 waits only on the next publish.
