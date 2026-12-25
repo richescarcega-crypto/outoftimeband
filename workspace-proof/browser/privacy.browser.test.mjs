@@ -93,6 +93,9 @@ test('PV1 Rich’s private Thursday: only he sees the 2 PM appointment; Dana see
   // Rich books the band's 7 PM rehearsal, then adds his own 2 PM appointment: + Add event → Personal · Only me.
   await J.addRehearsal(page, { months: monthsFrom(thu), day: thu.getDate(), title: 'Run-through', loc: 'Garage', start: '7:00 PM', end: '9:00 PM' });
   await reloadIn(page, 'Fictional Fridays');
+  // OFFLINE-SHOW: after a reload the band's calendar takes a moment longer to arrive (it is read through the phone's
+  // saved copy); Rich taps Thursday once the rehearsal is on it, as a person would (tapping an empty day opens Add event).
+  await page.waitForFunction(() => events.some((e) => e.title === 'Run-through'), null, { timeout: 15000 });   // read-only check
   await openDay(page, thu);
   await page.locator('#cal-drawer .cal-drawer-add-btn').first().click();
   await page.waitForSelector('#evm.on');
