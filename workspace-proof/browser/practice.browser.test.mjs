@@ -120,7 +120,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await valerie.locator('.song-lib-title, .song-title').first().click().catch(() => valerie.click());
   // The title opens Song details; its ♪ Lyrics is the saved link ("Lyrics", not "Find lyrics").
   await page.waitForSelector('#song-info-modal.on .sd-lyrics');
-  assert.equal((await page.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics');
+  assert.equal((await page.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics page');
   await shot(page, 'pb1-c-song-links');
   const asked = []; const onReq = (r) => { if (/genius\.com/.test(r.url())) asked.push(r.url()); };
   rich.ctx.on('request', onReq);
@@ -203,7 +203,7 @@ test('PB1 practice band: fill it, invite Dana; Songs search, scroll, album art, 
   await dp.locator('#sll .setlist-expanded-song', { hasText: 'Valerie' }).first().locator('.setlist-expanded-info').click();
   // A setlist song opens the same Song details, with the saved Lyrics link.
   await dp.waitForSelector('#song-info-modal.on .sd-lyrics');
-  assert.equal((await dp.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics');
+  assert.equal((await dp.innerText('#song-info-modal .sd-lyrics')).trim(), '♪ Lyrics page');
   await shot(dp, 'pb1-h-dana-song-links');
   // …and directly: her conversation with Rich has it too.
   await dp.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();

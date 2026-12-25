@@ -1201,3 +1201,16 @@ it in other places too: sentence structure and word choice.
   - FIND-HOME-MAGNIFIER: **not now.** It changes the Home header (outside the asked area) and Home ⋮ is one tap away.
   - FIND-BACK: closing a screen opened from Find returns to the results (routed to CLOSE-BACK-ALL).
   - Find anything goes out with the next publish if the full suite and the Dec 25 audit are green.
+
+- **Dec 25 night, "nothing should be duplicated unless it's meant to be, unless it makes sense ... I need you to make a
+  judgment call, not just apply a blanket policy"** (DUPLICATES-REVIEW; decisions taken under the overnight delegation).
+  - The whole app was walked at phone size as the bandleader and as a musician; each repeat was judged in
+    DUPLICATES-REVIEW.md: 29 found, 22 kept with a reason, 2 merged, 5 sent to the agents changing those areas.
+  - Fixed: an iPhone in Safari was asked about alerts and then, seconds after Not now, asked again in other words to add
+    the app to the Home Screen; now the Home Screen steps are the one ask.
+  - Fixed: Song details had two things called Lyrics; the web link now reads "♪ Lyrics page".
+  - Sent to the Stage mode agent: Stage mode's two contradicting notices (merge), the open setlist's two "missing"
+    cards (merge), and "Stage setlist" → "Printable setlist". Sent to the close/Back agent: a hidden leftover setlist ⋮
+    after Stage mode in their uncommitted work.
+  - New check, dupwalk DUP1–DUP4: one search box per screen, no menu item twice, first-run prompts one at a time. No
+    blanket "no duplicates" test. Pictures: samples/duplicates/. Dev branch only, not published.

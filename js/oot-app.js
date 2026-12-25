@@ -16036,6 +16036,11 @@ function _ootMaybeOfferPhoneAlerts(checked){
   var pa = _ootPhoneAlertState();
   if(pa.state === 'on' && uid) _ootAlertsWereOn(uid, true);
   if(pa.state !== 'off' && pa.state !== 'ios-install') return;
+  // DUPLICATES-REVIEW (Dec 25): on an iPhone browser tab, the Add-to-Home-Screen steps (js/oot-ios-install.js)
+  // already says alerts need the app there, with the steps. So this offer never opens over it, and doesn't ask the same
+  // thing while those steps are due or put off with Not now; it asks after "I've added it" if the app is still in Safari.
+  if(document.getElementById('oot-ios-install')) return;
+  if(pa.state === 'ios-install'){ try { var ii = window._ootIosInstall; if((ii && ii.due()) || Number(localStorage.getItem('oot_ios_install_later') || 0) > Date.now()) return; } catch(e){} }
   var lost = !!(uid && _ootAlertsWereOn(uid));
   try { if(localStorage.getItem(key) && !lost) return; } catch(e){ return; }
   // Before saying alerts stopped, let OneSignal finish starting up (a slow phone can read "not signed up" for a moment).
@@ -34009,7 +34014,7 @@ function _ootSongSummary(s, det){
   // also a read-only summary here). No practice recording is a status line, not a button; short labels fit at 360 px.
   box.innerHTML = '<div class="sd-links">' +
       (practice ? '<button type="button" class="sd-practice">▶ Practice recording</button>' : '<span class="sd-nopractice" role="note">No practice recording yet</span>') +
-      '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics' : 'Find lyrics') + '</button></div>' +
+      '<button type="button" class="sd-lyrics">♪ ' + (lyrics ? 'Lyrics page' : 'Find lyrics page') + '</button></div>' +   // "page": the web page, not the band's own words (the Lyrics for Stage mode card below; DUPLICATES-REVIEW)
     '<div class="sd-adds"><button type="button" class="sd-add-setlist" aria-label="Add to setlist">＋ Setlist</button><button type="button" class="sd-add-reh" aria-label="Add to rehearsal">＋ Rehearsal</button></div>';
   var ret = _ootSongInfoReturn(s);
   if(practice) box.querySelector('.sd-practice').onclick = function(){ _openExternalUrl(practice, ret); };

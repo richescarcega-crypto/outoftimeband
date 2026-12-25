@@ -5639,3 +5639,57 @@ function, so i could type in a word like Stage, and id get a list of tappable op
 - [ ] **FIND-ITEM-MENUS** *(found Dec 25)* The completeness check reads the tab, setlist and gig ⋮ menus; the smaller
   per-item ⋮ menus (a song's, a bandmate's, a day card's event) are covered by hand (remove-member, my-phone,
   change-rehearsal) and a new item there isn't caught. *Proof:* FIND1 also reads _ootMemberMenu and the song editor's ⋮.
+
+### Dec 25 audit (independent auditor; ledger in [DEC25-LEDGER.md](DEC25-LEDGER.md))
+
+- [x] **OFFLINE-LIVE-STAMP** *(found Dec 25 by the audit; a fix to a published feature, OFFLINE-SHOW)* The live build
+  stamps every script and style with `?v=<sha>`, and the offline copy refused any address with a query, so on the live
+  app it kept only the page and the icons. *Who got stuck:* a musician who opens the installed app at a venue with no
+  signal: a blank app instead of the setlist (the "Play the show with no signal" promise held only on test builds).
+  *Fixed* (64f620c): the copy keeps `?v=<7–40 hex>` addresses exactly, still never answers the update check (`?_v=`)
+  or any other query, and drops an older version's stamped files once the new page is kept. *Proof:* unit OFF6 (fails
+  on the old worker); a built live copy served locally kept 130 files (126 stamped, was 4) and opened the app with the
+  network cut; after a version change the old stamps were removed. Goes out with the next publish.
+- [ ] **TUT-OLD-BAND-PHOTO** *(found Dec 25)* 20 lessons show Home with the lesson band's pre-Dec 24 concert photo; 5
+  show the current stage photo, so Home's look changes from one lesson to the next. Old drummer "Ed Brooks" in 5.
+  List per lesson: LESSONS-STATUS.md "Audit Dec 25". *Who gets stuck:* nobody is blocked; it looks unfinished to a
+  paying customer watching two lessons in a row. *Proof:* each re-film on the current fixture; the kit check below.
+- [ ] **TS-BAND-PHOTO** *(found Dec 25; kit gap)* Nothing checks Home's band photo in a lesson, and `LOGO_LESSONS`
+  misses `announcement` (it opens Home ⋮ with the old wordmark). *Proof:* the kit stamps the band photo's hash into
+  `tutorials/<id>.json` and a TS check fails on a lesson filmed with another; `announcement` added to LOGO_LESSONS
+  (TS-LOGO then lists it as a todo until re-filmed).
+- [ ] **PUBLISH-ASSIST-CLEANUP** *(found Dec 25, minor)* publish-live.yml's clean-up step removes production/push.json
+  but not production/assist.json. The runner is thrown away after each run, so nothing leaks today; it only matters if
+  the job ever runs on a kept machine. *Proof:* the clean-up line lists assist.json.
+
+## DUPLICATES-REVIEW: no accidental duplicates, judged one by one (the bandleader, Dec 25)
+
+"Nothing should be duplicated unless it's meant to be, unless it makes sense ... I need you to make a judgment call."
+The whole app was walked at phone size as the bandleader and as a musician; every repeat is decided in
+[DUPLICATES-REVIEW.md](DUPLICATES-REVIEW.md): 22 kept (with why), 2 merged, 5 sent to the agents changing those areas.
+
+- [x] **DUP-SEARCH-MENU** One search box per screen, and no menu with the same words twice, on every screen and ⋮ menu
+  of the walk. *Proof:* dupwalk.browser.test.mjs DUP2 (bandleader) and DUP3 (musician). Other repeats are judged, not
+  tested, because many are right (a card action and its ⋮ entry, a Home reminder that opens the real screen).
+- [x] **DUP-IPHONE-ALERTS** *Who got stuck:* a new musician on an iPhone in Safari. They were asked "Get band alerts on
+  this phone? … alerts need GigLine on your Home Screen", tapped Not now, and seconds later got "Add GigLine to your
+  Home Screen … to send you phone alerts". On a slow phone the two could open on top of each other.
+  - *Fix:* on an iPhone tab the Home Screen steps are the one ask; the offer waits while they're on screen, due, or put
+    off. Once the app runs from the Home Screen, Turn on alerts is offered as before.
+  - *Proof:* DUP4 (the first minute in order; reopened after Not now: nothing asks again; the offer never opens over the
+    steps), AL1, AL3, AL4, IOSI1.
+- [x] **DUP-LYRICS-WORD** Song details had "♪ Lyrics" (a web page link) beside the new Lyrics for Stage mode card (the
+  band's words). *Who got stuck:* a musician tapping Lyrics to edit them and landing on a web page. *Fix:* "♪ Lyrics
+  page" / "♪ Find lyrics page". *Proof:* LYR1, LOOK3, PB1; pictures samples/duplicates/side-song-details*.png.
+- [ ] **DUP-STAGE-NOTICES** *(sent to the Stage mode agent)* Stage mode shows "Not timed yet · the words will scroll at
+  an even pace" above "No tempo saved … the lyrics move only when you tap": two notices that contradict each other. *Who
+  gets stuck:* a singer before the first song, not knowing whether to tap. *Proof:* one line in Stage mode for a song
+  with neither tempo nor timing, and it says what will happen.
+- [ ] **DUP-SETLIST-NOTICES** *(sent to the Stage mode agent)* An open setlist stacks "1 song has no tempo · Fix" and "2
+  songs need a length · Find missing lengths" as two cards with two buttons. *Proof:* one "missing details" card with
+  one button that covers both.
+- [ ] **DUP-STAGE-SETLIST-NAME** *(sent to the Stage mode agent)* Setlist ⋮ "Stage setlist" (the printable copy) reads as
+  a twin of "Stage mode". *Proof:* renamed "Printable setlist" in the ⋮, Find and the lessons.
+- [ ] **DUP-CLOSEBACK-LEFTOVER** *(sent to the close/Back agent; their uncommitted work, not HEAD)* After Stage mode
+  closes, the "Setlist actions" ⋮ stays in the page, hidden under the app, and its × can't be tapped. *Proof:*
+  dupwalk DUP2/DUP3 pass with CLOSE-BACK-ALL in (they read every ⋮ menu after Stage mode).

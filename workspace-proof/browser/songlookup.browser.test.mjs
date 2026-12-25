@@ -693,7 +693,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
 
   // One linked page: "Save this lyrics link" saves it at once (LOOK-ONESAVE); reopened, Lyrics opens it.
   await openSong(rp, 'Eternal Flame');
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Find lyrics');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Find lyrics page');
   const popups = []; rich.ctx.on('page', (p) => popups.push(p));
   await rp.click('#song-info-modal .sd-lyrics');
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
@@ -704,13 +704,13 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await rp.waitForSelector('#si-lyrfind[data-state="saved"]', { timeout: 15000 });
   assert.equal(flat(await rp.innerText('#si-lyrfind .lk-saved')), '✓ Saved: lyrics page added');
   await waitForToast(rp, (t) => t.text === 'Saved to Eternal Flame: lyrics page added');
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics', 'the button opens the page now');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page', 'the button opens the page now');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
   assert.equal(await lyricsOf('Eternal Flame'), 'https://lyrics.example.test/the-bangles/eternal-flame', 'saved without Save at the top');
   await rp.waitForTimeout(800);
   if (await rp.locator('#song-info-modal.on').count()) await closeSong(rp);
   await openSong(rp, 'Eternal Flame');
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics', 'reopened: the link is there');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page', 'reopened: the link is there');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
   await closeSong(rp);
 
@@ -762,7 +762,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   // Sam's phone: Eternal Flame's Lyrics opens the saved page.
   const sp = sam.page;
   await openSong(sp, 'Eternal Flame');
-  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
+  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page');
   const [pop] = await Promise.all([sam.ctx.waitForEvent('page', { timeout: 8000 }), sp.click('#song-info-modal .sd-lyrics')]);
   await pop.waitForLoadState('domcontentloaded').catch(() => {});
   assert.equal(pop.url(), 'https://lyrics.example.test/the-bangles/eternal-flame');
@@ -858,7 +858,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   assert.equal(flat(await rp.innerText('#si-lkone .lk-saved')), "✓ Saved: title updated, length added, BPM added, lyrics page added Your other edits aren't saved yet: tap Save at the top to keep them.");
   await waitForToast(rp, (t) => t.text === "Saved to Ain't Talkin' 'Bout Love: title updated, length added, BPM added, lyrics page added");
   assert.deepEqual([await rp.inputValue('#si-bpm'), await rp.inputValue('#si-dur')], ['140', '3:49']);
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
+  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page');
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ✓ Saved 140 from Deezer · the record's tempo; your band's own wins$/);
   await shot(rp, 'look-9-saved-at-once');
   let VH = await song(B, "Ain't Talkin' 'Bout Love");
@@ -903,7 +903,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   assert.doesNotMatch(await sp.innerText('#library-list'), /Don'T|Aint Talkin/);
   await openSong(sp, "Ain't Talkin' 'Bout Love");
   assert.deepEqual([await sp.inputValue('#si-key'), await sp.inputValue('#si-bpm'), await sp.inputValue('#si-dur')], ['E', '140', '3:49']);
-  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics');
+  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page');
   await shot(sp, 'look-11-bandmate-sees');
   await closeSong(sp);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');

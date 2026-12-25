@@ -1,0 +1,1736 @@
+{
+ "kit": {
+  "gigoffer-sent": {
+   "controls": [
+    "Close",
+    "🔔",
+    "Book it",
+    "Decline",
+    "Change my answer",
+    "Delete gig offer",
+    "All gig offers"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Gig offer",
+    "Elks Lodge"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "reh-sheet: Gig offer"
+   ]
+  },
+  "home": {
+   "controls": [
+    "⋮",
+    "+ Add your logo",
+    "See who’s in",
+    "NO REHEARSAL",
+    "NEXT GIG",
+    "NEEDS MY ATTENTION 1",
+    "📷",
+    "+ Social links",
+    "▶",
+    "Not now"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "home-menu": {
+   "controls": [
+    "GigLine: send feedback",
+    "Close menu",
+    "🔎",
+    "Help & tutorials",
+    "What’s new 1",
+    "Announcements",
+    "Band activity",
+    "Change logo",
+    "Change band photo",
+    "Add social links",
+    "My notifications",
+    "Display mode",
+    "Arrange tabs",
+    "Privacy & data",
+    "Create another band",
+    "App version & updates",
+    "About the beta",
+    "Send feedback",
+    "Sign out"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Menu"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Menu",
+     "items": [
+      "Help & tutorials",
+      "What’s new 1",
+      "Announcements",
+      "Band activity",
+      "Change logo",
+      "Change band photo",
+      "Add social links",
+      "My notifications",
+      "Display mode",
+      "Arrange tabs",
+      "Privacy & data",
+      "Create another band",
+      "App version & updates",
+      "About the beta",
+      "Send feedback",
+      "Sign out"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "home-menu-popup: Menu"
+   ]
+  },
+  "find": {
+   "controls": [
+    "Close Find anything",
+    "Stage mode",
+    "Lyrics",
+    "Click and count-in",
+    "Alerts",
+    "Invite",
+    "Pay",
+    "Flyer",
+    "Print setlist"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "find-stage": {
+   "controls": [
+    "Close Find anything",
+    "×",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "▶",
+    "▶"
+   ],
+   "controlDupes": [
+    "Take me there ×6",
+    "▶ Show me how ×4"
+   ],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [
+    "Features",
+    "Lessons"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "find-alerts": {
+   "controls": [
+    "Close Find anything",
+    "×",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "Take me there",
+    "▶ Show me how",
+    "▶"
+   ],
+   "controlDupes": [
+    "Take me there ×4",
+    "▶ Show me how ×3"
+   ],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [
+    "Features",
+    "Lessons"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "find-invite": {
+   "controls": [
+    "Close Find anything",
+    "×",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "☝",
+    "▶",
+    "▶"
+   ],
+   "controlDupes": [
+    "Take me there ×3",
+    "▶ Show me how ×3"
+   ],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [
+    "Features",
+    "Lessons"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "help": {
+   "controls": [
+    "Close Help & tutorials",
+    "WATCH FIRST",
+    "🚀",
+    "Add your profile photo",
+    "☝",
+    "Read reminders and choose your alerts",
+    "Open all",
+    "🎸",
+    "📅",
+    "🎤",
+    "📀",
+    "🎵",
+    "🌙",
+    "💬",
+    "💰",
+    "👤",
+    "Change a gig and see who's got it",
+    "Vote on a rehearsal date",
+    "Split the gig pay, with the reasons",
+    "A gig flyer in a minute",
+    "Every gig in your phone's calendar",
+    "Print or share the setlist"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "hlp-find-input",
+     "cls": "",
+     "placeholder": "Search: try pedal, venmo or print"
+    }
+   ],
+   "headings": [
+    "ALL LESSONS",
+    "WHAT GIGLINE DOES BEST"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-help: Help & tutorials"
+   ]
+  },
+  "help-stage": {
+   "controls": [
+    "Close Help & tutorials",
+    "×",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "🚀",
+    "Read reminders and choose your alerts",
+    "🌙",
+    "Print or share a setlist"
+   ],
+   "controlDupes": [
+    "Take me there ×4"
+   ],
+   "searches": [
+    {
+     "id": "hlp-find-input",
+     "cls": "",
+     "placeholder": "Search: try pedal, venmo or print"
+    }
+   ],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-help: Help & tutorials"
+   ]
+  },
+  "help-alerts": {
+   "controls": [
+    "Close Help & tutorials",
+    "×",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "🚀",
+    "Read reminders and choose your alerts"
+   ],
+   "controlDupes": [
+    "Take me there ×4"
+   ],
+   "searches": [
+    {
+     "id": "hlp-find-input",
+     "cls": "",
+     "placeholder": "Search: try pedal, venmo or print"
+    }
+   ],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-help: Help & tutorials"
+   ]
+  },
+  "help-lessons": [
+   "Watch the overview",
+   "Add your profile photo",
+   "Read reminders and choose your alerts",
+   "Set up your band: songs, a gig, invites",
+   "Add your band's logo and photo",
+   "Invite your musicians",
+   "Change someone's role",
+   "Remove someone from the band",
+   "Cancel a pending invitation",
+   "Band contacts: call, text, email from the app",
+   "Your band's calendar",
+   "Mark the dates you can't make",
+   "See when a bandmate is busy",
+   "Find a rehearsal date everyone can make",
+   "Share a rehearsal",
+   "Book a gig",
+   "Change or cancel a gig",
+   "Bring in a sub for a gig",
+   "Make and share a gig flyer",
+   "Import or paste songs",
+   "Add a song with its recording and lyrics",
+   "Fill in missing song details (autofill and Tap tempo)",
+   "Suggest a song",
+   "Build a timed setlist",
+   "Send the setlist to the band",
+   "Change a sent setlist and send it again",
+   "It's gig day: what do I open?",
+   "Print or share a setlist",
+   "Band chat and direct messages",
+   "Post an announcement",
+   "Split the gig pay",
+   "How to pay me",
+   "Mark people paid, or report a pay mistake",
+   "Choose who sees the band’s money",
+   "Start or join a second band, and switch between them",
+   "Send feedback"
+  ],
+  "notifications": {
+   "controls": [
+    "Close",
+    "Alert me",
+    "Just keep a record",
+    "Alert me",
+    "Just keep a record",
+    "Alert me",
+    "Quietly",
+    "Alert me",
+    "Quietly",
+    "Mute",
+    "On stage for 3 hours",
+    "Test my alerts",
+    "Save",
+    "Sounds and phone notifications"
+   ],
+   "controlDupes": [
+    "Alert me ×4",
+    "Just keep a record ×2",
+    "Quietly ×2"
+   ],
+   "searches": [],
+   "headings": [
+    "Notifications · Copper Lane"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-prefs: Notifications · Copper Lane"
+   ]
+  },
+  "calendar": {
+   "controls": [
+    "Calendar key: what the icons mean",
+    "Return to current month",
+    "Next gig",
+    "Month",
+    "Agenda",
+    "⋮"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Calendar"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "calendar-menu_calendar_hero_menu_btn": {
+   "controls": [
+    "Close calendar key"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Calendar key"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Calendar key",
+     "items": [],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "cal-key-backdrop: Calendar key"
+   ]
+  },
+  "gig-details": {
+   "controls": [
+    "⋮",
+    "Close",
+    "Follow up with 1 still waiting",
+    "▣",
+    "♫",
+    "+ Add payment terms",
+    "Open in Maps"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Dockside Friday"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "gig-detail-modal: Gig details"
+   ]
+  },
+  "gigoffer": {
+   "controls": [
+    "Close",
+    "🔔",
+    "Book it",
+    "Decline",
+    "Change my answer",
+    "Delete gig offer",
+    "All gig offers"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Gig offer",
+    "Elks Lodge"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "reh-sheet: Gig offer"
+   ]
+  },
+  "songs": {
+   "controls": [
+    "⋮",
+    "Search",
+    "Find missing details (2)",
+    "See what's left"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "song-search",
+     "cls": "fi2",
+     "placeholder": "Search songs..."
+    }
+   ],
+   "headings": [
+    "Harbor Lights",
+    "Harbor Lights",
+    "Salt and Rain",
+    "Salt and Rain"
+   ],
+   "headingDupes": [
+    "Harbor Lights ×2",
+    "Salt and Rain ×2"
+   ],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "songs-menu": {
+   "controls": [
+    "Close song options",
+    "Add new song",
+    "Import or paste songs",
+    "Import lyrics files",
+    "Suggest a song",
+    "Song suggestions",
+    "Find missing details",
+    "What's left to add (2)",
+    "Share library",
+    "Delete songs",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Song options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Song options",
+     "items": [
+      "Add new song",
+      "Import or paste songs",
+      "Import lyrics files",
+      "Suggest a song",
+      "Song suggestions",
+      "Find missing details",
+      "What's left to add (2)",
+      "Share library",
+      "Delete songs",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "songs-action-backdrop: Song options"
+   ]
+  },
+  "song-details": {
+   "controls": [
+    "Play on YouTube",
+    "Save",
+    "⋮",
+    "Close song details",
+    "♪ Find lyrics page",
+    "＋ Setlist",
+    "＋ Rehearsal",
+    "🔎 Find missing details",
+    "Edit lyrics",
+    "⏱ Set the timing",
+    "▶ Play along",
+    "Tap tempo",
+    "✕ Clear saved link",
+    "BAND",
+    "MINE"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Harbor Lights"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "song-info-modal: Harbor Lights"
+   ]
+  },
+  "setlists": {
+   "controls": [
+    "⋮",
+    "‹ Setlists",
+    "⋮",
+    "Fix",
+    "Don't remind me for this setlist",
+    "⏱ Find missing lengths"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Setlists",
+    "Harbor Lights",
+    "Salt and Rain"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "setlists-menu": {
+   "controls": [
+    "Close setlist options",
+    "Add setlist",
+    "Share all setlists",
+    "Who can change setlists",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Setlist options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Setlist options",
+     "items": [
+      "Add setlist",
+      "Share all setlists",
+      "Who can change setlists",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "setlists-action-backdrop: Setlist options"
+   ]
+  },
+  "setlist-kebab": {
+   "controls": [
+    "Close setlist actions",
+    "Add song to setlist",
+    "Reorder songs",
+    "Rename setlist",
+    "Share setlist",
+    "Remove song from setlist",
+    "Link to gig",
+    "Stage mode",
+    "Stage settings",
+    "Stage setlist",
+    "Publish for the gig",
+    "Add set break",
+    "Add encore",
+    "Delete setlist…"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Setlist actions"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Setlist actions",
+     "items": [
+      "Add song to setlist",
+      "Reorder songs",
+      "Rename setlist",
+      "Share setlist",
+      "Remove song from setlist",
+      "Link to gig",
+      "Stage mode",
+      "Stage settings",
+      "Stage setlist",
+      "Publish for the gig",
+      "Add set break",
+      "Add encore",
+      "Delete setlist…"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "setlist-expanded-action-backdrop: Setlist actions"
+   ]
+  },
+  "stagemode": {
+   "controls": [
+    "⋮",
+    "Close Stage mode",
+    "Tap tempo for tonight",
+    "▶ Start",
+    "‹ Previous",
+    "Next song ›"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-stagemode: Harbor Lights"
+   ]
+  },
+  "chat": {
+   "controls": [
+    "⋮"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Chat"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "chat-menu": {
+   "controls": [
+    "Close chat options",
+    "Search chats",
+    "Shared items",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Chat options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Chat options",
+     "items": [
+      "Search chats",
+      "Shared items",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "chat-action-backdrop: Chat options"
+   ]
+  },
+  "mates": {
+   "controls": [
+    "⋮",
+    "Add photo",
+    "Not now",
+    "KL",
+    "+ Add your instrument",
+    "⋮",
+    "RP",
+    "+ Add instrument",
+    "⋮",
+    "CONTACTS"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Mates",
+    "CONTACTS"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "mates-menu": {
+   "controls": [
+    "Close band options",
+    "Invite a musician",
+    "Share contacts",
+    "My profile photo",
+    "How to pay me",
+    "Roles",
+    "Who can change setlists",
+    "Who sees the band’s money",
+    "Band name",
+    "Band photo",
+    "Band logo",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Band options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Band options",
+     "items": [
+      "Invite a musician",
+      "Share contacts",
+      "My profile photo",
+      "How to pay me",
+      "Roles",
+      "Who can change setlists",
+      "Who sees the band’s money",
+      "Band name",
+      "Band photo",
+      "Band logo",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "band-roster-action-backdrop: Band options"
+   ]
+  },
+  "invite": {
+   "controls": [
+    "Close",
+    "Musician",
+    "Sub",
+    "Create invitation link",
+    "Send again",
+    "Cancel invitation",
+    "Stop reminding me",
+    "Sent it to the wrong person?",
+    "Someone hasn't joined?"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Invite a musician",
+    "INVITATIONS"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-invite: Invite a musician"
+   ]
+  },
+  "pay": {
+   "controls": [
+    "⋮",
+    "Change",
+    "+ New pay entry ▾",
+    "Pay log · nothing logged yet"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Pay"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "pay-menu": {
+   "controls": [
+    "Close pay options",
+    "Pay report",
+    "My reimbursement requests",
+    "How to pay me",
+    "Past gigs",
+    "Record reimbursement",
+    "Who sees the band’s money",
+    "Share Pay log",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Pay options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Pay options",
+     "items": [
+      "Pay report",
+      "My reimbursement requests",
+      "How to pay me",
+      "Past gigs",
+      "Record reimbursement",
+      "Who sees the band’s money",
+      "Share Pay log",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "pay-action-backdrop: Pay options"
+   ]
+  },
+  "leftoverMenus": []
+ },
+ "rue": {
+  "home": {
+   "controls": [
+    "⋮",
+    "In",
+    "Maybe",
+    "Out",
+    "NO REHEARSAL",
+    "NEXT GIG",
+    "NEEDS MY ATTENTION 1",
+    "▶",
+    "Not now"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "home-menu": {
+   "controls": [
+    "GigLine: send feedback",
+    "Close menu",
+    "🔎",
+    "Help & tutorials",
+    "What’s new 1",
+    "Announcements",
+    "Band activity",
+    "My notifications",
+    "Display mode",
+    "Arrange tabs",
+    "Privacy & data",
+    "Create another band",
+    "App version & updates",
+    "Send feedback",
+    "Sign out"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Menu"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Menu",
+     "items": [
+      "Help & tutorials",
+      "What’s new 1",
+      "Announcements",
+      "Band activity",
+      "My notifications",
+      "Display mode",
+      "Arrange tabs",
+      "Privacy & data",
+      "Create another band",
+      "App version & updates",
+      "Send feedback",
+      "Sign out"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "home-menu-popup: Menu"
+   ]
+  },
+  "find": {
+   "controls": [
+    "Close Find anything",
+    "Stage mode",
+    "Lyrics",
+    "Click and count-in",
+    "Alerts",
+    "Invite",
+    "Pay",
+    "Flyer",
+    "Print setlist"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "find-stage": {
+   "controls": [
+    "Close Find anything",
+    "×",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "▶",
+    "▶"
+   ],
+   "controlDupes": [
+    "Take me there ×6",
+    "▶ Show me how ×4"
+   ],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [
+    "Features",
+    "Lessons"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "find-alerts": {
+   "controls": [
+    "Close Find anything",
+    "×",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "▶ Show me how",
+    "Take me there",
+    "Take me there",
+    "▶ Show me how",
+    "▶"
+   ],
+   "controlDupes": [
+    "Take me there ×4",
+    "▶ Show me how ×3"
+   ],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [
+    "Features",
+    "Lessons"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "find-invite": {
+   "controls": [
+    "Close Find anything",
+    "×",
+    "▶",
+    "▶"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "fnd-input",
+     "cls": "",
+     "placeholder": "Try stage, lyrics, alerts or a song"
+    }
+   ],
+   "headings": [
+    "Bandleader only",
+    "Lessons"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-find: Find anything"
+   ]
+  },
+  "help": {
+   "controls": [
+    "Close Help & tutorials",
+    "WATCH FIRST",
+    "🚀",
+    "Add your profile photo",
+    "☝",
+    "Read reminders and choose your alerts",
+    "Open all",
+    "🎸",
+    "📅",
+    "🎤",
+    "📀",
+    "🎵",
+    "🌙",
+    "💬",
+    "💰",
+    "👤",
+    "Change a gig and see who's got it",
+    "Vote on a rehearsal date",
+    "Split the gig pay, with the reasons",
+    "A gig flyer in a minute",
+    "Every gig in your phone's calendar",
+    "Print or share the setlist"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "hlp-find-input",
+     "cls": "",
+     "placeholder": "Search: try pedal, venmo or print"
+    }
+   ],
+   "headings": [
+    "ALL LESSONS",
+    "WHAT GIGLINE DOES BEST"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-help: Help & tutorials"
+   ]
+  },
+  "help-stage": {
+   "controls": [
+    "Close Help & tutorials",
+    "×",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "🚀",
+    "Read reminders and choose your alerts",
+    "🌙",
+    "Print or share a setlist"
+   ],
+   "controlDupes": [
+    "Take me there ×4"
+   ],
+   "searches": [
+    {
+     "id": "hlp-find-input",
+     "cls": "",
+     "placeholder": "Search: try pedal, venmo or print"
+    }
+   ],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-help: Help & tutorials"
+   ]
+  },
+  "help-alerts": {
+   "controls": [
+    "Close Help & tutorials",
+    "×",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "Take me there",
+    "🚀",
+    "Read reminders and choose your alerts"
+   ],
+   "controlDupes": [
+    "Take me there ×4"
+   ],
+   "searches": [
+    {
+     "id": "hlp-find-input",
+     "cls": "",
+     "placeholder": "Search: try pedal, venmo or print"
+    }
+   ],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-help: Help & tutorials"
+   ]
+  },
+  "help-lessons": [
+   "Watch the overview",
+   "Add your profile photo",
+   "Read reminders and choose your alerts",
+   "Set up your band: songs, a gig, invites",
+   "Add your band's logo and photo",
+   "Invite your musicians",
+   "Change someone's role",
+   "Remove someone from the band",
+   "Cancel a pending invitation",
+   "Band contacts: call, text, email from the app",
+   "Your band's calendar",
+   "Mark the dates you can't make",
+   "See when a bandmate is busy",
+   "Find a rehearsal date everyone can make",
+   "Share a rehearsal",
+   "Book a gig",
+   "Change or cancel a gig",
+   "Bring in a sub for a gig",
+   "Make and share a gig flyer",
+   "Import or paste songs",
+   "Add a song with its recording and lyrics",
+   "Fill in missing song details (autofill and Tap tempo)",
+   "Suggest a song",
+   "Build a timed setlist",
+   "Send the setlist to the band",
+   "Change a sent setlist and send it again",
+   "It's gig day: what do I open?",
+   "Print or share a setlist",
+   "Band chat and direct messages",
+   "Post an announcement",
+   "Split the gig pay",
+   "How to pay me",
+   "Mark people paid, or report a pay mistake",
+   "Choose who sees the band’s money",
+   "Start or join a second band, and switch between them",
+   "Send feedback"
+  ],
+  "notifications": {
+   "controls": [
+    "Close",
+    "Alert me",
+    "Just keep a record",
+    "Alert me",
+    "Just keep a record",
+    "Alert me",
+    "Quietly",
+    "Alert me",
+    "Quietly",
+    "Mute",
+    "On stage for 3 hours",
+    "Test my alerts",
+    "Save",
+    "Sounds and phone notifications"
+   ],
+   "controlDupes": [
+    "Alert me ×4",
+    "Just keep a record ×2",
+    "Quietly ×2"
+   ],
+   "searches": [],
+   "headings": [
+    "Notifications · Copper Lane"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-prefs: Notifications · Copper Lane"
+   ]
+  },
+  "calendar": {
+   "controls": [
+    "Calendar key: what the icons mean",
+    "Next gig",
+    "Month",
+    "Agenda",
+    "⋮"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Calendar"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "calendar-menu_calendar_hero_menu_btn": {
+   "controls": [
+    "Close calendar key"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Calendar key"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Calendar key",
+     "items": [],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "cal-key-backdrop: Calendar key"
+   ]
+  },
+  "gig-details": {
+   "controls": [
+    "⋮",
+    "Close",
+    "Got it",
+    "♫",
+    "Open in Maps"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Dockside Friday"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "gig-detail-modal: Gig details"
+   ]
+  },
+  "songs": {
+   "controls": [
+    "⋮",
+    "Search",
+    "Find missing details (2)",
+    "See what's left"
+   ],
+   "controlDupes": [],
+   "searches": [
+    {
+     "id": "song-search",
+     "cls": "fi2",
+     "placeholder": "Search songs..."
+    }
+   ],
+   "headings": [
+    "Harbor Lights",
+    "Harbor Lights",
+    "Salt and Rain",
+    "Salt and Rain"
+   ],
+   "headingDupes": [
+    "Harbor Lights ×2",
+    "Salt and Rain ×2"
+   ],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "songs-menu": {
+   "controls": [
+    "Close song options",
+    "Add new song",
+    "Import or paste songs",
+    "Import lyrics files",
+    "Suggest a song",
+    "Song suggestions",
+    "Find missing details",
+    "What's left to add (2)",
+    "Share library",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Song options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Song options",
+     "items": [
+      "Add new song",
+      "Import or paste songs",
+      "Import lyrics files",
+      "Suggest a song",
+      "Song suggestions",
+      "Find missing details",
+      "What's left to add (2)",
+      "Share library",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "songs-action-backdrop: Song options"
+   ]
+  },
+  "song-details": {
+   "controls": [
+    "Play on YouTube",
+    "Save",
+    "⋮",
+    "Close song details",
+    "♪ Find lyrics page",
+    "＋ Rehearsal",
+    "🔎 Find missing details",
+    "Edit lyrics",
+    "⏱ Set the timing",
+    "▶ Play along",
+    "Tap tempo",
+    "✕ Clear saved link",
+    "BAND",
+    "MINE"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Harbor Lights"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "song-info-modal: Harbor Lights"
+   ]
+  },
+  "setlists": {
+   "controls": [
+    "⋮"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Setlists"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "setlists-menu": {
+   "controls": [
+    "Close setlist options",
+    "Share all setlists",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Setlist options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Setlist options",
+     "items": [
+      "Share all setlists",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "setlists-action-backdrop: Setlist options"
+   ]
+  },
+  "setlist-kebab": {
+   "controls": [
+    "Close setlist actions",
+    "Share setlist",
+    "Stage mode",
+    "Stage settings",
+    "Stage setlist"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Setlist actions"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Setlist actions",
+     "items": [
+      "Share setlist",
+      "Stage mode",
+      "Stage settings",
+      "Stage setlist"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "setlist-expanded-action-backdrop: Setlist actions"
+   ]
+  },
+  "stagemode": {
+   "controls": [
+    "⋮",
+    "Close Stage mode",
+    "Tap tempo for tonight",
+    "▶ Start",
+    "‹ Previous",
+    "Next song ›"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL",
+    "oot-stagemode: Harbor Lights"
+   ]
+  },
+  "chat": {
+   "controls": [
+    "⋮"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Chat"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "chat-menu": {
+   "controls": [
+    "Close chat options",
+    "Search chats",
+    "Shared items",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Chat options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Chat options",
+     "items": [
+      "Search chats",
+      "Shared items",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "chat-action-backdrop: Chat options"
+   ]
+  },
+  "mates": {
+   "controls": [
+    "⋮",
+    "Add photo",
+    "Not now",
+    "KL",
+    "RP",
+    "+ Add your instrument",
+    "⋮",
+    "CONTACTS"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Mates",
+    "CONTACTS"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "mates-menu": {
+   "controls": [
+    "Close band options",
+    "Share contacts",
+    "My profile photo",
+    "How to pay me",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Band options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Band options",
+     "items": [
+      "Share contacts",
+      "My profile photo",
+      "How to pay me",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "band-roster-action-backdrop: Band options"
+   ]
+  },
+  "pay": {
+   "controls": [
+    "⋮",
+    "+ New pay entry ▾",
+    "Pay log · nothing logged yet"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Pay"
+   ],
+   "headingDupes": [],
+   "menus": [],
+   "layers": [
+    "app: CL"
+   ]
+  },
+  "pay-menu": {
+   "controls": [
+    "Close pay options",
+    "My pay report",
+    "My reimbursement requests",
+    "How to pay me",
+    "Past gigs",
+    "Share Pay log",
+    "Lessons for this tab",
+    "Send feedback"
+   ],
+   "controlDupes": [],
+   "searches": [],
+   "headings": [
+    "Pay options"
+   ],
+   "headingDupes": [],
+   "menus": [
+    {
+     "title": "Pay options",
+     "items": [
+      "My pay report",
+      "My reimbursement requests",
+      "How to pay me",
+      "Past gigs",
+      "Share Pay log",
+      "Lessons for this tab",
+      "Send feedback"
+     ],
+     "dupes": []
+    }
+   ],
+   "layers": [
+    "app: CL",
+    "pay-action-backdrop: Pay options"
+   ]
+  },
+  "leftoverMenus": []
+ },
+ "kim": {
+  "firstRun": {
+   "order": [
+    "tutorials welcome",
+    "Home Screen steps"
+   ],
+   "twoAtOnce": 0
+  },
+  "reopenedAfterNotNow": []
+ }
+}
