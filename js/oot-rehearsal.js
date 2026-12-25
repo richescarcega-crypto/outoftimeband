@@ -597,6 +597,22 @@
       return session;
     }
     function find(id) { return (proposals || []).filter(function (p) { return str(p.id) === str(id); })[0] || null; }
+    // OFFLINE-SHOW (Dec 25): with the band's data kept on the phone, a transaction can finish before the proposals
+    // listener brings its result, so a status sheet reopened right after a vote or an edit showed the old count and
+    // dates for a moment (interaction IX2). The change waits (up to 2 s) until the list has it.
+    function landed(id, changed) {
+      var before = JSON.stringify(find(id));
+      return function (r) {
+        if (changed && !changed(r)) return r;
+        return new Promise(function (res) {
+          var t0 = Date.now();
+          (function check() {
+            if (disposed || JSON.stringify(find(id)) !== before || Date.now() - t0 > 2000) return res(r);
+            setTimeout(check, 40);
+          })();
+        });
+      };
+    }
     function inTx(fn) {
       return ready.then(function () {
         requireSession();
@@ -650,7 +666,7 @@
 
       /** answers: { optionId: 'yes'|'maybe'|'no' } for every current date, or 'cant'. */
       vote: function (id, answers, seenOptionIds) {
-        var ref;
+        var ref, after = landed(id);
         return inTx(function (tx) {
           ref = db().doc(P + '/proposals/' + requireId(id));
           return freshOrThrow(tx, ref).then(function (fresh) {
@@ -664,10 +680,11 @@
               (v.kind === 'cant' ? '' : ' · ' + fresh.options.map(function (o) { return prettyDate(o.date) + ' ' + ({ yes: 'Yes', maybe: 'Maybe', no: 'No' })[a[o.id]]; }).join(', ')));
             return v.kind;
           });
-        });
+        }).then(after);
       },
 
       edit: function (id, edits) {
+        var after = landed(id, function (e) { return e && e.changed; });
         return inTx(function (tx) {
           var ref = db().doc(P + '/proposals/' + requireId(id));
           return freshOrThrow(tx, ref).then(function (fresh) {
@@ -678,7 +695,7 @@
             activityDoc(tx, 'proposal.edit', fresh.id, 'edited ' + (e.patch.title || fresh.title) + ': ' + e.changes.join('; '));
             return e;
           });
-        });
+        }).then(after);
       },
 
       cancel: function (id) {

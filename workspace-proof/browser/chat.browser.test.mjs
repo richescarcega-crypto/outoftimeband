@@ -371,7 +371,14 @@ test('CL1 legacy mode: a chat message is stored and shown exactly as r968 does (
     // PHOTOS-PRIVATE (Dec 24): the original app showed Jim's bundled portrait; the member portraits are no longer public
     // files, so today's page shows his initials ("JL") in its place. Everything else must match r968 exactly.
     const thread = (await visibleText(p.page, '#cmsgs')).replace(/\d{1,2}:\d{2}\s?[AP]M/g, 'T').replace(/ JL (?=Jim )/, ' ');
-    const rows = Object.values(await listDocs(testEnv, 'messages')).filter((m) => m.txt === 'legacy hello');
+    // OFFLINE-SHOW (Dec 25): the phone keeps the message first and sends it a moment later, so the stored copy is read
+    // once it has reached the database (up to 10 s), not in the same instant it shows in the thread.
+    let rows = [];
+    for (let i = 0; i < 50 && !rows.length; i++) {
+      rows = Object.values(await listDocs(testEnv, 'messages')).filter((m) => m.txt === 'legacy hello');
+      if (!rows.length) await p.page.waitForTimeout(200);
+    }
+    assert.ok(rows.length, label + ': the message reached the database');
     await p.ctx.close();
     const m = rows[0];
     return { count: rows.length, shape: Object.keys(m).sort(), who: m.who, to: m.to, thread };

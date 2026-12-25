@@ -32159,6 +32159,8 @@ function _ootBulkRun(){
   // GD-FILL: edits this phone has just made (the import's songs and their recordings) reach the songs list in two
   // parts, and for a moment the list can miss a recording just written; a song checked from that moment was searched
   // without its recording and then left as a question. Start once this phone's own writes are in (up to 5 s).
+  // The checking panel shows at once meanwhile (STILL1: the tap showed an empty screen while it waited).
+  _ootBulkRender();
   Promise.race([db && db.waitForPendingWrites ? db.waitForPendingWrites().catch(function(){}) : null, new Promise(function(res){ setTimeout(res, 5000); })]).then(pump);
 }
 /** One song, right after it's checked: remember it as looked up, then save its clear matches for blanks. */
