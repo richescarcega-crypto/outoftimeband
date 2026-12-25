@@ -3,7 +3,7 @@
 // It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its 44 songs and history, Pier Street Social
 // on Saturday Dec 19 and its 12-song Pier Street Set in two sets, not yet sent. Pat is also an Admin in The Low Tide Trio.
 // Pat: Home → Setlists → the setlist → ⋮ → Publish for the gig → what's in it and who's told (all 4 ticked) → Publish revision 1.
-// Sam: Home → the setlist notice → Open the gig → Got it. Ends: "Next: Change a sent setlist and send it again."
+// Sam: Home → the setlist notice → Open the gig → Got it. Ends: "Next: Change a setlist and send it again."
 //
 // It also proves what it shows: the published version holds the twelve songs in order, and Sam's Got it is stored.
 //
