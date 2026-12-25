@@ -37,7 +37,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, menuCameBack } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clearTapRing } from './tutorial-kit.mjs';
 import { lessonBand, CAST, BANDS, PIER, HARBOR_SONGS, setTitles, catalogue } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
@@ -177,6 +177,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (await p.getAttribute('#oot-help #hlp-t-start', 'aria-expanded') === 'true') await p.click('#oot-help #hlp-t-start');
   await p.click('#oot-help .hlp-close');
   await p.waitForSelector('#oot-help .hlp-overview', { state: 'hidden' });
+  await menuCameBack(p);   // CLOSE-BACK-ALL: closing Help brings back the Home ⋮ it was opened from; its × closes it
   await artShows(p); await artShows(sp);   // rule 7: every Home on camera has the band's logo and photo
   const chatDot = p.locator('#tb-chat .tact-dot');
   await chatDot.waitFor({ state: 'visible', timeout: 20000 });   // Sam's message: a red mark on Pat's Chat tab

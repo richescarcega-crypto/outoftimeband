@@ -81,6 +81,8 @@ async function shot(page, name) {
 /** Home ⋮ → the Find anything box at the top, as a person taps it. */
 async function openFind(page) {
   // FIND-BACK (CLOSE-BACK-ALL): closing what Take me there opened brings Find back, with its words; start again from there.
+  // (It comes back a moment after that screen closes: let that moment pass first; read-only.)
+  await page.waitForFunction(() => !(window.OOT_BACK && OOT_BACK.returning && OOT_BACK.returning()), null, { timeout: 3000 }).catch(() => {});
   if (await page.locator('#oot-find #fnd-input').count()) { await page.fill('#oot-find #fnd-input', ''); await page.focus('#oot-find #fnd-input'); return; }
   await J.openTab(page, 'home', '#home-menu-btn');
   await openHomeMenu(page);

@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, menuCameBack } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -78,6 +78,8 @@ test('MENU-REOPEN: each tab\'s ⋮ opens three times running: after tapping outs
     await items().filter({ hasText: label }).first().click();
     await p.locator(sheet).first().waitFor({ state: 'visible', timeout: 10000 });
     await closeSheets();
+    // CLOSE-BACK-ALL: closing the item's sheet brings back the ⋮ it was opened from; its × closes it.
+    await menuCameBack(p);
     await menuGone();
     await J.openTab(p, tab, ready);
     await p.click(btn); await menuUp(tab, 'after "' + label + '" opened and closed');

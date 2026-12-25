@@ -21,7 +21,7 @@
  * should be taken back to the open menu where i navigated from"): a row tapped in a ⋮ menu (.oot-action-sheet)
  * remembers the menu. When the screen it opened is closed (×, Cancel, Back, a tap outside, Escape), the menu comes
  * back, scrolled where it was; the menu's own × or Back then closes it. Not when the row went somewhere instead
- * (another tab, another band) or opened nothing, nor after a Save or Send finished the job. The same for a screen
+ * (another tab, another band) or opened nothing, nor after a Save, Send or Done finished the job. The same for a screen
  * opened from Find anything (back to the results, same words and scroll) and Help's search. Stage mode is the one
  * exception: it closes onto the setlist it played.
  *
@@ -35,7 +35,7 @@
 (function (root) {
   if (root.OOT_BACK) return;
   var H = root.history, doc = root.document;
-  var cfg = null, cur = 0, ignore = 0, lowSince = 0, timer = null, lastIntent = 0, intentOn = null, stats = { pushes: 0, gestureFree: 0, pops: 0, ignored: 0, gone: 0 };
+  var cfg = null, lastHref = '', cur = 0, ignore = 0, lowSince = 0, timer = null, lastIntent = 0, intentOn = null, stats = { pushes: 0, gestureFree: 0, pops: 0, ignored: 0, gone: 0 };
 
   function now() { return Date.now(); }
   function levels() { try { return Math.max(0, cfg.levels() | 0); } catch (e) { return 0; } }
@@ -49,6 +49,7 @@
       count has held for a moment, so a sheet that hands over to the next one doesn't give its entry away. */
   function sync(fromTap) {
     if (!cfg) return;
+    lastHref = root.location.href;
     watchReturn();
     var want = levels() + 1;
     if (cur < want) {
@@ -70,7 +71,13 @@
 
   function onPop(e) {
     var d = e && e.state && typeof e.state.ootD === 'number' ? e.state.ootD : 0;
+    // Every entry is the same page: the address stays what the app last made it. An entry pushed while an invitation
+    // or a notice link was in the address must not bring it back (BACK-URL: after joining, the invitation reappeared
+    // in the address bar when the join screen's entries were given back, and a reload showed the invitation again).
+    if (lastHref && root.location.href !== lastHref) { try { H.replaceState(e && e.state ? e.state : { ootD: d }, '', lastHref); } catch (x) {} }
     if (ignore > 0) { ignore -= 1; stats.ignored += 1; cur = d; later(30); return; }
+    // Note what is open before Back closes it (a Back pressed the moment a screen came up, before any count ran).
+    watchReturn();
     stats.pops += 1; cur = d; lastIntent = now(); intentOn = topLayer(null);
     var what = 'stay';
     try { what = cfg.back(); } catch (err) { try { console.warn('[back]', err); } catch (x) {} }
@@ -137,6 +144,12 @@
     if (!t || !t.closest) return;
     // Only a person's tap counts (Find's Take me there taps a hidden ⋮ row from code: that is not where they came from).
     if (!e.isTrusted) return;
+    // Note what is open before this tap changes it (a × tapped the moment its screen came up).
+    if (!reopening) watchReturn();
+    // A tap on the page in the moment between a screen closing and its menu coming back: the person carried on from
+    // the tab, so the menu stays closed (it must never pop up over what they tapped next).
+    var pend = rets[rets.length - 1];
+    if (!reopening && pend && pend.child && !shown(pend.child) && !(pend.child.isConnected && pend.child.contains(t))) rets = [];
     // A tab in the tab bar, or the trail's ‹ Back to …: the person went somewhere; nothing to come back to.
     if (!reopening && t.closest('[id^="tb-"], #oot-trail-back')) rets = [];
     // A tap elsewhere before the row's screen came up (the row opened a panel in the tab, and the person carried on
@@ -164,9 +177,14 @@
         return nb;
       }, null, 2500);
     }
-    // A close: the ×, Cancel, Back or Done, or a tap on a layer's own backdrop.
+    // A close: the ×, Cancel or Back, or a tap on a layer’s own backdrop.
     var b = t.closest('button, a, [role="button"]');
-    if ((b && (b.matches(INTENT) || /^\s*(‹\s*)?(cancel|close|done|back|not now)\s*$/i.test(b.textContent || ''))) || (t.matches && t.matches('.oot-action-backdrop, .oot-sheet-ov, .ov'))) {
+    // Done is the end of the job, not a step back (the flyer's Words panel: "Done, back to the flyer"; Done after
+    // feedback is sent or an invitation made): the person goes on from the screen under it, so the menu stays closed.
+    if (b && /^\s*done\b/i.test(b.getAttribute('aria-label') || b.textContent || '')) {
+      var rd = rets[rets.length - 1]; if (rd && rd.child && rd.child.contains(b)) rd.done = true;
+      intentOn = null;
+    } else if ((b && (b.matches(INTENT) || /^\s*(‹\s*)?(cancel|close|back|not now)\s*$/i.test(b.textContent || ''))) || (t.matches && t.matches('.oot-action-backdrop, .oot-sheet-ov, .ov'))) {
       lastIntent = now();
       // Which screen the close was for: only closing the screen the menu opened brings the menu back (a "Not now" on
       // a dialog that follows a Send is the end of that job, not a step back).
@@ -188,7 +206,7 @@
     }
     if (shown(r.child)) { r.goneAt = 0; return; }
     if (top && top !== r.under) {   // one screen handed over to the next: follow it
-      if (now() - lastIntent > 1200) r.done = true;   // …after a Save or Send (a "Tell the band?" that follows): the job is done
+      if (now() - lastIntent > 1200 || lastIntent < r.at) r.done = true;   // …after a Save or Send (a "Tell the band?" that follows): the job is done
       r.child = top; r.goneAt = 0; if (STAGE(top)) r.done = true; return;
     }
     // Gone for a moment only? (Help redraws itself when a lesson closes.) Look again before calling it closed.
@@ -196,7 +214,9 @@
     if (now() - r.goneAt < 180) return;
     rets.pop();
     if (bandNow() !== r.band) { rets = []; return; }   // another band
-    if (r.done || top !== r.under || now() - lastIntent > 1200 || intentOn !== r.child) { rets = []; return; }   // finished (saved, sent) or went elsewhere
+    // Finished (saved, sent) or went elsewhere. The close must be one made after the row was tapped: a × tapped on the
+    // screen before (then the menu, the row and a Send, all within a second) is not this screen's close.
+    if (r.done || top !== r.under || now() - lastIntent > 1200 || lastIntent < r.at || intentOn !== r.child) { rets = []; return; }
     var el = reopen(r);
     var below = rets[rets.length - 1];
     if (el && below) { below.child = el; below.goneAt = 0; }   // the place under this one now waits for it to close
@@ -241,6 +261,15 @@
 
   root.OOT_BACK = {
     install: install, sync: function () { sync(false); }, depth: function () { return cur; },
+    /** The app said a job finished (its note: Posted, Saved, Sent, Copied…) on a screen opened from a menu: closing
+        that screen afterwards goes on from the tab, not back to the menu (the job is done, as after a Save). */
+    finished: function (msg) {
+      msg = String(msg == null ? '' : msg);
+      if (/\b(not|couldn.t|could not|failed|unable|can.t)\b/i.test(msg) || !/\b(posted|saved|sent|shared|copied|published|created|booked|added|invited)\b/i.test(msg)) return;
+      var r = rets[rets.length - 1]; if (r && r.child && shown(r.child)) r.done = true;
+    },
+    /** A screen opened from a menu has just closed and its menu is about to come back (read-only). */
+    returning: function () { var r = rets[rets.length - 1]; return !!(r && r.child && !shown(r.child)); },
     closing: function (el) { if (el) { el._ootClosingAt = now(); el._ootClosingLen = el.innerHTML.length; } }, closingNow: closingNow, shown: shown, layers: layers,
     _stats: function () { return Object.assign({ depth: cur, levels: cfg ? levels() : 0, ignore: ignore, ret: rets.length, child: rets.length && rets[rets.length - 1].child ? (rets[rets.length - 1].child.id || String(rets[rets.length - 1].child.className)) : null }, stats); }
   };

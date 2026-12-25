@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard, openInvite, openProposalsMenu } from './journeys.mjs';
+import { journeys, editFromCard, openInvite, openProposalsMenu, menuCameBack } from './journeys.mjs';
 
 // Gig changes only: adding a gig also sends a "new gig" alert request (event-added, ALERTS-PLAN step 1).
 const gigChanges = (sender) => sender.got.filter((g) => g.body.kind === 'gig-change');
@@ -168,6 +168,7 @@ async function rm1(sender) {
   await page.click('#app-confirm-ok');
   await page.waitForFunction(() => document.querySelectorAll('#oot-invite .inv-row[data-status="canceled"]').length === 2);
   await page.click('#oot-invite .inv-close');
+  await menuCameBack(page);   // CLOSE-BACK-ALL: back on the Mates ⋮ it was opened from; its × closes it
   // A musician's Mates ⋮ describes what a musician has there (no "Add members, send invites").
   await J.openTab(sam.page, 'band', '#band-roster-menu-btn');
   await sam.page.click('#band-roster-menu-btn');

@@ -156,7 +156,8 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await R.quick(sam, sp.locator('#chat-threads .chat-band-row .chat-thread-open'));
   await sp.waitForSelector('#cmsgs img[alt="Flyer"]', { timeout: 20000 });
   const st = sp.locator('#cmsgs .chat-flyer-current').last();
-  await st.scrollIntoViewIfNeeded();
+  // The thread redraws once more as the flyer's "Current" state arrives: scroll to the line as it is drawn then.
+  for (let i = 0; ; i++) { try { await st.scrollIntoViewIfNeeded({ timeout: 5000 }); break; } catch (e) { if (i >= 4 || !/not attached/.test(String(e))) throw e; await sp.waitForTimeout(300); } }
   assert.match(flat(await st.innerText()), new RegExp('^Current flyer · \\w{3}, \\w{3} ' + day + '$'));
   await R.settle();
   R.say(sam, 'sam2b');

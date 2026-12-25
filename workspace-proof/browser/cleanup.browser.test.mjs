@@ -108,8 +108,11 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   assert.match(await page.innerText('#oot-schedshare .ss-ics-note'), /^Calendar files: one-time copy\. Future changes won’t update automatically\.$/);
   assert.deepEqual(await page.$$eval('#oot-schedshare .ss-dest button', (bs) => bs.map((b) => b.childNodes[0].textContent.trim())), ['Fictional Fridays chat', 'A bandmate…', 'Text message', 'Email', 'Share calendar file', 'Download calendar file']);
   await shot(page, 'a3-share-rehearsal-preview');
+  // CLOSE-BACK-ALL: Back from the preview → the card's ⋮ it was opened from; Back again → the same drawer.
   await phoneBack(page);
-  assert.deepEqual(await screen(page), dayBefore, 'Back from the preview → the same drawer');
+  assert.deepEqual(await screen(page), { ...dayBefore, menu: true }, 'Back from the preview → the card’s ⋮, over the same drawer');
+  await phoneBack(page);
+  assert.deepEqual(await screen(page), dayBefore, 'Back again → the same drawer');
 
   // ── 2. Details: tap the card body ──
   await plain.locator('.cal-ev-below').click();

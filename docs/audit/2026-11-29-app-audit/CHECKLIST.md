@@ -5702,6 +5702,27 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
 - [x] **CLOSE-BACK-STAGE-RETURN** *(decision, Dec 25)* Stage mode is the one exception to "closing brings the ⋮ back":
   after a song or a set the band lands on the setlist it played (as STAGE-GIG-FIXES built it), not on a menu it would
   have to close mid-gig. *Proof:* GIG2 ("back on the setlist it came from").
+- [x] **CLOSE-BACK-DONE** *(found Dec 25 by the CI run on 2518890: 14 browser tests stuck behind a menu)* After the
+  return-to-menu landed, finishing a job on a screen opened from a ⋮ menu brought the menu back over the result.
+  *Who got stuck:* a bandleader making a flyer (⋮ → Edit words or Change the look → **Done**, labelled "Done, back to
+  the flyer") found Flyer options laid over the poster, so Save, Share and Size were covered until they closed it; a
+  leader who posted an announcement and closed the sheet found Home ⋮ over the new banner; Songs ⋮ → Find missing
+  details → filled → closed brought Songs ⋮ back; a schedule sent to band chat within a second of closing an earlier
+  preview brought Calendar ⋮ back. *Fixed* (js/oot-back.js): Done ends the job (no menu); a success note (Posted,
+  Saved, Sent, Copied, Shared, Published, Created, Booked, Added, Invited) on that screen ends it too; a close counts
+  only when made after the row was tapped; a tap on the page in the moment before the menu comes back keeps it closed;
+  a Back or × pressed the instant a screen came up still returns to its menu (CB1 was timing-dependent). ×, Cancel,
+  Back, Escape and a tap outside still bring the menu back (Help → × → Home ⋮, as the overview lesson shows).
+  *Proof:* flyer files (FK1, FS1, FS3, FQ1, BF1, BF2, OA1, CH3, SS1, GF1, GC2, TUT-Y), TUT-ANN, LOOK1, SH1, CB1.
+- [x] **BACK-URL** *(found Dec 25 by OB1)* The history entries pushed while the join screen showed kept the invitation
+  in their address; when the screen closed and its entries were given back, the address bar went back to
+  `?join=…&band=…`. *Who got stuck:* a drummer who just joined and later reloads or reopens the tab: the invitation
+  screen again. *Fixed:* every Back (and every entry given back) keeps the address the app last made. *Proof:* OB1
+  ("the invitation is removed from the address bar").
+- [x] **FIND-ENTRY-CONTRAST / ONB-TOPBACK-CONTRAST** *(found Dec 25 by DA1/PA1)* Home ⋮'s Find anything entry
+  ("· try stage, lyrics, pay", 4.41:1) and the ‹ Back on Create your account (4.01:1) were below WCAG AA in dark mode.
+  *Who got stuck:* anyone reading in sunlight or with low vision. *Fixed:* #cdd8ea (5.2:1) and #c4ddff (5.4:1).
+  *Proof:* DA1, PA1.
 
 ### Dec 25 audit (independent auditor; ledger in [DEC25-LEDGER.md](DEC25-LEDGER.md))
 

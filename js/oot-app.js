@@ -126,6 +126,8 @@ function toast(message, opts){
   _ootToastText(el, message);
   // Tone variants
   var tone = opts.tone || 'info'; // info | success | error
+  // CLOSE-BACK-ALL: a job finished on a screen opened from a ⋮ menu; closing it then doesn't bring the menu back.
+  if(tone !== 'error'){ try { if(window.OOT_BACK && OOT_BACK.finished) OOT_BACK.finished(typeof message === 'string' ? message : (el.textContent || '')); } catch(e){} }
   if(tone === 'success'){
     el.style.borderColor = '#06d6a0';
     el.style.color = '#06d6a0';
@@ -11997,7 +11999,7 @@ function _ootOnbControls(ov, state){
     st.textContent = '#oot-onboard .onb-card.has-ctl{position:relative;}' +
       '#oot-onboard .onb-card.has-ctl{padding-top:62px;}' +
       '#oot-onboard .onb-x{position:absolute !important;top:12px;right:12px;z-index:2;}' +
-      '#oot-onboard .onb-topback{position:absolute;top:8px;left:8px;z-index:2;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#8fc2ff;font:600 15px/44px \'Exo 2\',sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}' +
+      '#oot-onboard .onb-topback{position:absolute;top:8px;left:8px;z-index:2;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#c4ddff;font:600 15px/44px \'Exo 2\',sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}' +
       '#oot-onboard .onb-topback:focus-visible{outline:2px solid #f5c518;outline-offset:2px;}' +
       'body.light #oot-onboard .onb-topback{color:#1d4f9c;}';   // readable on the light card (the links' navy)
     document.head.appendChild(st);

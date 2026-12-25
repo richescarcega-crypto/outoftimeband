@@ -665,7 +665,7 @@
     'body.light #oot-find .fnd-pill{color:#3a4a6b;border-color:#8a9bbd;}',
     'body.light #oot-find .fnd-more{color:#2a3650;border-color:#9cbcf0;}',
     // The entry at the top of Home ⋮ and in each tab's ⋮: it looks like the box it opens.
-    '.oot-find-entry{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:46px;margin:6px 0 10px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(143,194,255,.55);background:rgba(255,255,255,.08);color:#b8c7e0;font:500 16px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer;}',
+    '.oot-find-entry{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:46px;margin:6px 0 10px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(143,194,255,.55);background:rgba(255,255,255,.08);color:#cdd8ea;font:500 16px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer;}',
     '.oot-find-entry .ofe-ico{font-size:16px;}',
     '.oot-find-entry b{color:#fff;font-weight:650;}',
     'body.light .oot-find-entry{background:#fff;color:#5a6a86;border-color:#9cbcf0;}',

@@ -26,6 +26,14 @@ export async function closeSheet(page) {
   await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop'));
 }
 // The Home ⋮ item labels as a person reads them (no icon or sub-line). Opens the sheet when closed.
+/** CLOSE-BACK-ALL: a screen opened from a ⋮ menu was just closed with its × (or Back): the menu it came from is back,
+ *  as it was. Proves it came back, then closes it with its own ×, as a person carrying on from the tab would. */
+export async function menuCameBack(page) {
+  const m = page.locator('.oot-action-backdrop[data-oot-returned]');
+  await m.last().waitFor({ state: 'visible', timeout: 4000 });
+  await m.last().locator('.songs-sheet-x').first().click();
+  await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop[data-oot-returned]'), null, { timeout: 4000 });
+}
 export async function homeMenuLabels(page) {
   await openHomeMenu(page);
   return page.$$eval('#home-menu-popup .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
@@ -81,7 +89,11 @@ export function journeys(getServer) {
   }
   async function closeOverlays(page) {
     // CLOSE-BACK-ALL: a ⋮ menu that came back when the screen opened from it was closed: its ×, as a person would.
+    // (It comes back a moment after the screen closes: wait for that moment to pass first; read-only.)
+    await page.waitForFunction(() => !(window.OOT_BACK && OOT_BACK.returning && OOT_BACK.returning()), null, { timeout: 3000 }).catch(() => {});
     for (let i = 0; i < 3 && await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').count(); i++) { await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').last().click().catch(() => {}); await page.waitForTimeout(150); }
+    // …and Find anything or Help brought back the same way (FIND-BACK): their ×.
+    for (const id of ['oot-find', 'oot-help']) { const x = page.locator('#' + id + '[data-oot-returned] .oot-close:visible, #' + id + '[data-oot-returned] [aria-label^="Close"]:visible'); if (await x.count()) { await x.first().click().catch(() => {}); await page.waitForTimeout(150); } }
     for (const sel of ['#oot-stage .stg-close', '#oot-pub .pub-close', '#oot-social .soc-close', '#oot-show .sv-close', '#oot-flyer .fly-close', '#oot-gc .gc-close', '#oot-notice-sheet .ns-close']) {
       if (await page.locator(sel).count()) await page.locator(sel).first().click();
       // An unsaved flyer asks first (Keep editing / Discard changes): leaving, a person discards.
