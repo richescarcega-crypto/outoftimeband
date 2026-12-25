@@ -22546,7 +22546,7 @@ _ootAgendaSources.push(function(){
     return { id: 'p-' + p.id, date: p.date, kind: 'personal', title: p.title || 'Personal', badge: 'Personal', time: _ootPersonalWhen(p), min: _ootTimeMin(p.start || ''),
       sub: (p.shareWith && p.shareWith.length ? 'Shown as busy to ' + p.shareWith.map(_ootBandLabel).join(', ') : 'Nobody else sees this'), open: function(){ _ootOpenPersonalSheet(p.date, p); } };
   });
-  var others = (_ootBusy || []).filter(function(b){ return String(b.memberId) !== String(me); }).map(function(b){
+  var others = _ootBusyNamed().filter(function(b){ return String(b.memberId) !== String(me); }).map(function(b){
     var who = (members || []).find(function(x){ return String(x.id) === String(b.memberId); });
     // BUSY-MARK: "Sam Okafor (bass)" with a silver Busy chip, not a red Blackout; who and when, never what. Its own type in
     // the filter. (The chip says Busy, so the name isn't followed by "· Busy" too: it was cut to "Sam Okafor (bass) ·…".)
@@ -22556,10 +22556,19 @@ _ootAgendaSources.push(function(){
   });
   return mine.concat(others);
 });
+/**
+ * The shared busy times of bandmates on the band's roster. With the band's data kept on the phone, busy times can come
+ * before the bandmates' names, and showed as "A bandmate · busy" until the names came (busymark BM1); they show
+ * with the names instead (the roster's arrival redraws the calendar). Someone no longer in the band isn't shown.
+ */
+function _ootBusyNamed(){
+  var known = {}; (members || []).forEach(function(m){ if(m && m.id != null) known[String(m.id)] = true; });
+  return (_ootBusy || []).filter(function(b){ return known[String(b.memberId)]; });
+}
 /** Busy intervals shared with this band on a date (for conflict warnings): name and time only. */
 function _ootBusyOn(dateStr){
   var me = firebase.auth().currentUser ? firebase.auth().currentUser.uid : '';
-  return (_ootBusy || []).filter(function(b){ return b.date === dateStr && String(b.memberId) !== String(me); });
+  return _ootBusyNamed().filter(function(b){ return b.date === dateStr && String(b.memberId) !== String(me); });
 }
 /** BUSY-MARK: a Month tile's marker for bandmates busy that day (one per bandmate, however many entries). */
 function _ootBusyMarkCell(ds, compact){
@@ -23188,6 +23197,18 @@ function openNewEventModal(day){
   // Render the type chooser
   _renderEventTypeChooser(eex);
   opM('evm');
+  // Opened in the moment after the app starts or a band switch, before your role and the bandmates' names have
+  // arrived, it showed a musician's choices to the bandleader (no Gig or Rehearsal) and "A bandmate" on the busy card
+  // (busymark BM1). While it's still the untouched chooser, it is drawn again once they arrive (up to 15 s).
+  if(!_ootIsBandMode()) return;
+  var sig = function(){ return (_ootIsBandAdmin() ? 'A' : 'M') + '|' + (members || []).map(function(m){ return m.id + ':' + (m.name || '') + ':' + (m.instrument || ''); }).join(','); };
+  var s0 = sig(), t0 = Date.now(), n0 = openNewEventModal._n = (openNewEventModal._n || 0) + 1, chooser = eex.lastChild;
+  setTimeout(function watch(){
+    var ev = document.getElementById('evm');
+    if(n0 !== openNewEventModal._n || !ev || !ev.classList.contains('on') || !chooser || !chooser.isConnected || Date.now() - t0 > 15000) return;
+    if(sig() !== s0){ openNewEventModal(day); return; }
+    setTimeout(watch, 200);
+  }, 200);
 }
 
 function _renderEventTypeChooser(host){

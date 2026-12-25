@@ -58,6 +58,10 @@ async function openIn(page, band) {
   if (await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return !!o && o.style.display !== 'none' && o.getAttribute('data-onb') === 'choose-band'; })) await page.locator('#oot-onboard .onb-band', { hasText: band }).click();
   await page.waitForFunction(() => !!document.querySelector('#oot-band-bar .bb-name'), null, { timeout: 15000 });
   if ((await page.evaluate(() => document.querySelector('#oot-band-bar .bb-name').textContent)) !== band) await J.switchBand(page, band);
+  // OFFLINE-SHOW (Dec 25): the calendar now draws from the phone's copy before the bandmates' names arrive, and busy
+  // times wait for the names. Read once the band's roster is in (the app marks the body with your role then; it is
+  // cleared on a band switch).
+  await page.waitForFunction(() => !!document.body.getAttribute('data-band-role'), null, { timeout: 15000 });
 }
 async function toMonthOf(page, d) {
   await J.openTab(page, 'cal', '#calendar-hero');
