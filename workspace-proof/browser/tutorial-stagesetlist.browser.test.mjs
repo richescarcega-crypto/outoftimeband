@@ -2,7 +2,7 @@
 // template 2, paced by tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs): Harbor Street Band with its
 // 44 songs and history, Pier Street Social on Saturday Dec 19 and its 12-song Pier Street Set in two sets, sent to the
 // band and sent again as revision 2 (Last Call first). Pat is also an Admin in The Low Tide Trio.
-// Pat (a Bandleader lesson): Home → Setlists → open the setlist → ⋮ → Stage setlist → Version, Layout, Include, the page's
+// Pat (a Bandleader lesson): Home → Setlists → open the setlist → ⋮ → Printable setlist → Version, Layout, Include, the page's
 // revision, Print and the download buttons → Phone → the X → ⋮ → Share setlist → the message and its nine buttons.
 // Ends: "Next: Band chat and direct messages."
 //
@@ -16,9 +16,9 @@
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - nothing is sent from the share sheet: the line points at its choices;
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut;
-//   - footage only (page code; frame review): the Stage setlist sheet and the ⋮ menu are glided by setting their scroll
+//   - footage only (page code; frame review): the Printable setlist sheet and the ⋮ menu are glided by setting their scroll
 //     position each frame (glide(), glideMenuThrough(); a person would swipe), the ring moving with the sheet; a plain
-//     dim is held from the Stage setlist and Share setlist taps until the new sheet is open (holdDim()). The plain run
+//     dim is held from the Printable setlist and Share setlist taps until the new sheet is open (holdDim()). The plain run
 //     puts the kit's ring up itself (FOOTAGE2) to prove no frame goes without a dim.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -319,20 +319,20 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   assert.doesNotMatch(flat(await sp.innerText('#sll')), /no time/);
   R.say(pat, 'dots');
   await P.quick(pat, kebab);
-  const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Stage setlist' }).first();
+  const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Printable setlist' }).first();
   await stage.waitFor({ state: 'visible', timeout: 10000 });
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   R.say(pat, 'more');
   await glideMenuThrough(sp, stage, RECORD);   // MENU-SEEN (Dec 23), glided (frame review)
   await R.settle();
   R.say(pat, 'stage');
-  // Frame review: the dim is held from the tap through the Stage setlist sheet's opening until the next line rings
+  // Frame review: the dim is held from the tap through the Printable setlist sheet's opening until the next line rings
   // Published revision 2 as it starts (take 21). The plain run puts the kit's ring up itself (FOOTAGE2) to prove it.
   if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await stage.scrollIntoViewIfNeeded(); await stage.evaluate((e) => window.__spot(e.getBoundingClientRect())); }
   await holdDim(sp, '#oot-stage .stg-src');
-  await P.tap(pat, stage, 'Stage setlist', stage.locator('.songs-sheet-btn-label'));
+  await P.tap(pat, stage, 'Printable setlist', stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
-  if (!RECORD) await holdDimProof(sp, '#oot-stage .stg-src', 'Stage setlist');
+  if (!RECORD) await holdDimProof(sp, '#oot-stage .stg-src', 'Printable setlist');
   assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^\d+ pages? · Published revision 2 · /);
   const st = (x) => sp.locator('#oot-stage ' + x);
   const sth = (t) => sp.locator('#oot-stage .onb-label', { hasText: new RegExp('^' + t + '$') });

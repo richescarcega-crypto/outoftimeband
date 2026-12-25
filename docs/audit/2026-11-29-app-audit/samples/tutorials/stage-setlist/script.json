@@ -31,9 +31,9 @@
   {
    "id": "stage",
    "who": "pat",
-   "text": "For pages to play from on stage, tap Stage setlist.",
+   "text": "For big-print pages to play from on stage, tap Printable setlist.",
    "taps": [
-    "Stage setlist"
+    "Printable setlist"
    ]
   },
   {

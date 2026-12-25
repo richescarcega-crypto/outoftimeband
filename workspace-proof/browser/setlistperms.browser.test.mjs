@@ -3,7 +3,7 @@
 // that toggles between admin and all."
 //
 // Two phones, from nothing: Pat starts a band, adds two songs and makes a setlist; Sam joins by invitation. A new band
-// keeps setlists to owners and admins: Sam opens, shares and uses Stage setlist, and nothing else is offered. Pat sets
+// keeps setlists to owners and admins: Sam opens, shares and uses Printable setlist, and nothing else is offered. Pat sets
 // Setlists ⋮ → Who can change setlists → Everyone in the band: Sam's phone follows at once (no reload) and Sam changes
 // the setlist and makes one of their own. Pat sets it back from Mates ⋮ while Sam is reordering: Sam's editor closes
 // with one polite line, and the edit controls are gone again.
@@ -129,7 +129,7 @@ async function themeShots(page, name, prepare) {
   await page.evaluate(() => { if (document.body.classList.contains('light')) window.toggleDarkMode(); for (const id of ['app-toast', 'app-banner']) { const t = document.getElementById(id); if (t) t.style.display = ''; } });
 }
 
-const MUSICIAN_READ_ONLY = ['Share setlist', 'Stage mode', 'Stage settings', 'Stage setlist'];   // STAGE-MODE (Dec 22): everyone plays from Stage mode; Stage settings (Dec 24) for this phone
+const MUSICIAN_READ_ONLY = ['Share setlist', 'Stage mode', 'Stage settings', 'Printable setlist'];   // STAGE-MODE (Dec 22): everyone plays from Stage mode; Stage settings (Dec 24) for this phone
 const EDIT_ITEMS = ['Add song to setlist', 'Reorder songs', 'Rename setlist', 'Remove song from setlist', 'Link to gig', 'Add set break', 'Add encore'];
 
 test('SLP1 Who can change setlists: a new band keeps setlists to owners and admins; the owner switches it to Everyone and back, and a musician\'s phone follows live', { timeout: 600000 }, async () => {
@@ -150,7 +150,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
   for (const it of [...EDIT_ITEMS, 'Publish for the gig', 'Delete setlist…']) assert.ok(patActs.items.includes(it), 'Pat: ' + it + ' in ' + patActs.items);
   assert.equal(patActs.note, '');
 
-  // Sam (musician): only open, share and Stage setlist; one line says why. No Add setlist, no setting.
+  // Sam (musician): only open, share and Printable setlist; one line says why. No Add setlist, no setting.
   const samMenu = await setlistsMenu(sp);
   assert.deepEqual(samMenu.items.filter((x) => !/feedback/i.test(x)), ['Share all setlists', 'Lessons for this tab'], 'Sam\'s Setlists ⋮: ' + samMenu.items);
   assert.equal(samMenu.sub, 'Share the band\'s setlists');
@@ -159,9 +159,9 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
   assert.deepEqual(samActs.items, MUSICIAN_READ_ONLY, 'Sam\'s Setlist actions');
   assert.equal(samActs.note, 'Only owners and admins can change setlists in ' + BAND + '.');
   assert.equal(await sp.locator('#sll .slc', { hasText: 'Pier Set' }).locator('.sl-nogig').innerText(), 'No gig linked', 'no "open to link" for someone who can\'t link');
-  // Stage setlist still opens for Sam.
+  // Printable setlist still opens for Sam.
   await sp.locator('.setlist-expanded-kebab').first().click();
-  await sp.locator('#setlist-expanded-action-sheet .songs-sheet-btn', { hasText: 'Stage setlist' }).click();
+  await sp.locator('#setlist-expanded-action-sheet .songs-sheet-btn', { hasText: 'Printable setlist' }).click();
   await sp.waitForSelector('#oot-stage', { state: 'visible' });
   await J.closeOverlays(sp);
   // Song details: ＋ Rehearsal, no ＋ Setlist.
@@ -193,7 +193,7 @@ test('SLP1 Who can change setlists: a new band keeps setlists to owners and admi
     options: ['Owners and admins', 'Everyone in the band'],
     subs: ['Musicians and guests can\'t change setlists', 'Musicians make and change setlists too (not guests)'],
     chosen: ['Owners and admins'],
-    help: 'Everyone can always open setlists, share them and use Stage mode and Stage setlist.'
+    help: 'Everyone can always open setlists, share them and use Stage mode and the printable setlist.'
   });
   assert.equal(await p.locator('#oot-sl-perms [role="radiogroup"] [role="radio"]').count(), 2);
   await themeShots(p, 'setting-owners-and-admins');

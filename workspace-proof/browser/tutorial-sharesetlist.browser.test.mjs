@@ -2,7 +2,7 @@
 // Pat: Setlists → the gig's setlist → ⋮ → Publish for the gig → what's in it and who's told → Publish revision 1.
 // Sam: Home → New setlist → open the gig → Got it. Pat: Reorder songs → the closer to the opener → Save →
 // Publish for the gig → "… moved to the opener" → Publish revision 2. Sam: Home → what moved → Got it → the setlist's ⋮ →
-// Stage setlist, marked Published revision 2.
+// Printable setlist, marked Published revision 2.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/share-setlist/ and tutorials/.
 //
@@ -207,8 +207,8 @@ test('TUT-L Share your setlist: Pat publishes rev 1, Sam says Got it; Pat moves 
   await R.settle();
   await openSet(R, sam, ['stg1', 'stg2', 'stg3']);
   R.say(sam, 'stage');
-  const stage = item(sp, 'Stage setlist');
-  await R.tap(sam, stage, 'Stage setlist', 0.4, stage.locator('.songs-sheet-btn-label'));
+  const stage = item(sp, 'Printable setlist');
+  await R.tap(sam, stage, 'Printable setlist', 0.4, stage.locator('.songs-sheet-btn-label'));
   await sp.waitForSelector('#oot-stage .stg-canvas');
   assert.match(flat(await sp.innerText('#oot-stage .stg-count')), /^1 page · Published revision 2 · /);
   await R.settle();

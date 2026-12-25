@@ -15821,7 +15821,7 @@ function _ootOpenStageMode(s){
     if(!ok) toast('This setlist has no songs yet', {tone:'info'});
   }, function(err){ _ootBandWriteFailed(err, 'setlist'); });
 }
-/** Stage setlist: preview the actual output, choose what's on it, then download or copy. */
+/** Printable setlist (was "Stage setlist"): preview the actual output, choose what's on it, then download or copy. */
 function _ootOpenStage(s){
   // SETLIST-DRAFT-VISIBLE: a musician gets the version that was sent, with no Working draft choice. Before the first
   // send (or when the sent versions can't load) it's the draft, labelled as one.
@@ -15841,7 +15841,7 @@ function _ootOpenStage(s){
     function file(ext, page){ var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return safe(_ootBandName()) + '-' + safe(s.name) + '-' + (st.source === 'published' && pub ? 'revision-' + pub.rev : 'DRAFT') + (st.include.myCues ? '-MY-COPY' : '') + (page ? '-' + st.format + '-p' + page : '') + '.' + ext; }
     function draw(){
       var pages = SP().stage(songs(), opts());
-      ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Stage setlist</div>' + _ootCloseBtn('inv-close stg-close') + '</div>' +
+      ov.innerHTML = '<div class="onb-card oot-sheet-card"><div style="display:flex;align-items:center;gap:8px;"><div class="onb-brand" style="flex:1;margin:0">Printable setlist</div>' + _ootCloseBtn('inv-close stg-close') + '</div>' +
         '<div class="onb-label">Version</div><div class="fly-seg">' + (pub ? '<button type="button" class="stg-src" data-v="published" aria-pressed="' + (st.source === 'published') + '">Published revision ' + pub.rev + '</button>' : '') + ((editor || !pub) ? '<button type="button" class="stg-src" data-v="draft" aria-pressed="' + (st.source === 'draft') + '">Working draft</button>' : '') + '</div>' +
         '<div class="onb-label">Layout</div><div class="fly-seg"><button type="button" class="stg-fmt" data-v="print" aria-pressed="' + (st.format === 'print') + '">Print (Letter)</button><button type="button" class="stg-fmt" data-v="phone" aria-pressed="' + (st.format === 'phone') + '">Phone</button></div>' +
         '<div class="onb-label">Include</div>' + [['keys', 'Keys'], ['tempos', 'Tempos'], ['timings', 'Timings'], ['bandNotes', 'Band song notes'], ['myCues', 'My private cues (only on my copy)']].map(function(o){ return '<label class="med-check"><input type="checkbox" class="stg-inc" data-k="' + o[0] + '"' + (st.include[o[0]] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') +
@@ -25745,7 +25745,9 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
     if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ return _ootOpenStageMode(s); });
     if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, text size and pedal buttons, for this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
-    _mk('Stage setlist', 'Print or phone copy; every page says which version it is', '▤', function(){ return _ootOpenStage(s); }, '#oot-stage');
+    // STAGE-GIG-DUPES (Dec 25 duplicates review): "Stage setlist" read as a twin of "Stage mode". It is the big-print
+    // setlist for the floor or the monitor, so it says so. Find keeps "stage setlist" as a word for it.
+    _mk('Printable setlist', 'Big print for the floor, or a phone copy; every page says which version it is', '▤', function(){ return _ootOpenStage(s); }, '#oot-stage');
     if(_ootIsBandAdmin()) _mk('Publish for the gig', 'Send this version to the musicians and ask for Got it', '✓', function(){ return _ootOpenPublish(s); });
     if(_slEdit){
       _mk('Add set break', 'A divider after the song you choose', '—', function(){ _ootPickBreakSpot(s); });
@@ -27388,7 +27390,8 @@ function rSets() {
         panel.innerHTML = html;
         var _ft = panel.querySelector('.sl-findtimes'); if(_ft) _ft.onclick = function(e){ e.stopPropagation(); _ootFindMissingTimes(s); };
         // STAGE-LYRICS: songs that matter on stage with no tempo, one quiet line (js/oot-stage-tempo.js).
-        if(_ootIsBandMode() && _shown.length && window.OOT_STAGE_TEMPO){ try { OOT_STAGE_TEMPO.setlistLine(panel, s, _shown); } catch(e){} }
+        // STAGE-GIG-DUPES: with tempos missing too, it and the lengths card above become one card.
+        if(_ootIsBandMode() && _shown.length && window.OOT_STAGE_TEMPO){ try { OOT_STAGE_TEMPO.setlistLine(panel, s, _shown, { lengths: _ft ? { n: _untimedN, open: function(){ _ootFindMissingTimes(s); } } : null }); } catch(e){} }
         Array.prototype.slice.call(panel.querySelectorAll('.setlist-expanded-song')).forEach(function(row){
           row.style.cursor = 'pointer';
           row.onclick = function(e){

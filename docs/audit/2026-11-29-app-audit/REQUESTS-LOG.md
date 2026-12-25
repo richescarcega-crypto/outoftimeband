@@ -1240,3 +1240,8 @@ it in other places too: sentence structure and word choice.
     after Stage mode in their uncommitted work.
   - New check, dupwalk DUP1–DUP4: one search box per screen, no menu item twice, first-run prompts one at a time. No
     blanket "no duplicates" test. Pictures: samples/duplicates/. Dev branch only, not published.
+- **Dec 25, duplicates review follow-up (STAGE-GIG-DUPES).** Stage mode's two notices are one true line; the stale "the
+  lyrics move only when you tap" is gone everywhere (Stage mode, Song details' lyrics card, Set the timing, the tempo
+  fixer and setlist line; Help had none). The open setlist's tempo and length cards are one card, "Missing details:
+  1 tempo, 2 lengths · Fix", and Fix asks which fixer. Setlist ⋮ "Stage setlist" is now "Printable setlist" (Find keeps
+  "stage setlist"). Pictures: samples/stage-dupes/. Two lessons showing the old label need re-filming. Dev branch only.

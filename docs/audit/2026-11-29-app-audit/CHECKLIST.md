@@ -5450,6 +5450,28 @@ for the screen to tap it. The Count in is too short. it's on me too fast. ii nee
 - [ ] **STAGE-GIG-REHEARSAL** Try the even pace and the 3-bar count-in with the band at a rehearsal (a browser can't
   tell whether 10 s a line feels right for a real song). *Proof:* the bandleader's word after a run-through.
 
+- [x] **STAGE-GIG-DUPES** *(Dec 25 duplicates review, judged one by one, not a blanket rule)* *Who got stuck:* a singer
+  reading two notices in Stage mode that contradicted each other ("the words will scroll at an even pace" over "the
+  lyrics move only when you tap", false since the hands-free change); a bandleader opening a setlist to two stacked
+  "missing" cards; anyone choosing between "Stage mode" and "Stage setlist" in the same ⋮. *Fixed:* (1) a song with no
+  tempo shows one true line, "No tempo saved: no click or count-in; the words scroll at an even pace (not timed yet)"
+  (or "follow their timing"); the separate "Not timed yet" line shows only when no tempo line does. The same stale idea
+  is gone from the Song details lyrics card ("No timing yet: the line moves at an even pace", was "a tap or swipe moves
+  the line"), Set the timing's tempo ask, the tempo fixer and the setlist line. Help copy had none. (2) With tempos and
+  lengths both missing, the open setlist shows one card, "Missing details: 1 tempo, 2 lengths · Fix"; Fix asks which
+  (Add tempos / Find missing lengths), each opening its own fixer; "Don't remind me about tempos" leaves the lengths
+  card on its own. Only one kind missing: that card alone, as before. A Guest (no lengths card) sees the tempo line
+  alone. (3) "Stage setlist" is now **Printable setlist** ("Big print for the floor, or a phone copy"); Find still
+  answers "stage setlist"; the Help lesson was already titled "Print or share a setlist". *Proof:* stagetempo TMP1–TMP5
+  (one card, Fix asks which, the lengths fixer opens, dismiss leaves the lengths card, the ⋮ label, one Stage mode
+  line, no "only when you tap"), find unit FIND3 (old and new names), dupwalk DUP1–DUP4, and the label in setlistperms,
+  setlist-publish and find browser files. Pictures, dark and light: samples/stage-dupes/ (before-* from the review,
+  after-*). Shortcuts: emulator accounts, invented songs, the tempo service stood in by page.route.
+- [ ] **STAGE-GIG-DUPES-LESSONS** Two filmed lessons show the old ⋮ label "Stage setlist": *Print or share a setlist*
+  (stage-setlist) and *Share a setlist* (share-setlist, Sam's step). Their scripts and runners now say "Printable
+  setlist"; the videos and captions need re-filming (LESSONS-STATUS.md). Proven when both are re-filmed and their
+  frames show "Printable setlist".
+
 ## Invitations nobody accepted (INVITE-FOLLOWUP, the bandleader, Dec 25, request 440)
 
 "Zach and Rachel... neither has joined the band. I should get some sort of notification and a choice of what to do

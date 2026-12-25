@@ -103,7 +103,7 @@ const member = { role: 'member', can: (a) => ['pay.read', 'library.create', 'pro
 const sub = { role: 'guest', can: () => false };
 const ids = (r) => r.features.map((f) => f.id);
 
-test('FIND3 "stage" lists Stage mode, Stage setlist and On stage, plus the lessons about them; loose words work', () => {
+test('FIND3 "stage" lists Stage mode, Printable setlist and On stage, plus the lessons about them; loose words work', () => {
   const r = F.search('stage', Object.assign({ help: H, guided: () => false }, member));
   for (const id of ['stage-mode', 'stage-setlist', 'on-stage', 'stage-settings']) assert.ok(ids(r).includes(id), id + ' in ' + ids(r));
   assert.equal(ids(r)[0], 'stage-mode', 'Stage mode first');
@@ -122,6 +122,8 @@ test('FIND3 "stage" lists Stage mode, Stage setlist and On stage, plus the lesso
   assert.equal(first('poster'), 'flyer');
   assert.equal(first('invite', leader), 'invite');
   assert.equal(first('how do i print the setlist'), 'stage-setlist', 'a question: the small words are dropped');
+  assert.equal(first('stage setlist'), 'stage-setlist', 'its old name (Stage setlist, renamed Printable setlist Dec 25) still finds it');
+  assert.equal(first('printable setlist'), 'stage-setlist');
   assert.equal(first('Stage Modes'), 'stage-mode', 'capitals and a plural');
   assert.equal(first('notif'), 'notifications', 'the start of a word');
   assert.equal(F.search('zzqx', member).total, 0, 'nonsense: nothing');

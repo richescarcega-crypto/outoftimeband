@@ -224,7 +224,8 @@
     }
     if (it.note) pre.appendChild(el('div', 'sl-note', 'Band note: ' + it.note));
     if (it.cue) pre.appendChild(el('div', 'sl-note cue', 'My cue: ' + it.cue));
-    if (even) pre.appendChild(el('div', 'sl-even', 'Not timed yet · the words will scroll at an even pace.'));
+    // One notice, never two (STAGE-GIG-DUPES): a song with no tempo says it all in its no-tempo line.
+    if (even && !(ctx.tempoLine && ctx.tempoLine.getAttribute('data-says') === 'words')) pre.appendChild(el('div', 'sl-even', 'Not timed yet · the words will scroll at an even pace.'));
     if (ctx.tempoLine) pre.appendChild(ctx.tempoLine);
     wrap.appendChild(pre);
     // The click: the two boxes, one in each top corner of Stage mode (hidden unless the click is Visual or Both).

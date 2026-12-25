@@ -166,9 +166,9 @@
     {
       "id": "stage",
       "who": "sam",
-      "text": "Sam taps Stage setlist.",
+      "text": "Sam taps Printable setlist.",
       "taps": [
-        "Stage setlist"
+        "Printable setlist"
       ]
     },
     {

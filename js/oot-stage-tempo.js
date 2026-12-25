@@ -3,12 +3,15 @@
  * the count-in and the moving lyrics all run on a song's BPM, so the band is told, quietly, where one is missing. It's
  * easy to ignore: no push, no Home banner.
  *  - Only songs that matter: a song with lyrics in the app, or any song of a setlist opened in Stage mode on this device.
- *  - The setlist line (styled like "Find missing lengths"): "2 songs have no tempo · the click and moving lyrics won't
- *    work for them · Fix", with "Don't remind me for this setlist" (this person, this device). It comes back only when
- *    a song not in that list turns up without a tempo.
+ *  - The setlist line: "2 songs have no tempo: no click or count-in for them · Fix", with "Don't remind me for this setlist"
+ *    (this person, this device). It comes back only when a song not in that list turns up without a tempo. When the
+ *    setlist also has songs with no length (its "Find missing lengths" card), the two are one card (STAGE-GIG-DUPES,
+ *    Dec 25 duplicates review): "Missing details: 1 tempo, 2 lengths · Fix", and Fix asks which to fix first.
+ *    (A song with no tempo still scrolls its lyrics: by its timing, or at an even pace. Only the click needs a BPM.)
  *  - Fix: Find tempos first (the app's own tempo lookup, _ootLkSuggest bpmOnly, with its honest wording), then a BPM field
  *    and Tap tempo for each song. Saving needs the song-edit permission; anyone else is asked to tell the bandleader.
- *  - Stage mode, before Start: "No tempo saved…" and Tap tempo for tonight (this device only, nothing saved to the band).
+ *  - Stage mode, before Start: one line, "No tempo saved: no click or count-in; the words scroll at an even pace (not timed yet)"
+ *    (or "follow their timing"), and Tap tempo for tonight (this device only, nothing saved to the band).
  *  - The gig's show view: the same count, with Fix.
  * User text goes in through textContent only (SAFE-TEXT).
  */
@@ -61,6 +64,11 @@
     s.textContent = [
       '.sl-tempo-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin:0 0 8px;border:1px dashed var(--sh-secondary-line,#2b3f66);border-radius:10px;font-size:13px;color:var(--sh-muted,#c9d8f5)}',
       '.sl-tempo-bar .st-say{flex:1 1 200px}',
+      // One card with the setlist's "need a length" card (its look): the quiet link takes its own line.
+      '.setlist-expanded-panel .sl-findtimes-bar.st-merged{flex-wrap:wrap;row-gap:2px}',
+      '.setlist-expanded-panel .sl-findtimes-bar.st-merged .st-say{flex:1 1 160px}',
+      '.setlist-expanded-panel .sl-findtimes-bar.st-merged .st-fix{min-width:76px}',
+      '.setlist-expanded-panel .sl-findtimes-bar.st-merged .st-quiet{flex:1 1 100%;color:inherit!important;-webkit-text-fill-color:currentColor!important;opacity:.8}',
       '.sl-tempo-bar button{min-height:40px;width:auto!important;padding:0 14px;border-radius:8px;font-size:13px}',
       '.sl-tempo-bar .st-quiet{flex:1 1 100%;text-align:left;min-height:32px;padding:0!important;background:none!important;border:none!important;box-shadow:none!important;text-decoration:underline;font-size:12px;color:var(--sh-muted,#c9d8f5)!important;-webkit-text-fill-color:var(--sh-muted,#c9d8f5)!important}',
       '#oot-tempofix .tf-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}',
@@ -88,20 +96,49 @@
     document.head.appendChild(s);
   }
 
-  /** The quiet setlist line. panel: the open setlist; setlist: its record; songs: the songs shown. */
-  function setlistLine(panel, setlist, songs) {
+  /**
+   * The quiet setlist line. panel: the open setlist; setlist: its record; songs: the songs shown; opts.lengths:
+   * { n, open() } when the setlist also shows "N songs need a length · Find missing lengths" (the app draws that card
+   * first, so a setlist with only lengths missing looks exactly as before). With tempos missing too, the two become
+   * one card: "Missing details: 1 tempo, 2 lengths · Fix", and Fix asks which to fix.
+   */
+  function setlistLine(panel, setlist, songs, opts) {
     if (!panel || !setlist) return;
     css();
     var ids = idsOf(songs || setlist.songs);
     var sid = String(setlist.id);
+    var len = opts && opts.lengths && opts.lengths.n > 0 ? opts.lengths : null;
     missing(ids, sid).then(function (miss) {
       var old = panel.querySelector('.sl-tempo-bar'); if (old) old.remove();
+      // The app's own lengths card stays in the panel (hidden while merged), so a redraw or a dismiss brings it back.
+      var lenBar = panel.querySelector('.sl-findtimes-bar:not(.st-merged)');
+      if (lenBar) lenBar.style.display = '';
+      if (!len) lenBar = null;
       if (!miss.length || quiet(sid, miss) || !document.body.contains(panel)) return;
-      var bar = el('div', 'sl-tempo-bar'); bar.setAttribute('role', 'note');
-      bar.appendChild(el('span', 'st-say', words(miss.length) + ' · the click and moving lyrics won\'t work for ' + (miss.length === 1 ? 'it' : 'them')));
-      var fix = btn('st-fix', 'Fix'); fix.onclick = function (e) { e.stopPropagation(); openFix(miss, function () { setlistLine(panel, setlist, songs); }); };
-      var q = btn('st-quiet', 'Don\'t remind me for this setlist'); q.onclick = function (e) { e.stopPropagation(); hush(sid, miss); bar.remove(); };
+      var redo = function () { setlistLine(panel, setlist, songs, opts); };
+      var bar = el('div', 'sl-tempo-bar' + (lenBar ? ' sl-findtimes-bar st-merged' : ''));
+      bar.setAttribute('role', 'note');
+      var fix;
+      if (lenBar) {
+        bar.appendChild(el('span', 'st-say', 'Missing details: ' + miss.length + (miss.length === 1 ? ' tempo, ' : ' tempos, ') + len.n + (len.n === 1 ? ' length' : ' lengths')));
+        fix = btn('sl-findtimes st-fix', 'Fix', 'Fix missing tempos and lengths');
+        fix.onclick = function (e) {
+          e.stopPropagation();
+          var pick = [
+            { label: '♩ Add tempos (' + miss.length + (miss.length === 1 ? ' song)' : ' songs)'), cls: 'st-pick-tempo', fn: function () { openFix(miss, redo); } },
+            { label: '⏱ Find missing lengths (' + len.n + (len.n === 1 ? ' song)' : ' songs)'), cls: 'st-pick-length', fn: function () { len.open(); } }
+          ];
+          if (root._ootPopMenu) root._ootPopMenu(fix, 'setlist-details-' + sid, pick, { title: 'Fix missing details', sub: 'Tempos run the click; lengths add up the set' });
+          else openFix(miss, redo);
+        };
+      } else {
+        bar.appendChild(el('span', 'st-say', words(miss.length) + ': no click or count-in for ' + (miss.length === 1 ? 'it' : 'them')));
+        fix = btn('st-fix', 'Fix'); fix.onclick = function (e) { e.stopPropagation(); openFix(miss, redo); };
+      }
+      var q = btn('st-quiet', lenBar ? 'Don\'t remind me about tempos for this setlist' : 'Don\'t remind me for this setlist');
+      q.onclick = function (e) { e.stopPropagation(); hush(sid, miss); bar.remove(); if (lenBar) lenBar.style.display = ''; };
       bar.appendChild(fix); bar.appendChild(q);
+      if (lenBar) lenBar.style.display = 'none';
       panel.insertBefore(bar, panel.firstChild);
     });
   }
@@ -154,7 +191,7 @@
     var x = root._ootCloseBtn ? (function () { var w = el('div'); w.innerHTML = root._ootCloseBtn('tf-x', 'Close'); return w.firstChild; })() : btn('tf-x', '✕', 'Close');
     var head = el('div', 'tf-head'); head.appendChild(el('div', 'onb-brand', 'Songs with no tempo')); head.appendChild(x);
     card.appendChild(head);
-    card.appendChild(el('div', 'onb-muted', 'Stage mode\'s click, count-in and moving lyrics use each song\'s BPM.'));
+    card.appendChild(el('div', 'onb-muted', 'Stage mode\'s click and count-in run on each song\'s BPM. The words scroll without one.'));
     var find = null;
     if (edit && root._ootLkSuggest) { find = btn('onb-secondary tf-find', '🔎 Find tempos'); card.appendChild(find); }
     if (!edit) card.appendChild(el('div', 'onb-muted tf-ask', 'Ask your bandleader to add these tempos. For tonight, Stage mode has Tap tempo for tonight on each song, just for your phone.'));
@@ -233,6 +270,12 @@
   }
   function tonightSet(id, bpm) { var o = read(TONIGHT); if (bpm) o[band() + '|' + id] = { bpm: Math.round(bpm), at: Date.now() }; else delete o[band() + '|' + id]; write(TONIGHT, o); }
 
+  /** STAGE-GIG-DUPES: the one true line for a lyrics song with no tempo (it replaces Stage mode's "Not timed yet" line
+   *  for such a song): how the words move. Start's own line already says the countdown. */
+  function lyricsLine(doc) {
+    var L = root.OOT_LYRICS, timed = !!(L && L.timingFor && L.timingFor(doc));
+    return 'No tempo saved: no click or count-in; the words ' + (timed ? 'follow their timing.' : 'scroll at an even pace (not timed yet).');
+  }
   /** Stage mode's line for a song with no saved tempo. it: the song card; onSet(): repaint with the new tempo. */
   function stageLine(it, onSet) {
     css();
@@ -244,7 +287,8 @@
       box.appendChild(clr);
       return box;
     }
-    box.appendChild(el('span', '', it.lyrics ? 'No tempo saved: no click or count-in; the lyrics move only when you tap.' : 'No tempo saved: no click for this song.'));
+    box.appendChild(el('span', 'st-say', it.lyrics ? lyricsLine(it.lyrics) : 'No tempo saved: no click for this song.'));
+    if (it.lyrics) box.setAttribute('data-says', 'words');   // Stage lyrics then shows no separate "Not timed yet" line
     if (id) {
       var tap = btn('st-tap', 'Tap tempo for tonight', 'Tap tempo for tonight: tap on the beat, this phone only');
       tapper(tap, function (b, end) { if (end) { tonightSet(id, b); onSet(); } });

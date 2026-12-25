@@ -1,5 +1,5 @@
 // Shared by the setlist lessons of the TUT-RECUT (Dec 12): "Send the setlist to the band", "Change the order and send it
-// again" and "Stage setlist and other ways to share". Off camera, through the app's own screens: Harbor Street Band with
+// again" and "Printable setlist and other ways to share". Off camera, through the app's own screens: Harbor Street Band with
 // its five people, logo and band photo; four songs with their keys and lengths (Songs ⋮ → Add new song); the gig Pier Street Social on Saturday
 // Dec 19 with its address, load-in, sound check, set time and notes (Calendar, PIER in tutorial-kit.mjs); and its setlist Pier Street Set with the four songs (Setlists ⋮ → Add setlist → Add songs)
 // and its set break after Midnight Ferry (⋮ → Add set break): one story with "Build a timed setlist" (Dec 14), which builds the same setlist on camera.

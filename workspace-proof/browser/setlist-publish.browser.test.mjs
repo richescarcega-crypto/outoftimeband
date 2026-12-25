@@ -6,7 +6,7 @@
 //   - Calendar months change with a mouse drag (a swipe on phones);
 //   - setlist reorder uses Playwright's dragTo on the grip (a finger drag on phones);
 //   - downloads are saved by Playwright (a phone saves to Files/Downloads);
-//   - Stage setlist → Print: window.print is stubbed to record the call (the phone's print screen can't be driven
+//   - Printable setlist → Print: window.print is stubbed to record the call (the phone's print screen can't be driven
 //     from a test), and page.emulateMedia({ media: 'print' }) shows what the printer gets;
 //   - light mode for screenshots is switched with the app's own toggleDarkMode through page.evaluate.
 //
@@ -60,7 +60,7 @@ async function setlistMenu(page, name, label) {
   // MENU-DIM-FLASH (Dec 24): items that load before their sheet opens keep the menu up until the sheet (or a note) is
   // there: every frame from the tap shows the menu, the sheet or the note, never the bare page. Logged per frame
   // (page code reading the screen; inspection only).
-  const watch = /Publish for the gig|Stage setlist|Stage mode/.test(label);
+  const watch = /Publish for the gig|Printable setlist|Stage mode/.test(label);
   if (watch) await page.evaluate(() => {
     const L = window.__menuFrames = { frames: 0, bare: 0, done: false }, t0 = performance.now();
     const shown = (el) => !!el && el.isConnected && el.getClientRects().length > 0;
@@ -244,7 +244,7 @@ test('SP1 publish rev 1 and rev 2 with a musician-language summary and its own G
   await dana.page.waitForTimeout(800);
 
   // Dana exports the stage setlist: the published rev 2, with band, gig, date and version on every page.
-  await setlistMenu(dana.page, 'Harbor Night Set', 'Stage setlist');
+  await setlistMenu(dana.page, 'Harbor Night Set', 'Printable setlist');
   await dana.page.waitForSelector('#oot-stage .stg-canvas');
   assert.match(await dana.page.innerText('#oot-stage .stg-count'), /^2 pages · Published revision 2 · /);
   assert.equal(await dana.page.isChecked('#oot-stage .stg-inc[data-k="myCues"]'), false, 'private cues are off by default');
@@ -349,7 +349,7 @@ async function openSetlist(page, name) {
 }
 const sentLine = (page) => page.$$eval('#sll .slc.expanded-setlist-header .sl-sent', (els) => els.map((e) => e.textContent.trim()).join(' | '));
 
-test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, on Setlists, Stage setlist and the show page; after rev 2 the new order; never-sent says so', async () => {
+test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, on Setlists, Printable setlist and the show page; after rev 2 the new order; never-sent says so', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday();
   const pat = await J.phone('SDV1-pat');
@@ -391,8 +391,8 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await openSetlist(sam.page, 'Lantern Set');
   await sdvShot(sam.page, 'sdv1-sam-never-sent-light');
   await setLight(sam.page, false);
-  // Stage setlist before the first send: the draft, labelled as one (as before).
-  await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
+  // Printable setlist before the first send: the draft, labelled as one (as before).
+  await setlistMenu(sam.page, 'Lantern Set', 'Printable setlist');
   await sam.page.waitForSelector('#oot-stage .stg-canvas');
   assert.match(await sam.page.innerText('#oot-stage .stg-count'), /WORKING DRAFT — not published/);
   await sam.page.click('#oot-stage .stg-close');
@@ -426,8 +426,8 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   // Pat (the leader) keeps the working draft, with no line.
   assert.deepEqual(await openSetlist(pat.page, 'Lantern Set'), DRAFT);
   assert.equal(await sentLine(pat.page), '');
-  // Pat's Stage setlist offers both versions, the sent one named by its number.
-  await setlistMenu(pat.page, 'Lantern Set', 'Stage setlist');
+  // Pat's Printable setlist offers both versions, the sent one named by its number.
+  await setlistMenu(pat.page, 'Lantern Set', 'Printable setlist');
   await pat.page.waitForSelector('#oot-stage .stg-canvas');
   assert.deepEqual(await pat.page.$$eval('#oot-stage .stg-src', (bs) => bs.map((b) => b.textContent)), ['Published revision 1', 'Working draft']);
   await sdvShot(pat.page, 'sdv1-pat-stage-two-versions-dark');
@@ -449,8 +449,8 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   assert.deepEqual(await openSetlist(sam.page, 'Lantern Set'), REV1);
   const drawn = await sam.page.evaluate(() => window.__slTimes.slice());
   assert.ok(!drawn.some((t) => /^5 songs/.test(t)), 'the draft never flashed: ' + JSON.stringify(drawn.slice(0, 12)));
-  // Stage setlist: rev 1 and no Working draft choice.
-  await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
+  // Printable setlist: rev 1 and no Working draft choice.
+  await setlistMenu(sam.page, 'Lantern Set', 'Printable setlist');
   await sam.page.waitForSelector('#oot-stage .stg-canvas');
   assert.equal(await sam.page.locator('#oot-stage .stg-src[data-v="draft"]').count(), 0, 'no Working draft button for a musician');
   assert.match(await sam.page.innerText('#oot-stage .stg-count'), /^1 page · Published revision 1 · /);
@@ -494,7 +494,7 @@ test('SDV1 a musician sees the sent setlist, not the leader\'s unsent reorder, o
   await setLight(sam.page, true);
   await openSetlist(sam.page, 'Lantern Set');
   await sdvShot(sam.page, 'sdv1-sam-rev2-light');
-  await setlistMenu(sam.page, 'Lantern Set', 'Stage setlist');
+  await setlistMenu(sam.page, 'Lantern Set', 'Printable setlist');
   await sam.page.waitForSelector('#oot-stage .stg-canvas');
   assert.match(await sam.page.innerText('#oot-stage .stg-count'), /Published revision 2 · /);
   await sdvShot(sam.page, 'sdv1-sam-stage-rev2-light');

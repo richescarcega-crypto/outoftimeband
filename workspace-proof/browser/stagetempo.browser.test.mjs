@@ -1,6 +1,7 @@
 // STAGE-LYRICS, songs with no tempo (Rich, Dec 24: "notification letting members know that songs don't have bpm and
 // therefore the lyric scroll is compromised… some might not care and chose to ignore"). Kit leads Lamp Lane.
-//   TMP1: the setlist's quiet line counts only songs that matter (Quiet Pier has lyrics; Lamp Street has none and the
+//   TMP1 (STAGE-GIG-DUPES: with lengths missing too, one card "Missing details: 1 tempo, 3 lengths", Fix asks which):
+//         the setlist's quiet line counts only songs that matter (Quiet Pier has lyrics; Lamp Street has none and the
 //         setlist hasn't been on stage); "Don't remind me for this setlist" hides it; after the setlist is opened in
 //         Stage mode, Lamp Street matters too and the line comes back.
 //   TMP2: Stage mode, before Start: the no-tempo line; Tap tempo for tonight gives this phone a click and is never saved
@@ -133,22 +134,40 @@ test('TMP1 the setlist line counts only songs that matter; dismiss; it comes bac
 
   await openSetlist(k, 'Mill Set');
   await k.waitForSelector(BAR);
-  assert.equal(await k.innerText(BAR + ' .st-say'), '1 song has no tempo · the click and moving lyrics won\'t work for it', 'Quiet Pier has lyrics; Lamp Street has none and hasn\'t been on stage');
+  // STAGE-GIG-DUPES: none of the three has a length either, so the tempo line and "3 songs need a length" are one card.
+  assert.equal(await k.innerText(BAR + ' .st-say'), 'Missing details: 1 tempo, 3 lengths', 'Quiet Pier has lyrics; Lamp Street has none and hasn\'t been on stage');
+  assert.equal(await k.locator('.setlist-expanded-panel .sl-findtimes-bar:visible').count(), 1, 'one card, not two');
   await shot(k, 'phone-tempo-1-setlist-line');
+  await k.click(BAR + ' .st-fix');
+  await k.waitForSelector('.cal-ev-menu .st-pick-tempo');
+  assert.deepEqual((await k.$$eval('.cal-ev-menu .songs-sheet-btn-label', (e) => e.map((x) => x.textContent))), ['Add tempos (1 song)', 'Find missing lengths (3 songs)'], 'Fix asks which');
+  await shot(k, 'phone-tempo-1b-fix-which', ['dark']);
+  await k.click('.cal-ev-menu .st-pick-length');
+  await k.waitForSelector('.ft-card .ft-close');   // the setlist's own Find missing lengths, as from its old card
+  await k.click('.ft-card .ft-close');
+  await k.waitForSelector('.ft-card', { state: 'detached' });
   await k.click(BAR + ' .st-quiet');
   assert.equal(await k.locator(BAR).count(), 0, 'dismissed');
+  assert.match(await k.innerText('.setlist-expanded-panel .sl-findtimes-bar'), /3 songs need a length/, 'the lengths card is back on its own');
   await J.openTab(k, 'songs', '#library-list');
   await openSetlist(k, 'Mill Set');
   await k.waitForTimeout(800);
   assert.equal(await k.locator(BAR).count(), 0, 'stays dismissed for this setlist');
 
+  // STAGE-GIG-DUPES: the ⋮ names the big-print setlist for what it is, not a twin of Stage mode.
+  await k.locator('.setlist-expanded-kebab').first().click();
+  const labels = await k.$$eval('.cal-ev-menu .songs-sheet-btn-label, #setlist-expanded-action-sheet .songs-sheet-btn-label', (e) => e.map((x) => x.textContent));
+  assert.ok(labels.includes('Printable setlist') && labels.includes('Stage mode') && !labels.includes('Stage setlist'), labels.join(', '));
+  await shot(k, 'phone-tempo-1c-setlist-menu');
+  await k.click('#setlist-expanded-action-sheet .songs-sheet-x');
+  await k.waitForSelector('#setlist-expanded-action-sheet', { state: 'hidden' });
   // The setlist goes on stage: now every song in it matters, so Lamp Street is new and the line comes back.
   await setlistMenu(k, 'Mill Set', 'Stage mode');
   await k.waitForSelector(SM);
   await k.click(SM + ' .sm-x');
   await openSetlist(k, 'Mill Set');
   await k.waitForSelector(BAR);
-  assert.equal(await k.innerText(BAR + ' .st-say'), '2 songs have no tempo · the click and moving lyrics won\'t work for them');
+  assert.equal(await k.innerText(BAR + ' .st-say'), 'Missing details: 2 tempos, 3 lengths');
 });
 
 test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight gives this phone a click and is never saved to the band', async () => {
@@ -156,7 +175,10 @@ test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight giv
   await setlistMenu(k, 'Mill Set', 'Stage mode');
   await k.waitForSelector(SM + ' .sl');
   assert.match(await k.innerText(SM + ' .sm-where'), /^Quiet Pier\b/);
-  assert.match(await k.innerText(SM + ' .st-notempo'), /No tempo saved: no click or count-in; the lyrics move only when you tap\./);
+  // STAGE-GIG-DUPES: one true line, not "Not timed yet…" above a stale "the lyrics move only when you tap".
+  assert.match(await k.innerText(SM + ' .st-notempo'), /^No tempo saved: no click or count-in; the words scroll at an even pace \(not timed yet\)\./);
+  assert.equal(await k.locator(SM + ' .sl-even').count(), 0, 'no second notice');
+  assert.doesNotMatch(await k.innerText(SM), /only when you tap/);
   assert.equal(await k.locator(SM + ' .sc-bar').count(), 0, 'no click without a tempo');
   assert.ok(await k.isVisible(SM + ' .sl-start'), 'Start is never blocked');
   await shot(k, 'phone-tempo-2-stage-line');
@@ -191,6 +213,7 @@ test('TMP3 Fix: Find tempos suggests one and says Not found for the other; Tap t
   await openSetlist(k, 'Mill Set');
   await k.waitForSelector(BAR);
   await k.click(BAR + ' .st-fix');
+  await k.click('.cal-ev-menu .st-pick-tempo');   // the merged card asks which (its lengths are missing too)
   await k.waitForSelector('#oot-tempofix .tf-row');
   assert.deepEqual(await k.$$eval('#oot-tempofix .tf-t', (e) => e.map((x) => x.textContent)), ['Quiet Pier', 'Lamp Street']);
   assert.ok(await k.isDisabled('#oot-tempofix .tf-save'), 'nothing to save yet');
@@ -284,7 +307,7 @@ test('TMP5 tonight: the show view\'s line with Fix; a sub without the song-edit 
   // Her setlist line opens the list as "Ask your bandleader": no lookup, no BPM field, no Save.
   await openSetlist(r, 'Pier Set');
   await r.waitForSelector(BAR, { timeout: 15000 });
-  assert.equal(await r.innerText(BAR + ' .st-say'), '1 song has no tempo · the click and moving lyrics won\'t work for it');
+  assert.equal(await r.innerText(BAR + ' .st-say'), '1 song has no tempo: no click or count-in for it', 'a Guest has no lengths card, so the tempo line stands alone');
   await r.click(BAR + ' .st-fix');
   await r.waitForSelector('#oot-tempofix .tf-row');
   const ask = 'Ask your bandleader to add these tempos. For tonight, Stage mode has Tap tempo for tonight on each song, just for your phone.';

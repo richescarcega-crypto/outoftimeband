@@ -165,7 +165,7 @@
       c.appendChild(el('div', 'sd-lyr-sum', short + ' · ' + sm.lines + ' line' + (sm.lines === 1 ? '' : 's')));
       var t = L.timingFor(doc), who = memberName(doc.updatedBy), when = whenText(doc.updatedAt);
       var by = (who ? 'Edited by ' + who + (when ? ' · ' + when : '') : (when ? 'Edited ' + when : ''));
-      var timed = t ? 'Timing set' + (memberName(t.by) ? ' by ' + memberName(t.by) : '') + ': the line moves by itself' : (doc.timing ? 'The lines changed: set the timing again' : 'No timing yet: a tap or swipe moves the line');
+      var timed = t ? 'Timing set' + (memberName(t.by) ? ' by ' + memberName(t.by) : '') + ': the line moves by itself' : (doc.timing ? 'The lines changed: set the timing again' : 'No timing yet: the line moves at an even pace');
       c.appendChild(el('div', 'sd-lyr-by', by));
       c.appendChild(el('div', 'sd-lyr-by sd-lyr-timed', timed));
       var row = el('div', 'sd-lyr-row');
@@ -747,7 +747,7 @@
       if (!st.bpm) {
         ask = el('div', 'lt-ask'); ask.setAttribute('role', 'group'); ask.setAttribute('aria-label', 'The song\'s tempo');
         ask.appendChild(el('b', 'lt-ask-h', 'First, the song\'s tempo'));
-        ask.appendChild(el('div', 'lt-ask-say', 'The click, the count-in and the moving lyrics follow the BPM. Type it, or tap along with the song.'));
+        ask.appendChild(el('div', 'lt-ask-say', 'The click and the count-in run on the BPM. Type it, or tap along with the song.'));
         var arow = el('div', 'lt-ask-row');
         var aIn = el('input', 'lt-ask-bpm'); aIn.type = 'number'; aIn.min = '30'; aIn.max = '300'; aIn.inputMode = 'numeric'; aIn.placeholder = 'BPM'; aIn.setAttribute('aria-label', 'Song BPM');
         var aTap = btn('lt-ask-tap', 'Tap tempo', 'Tap tempo: tap on the beat');
