@@ -104,7 +104,9 @@ export function richRules(R, L) {
     const text = L.LINE[id].text;
     let from = 0;
     const at = pairs.map(([, w]) => { const i = text.indexOf(w, from); assert.ok(i >= 0, `"${id}" says "${w}" (after the last named word)`); from = i + w.length; return i; });
-    if (!RECORD) return;
+    // A pair's third item is part of the lesson (a field filled as it's named, a glide): a plain run does it too, in order
+    // (the gig-offer lesson's fills were skipped without a camera, Dec 25).
+    if (!RECORD) { for (const p of pairs) if (p[2]) await p[2](); return; }
     // Take-3 review (republish, Dec 23): by characters alone, a list of names ("Sam, Ed, Jo and Dana") ran the later
     // rings ahead of the voice, as the voice pauses at each comma. A comma or dash counts as 6 characters, a full stop
     // or colon as 12.

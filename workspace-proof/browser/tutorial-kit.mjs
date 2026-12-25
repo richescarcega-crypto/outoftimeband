@@ -530,10 +530,10 @@ window.__clearToasts = function () { var t = document.getElementById('app-toast'
 /** The script rules, checked before anything is recorded. */
 /** Does a line say "calendar" without saying which? The app's tab, capitalised and used as the tab ("Tap Calendar",
  *  "Calendar at the bottom", "the Calendar tab"), names itself; otherwise "the band app's Calendar", "your phone's
- *  native calendar", the iPhone's or Google Calendar, or a calendar file; "your personal calendar" (the band app used
+ *  native calendar", the iPhone's or Google Calendar, "your phone's calendar" (phone-calendar's Help title), or a calendar file; "your personal calendar" (the band app used
  *  personally, Rich's phrase for Personal events) names it too. Lowercase "calendar" alone fails. */
 export function calendarUnqualified(text) {
-  if (/band app|band's|native|iPhone|Google|calendar file/i.test(text)) return false;
+  if (/band app|band's|native|iPhone|Google|calendar file|phone's calendar/i.test(text)) return false;
   const rest = text.replace(/\btap Calendar\b/gi, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
   return /calendar/i.test(rest);
 }
