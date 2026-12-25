@@ -20,10 +20,10 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | 1 | Add your profile photo | up to date | filmed Dec 24 on the lesson band; last line re-voiced Dec 25 for the new title ("Next: Read reminders and choose your alerts.", 593566c) |
 | 2 | Read reminders and choose your alerts | up to date | take 50 (Dec 25: new logo, lesson band) installed in 9a9a02c; last line re-voiced for Band look's new title (593566c) |
 | 3 | Make it your band: logo and band photo | re-film | Logo (Home ⋮), Fixture; filmed Dec 18 |
-| 4 | Invite your musicians | re-film | the sign-up needs its own line and tap for the "I'm 18 or older" box (TERMS-IN-LESSONS); Logo (sign-up) |
-| 5 | Change someone's role | re-film | Fixture; a shorter last hold (a7aa88e) |
+| 4 | Invite your musicians | re-film | the sign-up needs its own line and tap for the "I'm 18 or older" box (TERMS-IN-LESSONS); Logo (sign-up). The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. Take 51 (Dec 25) proved the 18+ line and tap (committed 2a85914) but was dropped: filmed before a5ebf11, and machine load left a 21 s stall. |
+| 5 | Change someone's role | re-film | Fixture; a shorter last hold (a7aa88e). The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. |
 | 6 | Remove someone from the band | re-film | Fixture |
-| 7 | Cancel a pending invitation | re-film | Fixture |
+| 7 | Cancel a pending invitation | re-film | Fixture. The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. |
 | 8 | Band contacts | re-film | Fixture |
 | 9 | Your band's calendar | re-film | Fixture; the share sheet's glide (1dded33) |
 | 10 | See when a bandmate is busy | re-film | filmed before EVM-ROWS: "What kind of event?" showed Gig and Gig offer small and gold |
@@ -32,7 +32,7 @@ Status: **up to date**, **re-film** (why), or **new** (to be made). Updated as t
 | 13 | Ask the band about a gig offer | **new** | GIG-OFFER is live; the draft test and script are ready to finish. Goes before Book a gig (it ends by booking), so Share a rehearsal's last line names it |
 | 14 | Book a gig | up to date | take 41 (Dec 25) has EVM-ROWS and the Payment section's new line |
 | 15 | Change or cancel a gig | re-film | the Payment section's "Bandmates can't see this · Change" line came after the take |
-| 16 | Bring in a sub for a gig | re-film | Fixture; Stage (show view); the gig ⋮ has Print gig sheet (TUT-GIGMENU-PRINT) |
+| 16 | Bring in a sub for a gig | re-film | Fixture; Stage (show view); the gig ⋮ has Print gig sheet (TUT-GIGMENU-PRINT). The pending invitation row now reads "Sent … · not accepted yet" with Send again (INVITE-FOLLOWUP, a5ebf11), so it is filmed at a HEAD with it. |
 | 17 | Make and share a gig flyer | re-film | Fixture; Undo's own line and the photo sheet glide (bd7f467) |
 | 18 | Import or paste songs | re-film | Fixture; Songs ⋮ has Import lyrics files. The file button still reads "Choose a file (.csv)": renaming it to "(.csv or ChordPro)" waits on the bandleader (STAGE-LYRICS-CHORDPRO-LABEL) |
 | 19 | Add a song with its recording and lyrics | re-film | Song details has the lyrics card's ▶ Play along and Songs ⋮ a new item |
@@ -202,3 +202,66 @@ Each lesson has a title, heading, slot (after) and tag, then an outline.
 
 Not in the catalogue yet: Pay someone back, Pay reports, Print the gig sheet, Search chat. Add them when there's room.
 The gig's payment terms belong in Book a gig's next take.
+
+## Audit Dec 25 (independent auditor, read-only on the videos)
+
+How it was checked: every poster (`tutorials/posters/*.jpg`) and 8 evenly spaced frames from every video
+(`tutorials/*.mp4`, first and last frame included) side by side, against the app at HEAD photographed on the lesson band
+at 390 × 844 (samples/dec25-audit/); the kit's checks run on HEAD (unit `tutorial-scripts`: TS1 and TS-QUIET pass,
+TS2 and TS-LOGO are todos that still fail, listed below). Nothing was re-filmed here.
+
+**Two things apply to many lessons, so they're named once:**
+- **Old background.** Home's band photo in the shot is the pre-Dec 24 concert photo (guitars, crowd, coloured lights),
+  not the lesson band's current stage photo (`samples/tutorials/overview/art/harbor-street-stage.jpg`, the band on
+  stools under string lights, as in book-gig, notifications, profile-photo, chat, change-gig). A viewer who watches two
+  lessons in a row sees the band's Home change. Lessons with the old photo: band-look, invite, change-role,
+  remove-member, cancel-invite, contacts, phone-calendar, propose-rehearsal, share-rehearsal, sub-gig, flyer,
+  import-songs, propose-song, build-setlist, republish-setlist, stage-setlist, announcement, pay, pay-me, settle-up.
+  **Posters** with the old photo: announcement, band-look, propose-rehearsal (the rest open on another tab).
+- **Old drummer.** "Ed Brooks" (and the "Ed's phone" label) where the lesson band's drummer is **Eli Brooks**:
+  change-role, propose-rehearsal, republish-setlist, pay (also in the overview's Chat list and remove-member's Mates).
+  The change-role poster says "BANDMATE · Ed's phone".
+
+**Per lesson (Help order).** "Up to date" means nothing wrong was found beyond the status table above.
+
+| Lesson | What's wrong now |
+|---|---|
+| Watch the overview | **Old logo** on the poster, the first frame and the closing card (flat black figures, no floor shadow, no wordmark shadow; today's pack is `brand/GigLine-stacked-gold*.png`). Home ⋮ wordmark is the old one. TS-LOGO fails (logo pack null). TS-QUIET: 7 holds over 3.5 s (3.6–7.7 s). Chat list shows "Ed Brooks". Pay shows a $600 band total with "Who's owed 5 people", which no other lesson's Pay agrees with. TS2: the flyer lesson repeats the overview's "make flyer › photo button › choose a photo" run. |
+| Add your profile photo | Up to date. |
+| Read reminders and choose your alerts | Up to date (logo pack current). |
+| Add your band's logo and photo (band-look) | Old background (it *adds* the old concert photo, so the re-film must add the current one). Home reads "NO GIG YET · TIME TO HIT THE PHONES" while other lessons have Pier Street Social booked. TS-LOGO fails. |
+| Invite your musicians | Old background. The "You're invited" card shows the **old app icon** (flat). The Invite a musician sheet is the pre-INVITE-FOLLOWUP one: pending rows now read "Sent Dec 10 · not accepted yet" with **Send again**, Cancel invitation and Stop reminding me. Sign-up lacks the 18-or-older line (already queued). TS-LOGO fails. |
+| Change someone's role → Make someone an admin | "Ed Brooks", "Ed's phone" (poster too). Old background. Old Invite sheet in the shot. TS-QUIET: 5.0 s at 69.3 s (pending). No `tutorials/change-role.json` (filmed before the kit stamp). |
+| Remove someone from the band | Old background; "Ed Brooks" on Mates. Otherwise fine. |
+| Cancel a pending invitation → Cancel an invitation | **The step it teaches changed:** a pending row now has Send again, Cancel invitation and Stop reminding me under "Sent … · not accepted yet"; the video's row has a small "Cancel invitation" link only. Old background. TS-LOGO fails. |
+| Band contacts → Call, text or email… | Old background; Home "NO GIG YET · ONE CALL AWAY FROM A SHOW" (fixture). |
+| Your band's calendar → Put band dates in your phone's calendar | Old background on the first frame. |
+| See when a bandmate is busy | Background current. "What kind of event?" rows are the old small gold ones (EVM-ROWS, already listed). |
+| Find a rehearsal date everyone can make | Old background; "Ed Brooks". Calendar ⋮ in the shot predates Gig offer. Poster has the old photo. |
+| Share a rehearsal → Send a rehearsal's details | Old background; "NO GIG YET · THE AMPS ARE ON STANDBY" (fixture). Last line "Next: Book a gig." must become "Next: Send a gig offer, then book it." when that lesson is installed. |
+| (new) Send a gig offer, then book it | Not filmed. Note: this table's row 13 calls it "Ask the band about a gig offer"; Help's title is "Send a gig offer, then book it" (use Help's). |
+| Book a gig | Up to date. |
+| Change or cancel a gig | Background current. Payment line as already listed. |
+| Bring in a sub for a gig | Old background. Old Invite sheet (Sub). Mates ⋮ "Band options" and Rosa's show view predate Stage settings. |
+| Make and share a gig flyer | Old background on the first frame. TS2 duplicate with the overview (see above). |
+| Import or paste songs | Old background. Songs ⋮ lacks **Import lyrics files**. |
+| Add a song with its recording and lyrics | Songs ⋮ lacks Import lyrics files; Song details lacks **▶ Play along**. |
+| Fill in missing song details | Songs ⋮ in the shot lacks Import lyrics files. |
+| Suggest a song | Old background; "NO GIG YET · TIME TO HIT THE PHONES". TS-QUIET 4.0 s at 85.7 s (pending). |
+| Build a timed setlist | Old background on the first frame. |
+| Send the setlist to the band | Setlist ⋮ in the shot predates **Stage settings**. |
+| Change a sent setlist… | Old background; "Ed Brooks" in the notify list. |
+| It's gig day → Find everything for tonight's gig | The show view lacks ⚙ Stage settings (already listed). |
+| Print or share a setlist | Old background; setlist ⋮ predates Stage settings. |
+| Band chat and direct messages | Up to date. |
+| Post an announcement | Old background (poster too). **Home ⋮ with the old GigLine wordmark** (second shot): this lesson is **missing from `LOGO_LESSONS`** in `workspace-proof/browser/tutorial-logo.mjs`, so TS-LOGO can't catch it. TS-QUIET 5.7 s at 78.8 s (pending). |
+| Split the gig pay | Old background; "Ed Brooks"; Pay header has no "Bandmates see only their own pay · Change" line. |
+| How to pay me → Tell the band how to pay you | Old background; Sam's Pay shows the band total, which a musician no longer sees by default. |
+| Mark people paid, or report a pay mistake | Old background; Sam's payout shows everyone's cut (pay privacy). |
+| Start or join a second band… | Maya's "You're invited" card shows the **old app icon**; old Invite sheet rows. TS-LOGO fails. TS2: repeats Invite's "Mates › Invite a musician › Create invitation link" run. |
+
+**Kit gaps found:** (1) `LOGO_LESSONS` misses `announcement` (it opens Home ⋮). (2) Nothing checks Home's band photo:
+a re-film on an old fixture would pass every check. A cheap check: the kit stamps the band-photo file's hash into
+`tutorials/<id>.json` like the logo pack, and TS-LOGO's twin fails on a lesson filmed with another photo. (3) The
+"Play the show with no signal" lesson (Priority 3, item 15) films the test build; until 64f620c the live build's
+offline copy kept no scripts (OFFLINE-LIVE-STAMP), so what that lesson shows didn't happen on the live app.
