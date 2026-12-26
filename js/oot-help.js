@@ -205,7 +205,7 @@
       ] },
       { id: 'gigs', title: 'Gigs', lessons: [
         // TUT-OFFER (Dec 25): GIG-OFFER is live. Send the offer, read the answers, book it (or delete it).
-        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: LEADER, file: 'tutorials/gig-offer', len: '1:43', rev: '6059f37d', burned: false },
+        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '1:43', rev: '6059f37d', burned: false },
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
         { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:10', rev: 'e9728325', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
