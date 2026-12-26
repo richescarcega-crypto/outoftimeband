@@ -21,14 +21,14 @@
     {
       "id": "logged0",
       "who": "pat",
-      "text": "Five people are still owed $1,050."
+      "text": "The notice says the band still owes 4 bandmates $850."
     },
     {
       "id": "owed",
       "who": "pat",
-      "text": "To see each one, tap Who’s owed.",
+      "text": "To see each one, tap 4 bandmates to pay.",
       "taps": [
-        "Who’s owed"
+        "4 bandmates to pay"
       ]
     },
     {
@@ -95,7 +95,20 @@
     {
       "id": "samlog2",
       "who": "sam",
-      "text": "To find the payment, Sam taps Pay log."
+      "text": "To find the payment, Sam taps the three dots."
+    },
+    {
+      "id": "samlogmenu",
+      "who": "sam",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
+      "id": "samlog3",
+      "who": "sam",
+      "text": "Then Sam taps Pay log.",
+      "taps": [
+        "Pay log"
+      ]
     },
     {
       "id": "sam",

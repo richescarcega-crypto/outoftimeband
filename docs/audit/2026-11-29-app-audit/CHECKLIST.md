@@ -6519,6 +6519,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   four lessons re-recorded; their TRUTH checks name the new labels.
   - [x] pay re-filmed Dec 26 (2:04, rev 78e07286): New transaction → Split gig pay, the year's totals and 4 bandmates to
     pay, then Pay ⋮ → Pay log. Kit checks, TS-QUIET and tutorial-pay pass; frames watched.
+  - [x] settle-up re-filmed Dec 26 (3:20, rev from the commit): "4 bandmates to pay" and $850 on Pat's Pay, Sam's Pay ⋮ →
+    Pay log, Edit payout and the fixed report. Kit checks, TS-QUIET and tutorial-settleup pass; frames watched.
 - [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
   `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
   when that work lands.

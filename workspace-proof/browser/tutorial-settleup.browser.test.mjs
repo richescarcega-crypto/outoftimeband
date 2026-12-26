@@ -164,10 +164,10 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 4 bandmates to pay \$850\.00 ›$/);   // not Pat's own $200 (PAY-OWED-SELF)
   // No jumps: the pay logged off camera is said before its result is shown.
   R.say(pat, 'logged0');   // review: no venue here (it isn't on this screen); the people and the total, each ringed
-  await RR.along(pat, 'logged0', [[p.locator('#pay-balances .pb-owed'), 'Five people'], [p.locator('#pay-balances .pb-owed .pb-sum'), '$1,050']]);
+  await RR.along(pat, 'logged0', [[p.locator('#pay-balances .pb-owed'), 'notice'], [p.locator('#pay-balances .pb-owed .pb-who'), '4 bandmates'], [p.locator('#pay-balances .pb-owed .pb-sum'), '$850']]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'owed');
-  await P.tap(pat, '#pay-balances .pb-toggle');   // PAY-REWORK: the notice reads "N bandmates to pay", not the line's "Who’s owed" (to re-film: CHECKLIST PAY-REWORK)
+  await P.tap(pat, '#pay-balances .pb-toggle', '4 bandmates to pay', '#pay-balances .pb-owed .pb-who');   // PAY-REWORK: the owed notice
   await p.waitForSelector('#oot-pay-owed .po-row');
   R.say(pat, 'name');
   await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));
@@ -225,9 +225,16 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await P.quick(sam, sp.locator('#tb-pay'));
   await sp.waitForSelector('#pay-menu-btn', { state: 'visible' });
   await sp.locator('#tb-pay .tact-dot').waitFor({ state: 'detached', timeout: 5000 });   // opening Pay cleared it
+  // PAY-REWORK (Dec 26): the Pay log is in Pay ⋮; HARD RULE 1: the menu is seen while the menu line is said, then Pay log.
   R.say(sam, 'samlog2');
-  await R.closeTap(sam, sp.locator('#pay-menu-btn'));   // PAY-REWORK: the Pay log is in Pay ⋮; opening ⋮ isn't the line's tap (to re-film)
-  await P.quick(sam, sp.locator('#pay-action-sheet .pay-menu-log'));
+  const samLogItem = sp.locator('#pay-action-sheet .pay-menu-log');
+  if (RECORD) R.afterNextTap(async () => { await samLogItem.waitFor({ state: 'visible' }); await sp.waitForTimeout(400); });
+  await P.quick(sam, sp.locator('#pay-menu-btn'));
+  await samLogItem.waitFor({ state: 'visible' });
+  R.say(sam, 'samlogmenu');
+  await P.settle(sam);
+  R.say(sam, 'samlog3');
+  await P.tap(sam, samLogItem, 'Pay log', samLogItem.locator('.songs-sheet-btn-label'));
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first());
   const mine = sp.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' });
