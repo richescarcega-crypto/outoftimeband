@@ -44,14 +44,14 @@
   {
    "id": "bands",
    "who": "pat",
-   "text": "Pat plays in two bands, so the button at the top reads Switch."
+   "text": "Pat plays in two bands. The Bands button at the top switches between them."
   },
   {
    "id": "jophone",
    "who": "jo",
-   "text": "Here's Jo's phone. To see Jo's bands, Jo taps Switch.",
+   "text": "Here's Jo's phone. To see Jo's bands, Jo taps Bands.",
    "taps": [
-    "Switch"
+    "Bands"
    ]
   },
   {

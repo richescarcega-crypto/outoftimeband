@@ -6291,3 +6291,5 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
   `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
   when that work lands.
+
+- [x] **BANDS-LABEL** (Dec 26, bandleader: "we changed it to Bands"): the band bar button read "Switch" for anyone in 2+ bands and "Bands" for one. It now always reads **Bands** (aria-label still "Switch band (now …)"). Welcome card row 9 says "Tap Bands at the top". Lesson scripts for overview, second-band and remove-member now say Bands; the filmed videos still say Switch until the batched re-film (LESSON-SWITCH-NAME). Proof: multiband MB2, tutorial-removemember, tutorial-secondband, tutwelcome TW1/TW2 pass locally (emulators, private ports).

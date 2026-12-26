@@ -51,9 +51,9 @@
   {
    "id": "switch",
    "who": "pat",
-   "text": "Tap Switch to choose a band.",
+   "text": "Tap Bands to choose a band.",
    "taps": [
-    "Switch"
+    "Bands"
    ]
   },
   {

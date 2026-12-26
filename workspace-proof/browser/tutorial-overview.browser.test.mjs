@@ -217,7 +217,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   assert.equal(flat(await bar.locator('.bb-name').innerText()), 'Harbor Street Band');
   assert.equal(flat(await bar.locator('.bb-role').innerText()), 'Owner');
   assert.equal(flat(await sp.locator('#oot-band-bar .bb-role').innerText()), 'Musician');
-  assert.equal(flat(await bar.locator('.bb-switch').innerText()), 'Switch', 'Pat is in two bands');
+  assert.equal(flat(await bar.locator('.bb-switch').innerText()), 'Bands', 'the band bar button reads Bands');
   R.say(pat, 'twophones');
   await R.settle();
   R.say(pat, 'badge');
@@ -237,7 +237,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(pat, 'switch');
   if (RECORD) R.afterNextTap(async () => { await J.waitOnb(p, 'choose-band'); await clearTapRing(p); await p.waitForTimeout(600); });
-  await P.tap(pat, '#oot-band-bar .bb-switch', 'Switch');
+  await P.tap(pat, '#oot-band-bar .bb-switch', 'Bands');
   await J.waitOnb(p, 'choose-band');
   assert.deepEqual((await p.locator('#oot-onboard .onb-band b').allInnerTexts()).sort(), [SIDE, 'Harbor Street Band'].sort(), 'Pat is in both bands');
   const harbor = p.locator('#oot-onboard .onb-band', { hasText: 'Harbor Street Band' }).first();

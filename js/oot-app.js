@@ -16352,7 +16352,7 @@ function _ootRenderBandBar(){
       : '<span class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-hidden="true">' + markInner + '</span>') +
     '<span class="bb-name" title="' + _ootE(name) + '">' + _ootE(name) + '</span>' +
     (roleText ? '<span class="bb-role">' + roleText + '</span>' : '') +
-    (bands ? '<button type="button" class="bb-switch" aria-label="' + (bands.length > 1 ? 'Switch band (now ' + _ootE(name) + ')' : 'Your bands') + '">' + (bands.length > 1 ? 'Switch' : 'Bands') + '</button>' : '');
+    (bands ? '<button type="button" class="bb-switch" aria-label="' + (bands.length > 1 ? 'Switch band (now ' + _ootE(name) + ')' : 'Your bands') + '">Bands</button>' : ''); // BANDS-LABEL (the bandleader, Dec 26: "we changed it to Bands"): one word, whatever the count
   bar.setAttribute('aria-label', 'Current band: ' + name + (roleText ? ' (' + roleText + ')' : ''));
   var sw = bar.querySelector('.bb-switch');
   if(sw) sw.onclick = function(){ _ootOpenBandChooser(); };

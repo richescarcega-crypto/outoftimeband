@@ -146,7 +146,7 @@ test('MB2 the active band is always named: logo or initials, role per band, long
   await J.switchBand(dana.page, 'BRAVO Unit');
   await dana.page.waitForFunction(() => { const b = document.getElementById('oot-band-bar'); return b.querySelector('.bb-name').textContent === 'BRAVO Unit' && /Admin/.test(b.innerText); }, null, { timeout: 15000 });
   let b = await bar(dana.page);
-  assert.deepEqual([b.name, b.role, b.logo, b.mark, b.switchText, b.visible], ['BRAVO Unit', 'Admin', false, 'BU', 'Switch', true]);
+  assert.deepEqual([b.name, b.role, b.logo, b.mark, b.switchText, b.visible], ['BRAVO Unit', 'Admin', false, 'BU', 'Bands', true]);
   for (const tab of ['cal', 'songs', 'sets', 'chat', 'band', 'pay']) {
     await dana.page.click('#tb-' + tab); await dana.page.waitForTimeout(250);
     assert.equal((await bar(dana.page)).visible, true, 'band bar on ' + tab);

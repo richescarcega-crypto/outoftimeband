@@ -129,7 +129,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'multi');
   await P.settle(pat);
   const patBands = p.locator('#oot-band-bar .bb-switch');
-  assert.equal((await patBands.innerText()).trim(), 'Switch', 'TRUTH: Pat is in two bands, so the button reads Switch');
+  assert.equal((await patBands.innerText()).trim(), 'Bands', 'TRUTH: the band bar button reads Bands');
   R.say(pat, 'bands');
   await P.show(pat, patBands);
   await P.settle(pat);
@@ -139,7 +139,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   let gj = R.seg.start(jo, 'jo');
   await P.hold(jo, 1200);
   R.say(jo, 'jophone');
-  await P.tap(jo, '#oot-band-bar .bb-switch', 'Switch');
+  await P.tap(jo, '#oot-band-bar .bb-switch', 'Bands');
   await J.waitOnb(jp, 'choose-band');
   const joBands = jp.locator('#oot-onboard .onb-band');
   assert.deepEqual((await joBands.locator('b').allInnerTexts()).sort(), ['Harbor Street Band', ...JO_BANDS].sort(), 'Jo is in three bands');

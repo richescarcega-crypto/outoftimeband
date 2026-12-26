@@ -306,7 +306,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await J.waitOnb(pp, 'none');
   await J.homeShows(pp, TRIO);
   R.say(pat, 'joswitch');
-  await P.tap(pat, '#oot-band-bar .bb-switch', 'Switch');
+  await P.tap(pat, '#oot-band-bar .bb-switch', 'Bands');
   await J.waitOnb(pp, 'choose-band');
   const patBands = pp.locator('#oot-onboard .onb-band');
   assert.deepEqual((await patBands.locator('b').allInnerTexts()).sort(), [BAND, TRIO].sort(), 'Pat is in both bands');
@@ -387,7 +387,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   await P.show(dana, dp.locator('#oot-band-bar .bb-switch'));
   await P.settle(dana);
   R.say(dana, 'switch');
-  await P.tap(dana, '#oot-band-bar .bb-switch', 'Switch');
+  await P.tap(dana, '#oot-band-bar .bb-switch', 'Bands');
   await J.waitOnb(dp, 'choose-band');
   const hsb = dp.locator('#oot-onboard .onb-band', { hasText: BAND });
   R.say(dana, 'both');

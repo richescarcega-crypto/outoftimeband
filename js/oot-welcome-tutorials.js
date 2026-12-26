@@ -92,7 +92,7 @@
     { id: 'pay', title: 'Gig pay, split and tracked', icon: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
       text: 'Enter what the gig paid and the app does the math: an even split, or extra shares, a sub’s flat fee and expenses someone covered out of pocket. Leaders mark who’s been paid, by cash, Venmo, Zelle or another way, and see who’s still owed. Each musician sees only their own pay and what they’re owed.' },
     { id: 'bands', title: 'All your bands in one app', icon: 'M3 8l9-5 9 5-9 5zM3 13l9 5 9-5M3 18l9 5 9-5',
-      text: 'Play in more than one band? Keep them all in one app, each with its own calendar, songs, members and chat. Tap Switch on the band bar to move between them. Your personal events come with you, and you choose which bands see that you’re busy.' }
+      text: 'Play in more than one band? Keep them all in one app, each with its own calendar, songs, members and chat. Tap Bands at the top to move between them. Your personal events come with you, and you choose which bands see that you’re busy.' }
   ];
   function highlights() { return HIGHLIGHTS.filter(function (h) { return !h.when || h.when(); }); }
   function rowsHtml() {

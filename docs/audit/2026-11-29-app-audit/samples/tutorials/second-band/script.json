@@ -233,9 +233,9 @@
     {
       "id": "joswitch",
       "who": "pat",
-      "text": "To see both bands, Pat taps Switch.",
+      "text": "To see both bands, Pat taps Bands.",
       "taps": [
-        "Switch"
+        "Bands"
       ]
     },
     {
@@ -286,14 +286,14 @@
     {
       "id": "twobands",
       "who": "dana",
-      "text": "With two bands, you move between them with Switch."
+      "text": "With two bands, you move between them with Bands."
     },
     {
       "id": "switch",
       "who": "dana",
-      "text": "To see both bands, tap Switch.",
+      "text": "To see both bands, tap Bands.",
       "taps": [
-        "Switch"
+        "Bands"
       ]
     },
     {
