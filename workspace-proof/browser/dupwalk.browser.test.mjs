@@ -190,6 +190,10 @@ test('DUP1 Kit starts a band from nothing: invites, songs with lyrics, a gig wit
   const k = kit.page;
   await J.startBand(kit, 'Kit Lane', 'kit@copperlane.example.test', 'Copper Lane');
   // Days pass: Zeke's invitation waits 4 days unanswered (Home reminds the leader after 3).
+  // The app sends a just-opened band to Home for its first second (initApp's start-up timers). Moving Playwright's clock
+  // back while those are pending left them running under the fake clock, and they pulled the Mates tap back to Home
+  // (CI, Dec 26: DUP1's Invite a musician "not visible"). The leader looks at Home a moment first, as a person would.
+  await k.waitForTimeout(1500);
   const realNow = Date.now();
   await k.clock.install({ time: new Date(realNow - 4 * D) });
   await makeLink(k, 'Zeke (keys)');

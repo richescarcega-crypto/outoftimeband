@@ -103,6 +103,10 @@ test('IF1 invitations nobody accepted: Home reminds the leader; Send again, Invi
   await J.startBand(pat, 'Pat Rivera', 'pat.if@example.test', BAND);
 
   // CLOCK SHIFT: Pat sends the invitations days ago.
+  // The app sends a just-opened band to Home for its first second (initApp's start-up timers). Moving Playwright's clock
+  // back while those are pending left them running under the fake clock, and they pulled the Mates tap back to Home
+  // (CI, Dec 26: DUP1's Invite a musician "not visible"). The leader looks at Home a moment first, as a person would.
+  await p.waitForTimeout(1500);
   const realNow = Date.now();
   await p.clock.install({ time: new Date(realNow - 8 * D) });
   const rileyOld = await makeLink(p, 'Riley (vocals)');
