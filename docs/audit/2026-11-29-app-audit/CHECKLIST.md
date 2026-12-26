@@ -6206,7 +6206,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   rehearsal date everyone can make: Sam taps "Your vote needed", then Vote; Pat taps the pill's "All in · pick the date")
   and **notifications** (Read reminders and choose your alerts: the "reh" line rings the red REHEARSAL VOTE strip).
   propose-rehearsal's script is rewritten for the card (Choose dates; back on Home the card shows Sam's answer; Pat taps
-  See who's in) and its test walks the new screens; the lines vote, count, stays2, ready and dots2 need new narration,
+  See who's in) and its test walks the new screens; the lines vote, count, stays2, ready and dots2 need new narration
+  (dots2 still says "tap See who's in": since REH-CARD-TAP the row is gone and Pat taps the card; its test now taps the
+  card's date line),
   and vote2, answers and closex are gone. notifications' line still fits the card (only the ringed thing changed).
   **Who gets stuck:** a musician watching either lesson looks for a red tile Home no longer shows. **Proof:**
   both re-filmed (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, and TS-QUIET passes for them.
@@ -6243,6 +6245,47 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   rehearsal card (as in the pictures) says "Jo and Sam". **Who gets stuck:** nobody; the two cards read differently.
   **Proof of a fix:** the gig offer card's list ends "and Sam" too (gigoffer.browser.test.mjs reads it). Not changed
   here: it's the gig offer card, outside this slice.
+- [x] **REH-CARD-TAP** (Dec 26, the bandleader on his Galaxy, 412 px, with a screenshot of "Rehearsal vote · 1 of 4
+  answered · Sun, Jan 3 · 2:00 PM · Amy and Jim's · Still to answer: Amy, Ed and Jim · See who's in › · Nudge Amy, Ed
+  and Jim": "When I tap the rehearsal proposal. It's not [tappable] nothing opens up there's no way to delete it view it
+  edit it"; then, deciding: "I think we don't need the [See who's in] part I think we just need to be able to tap
+  anywhere on that proposal and have that screen show up and that can show me who sees it and then I'll see the delete
+  button in there"). **Before:** only the "See who's in ›" row (leader) and the vote buttons did anything; the title,
+  date and names lines were dead, so a leader didn't find the proposal's view, Edit or Cancel from Home, and a bandmate
+  had no way from the card to the proposal at all (only Yes · Maybe · Can't). **Built** (js/oot-rehvote-card.js): a tap
+  anywhere on the card opens the proposal's own status sheet (the screen "See who's in" opened, as Calendar ⋮ →
+  Rehearsal proposals → the title does): the votes per date, Vote / Change vote, and for the proposer, an owner or an
+  admin its ⋮ (Edit proposal, Re-propose, Cancel proposal) and Confirm rehearsal; a bandmate gets no ⋮. The "See who's
+  in ›" row is gone (one way in, his decision), so the leader's card is one row shorter. A quiet › in the card's top
+  line (a real button named "Open proposal: <title>", drawn by CSS so the card's words don't change) and a slight
+  lighten while pressed say it opens; all three card states have it. Yes · Maybe · Can't, Choose dates, Change my
+  answer, Nudge and "N more open" keep their own jobs and never also open the proposal. × and the phone's Back return
+  to Home (the sheet's existing close). **Who got stuck:** every bandleader who tapped the card to change, view or
+  delete a proposal, and every bandmate who wanted to see who else is coming. **Proof:**
+  browser/rehcardtap.browser.test.mjs RCT1 (Pat starts "The Lamplighters", Sam joins by the invite link, Pat proposes
+  through Calendar ⋮ → Rehearsal proposals; Home's card has no See who's in row and a named ›; the title line, the date
+  line and the names line each open the proposal; × and Back return to Home; ⋮ → Edit proposal → new title → Save → the
+  renamed proposal → × → Home's card renamed; the › opens it; Nudge Sam opens the Nudge sheet, not the proposal), RCT2
+  (Sam's own phone: the › on his card; the date line opens the proposal with the votes and Vote and no ⋮, no Edit,
+  Cancel or Delete; Back → Home; Yes on the card votes and opens nothing; the card again → "Change vote"), RCT3 (Pat:
+  card → ⋮ → Cancel proposal → the question → the card leaves Pat's Home and Sam's). Updated: rehvotecard (RVC1/RVC3 tap
+  the card, the leader's text has no See who's in), homevote, tutorial-proposerehearsal. Shortcuts named in the file:
+  `?accounts=1` and the emulator build, the invite link handed between phones by the test, page.goBack() for Android's
+  Back, the toast hidden for pictures, one read-only style probe. Pictures (not committed):
+  `rehearsal-card-pictures/tap/` (1 · Before / 2 · After at 390 dark, plus the opened proposal, its ⋮ and Sam's view).
+  Nothing is live until the next publish.
+- [ ] **REH-STATUS-DELETE-VISIBLE** (found building REH-CARD-TAP; needs the bandleader's yes: a visual change outside the
+  ask) He expects to "see the delete button in there", but the Proposal status sheet keeps Cancel proposal (an open
+  proposal's "delete": it shows as Canceled and leaves Home) inside the card's small ⋮, not as the app's standard
+  centred red can at the sheet's foot (DELETE-CENTRED, as the gig offer sheet has). **Who gets stuck:** a leader who
+  opens the proposal and still hunts for Delete. **Proof of a fix:** pictures first (the can last and centred, asking
+  "Cancel proposal?"); then a browser test that taps it from the Home card and the card leaves both phones.
+- [ ] **GOF-CARD-TAP** (found building REH-CARD-TAP; needs his yes, it's the gig offer card) The gig offer card right
+  above it has the same gap: only its "See who's in ›" row (or the answer buttons) does anything; its title and date
+  lines are dead, so the two Home cards now behave differently. **Who gets stuck:** a leader who taps the gig offer
+  card to view, book or delete it. **Proof of a fix:** the same change in js/oot-gig-offer-ui.js (whole card opens the
+  offer, the row goes, a ›), and gigoffer / gigofferdelete tapping the card's title and date lines; the gig offer
+  lesson's "See who's in" line re-voiced.
 
 - [ ] **CAL-HOLIDAY-NAME** (Dec 26, bandleader: "today's Christmas but the calendar just says December 26th"; he later noted holidays already exist). Holidays exist (calendar-date-helpers.js getHolidayOn; 11 US federal), but Month shows only a 7px flag with no name, Agenda shows nothing, and the Next Up line naming them is hidden. Who gets stuck: anyone glancing at the calendar on a holiday. Fix proposal (needs his OK, visual): readable name on the Month cell + a quiet Agenda line. Proof: Dec 25 clock test, name visible in Month and Agenda.
 - [ ] **DATE-UTC-SLICE** (found Dec 26): js/oot-app.js addMyAvail (~25051) pre-fills tomorrow on a US evening (old r968 form only); blackout ranges (~24956, 24995, 25076) use toISOString().slice(0,10) on local midnights, so east of UTC every day lands one day early. Who gets stuck: bands outside the US. Fix: use _ootLocalDateKey. Proof: unit test with TZ=Europe/Berlin.

@@ -6,7 +6,7 @@
 // Fictional band "Fictional Fridays": Pat (owner, proposes), Dana and Sam (members). Galaxy width (412 × 770).
 //
 // Each person does what they would on their own phone: Calendar ⋮ → Rehearsal proposals → + New proposal; Home's rehearsal card
-// (Yes / Maybe, See who's in); the tile or strip → the proposal's status → Vote; Confirm.
+// (Yes / Maybe; the leader's card opens the proposal); the tile or strip → the proposal's status → Vote; Confirm.
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright, each its own browser context;
 //   - "a day later" sets Dana's phone clock ahead (Playwright's clock) and reopens the app;
@@ -138,7 +138,7 @@ test('HV1 an open rehearsal vote on every Home: the card asks Dana and Sam; a da
   await shots(dp, 'hv1-a-dana-vote-needed');
   // Pat (proposer, already in with his own Yes) sees who the band is waiting on, on his card.
   await cardIs(p, 'lead');
-  assert.match(flat(await p.locator('#home-rehvote').innerText()), /^Rehearsal vote · 1 of 3 answered .* Still to answer: Dana and Sam See who’s in › Nudge Dana and Sam$/);
+  assert.match(flat(await p.locator('#home-rehvote').innerText()), /^Rehearsal vote · 1 of 3 answered .* Still to answer: Dana and Sam Nudge Dana and Sam$/);
   // HOME-VOTE-TWICE: the leader's Home is as before: nothing asks him to vote, and nothing is hidden from him.
   assert.equal(await p.evaluate(() => document.body.classList.contains('oot-vote-cue-aside')), false, 'Pat owes no vote: the cue isn\'t set aside on his phone');   // read-only probe
   assert.equal(await p.locator('#home-proposal-micro-cue').isVisible(), false);
@@ -164,8 +164,8 @@ test('HV1 an open rehearsal vote on every Home: the card asks Dana and Sam; a da
   await shots(p, 'hv1-c-pat-pick-the-date');
   assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} All in · Pat picks`, 'dana done'), `REHEARSAL VOTE ${whenA} All in · Pat picks`);
 
-  // 5. Pat taps See who's in and confirms the date: it's booked, and Home shows the rehearsal (no vote).
-  await p.click('#home-rehvote .rvc-see');
+  // 5. Pat taps the card (REH-CARD-TAP) and confirms the date: it's booked, and Home shows the rehearsal (no vote).
+  await p.click('#home-rehvote .rvc-what');
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   await p.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').click();
   await p.waitForSelector('#reh-sheet .reh-confirm-option');

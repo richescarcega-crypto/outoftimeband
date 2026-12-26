@@ -6,7 +6,7 @@
 // proposal. Sam: Home's blue rehearsal vote card → Choose dates → Monday Can't, Tuesday Yes → Save vote; back on Home the
 // card shows his answer (REH-VOTE-HOME-CARD, Dec 26; the take on file shows the older red pill: re-film). Eli, Jo and Dana
 // vote off camera (Monday: Eli Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal card (Everyone has
-// answered) → See who's in → Monday's and Tuesday's answers, each rung → Confirm rehearsal → Tuesday →
+// answered) → the card → Monday's and Tuesday's answers, each rung → Confirm rehearsal → Tuesday →
 // Confirm rehearsal, back on Home. Sam: Home shows NEXT REHEARSAL with Tuesday's date and 7:00 PM.
 // Ends: "Next: Share a rehearsal."
 //
@@ -301,15 +301,15 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   await J.openTab(p, 'home', '#oot-twin .oot-pill-reh');
   const patCard = p.locator(CARD + '[data-mode="lead"]');
   await p.waitForFunction(() => /5 of 5 answered/.test((document.getElementById('home-rehvote') || {}).innerText || ''), null, { timeout: 15000 });
-  assert.equal(flat(await patCard.innerText()), 'Rehearsal vote · 5 of 5 answered 2 dates to choose from · The Garage, 12 Elm Street Everyone has answered: confirm a date. See who’s in ›');
+  assert.equal(flat(await patCard.innerText()), 'Rehearsal vote · 5 of 5 answered 2 dates to choose from · The Garage, 12 Elm Street Everyone has answered: confirm a date.');
   if (RECORD) await p.waitForTimeout(1500);
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal card; See who's in opens the answers.
+  // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal card; the card opens the answers (REH-CARD-TAP: the See who's in row is gone; the dots2 line needs new words).
   R.say(pat, 'ready');
   await RR.along(pat, 'ready', [[patCard.locator('.rvc-sub'), 'Everyone has answered']]);
   R.say(pat, 'dots2');
-  await P.quick(pat, patCard.locator('.rvc-see'));
+  await P.quick(pat, patCard.locator('.rvc-what'));
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   const optRows = p.locator('#reh-sheet .reh-card .reh-opt');
   const grp = (i, k) => optRows.nth(i).locator(`.reh-opt-group[data-answer="${k}"]`);

@@ -9,8 +9,8 @@
 //        reads "Vote open above" (no red REHEARSAL VOTE tile, no strip, no second ask over the logo).
 //        Sam taps Yes: the same card shows "✓ You said Yes · 2 of 3 have answered" and "Change my answer", no red.
 //        Change my answer → the vote sheet → Maybe: the card says "You said Maybe".
-//        Pat's Home: "Rehearsal vote · 2 of 3 answered", "Still to answer: Jo", See who's in › (the proposal's status),
-//        "Nudge Jo" (the Nudge sheet).
+//        Pat's Home: "Rehearsal vote · 2 of 3 answered", "Still to answer: Jo", the card opens the proposal's status
+//        (REH-CARD-TAP: the "See who's in ›" row is gone), "Nudge Jo" (the Nudge sheet).
 //        A day later (Sam's clock + 25 h) the card has folded into the small tile: "You said Maybe · 2 of 3 answered".
 //        Pat confirms the date: the card leaves Jo's and Pat's Home and the pill shows the booked rehearsal.
 //   RVC2 Several dates: Jo's card says "Choose dates ›" and opens the vote sheet; the vote is saved there and the card
@@ -143,7 +143,7 @@ let pat, sam, jo;
 const A = plus(new Date(new Date().setHours(12, 0, 0, 0)), 6);
 const whenA = dayShort(A) + ' · 2:00 PM';
 
-test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, sees his answer and changes it; Pat sees the count, who is left, See who’s in and Nudge; a day later the card folds into the tile; confirmed, it leaves Home', async () => {
+test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, sees his answer and changes it; Pat sees the count, who is left, the card opening the proposal, and Nudge; a day later the card folds into the tile; confirmed, it leaves Home', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   pat = await J.phone('RVC-pat', [], null, CTX);
   await J.startBand(pat, 'Pat', 'pat@example.test', BAND);
@@ -200,14 +200,14 @@ test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, se
   await cardMode(sp, 'voted', 'sam changed');
   await sp.waitForFunction(() => /You said Maybe · 2 of 3 have answered/.test(document.getElementById('home-rehvote').innerText.replace(/\s+/g, ' ')), null, { timeout: 15000 });
 
-  // 5. Pat's Home: the count, who's left (A to Z), See who's in, Nudge.
+  // 5. Pat's Home: the count, who's left (A to Z), the card opens the proposal (REH-CARD-TAP), Nudge.
   await cardMode(p, 'lead', 'pat lead');
   await p.waitForFunction(() => /2 of 3 answered/.test(document.getElementById('home-rehvote').innerText), null, { timeout: 15000 });
-  assert.equal(await cardText(p), `Rehearsal vote · 2 of 3 answered ${whenA} · Sam’s garage Still to answer: Jo See who’s in › Nudge Jo`);
+  assert.equal(await cardText(p), `Rehearsal vote · 2 of 3 answered ${whenA} · Sam’s garage Still to answer: Jo Nudge Jo`);
   assert.deepEqual(await redIn(p, CARD), [], 'no red on the bandleader’s card');
   await pillSays(p, 'NO REHEARSAL Vote open above + Plan a rehearsal', 'pat pill');
   await shots(p, '3-pat-bandleader');
-  await p.click(`${CARD} .rvc-see`);
+  await p.click(`${CARD} .rvc-what`);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.match(flat(await p.innerText('#reh-sheet .reh-status-lead')), /2 of 3 responded.*Still to respond: Jo/);
   await home(p);
@@ -228,7 +228,7 @@ test('RVC1 a single-date rehearsal vote on Home: Sam votes Yes from the card, se
   await shots(sp, '2b-sam-a-day-later');
 
   // 7. Pat confirms the date: the card leaves every Home; the pill shows the booked rehearsal.
-  await p.click(`${CARD} .rvc-see`);
+  await p.click(`${CARD} .rvc-what`);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   await p.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').click();
   await p.waitForSelector('#reh-sheet .reh-confirm-option');
@@ -299,10 +299,10 @@ test('RVC3 REH-VOTE-BY: Pat proposes with an "Answer by" day; Sam’s Home card 
   assert.equal(await cardText(sp), `Rehearsal vote — can you make it? Vote needed ${dayShort(D)} · 2:00 PM · Sam’s garage From Pat · vote by ${dayShort(BY)} Yes Maybe Can’t`);
   assert.equal(flat(await sp.innerText(`${CARD} .rvc-sub`)), `From Pat · vote by ${dayShort(BY)}`);
 
-  // 3. Pat: See who's in › → the proposal status shows "Vote by …" under the count; Edit proposal doesn't offer it (set
+  // 3. Pat: the card (REH-CARD-TAP) → the proposal status shows "Vote by …" under the count; Edit proposal doesn't offer it (set
   //    when proposing, as the gig offer's).
   await cardMode(p, 'lead', 'pat lead (vote by)');
-  await p.click(`${CARD} .rvc-see`);
+  await p.click(`${CARD} .rvc-what`);
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.match(flat(await p.innerText('#reh-sheet .reh-status-lead')), new RegExp(`^1 of 2 responded Vote by ${dayShort(BY)} Still to respond: Sam`));
   await p.click('#reh-sheet .reh-card .reh-more');

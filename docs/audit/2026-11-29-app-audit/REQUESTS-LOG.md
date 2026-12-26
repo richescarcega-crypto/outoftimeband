@@ -1640,3 +1640,19 @@ it in other places too: sentence structure and word choice.
   CHECKLIST UPD-STUCK.
 - **His phone today:** pull down to refresh (what he did), or on the card tap **Later**, then tap the green bar at the top
   straight away (or Home ⋮ → App version & updates → Update now). Nothing is live until the next publish.
+## 469 — Dec 26: the bandleader on Home's rehearsal vote card: "nothing opens up" (REH-CARD-TAP)
+- His words (his Galaxy, with a screenshot of "Rehearsal vote · 1 of 4 answered"): "When I tap the rehearsal proposal.
+  It's not [tappable] nothing opens up there's no way to delete it view it edit it" ("Capital" in the dictation was
+  "tappable"). Then: "When I tap this [See who's in] part of the rehearsal proposal a screen opens up that shows me the
+  detail and has a delete button in there somewhere I think we don't need the [See who's in] part I think we just need
+  to be able to tap anywhere on that proposal and have that screen show up and that can show me [who's in] and then
+  I'll see the delete button in there."
+- **Built:** a tap anywhere on the card opens that screen (the proposal: votes, Vote, and for a leader its ⋮ with Edit
+  proposal and Cancel proposal); the "See who's in ›" row is gone; a quiet › and a press state say the card opens.
+  Nudge and the vote buttons keep their own jobs. × and Back return to Home. Bandmates see it and vote, with no Edit
+  or Cancel.
+- **Proof:** browser/rehcardtap (RCT1 to RCT3), with rehvotecard, homevote and tutorial-proposerehearsal updated;
+  CHECKLIST REH-CARD-TAP. Pictures: `rehearsal-card-pictures/tap/`. **Asked, not built:** REH-STATUS-DELETE-VISIBLE
+  (Cancel proposal is in the sheet's ⋮, not a visible red can) and GOF-CARD-TAP (the gig offer card has the same dead
+  title). **To do:** the propose-rehearsal lesson's dots2 line ("tap See who's in") needs new words at its re-film.
+  Nothing is live until the next publish.
