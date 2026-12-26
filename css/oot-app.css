@@ -8732,6 +8732,9 @@ body.light #sc-pay .pay-owe .pay-owe-ok{color:#0a6e4c !important;}
 body.light #sc-pay #pay-actions button.ab{background:#f5c518 !important;border:0 !important;color:#0b1830 !important;box-shadow:0 2px 6px rgba(20,40,80,.18);}
 /* A new band: the button sits in a dashed first-time card (the app's .oot-first, as Setlists' "No setlists yet"). */
 #sc-pay #pay-actions.pay-first{display:block;margin:12px 0 10px;font-size:15px;}
+/* DA1: a solid backing over the bright Pay blue, as the profile-photo prompt has (dark: 4.5:1 and up). */
+#sc-pay #pay-actions.pay-first{background:linear-gradient(180deg,rgba(12,24,46,.96),rgba(8,18,37,.96));}
+body.light #sc-pay #pay-actions.pay-first{background:#fff8e1;}
 #sc-pay #pay-actions.pay-first .pay-first-t{margin:0 0 12px;line-height:1.5;}
 #sc-pay #pay-actions.pay-first button.ab{width:100%;min-height:48px;border-radius:12px;}
 /* The Pay log waits off the page; Pay ⋮ → Pay log shows it in its sheet. */

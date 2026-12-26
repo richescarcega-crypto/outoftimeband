@@ -458,9 +458,16 @@ test('MIG3 the band uses what moved (Rich): the familiar gig → its setlist (or
   assert.deepEqual(pay.rows.filter((r) => !unknown.test(r)).map(cents), r968Rows.filter((r) => !unknown.test(r)).map(cents), 'established payouts: same net and cut as r968');
   assert.deepEqual(pay.rows.filter((r) => unknown.test(r)).map(strip), r968Rows.filter((r) => unknown.test(r)).map(strip), 'the others: same net');
   assert.ok(pay.rows.filter((r) => unknown.test(r)).every((r) => /⚠ split not on record/.test(r)), JSON.stringify(pay.rows));
-  assert.equal(cents(pay.total), cents(S.r968Pay.total), 'the band total is the same');
-  // "Your share": the sum of Rich's established cuts, to the cent (r968 shows whole dollars over all payouts).
-  const cutSum = S.r968Pay.rows.filter((r) => !unknown.test(r)).reduce((t, r) => t + Math.round(Number(r.match(/You: \$([\d.,]+)/)[1].replace(/,/g, '')) * 100), 0);
+  // PAY-REWORK (Dec 26): the card shows "Band this year" and "Your pay this year"; r968 showed every year. So the band
+  // total is r968's nets for this year's payouts (r968 printed "Venue 2026-11-12 $812.5 You: $135.42"), and the
+  // year that is not this one (Spring Fling, last year) is still in the Pay log above.
+  const yr = String(new Date().getFullYear());
+  const thisYear = (r) => (r.match(/\b(\d{4})-\d{2}-\d{2}\b/) || [])[1] === yr;
+  const netOf = (r) => Math.round(Number(r.match(/\d{4}-\d{2}-\d{2}\s+\$([\d,]+(?:\.\d+)?)/)[1].replace(/,/g, '')) * 100);
+  assert.ok(S.r968Pay.rows.some((r) => !thisYear(r)), 'the stand-in r968 has a payout from another year: ' + JSON.stringify(S.r968Pay.rows));
+  assert.equal(cents(pay.total), '¢' + S.r968Pay.rows.filter(thisYear).reduce((t, r) => t + netOf(r), 0), 'the band total this year is r968\'s nets for this year');
+  // "Your pay this year": the sum of Rich's established cuts this year, to the cent (r968 shows whole dollars over all payouts).
+  const cutSum = S.r968Pay.rows.filter((r) => !unknown.test(r) && thisYear(r)).reduce((t, r) => t + Math.round(Number(r.match(/You: \$([\d.,]+)/)[1].replace(/,/g, '')) * 100), 0);
   assert.equal(cents(pay.mine), '¢' + cutSum, 'Rich\'s share is the sum of his established cuts');
   // Tap Spring Fling: why there is no split.
   await page.locator('#pl .pay-log-row', { hasText: 'Spring Fling' }).click();
