@@ -39,7 +39,7 @@
     '#home-rehvote{box-sizing:border-box;width:100%;margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(79,155,255,.6);border-left:3px solid #4f9bff;background:linear-gradient(135deg,rgba(79,155,255,.20),rgba(6,14,28,.92));color:#fff;font:500 14px/1.35 "Exo 2",sans-serif;flex-shrink:0;}',
     '#home-rehvote[hidden]{display:none!important;}',
     '#home-rehvote[data-mode="owe"]{border-left-color:#ff5a78;}',
-    '#home-rehvote .rvc-k{display:flex;justify-content:space-between;align-items:center;gap:8px;font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#8cc4ff;}',
+    '#home-rehvote .rvc-k{display:flex;justify-content:space-between;align-items:center;gap:8px;font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#b3d8ff;}',   // DA1: 5:1 on the card's blue where it meets Home's blue (#8cc4ff read 4.1:1)
     '#home-rehvote .rvc-tag{flex:0 0 auto;font:800 11px/1.2 "Exo 2",sans-serif;letter-spacing:.3px;color:#fff;background:#d62839;border-radius:10px;padding:2px 8px;}',
     '#home-rehvote .rvc-what{margin-top:4px;font-weight:700;font-size:15px;color:#fff;}',
     '#home-rehvote .rvc-sub{margin-top:2px;font-size:13px;color:#c5cee0;}',
@@ -55,7 +55,7 @@
     '#home-rehvote .rvc-cnt{font-weight:500;color:#c5cee0;font-size:14px;}',
     '#home-rehvote .rvc-links{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:4px;margin-bottom:-2px;}',
     '#home-rehvote .rvc-links .rvc-more{margin-right:auto;}',
-    '#home-rehvote .rvc-lnk{background:none;border:0;padding:3px 2px;min-height:24px;line-height:18px;font:600 13.5px "Exo 2",sans-serif;color:#8cc4ff;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    '#home-rehvote .rvc-lnk{background:none;border:0;padding:3px 2px;min-height:24px;line-height:18px;font:600 13.5px "Exo 2",sans-serif;color:#b3d8ff;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     'body.light #home-rehvote{background:#eaf2ff;color:#1a2a4a;border-color:#2f6fd0;}',
     'body.light #home-rehvote[data-mode="owe"]{border-left-color:#d0204a;}',
     'body.light #home-rehvote .rvc-k{color:#1a56b0;}',
