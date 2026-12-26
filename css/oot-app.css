@@ -404,6 +404,11 @@ body.light.oot-band-mode #no-gigs-card .no-gigs-slot-subtitle{color:#4a5a78;}
 }
 
 /* Calendar swipe + slide animation */
+/* CAL-SWIPE-SELECT (Dec 26): a swipe made with a mouse or trackpad (a desktop browser, an iPad with a trackpad) selected
+   the day numbers and weekday labels it crossed. The selection painted over the grid, and the next swipe that started on
+   it dragged the selected text instead of turning the month, so the calendar stuck on one month. Dates are tapped and
+   swiped, never copied. */
+.cgrid-wrap{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .cgrid-wrap.no-trans .cgrid{transition:none !important;}
 .cgrid-trail{position:absolute;top:0;left:0;right:0;pointer-events:none;opacity:0;}
 .cgrid-trail.show{opacity:.4;}

@@ -1629,6 +1629,8 @@ Then: "whatever makes this app premium… use what you and your team feel is bes
 
 - [ ] **CV-P1 (Galaxy):** Rich's December 2 appointment shows in Month on his phone; on a bandmate's phone December 2 shows nothing of it.
 
+- [x] **CAL-SWIPE-SELECT** *(B)* (Dec 26, from CI). A month swipe made with a mouse or trackpad (a desktop browser, an iPad with a trackpad) selected the dates and weekday labels it crossed. The selection painted over the grid, and the next swipe that began on it dragged the selected text instead of turning the month, so the calendar stuck on one month. *Who got stuck:* anyone swiping months with a mouse; on Dec 26 it stopped HB1–HB6 on January and CGL1 read the selection colour behind the weekday labels (1.14:1). Finger swipes on phones were not affected. *Fix:* the month grid is not text-selectable (`.cgrid-wrap`, css/oot-app.css). *Proof:* every test that turns months through `toMonth` (journeys.mjs) now also checks that no text is selected afterwards; HB1–HB6 and CGL1 pass. *Shortcut:* the check reads the page selection with page.evaluate.
+
 ## Calendar controls and sharing the schedule (SH-*, 2026-12-01)
 
 **Controls:**

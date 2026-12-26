@@ -221,6 +221,9 @@ export function journeys(getServer) {
       if (await page.locator('#cal-drawer .cal-event-detail-card').count()) await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
     }
     assert.equal(await page.evaluate(() => CY * 12 + CM), want, 'calendar month');
+    // CAL-SWIPE-SELECT (Dec 26): a mouse swipe selected the dates it crossed, and the next swipe dragged that text
+    // instead of turning the month (CI: HB1-HB6 stuck on January, CGL1 read the selection colour behind the weekdays).
+    assert.equal(await page.evaluate(() => String(getSelection())), '', 'a swipe across the calendar selects no text');
     await page.evaluate(() => { try { closeDayDrawer(); } catch (e) {} });
   }
   /** Calendar → empty day → GIG → New Gig sheet → Add Gig. */
