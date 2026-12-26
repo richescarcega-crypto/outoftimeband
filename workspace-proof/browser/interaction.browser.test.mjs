@@ -157,7 +157,7 @@ test('IX1–IX3 interaction pass: ⋮ menus everywhere; Proposal Status → Edit
   const R = plus(T, 4), G = plus(T, 5);
   await J.addRehearsal(page, { months: monthsFrom(R), day: R.getDate(), title: 'Run-through', loc: 'The Garage', start: '7:00 PM', end: '9:00 PM' });
   await J.addGig(page, { months: monthsFrom(G), day: G.getDate(), name: 'Harbor Night', venue: 'Harbor Lights Supper Club', loadin: '5:30 PM', settime: '7:30 PM' });
-  // Two open proposals (Calendar ⋮ → Propose a rehearsal, twice).
+  // Two open proposals (Calendar ⋮ → Rehearsal proposals → + New proposal, twice).
   const propose = async (title, dates) => {
     await J.openTab(page, 'cal', '#calendar-hero');
     await page.tap('#cal-viewbar .cal-more');

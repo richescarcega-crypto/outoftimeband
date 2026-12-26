@@ -62,7 +62,7 @@ try {
     await J.addGig(page, { months: monthsFrom(gig), day: gig.getDate(), name: 'Marigold Hall', venue: 'Marigold Hall', city: 'Port Fiction', loadin: '6:00', sc: '7:00', settime: '8:00' });
     await step('rehearsal', async () => {
       await J.openTab(page, 'cal', '#sc-cal .dc');
-      await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="newprop"]');
+      await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
       await page.fill('#reh-sheet .reh-field-title', 'Run-through for Friday');
       await page.click('#reh-sheet .reh-add-date');
       const rows = page.locator('#reh-sheet .reh-date-row');

@@ -4,7 +4,7 @@
 // artist, length filled, his own typing kept) and the duplicate warning; two gigs → Setlists' one compact
 // "Needs setlist" row (nearest first, the other on request) → Add setlist with the gig preselected → it clears;
 // partial lengths on the collapsed card and Find missing times (Type time) updating the total; the gig details' labeled Flyer and
-// Setlist actions with the occasional actions under ⋮; Calendar ⋮ → New rehearsal proposal and, alone in the band,
+// Setlist actions with the occasional actions under ⋮; Calendar ⋮ → Rehearsal proposals → + New proposal and, alone in the band,
 // "Ready to confirm"; Month's quiet Next gig shortcut (not in Agenda); a song suggestion in its own view, back to
 // Pending at the new suggestion, the auto-yes explained, Accept into Songs, then History. Then Dana joins:
 // "Vote needed" for her, nothing for Rich until she votes, then "Ready to confirm" for Rich.
@@ -294,10 +294,10 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   // Agenda: one header per date; short rows: time · name · type.
   assert.match(flat(await page.innerText(`#cal-agenda .ag-day[data-date="${ymd(g1)}"]`)), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+ In 4 days 8:00 PM Show November Party Gig$/);
 
-  // ── 7. One member: Calendar ⋮ → New rehearsal proposal → "Ready to confirm" (his yes is automatic). ──
+  // ── 7. One member: Calendar ⋮ → Rehearsal proposals → + New proposal → "Ready to confirm" (his yes is automatic). ──
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'gigoffer', 'share'], 'GIG-OFFER: a leader\'s Calendar ⋮ has Gig offer');
-  await page.click('#cal-more-menu [data-k="newprop"]');
+  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['proposals', 'gigoffers', 'share'], 'GIG-OFFER: a leader\'s Calendar ⋮ has Gig offer');
+  await page.click('#cal-more-menu [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Solo Run-through');
   await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(plus(6)));
@@ -367,7 +367,7 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   await J.join(dana, await J.inviteLink(page), 'Dana', 'dana@example.test', BAND);
   const dp = dana.page;
   await J.openTab(page, 'cal', '#calendar-hero');
-  await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="newprop"]');
+  await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Duo Rehearsal');
   await page.locator('#reh-sheet .reh-date-row').first().locator('.reh-date').fill(ymd(plus(8)));

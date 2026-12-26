@@ -100,7 +100,7 @@ test('PL1 alert links: a new song suggestion opens Song suggestions on that song
     const day = new Date(); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + 5);
     await J.openTab(pp, 'cal', '#calendar-hero');
     await pp.click('#cal-viewbar .cal-more');
-    await pp.click('#cal-more-menu [data-k="newprop"]');
+    await pp.click('#cal-more-menu [data-k="proposals"]'); await pp.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
     await pp.fill('#reh-sheet .reh-field-title', 'Horn sectional');
     const row = pp.locator('#reh-sheet .reh-date-row').first();
     await row.locator('.reh-date').fill(ymd(day));

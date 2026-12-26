@@ -10947,7 +10947,7 @@ function _ootRenderBandProposals(el){
   el.innerHTML = '';
   var head = _renderProposalsWorkspaceHeader();
   var addBtn = head.querySelector('.r828-proposal-add-btn');
-  if(addBtn && !st.canPropose()) addBtn.style.display = 'none';
+  if(addBtn && !(st.canPropose() && _ootCanProposeRehearsal())) addBtn.style.display = 'none';   // the live role too (GUEST-UI)
   if(addBtn) addBtn.textContent = '+ New proposal';   // the one place to start a proposal (Calendar ⋮ → Rehearsal proposals)
   el.appendChild(head);
   var status = st.status();
@@ -10968,7 +10968,7 @@ function _ootRenderBandProposals(el){
   if(!open.length){
     var empty = document.createElement('div');
     empty.className = 'r828-proposals-empty';
-    empty.textContent = st.canPropose() ? 'No open proposals. Tap + NEW PROPOSAL to suggest rehearsal dates.' : 'No open proposals.';
+    empty.textContent = st.canPropose() ? 'No open proposals. Tap + New proposal to suggest rehearsal dates.' : 'No open proposals.';
     el.appendChild(empty);
   }
   open.forEach(function(p){
@@ -22699,10 +22699,6 @@ function _ootTapPropAction(){
 }
 var _ootTapPropCircle = _ootTapPropAction;
 function _ootCanProposeRehearsal(){ try { return _ootIsBandMode() ? !!_ootRehStore().canPropose() && _ootCan('proposal.create') : true; } catch(e){ return false; } }   // GUEST-UI: the live role too (a bandmate made a guest mid-session)
-function _ootNewProposalFromCal(){
-  if(_ootIsBandMode()){ _ootRehOpenForm(null); return; }
-  try { openNewProposalModal(); } catch(e){}
-}
 function _ootCloseCalMore(){ var m = document.getElementById('cal-more-menu'); if(m) m.remove(); var b = document.querySelector('#cal-viewbar .cal-more'); if(b) b.setAttribute('aria-expanded', 'false'); }
 /** Calendar ⋮: the same bottom sheet as the Songs, Setlists, Chat, Mates and Pay ⋮ menus (Dec 10, Rich: "the calendar
  *  three dots is also the old format"). The backdrop carries the id, so closing any pop menu closes all of it. */
@@ -22720,17 +22716,17 @@ function _ootOpenCalMore(btn){
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
   var items = [];
-  // New rehearsal proposal straight from Month or Agenda (people allowed to propose), then the proposals list:
-  // open ones first, with history (confirmed and canceled) below. One Share band schedule.
-  if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
+  // CAL-MENU-ONE-ROW (Dec 26, the bandleader: "the calendar drop-down menu is much cleaner like that"): one row each.
+  // Rehearsal proposals: open ones first, with history (confirmed and canceled) below; + New proposal sits at the top
+  // of that list for people allowed to propose. One Share band schedule.
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
   if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
-  // CAL-MENU-OFFER-NAMES (Dec 26: "Gig offer" and "Gig offers" read alike): "New gig offer" then "Gig offers", like the
-  // rehearsal pair above it.
-  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but a guest sends one (GIG-OFFER-ANY-MEMBER).
+  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but
+  // a guest sends one (GIG-OFFER-ANY-MEMBER), from + New gig offer at the top of this list, so the row shows whenever
+  // this person may send one or offers exist.
   if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()){
-    if(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend()) items.push({ k:'gigoffer', ico:'+', t:'New gig offer', sub:'A venue offered a date? Ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
-    if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in · open offers and history', fn: OOT_GIG_OFFER_UI.openList });
+    var _gofN = OOT_GIG_OFFER_UI.count(), _gofSend = !!(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend());
+    if(_gofSend || _gofN) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub: _gofN ? 'Who’s in · open offers and history' : 'A venue offered a date? Ask the band first', fn: OOT_GIG_OFFER_UI.openList });
   }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   // The subtitle names what this menu holds for this person (GIG-OFFER added offers; it read "Rehearsal proposals and
@@ -22738,7 +22734,7 @@ function _ootOpenCalMore(btn){
   var _has = function(k){ return items.some(function(it){ return it.k === k; }); };
   var _subs = [];
   if(_ootCan('proposal.read')) _subs.push('rehearsal proposals');
-  if(_has('gigoffer') || _has('gigoffers')) _subs.push('gig offers');
+  if(_has('gigoffers')) _subs.push('gig offers');
   _subs.push('sharing the schedule');
   var _sub = _subs.length > 1 ? _subs.slice(0, -1).join(', ') + ' and ' + _subs[_subs.length - 1] : _subs[0];
   sheet.querySelector('.songs-sheet-sub').textContent = _sub.charAt(0).toUpperCase() + _sub.slice(1);

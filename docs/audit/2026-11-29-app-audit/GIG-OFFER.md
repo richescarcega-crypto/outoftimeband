@@ -17,7 +17,7 @@ zone, never after the "answer by" day or once the dates have passed).
 
 ## 1. What the leader does (sending: any bandmate, section 1b)
 
-- **Calendar → tap a day → Gig offer** ("A venue offered this date: ask the band first"), or **Calendar ⋮ → Gig offer**.
+- **Calendar → tap a day → Gig offer** ("A venue offered this date: ask the band first"), or **Calendar ⋮ → Gig offers → + New gig offer** (CAL-MENU-ONE-ROW, Dec 26).
 - The form (same sheet as a rehearsal proposal): Venue, Street address, City, Date (up to three, "+ Add another date
   option"), Load-in, Sound check, Set time, Answer by (optional), **Offered fee · leaders only**, Notes, **Post to the band** (with the line "Your bandmates see it on Home and answer In, Maybe or Out."; SEND-TO-BAND-LABEL, Dec 26).
 - After sending: "Gig offer sent to 4 bandmates. Each answers In, Maybe or Out on their phone." The offer's sheet opens:
@@ -61,7 +61,7 @@ zone, never after the "answer by" day or once the dates have passed).
 ## 1b. A musician sends one (GIG-OFFER-ANY-MEMBER)
 
 - The same entries as a leader: **Calendar → tap a day → Gig offer** (in "What kind of event?", next to Propose
-  rehearsal, Blackout and Personal) and **Calendar ⋮ → Gig offer**; Calendar ⋮ → Gig offers has **+ New gig offer**.
+  rehearsal, Blackout and Personal) and Calendar ⋮ → Gig offers, which has **+ New gig offer** at the top (the separate Calendar ⋮ row went in CAL-MENU-ONE-ROW).
   The Assistant opens the same form for a musician ("Elks Lodge wants us Saturday"); asking it to *book* a gig still
   offers "Suggest it to the band" (CHECKLIST GIG-OFFER-ASSIST-SUGGEST).
 - The form is the leader's without **Offered fee · leaders only** (the fee is owners' and admins' only; a musician

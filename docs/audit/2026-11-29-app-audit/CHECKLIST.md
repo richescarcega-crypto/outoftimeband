@@ -6072,7 +6072,30 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
   and sees the card and its buttons without scrolling; then Not quite → the choices in view.
 
-- [x] **CAL-MENU-OFFER-NAMES** (Dec 26, bandleader on his phone): Calendar ⋮ listed "Gig offer" and "Gig offers" one above the other, nearly the same word. Now "New gig offer" (+ icon, "A venue offered a date? Ask the band first") and "Gig offers" ("Who's in · open offers and history"), the same pattern as "New rehearsal proposal" / "Rehearsal proposals" above them. Who gets stuck: anyone reading the menu fast. Proof: guestui GU musician Calendar ⋮ list; CI.
+- [x] **CAL-MENU-OFFER-NAMES** (Dec 26, bandleader on his phone): Calendar ⋮ listed "Gig offer" and "Gig offers" one above the other, nearly the same word. Now "New gig offer" (+ icon, "A venue offered a date? Ask the band first") and "Gig offers" ("Who's in · open offers and history"), the same pattern as "New rehearsal proposal" / "Rehearsal proposals" above them. Who gets stuck: anyone reading the menu fast. Proof: guestui GU musician Calendar ⋮ list; CI. **Closed by CAL-MENU-ONE-ROW** (the separate New rows are gone).
+- [x] **CAL-MENU-ONE-ROW** (Dec 26, the bandleader approved design M3 option A, "one row each": "the calendar drop-down
+  menu is much cleaner like that, make that change"). Calendar ⋮ had four rows for two things (New rehearsal proposal,
+  Rehearsal proposals, New gig offer, Gig offers). Now one row each: **Rehearsal proposals** (anyone who may read them)
+  and **Gig offers** (shown whenever this person may send one or offers exist; with none yet it reads "A venue offered a
+  date? Ask the band first"). Each list starts with its own + New, which opens the same form the removed row did:
+  **+ New proposal** (people allowed to propose; it now also checks the live role, as the old row did) and **+ New gig
+  offer** (every bandmate but a guest). Empty lists say how to start ("No open proposals. Tap + New proposal to
+  suggest rehearsal dates." and "No open gig offers. When a venue offers a date, tap + New gig offer to ask the band
+  who's in."). Calendar → a day → Gig offer / Propose rehearsal and Home's "+ Plan a rehearsal" are unchanged. Find:
+  "propose a rehearsal" and "gig offer" now open the list with + New ringed (js/oot-find.js).
+  **Who gets stuck:** nobody new; a musician who learned "New rehearsal proposal" finds it one tap deeper, at the top
+  of the list it belongs to. **Proof:** browser CALMENU1 (a member sends a gig offer from Gig offers → + New gig
+  offer; the bandleader sees it on Home) and CALMENU2 (the bandleader proposes from Rehearsal proposals → + New
+  proposal; the bandmate's Home asks for the vote), plus the updated rehearsalflow, galaxyreview, guestui, gigoffer,
+  gigofferdelete, rehvotecard, menuconsistency and the proposal stories; unit FIND1/FIND2. Pictures (not committed):
+  calmenu-pictures/, before and after, dark and light.
+- [ ] **CAL-MENU-REFILM** (batched re-film; don't film alone) **propose-rehearsal** (Find a rehearsal date everyone can
+  make) says and taps "New rehearsal proposal" in Calendar ⋮, which is gone. Its script now has "From the menu, tap
+  Rehearsal proposals." and a new line "add": "At the top of the list, tap New proposal."; the test walks it. Needs new
+  narration for "new" and "add". Re-film with REH-VOTE-CARD-REFILM (same lesson). The gig-offer lesson starts from
+  Calendar → a day → Gig offer, so its words don't change. Lessons that open Calendar ⋮ only off camera
+  (notifications) need nothing. **Who gets stuck:** a musician following the video looks for a menu row that isn't
+  there. **Proof:** re-filmed (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, TS-QUIET passes.
 
 ## REH-VOTE-HOME-CARD: the rehearsal vote card on Home (the bandleader, Dec 26: "Yes build the rehearsal card like the pictures")
 - [x] **REH-VOTE-HOME-CARD** A bandmate who owes a vote on an open rehearsal proposal had only a small red REHEARSAL VOTE

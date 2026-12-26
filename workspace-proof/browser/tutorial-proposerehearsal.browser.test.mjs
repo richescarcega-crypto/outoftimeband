@@ -2,7 +2,7 @@
 // template 2, paced by tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs) on Thursday Dec 10: Harbor
 // Street Band with its history and Pier Street Social on Saturday Dec 19, with no rehearsal booked before it (the
 // Run-through for Pier Street is left out: this lesson makes it).
-// Pat: Calendar ⋮ → New rehearsal proposal → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post
+// Pat: Calendar ⋮ → Rehearsal proposals → + New proposal → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post
 // proposal. Sam: Home's blue rehearsal vote card → Choose dates → Monday Can't, Tuesday Yes → Save vote; back on Home the
 // card shows his answer (REH-VOTE-HOME-CARD, Dec 26; the take on file shows the older red pill: re-film). Eli, Jo and Dana
 // vote off camera (Monday: Eli Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal card (Everyone has
@@ -160,13 +160,17 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   assert.equal(flat(await p.locator('#calendar-hero .oot-hero-title').innerText()), 'Calendar');
   await untilWord(L, R, 'dots', ' To propose');
   await P.quick(pat, p.locator('#cal-viewbar .cal-more'));
-  const np = p.locator('#cal-more-menu [data-k="newprop"]');
+  // CAL-MENU-ONE-ROW (Dec 26): Calendar ⋮ → Rehearsal proposals, then + New proposal at the top of the list.
+  const np = p.locator('#cal-more-menu [data-k="proposals"]');
   await np.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   R.say(pat, 'menu');
   await P.settle(pat);
   R.say(pat, 'new');
-  await P.tap(pat, np, 'New rehearsal proposal', np.locator('.songs-sheet-btn-label'));
+  await P.tap(pat, np, 'Rehearsal proposals', np.locator('.songs-sheet-btn-label'));
+  R.say(pat, 'add');
+  const add = p.locator('#proposals-list .r828-proposal-add-btn');
+  await P.tap(pat, add, 'New proposal');
   await p.waitForSelector('#reh-sheet .reh-field-title');
   // REH-TITLE: the title starts empty, with Rehearsal as its placeholder (it was a value, and typing went in front of it).
   assert.deepEqual([await p.inputValue('#reh-sheet .reh-field-title'), await p.getAttribute('#reh-sheet .reh-field-title', 'placeholder')], ['', 'Rehearsal']);

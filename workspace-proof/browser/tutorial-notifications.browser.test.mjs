@@ -112,7 +112,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${B}/library`)).length, HARBOR_SONGS.length);
   await J.openTab(p, 'cal', '#calendar-hero');
   await p.click('#cal-viewbar .cal-more');
-  await p.click('#cal-more-menu [data-k="newprop"]');
+  await p.click('#cal-more-menu [data-k="proposals"]'); await p.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
   await p.fill('#reh-sheet .reh-field-title', REH_TITLE);
   for (const [i, day] of REH_DAYS.entries()) {
     if (i) await p.click('#reh-sheet .reh-add-date');
@@ -123,6 +123,8 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   }
   await p.click('#reh-sheet .reh-save-proposal');
   await waitForToast(p, (t) => t.text.includes('Proposal posted'));
+  // CAL-MENU-ONE-ROW: the proposal starts from the list, which stays open behind the form; closed, as before.
+  if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
   await J.closeOverlays(p);
   // A minute later: Pat suggests a song (pastes its link).
   await p.evaluate(clockScript(WED));   // SHORTCUT: a minute passes on Pat's phone

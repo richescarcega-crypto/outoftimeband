@@ -49,11 +49,11 @@ test('GD-VOTE Show me: Sam votes on Pat\'s rehearsal dates, tap by tap, ending o
   const sam = await J.phone('GDVOTE-sam', [], null, CTX); const sp = sam.page;
   const voice = voiceLog(sp);
   await J.join(sam, link, 'Sam Rivers', 'sam@example.test', 'Harbor Street Band');
-  // Pat: Calendar ⋮ → New rehearsal proposal → two dates → Post proposal.
+  // Pat: Calendar ⋮ → Rehearsal proposals → + New proposal → two dates → Post proposal.
   const d1 = dayAhead(4), d2 = dayAhead(6);
   await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
   await p.click('#cal-viewbar .cal-more');
-  await p.click('#cal-more-menu [data-k="newprop"]');
+  await p.click('#cal-more-menu [data-k="proposals"]'); await p.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
   await p.waitForSelector('#reh-sheet .reh-field-title');
   await p.fill('#reh-sheet .reh-field-title', 'Run-through');
   const rows = p.locator('#reh-sheet .reh-date-row');

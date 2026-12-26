@@ -2,8 +2,8 @@
 // rehearsal vote card, under the gig offer card and shaped like it.
 // Fictional band "The Night Owls": Pat (owner, proposes), Sam and Jo (members). Phone width 390 × 844.
 //
-//   RVC1 Pat starts the band; Sam and Jo join with Pat's invite link. Pat sends a gig offer (Calendar ⋮ → Gig offer) and
-//        proposes a single-date rehearsal at Sam's garage (Calendar ⋮ → New rehearsal proposal).
+//   RVC1 Pat starts the band; Sam and Jo join with Pat's invite link. Pat sends a gig offer (Calendar ⋮ → Gig offers → + New gig offer) and
+//        proposes a single-date rehearsal at Sam's garage (Calendar ⋮ → Rehearsal proposals → + New proposal).
 //        Sam's Home: the blue card right under the gig offer card ("Rehearsal vote — can you make it?", the date, time
 //        and place, "From Pat · 1 of 3 answered", a red "Vote needed" tag, Yes · Maybe · Can't); the rehearsal pill
 //        reads "Vote open above" (no red REHEARSAL VOTE tile, no strip, no second ask over the logo).
@@ -109,7 +109,7 @@ const redIn = (page, sel, allow = '') => page.evaluate(([s, a]) => {
 async function propose(page, title, dates, location) {
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
-  await page.click('#cal-more-menu [data-k="newprop"]');
+  await page.click('#cal-more-menu [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', title);
   if (location) await page.fill('#reh-sheet .reh-field-location', location);
@@ -127,7 +127,7 @@ async function propose(page, title, dates, location) {
 async function gigOffer(page, venue) {
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
-  await page.click('#cal-more-menu [data-k="gigoffer"]');
+  await page.click('#cal-more-menu [data-k="gigoffers"]'); await page.click('#reh-sheet .gof-new');   // CAL-MENU-ONE-ROW
   await page.waitForSelector('#reh-sheet .gof-form');
   await page.fill('#reh-sheet .gof-f-venue', venue);
   await page.fill('#reh-sheet .gof-f-settime', '21:00');

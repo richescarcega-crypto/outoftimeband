@@ -109,11 +109,11 @@ for (const mode of ['dark', 'light']) {
     const sam = await J.phone('DOT-sam-' + mode, [], lightInit(mode), PHONE), sp = sam.page;
     sp.on('dialog', (x) => x.dismiss().catch(() => {}));
     await J.join(sam, link, 'Sam Okafor', 'sam.dot.' + mode + '@example.test', BAND);
-    // Pat proposes one date a week out: Calendar ⋮ → New rehearsal proposal → name, date, times → Post proposal.
+    // Pat proposes one date a week out: Calendar ⋮ → Rehearsal proposals → + New proposal → name, date, times → Post proposal.
     const d = new Date(Date.now() + 7 * 864e5), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
     await p.click('#cal-viewbar .cal-more');
-    await p.locator('#cal-more-menu [data-k="newprop"]').click();
+    await p.locator('#cal-more-menu [data-k="proposals"]').click(); await p.locator('#proposals-list .r828-proposal-add-btn').click();   // CAL-MENU-ONE-ROW: + New proposal tops the list
     await p.fill('#reh-sheet .reh-field-title', 'Run-through');
     const row = p.locator('#reh-sheet .reh-date-row').first();
     await row.locator('.reh-date').fill(ymd);
@@ -229,7 +229,7 @@ for (const mode of ['dark', 'light']) {
     await J.join(sam, link, 'Sam Okafor', 'sam.plc.' + mode + '@example.test', BAND);
     await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
     await p.click('#cal-viewbar .cal-more');
-    await p.locator('#cal-more-menu [data-k="newprop"]').click();
+    await p.locator('#cal-more-menu [data-k="proposals"]').click(); await p.locator('#proposals-list .r828-proposal-add-btn').click();   // CAL-MENU-ONE-ROW: + New proposal tops the list
     await p.fill('#reh-sheet .reh-field-title', 'Run-through');
     const row = p.locator('#reh-sheet .reh-date-row').first();
     await row.locator('.reh-date').fill(ymdAt(7));

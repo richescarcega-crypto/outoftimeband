@@ -578,11 +578,15 @@ test('GOD6 a musician sends a gig offer (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band
   await ep.reload(); await J.homeShows(ep, S.NAME);
   // Named shortcut: the test reads Eli's role from the page (he joined by invitation as a musician; nobody changed it).
   await ep.waitForFunction(() => typeof _ootMyBandRole === 'function' && _ootMyBandRole() === 'member', null, { timeout: 15000 });
-  // Calendar ⋮: Gig offer is there for him now, beside the list of offers.
+  // Calendar ⋮ → Gig offers: + New gig offer is there for him now (CAL-MENU-ONE-ROW: one row, + New tops the list).
   await J.openTab(ep, 'cal', '#calendar-hero');
   await ep.click('#cal-viewbar .cal-more');
-  await ep.waitForSelector('#cal-more-menu [data-k="gigoffer"]');
-  assert.equal(await ep.locator('#cal-more-menu [data-k="gigoffer"]').count(), 1, 'one Gig offer entry in Calendar ⋮');
+  await ep.waitForSelector('#cal-more-menu [data-k="gigoffers"]');
+  assert.equal(await ep.locator('#cal-more-menu [data-k="gigoffers"]').count(), 1, 'one Gig offers entry in Calendar ⋮');
+  await ep.click('#cal-more-menu [data-k="gigoffers"]');
+  await ep.waitForSelector('#reh-sheet .gof-new');
+  assert.equal(await ep.locator('#reh-sheet .gof-new').count(), 1, 'one + New gig offer in the list');
+  await ep.click('#reh-sheet button[aria-label="Close"]'); await ep.waitForSelector('#reh-sheet', { state: 'detached', timeout: 5000 });
   await J.closeOverlays(ep);
   // The day he was told about: "What kind of event?" offers Gig offer once, next to Propose rehearsal.
   const before = Object.keys(await bandDocs(B, 'gigOffers'));

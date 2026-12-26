@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home's blue rehearsal vote card → Choose dates (REH-VOTE-HOME-CARD, Dec 26) → Monday Can't, Tuesday Yes → Save vote; back on Home the card shows the answer and the count (request 225: the vote stays on Home). (Eli, Jo and Dana vote off camera.) Pat: Home's card (Everyone has answered) → See who's in → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
+  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → Rehearsal proposals → + New proposal (CAL-MENU-ONE-ROW, Dec 26: one row each in Calendar ⋮; re-film pending) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home's blue rehearsal vote card → Choose dates (REH-VOTE-HOME-CARD, Dec 26) → Monday Can't, Tuesday Yes → Save vote; back on Home the card shows the answer and the count (request 225: the vote stays on Home). (Eli, Jo and Dana vote off camera.) Pat: Home's card (Everyone has answered) → See who's in → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -31,7 +31,12 @@
     {
       "id": "new",
       "who": "pat",
-      "text": "From the menu, tap New rehearsal proposal."
+      "text": "From the menu, tap Rehearsal proposals."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "At the top of the list, tap New proposal."
     },
     {
       "id": "dates",

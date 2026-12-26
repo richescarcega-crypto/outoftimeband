@@ -2,7 +2,7 @@
 // Fictional band "Fictional Fridays": Rich (owner, proposes), Dana (votes yes), Sam (can't make any date),
 // Lee (hasn't answered) and Kim (votes while Rich's nudge preview is open). Galaxy width with Chrome's bar (412 × 770).
 //
-// What each person does is what they would tap on their own phone: Calendar ⋮ → Propose a rehearsal; the open-proposals
+// What each person does is what they would tap on their own phone: Calendar ⋮ → Rehearsal proposals → + New proposal; the open-proposals
 // calendar-circle; Vote; the status's Nudge button with a note; the proposal's ⋮ → Edit / Cancel; Confirm; the
 // rehearsal on the Calendar → Share rehearsal → text message / Download calendar file (.ics).
 //
@@ -145,13 +145,13 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   const page = rich.page;
   const A = plus(new Date(new Date().setHours(12, 0, 0, 0)), 6), B = plus(A, 2), B2 = plus(A, 3);
 
-  // 1. Rich: Calendar ⋮ → Propose a rehearsal. Two dates, 7–9 PM, at the Garage.
+  // 1. Rich: Calendar ⋮ → Rehearsal proposals → + New proposal. Two dates, 7–9 PM, at the Garage.
   await J.openTab(page, 'cal', '#calendar-hero');
   assert.equal(await page.locator('#cal-viewbar .cal-action').count(), 0, 'no action button before anything is proposed');
   await page.click('#cal-viewbar .cal-more');
-  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['newprop', 'proposals', 'gigoffer', 'share'], 'GIG-OFFER (Dec 24): a leader\'s Calendar ⋮ also has Gig offer');
+  assert.deepEqual(await page.$$eval('#cal-more-menu button[data-k]', (bs) => bs.map((b) => b.getAttribute('data-k'))), ['proposals', 'gigoffers', 'share'], 'GIG-OFFER (Dec 24): a leader\'s Calendar ⋮ also has Gig offer');
   await shot(page, 'rf1-a-calendar-menu');
-  await page.click('#cal-more-menu [data-k="newprop"]');   // Calendar ⋮ → New rehearsal proposal
+  await page.click('#cal-more-menu [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list   // Calendar ⋮ → Rehearsal proposals → + New proposal
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', 'Spring Set Run-through');
   await page.fill('#reh-sheet .reh-field-location', 'The Garage, 12 Elm Street, Port Fiction');

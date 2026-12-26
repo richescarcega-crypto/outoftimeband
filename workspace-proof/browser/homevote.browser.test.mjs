@@ -5,7 +5,7 @@
 // the proposer picks the date; with a rehearsal already booked, the vote shows as a strip under the pills.
 // Fictional band "Fictional Fridays": Pat (owner, proposes), Dana and Sam (members). Galaxy width (412 × 770).
 //
-// Each person does what they would on their own phone: Calendar ⋮ → New rehearsal proposal; Home's rehearsal card
+// Each person does what they would on their own phone: Calendar ⋮ → Rehearsal proposals → + New proposal; Home's rehearsal card
 // (Yes / Maybe, See who's in); the tile or strip → the proposal's status → Vote; Confirm.
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright, each its own browser context;
@@ -100,7 +100,7 @@ async function later(s, hours) {
 async function propose(page, title, date) {
   await J.openTab(page, 'cal', '#calendar-hero');
   await page.click('#cal-viewbar .cal-more');
-  await page.click('#cal-more-menu [data-k="newprop"]');
+  await page.click('#cal-more-menu [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
   await page.waitForSelector('#reh-sheet .reh-field-title');
   await page.fill('#reh-sheet .reh-field-title', title);
   const row = page.locator('#reh-sheet .reh-date-row').first();
@@ -128,7 +128,7 @@ test('HV1 an open rehearsal vote on every Home: the card asks Dana and Sam; a da
   await home(dp);
   assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', 'NO REHEARSAL Nothing booked + Plan a rehearsal', 'empty'), 'NO REHEARSAL Nothing booked + Plan a rehearsal');
 
-  // 1. Pat proposes one date (Calendar ⋮ → New rehearsal proposal).
+  // 1. Pat proposes one date (Calendar ⋮ → Rehearsal proposals → + New proposal).
   await propose(p, 'Winter Set Run-through', A);
 
   // 2. Dana's Home: the card asks for her vote; the pill points up to it (no red tile, no strip).

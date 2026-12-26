@@ -777,7 +777,8 @@
         nw.onclick = function () { openForm({}); };
         box.appendChild(nw);
       }
-      if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help'; e.textContent = 'No open gig offers.'; box.appendChild(e); }
+      // CAL-MENU-ONE-ROW: the list is where an offer starts, so an empty list says how.
+      if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help gof-empty'; e.textContent = canSend() ? 'No open gig offers. When a venue offers a date, tap + New gig offer to ask the band who\u2019s in.' : 'No open gig offers.'; box.appendChild(e); }
       open.concat(past).forEach(function (o, i) {
         if (i === open.length && past.length) { var hh = doc.createElement('div'); hh.className = 'gof-help'; hh.style.margin = '12px 2px 6px'; hh.textContent = 'History · booked, declined and expired'; box.appendChild(hh); }
         var c = card(o, { list: true }); c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', 'Open gig offer: ' + GO().placeOf(o)); c.onclick = function () { openOffer(o.id); }; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOffer(o.id); } };

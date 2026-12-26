@@ -103,6 +103,10 @@ export function journeys(getServer) {
     if (await x.count()) await x.first().click();
     // A payout opened from the Pay log sheet, then the log itself (Dec 11): closed with their ×, top one first.
     for (const id of ['oot-pay-split', 'oot-pay-log']) if (await page.locator('#' + id + ' .ps-close').count()) await page.locator('#' + id + ' .ps-close').first().click();
+    // CAL-MENU-ONE-ROW (Dec 26): a proposal starts from Calendar ⋮ → Rehearsal proposals → + New proposal, so the list
+    // stays open behind the posted proposal: its ×, as a person would (only when no sheet is open over it).
+    const px = page.locator('#proposals-list .r828-proposal-close-btn');
+    if (!(await page.locator('#reh-sheet').count()) && await px.isVisible().catch(() => false)) await px.click().catch(() => {});
   }
   // Band Pay tab: the log sits behind the "Pay log" pill; a person taps it to see the payouts (a sheet).
   async function openPayLog(page) {

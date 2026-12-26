@@ -1441,3 +1441,13 @@ it in other places too: sentence structure and word choice.
   first); letter headers and an A–Z index (tap or slide) from 15. Everything else about Contacts is unchanged.
 - **Proof:** browser CT6 (contacts.browser.test.mjs), CT1 and CT5 updated, unit CT-U6. CHECKLIST MATES-CONTACTS-COMPACT;
   two lessons to re-film (CONTACTS-COMPACT-REFILM). Nothing is live until the next publish.
+
+## 454 — Dec 26: Rich: "the calendar drop-down menu is much cleaner like that, make that change" (CAL-MENU-ONE-ROW)
+- Approved design M3 option A, "one row each", for Calendar ⋮.
+- **Built:** Calendar ⋮ has one row for Rehearsal proposals and one for Gig offers (the separate "New rehearsal
+  proposal" and "New gig offer" rows are gone). Each list starts with its own + New (+ New proposal, + New gig offer),
+  which opens the same form; empty lists say how to start. Gig offers shows whenever the person may send one or offers
+  exist. Calendar → a day and Home's "+ Plan a rehearsal" are unchanged. Find and the tests follow the new path.
+- **Proof:** browser CALMENU1 and CALMENU2 (calmenu.browser.test.mjs) and the updated proposal and gig offer stories.
+  CHECKLIST CAL-MENU-ONE-ROW (closes CAL-MENU-OFFER-NAMES); propose-rehearsal re-film batched (CAL-MENU-REFILM).
+  Nothing is live until the next publish.

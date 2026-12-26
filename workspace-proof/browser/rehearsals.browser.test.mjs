@@ -858,7 +858,7 @@ test('RS11 every date passed with none confirmed: "Expired: no date confirmed" i
     const list = document.getElementById('proposals-list');
     return Array.from(list.querySelectorAll('.r828-proposals-empty, .reh-history-head, .reh-card')).map((e) => e.classList.contains('reh-card') ? 'card:' + e.getAttribute('data-proposal-id') : e.textContent.trim());
   }, SAME_ID);
-  assert.deepEqual(layout, ['No open proposals. Tap + NEW PROPOSAL to suggest rehearsal dates.', 'History · confirmed, canceled and expired', 'card:' + SAME_ID]);
+  assert.deepEqual(layout, ['No open proposals. Tap + New proposal to suggest rehearsal dates.', 'History · confirmed, canceled and expired', 'card:' + SAME_ID]);
   await shot(avery.page, 'RS11-expired-dark');
   // No red dot on Calendar ⋮ and no "Vote needed" or ready-to-confirm button.
   await avery.page.click('#tb-cal');

@@ -188,7 +188,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
     ['Flyer ⋮', async () => { await flyer(); await page.click('#oot-flyer .oot-pop-kebab'); }, MENU, { action: true, danger: [] }],
     ['Gig options ⋮', async () => { await J.openGig(page, { months: m, day: gig.getDate() }); await page.click('#gig-detail-modal.on .oot-detail-kebab'); }, MENU, { action: true }],
     ['A proposal’s ⋮', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-more-menu [data-k="proposals"]'); await page.locator('#proposals-list .reh-card .reh-more').first().click(); }, MENU, { action: true, danger: ['Cancel proposal'] }],
-    ['Calendar ⋮ → Propose rehearsal', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-action-sheet [data-k="newprop"]'); },
+    ['Calendar ⋮ → Rehearsal proposals → + New proposal', async () => { await J.openTab(page, 'cal', '#sc-cal .dc'); await page.click('#cal-viewbar .cal-more'); await page.click('#cal-action-sheet [data-k="proposals"]'); await page.click('#proposals-list .r828-proposal-add-btn'); },
       { sheet: '#reh-sheet .reh-sheet-box', title: '.reh-sheet-title', close: 'button[aria-label="Close"]', labels: 'label, .oot-form-label' }],
     // Songs
     ['Songs ⋮', tabMenu('songs', '#songs-menu-btn', '#songs-menu-btn'), MENU, { action: true }],

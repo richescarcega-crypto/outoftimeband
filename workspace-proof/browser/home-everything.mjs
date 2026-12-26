@@ -122,7 +122,7 @@ step('Pat proposes rehearsal dates');
 const d1 = new Date(Date.now() + 4 * 864e5), d2 = new Date(Date.now() + 6 * 864e5);
 await J.openTab(p, 'cal', '#calendar-hero');
 await p.click('#cal-viewbar .cal-more');
-await p.locator('#cal-more-menu [data-k="newprop"]').click();
+await p.locator('#cal-more-menu [data-k="proposals"]').click(); await p.locator('#proposals-list .r828-proposal-add-btn').click();   // CAL-MENU-ONE-ROW: + New proposal tops the list
 await p.waitForSelector('#reh-sheet .reh-field-title');
 await p.fill('#reh-sheet .reh-field-title', 'New Year\'s Eve prep');
 await p.fill('#reh-sheet .reh-field-location', 'The Garage');

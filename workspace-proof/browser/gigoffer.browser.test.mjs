@@ -139,18 +139,21 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   const p = ph.pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
 
-  // For the pictures: the rehearsal proposal form beside the offer form (Calendar ⋮ → New rehearsal proposal).
+  // For the pictures: the rehearsal proposal form beside the offer form (Calendar ⋮ → Rehearsal proposals → + New proposal).
   await J.openTab(p, 'cal', '#calendar-hero');
   await p.click('#cal-viewbar .cal-more');
   const calMenu = await p.$$eval('#cal-more-menu [data-k]', (b) => b.map((x) => x.getAttribute('data-k')));
-  assert.ok(calMenu.includes('gigoffer'), 'Calendar ⋮ has Gig offer for the bandleader: ' + calMenu);
-  const newReh = p.locator('#cal-more-menu [data-k]', { hasText: /New rehearsal proposal/ });
+  assert.ok(calMenu.includes('gigoffers'), 'Calendar ⋮ has Gig offers for the bandleader: ' + calMenu);
+  const newReh = p.locator('#cal-more-menu [data-k="proposals"]');
   if (await newReh.count()) {
     await newReh.first().click();
+    await p.click('#proposals-list .r828-proposal-add-btn');   // CAL-MENU-ONE-ROW: + New proposal tops the list
     await p.waitForSelector('#reh-sheet .reh-sheet-box');
     await shoot(p, 'compare-rehearsal-proposal-form');
     await p.click('#reh-sheet [aria-label="Close"], #reh-sheet .reh-sheet-close').catch(async () => { await p.keyboard.press('Escape'); });
     await p.waitForSelector('#reh-sheet', { state: 'detached', timeout: 5000 }).catch(() => {});
+    // CAL-MENU-ONE-ROW: the form opened from the proposals list, which stays open behind it; closed, as a person would.
+    if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
   } else await p.keyboard.press('Escape');
   await J.closeOverlays(p);
 
