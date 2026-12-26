@@ -29,7 +29,8 @@ const SHEETS = [
   { file: 'js/oot-app.js', fn: '_ootOpenPersonalSheet', label: 'Delete personal event', cls: 'ps-delete' },          // P1
   { file: 'js/oot-app.js', fn: '_ootAvRender', label: 'Delete unavailability', cls: 'av-delete', via: '_ootGdTrash' },  // P2
   { file: 'js/oot-app.js', fn: 'openImportantDateModal', label: 'Delete custom date', cls: 'idate-delete-btn', via: '_ootTrashify' },   // P3
-  { file: 'js/oot-app.js', fn: 'openBlackoutSheet', label: 'Delete blackout', cls: 'bo-delete', via: '_ootGdTrash' }   // P8 (r968 blackout)
+  { file: 'js/oot-app.js', fn: 'openBlackoutSheet', label: 'Delete blackout', cls: 'bo-delete', via: '_ootGdTrash' },   // P8 (r968 blackout)
+  { file: 'js/oot-app.js', fn: '_ootRehStatusDeleteFoot', label: 'Delete proposal', cls: 'reh-delete' }   // REH-DELETE: Proposal status (pinned foot)
 ];
 /** One function's source (from "function name(" to the next top-level function). */
 function fnSrc(src, name) {

@@ -3,7 +3,7 @@
 // Lee (hasn't answered) and Kim (votes while Rich's nudge preview is open). Galaxy width with Chrome's bar (412 × 770).
 //
 // What each person does is what they would tap on their own phone: Calendar ⋮ → Rehearsal proposals → + New proposal; the open-proposals
-// calendar-circle; Vote; the status's Nudge button with a note; the proposal's ⋮ → Edit / Cancel; Confirm; the
+// calendar-circle; Vote; the status's Nudge button with a note; the proposal's ⋮ → Edit; the status's red can (Delete); Confirm; the
 // rehearsal on the Calendar → Share rehearsal → text message / Download calendar file (.ics).
 //
 // Shortcuts that remain (named, per CLAUDE.md):
@@ -131,7 +131,7 @@ async function setLight(page, on) {
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));
 }
 
-test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no answer → status for each person → nudge with a note while someone votes → edit one date → confirm → open from Calendar → share and export; a second proposal canceled clears the circle and stops reminders; Back, larger text, both themes, last Agenda row', async () => {
+test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no answer → status for each person → nudge with a note while someone votes → edit one date → confirm → open from Calendar → share and export; a second proposal deleted clears the circle and stops reminders; Back, larger text, both themes, last Agenda row', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('RF1-rich', [], null, CTX);
   await rich.ctx.addInitScript(SHARE_SHEET);
@@ -386,7 +386,7 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   assert.ok(cLight.ratio >= 4.5, 'Save changes, light theme: ' + JSON.stringify(cLight));
   await phoneBack(page); await phoneBack(page);
 
-  // 8. A second proposal; Rich cancels it from its ⋮ → nothing left to act on, reminders stop.
+  // 8. A second proposal; Rich deletes it with its status sheet's red can (REH-DELETE) → nothing left to act on, reminders stop.
   await J.openTab(page, 'cal', '#calendar-hero');
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
   await page.click('#cal-viewbar .cal-more');
@@ -405,22 +405,19 @@ test('RF1 rehearsal coordination: propose two dates → yes / can\'t any / no an
   await phoneBack(page);
   assert.equal(await page.locator('#reh-sheet').count(), 0, 'Back: status closed');
   await openStatus(page);
-  await page.click('#reh-sheet .reh-more');
-  await page.click('body > .oot-action-backdrop .reh-more-menu [data-reh-action="cancel"]');
+  await page.click('#reh-sheet .oot-sheet-foot .reh-delete');
   await page.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(await page.innerText('#app-confirm'), /"Backup Session" will show as Canceled\. Voting closes and reminders stop\./);
-  await shot(page, 'rf1-s-cancel-names-proposal');
+  assert.match(await page.innerText('#app-confirm'), /Delete Backup Session\?[\s\S]*It disappears for the whole band, votes and all\. This can’t be undone\./);
+  await shot(page, 'rf1-s-delete-names-proposal');
   await page.click('#app-confirm-ok');
-  const ct = await waitForToast(page, (x) => x.text.startsWith('Canceled'));
-  assert.equal(ct.text, 'Canceled "Backup Session" · voting closed, reminders stopped');
+  const ct = await waitForToast(page, (x) => x.text.startsWith('Proposal deleted'));
+  assert.equal(ct.text, 'Proposal deleted · it’s gone for the whole band');
   await page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
   await dana.page.waitForSelector('#cal-viewbar .cal-action', { state: 'detached', timeout: 15000 });
   if (await page.locator('#reh-sheet').count()) await page.click('#reh-sheet button[aria-label="Close"]');
   await openProposalsMenu(page);
-  const cx = page.locator('#proposals-list .reh-card[data-status="canceled"]', { hasText: 'Backup Session' });
-  await cx.waitFor();
-  assert.match(flat(await cx.locator('.reh-reminders').innerText()), /^Reminders stopped — proposal canceled\.$/);
-  assert.equal(await cx.locator('.reh-nudge, .reh-more').count(), 0, 'no nudge or edit on a canceled proposal');
+  await page.locator('#proposals-list .reh-card', { hasText: 'Backup Session' }).waitFor({ state: 'detached', timeout: 10000 })
+    .catch(async (e) => { console.log('list', JSON.stringify(await page.innerText('#proposals-list'))); throw e; });   // gone from Rehearsal proposals
   await page.click('#proposals-list .r828-proposal-close-btn');
   // A nudge can't be written for it any more (rules): checked in R10.5. Nothing new in the outbox.
   await testEnv.withSecurityRulesDisabled(async (ctx) => { outbox = (await ctx.firestore().collectionGroup('reminders').get()).docs.map((x) => x.data()); });

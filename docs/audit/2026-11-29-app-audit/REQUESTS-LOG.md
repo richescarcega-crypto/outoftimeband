@@ -1656,3 +1656,17 @@ it in other places too: sentence structure and word choice.
   (Cancel proposal is in the sheet's ⋮, not a visible red can) and GOF-CARD-TAP (the gig offer card has the same dead
   title). **To do:** the propose-rehearsal lesson's dots2 line ("tap See who's in") needs new words at its re-film.
   Nothing is live until the next publish.
+## 470 — Dec 26: the bandleader on the proposal's Delete: "it's buried in the menu" (REH-DELETE)
+- His words: "talk to your design team about putting the delete button on the first page of that screen that opens up
+  when you tap [See who's in] right now it's buried in the menu three dot menu you have to access that's not bad but it
+  might make more sense to have it on the page itself without having to go into the menu question is where". After the
+  three designers' pictures: "For the first item go with three or delete all these shows and the permission that's
+  needed that's fine" (Designer B's "Can always in view"; read as also removing "All rehearsal proposals").
+- **Built:** the standard red can, centred and pinned to the Proposal status sheet's bottom edge (always in view) for
+  the proposer, owners and admins; it asks "Delete <title>?" naming who already voted, then deletes it for the whole
+  band, votes and all. Cancel proposal is retired; "All rehearsal proposals" is gone; the list's ⋮ ends with Delete
+  proposal. Bandmates' Home cards go, an open sheet closes, and each gets "Pat deleted '<title>'". The database rule
+  he approved lets the same people delete open and canceled proposals.
+- **Proof:** browser/rehdelete (RDL1, RDL2), rules R10.10; CHECKLIST REH-DELETE. Pictures:
+  `rehearsal-card-pictures/delete/compare.jpg`. **The live rules change waits for his live-rules approval at the next
+  publish**, and must ship with the app change. Nothing is live until the next publish.

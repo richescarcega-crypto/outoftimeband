@@ -86,8 +86,8 @@ button with a word · **word** = a word or word+emoji button · **sq** = rounded
 | 6 | Event (old details) | Gig details modal "🗑 Delete event", `js/oot-app.js` 24312; blackout 24877 | pill (Russo One caps) | personal mode / older screens | yes: "Delete event?" | no: pill (old screen) |
 | 7 | Custom date, other event in a day | Calendar day drawer card, `js/oot-app.js` 23339 | sq 30 px | leaders | yes: "Delete date?" / "Delete event?" | close (square, not round) |
 | 8 | Important date | Important date sheet, `index.html` 1073 (`#idate-delete-btn`) | can 38 px, in the action row beside the Save icon | leaders | yes: "Delete date?" | close (action row, not header) |
-| 9 | Rehearsal proposal (expired) | the proposal's ⋮ → Delete proposal, `js/oot-app.js` 11060 | row | proposer, owners, admins | yes: "Delete <title>?" | yes (label lacks "…") |
-| 10 | Rehearsal proposal (open) | ⋮ → Cancel proposal | red Cancel row (⊘) | proposer, leaders | yes | yes (Cancel, not Delete) |
+| 9 | Rehearsal proposal (open, expired or canceled), REH-DELETE Dec 26 | Proposal status sheet: **the can, centred, pinned to the sheet's bottom edge** (`_ootRehStatusDeleteFoot`); Calendar ⋮ → Rehearsal proposals list card: ⋮ → Delete proposal, last (the list card has no can) | can / row | proposer, owners, admins | yes: "Delete <title>?" · who already voted · gone for the whole band, votes and all · can't be undone · Delete / Keep it | **fixed** |
+| 10 | Rehearsal proposal: Cancel proposal | retired Dec 26 (REH-DELETE): Delete replaces it | — | — | — | removed |
 | 11 | Announcement | Home announcements, `js/oot-app.js` 31553 (active), 31517 (history) | can 28 px, a different (outline) glyph | author, admins | yes: "Delete announcement for everyone?" | close (glyph, size) |
 | 12 | Contact | Contacts → a contact's ⋮ → Delete contact…, `js/oot-contacts.js` 396 | row | leaders (band mode) | yes: "Delete <name>?" | yes |
 | 13 | Member | Mates → a member's ⋮ → Remove from band…, `js/oot-app.js` 13455 | row | owners, admins | yes: "Remove <name> from <band>?" | yes (Remove) |

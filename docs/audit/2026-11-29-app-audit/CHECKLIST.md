@@ -6277,12 +6277,64 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   Back, the toast hidden for pictures, one read-only style probe. Pictures (not committed):
   `rehearsal-card-pictures/tap/` (1 · Before / 2 · After at 390 dark, plus the opened proposal, its ⋮ and Sam's view).
   Nothing is live until the next publish.
-- [ ] **REH-STATUS-DELETE-VISIBLE** (found building REH-CARD-TAP; needs the bandleader's yes: a visual change outside the
-  ask) He expects to "see the delete button in there", but the Proposal status sheet keeps Cancel proposal (an open
+- [x] **REH-STATUS-DELETE-VISIBLE** (found building REH-CARD-TAP; **closed Dec 26 by REH-DELETE** below) He expects to "see the delete button in there", but the Proposal status sheet keeps Cancel proposal (an open
   proposal's "delete": it shows as Canceled and leaves Home) inside the card's small ⋮, not as the app's standard
   centred red can at the sheet's foot (DELETE-CENTRED, as the gig offer sheet has). **Who gets stuck:** a leader who
   opens the proposal and still hunts for Delete. **Proof of a fix:** pictures first (the can last and centred, asking
   "Cancel proposal?"); then a browser test that taps it from the Home card and the card leaves both phones.
+- [x] **REH-DELETE** (Dec 26, the bandleader: "talk to your design team about putting the delete button on the first page
+  of that screen that opens up when you tap [See who's in] right now it's buried in the menu three dot menu you have to
+  access that's not bad but it might make more sense to have it on the page itself without having to go into the menu
+  question is where"; three designers each covered the whole ask (design-delprop A, B, C); he chose Designer B's "Can
+  always in view": "For the first item go with three or delete all these shows and the permission that's needed that's
+  fine" (read as: picture 3, and remove the "All rehearsal proposals" button too)). **Before:** an open proposal could
+  only be canceled, from the small ⋮ on its status sheet ("Cancel proposal": it stayed in the list marked Canceled); only
+  an expired one could be deleted; the sheet ended with an "All rehearsal proposals" button repeating Calendar ⋮.
+  **Built:** the Proposal status sheet (what tapping Home's card opens) has the app's standard red can (DELETE-CENTRED:
+  40 px, centred, the sheet's last thing), **pinned to the sheet's bottom edge** so it's in view without scrolling; the
+  votes scroll above it (the foot takes its own space, so nothing hides behind it). The proposer, an owner or an admin
+  see it; members don't. It asks "Delete <title>?" · "Jo and Sam have already voted." (when anyone else has) · "It
+  disappears for the whole band, votes and all. This can't be undone." · Keep it / Delete, then deletes the proposal
+  (its votes are on it) with an activity line, in one transaction (js/oot-rehearsal.js `remove`). "Cancel proposal" is
+  retired (the ⋮ keeps Edit and Re-propose); "All rehearsal proposals" is gone. Calendar ⋮ → Rehearsal proposals: the
+  list card has no can, so its ⋮ ends with Delete proposal (open, expired or canceled), one way per place; the expired
+  Delete is the same delete. After a delete: every Home card goes; a bandmate with the sheet open sees it close; each
+  bandmate (not the one who deleted it) gets the banner "Pat deleted 'Winter Set Run-through'" / "The rehearsal vote
+  is gone for the whole band." (who, from the band's activity line; quiet hours or On stage hold the banner, and then
+  an open sheet closes with "This rehearsal proposal was deleted."). A confirmed proposal has no can (its rehearsal is
+  canceled from the Calendar, as before). **Rules (approved by the bandleader; live only at the next publish with his
+  live-rules approval):** proposal delete allows the proposer, an owner or an admin when its status is open (expired
+  included) or canceled; it was open-and-every-date-passed only (workspace-proof/firestore.rules, regenerated into
+  production/firestore.r968-closed.rules; the unused `proposalDatesPassed` helper removed). Until the live rules
+  deploy, deleting an open proposal is refused on the live database ("Not deleted — You don't have permission"), so
+  the app change must ship with the rules. **Who got stuck:** a bandleader who wanted a proposal gone and found only a
+  Cancel buried in a menu that left it in the list. **Proof:** browser/rehdelete.browser.test.mjs RDL1 (fictional "The
+  Lantern Keepers": Pat proposes three dates through the screens, Sam and Jo vote from their Home cards; Sam's sheet has
+  no can, no ⋮, no All rehearsal proposals; Pat's can is in view without scrolling on a sheet that scrolls, 40×40,
+  centred, at the sheet's bottom edge; scrolled to the end the last line clears it; the ⋮ is Edit only; the question
+  names "Jo and Sam"; Keep it keeps it; Delete: the toast, Pat's card goes, Sam's open sheet closes and his banner reads
+  "Pat deleted 'Winter Set Run-through'", Jo's card goes with the banner, gone from the list and the database) and RDL2
+  (Sam proposes: his list ⋮ ends with Delete proposal, his sheet has the can and its ⋮ no Delete; Jo has neither; Sam
+  deletes from the list and Pat gets the banner); rules R10.10 (owner, admin and proposer delete open and canceled; a
+  plain member, a guest and another band's owner can't; the store's `remove` names who voted and writes one activity
+  line), R10.9 and R10.3 updated, closed-rules run; unit DEL3 (the sheet on the standard). Updated: rehearsals (RS2
+  deletes, menus read Delete proposal, RS13), rehearsalflow, rehcardtap, menuconsistency. Shortcuts named in the
+  file: `?accounts=1` and the emulator build, invite links handed between phones by the test, read-only position
+  probes, one scroll by page.evaluate, body.light flipped for the light pictures, the database read with the
+  emulator's admin access. Pictures (not committed): `rehearsal-card-pictures/delete/` (compare.jpg = 1 · Before /
+  2 · After, dark; before and after in dark and light; scrolled, the question, the bandmate's banner, the member's
+  view). Nothing is live until the next publish.
+- [ ] **REH-DELETE-PUSH** (found building REH-DELETE) Bandmates whose app is closed get no phone alert when a proposal is
+  deleted (the banner shows only while the app is open; the vote just disappears from their Home). **Who gets stuck:** a
+  bandmate who voted, then wonders where the vote went. **Proof of a fix:** Sam's phone, app closed, shows an alert
+  "Pat deleted 'Winter Set Run-through'" after Pat deletes it (a push through the existing outbox).
+- [x] **REH-ALERT-STATUS-EMPTY** (found Dec 26 running the rehearsal files for REH-DELETE; fixed in the same change). A
+  bandmate who opened a rehearsal alert's link straight into a cold app sometimes got the Proposal status sheet without
+  its Vote button (and a leader without the Delete can): it was drawn before the roster loaded, and nothing redrew it
+  until the proposal itself changed. browser/pushlinks PL1 failed 1 run in 3 on 891f015 (before REH-CARD-TAP), and
+  roster RM1 (a nudge's link) waits on the same thing. **Who got stuck:** Sam taps "Pat proposed a rehearsal" and sees
+  no way to vote. **Fix:** the open status sheet is drawn again when the roster arrives. **Proof:** pushlinks PL1 and
+  roster RM1 (3 runs in a row each, both pass).
 - [ ] **GOF-CARD-TAP** (found building REH-CARD-TAP; needs his yes, it's the gig offer card) The gig offer card right
   above it has the same gap: only its "See who's in ›" row (or the answer buttons) does anything; its title and date
   lines are dead, so the two Home cards now behave differently. **Who gets stuck:** a leader who taps the gig offer

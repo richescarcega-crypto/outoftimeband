@@ -14,8 +14,8 @@
  *
  * REH-CARD-TAP (Dec 26, the bandleader: "When I tap the rehearsal proposal ... nothing opens up there's no way to delete it
  * view it edit it"): the whole card opens the proposal (its status sheet, as Calendar ⋮ → Rehearsal proposals → the title
- * does): the votes per date, Vote / Change vote, and for the proposer, an owner or an admin the proposal's ⋮ (Edit, Re-propose,
- * Cancel proposal) and Confirm. A › in the card's top line says so (a real button, for keyboards and screen readers) and
+ * does): the votes per date, Vote / Change vote, and for the proposer, an owner or an admin the proposal's ⋮ (Edit,
+ * Re-propose), Confirm and the red Delete can pinned at the sheet's foot (REH-DELETE). A › in the card's top line says so (a real button, for keyboards and screen readers) and
  * the card lightens a little while pressed. The leader's "See who's in ›" row opened the same sheet; the bandleader
  * (Dec 26): "I think we don't need the [See who's in] part I think we just need to be able to tap anywhere on that
  * proposal and have that screen show up", so it is gone: one way in. Yes · Maybe · Can't, Choose dates, Change my

@@ -13,7 +13,7 @@
 //   RCT2 Sam's phone: the card asks for his vote, with the same ›. Tapping the date line opens the same proposal: the
 //        votes and Vote, but no ⋮ (no Edit, Re-propose or Cancel). Yes on the card votes without opening anything.
 //        Tapping the card again: "Change vote".
-//   RCT3 Pat, from Home: card → ⋮ → Cancel proposal → Cancel proposal: the card leaves Pat's Home and Sam's.
+//   RCT3 Pat, from Home: card → the red can (REH-DELETE) → Delete: the card leaves Pat's Home and Sam's.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; each phone is its own emulated browser context; the invite link is
@@ -151,7 +151,8 @@ test('RCT1 the bandleader taps anywhere on the Home card: the proposal opens; ×
   await p.tap('#reh-sheet .reh-more');
   await shot(p, '3-pat-proposal-options');
   const menu = flat(await p.innerText('body > .oot-action-backdrop .reh-more-menu'));
-  assert.match(menu, /Edit proposal/); assert.match(menu, /Cancel proposal/);
+  assert.match(menu, /Edit proposal/); assert.doesNotMatch(menu, /Cancel proposal|Delete/, 'REH-DELETE: the sheet’s can deletes, not its ⋮');
+  assert.equal(await p.locator('#reh-sheet .oot-sheet-foot .reh-delete').count(), 1, 'the leader’s red can');
   await p.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="edit"]');
   await p.waitForSelector('#reh-sheet .reh-save-proposal');
   await p.fill('#reh-sheet .reh-field-title', 'New Year Run-through');
@@ -181,8 +182,8 @@ test('RCT2 the bandmate taps the same card: the proposal opens with the votes an
   await chevron(sp, 'New Year Run-through');
   await sp.tap(`${CARD} .rvc-what`);
   await opened(sp, 'New Year Run-through', 'sam date line');
-  assert.equal(await sp.locator('#reh-sheet .reh-card .reh-more').count(), 0, 'no ⋮: no Edit, Re-propose or Cancel for a bandmate');
-  assert.equal(await sp.locator('#reh-sheet [data-reh-action="cancel"], #reh-sheet [data-reh-action="delete"], #reh-sheet [data-reh-action="edit"]').count(), 0);
+  assert.equal(await sp.locator('#reh-sheet .reh-card .reh-more').count(), 0, 'no ⋮: no Edit or Re-propose for a bandmate');
+  assert.equal(await sp.locator('#reh-sheet [data-reh-action="cancel"], #reh-sheet [data-reh-action="delete"], #reh-sheet [data-reh-action="edit"], #reh-sheet .reh-delete').count(), 0, 'and no Delete');
   assert.equal(flat(await sp.innerText('#reh-sheet .reh-card [data-reh-action="vote"]')), '🗳 Vote');
   await shot(sp, '4-sam-proposal');
   await sp.tap('#reh-sheet button[aria-label="Close"]');
@@ -203,18 +204,17 @@ test('RCT2 the bandmate taps the same card: the proposal opens with the votes an
   await onHome(sp, 'sam × after voting');
 });
 
-test('RCT3 the bandleader cancels the proposal from the Home card: it leaves his Home and his bandmate’s', async () => {
+test('RCT3 the bandleader deletes the proposal from the Home card: it leaves his Home and his bandmate’s', async () => {
   const p = pat.page, sp = sam.page;
   await cardMode(p, 'lead', 'pat lead again');
   await p.tap(`${CARD} .rvc-what`);
   await opened(p, 'New Year Run-through', 'before cancel');
-  await p.tap('#reh-sheet .reh-more');
-  await p.tap('body > .oot-action-backdrop .reh-more-menu [data-reh-action="cancel"]');
+  await p.tap('#reh-sheet .oot-sheet-foot .reh-delete');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(await p.innerText('#app-confirm'), /"New Year Run-through" will show as Canceled/);
+  assert.match(await p.innerText('#app-confirm'), /Delete New Year Run-through\?/);
   await p.tap('#app-confirm-ok');
-  const t = await waitForToast(p, (x) => x.text.startsWith('Canceled'));
-  assert.equal(t.text, 'Canceled "New Year Run-through" · voting closed, reminders stopped');
+  const t = await waitForToast(p, (x) => x.text.startsWith('Proposal deleted'));
+  assert.equal(t.text, 'Proposal deleted · it’s gone for the whole band');
   for (const pg of [p, sp]) await cardMode(pg, null, 'canceled');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   for (const ph of [pat, sam]) await ph.ctx.close();

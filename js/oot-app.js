@@ -8633,6 +8633,9 @@ function _ootListenBandChat(){
     _ootRefreshBandThreadSub();   // band chat opened from an alert before the roster loaded showed "0 members"
     try { _ootRenderShow(); } catch(e){}   // SHOW-1: a show view drawn from the device's copy before the names arrived said "from <id>"
     try { if(_ootRehStoreInstance && members.length) _ootRehDeliverInApp(_ootRehStoreInstance); } catch(e){}   // reminders that waited for names
+    // REH-ALERT-STATUS-EMPTY: a proposal opened from an alert before the roster loaded was drawn without your Vote (and a
+    // leader's Delete): draw it again now that the app knows who is in the band.
+    try { var _rs = document.getElementById('reh-sheet'); if(_rs && _rs.getAttribute('data-status-sheet') === '1') _ootRehRefreshOpenSheet(); } catch(e){}
     try {
       var _role = _ootMyBandRole();
       if(_role){
@@ -10793,6 +10796,7 @@ function _ootListenBandRehearsals(){
   var gen = _ootBandListenerGen;
   proposals = [];
   _ootRehKnownIds = null;
+  _ootRehPrevLive = null; _ootRehPrevAll = null;
   var st;
   try { st = _ootRehStore(); } catch(e){ return; }
   var bandKey = st.bandId || '';
@@ -10810,6 +10814,7 @@ function _ootListenBandRehearsals(){
           showAppBanner({ title: (_ootRehName(p.proposedBy).split(' ')[0]) + ' proposed a rehearsal', message: (p.title || 'Rehearsal') + ' · ' + (p.options || []).length + ((p.options || []).length === 1 ? ' date' : ' dates') + ' — tap to vote', member: sender, onTap: _openPendingProposalCue });
         });
       }
+      _ootRehNoteDeleted(st, list);
       if(!_ootRehKnownIds) setTimeout(function(){ if(gen === _ootBandListenerGen) _ootRehSweepNow(); }, 3000); // first check after loading
       _ootRehKnownIds = {};
       list.forEach(function(p){ _ootRehKnownIds[p.id] = true; });
@@ -10826,6 +10831,39 @@ function _ootListenBandRehearsals(){
   _ootRehEnsureSweep();
 }
 
+/**
+ * REH-DELETE: a live proposal that vanished from the band's list was deleted. Each bandmate (not the one who deleted it)
+ * gets a short banner, "Pat deleted 'Winter Set Run-through'", naming who from the band's activity line (it may arrive a
+ * moment after the proposal goes; after 4 s the banner goes without the name). Its Home card has already gone.
+ */
+var _ootRehPrevLive = null;   // id → { title } of the live proposals last seen (null until the first ready list)
+var _ootRehGone = {};         // id → { title, at, banner } vanished, waiting for its activity line
+var _ootRehPrevAll = null, _ootRehVanished = {};   // every proposal id last seen; ids seen and then gone (deleted)
+function _ootRehNoteDeleted(st, list){
+  var now = Date.now(), cur = {};
+  list.forEach(function(p){ cur[String(p.id)] = true; });
+  if(_ootRehPrevAll) Object.keys(_ootRehPrevAll).forEach(function(id){ if(!cur[id]) _ootRehVanished[id] = true; });
+  _ootRehPrevAll = cur;
+  if(_ootRehPrevLive){
+    Object.keys(_ootRehPrevLive).forEach(function(id){
+      if(cur[id] || _ootRehGone[id] || _ootRehDeleting[id]) return;
+      _ootRehGone[id] = { title: _ootRehPrevLive[id].title, at: now, banner: _ootNotifAllows('direct') };
+    });
+  }
+  _ootRehPrevLive = {};
+  list.forEach(function(p){ if(_ootRehLive(p)) _ootRehPrevLive[String(p.id)] = { title: p.title || 'Rehearsal' }; });
+  var act = []; try { act = st.activity ? st.activity() : []; } catch(e){}
+  Object.keys(_ootRehGone).forEach(function(id){
+    var g = _ootRehGone[id]; if(g.done) return;
+    var row = act.filter(function(a){ return a.action === 'proposal.delete' && String(a.target) === id; })[0];
+    if(!row && now - g.at < 4000){ setTimeout(function(){ try { _ootRehNoteDeleted(st, st.list ? st.list() : []); } catch(e){} }, 4100 - (now - g.at)); return; }
+    g.done = true;
+    if(row && String(row.who) === String(st.me())) return;
+    if(!g.banner) return;   // quiet hours, On stage or Quietly
+    var who = row ? _ootRehName(row.who).split(' ')[0] : '';
+    showAppBanner({ title: (who ? who + ' deleted' : 'Deleted:') + ' \u2018' + g.title + '\u2019', message: 'The rehearsal vote is gone for the whole band.', member: row ? gM(row.who) : null, onTap: function(){ try { _gotoTab('home'); } catch(e){} } });
+  });
+}
 /** Still asking the band: open and not expired (every date passed with none confirmed — PROPOSAL-NEVER-CLOSES). */
 function _ootRehLive(p){ return !!p && window.OOT_REHEARSAL.isLive(p, Date.now()); }
 
@@ -10871,15 +10909,6 @@ function _ootRehRepropose(id){
     }, function(err){ toast('Not re-proposed — ' + _ootRehErrText(err), {tone:'error'}); });
   });
 }
-/** Delete an expired proposal from history (request 149). */
-function _ootRehDeleteExpired(id){
-  var st = _ootRehStore(), p = st.get(id); if(!p) return;
-  appConfirm({ title: 'Delete ' + (p.title || 'this proposal') + '?', message: 'It expired with no date confirmed. Deleting removes it and its votes from history for the whole band.', okLabel: 'Delete', cancelLabel: 'Keep it' }).then(function(ok){
-    if(!ok) return;
-    st.removeExpired(id).then(function(){ toast('Deleted.', {tone:'success'}); }, function(err){ toast('Not deleted — ' + _ootRehErrText(err), {tone:'error'}); });
-  });
-}
-
 /** Automatic reminders: checked every 30 minutes and when the app returns to the screen. */
 function _ootRehSweepNow(){
   if(!_ootIsBandMode() || !_ootRehStoreInstance) return Promise.resolve([]);
@@ -11010,7 +11039,9 @@ function _ootRenderBandProposals(el){
   }
 }
 
-function _ootRehCard(p, st){
+/** opts.sheet: drawn on the proposal's own status sheet, whose foot carries the Delete can (REH-DELETE), so its ⋮ doesn't repeat it. */
+function _ootRehCard(p, st, opts){
+  opts = opts || {};
   var R = window.OOT_REHEARSAL;
   var s = R.summarize(p, members || []);
   var me = String(ME);
@@ -11060,20 +11091,20 @@ function _ootRehCard(p, st){
     nb.classList.add('reh-nudge');
     card.querySelector('.reh-nudge-slot').appendChild(nb);
   }
-  // Edit, Re-propose and Cancel live in the proposal's own ⋮; an expired one's ⋮ has Delete.
-  if((open || shown === 'expired') && manager){
+  // Edit and Re-propose live in the proposal's own ⋮. REH-DELETE (Dec 26): Cancel proposal is retired; Delete removes it
+  // for the whole band, votes and all. On the status sheet Delete is the can at the sheet's foot (one way, not two); in
+  // Calendar ⋮ → Rehearsal proposals, where the card has no can, it's the ⋮'s last row (open, expired or canceled).
+  var delRow = { label: _ootRehIcons.cancel + ' Delete proposal', cls: 'reh-btn reh-btn-delete', attrs: { 'data-reh-action': 'delete' }, danger: true, fn: function(){ _ootRehDelete(p.id); } };
+  var items = [];
+  if(manager && open){
+    items.push({ label: _ootRehIcons.edit + ' Edit proposal', cls: 'reh-btn reh-btn-edit', attrs: { 'data-reh-action': 'edit' }, fn: function(){ _ootRehOpenForm(p.id); } });
+    if(nudgeIds.length) items.push({ label: _ootRehIcons.remind + ' Re-propose to ' + nudgeIds.length + (nudgeIds.length === 1 ? ' person' : ' people'), cls: 'reh-btn reh-btn-repropose', attrs: { 'data-reh-action': 'repropose' }, fn: function(){ _ootRehRepropose(p.id); } });
+  }
+  if(manager && !opts.sheet && p.status !== 'confirmed') items.push(delRow);
+  if(items.length){
     var more = document.createElement('div');
     more.className = 'reh-more-wrap';
     more.innerHTML = '<button type="button" class="reh-more" aria-label="Proposal options: ' + _ootRehEsc(p.title || 'Rehearsal') + '" aria-expanded="false">⋮</button>';
-    var items = shown === 'expired' ? [
-      { label: _ootRehIcons.cancel + ' Delete proposal', cls: 'reh-btn reh-btn-delete', attrs: { 'data-reh-action': 'delete' }, danger: true, fn: function(){ _ootRehDeleteExpired(p.id); } }
-    ] : [
-      { label: _ootRehIcons.edit + ' Edit proposal', cls: 'reh-btn reh-btn-edit', attrs: { 'data-reh-action': 'edit' }, fn: function(){ _ootRehOpenForm(p.id); } }
-    ].concat(nudgeIds.length ? [
-      { label: _ootRehIcons.remind + ' Re-propose to ' + nudgeIds.length + (nudgeIds.length === 1 ? ' person' : ' people'), cls: 'reh-btn reh-btn-repropose', attrs: { 'data-reh-action': 'repropose' }, fn: function(){ _ootRehRepropose(p.id); } }
-    ] : []).concat([
-      { label: _ootRehIcons.cancel + ' Cancel proposal', cls: 'reh-btn reh-btn-cancel', attrs: { 'data-reh-action': 'cancel' }, danger: true, fn: function(){ _ootRehCancel(p.id); } }
-    ]);
     // POP-MENUS-NAVY: the standard ⋮ sheet (it was a small dark pop-up in the card); it keeps .reh-more-menu and data-reh-action.
     more.querySelector('.reh-more').onclick = function(ev){ ev.stopPropagation(); _ootPopMenu(this, 'reh-' + p.id, items, { title: 'Proposal options', sub: p.title || 'Rehearsal', cls: 'reh-more-menu' }); };
     var badgeEl = card.querySelector('.reh-badge');
@@ -11231,7 +11262,15 @@ function _ootRehRefreshOpenSheet(){
   if(ov.getAttribute('data-status-sheet') === '1'){
     var sid = ov.getAttribute('data-proposal-id'), old = ov.querySelector('.reh-card');
     var sp = (proposals || []).find(function(x){ return String(x.id) === String(sid); });
-    if(old && sp){ try { old.replaceWith(_ootRehCard(sp, _ootRehStore())); } catch(e){} }
+    if(old && sp){ try { old.replaceWith(_ootRehCard(sp, _ootRehStore(), { sheet: true })); _ootRehStatusDeleteFoot(ov.querySelector('.reh-sheet-box'), sp, _ootRehStore()); } catch(e){} }
+    // REH-DELETE: deleted while it was open here: the sheet closes with a short note (the banner says who, when it shows).
+    if(old && !sp && sid && _ootRehVanished[sid] && !_ootRehDeleting[sid]){
+      var st0 = null; try { st0 = _ootRehStore(); } catch(e){}
+      if(st0 && st0.status() === 'ready'){
+        _ootRehCloseSheet();
+        if(!_ootRehGone[sid] || !_ootRehGone[sid].banner) toast('This rehearsal proposal was deleted.', {tone:'info'});
+      }
+    }
     return;
   }
   var id = (_ootRehVoteDraft && _ootRehVoteDraft.id) || (_ootRehRemindAction && _ootRehRemindAction.id) || ov.getAttribute('data-proposal-id');
@@ -11512,15 +11551,6 @@ function _ootRehNudgeHistory(p){
   });
   return Object.keys(groups).map(function(k){ return groups[k]; }).sort(function(a, b){ return b.at - a.at; });
 }
-function _ootRehCancel(id){
-  var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
-  if(!p) return;
-  appConfirm({ title: 'Cancel proposal?', message: '"' + (p.title || 'Rehearsal') + '" will show as Canceled. Voting closes and reminders stop.', okLabel: 'Cancel proposal', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
-    if(!ok) return;
-    _ootRehStore().cancel(id).then(function(){ toast('Canceled "' + (p.title || 'Rehearsal') + '" · voting closed, reminders stopped', {tone:'success'}); }, function(err){ _ootRehFail('Not canceled', err); });
-  });
-}
-
 function _ootRehOpenConfirm(id){
   var R = window.OOT_REHEARSAL;
   var p = (proposals || []).find(function(x){ return String(x.id) === String(id); });
@@ -22925,6 +22955,50 @@ function _ootOpenProposals(){
     if(card){ card.setAttribute('data-due', '1'); var list = document.getElementById('proposals-list'); list.scrollTop = Math.max(0, card.offsetTop - list.offsetTop - 8); }
   }, 60);
 }
+/**
+ * REH-DELETE (the bandleader, Dec 26, approving Designer B's "Can always in view"): on the proposal's status sheet the
+ * proposer, an owner or an admin sees the app's standard red can (DELETE-CENTRED: 40 px, centred, the sheet's last
+ * thing), pinned to the sheet's bottom edge so it's in view without scrolling; the votes scroll above it. Members see
+ * none. A confirmed proposal has none (its rehearsal is canceled from the Calendar).
+ */
+function _ootRehStatusDeleteFoot(box, p, st){
+  if(!box || !window._ootTrashBtn || !window._ootTrashInFoot) return;
+  var old = box.querySelector('.reh-del-foot'); if(old) old.remove();
+  if(!p || p.status === 'confirmed' || !st || !st.isManager(p)) return;
+  if(!document.getElementById('oot-reh-del-style')){
+    var T = ':root' + [1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(function(n){ return ':not(#_' + n + ')'; }).join('') + ' #reh-sheet .reh-sheet-box > .oot-sheet-foot.reh-del-foot';
+    var css = document.createElement('style'); css.id = 'oot-reh-del-style';
+    css.textContent = T + '{position:sticky !important;bottom:-14px !important;z-index:3 !important;margin:12px -14px -14px !important;padding:10px 14px 14px !important;background:var(--sh-bg, #17439a) !important;border-top:1px solid var(--sh-line, rgba(255,255,255,.16)) !important;}';
+    document.head.appendChild(css);
+  }
+  var del = _ootTrashBtn('Delete proposal', function(){ _ootRehDelete(p.id, del); }, 'reh-delete');
+  _ootTrashInFoot(box, del);
+  if(del.parentNode) del.parentNode.classList.add('reh-del-foot');
+}
+var _ootRehDeleting = {};   // proposals this phone is deleting (no "was deleted" note for them)
+/** REH-DELETE: "Delete <title>?" naming who already voted; then gone for the whole band, votes and all. */
+function _ootRehDelete(id, btn){
+  var st; try { st = _ootRehStore(); } catch(e){ return; }
+  var p = st.get ? st.get(id) : (proposals || []).find(function(x){ return String(x.id) === String(id); });
+  if(!p) return;
+  var R = window.OOT_REHEARSAL, me = String(ME);
+  var voted = Object.keys(p.responses || {}).filter(function(m){ return R.hasResponded(p, m) && String(m) !== me; });
+  var names = _ootSortNames(voted.map(function(m){ return _ootRehName(m).split(' ')[0]; }));
+  var who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : (names[0] || '');
+  var lines = [];
+  if(who) lines.push(who + (names.length === 1 ? ' has' : ' have') + ' already voted.');
+  lines.push('It disappears for the whole band, votes and all. This can\u2019t be undone.');
+  appConfirm({ title: 'Delete ' + (p.title || 'this proposal') + '?', message: lines.join('\n\n'), okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+    if(!ok) return;
+    if(btn) btn.disabled = true;
+    _ootRehDeleting[String(id)] = true;
+    st.remove(id).then(function(){
+      var ov = document.getElementById('reh-sheet');
+      if(ov && ov.getAttribute('data-proposal-id') === String(id)) _ootRehCloseSheet();
+      toast('Proposal deleted · it\u2019s gone for the whole band', {tone:'success'});
+    }, function(err){ delete _ootRehDeleting[String(id)]; if(btn) btn.disabled = false; _ootRehFail('Not deleted', err); });
+  });
+}
 /** One proposal's status: who responded, which date works, who still owes a vote. */
 function _ootOpenProposalStatus(id){
   var st; try { st = _ootRehStore(); } catch(e){ _ootOpenProposals(); return; }
@@ -22932,12 +23006,9 @@ function _ootOpenProposalStatus(id){
   if(!p){ _ootOpenProposals(); return; }
   _ootRehSheet('Proposal status', function(box){
     box.classList.add('oot-propstatus');
-    box.appendChild(_ootRehCard(p, st));
-    var all = document.createElement('button'); all.type = 'button'; all.className = 'reh-status-all';
-    all.textContent = 'All rehearsal proposals';
-    all.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:13px;';
-    all.onclick = function(){ _ootRehCloseSheet(); _ootOpenProposals(); };
-    box.appendChild(all);
+    box.appendChild(_ootRehCard(p, st, { sheet: true }));
+    // (REH-DELETE: the "All rehearsal proposals" button is gone; it repeated Calendar ⋮ → Rehearsal proposals.)
+    _ootRehStatusDeleteFoot(box, p, st);
   }, id);
   document.getElementById('reh-sheet').setAttribute('data-status-sheet', '1');
 }

@@ -994,7 +994,8 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await assert.rejects(stB.vote(id, { o1: 'yes', o3: 'yes' }), (err) => err.code === 'closed');
     await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ votes: { ...doc.votes, [B.memberId]: { o1: 'yes', o3: 'yes' } }, responses: { ...doc.responses, [B.memberId]: 'answered' }, respondedAt: doc.respondedAt }));
     await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ status: 'open' }));
-    await assertFails(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, id)).delete());
+    await assertFails(dbAs(B).doc(propPath(NEON, id)).delete(), 'a plain member can\'t delete it from history');
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, id)).delete(), 'REH-DELETE: the owner deletes a canceled one from history');
     stB.dispose(); stAdmin.dispose();
   });
 
@@ -1161,24 +1162,51 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await assertFails(dbAs(B).doc(propPath(NEON, id)).update({ reopenedAt: 5, updatedBy: B.memberId, updatedAt: 5, editHistory: [] }));
   });
 
-  test('R10.9 an expired proposal can be deleted from history by its proposer or a leader; one with a date ahead, or confirmed, can\'t', async () => {
+  test('R10.9 an expired proposal can be deleted from history by its proposer or a leader; a confirmed one can\'t', async () => {
     await seedRoster();
     const one = (id, date, now) => REH.newProposal({ id, by: A.memberId, now, options: [{ date, startTime: '19:00', endTime: '' }], expectedResponderIds: ROSTER });
     const past = one('x-old', '2026-01-05', Date.UTC(2026, 0, 2));
-    const ahead = one('x-new', '2099-01-05', Date.now());
     const done = Object.assign(one('x-conf', '2026-01-05', Date.UTC(2026, 0, 2)), { status: 'confirmed' });
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      for (const d of [past, ahead, done]) await ctx.firestore().doc(propPath(NEON, d.id)).set(d);
+      for (const d of [past, done]) await ctx.firestore().doc(propPath(NEON, d.id)).set(d);
     });
     await assertFails(dbAs(B).doc(propPath(NEON, 'x-old')).delete(), 'a member who didn\'t propose it');
     await assertFails(dbAs(MEMBERS.nlGuest).doc(propPath(NEON, 'x-old')).delete());
     await assertFails(dbAs(MEMBERS.vsOwner).doc(propPath(NEON, 'x-old')).delete(), 'another band\'s owner');
-    await assertFails(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, 'x-new')).delete(), 'a date still ahead');
     await assertFails(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, 'x-conf')).delete(), 'a confirmed one stays');
-    await assert.rejects(storeAs(A, () => Date.now()).removeExpired('x-new'), (e) => e.code === 'not-expired');
+    await assert.rejects(storeAs(A, () => Date.now()).remove('x-conf'), (e) => e.code === 'closed');
     assert.deepEqual(await storeAs(A, () => Date.now()).removeExpired('x-old'), { deleted: true });
     assert.equal(await read(propPath(NEON, 'x-old')), undefined);
     assert.ok((await ids(`bands/${NEON}/activityLog`)).some(([, v]) => v.action === 'proposal.delete'));
+  });
+
+  test('R10.10 REH-DELETE: the proposer, an owner or an admin deletes an open or canceled proposal for the whole band, votes and all; a plain member, a guest and an outsider can\'t', async () => {
+    await seedRoster();
+    const one = (id, status) => Object.assign(REH.newProposal({ id, by: A.memberId, now: Date.now(), options: [{ date: '2099-01-05', startTime: '19:00', endTime: '' }], expectedResponderIds: ROSTER }),
+      status === 'canceled' ? { status, canceledBy: A.memberId, canceledAt: Date.now() } : {});
+    const ids5 = ['d-owner', 'd-admin', 'd-prop', 'd-canceled', 'd-store'];
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of ids5) await ctx.firestore().doc(propPath(NEON, id)).set(one(id, id === 'd-canceled' ? 'canceled' : 'open'));
+    });
+    await storeAs(B).vote('d-store', { [ (await read(propPath(NEON, 'd-store'))).options[0].id ]: 'yes' });   // a vote on it
+    // Refused: a plain member who didn't propose it, a guest, another band's owner (open and canceled alike).
+    for (const id of ['d-owner', 'd-canceled']) {
+      await assertFails(dbAs(B).doc(propPath(NEON, id)).delete(), 'a plain member');
+      await assertFails(dbAs(MEMBERS.nlGuest).doc(propPath(NEON, id)).delete(), 'a guest');
+      await assertFails(dbAs(MEMBERS.vsOwner).doc(propPath(NEON, id)).delete(), 'an outsider');
+    }
+    await assert.rejects(storeAs(B).remove('d-store'), (e) => e.code === 'permission-denied', 'the store refuses a plain member too');
+    // Allowed: the owner, an admin, the member who proposed it; a canceled one from history.
+    await assertSucceeds(dbAs(MEMBERS.nlOwner).doc(propPath(NEON, 'd-owner')).delete());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(propPath(NEON, 'd-admin')).delete());
+    await assertSucceeds(dbAs(A).doc(propPath(NEON, 'd-prop')).delete());
+    await assertSucceeds(dbAs(MEMBERS.nlAdmin).doc(propPath(NEON, 'd-canceled')).delete());
+    // Through the app's store: one transaction, the proposal (its votes are on it) and an activity line naming it.
+    assert.deepEqual(await storeAs(A).remove('d-store'), { already: false, voted: [B.memberId] });
+    assert.deepEqual(await storeAs(A).remove('d-store'), { already: true, voted: [] }, 'a second tap finds it gone');
+    for (const id of ids5) assert.equal(await read(propPath(NEON, id)), undefined, id);
+    const log = (await ids(`bands/${NEON}/activityLog`)).map(([, v]) => v).filter((v) => v.action === 'proposal.delete' && v.target === 'd-store');
+    assert.equal(log.length, 1); assert.equal(log[0].who, A.memberId);
   });
 });
 

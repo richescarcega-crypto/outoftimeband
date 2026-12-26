@@ -117,7 +117,7 @@ async function openProposals(page) {
   }, null, { timeout: 15000 });
 }
 const card = (page, id) => page.locator(`#proposals-list .reh-card[data-proposal-id="${id}"]`);
-/** The proposal's own ⋮ → Edit proposal / Cancel proposal. */
+/** The proposal's own ⋮ → Edit proposal / Delete proposal. */
 async function cardMenu(page, id, kind) {
   await card(page, id).locator('.reh-more').click();
   await page.locator(`.oot-action-backdrop > .reh-more-menu [data-reh-action="${kind}"]`).click();   // the standard ⋮ sheet (POP-MENUS-NAVY)
@@ -241,7 +241,7 @@ test('RS1 ALPHA: propose two dates, vote, change a vote to "can\'t", confirm onc
   assert.equal(c.owed, 'Still to respond: Blake Alpha, Dana Both');
   assert.deepEqual(c.options.map((o) => o.people), [{ a1: 'yes', a2: 'none', a3: 'none' }, { a1: 'yes', a2: 'none', a3: 'none' }]);
   assert.deepEqual(c.actions, ['🗳 Change vote', '✓ Confirm rehearsal', '⋮', '🔔 Nudge']);
-  assert.deepEqual(await proposalMenu(page, id), ['Edit proposal', 'Re-propose to 2 people', 'Cancel proposal'], 'the proposal ⋮: Edit, Re-propose (to the two who owe) and Cancel');
+  assert.deepEqual(await proposalMenu(page, id), ['Edit proposal', 'Re-propose to 2 people', 'Delete proposal'], 'the proposal ⋮: Edit, Re-propose (to the two who owe) and Delete (REH-DELETE)');
   assert.match(c.reminders, /^Automatic reminders \(24 h after proposing, then every 10 h, never overnight\): next one goes to Blake Alpha/);
 
   // Blake (member, not the proposer): Vote only. Votes Yes / Maybe.
@@ -321,7 +321,7 @@ function seededProposal(band, by, title, location, options, proposedAt, votes = 
   return p;
 }
 
-test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchanged date), owner cancels it; a member\'s override is refused', async () => {
+test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchanged date), owner deletes it; a member\'s override is refused', async () => {
   const OPTS = [{ date: dayKey(6), startTime: '18:00', endTime: '20:00' }, { date: dayKey(7), startTime: '18:00', endTime: '20:00' }];
   await resetData([[`bands/${BRAVO}/proposals/${SAME_ID}`, seededProposal(BRAVO, 'b3', 'BRAVO Horn Sectional', 'BRAVO Basement', OPTS, Date.now() - H, { b4: { o1: 'yes', o2: 'yes' }, b1: { o1: 'maybe', o2: 'yes' } })]]);
   const dana = await musician('RS2-dana', BRAVO, USERS.dana);
@@ -349,7 +349,7 @@ test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchange
   c = await cardInfo(finley.page, SAME_ID);
   // Finley is the only one still to respond, so there is nobody else to remind.
   assert.deepEqual(c.actions, ['🗳 Vote', '✓ Confirm rehearsal', '⋮']);
-  assert.deepEqual(await proposalMenu(finley.page, SAME_ID), ['Edit proposal', 'Cancel proposal'], 'an admin\'s proposal ⋮: Edit and Cancel');
+  assert.deepEqual(await proposalMenu(finley.page, SAME_ID), ['Edit proposal', 'Delete proposal'], 'an admin\'s proposal ⋮: Edit and Delete');
   await cardMenu(finley.page, SAME_ID, 'edit');
   await finley.page.waitForSelector('#reh-sheet .reh-date-row');
   await finley.page.fill('#reh-sheet .reh-field-location', 'BRAVO Basement B');
@@ -381,31 +381,21 @@ test('RS2 BRAVO: admin edits a member\'s proposal (answers kept for the unchange
   c = await waitCard(finley.page, SAME_ID, (x) => x.count === '1 of 4 responded');
   assert.deepEqual(c.options.map((o) => o.people.b4), ['yes', 'maybe']);
 
-  // Emery (owner) cancels Gray's proposal.
+  // Emery (owner) deletes Gray's proposal (REH-DELETE: Cancel proposal is retired; Delete removes it, votes and all).
   await openProposals(emery.page);
   await waitCard(emery.page, SAME_ID, (x) => x.count === '1 of 4 responded');
-  await cardMenu(emery.page, SAME_ID, 'cancel');
-  await confirmDialog(emery.page, /Cancel proposal\?[\s\S]*will show as Canceled\. Voting closes and reminders stop\./);
-  await waitForToast(emery.page, (t) => t.text === 'Canceled "BRAVO Horn Sectional" · voting closed, reminders stopped' && isSuccess(t));
-  c = await waitCard(dana.page, SAME_ID, (x) => x.status === 'canceled');
-  assert.equal(c.badge, 'CANCELED');
-  assert.deepEqual(c.actions, [], 'canceled: no Vote');
-  assert.match(c.closed, /^✕ Canceled by Emery Bravo · .*\. Voting is closed and reminders have stopped\.$/);
-  assert.equal(c.reminders, 'Reminders stopped — proposal canceled.');
-  assert.equal(c.owed, '', 'no "Still to respond" once voting is closed');
-  await shot(dana.page, 'rs2-canceled');
+  await cardMenu(emery.page, SAME_ID, 'delete');
+  await confirmDialog(emery.page, /Delete BRAVO Horn Sectional\?\nDana has already voted\.[\s\S]*It disappears for the whole band, votes and all\. This can’t be undone\./);
+  await waitForToast(emery.page, (t) => t.text === 'Proposal deleted · it’s gone for the whole band' && isSuccess(t));
+  await dana.page.waitForFunction((id) => !document.querySelector(`#proposals-list .reh-card[data-proposal-id="${id}"]`), SAME_ID, { timeout: 15000 });
+  await shot(dana.page, 'rs2-deleted');
   const late = await dana.page.evaluate(async (id) => { try { await _ootRehStore().vote(id, 'cant'); return 'ok'; } catch (e) { return e.code; } }, SAME_ID);
-  assert.equal(late, 'closed');
-  const lateDirect = await dana.page.evaluate(async (id) => {
-    const ref = db.doc('bands/bravo-unit/proposals/' + id);
-    const d = (await ref.get()).data();
-    try { await ref.update({ votes: Object.assign({}, d.votes, { b4: { o1: 'no', o3: 'no' } }), responses: Object.assign({}, d.responses, { b4: 'cant' }), respondedAt: Object.assign({}, d.respondedAt, { b4: Date.now() }) }); return 'ok'; } catch (e) { return e.code; }
-  }, SAME_ID);
-  assert.equal(lateDirect, 'permission-denied', 'the database refuses votes on a canceled proposal');
-  assert.deepEqual(await listDocs(testEnv, `bands/${BRAVO}/reminders`), {}, 'no reminders after cancel');
+  assert.equal(late, 'missing', 'a late vote finds it gone');
+  assert.equal(await readDoc(testEnv, `bands/${BRAVO}/proposals/${SAME_ID}`), null, 'gone from the database, votes and all');
+  assert.deepEqual(await listDocs(testEnv, `bands/${BRAVO}/reminders`), {}, 'no reminders after delete');
 
   const act = await activityRows(emery.page);
-  assert.deepEqual(act.rows.map((r) => r[0] + ' · ' + r[1]).reverse(), ['Finley Bravo · Edited proposal', 'Dana Both · Voted', 'Emery Bravo · Canceled proposal']);
+  assert.deepEqual(act.rows.map((r) => r[0] + ' · ' + r[1]).reverse(), ['Finley Bravo · Edited proposal', 'Dana Both · Voted', 'Emery Bravo · Deleted proposal']);
   assert.match(act.rows[2][2], /^edited BRAVO Horn Sectional: Changed .*; Location: BRAVO Basement → BRAVO Basement B$/);
   for (const s of [dana, finley, emery]) { await assertNoSharedProposalActivity(s.page, 'RS2'); assert.deepEqual(await forbiddenSeen(s.page), []); }
   await sharedUnchanged();
@@ -952,7 +942,7 @@ test('RS13 rehearsal ⋮: Re-propose asks the two who owe again (pop-up with the
     [`bands/${ALPHA}/proposals/p-old`, old]]);
   const avery = await musician('RS13-avery', ALPHA, USERS.avery);
   await openProposals(avery.page);
-  assert.deepEqual(await proposalMenu(avery.page, SAME_ID), ['Edit proposal', 'Re-propose to 2 people', 'Cancel proposal']);
+  assert.deepEqual(await proposalMenu(avery.page, SAME_ID), ['Edit proposal', 'Re-propose to 2 people', 'Delete proposal']);
   await cardMenu(avery.page, SAME_ID, 'repropose');
   assert.match(await confirmDialog(avery.page, /Re-propose ALPHA Garage Session\?/), /Blake Alpha, Dana Both will be asked to answer again now\. Automatic reminders start over: 24 hours, then every 10 hours\./);
   await waitForToast(avery.page, (t) => /^Re-proposed\. Asked (Blake Alpha, Dana Both|Dana Both, Blake Alpha) again\.$/.test(t.text) && isSuccess(t));
@@ -967,7 +957,7 @@ test('RS13 rehearsal ⋮: Re-propose asks the two who owe again (pop-up with the
   assert.deepEqual(await proposalMenu(avery.page, 'p-old'), ['Delete proposal']);
   await cardMenu(avery.page, 'p-old', 'delete');
   await confirmDialog(avery.page, /Delete ALPHA Old Session\?/);
-  await waitForToast(avery.page, (t) => t.text === 'Deleted.' && isSuccess(t));
+  await waitForToast(avery.page, (t) => t.text === 'Proposal deleted · it’s gone for the whole band' && isSuccess(t));
   await avery.page.waitForFunction(() => !document.querySelector('#proposals-list .reh-card[data-proposal-id="p-old"]'));
   assert.equal(await readDoc(testEnv, `bands/${ALPHA}/proposals/p-old`), null);
   await openProposals(blake.page);
