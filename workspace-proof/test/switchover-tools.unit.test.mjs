@@ -128,12 +128,24 @@ test('SW-U4b phone alerts on the live page (ALERTS-PLAN step 4): off without pro
 test('ASSIST-P4 the band assistant on the live page: off without production/assist.json; with it, the live assistant worker only', () => {
   const src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
   const off = transformLive(src, { version: 'abc1234' }).html;
-  assert.doesNotMatch(off, /OOT_ASSIST_LIVE|OOT_ASSIST_URL =/, 'no worker address: no Assistant in the live app');
+  assert.doesNotMatch(off, /OOT_ASSIST_LIVE|OOT_ASSIST_URL =|OOT_ASSIST_CONFIRM/, 'no worker address: no Assistant in the live app');
   const url = 'https://oot-assist-live.example-test.workers.dev';
   const on = transformLive(src, { version: 'abc1234', assistUrl: url + '/' }).html;
   assert.ok(on.includes('window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ' + JSON.stringify(url) + ';'), 'the switch names the live assistant worker');
+  // ASSIST-LIVE-SOAK: the blind-test gate wasn't met (set D 16/20), so the live Assistant always shows the confirm card.
+  assert.ok(on.includes('window.OOT_ASSIST_CONFIRM = true;'), 'the live build with the Assistant turns the confirm card on');
   for (const bad of ['https://oot-staging-assist.rich-escarcega.workers.dev', 'http://oot-assist-live.x.workers.dev', 'https://oot-assist-live.x.workers.dev.evil.example', 'https://evil.example.com'])
     assert.throws(() => transformLive(src, { version: 'abc1234', assistUrl: bad }), /oot-assist-live/, bad + ' refused');
+});
+
+test('ASSIST-LIVE-SOAK the live assistant worker: gpt-oss-120b at low reasoning by default (LIVE_ASSIST_MODEL overrides), and the daily limits', () => {
+  const yml = fs.readFileSync(path.join(REPO, '.github/workflows/publish-live.yml'), 'utf8');
+  const deploy = yml.slice(yml.indexOf('--name oot-assist-live'), yml.indexOf('deploy.log', yml.indexOf('--name oot-assist-live')));
+  assert.ok(deploy.includes('--var "MODEL:${LIVE_ASSIST_MODEL:-@cf/openai/gpt-oss-120b}"'), 'the default model is gpt-oss-120b, overridable');
+  assert.match(deploy, /--var REASONING:low\b/, 'gpt-oss is asked to reason at low effort');
+  for (const v of ['PER_PERSON_DAY:25', 'PER_BAND_DAY:60', 'WORKER_DAY:250', 'NEURONS_DAY:6000', 'ASSIST_MODE:ai', 'ALLOW_LIVE:outoftimeband-27c19'])
+    assert.ok(deploy.includes('--var ' + v), v);
+  assert.doesNotMatch(deploy, /llama/i);
 });
 
 test('no two tracked files differ only in capital letters (a Windows checkout would always look modified and the preview build would refuse)', async () => {

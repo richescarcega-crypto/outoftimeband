@@ -5,11 +5,15 @@ the form") exists on staging only. After these steps, the live app shows it, thr
 (`oot-assist-live`) that answers only the live page (https://richescarcega-crypto.github.io) and reads only the live
 project (outoftimeband-27c19).
 
-**Don't start yet.** Four gates come first, and none are done:
-1. You try it on staging (the five try-outs in staging/assist-worker/DEPLOY-GUIDE.md, section C).
-2. The real AI model passes the blind test (docs/audit/2026-11-29-app-audit/ASSIST-BLIND-TEST.md, "Before the live app").
-3. Your yes on the privacy-policy line (docs/audit/2026-11-29-app-audit/LEAVE-DELETE-ERRORS.md, "PROPOSED, not live: Privacy policy wording for the band assistant"), and that line live
-   in the app's Privacy page in the same publish.
+**Where the gates stand (Dec 26).** Rich decided on Dec 26: "Just load it to the live app" (REQUESTS-LOG.md), as a
+watched soak (CHECKLIST ASSIST-LIVE-SOAK).
+1. Staging try-outs (staging/assist-worker/DEPLOY-GUIDE.md, section C): Rich's call.
+2. The blind test (docs/audit/2026-11-29-app-audit/ASSIST-BLIND-TEST.md, "Before the live app"): **not met**. gpt-oss-120b
+   scored 16/20 on set D with 2 invented values. Rich's decision overrides this gate, so the live build turns the
+   confirm card on ("Here's what I understood": the form and every value, before anything is filled;
+   `window.OOT_ASSIST_CONFIRM = true`, set by production/build-live.mjs whenever production/assist.json is present).
+3. The privacy-policy line: **approved by Rich on Dec 26** ("Yes"). It is in the app's Privacy page (js/oot-legal.js,
+   sections 2 and 4) and shows only in builds that include the Assistant, so it goes live in the same publish.
 4. These steps.
 
 **Time:** about 10 minutes at a computer. **Cost:** free. The worker uses Cloudflare Workers AI through a *binding*
@@ -41,8 +45,10 @@ workflow, .github/workflows/publish-live.yml). It runs the worker's tests first.
 phone sees anything yet.
 
 What it sets on the worker (all public): the live project, the second switch `ALLOW_LIVE` (without it the worker
-refuses the live project), the live page as the only allowed origin, the AI model (Llama 3.3 70B fast, the one
-scored), and the daily limits: 25 uses a person, 60 a band, 250 in all (about 8,250 of the free 10,000 Neurons).
+refuses the live project), the live page as the only allowed origin, the AI model (gpt-oss-120b, the best blind-test
+scorer, asked to reason at low effort; the `LIVE_ASSIST_MODEL` live-app variable overrides it), and the daily limits:
+25 uses a person, 60 a band, 250 in all, and 6,000 Neurons (`NEURONS_DAY`, of the free 10,000). At about 100 Neurons a
+use on gpt-oss, the Neuron cap usually comes first, at about 60–90 uses a day.
 
 Then it checks, using no AI: a request from the live page must be asked to sign in (401), and one from the staging
 page must be refused (403). It prints **Ready** and the address, normally
@@ -92,7 +98,7 @@ what else that publish brings, as usual, and the Privacy page line goes in the s
 - The free allowance is **10,000 Neurons a day** (resets at midnight UTC, about 4–5 PM in California), shared by
   every worker and test on the Cloudflare account. The live worker stops itself at **6,000 Neurons a day**
   (`NEURONS_DAY`), counted from each answer's token use at the model's price, before Cloudflare does; staging keeps
-  2,000 and the blind tests the rest. That is about 100 uses a day on Llama 3.3 70B or about 60–90 on gpt-oss-120b
+  2,000 and the blind tests the rest. That is about 60–90 uses a day on gpt-oss-120b at low reasoning (about 100 on Llama 3.3 70B)
   (measured Dec 25: about 55 and up to 100 Neurons a use).
 - On the Workers **Free** plan, Cloudflare refuses further AI requests until the next day. Nothing is billed.
   (Checked Dec 25 in Cloudflare's docs source, workers-ai/platform/pricing.mdx: past the limit requests fail with an

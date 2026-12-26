@@ -59,7 +59,23 @@
       .replace(/\{contact\}/g, function () { return contactHtml(cfg); });
   }
 
-  // Each section: { h, p: [paragraphs], ul: [items], rows: [[what, why, who]] }. Order as in the drafts.
+  // ASSIST-LIVE-SOAK (Dec 26, approved by Rich): what the band assistant sends and counts is said only in builds that
+  // include the Assistant: every staging build, and the live app when its build names the live assistant worker
+  // (production/assist.json → OOT_ASSIST_LIVE and OOT_ASSIST_URL; the same test js/oot-assist-ui.js uses). Tests pass
+  // cfg.assist to choose.
+  function assistOn(cfg) {
+    if (cfg && typeof cfg.assist === 'boolean') return cfg.assist;
+    return root.OOT_STAGING === true || (root.OOT_ASSIST_LIVE === true && /^https:\/\/oot-assist-live\.[a-z0-9-]+\.workers\.dev\/?$/.test(String(root.OOT_ASSIST_URL || '')));
+  }
+  /** Only in builds with the Assistant: a paragraph (string) or a table row (array). */
+  function assistOnly(x) { return { assist: true, v: x }; }
+  /** A section's items as this build shows them. */
+  function shown(list, cfg) {
+    return (list || []).filter(function (x) { return !(x && x.assist) || assistOn(cfg); }).map(function (x) { return x && x.assist ? x.v : x; });
+  }
+
+  // Each section: { h, p: [paragraphs], ul: [items], rows: [[what, why, who]] }. Order as in the drafts. An item wrapped
+  // in assistOnly() shows only in builds with the Assistant.
   var PRIVACY = {
     title: 'Privacy policy',
     intro: '{app} is an app for running a band: gigs, rehearsals, songs, setlists, flyers, chat and pay. This page says what {app} keeps about you, who can see it, and how to get it deleted.',
@@ -73,10 +89,14 @@
         ['Error lines (only if you leave the box ticked when sending feedback)', 'To find what broke', '{host}\'s beta administrator account only'],
         ['Error reports the app sends on its own when something breaks: the error, where in the app\'s code, the screen, the app version and the browser type. Emails, phone numbers, names and sign-in codes are removed first, and a report isn\'t linked to your account', 'To find and fix what broke', 'Only {host}'],
         ['Beta usage reports (only while you\'re in the beta and agreed to it)', 'To learn which screens help bands', '{host}\'s beta administrator account only'],
-        ['Alert settings and a device alert token', 'To send the alerts you turned on', 'Nobody; the app uses it to deliver alerts']
+        ['Alert settings and a device alert token', 'To send the alerts you turned on', 'Nobody; the app uses it to deliver alerts'],
+        assistOnly(['A daily count of your Assistant uses (no words)', 'To keep within the free daily limits', 'Nobody; it is deleted after two days'])
       ] },
       { h: '3. What we never collect', p: ['Your location, your contacts list, your personal calendar, screen or audio recordings, and anything for advertising. Photos you upload have their hidden location and camera details removed on your phone before they are stored.'] },
-      { h: '4. Who stores it', p: ['{app} runs on Google Firebase (Google\'s sign-in, database and file storage). Google stores the data for us and is not allowed to use it for its own purposes. Alerts to your phone are passed on by a small Cloudflare service, which keeps only what it needs to deliver them. Links you open (YouTube, lyrics, music sites) take you to those services, which have their own policies. We do not sell or rent your information, and we do not share it for advertising.'] },
+      { h: '4. Who stores it', p: [
+        '{app} runs on Google Firebase (Google\'s sign-in, database and file storage). Google stores the data for us and is not allowed to use it for its own purposes. Alerts to your phone are passed on by a small Cloudflare service, which keeps only what it needs to deliver them.',
+        assistOnly('If you use the Assistant (Home ⋮ → Assistant), the words you type or say are sent to Cloudflare\'s AI service so it can tell which form to fill in. Before they leave your phone, the app removes phone numbers, emails, birthdays and payment usernames. Along with your words it sends your band\'s saved venue names and today\'s date. Cloudflare doesn\'t keep the words after answering (except in rare cases its safety and legal rules require) and doesn\'t use them to train AI. We don\'t save them either: they aren\'t added to your band or kept in our logs. Nothing goes to your band until you tap the form\'s own button. You don\'t have to use the Assistant; every form works without it.'),
+        'Links you open (YouTube, lyrics, music sites) take you to those services, which have their own policies. We do not sell or rent your information, and we do not share it for advertising.'] },
       { h: '5. How long we keep it', ul: [
         'Band content stays while the band uses {app}.',
         'Feedback and error lines: kept until 90 days after the issue is fixed.',
@@ -135,10 +155,10 @@
     var out = '<p class="lg-updated">Last updated: ' + esc(longDate(cfg.lastUpdated)) + '</p>' + (d.intro ? '<p class="lg-p">' + fill(d.intro, cfg) + '</p>' : '');
     d.sections.forEach(function (s) {
       out += '<h3 class="lg-h">' + fill(s.h, cfg) + '</h3>';
-      (s.p || []).forEach(function (p) { out += '<p class="lg-p">' + fill(p, cfg) + '</p>'; });
+      shown(s.p, cfg).forEach(function (p) { out += '<p class="lg-p">' + fill(p, cfg) + '</p>'; });
       if (s.ul) out += '<ul class="lg-ul">' + s.ul.map(function (li) { return '<li>' + fill(li, cfg) + '</li>'; }).join('') + '</ul>';
       (s.after || []).forEach(function (p) { out += '<p class="lg-p">' + fill(p, cfg) + '</p>'; });
-      if (s.rows) out += '<div class="lg-rows">' + s.rows.map(function (r) {
+      if (s.rows) out += '<div class="lg-rows">' + shown(s.rows, cfg).map(function (r) {
         return '<div class="lg-row"><b class="lg-what">' + fill(r[0], cfg) + '</b><span><i>Why:</i> ' + fill(r[1], cfg) + '</span><span><i>Who can see it:</i> ' + fill(r[2], cfg) + '</span></div>';
       }).join('') + '</div>';
     });
@@ -232,7 +252,7 @@
 
   var api = {
     CONFIG: CONFIG, DOCS: DOCS, bodyHtml: bodyHtml, plainText: plainText, longDate: longDate, contactSet: contactSet,
-    open: open, close: close, isOpen: isOpen, agreeHtml: agreeHtml, wireAgree: wireAgree, record: record, agreed: agreed, current: current
+    assistOn: assistOn, open: open, close: close, isOpen: isOpen, agreeHtml: agreeHtml, wireAgree: wireAgree, record: record, agreed: agreed, current: current
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OOT_LEGAL = api;

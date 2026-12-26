@@ -1608,3 +1608,8 @@ Rich: "build the AI integration to staging… the beta is going to be delayed an
   (set B 7/20; roles and privacy perfect). Go-live now depends on the real model's blind score (needs the Cloudflare
   account ID to run), Rich's try-out on staging, his yes on the privacy line, and the live worker (prepared:
   production/LIVE-ASSIST-SETUP.md, about 10 minutes of his time).
+- **Dec 26 (request 446, ASSIST-LIVE-SOAK):** Rich decided "Just load it to the live app", overriding the blind-test
+  gate (gpt-oss-120b 16/20 on set D, 2 invented values), and approved the privacy line. The live worker runs
+  gpt-oss-120b at low reasoning; the live build shows the confirm card before any form is filled; the privacy line
+  shows only in builds with the Assistant. The soak watches invented values and the daily limits (25 a person, 60 a
+  band, 250 in all, 6,000 Neurons). Next: a blind set at the gate, then Rich decides whether the confirm card stays.

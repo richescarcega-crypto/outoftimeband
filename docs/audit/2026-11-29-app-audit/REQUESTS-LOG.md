@@ -1337,3 +1337,23 @@ it in other places too: sentence structure and word choice.
   `samples/start-here/` (before and after, musician and bandleader, dark and light).
 - **Waiting on:** five filmed lessons' last lines name the wrong next lesson in the new order (TS1 fails until they're
   re-voiced; LESSONS-STATUS.md lists the lines). Nothing is live until the next publish.
+
+## 446 — Dec 26: Rich: "Just load it to the live app" (the band assistant; ASSIST-LIVE-SOAK)
+- "Publish the AI soak I can explore it I don't want to have to wait till tomorrow I may have some change requests",
+  then "Just load it to the live app". On the privacy-policy line for the Assistant (LEAVE-DELETE-ERRORS.md, proposed
+  Dec 25): "Yes".
+- **This overrides the blind-test gate, on Rich's decision.** The gate (ASSIST-BLIND-TEST.md, "Before the live app")
+  was not met: the best scorer, gpt-oss-120b, got 16/20 on blind set D with 2 invented values. Rich chose to put it
+  live now and watch it, rather than wait for set E.
+- **What changed for the launch:**
+  - The live worker's model is `@cf/openai/gpt-oss-120b` at low reasoning (`REASONING:low`), the best scorer; Llama
+    scored worse. The `LIVE_ASSIST_MODEL` live-app variable still overrides it. Limits unchanged: 25 uses a person,
+    60 a band, 250 in all, 6,000 Neurons a day (.github/workflows/publish-live.yml; production/LIVE-ASSIST-SETUP.md).
+  - Because the gate wasn't met, every live build with the Assistant shows the confirm card ("Here's what I
+    understood": the form and each value, before anything is filled): production/build-live.mjs sets
+    `window.OOT_ASSIST_CONFIRM = true` whenever production/assist.json is present. Staging is unchanged.
+  - The privacy line, approved Dec 26, is in PRIVACY-POLICY-DRAFT.md and the app's Privacy page (js/oot-legal.js,
+    section 4 paragraph and a section 2 row), shown only in builds that include the Assistant.
+- **Proof:** unit LEGAL1, LEGAL5 (legal.unit.test.mjs), ASSIST-P4 and ASSIST-LIVE-SOAK (switchover-tools.unit.test.mjs),
+  the worker's own tests, and the assistant browser stories (AI6 is the confirm card).
+- **Watching:** CHECKLIST ASSIST-LIVE-SOAK.

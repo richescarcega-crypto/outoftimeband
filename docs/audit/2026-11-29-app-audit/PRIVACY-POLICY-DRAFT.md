@@ -2,6 +2,8 @@
 
 **Status:** draft, updated 2026-12-24. Not legal advice. Rich answered the open questions on Dec 24 (request 434): the suggested retention times, 18 and older, California. One blank remains: the go-live date (filled in on the day). The privacy contact address is giglinesupport@gmail.com (made Dec 24). An attorney should read it before paid launch. Written in plain words on purpose.
 
+**Band assistant (approved by Rich, Dec 26, "Yes"):** the section 2 row "A daily count of your Assistant uses" and the section 4 paragraph "If you use the Assistant..." appear in the app only in builds that include the Assistant (every staging build; the live app only when production/assist.json is present). js/oot-legal.js marks them `assist`; the wording was proposed in LEAVE-DELETE-ERRORS.md.
+
 ---
 
 ## GigLine privacy policy
@@ -25,12 +27,17 @@ GigLine is run by Rich Escarcega ("we"). Questions about your information: **gig
 | Error reports the app sends on its own when something breaks: the error, where in the app's code, the screen, the app version and the browser type. Emails, phone numbers, names and sign-in codes are removed first, and a report isn't linked to your account | To find and fix what broke | Only Rich |
 | Beta usage reports (only while you're in the beta and agreed to it) | To learn which screens help bands | Rich's beta administrator account only |
 | Alert settings and a device alert token | To send the alerts you turned on | Nobody; the app uses it to deliver alerts |
+| A daily count of your Assistant uses (no words) | To keep within the free daily limits | Nobody; it is deleted after two days |
 
 ### 3. What we never collect
 Your location, your contacts list, your personal calendar, screen or audio recordings, and anything for advertising. Photos you upload have their hidden location and camera details removed on your phone before they are stored.
 
 ### 4. Who stores it
-GigLine runs on Google Firebase (Google's sign-in, database and file storage). Google stores the data for us and is not allowed to use it for its own purposes. Alerts to your phone are passed on by a small Cloudflare service, which keeps only what it needs to deliver them. Links you open (YouTube, lyrics, music sites) take you to those services, which have their own policies. We do not sell or rent your information, and we do not share it for advertising.
+GigLine runs on Google Firebase (Google's sign-in, database and file storage). Google stores the data for us and is not allowed to use it for its own purposes. Alerts to your phone are passed on by a small Cloudflare service, which keeps only what it needs to deliver them.
+
+If you use the Assistant (Home ⋮ → Assistant), the words you type or say are sent to Cloudflare's AI service so it can tell which form to fill in. Before they leave your phone, the app removes phone numbers, emails, birthdays and payment usernames. Along with your words it sends your band's saved venue names and today's date. Cloudflare doesn't keep the words after answering (except in rare cases its safety and legal rules require) and doesn't use them to train AI. We don't save them either: they aren't added to your band or kept in our logs. Nothing goes to your band until you tap the form's own button. You don't have to use the Assistant; every form works without it.
+
+Links you open (YouTube, lyrics, music sites) take you to those services, which have their own policies. We do not sell or rent your information, and we do not share it for advertising.
 
 ### 5. How long we keep it
 - Band content stays while the band uses GigLine.

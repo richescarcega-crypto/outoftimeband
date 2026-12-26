@@ -41,7 +41,9 @@ function section(md, start, end) {
 
 test('LEGAL1 the Privacy policy page says every sentence of PRIVACY-POLICY-DRAFT.md', () => {
   const md = fs.readFileSync(path.join(AUDIT, 'PRIVACY-POLICY-DRAFT.md'), 'utf8');
-  const shown = flat(L.plainText('privacy', L.CONFIG));   // the draft now names the real contact address (Dec 24)
+  // The draft now names the real contact address (Dec 24). The band assistant's row and paragraph show in builds with
+  // the Assistant (LEGAL5), so the whole draft is read against such a build.
+  const shown = flat(L.plainText('privacy', Object.assign({}, L.CONFIG, { assist: true })));
   const want = draftSentences(section(md, '## ' + OOT_BRAND.name + ' privacy policy'));
   assert.ok(want.length > 30, 'read the draft: ' + want.length);
   const missing = want.filter((s) => !shown.includes(s));
@@ -49,6 +51,37 @@ test('LEGAL1 the Privacy policy page says every sentence of PRIVACY-POLICY-DRAFT
   // Every section heading, in order.
   const heads = [...md.matchAll(/^### (.+)$/gm)].map((m) => m[1]);
   assert.deepEqual(L.DOCS.privacy.sections.map((s) => s.h), heads);
+});
+
+test('LEGAL5 the band assistant\'s privacy wording (approved Dec 26) shows only in builds that include the Assistant', () => {
+  const md = fs.readFileSync(path.join(AUDIT, 'PRIVACY-POLICY-DRAFT.md'), 'utf8');
+  const policy = section(md, '## ' + OOT_BRAND.name + ' privacy policy');
+  const para = policy.split('\n').find((l) => l.startsWith('If you use the Assistant'));
+  const row = draftSentences(policy.split('\n').filter((l) => l.startsWith('| A daily count of your Assistant uses')).join('\n'));
+  assert.ok(para && row.length === 3, 'the draft has the Assistant paragraph and row');
+  const text = (cfg) => flat(L.plainText('privacy', cfg));
+  const keys = ['OOT_STAGING', 'OOT_ASSIST_LIVE', 'OOT_ASSIST_URL'];
+  const saved = keys.map((k) => globalThis[k]);
+  try {
+    keys.forEach((k) => { delete globalThis[k]; });
+    const off = text(L.CONFIG);
+    assert.equal(L.assistOn(L.CONFIG), false, 'a live build without production/assist.json has no Assistant');
+    assert.ok(!off.includes(flat(para)) && !/Assistant/.test(off), 'no Assistant wording without the Assistant');
+    for (const c of row) assert.ok(!off.includes(c), c);
+    // Section 4 still reads in order without it.
+    assert.ok(off.includes('which keeps only what it needs to deliver them. Links you open (YouTube'), 'section 4 joins up');
+    globalThis.OOT_ASSIST_LIVE = true; globalThis.OOT_ASSIST_URL = 'https://oot-assist-live.example-test.workers.dev';
+    const live = text(L.CONFIG);
+    assert.ok(live.includes(flat(para)), 'a live build with the Assistant says what it sends');
+    for (const c of row) assert.ok(live.includes(c), c);
+    assert.ok(live.indexOf('deliver them.') < live.indexOf('If you use the Assistant') && live.indexOf('If you use the Assistant') < live.indexOf('Links you open'), 'after the Cloudflare alerts sentence');
+    globalThis.OOT_ASSIST_URL = 'https://oot-staging-assist.example-test.workers.dev';
+    assert.equal(L.assistOn(L.CONFIG), false, 'the live switch with another worker is not the Assistant (oot-assist-ui refuses it too)');
+    delete globalThis.OOT_ASSIST_LIVE; delete globalThis.OOT_ASSIST_URL; globalThis.OOT_STAGING = true;
+    assert.ok(text(L.CONFIG).includes(flat(para)), 'staging builds have the Assistant, so they say it');
+  } finally {
+    keys.forEach((k, i) => { if (saved[i] === undefined) delete globalThis[k]; else globalThis[k] = saved[i]; });
+  }
 });
 
 test('LEGAL2 the Terms page says every point of BETA-TERMS.md "The full terms"', () => {

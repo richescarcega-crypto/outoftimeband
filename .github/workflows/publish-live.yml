@@ -223,11 +223,13 @@ jobs:
           # All values are public. ALLOW_LIVE is the worker's second switch: without it the worker refuses the live
           # project; with it, it answers only ALLOWED_ORIGIN (the live page). NEURONS_DAY 6000 is the live worker's share
           # of the account's free 10,000 Neurons a day (staging 2000, tests 2000), counted from each answer's tokens at the
-          # model's price whatever the model (ASSIST-P4). MODEL comes from the LIVE_ASSIST_MODEL variable when set.
+          # model's price whatever the model (ASSIST-P4). MODEL comes from the LIVE_ASSIST_MODEL variable when set; the
+          # default is gpt-oss-120b, the best blind-test scorer (ASSIST-BLIND-TEST.md), asked to reason at low effort
+          # (REASONING, read by the worker for gpt-oss models only; its thinking is billed as output).
           npx --yes wrangler@4.169.1 deploy worker.mjs --config "$RUNNER_TEMP/wrangler.toml" --name oot-assist-live --compatibility-date 2024-11-01 \
             --var FIREBASE_PROJECT_ID:outoftimeband-27c19 --var ALLOW_LIVE:outoftimeband-27c19 \
             --var ALLOWED_ORIGIN:https://richescarcega-crypto.github.io --var ASSIST_MODE:ai \
-            --var "MODEL:${LIVE_ASSIST_MODEL:-@cf/meta/llama-3.3-70b-instruct-fp8-fast}" \
+            --var "MODEL:${LIVE_ASSIST_MODEL:-@cf/openai/gpt-oss-120b}" --var REASONING:low \
             --var PER_PERSON_DAY:25 --var PER_BAND_DAY:60 --var WORKER_DAY:250 --var NEURONS_DAY:6000 | tee "$RUNNER_TEMP/deploy.log"
           grep -oE 'https://oot-assist-live\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1 > "$RUNNER_TEMP/url" || true
       - name: Is it locked to the live page? (no AI is used by this check)

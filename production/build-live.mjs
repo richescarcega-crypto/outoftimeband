@@ -104,7 +104,9 @@ export function transformLive(src, { version, emulators = null, ytKey = '', bpmK
     bpmKey ? 'window.OOT_BPM_KEY = ' + JSON.stringify(bpmKey) + '; // Song lookup tempos, GetSongBPM (production/bpm.json)' : '',
     lyricsUrl ? 'window.OOT_LYRICS_URL = ' + JSON.stringify(lyricsUrl) + '; // Lyrics helper, Genius (production/lyrics.json)' : '',
     // ASSIST-P4: the band assistant, only with the live assistant worker (production/assist.json). Unset: no Assistant.
-    assistUrl ? 'window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ' + JSON.stringify(assistUrl.replace(/\/$/, '')) + '; // band assistant (production/assist.json)' : '',
+    // ASSIST-LIVE-SOAK (Dec 26): the live Assistant goes up on Rich's decision before the blind-test gate was met, so
+    // every live build with it shows the confirm card ("Here's what I understood") before any form is filled.
+    assistUrl ? 'window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ' + JSON.stringify(assistUrl.replace(/\/$/, '')) + '; window.OOT_ASSIST_CONFIRM = true; // band assistant (production/assist.json), confirm card on' : '',
     emulators ? `db.useEmulator('127.0.0.1', ${Number(emulators.firestorePort)}); firebase.auth().useEmulator('http://127.0.0.1:${Number(emulators.authPort)}', { disableWarnings: true }); // TEST BUILD ONLY` : ''
   ].filter(Boolean).join('\n'), 'Firestore init line');
   if (pushUrl) html = withLivePush(html, pushUrl);

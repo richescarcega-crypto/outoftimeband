@@ -189,13 +189,16 @@ invitation links handed between phones by the test; an "app closed" phone is a p
 with `page.evaluate`; read-only database probes (`listDocs`); light mode set in localStorage for pictures; the rules and
 tool tests seed bands directly.
 
-## PROPOSED, not live: Privacy policy wording for the band assistant (ASSIST-P4, Dec 25). Needs Rich's yes.
+## APPROVED (Dec 26): Privacy policy wording for the band assistant (ASSIST-P4, proposed Dec 25)
 
-Kept here, not in PRIVACY-POLICY-DRAFT.md, because that file and the in-app page must match word for word (LEGAL1).
-On Rich's yes, both get the text below in the same change.
+**Status:** Rich approved the FINAL wording below on Dec 26 ("Yes", REQUESTS-LOG.md), with the live launch ("Just load
+it to the live app", CHECKLIST ASSIST-LIVE-SOAK). It is now in PRIVACY-POLICY-DRAFT.md and the app's Privacy page
+(js/oot-legal.js) word for word (LEGAL1): the paragraph in section 4 after the Cloudflare alerts sentence, and the row at
+the end of section 2's table. Both show only in builds that include the Assistant: every staging build, and the live app
+when production/assist.json is present (LEGAL5). So the line goes live in the same publish that turns the Assistant on,
+and never in a live build without it.
 
-Only goes in the app's Privacy page (js/oot-legal.js, section 4) in the same publish that turns the Assistant on in
-the live app (production/LIVE-ASSIST-SETUP.md). Until then the live app has no Assistant, so the policy doesn't need it.
+History: kept here first, not in PRIVACY-POLICY-DRAFT.md, because that file and the in-app page must match word for word.
 
 **Add to section 4 ("Who stores it"), after the Cloudflare alerts sentence:**
 
@@ -220,7 +223,8 @@ the live app (production/LIVE-ASSIST-SETUP.md). Until then the live app has no A
 - Logged by the worker: one line per use with the role, the form and how many fields were filled (and the names of any
   fields dropped). Never the words. A model error logs Cloudflare's error message (first 160 characters), which is
   Cloudflare's text, not the person's.
-- The AI model runs on Cloudflare's own servers (Workers AI, Llama 3.3 70B). It is not sent to Meta or any other company.
+- The AI model runs on Cloudflare's own servers (Workers AI, gpt-oss-120b, OpenAI's open-weight model, from Dec 26). The
+  words are not sent to OpenAI or any other company. (It was Llama 3.3 70B when this was proposed; the same holds.)
 
 **Cloudflare's terms, checked Dec 25** (Cloudflare's own docs source, github.com/cloudflare/cloudflare-docs, production
 branch: src/content/docs/workers-ai/platform/data-usage.mdx and pricing.mdx, read via raw.githubusercontent.com because
@@ -241,6 +245,6 @@ So "not kept" is accurate. The line above is changed to say the exceptions in pl
 > AI. We don't save them either: they aren't added to your band or kept in our logs. Nothing goes to your band until you
 > tap the form's own button. You don't have to use the Assistant; every form works without it.
 
-This replaces the first quoted paragraph (the FINAL proposed wording, still needing Rich's yes). If the model changes
-from Llama 3.3 to another Workers AI model (gpt-oss, Mistral Small), the line stays true: the same terms cover every
-Workers AI model; the "Llama 3.3 70B" note above changes to the model chosen.
+This replaces the first quoted paragraph. It is the FINAL wording, approved by Rich on Dec 26. The live worker's model
+is gpt-oss-120b (production/LIVE-ASSIST-SETUP.md); the line stays true for any Workers AI model, because the same terms
+cover every one. If the model changes again, the note above changes to the model chosen.
