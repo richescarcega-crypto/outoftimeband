@@ -5909,3 +5909,12 @@ already use the whole screen (Play along puts the player beside the words when s
   -webkit-text-fill-color on `.wn-date`, which the "New" tag inherited, so the word was gold on gold. Fix: `.wn-tag` sets its
   own text-fill colour (css/oot-accounts.css). Proof: computed colour #0d2050 on #f5c518 in dark and light. Who got
   stuck: everyone opening What's New after an update. Goes live with the next publish.
+
+- [x] **REH-PROPOSAL-ALERT-PATHS (Dec 26, the bandleader asked whether a rehearsal proposal alerts phones).** Every way to
+  propose (Calendar ⋮ → Rehearsal proposals → + Propose, Calendar ⋮ → New proposal, Home ⋮ → Assistant, which opens and
+  fills the same form) saves through `_ootRehSubmitForm`, which POSTs `proposal-posted`; the sender alerts each bandmate who
+  owes a vote ("<band>: <first name> proposed a rehearsal"), never the proposer. Found on the way: the Nudge sheet still said
+  "Phone alerts aren't set up for private bands yet" although the nudge does send one, and its toast listed names in send
+  order. **Fixed:** the sheet says a phone alert goes with it (only when the sender is set up), and the names read A to Z.
+  **Proof:** browser/assistpush.browser.test.mjs (AP1) captures the app's POST and the alerts. Who got stuck: a leader
+  told nudges don't reach phones. Goes live with the next publish.

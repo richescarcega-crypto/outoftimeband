@@ -11557,7 +11557,7 @@ function _ootRehOpenRemind(id){
     info.style.cssText = 'font-size:12px;color:#e8f0ff;margin-bottom:8px;line-height:1.5;';
     info.innerHTML = '<b class="reh-remind-count">' + owed.length + (owed.length === 1 ? ' person hasn\'t' : ' people haven\'t') + ' responded</b> to ' + _ootRehEsc(p.title || 'Rehearsal') + ':<br><span class="reh-remind-names">' + _ootRehEsc(_ootRehNames(owed)) + '</span>' +
       '<label class="reh-note-wrap" style="display:block;margin-top:8px;font-size:11px;color:#c5cee0;">A note with it (optional)<textarea class="reh-remind-note" maxlength="200" rows="2" placeholder="e.g. Need your answer by Thursday" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;border-radius:10px;border:1px solid rgba(196,125,255,.45);background:#0a1628;color:#e8f0ff;padding:8px;font:inherit;font-size:13px;"></textarea></label>' +
-      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">They get an in-app reminder with your note. Anyone who answers before you send is skipped. Phone alerts aren\'t set up for private bands yet.</div>';
+      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">' + (_ootBandPushConfigured() ? 'They get an in-app reminder with your note, and a phone alert if they\'ve turned alerts on.' : 'They get an in-app reminder with your note (phone alerts aren\'t set up in this version).') + ' Anyone who answers before you send is skipped.</div>';
     box.appendChild(info);
     var live = document.createElement('div');
     live.className = 'reh-remind-live';
@@ -11591,8 +11591,8 @@ function _ootRehSendReminders(btn){
     var skipped = results.filter(function(r){ return !r.sent; }).map(function(r){
       return _ootRehName(r.memberId) + ' (' + ({ 'already-responded':'already responded', duplicate:'already reminded', canceled:'proposal canceled', closed:'proposal closed', 'cannot-vote':'can\'t vote' }[r.reason] || r.reason) + ')';
     });
-    var text = sent.length ? 'Nudge sent to ' + sent.join(', ') : 'No nudges sent';
-    if(skipped.length) text += ' · Skipped ' + skipped.join(', ');
+    var text = sent.length ? 'Nudge sent to ' + _ootSortNames(sent).join(', ') : 'No nudges sent';
+    if(skipped.length) text += ' · Skipped ' + _ootSortNames(skipped).join(', ');
     // The same phone-alert path as a gig change, only to those actually nudged (anyone who voted was skipped above).
     var sentIds = results.filter(function(r){ return r.sent; }).map(function(r){ return String(r.memberId); });
     _ootPushReminders(results).then(function(push){
