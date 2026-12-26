@@ -447,7 +447,7 @@
       setTimeout(function () { openOffer(id); }, 400);
     }, function (err) { btn.disabled = false; fail('Not sent', err); });
   }
-  /** The assistant's prefill (OOT_ASSIST 'gigOffer'): through the form's own inputs, marked, with Clear fills. */
+  /** The assistant's prefill (OOT_ASSIST 'gigOffer'): through the form's own inputs, marked, with Clear all. */
   function fillPrefill(p) {
     var A = W.OOT_ASSIST; if (!A || !A.isPrefill(p)) return null;
     var dates = (Array.isArray(p.dates) ? p.dates : (p.date ? [p.date] : [])).slice(0, 3);
@@ -466,6 +466,7 @@
       fields: fields,
       required: [{ key: 'venue', find: box('.gof-f-venue'), text: 'Add the venue' }, { key: 'date0', find: function () { return doc.querySelector('#reh-sheet .gof-date'); }, label: function () { var r = doc.querySelector('#reh-sheet .gof-date-row'); return r ? r.previousElementSibling : null; } }],
       note: function () { var h = doc.querySelector('#reh-sheet .gof-help'); return h ? { parent: h.parentNode, before: h.nextSibling } : null; },
+      intro: function () { return doc.querySelector('#reh-sheet .gof-form > .gof-help'); },
       alive: function () { return draft === d0 && !!doc.querySelector('#reh-sheet .gof-form'); }
     });
   }

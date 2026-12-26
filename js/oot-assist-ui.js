@@ -4,7 +4,7 @@
  *
  *   Home ⋮ → Assistant: "What are you looking to do?" and a list of the actions this person's role allows, most-used
  *   first (ASSIST-REDESIGN, Dec 26; "Or just tell me" skips the pick). Then the task as a chip, what to say with an
- *   example, one big box, and "Done — fill it in", which reads the words and opens that feature's own form filled in
+ *   example, one big box, and "Prepare <form>" (Prepare gig offer, Prepare blackout, …), which reads the words and opens that feature's own form filled in
  *   (js/oot-assist.js marks each filled field and lights up the empty ones). Nothing reaches the band until the person taps that form's
  *   own button (Add gig, Post proposal, Suggest song, Send, …), which also starts the band's answers and reminders.
  *   "Fill from a message" at the top of New gig, Propose rehearsal and Quick Paste songs opens the same box.
@@ -352,7 +352,15 @@
   };
   function taskLabel(a) { return TASK[a] || labelOf(a); }
   function tasksFor(allowed) { return ORDER.filter(function (a) { return allowed.indexOf(a) >= 0; }).concat(allowed.filter(function (a) { return ORDER.indexOf(a) < 0; })); }
-  function goLabel() { return S && S.chip === 'question' ? 'Ask' : 'Done \u2014 fill it in'; }
+  /** ASSIST-PREPARE-BUTTON (Dec 26, the bandleader: "I don't like that [Done — fill it in]… prepare… generate form"):
+   *  the button says what it will make, by each form's own name. */
+  var PREPARE = {
+    gigOffer: 'Prepare gig offer', gig: 'Prepare gig', rehearsal: 'Prepare rehearsal proposal', busy: 'Prepare blackout',
+    announcement: 'Prepare announcement', gigChange: 'Prepare gig change', addSongs: 'Prepare songs', suggestSong: 'Prepare song',
+    reimbursement: 'Prepare pay-back request', paySplit: 'Prepare pay split', setlistFromDescription: 'Prepare setlist',
+    flyerWording: 'Prepare flyer words', payTerms: 'Prepare payment terms', suggestGig: 'Prepare gig idea'
+  };
+  function goLabel() { return S && S.chip === 'question' ? 'Ask' : (S && PREPARE[S.chip]) || 'Prepare form'; }
   function open(opts) {
     opts = opts || {};
     if (!on()) return;
@@ -465,7 +473,7 @@
   function ring(el) { if (!el) return; el.classList.remove('as-ring'); void el.offsetWidth; el.classList.add('as-ring'); setTimeout(function () { el.classList.remove('as-ring'); }, 1700); }
   function busy(b) {
     if (!S) return; var go = S.ov.querySelector('.as-go'); go.disabled = !!b;
-    if (b) { go.setAttribute('aria-busy', 'true'); go.innerHTML = '<span class="as-spin" aria-hidden="true"></span>' + (S.chip === 'question' ? 'Looking\u2026' : 'Filling in\u2026'); }
+    if (b) { go.setAttribute('aria-busy', 'true'); go.innerHTML = '<span class="as-spin" aria-hidden="true"></span>' + (S.chip === 'question' ? 'Looking\u2026' : 'Preparing\u2026'); }
     else { go.removeAttribute('aria-busy'); go.textContent = goLabel(); }
   }
   function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
@@ -780,6 +788,7 @@
         O.fill({ fields: [{ key: 'label', value: f.label, find: inp('rq-label') }, { key: 'amount', value: cents(f.cents), find: inp('rq-amt') }, { key: 'date', value: f.date, find: inp('rq-date') }, { key: 'note', value: f.note, find: inp('rq-note') }],
           required: [{ key: 'label', find: inp('rq-label') }, { key: 'amount', find: inp('rq-amt') }],
           note: function () { var lab = ov.querySelector('.rq-label'); var l = lab && lab.closest('label'); return l ? { parent: l.parentNode, before: ov.querySelector('.onb-muted') || l } : null; },
+          intro: function () { return ov.querySelector('.onb-muted'); },
           alive: function () { return ov.isConnected; } });
       }
     });
@@ -803,7 +812,7 @@
     var add = function (host, before, action) {
       if (!host) return;
       var have = host.querySelector(':scope > .as-fill-line');
-      // Already filled from a message ("From your message · Clear fills" is showing): one line is enough.
+      // Already filled from a message ("From your message · Clear all" is showing): one line is enough.
       if (host.querySelector('.oot-af-note')) { if (have) have.remove(); return; }
       if (have) return;
       if (SCHEMA().allowedFor(r, band()).indexOf(action) < 0) return;

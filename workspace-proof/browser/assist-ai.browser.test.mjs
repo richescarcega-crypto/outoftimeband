@@ -100,7 +100,7 @@ async function goClear(page) {
   }, null, { timeout: 5000 });
 }
 const chips = (page) => page.$$eval('#oot-assist .as-tasks .as-task', (b) => b.map((x) => x.firstElementChild.textContent.trim()));
-/** Pick the task (or "Or just tell me"), type (the keyboard's mic types the same way) and tap Done — fill it in / Ask. */
+/** Pick the task (or "Or just tell me"), type (the keyboard's mic types the same way) and tap Prepare <form> / Ask. */
 async function tell(page, words, chip) {
   if (chip) await pick(page, chip); else await toWords(page);
   await page.fill('#oot-assist .as-text', words);
@@ -172,7 +172,8 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   assert.equal(flat(await p.innerText('#oot-assist .as-howto')), 'Tap the box below and say the details normally, like you’d tell a bandmate.');
   assert.equal(flat(await p.innerText('#oot-assist .as-example')), 'For example: “Canyon Club, Fri Jan 8, $400, load-in 6:30, set at 8”');
   assert.equal(await p.getAttribute('#oot-assist .as-text', 'placeholder'), 'Tap here, then tap the mic on your keyboard to talk');
-  assert.equal(flat(await p.textContent('#oot-assist .as-go')), 'Done — fill it in');
+  // ASSIST-PREPARE-BUTTON: the button says what it will make, by the form's own name.
+  assert.equal(flat(await p.textContent('#oot-assist .as-go')), 'Prepare gig offer');
   await goClear(p);   // at 412 × 915, the finishing button shows without scrolling
   const data0 = await bandData(B);
   const words = `Maple Hall Social Club wants us ${D.sayFri} or ${D.saySat}. Load in at 6, we play 9 to midnight, $900 flat. Call Pat at 555-201-3344 or pat@maplehall.example.com`;
@@ -636,19 +637,40 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   const m = await marks(p);
   assert.equal(m.venue, 'Canyon Club'); assert.equal(m.date0, D.sat); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '20:00'); assert.equal(m.fee, '500');
   const nt = flat(await p.innerText('.oot-af-note'));
-  // ASSIST-REDESIGN: what it filled, and what it couldn't (lit up, a hint, never a blocker); Undo; no "Needs you".
-  assert.equal(nt, 'Filled in 5 things from your words. Check them, then add the rest. The lit-up fields are empty: tap one to fill it in, or leave it. Leave them blank Undo');
+  // ASSIST-ONE-LINE: one short line in place of the form's intro and the old count; Leave them blank and Clear all under it.
+  assert.equal(nt, 'Tap any filled-in field to edit. Leave them blank Clear all');
+  assert.equal(await p.isVisible('#reh-sheet .gof-form > .gof-help'), false, 'the form\'s own intro steps aside for the one line');
   const gaps = () => p.$$eval('#reh-sheet .oot-af-gap', (x) => x.map((e) => e.className.match(/gof-f-[a-z0-9]+/) ? e.className.match(/gof-f-[a-z0-9]+/)[0] : e.tagName));
   const g0 = await gaps();
   assert.ok(g0.length >= 1 && !g0.includes('gof-f-venue'), 'empty fields lit, filled ones not: ' + JSON.stringify(g0));
+  // ASSIST-FIELDS-C: an empty field glows gold (1.5px edge, soft halo; never red), says "+ Add <its name>", and its label
+  // says "optional"; a time box gets a "+ Add time" label over it; the filled fields are plain (no gold stripe).
+  const look = await p.evaluate(() => {
+    const q = (s) => document.querySelector('#reh-sheet ' + s), cs = (el) => getComputedStyle(el);
+    const city = q('.gof-f-city'), sc = q('.gof-f-sc'), venue = q('.gof-f-venue');
+    const scPh = sc.parentNode.querySelector('.oot-af-ph');
+    return { cityPh: city.placeholder, cityEdge: cs(city).borderTopWidth + ' ' + cs(city).borderTopColor, cityGlow: /rgba\(245, 197, 24/.test(cs(city).boxShadow),
+      cityLabel: city.closest('label').innerText.replace(/\s+/g, ' ').trim(), scOver: scPh ? scPh.textContent : '', venueShadow: cs(venue).boxShadow,
+      red: Array.from(document.querySelectorAll('#reh-sheet .oot-af-gap, #reh-sheet .oot-af-opt, #reh-sheet .oot-af-ph')).some((el) => /rgb\(2[0-5]\d, \d{1,2}, \d{1,2}\)/.test(cs(el).borderTopColor + ' ' + cs(el).color)) };
+  });
+  assert.equal(look.cityPh, '+ Add city'); assert.match(look.cityEdge, /^1(\.5)?px rgb\(245, 197, 24\)$/, 'a 1.5px gold edge (Chrome snaps it to whole pixels at 1x)'); assert.ok(look.cityGlow, 'a soft gold glow');
+  assert.match(look.cityLabel, /^City ?optional/); assert.equal(look.scOver, '+ Add time');
+  assert.equal(look.venueShadow, 'none', 'the filled venue is plain: no gold stripe'); assert.equal(look.red, false, 'no red anywhere');
+  await shoot(p, 'assistant-canyon-form-fieldsC');
   await p.locator('#reh-sheet .oot-af-gap').first().click();
   assert.equal((await gaps()).length, g0.length - 1, 'tapping into a lit field takes its glow off, typed in or not');
+  // A value takes the glow, the prompt and "optional" off.
+  await p.fill('#reh-sheet .gof-f-city', 'Port Fiction');
+  await p.waitForFunction(() => { const c = document.querySelector('#reh-sheet .gof-f-city'); return !c.classList.contains('oot-af-gap') && !c.closest('label').querySelector('.oot-af-opt'); });
+  await p.fill('#reh-sheet .gof-f-city', '');
   await p.click('.oot-af-note .oot-af-skip');
   await p.waitForFunction(() => !document.querySelector('#reh-sheet .oot-af-gap'));
-  assert.equal(flat(await p.innerText('.oot-af-note')), 'Filled in 5 things from your words. Check them, then add the rest. Undo', 'Leave them blank: every glow off');
+  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any filled-in field to edit. Clear all', 'Leave them blank: every glow off');
+  assert.equal(await p.evaluate(() => document.querySelectorAll('#reh-sheet .oot-af-opt, #reh-sheet .oot-af-ph').length), 0, 'and every prompt and tag with it');
+  assert.equal(await p.getAttribute('#reh-sheet .gof-f-city', 'placeholder'), 'Optional', 'the form\'s own placeholder is back');
   // An empty required field says "Required" in plain words.
   await p.fill('#reh-sheet .gof-f-venue', '');
-  await p.waitForFunction(() => /One field is required\./.test((document.querySelector('.oot-af-note') || {}).innerText || ''));
+  await p.waitForFunction(() => /Venue ?Required/.test((document.querySelector('#reh-sheet .reh-sheet-box') || {}).innerText || ''));
   assert.match(flat(await p.innerText("#reh-sheet .reh-sheet-box")), /Venue ?Required/);
   assert.doesNotMatch(flat(await p.innerText("#reh-sheet .reh-sheet-box")), /Needs you/);
   // An empty field's example doesn't look like a value.
@@ -711,7 +733,7 @@ test('AI8 a blackout date by talking, on a 360-wide Android: the question and th
   assert.ok(await p.evaluate(() => document.querySelectorAll('#gd-body .oot-af-flash').length >= 1), 'the filled date glows for a moment');
   const m = await marks(p);
   assert.ok(m.date === D.fri || m.date === D.sat, JSON.stringify(m));
-  assert.match(flat(await p.innerText('.oot-af-note')), /^Filled in \d+ things? from your words\. Check (it|them), then add the rest\.( The lit-up fields are empty: tap one to fill it in, or leave it\. Leave them blank)? Undo$/);
+  assert.match(flat(await p.innerText('.oot-af-note')), /^Tap any filled-in field to edit\.( Leave them blank)? Clear all$/);
   assert.equal(flat(await p.textContent('#gd-body .av-save')), 'Mark unavailable', 'the button says what it does');
   assert.equal(await bandData(B), data0, 'nothing written before Mark unavailable');
   await shoot(p, 'assistant-blackout-form', '#gd-body');

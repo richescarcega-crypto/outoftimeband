@@ -1,6 +1,6 @@
 // Browser story AP1 (local emulators, a fictional band): a rehearsal proposed through the Assistant alerts bandmates'
 // phones exactly as one proposed from Calendar → Rehearsal proposals does. Rich (bandleader) opens Home ⋮ → Assistant,
-// says when and where, taps Done — fill it in and then the form's own Post proposal. The app POSTs 'proposal-posted' to the
+// says when and where, taps Prepare rehearsal proposal and then the form's own Post proposal. The app POSTs 'proposal-posted' to the
 // alert sender; Sam and Eli (who owe a vote) each get "<band>: Rich proposed a rehearsal", Rich's own phone gets nothing.
 // Then Rich nudges the two from the proposal: the Nudge sheet says a phone alert goes with it, and each gets
 // "<band>: please answer · <title>".
@@ -78,14 +78,14 @@ test('AP1 a rehearsal proposed through the Assistant alerts each bandmate who ow
     const uid = (name) => roster.find((m) => m.name === name).uid;
     const others = [uid('Sam Okafor'), uid('Eli Park')].sort();
 
-    // Home ⋮ → Assistant → Propose a rehearsal → words → Done — fill it in → the proposal form, filled → Post proposal.
+    // Home ⋮ → Assistant → Propose a rehearsal → words → Prepare rehearsal proposal → the proposal form, filled → Post proposal.
     const N = nights();
     await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
     await J.closeOverlays(p);
     await J.openTab(p, 'home', '#home-menu-btn');
     await p.click('#home-menu-btn');
     await (await homeMenuItem(p, 'Assistant')).click();
-    // ASSIST-REDESIGN: "What are you looking to do?" → Propose a rehearsal → the words → Done — fill it in.
+    // ASSIST-REDESIGN: "What are you looking to do?" → Propose a rehearsal → the words → Prepare rehearsal proposal.
     await p.locator('#oot-assist .as-task', { hasText: 'Propose a rehearsal' }).click();
     await p.waitForSelector('#oot-assist .as-text');
     await p.fill('#oot-assist .as-text', `can we rehearse ${N.sayTue} or ${N.sayWed} 7 to 10 at Rich's garage`);

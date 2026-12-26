@@ -1,5 +1,5 @@
 // ASSIST-P0 browser test (local emulators, a fictional band): every form the band assistant will fill opens already
-// filled in from a prefill, each filled field carries the gold "filled" bar, "From your message · Clear fills" puts the
+// filled in from a prefill, each filled field carries the gold "filled" bar, "From your message · Clear all" puts the
 // form back as it was, a field the person edits loses its mark, a required field still empty says "Required" (ASSIST-REDESIGN: no "Needs you"), and
 // nothing reaches the band's data until the person's own tap on Save. A musician is refused the leaders' actions.
 //
@@ -92,7 +92,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; nothing is saved before the person taps Save; a musician is refused the leaders\' forms', async () => {
+test('ASSIST-P0 each form opens filled and marked; Clear all restores it; nothing is saved before the person taps Save; a musician is refused the leaders\' forms', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const F = friday();
   const lee = await J.phone('AS-lee', [], null, PHONE);
@@ -119,7 +119,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   // ── New gig: the venue's details, no name yet ("Required"), times tidied by the form's own handler ──
   assert.deepEqual(await open(p, 'gig', { date: F.sat, venue: 'Maple Hall Social Club', street: '14 Elm Row', city: 'Port Fiction', loadin: '6', settime: '9pm', contact: 'Pat at the hall', notes: 'Dress in black', booking: 'hold' }), { ok: true });
   await waitNote(p);
-  assert.match(await note(p), /From your message\s*Clear fills/);
+  assert.match(await note(p), /From your message\s*Clear all/);
   assert.deepEqual(await marks(p), { date: F.sat, booking: 'hold', venue: 'Maple Hall Social Club', street: '14 Elm Row', city: 'Port Fiction', loadin: '6:00 PM', settime: '9:00 PM', contact: 'Pat at the hall', notes: 'Dress in black' });
   assert.deepEqual((await needs(p)).map((t) => t.replace(/\s*Required$/, ' · Required')), ['Gig name · Required'], 'the empty required name says so');
   await shoot(p, 'gig', '#gd-body');
@@ -129,12 +129,12 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await p.fill('#gd-name', 'Maple Hall Saturday');
   await p.waitForFunction(() => !document.querySelector('#gd-venue.oot-af') && !document.querySelector('.oot-af-need'));
   assert.equal((await marks(p)).venue, undefined);
-  // Clear fills: the form as it was (the selected day, blank fields, Confirmed), keeping what the person typed.
+  // Clear all: the form as it was (the selected day, blank fields, Confirmed), keeping what the person typed.
   const day0 = await p.evaluate(() => fD(CY, CM, sDay));
   await clearFills(p);
   assert.deepEqual(await p.evaluate(() => ['gd-date', 'gd-name', 'gd-venue', 'gd-street', 'gd-loadin', 'gd-settime', 'gd-notes'].map((id) => document.getElementById(id).value)), [day0, 'Maple Hall Saturday', 'Maple Hall', '', '', '', '']);
   assert.equal(await p.evaluate(() => _ootBookingRead()), 'confirmed');
-  await untouched('new gig after Clear fills');
+  await untouched('new gig after Clear all');
   await closeEditorDiscarding(p);
   // Filled again, then the leader's own tap on Add gig saves exactly what the form shows, and Mo's phone hears of it.
   await mo.page.evaluate(() => { window.__banners = []; const t = document.getElementById('app-banner-title'), m = document.getElementById('app-banner-msg');
@@ -164,7 +164,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await clearFills(p);
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#gd-body .oot-pt').getAttribute('data-open'), document.getElementById('pt-cents').value, document.getElementById('pt-how').value]), ['0', '', '']);
   await closeEditorDiscarding(p);
-  await untouched('payment terms after Clear fills');
+  await untouched('payment terms after Clear all');
 
   // ── Change the gig (load-in and a note), from the venue's call ──
   await open(p, 'gigChange', { gigId: gig.id, loadin: '4:45', note: 'Use the side door' });
@@ -176,7 +176,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await clearFills(p);
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#oot-gc .gc-f[data-k="loadin"]').value, document.querySelector('#oot-gc .gc-note').value]), ['5:30 PM', '']);
   await p.click('#oot-gc .gc-close');
-  await untouched('gig change after Clear fills');
+  await untouched('gig change after Clear all');
   // The whole job (request 430): filled again, the form's own Save and notify sends the notice, and Mo acknowledges it.
   await open(p, 'gigChange', { gigId: gig.id, loadin: '4:45', note: 'Use the side door' });
   await waitNote(p);
@@ -211,7 +211,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   assert.equal(await p.locator('#reh-sheet .reh-date-row').count(), 1, 'the date the prefill added is gone again');
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#reh-sheet .reh-field-title').value, document.querySelector('#reh-sheet .reh-field-location').value, document.querySelector('#reh-sheet .reh-startTime').value]), ['Run-through', '', '19:00']);
   await p.click('#reh-sheet .reh-sheet-box button[aria-label="Close"]');
-  await untouched('rehearsal after Clear fills');
+  await untouched('rehearsal after Clear all');
   // The whole job: filled again, Post proposal sends it to the band; Mo is asked to vote, and votes.
   await open(p, 'rehearsal', { title: 'Set two run-through', dates: [{ date: F.sat, start: '7pm', end: '9:30pm' }, { date: F.sun, start: '2pm', end: '4pm' }] });
   await waitNote(p);
@@ -249,7 +249,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#oot-sugg .sg-title').value, _ootSugg.draft.title]), ['', '']);
   assert.deepEqual(await needs(p), [], '"Required" is part of a fill only');
   await p.click('#oot-sugg .sg-close');
-  await untouched('suggest a song after Clear fills');
+  await untouched('suggest a song after Clear all');
 
   // ── Add songs (Quick Paste) ──
   await open(p, 'addSongs', { songs: [{ title: 'Brown Eyed Girl', artist: 'Van Morrison' }, { title: 'Proud Mary' }] });
@@ -271,7 +271,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await clearFills(p);
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#gd-body .av-end').value, document.querySelector('#gd-body .av-note').value, _ootAvEditor.draft.note]), ['', '', '']);
   await closeEditorDiscarding(p);
-  await untouched('busy after Clear fills');
+  await untouched('busy after Clear all');
 
   // ── Announcement ──
   await open(p, 'announcement', { text: 'Maple Hall is on hold for the 15th. Say if you can\u2019t make it.', until: F.sat });
@@ -282,7 +282,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await clearFills(p);
   assert.equal(await p.inputValue('#oot-ann .ann-new'), '');
   await p.click('#oot-ann .ann-close');
-  await untouched('announcement after Clear fills');
+  await untouched('announcement after Clear all');
 
   // ── Flyer wording (date, time and place stay the gig's own) ──
   await open(p, 'flyer', { gigId: gig.id, message: 'Dance floor opens at 9', cover: '$10 cover', doors: '7 PM' });
@@ -294,7 +294,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   assert.deepEqual(await p.evaluate(() => [_ootFly.text.message || '', _ootFly.extras.cover || '']), ['', '']);
   await p.click('#oot-flyer-panel .flp-done');
   await J.closeOverlays(p);
-  await untouched('flyer after Clear fills');
+  await untouched('flyer after Clear all');
 
   // ── The musician: the leaders' forms are refused with the app's own words, and none of them opens ──
   for (const [action, words] of [['gig', 'Only the bandleader (owner or admin) can book gigs.'], ['payTerms', 'Only the bandleader (owner or admin) can set payment terms.'],

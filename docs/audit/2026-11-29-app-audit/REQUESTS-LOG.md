@@ -1516,3 +1516,19 @@ it in other places too: sentence structure and word choice.
 - **Proof:** FS1 (flyerstory: version 2 saved, the notice checked, Share → Band chat → Send, Dana sees v1 replaced),
   FQ1, TUT-FLY, TUT-Y. Pictures: `flyer-pictures/share-one/`. CHECKLIST FLYER-ONE-SHARE; the two flyer lessons that
   show the old button are on FLYER-ONE-SHARE-REFILM. Nothing is live until the next publish.
+## 460 — Dec 26: the bandleader on the Assistant's screens (ASSIST-FIELDS-C, ASSIST-ONE-LINE, ASSIST-PREPARE-BUTTON)
+- Screen 2: "at the bottom where it says done fill it in I don't like that I wanted to say something like prepare
+  for or prepare proposal whatever fits generate generate form something like that" → the button says "Prepare gig
+  offer", "Prepare blackout" and so on ("Prepare form" when no task is picked).
+- Screen 3, the Gig offer form: "that is way too much narrative… you don't need to tell me how many pieces of
+  information captured to be very concise" → one line. After several rounds his final words: "Tap any filled-in field
+  to edit." ("Don't use the phrase change it, use the phrase edit"), with "Leave them blank" and "Clear all" under it
+  ("How about clear all": Undo and the older Clear fills are both Clear all now).
+- Screen 4: "I expected to see the fields that needed information… they're not highlighted enough" → three options;
+  "Yes go with c": gold edge and glow, "+ Add city" inside, a grey "optional" by the label; filled fields plain; no red.
+- Screen 1 ("What are you looking to do?"): "we should do a search pill or bar there rather than have that list… tap
+  and speak… and then you can provide one or more options" → ASSIST-SEARCH-BAR, waiting on a mock-up (not built).
+- **Proof:** assist-ai AI1, AI7, AI8; assist ASSIST-P0; pictures in `assistant-pictures/fieldsC/`. The Assistant and
+  gig-offer lessons need re-filming at the next pass (GIG-OFFER-LESSON-REFILM, ASSIST-LESSON-SCRIPT). Nothing is live
+  until the next publish.
+

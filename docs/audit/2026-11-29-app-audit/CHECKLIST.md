@@ -6038,7 +6038,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   the venue's keyboard is told words, notes sentences, the fee off; "the juniper lodge" stays as typed while focused and is
   "The Juniper Lodge" on leaving; "port FICTION" is left alone). **Not provable here:** a real phone keyboard honouring the
   attribute (see ASSIST-REAL-ANDROID).
-- [ ] **GIG-OFFER-LESSON-REFILM** The Gig offer lesson's video still says and shows "Send to band" (line "send": "To ask
+- [ ] **GIG-OFFER-LESSON-REFILM** (also ASSIST-FIELDS-C, Dec 26: any take that shows an Assistant-filled form must show the
+  one line "Tap any filled-in field to edit.", the gold glowing empty fields and Clear all; the Assistant's button now says
+  "Prepare gig offer". Re-film at the next lesson pass, not now.) The Gig offer lesson's video still says and shows "Send to band" (line "send": "To ask
   the band, tap Send to band.", its caption in gig-offer.vtt, and the tap on camera). Its script.json now says "Post to
   the band" (the kit checks a quoted tap against the screen). **Who gets stuck:** a musician following the video looks
   for a button that's been renamed. **Proof:** the lesson re-filmed with the kit; its caption reads "Post to the band".
@@ -6089,7 +6091,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   rehearsal's Post proposal, an announcement's Post to the band and I'm busy's Mark unavailable don't say it yet.
   **Who gets stuck:** someone unsure whether bandmates are told. **Proof:** each form's line checked in its browser story.
 - [ ] **ASSIST-LESSON-SCRIPT** No lesson films the Assistant yet (LESSONS-STATUS 20, "Ask the Assistant", is out of the
-  catalogue until it's live); its script must use the new screen (the list, Done — fill it in, the lit-up fields).
+  catalogue until it's live); its script must use the new screen (the list, "Prepare <form>", the gold "+ Add …"
+  fields, "Tap any filled-in field to edit.", Leave them blank, Clear all; ASSIST-FIELDS-C, Dec 26).
   **Proof:** the lesson's script.json taps checked by the kit against the screen.
 - [ ] **ASSIST-REAL-ANDROID** The keyboard going down and the question at the top are proven in desktop Chromium at
   phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
@@ -6367,3 +6370,33 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   Share → Band chat → Send. The filmed **gig-flyer** lesson shows the yellow button under the Saved notice (it already
   sends with Share). **Who gets stuck:** a viewer looking for a button that's gone. **Proof:** both re-filmed
   (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, TS-QUIET passes.
+- [x] **ASSIST-FIELDS-C** (Dec 26, the bandleader on the Gig offer form: "I expected to see the fields that needed
+  information… they're not highlighted enough"; he picked option C). On a form the Assistant opened, each field it
+  couldn't fill gets a 1.5px gold edge with a soft gold glow (4px halo and blur), a gold "+ Add <field>" prompt inside
+  ("+ Add city", "+ Add street address"; a time or date box, which can't show a placeholder, gets a "+ Add time" /
+  "+ Add date" label over it) and a small grey "optional" by its label (a truly required field keeps "Required"). No red.
+  Light mode uses the deeper gold (edge #b88a00, words #7a5800). A value, a tap into the field, or Leave them blank
+  takes it all off and puts the form's own placeholder back. The fields it filled are plain now (no gold stripe; a fill
+  that isn't the Assistant's, such as a past gig or a booked offer, keeps its stripe). **Who'd get stuck:** someone
+  scanning the form for what's missing. **Proof:** AI7 in `workspace-proof/browser/assist-ai.browser.test.mjs` (the
+  edge, glow, prompt, time label, "optional", plain filled venue, no red; cleared by a value and by Leave them blank).
+  Pictures: `assistant-pictures/fieldsC/` (before/after, dark and light, 390 wide).
+- [x] **ASSIST-ONE-LINE** (Dec 26, the bandleader: "way too much narrative… you don't need to tell me how many pieces
+  of information you captured… be very concise"; final wording "Tap any filled-in field to edit."). When the Assistant
+  opened the form, its intro paragraph and the "Filled in N things…" note are replaced by one line, "Tap any filled-in
+  field to edit.", with two small links under it: Leave them blank (only while fields glow) and **Clear all** (it was
+  "Undo"; the older "Clear fills" on other fills is "Clear all" too, same job: takes off what was filled, keeps what
+  the person changed). Opened any other way, the form keeps its own intro. Forms with an intro paragraph that steps
+  aside: Gig offer, Pay me back. **Proof:** AI7 and AI8 (assist-ai), ASSIST-P0 (assist).
+- [x] **ASSIST-PREPARE-BUTTON** (Dec 26, the bandleader on "Done — fill it in": "I don't like that… prepare…
+  generate form, something like that"). The Assistant's button says what it will make: Prepare gig offer, Prepare gig,
+  Prepare rehearsal proposal, Prepare blackout, Prepare announcement, Prepare gig change, Prepare songs, Prepare song,
+  Prepare pay-back request, Prepare pay split, Prepare setlist, Prepare flyer words, Prepare payment terms; "Prepare
+  form" when no task is picked; Ask for a question. While it works: "Preparing…". **Proof:** AI1 (assist-ai) reads
+  "Prepare gig offer".
+- [ ] **ASSIST-SEARCH-BAR** *(pending a mock-up for the bandleader)* Screen 1, "What are you looking to do?" and its
+  list, becomes one search/speak bar: tap it, say or type "I want to create a gig", "add a song", "the gig was proposed,
+  I need to share it with the band", and the Assistant offers one to three actions to tap. **Who gets stuck:** someone
+  scrolling a long list for the right task. **Proof:** the mock-up approved first, then a browser test that says
+  three phrases and taps the offered action on each.
+
