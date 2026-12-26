@@ -15,7 +15,7 @@
 //   TAB4 Turning (TABLET-ROTATE, the bandleader, Dec 25: "Yes allowed to turn sideways"). The installed app is no
 //        longer locked upright: manifest.json and the staging build say "orientation": "any" and no build writes a
 //        portrait lock. Phones held sideways (an iPhone at 844 × 390, an Android phone at 915 × 412): the bandleader and
-//        the bandmate sign in sideways; every tab has no sideways scroll, the tab bar on screen and tappable, a compact
+//        a bandmate start and join a band sideways; every tab has no sideways scroll, the tab bar on screen and tappable, a compact
 //        header (72px, not 152) that leaves the tab room to show its content; every ⋮ menu, Help, Find anything and
 //        My notifications open inside the screen with a tappable ×; a lesson's video gets a usable height (it was
 //        about 90px). Turned back upright, the header is the upright size again (the phone look is unchanged).
@@ -42,7 +42,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { journeys, openHomeMenu, PW } from './journeys.mjs';
+import { journeys, openHomeMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -312,8 +312,7 @@ const header = (page) => page.evaluate(() => {
   const r = h.getBoundingClientRect(), t = document.getElementById('tabs').getBoundingClientRect();
   return { height: Math.round(r.height), room: Math.round(t.top - r.bottom) };
 });
-test('TAB4 turning: the app may turn (manifest "any", no portrait lock in any build); phones held sideways sign in, every tab, ⋮ menu, Help, a lesson, Find and My notifications fit with a tappable ×; upright is unchanged', { timeout: 900000 }, async () => {
-  assert.ok(S, 'TAB1 ran');
+test('TAB4 turning: the app may turn (manifest "any", no portrait lock in any build); phones held sideways start and join a band, every tab, ⋮ menu, Help, a lesson, Find and My notifications fit with a tappable ×; upright is unchanged', { timeout: 900000 }, async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'manifest.json'), 'utf8'));
   assert.equal(manifest.orientation, 'any', 'manifest.json lets the installed app turn');
   const staging = fs.readFileSync(path.join(REPO_ROOT, 'staging', 'build-staging.mjs'), 'utf8');
@@ -321,28 +320,21 @@ test('TAB4 turning: the app may turn (manifest "any", no portrait lock in any bu
   for (const f of fs.readdirSync(path.join(REPO_ROOT, 'production')).filter((n) => /\.m?js$/.test(n))) {
     assert.doesNotMatch(fs.readFileSync(path.join(REPO_ROOT, 'production', f), 'utf8'), /orientation['"]?\s*:\s*['"]portrait/, 'production/' + f + ' writes no portrait lock');
   }
+  // Its own people (TAB3 clears the accounts): Pat starts a band on an iPhone held sideways and invites Rosa, who
+  // makes her account and joins on an Android phone held sideways.
+  const phones = {};
   for (const [k, [name, w, h]] of Object.entries(SIDEWAYS)) {
-    const who = k.startsWith('iphone') ? ['Pat', 'pat-tab@example.test'] : ['Sam', 'sam-tab@example.test'];
-    const d = Object.assign(dev(name), { viewport: { width: w, height: h } });
-    const ph = await J.phone('TAB4-' + who[0], [], null, d);
-    const page = ph.page;
-    page.setDefaultTimeout(15000);
-    // Sign in, held sideways, as a person would on a new phone.
-    await page.goto(J.appUrl());
-    await J.waitOnb(page, 'welcome');
-    await page.click('#oot-onboard .onb-go-signin');
-    await J.waitOnb(page, 'sign-in');
-    await page.waitForFunction(() => { const s = document.getElementById('oot-splash'); return !s || !s.getClientRects().length || getComputedStyle(s).opacity === '0'; }, null, { timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(600);
-    await shots(page, 'phone-sideways-signin-' + k);
-    await page.fill('#oot-onboard .onb-email', who[1]);
-    await page.fill('#oot-onboard .onb-password', PW);
-    await page.click('#oot-onboard .onb-submit');
-    await J.waitOnb(page, 'none', 20000).catch(async (e) => {
-      await page.screenshot({ path: path.join(OUT, 'tab4-signin-stuck-' + k + '.png') });
-      throw new Error(k + ': signing in did not finish (screen ' + await page.evaluate(() => { const o = document.getElementById('oot-onboard'); return o.getAttribute('data-onb') + ' · ' + (o.innerText || '').replace(/\s+/g, ' ').slice(0, 200); }) + ')');
-    });
-    await J.homeShows(page, BAND);
+    phones[k] = await J.phone('TAB4-' + k, [], null, Object.assign(dev(name), { viewport: { width: w, height: h } }));
+    phones[k].page.setDefaultTimeout(15000);
+  }
+  const SIDE_BAND = 'Sideways Street Band';
+  await J.startBand(phones['iphone-844x390'], 'Pat Rivera', 'pat-side@example.test', SIDE_BAND);
+  await shots(phones['iphone-844x390'].page, 'phone-sideways-new-band-iphone-844x390');
+  const link = await J.inviteLink(phones['iphone-844x390'].page);
+  await J.join(phones['android-915x412'], link, 'Rosa Diaz', 'rosa-side@example.test', SIDE_BAND);
+  for (const [k, [, w, h]] of Object.entries(SIDEWAYS)) {
+    const ph = phones[k], page = ph.page;
+    await J.closeOverlays(page);
     for (const [id, ready] of TABS) {
       await J.openTab(page, id, ready);
       checkLayout(await layout(page), k + ' ' + id);
