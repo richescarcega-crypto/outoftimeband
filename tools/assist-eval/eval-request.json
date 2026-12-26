@@ -1,1 +1,1 @@
-{ "sets": ["B", "C"], "maxNeurons": 1700, "model": "@cf/openai/gpt-oss-120b", "note": "run 4: candidate on gpt-oss-120b" }
+{ "sets": ["B", "C"], "maxNeurons": 2000, "model": "@cf/openai/gpt-oss-120b", "note": "run 5: gpt-oss-120b, low reasoning" }
