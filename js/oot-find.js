@@ -101,9 +101,9 @@
     { id: 'add-rehearsal', name: 'Add a rehearsal', where: 'Calendar → tap the date → Practice, run-through, prep', tab: 'cal', who: 'leader',
       words: 'rehearsal practice add new run through prep jam', go: { tab: 'cal', hint: 'Tap the date, then Practice, run-through, prep.' } },
     { id: 'propose-rehearsal', name: 'Find a rehearsal date everyone can make', where: 'Calendar → ⋮ → Rehearsal proposals → + New proposal', tab: 'cal', who: 'can:proposal.create', hideIfNot: true, lesson: 'propose-rehearsal',
-      words: 'propose proposal new vote poll date when rehearsal availability doodle', go: { menu: 'cal', item: 'Rehearsal proposals', focus: '#proposals-list .r828-proposal-add-btn' } },
+      words: 'propose proposal new vote poll date when rehearsal availability doodle', go: { menu: 'cal', item: 'Rehearsal proposals', focus: '#proposals-list .r828-proposal-add-btn', panel: '#proposals-list' } },
     { id: 'proposals', name: 'Rehearsal proposals and votes', where: 'Calendar → ⋮ → Rehearsal proposals', tab: 'cal', who: 'can:proposal.read', hideIfNot: true,
-      words: 'proposals votes vote history confirm rehearsal', go: { menu: 'cal', item: 'Rehearsal proposals' } },
+      words: 'proposals votes vote history confirm rehearsal', go: { menu: 'cal', item: 'Rehearsal proposals', panel: '#proposals-list' } },
     // GIG-OFFER-ANY-MEMBER (Dec 25): any bandmate but a sub sends one (the leaders book it).
     { id: 'gig-offer', name: 'Ask the band about a gig offer', where: 'Calendar → ⋮ → Gig offers → + New gig offer', tab: 'cal', who: 'member', lesson: 'gig-offer',
       words: 'offer gig offer new venue ask hold in maybe out available', go: { menu: 'cal', item: 'Gig offers', focus: '#reh-sheet .gof-new' } },
@@ -427,7 +427,15 @@
   function ctxNow() {
     return { role: role(), can: can, data: bandData(), help: W && W.OOT_HELP, guided: function (id) { try { return !!(W.OOT_GUIDE && W.OOT_GUIDE.has(id)); } catch (e) { return false; } } };
   }
-  function toast(t) { try { call('toast', t, { tone: 'info', duration: 7000 }); } catch (e) {} }
+  var hintNow = '';
+  function toast(t) { hintNow = t; try { call('toast', t, { tone: 'info', duration: 7000 }); } catch (e) {} }
+  /** Back on the results (FIND-RETURN): a hint Take me there left showing ("Tap Flyer on the gig.") is about the screen
+      that just closed, so it goes with it. */
+  function clearHint() {
+    if (!hintNow || !W) return;
+    var el = document.getElementById('app-toast'), t = hintNow; hintNow = '';
+    if (el && el.style.display !== 'none' && (el.textContent || '').replace(/\s+/g, ' ').trim() === t && fnAt('_toastArm')) try { W._toastArm(0); } catch (e) {}
+  }
   function tabTo(id) {
     var b = document.getElementById('tb-' + id);
     var sc = document.getElementById('sc-' + id);
@@ -450,6 +458,19 @@
       return el;
     });
   }
+  /**
+   * FIND-RETURN: a panel inside a tab that Take me there opened (Calendar's Rehearsal proposals) counts as a screen
+   * opened from Find while it shows (js/oot-back.js reads [data-oot-layer]), so its × or Back brings Find back. Only
+   * this once: the mark goes when the panel closes.
+   */
+  function asScreen(sel) {
+    var on = function (el) { return !!(el && el.isConnected && el.getClientRects().length); };   // it can be position:fixed (no offsetParent)
+    wait(function () { var el = document.querySelector(sel); return on(el) ? el : null; }, 3000).then(function (el) {
+      if (!el) return;
+      el.setAttribute('data-oot-layer', 'find');
+      var t = setInterval(function () { if (!on(el)) { el.removeAttribute('data-oot-layer'); clearInterval(t); } }, 300);
+    });
+  }
   function labelOf(b) { var l = b.querySelector('.songs-sheet-btn-label'); return l ? l.textContent.replace(/\s+/g, ' ').trim() : ''; }
   function itemMatch(lbl, item) { return item instanceof RegExp ? item.test(lbl) : lbl.indexOf(item) === 0; }
   /**
@@ -465,7 +486,9 @@
       var btn = [].filter.call(menu.querySelectorAll('.songs-sheet-btn'), function (b) { return itemMatch(labelOf(b), item); })[0];
       if (!btn) { menu.remove(); return false; }
       if (show) { btn.classList.add('oot-find-spot'); try { btn.scrollIntoView({ block: 'center' }); } catch (e) {} return true; }
-      menu.style.opacity = '0'; menu.style.transition = 'none';
+      // FIND-RETURN: the menu only passes the tap on, unseen; it isn't a screen the person opened (js/oot-back.js
+      // passes over it, so closing what the item opens brings Find back, not "the job is done").
+      menu.style.opacity = '0'; menu.style.transition = 'none'; menu.setAttribute('data-oot-transit', '1');
       btn.click();
       return true;
     });
@@ -500,16 +523,29 @@
    *  - { call }                     a function, then `focus`.
    * `missing`: what to say when the ⋮ item isn't there for you.
    */
-  function run(f) {
+  function run(f, back) {
     var g = f.go || {}, d = bandData();
     var done = function (ok) {
-      if (ok === false) { toast(g.missing || ('It\u2019s not available to you here. It lives at: ' + f.where)); return; }
+      if (ok === false) {
+        // FIND-RETURN: nothing opened, so the person stays on the results they were reading (same words, same place),
+        // with the note saying why, instead of being left on a tab with nothing to show.
+        if (back && back.q) open({ q: back.q, back: true, at: back.at });
+        toast(g.missing || ('It\u2019s not available to you here. It lives at: ' + f.where)); return;
+      }
+      if (g.panel) asScreen(g.panel);
       if (g.focus) spot(g.focus).then(function (el) { if (el && g.type) try { el.focus(); } catch (e) {} });
       if (g.hint) toast(g.hint);
     };
     if (g.setlist) {
       var p = pickSetlist(glob('sets'), glob('events'), d.today);
-      if (!p) { tabTo('sets'); toast('Which setlist? ' + chooseHint('setlist') + ' ' + f.name + ' is in that menu.'); return Promise.resolve(); }
+      if (!p) {
+        tabTo('sets');
+        // FIND-RETURN: with no setlist at all, "Which setlist? Open a setlist" pointed at nothing.
+        var none = !(glob('sets') || []).some(function (x) { return x && x.name; });
+        toast(none ? 'No setlists yet. ' + (can('setlist.create') ? 'Add one first: Setlists \u22ee \u2192 Add setlist.' : 'They show here once the band adds one.')
+          : 'Which setlist? ' + chooseHint('setlist') + ' ' + f.name + ' is in that menu.');
+        return Promise.resolve();
+      }
       return expandSetlist(p.setlist).then(function () {
         if (g.setlist === 'stage' && fnAt('_ootOpenStageMode')) return W._ootOpenStageMode(p.setlist);
         if (g.setlist === 'print' && fnAt('_ootOpenStage')) return W._ootOpenStage(p.setlist);
@@ -682,7 +718,7 @@
     if (!W || document.getElementById('oot-find-css')) return;
     var st = document.createElement('style'); st.id = 'oot-find-css'; st.textContent = CSS; document.head.appendChild(st);
   }
-  var last = { q: '', at: 0 };
+  var last = { q: '', at: 0 }, going = 0;   // going: a Take me there still on its way (it waits for a tab or a ⋮)
   function rowBtn(cls, ico, title, sub, attrs) {
     return '<button type="button" class="fnd-row ' + cls + '"' + (attrs || '') + '><span class="fnd-rico" aria-hidden="true">' + ico + '</span><span class="fnd-rtx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="fnd-chev" aria-hidden="true">›</span></button>';
   }
@@ -696,7 +732,7 @@
       var l = lessonById(f.lesson);
       return '<div class="fnd-res" data-f="' + esc(f.id) + '"' + (i >= max ? ' hidden' : '') + '><span class="fnd-name">' + esc(f.name) + '</span><span class="fnd-where">' + esc(f.where) + '</span>' +
         '<div class="fnd-acts"><button type="button" class="fnd-go" data-f="' + esc(f.id) + '">Take me there</button>' +
-        (l ? '<button type="button" class="fnd-how" data-l="' + esc(l.id) + '"><span aria-hidden="true">' + (l.file ? '▶' : '☝') + '</span> Show me how</button>' : '') + '</div></div>';
+        (l ? '<button type="button" class="fnd-how" data-l="' + esc(l.id) + '"' + (l.file ? '' : ' data-guide="1"') + '><span aria-hidden="true">' + (l.file ? '▶' : '☝') + '</span> Show me how</button>' : '') + '</div></div>';
     };
     if (!r.total) {
       var fbOn = !!fnAt('_ootFbOpen') && (function () { try { return !fnAt('_ootFbOnNow') || W._ootFbOnNow(); } catch (e) { return false; } })();
@@ -730,13 +766,18 @@
       grp('Gigs & rehearsals', b.events, function (e, hide) { return rowBtn('fnd-event', e.type === 'gig' ? '🎤' : '🥁', e.title, e.when + (e.venue ? ' · ' + e.venue : ''), ' data-k="event" data-id="' + esc(e.id) + '" data-g="Gigs & rehearsals"' + (hide ? ' hidden' : '')); }) +
       grp('Mates', b.mates, function (m, hide) { return rowBtn('fnd-mate', '👤', m.name, m.instrument, ' data-k="mate" data-id="' + esc(m.id) + '" data-g="Mates"' + (hide ? ' hidden' : '')); });
     if (bandH) h += '<h3 class="fnd-sec">In your band</h3>' + bandH;
-    if (r.lessons.length) {
+    // FIND-RETURN: a lesson already on a feature card above (its Show me how) isn't listed again under Lessons: the same
+    // video twice in one list read as two different things.
+    var onCards = {}; r.features.slice(0, MAXF).forEach(function (f) { if (f.lesson && lessonById(f.lesson)) onCards[f.lesson] = 1; });
+    var lessons = r.lessons.filter(function (l) { return !onCards[l.id]; });
+    if (lessons.length) {
       h += '<h3 class="fnd-sec">Lessons</h3>';
-      r.lessons.slice(0, 6).forEach(function (l) { h += rowBtn('fnd-lesson', l.file ? '▶' : '☝', l.title, l.file ? 'Video · ' + l.len : 'Show me on my screen', ' data-l="' + esc(l.id) + '"'); });
+      lessons.slice(0, 6).forEach(function (l) { h += rowBtn('fnd-lesson', l.file ? '▶' : '☝', l.title, l.file ? 'Video · ' + l.len : 'Show me on my screen', ' data-l="' + esc(l.id) + '"' + (l.file ? '' : ' data-guide="1"')); });
     }
     body.innerHTML = h;
   }
-  /** Find anything. opts: { q } to start with a query. */
+  /** Find anything. opts: { q } to start with a query; { back: true, at } when coming back to the results after closing
+      what one of them opened (FIND-RETURN): the words stay as typed, the list where it was, and the keyboard stays down. */
   function open(opts) {
     if (!W) return null;
     opts = opts || {};
@@ -751,11 +792,17 @@
     document.body.appendChild(box);
     var q = function (s) { return box.querySelector(s); };
     var inp = q('#fnd-input'), clr = q('.fnd-clear'), body = q('.fnd-body');
-    var ctx = ctxNow(), r = null;
-    var close = function () { last = { q: inp.value, at: Date.now() }; box.remove(); document.removeEventListener('keydown', onKey, true); };
+    var ctx = ctxNow(), r = null, more = [];
+    var close = function () { last = { q: inp.value, at: Date.now(), more: more.slice() }; box.remove(); document.removeEventListener('keydown', onKey, true); };
+    // "Show N more" opened: the list opened as far as it was (FIND-RETURN: the place in a long list was lost with it).
+    var expand = function (m) {
+      body.querySelectorAll(m === 'fnd-res' ? '.fnd-res[hidden]' : '.fnd-row[data-g="' + m + '"][hidden]').forEach(function (x) { x.hidden = false; });
+      var b = body.querySelector('.fnd-more[data-more="' + m + '"]'); if (b) b.remove();
+      if (more.indexOf(m) < 0) more.push(m);
+    };
     var onKey = function (e) { if (e.key === 'Escape' && document.getElementById('oot-find') === box) { e.preventDefault(); e.stopPropagation(); if (inp.value) { inp.value = ''; apply(); } else close(); } };
     document.addEventListener('keydown', onKey, true);
-    var apply = function () { clr.hidden = !inp.value; r = search(inp.value, ctx); render(body, r, ctx); };
+    var apply = function () { clr.hidden = !inp.value; r = search(inp.value, ctx); render(body, r, ctx); more = []; };
     inp.addEventListener('input', apply);
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
     clr.onclick = function () { inp.value = ''; apply(); inp.focus(); };
@@ -764,19 +811,29 @@
     body.addEventListener('click', function (e) {
       var t = e.target.closest('button'); if (!t) return;
       if (t.classList.contains('fnd-chip')) { inp.value = t.textContent; apply(); return; }
-      if (t.classList.contains('fnd-more')) {
-        var m = t.getAttribute('data-more');
-        body.querySelectorAll(m === 'fnd-res' ? '.fnd-res[hidden]' : '.fnd-row[data-g="' + m + '"][hidden]').forEach(function (x) { x.hidden = false; });
-        t.remove(); return;
-      }
+      if (t.classList.contains('fnd-more')) { expand(t.getAttribute('data-more')); return; }
       if (t.classList.contains('fnd-fb')) { var qq = r ? r.q : inp.value; close(); feedback(qq); return; }
-      if (t.classList.contains('fnd-go')) { var f = FEATURES.filter(function (x) { return x.id === t.getAttribute('data-f'); })[0]; close(); if (f) run(f); return; }
+      if (t.classList.contains('fnd-go')) {
+        var f = FEATURES.filter(function (x) { return x.id === t.getAttribute('data-f'); })[0], bk = { q: inp.value, at: q('.fnd-card').scrollTop };
+        close();
+        if (f) { going += 1; var dn = function () { going = Math.max(0, going - 1); }; Promise.resolve(run(f, bk)).then(dn, dn); }
+        return;
+      }
       if (t.hasAttribute('data-l')) { var l = lessonById(t.getAttribute('data-l')); close(); showMe(l); return; }
       if (t.hasAttribute('data-k')) { var k = t.getAttribute('data-k'), id = t.getAttribute('data-id'); close(); openBand(k, id); }
     });
     var start = opts.q != null ? String(opts.q) : (Date.now() - last.at < 120000 ? last.q : '');
     inp.value = start;
     apply();
+    if (opts.back) {
+      clearHint();
+      if (last.q === start && last.more) last.more.forEach(expand);
+      var cardEl = q('.fnd-card'); if (opts.at) cardEl.scrollTop = opts.at;
+      // Focus on the dialog for a screen reader, not the box (on a phone that would raise the keyboard over the list).
+      box.setAttribute('tabindex', '-1');
+      setTimeout(function () { try { box.focus({ preventScroll: true }); } catch (e) {} }, 30);
+      return box;
+    }
     setTimeout(function () { try { inp.focus({ preventScroll: true }); if (start) inp.select(); } catch (e) {} }, 30);
     return box;
   }
@@ -792,5 +849,7 @@
 
   return { FEATURES: FEATURES, NOT_INDEXED: NOT_INDEXED, LESSON_ONLY: LESSON_ONLY, MENUS: MENUS, TAB_NAMES: TAB_NAMES, SUGGEST: SUGGEST,
     norm: norm, tokens: tokens, score: score, access: access, search: search, pickSetlist: pickSetlist, nextGig: nextGig,
-    open: open, entry: entry, run: run, ctx: ctxNow, CSS: CSS };
+    open: open, entry: entry, run: run, ctx: ctxNow, CSS: CSS,
+    /** A Take me there is still on its way (js/oot-back.js: the phone's Back waits for it before calling it a landing). */
+    going: function () { return going > 0; } };
 });

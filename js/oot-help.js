@@ -675,7 +675,21 @@
       (opener || x).focus({ preventScroll: true });
     };
     // HELP-TOP (Rich, Dec 12): Help opens at the top every time; only Back from a video returns to where he was.
-    var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
+    // FIND-RETURN (the bandleader, Dec 26: "it started a video but when I close that video it took me back to the Home
+    // screen instead of back to what I was looking at"): a lesson opened straight from somewhere else (Find anything's
+    // Show me how or a lesson it found) closes in one step, back to where it was opened from, not to Help's list first.
+    // ‹ Tutorials still goes to the list; from there Help works as usual.
+    var direct = !!opts.play;
+    if (direct) box.setAttribute('data-direct', '1');
+    var undirect = function () { direct = false; box.removeAttribute('data-direct'); };
+    var close = function () { if (!pl.hidden && !direct) { tutorials(); return; } if (!pl.hidden) { try { v.pause(); } catch (e) {} } st.top = 0; save(); box.remove(); doc.removeEventListener('keydown', onEsc, true); };
+    // Escape closes one step, as × does (a keyboard or a tablet with one).
+    var onEsc = function (e) {
+      if (e.key !== 'Escape' || !box.isConnected || doc.getElementById('oot-find') || doc.getElementById('oot-guide') || card.querySelector('.hlp-gate')) return;
+      if (e.target && e.target.closest && e.target.closest('#oot-help .hlp-find input') && e.target.value) return;   // the search box clears first
+      e.preventDefault(); close();
+    };
+    doc.addEventListener('keydown', onEsc, true);
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
     // A leader-task walkthrough opened by someone who isn't an owner or admin in this band: say so plainly, show the video
@@ -710,7 +724,7 @@
         G_().start(id, { onEnd: function (finished) { if (finished) markWatched(id); if (back.tab) clickTab(back.tab); var hb = open(Object.assign({}, opts, { play: null, at: back.top }), env); if (hb) hb.classList.add('hlp-return'); } });   // on top of any sheet the walkthrough left open (My feedback); closing Help shows it
       };
     });
-    q('.hlp-back').onclick = tutorials;
+    q('.hlp-back').onclick = function () { undirect(); tutorials(); };
     box.addEventListener('click', function (e) { if (e.target === box) close(); });
     // ── Captions: the strip shows the cue that is playing; text that would need a third line is set smaller. ──
     var fit = function () {
@@ -849,7 +863,7 @@
       v.load();
       list.hidden = true; pl.hidden = false; card.classList.add('hlp-playing'); card.scrollTop = 0;
       showCc();
-      x.setAttribute('aria-label', 'Close video and return to tutorials');
+      x.setAttribute('aria-label', direct ? 'Close video' : 'Close video and return to tutorials');
       q('.hlp-back').focus({ preventScroll: true });
       var p = v.play(); if (p && p.catch) p.catch(function () {});
     };

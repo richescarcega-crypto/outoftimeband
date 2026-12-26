@@ -152,7 +152,8 @@ test('FIND1 a musician types "stage", "lyrics", "alerts" and a song name, and Ta
   assert.equal(await featureCard(p, 'Stage mode').locator('.fnd-where').innerText(), 'Setlists → a setlist → ⋮ → Stage mode');
   assert.equal(await featureCard(p, 'On stage (quiet alerts)').locator('.fnd-where').innerText(), 'Home → ⋮ → My notifications → On stage');
   assert.equal(await featureCard(p, 'Printable setlist: print or phone copy').locator('.fnd-how').count(), 1, 'Show me how where a lesson exists');
-  assert.ok((await p.$$eval('#oot-find .fnd-lesson b', (b) => b.map((x) => x.textContent))).includes('Print or share a setlist'), 'the lesson about it');
+  // The lesson about it is its card's Show me how, and is not listed a second time under Lessons (FIND-RETURN).
+  assert.ok(!(await p.$$eval('#oot-find .fnd-lesson b', (b) => b.map((x) => x.textContent))).includes('Print or share a setlist'), 'the lesson about it, once (on its card)');
   assert.ok((await p.innerText('#oot-find .fnd-body')).includes('In your band') === false, 'no band item is called stage');
   await shot(p, 'find-stage');
   await featureCard(p, 'Stage mode').locator('.fnd-go').click();

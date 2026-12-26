@@ -5144,7 +5144,7 @@ function _ootBackLevels(){
   one(document.getElementById('song-picker'));
   Array.prototype.forEach.call(document.querySelectorAll('.ov.on'), one);
   _ootGenericLayers().forEach(function(el){ if(!seen.some(function(o){ return o.contains(el) || el.contains(o); })) one(el); });
-  var hp = document.querySelector('#oot-help .hlp-player'); if(hp && !hp.hidden && vis(document.getElementById('oot-help'))) n++;   // a lesson playing in Help: Back returns to the list first
+  var hp = document.querySelector('#oot-help .hlp-player'); if(hp && !hp.hidden && vis(document.getElementById('oot-help')) && !document.querySelector('#oot-help[data-direct]')) n++;   // a lesson playing in Help: Back returns to the list first (not one opened straight from Find anything: FIND-RETURN)
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function') n++;
   var trail = _ootTrail.length;

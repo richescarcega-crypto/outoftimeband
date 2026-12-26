@@ -5691,6 +5691,53 @@ function, so i could type in a word like Stage, and id get a list of tappable op
   search if it was the wrong place. *Fix:* closing the screen Take me there opened (its ×, or Back) brings Find back with
   the same words, scrolled where it was; one more Back closes Find onto Home ⋮ (or Help, from Help's search). No extra
   pill: the screen's own × and the phone's Back do it (js/oot-back.js, the shared history). *Proof:* CB7.
+- [x] **FIND-RETURN** *(the bandleader, Dec 26, on his phone)* "I put in 'flyer' … I'm tapping on the top items like
+  'take me there' and it started a video, but when I close that video it took me back to the Home screen instead of
+  back to what I was looking at … when I close that box it should take me back to where I started, the previous
+  screen, so that I can look at the next item and explore." *Who got stuck:* anyone exploring Find anything's results,
+  leader or musician: after the first result they had to start again from Home ⋮ and type the words again. FIND-BACK
+  (CB7) covered one screen shape only. Walked as Kit (leader) and Rue (musician) at 390 × 844 with "flyer", "gig offer",
+  "setlist", "pay" and "rehearsal", every result type, closed with ×, Cancel, Back and Escape. Found and fixed:
+  1. *A lesson video went to Help's list, not back.* × (and Back) on a video opened from Find showed Help & tutorials'
+     list; only a second × got back to the results (with the words selected and the keyboard up). His exact ending
+     on Home wasn't reproduced at 390 × 844; the other gaps below (2, 4) are the ways a close did end on a tab. Now a lesson opened straight from Find closes in one step, back to the results
+     (js/oot-help.js `data-direct`; ‹ Tutorials still opens the list; the × reads "Close video"; Back counts one level).
+  2. *Every Take me there that goes through a ⋮ item never came back* (Shared items, Gig offers, Pay log, Add setlist,
+     My notifications, Band name and most others). The unseen ⋮ Find taps for you counted as the screen, and its
+     hand-over to the real screen looked like a finished job. That ⋮ is now marked as passing the tap on
+     (`data-oot-transit`, js/oot-find.js) and js/oot-back.js passes over it.
+  3. *A ☝ walkthrough's ✕ Exit left them wherever it ended.* Exit now brings Find back (a sheet the walkthrough left
+     open closes first); Finish and a Save inside it are the end of the job, so Find stays closed. Taps inside a
+     running walkthrough (a tab, a ⋮) no longer drop the way back.
+  4. *Take me there to a tab with only a hint* (Book a gig, Tonight, Band chat, "No setlists yet"): the phone's Back went
+     to Home with the results gone. Back now brings Find back, until the person taps anything there (then they've
+     carried on, and Back works as usual).
+  5. *The place in the list was lost.* The return restored the scroll of `.fnd-body`, which never scrolls, and "Show N
+     more" folded back up, so a long list came back at the top. Now the card's scroll and the opened groups come back.
+  6. *The keyboard came up over the results.* The returned Find focused and selected the words; it now keeps the
+     keyboard down (focus on the dialog for a screen reader).
+  7. *A stale hint over the results.* "Tap Flyer on the gig." stayed on top of the returned list; it goes with the
+     screen it was about.
+  8. *Rehearsal proposals (a Calendar panel, not a sheet) didn't come back*: its × left them on Calendar. While it was
+     opened by Take me there it counts as a screen (`data-oot-layer`, removed when it closes).
+  9. *Printable setlist and Stage settings from Find closed onto the tab* (the Stage mode exception caught every
+     `oot-stage…` screen). From Find only Stage mode itself keeps its rule (it closes onto the setlist it played).
+  10. *A result that went nowhere.* When the ⋮ item wasn't there for you, Find closed and left a note on a tab; it now
+      stays on the results with the note. With no setlist at all, "Which setlist? Open a setlist, then ⋮" pointed at
+      nothing: it now says "No setlists yet" (and, for those who can, where to add one).
+  11. *The same lesson listed twice*: a card's Show me how and the same video again under Lessons ("flyer" showed the
+      flyer lesson twice). Lessons now lists only those not already on a card shown above.
+  12. *Escape did nothing on a Help video.* It now closes one step, as × does.
+  - *Unchanged:* a Save, Send or Post (OOT_BACK.finished, and a close that wasn't a ×/Cancel/Back/Escape) doesn't bounce
+    back; Stage mode closes onto its setlist; a tab tap or another band starts over; Find's × brings Home ⋮ back.
+    Stage settings closes only with Done, which counts as finishing (its Back or Escape returns to Find).
+  - *Proof:* findreturn.browser.test.mjs FR1–FR3 (real taps from sign-up; nothing seeded), plus find, menuflash,
+    closeback, backnav, help and tutorial-overview. Pictures: find-pictures/ (before and after closing a lesson opened
+    from Find, 390 wide, dark).
+- [ ] **FIND-SETTINGS-DONE** *(found Dec 26 in FIND-RETURN)* Stage settings has only Done (no ×), so opened from Find it
+  ends the trip back (Done counts as a finished job); Back still returns. *Who gets stuck:* someone checking the click
+  settings from Find who wants the next result. *Proof:* a × beside Done that returns to Find (FR2 would open it and
+  close it with ×). Visual change outside this slice: needs his yes.
 - [ ] **FIND-ITEM-MENUS** *(found Dec 25)* The completeness check reads the tab, setlist and gig ⋮ menus; the smaller
   per-item ⋮ menus (a song's, a bandmate's, a day card's event) are covered by hand (remove-member, my-phone,
   change-rehearsal) and a new item there isn't caught. *Proof:* FIND1 also reads _ootMemberMenu and the song editor's ⋮.

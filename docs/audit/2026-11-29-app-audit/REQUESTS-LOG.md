@@ -1566,3 +1566,18 @@ it in other places too: sentence structure and word choice.
   (toasts instead). The picture race is fixed: the last pick always wins, with a loading state and Try again.
 - **Proof:** FSS1 (flyershare.browser.test.mjs, also 4× CPU throttle) and the updated flyer stories. Pictures:
   `flyer-pictures/share-sheet/`. CHECKLIST FLYER-SHARE-SHEET. Nothing is live until the next publish.
+## 464 — Dec 26: the bandleader on Find anything: "when I close that box it should take me back to where I started" (FIND-RETURN)
+- His words: "When I go into the Home menu and tap in the search bar and put in 'flyer', it brings up a screen that
+  says like 'take me here', 'show me this', and then there's a lesson at the bottom. I'm tapping on the top items like
+  'take me there' and it started a video, but when I close that video it took me back to the Home screen instead of
+  back to what I was looking at (the flyer info options). And there were more problems there too, I can't even recall,
+  but it's not working smoothly … when I close that box it should take me back to where I started, the previous
+  screen, so that I can look at the next item and explore."
+- **Built:** anything opened from a Find result (a lesson video, a ☝ walkthrough, the sheet, panel or tab Take me there
+  opened) comes back to the same results when closed with ×, Cancel, the phone's Back or Escape: the words still typed,
+  the list where it was, the keyboard down. A Save, Send or Post still ends the trip. Find's × then brings Home ⋮
+  back. Twelve rough edges found on the walk and fixed (CHECKLIST FIND-RETURN), among them: a video went to Help's
+  list first (only a second × got back); every Take me there through a ⋮ item never came back; the same lesson was listed twice.
+- **Proof:** findreturn.browser.test.mjs (leader and musician, "flyer", "gig offer", "setlist", "pay", "rehearsal").
+  Pictures: find-pictures/. Open: FIND-SETTINGS-DONE (Stage settings has only Done). Nothing is live until the next
+  publish.
