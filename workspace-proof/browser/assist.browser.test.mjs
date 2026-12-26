@@ -1,6 +1,6 @@
 // ASSIST-P0 browser test (local emulators, a fictional band): every form the band assistant will fill opens already
 // filled in from a prefill, each filled field carries the gold "filled" bar, "From your message · Clear fills" puts the
-// form back as it was, a field the person edits loses its mark, a required field still empty says "Needs you", and
+// form back as it was, a field the person edits loses its mark, a required field still empty says "Required" (ASSIST-REDESIGN: no "Needs you"), and
 // nothing reaches the band's data until the person's own tap on Save. A musician is refused the leaders' actions.
 //
 // Shortcuts that remain (named, per CLAUDE.md):
@@ -116,15 +116,15 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   let data = await bandData(B);
   const untouched = async (what) => assert.equal(await bandData(B), data, what + ': nothing saved before Save');
 
-  // ── New gig: the venue's details, no name yet ("Needs you"), times tidied by the form's own handler ──
+  // ── New gig: the venue's details, no name yet ("Required"), times tidied by the form's own handler ──
   assert.deepEqual(await open(p, 'gig', { date: F.sat, venue: 'Maple Hall Social Club', street: '14 Elm Row', city: 'Port Fiction', loadin: '6', settime: '9pm', contact: 'Pat at the hall', notes: 'Dress in black', booking: 'hold' }), { ok: true });
   await waitNote(p);
   assert.match(await note(p), /From your message\s*Clear fills/);
   assert.deepEqual(await marks(p), { date: F.sat, booking: 'hold', venue: 'Maple Hall Social Club', street: '14 Elm Row', city: 'Port Fiction', loadin: '6:00 PM', settime: '9:00 PM', contact: 'Pat at the hall', notes: 'Dress in black' });
-  assert.deepEqual((await needs(p)).map((t) => t.replace(/\s*Needs you$/, ' · Needs you')), ['Gig name · Needs you'], 'the empty required name says so');
+  assert.deepEqual((await needs(p)).map((t) => t.replace(/\s*Required$/, ' · Required')), ['Gig name · Required'], 'the empty required name says so');
   await shoot(p, 'gig', '#gd-body');
   await untouched('new gig');
-  // Editing a field takes its mark off; typing the name clears "Needs you".
+  // Editing a field takes its mark off; typing the name clears "Required".
   await p.fill('#gd-venue', 'Maple Hall');
   await p.fill('#gd-name', 'Maple Hall Saturday');
   await p.waitForFunction(() => !document.querySelector('#gd-venue.oot-af') && !document.querySelector('.oot-af-need'));
@@ -247,7 +247,7 @@ test('ASSIST-P0 each form opens filled and marked; Clear fills restores it; noth
   await untouched('suggest a song');
   await clearFills(p);
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#oot-sugg .sg-title').value, _ootSugg.draft.title]), ['', '']);
-  assert.deepEqual(await needs(p), [], '"Needs you" is part of a fill only');
+  assert.deepEqual(await needs(p), [], '"Required" is part of a fill only');
   await p.click('#oot-sugg .sg-close');
   await untouched('suggest a song after Clear fills');
 

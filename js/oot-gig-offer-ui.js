@@ -415,7 +415,7 @@
       send.onclick = function () { submit(send, warn); };
       box.appendChild(send);
       var sh = doc.createElement('div'); sh.className = 'gof-send-help';
-      sh.textContent = 'Your bandmates see it on Home and answer In, Maybe or Out.';
+      sh.textContent = 'Your bandmates get a phone alert and see it on Home, to answer In, Maybe or Out.';
       box.appendChild(sh);
     });
   }

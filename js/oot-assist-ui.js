@@ -2,9 +2,10 @@
  * ASSIST-P2 (request 432, Dec 24): the band assistant's screens. Staging builds (window.OOT_STAGING === true), and the
  * live app only once its build names the live assistant worker (ASSIST-P4, production/LIVE-ASSIST-SETUP.md).
  *
- *   Home ⋮ → Assistant: one big box ("Tell me what's happening… (tap the mic on your keyboard to talk)") and the
- *   actions this person's role allows, as chips. "Fill the form" reads the words and opens that feature's own form
- *   filled in (js/oot-assist.js marks each filled field). Nothing reaches the band until the person taps that form's
+ *   Home ⋮ → Assistant: "What are you looking to do?" and a list of the actions this person's role allows, most-used
+ *   first (ASSIST-REDESIGN, Dec 26; "Or just tell me" skips the pick). Then the task as a chip, what to say with an
+ *   example, one big box, and "Done — fill it in", which reads the words and opens that feature's own form filled in
+ *   (js/oot-assist.js marks each filled field and lights up the empty ones). Nothing reaches the band until the person taps that form's
  *   own button (Add gig, Post proposal, Suggest song, Send, …), which also starts the band's answers and reminders.
  *   "Fill from a message" at the top of New gig, Propose rehearsal and Quick Paste songs opens the same box.
  *
@@ -219,6 +220,37 @@
     X + '#oot-assist .as-chip[aria-pressed="true"]{border-color:var(--sh-title,#f5c518) !important;box-shadow:inset 0 0 0 1px var(--sh-title,#f5c518) !important;}',
     X + 'body.light #oot-assist .as-chip{background:#fff !important;color:#1c2f52 !important;border-color:#9db4d8 !important;}',
     X + 'body.light #oot-assist .as-chip[aria-pressed="true"]{border-color:#b8860b !important;box-shadow:inset 0 0 0 1px #b8860b !important;}',
+    // ASSIST-REDESIGN (Dec 26): step 1, "What are you looking to do?" and the list (the app's menu rows); step 2, the task
+    // as a chip, what to say with an example, the box, and a small pill to finish (gold is kept for posting to the band).
+    X + '#oot-assist .as-title{margin:4px 0 12px;font:800 20px/1.25 "Exo 2",sans-serif;color:var(--sh-value,#fff);letter-spacing:0;text-transform:none;}',
+    X + 'body.light #oot-assist .as-title{color:#1c2f52;}',
+    X + '#oot-assist .as-tasks{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;border-radius:14px;overflow:hidden;background:var(--sh-card,#1f51ab);border:1px solid var(--sh-card-edge,rgba(160,200,255,.28));}',
+    X + 'body.light #oot-assist .as-tasks{background:#fff;border-color:#d5deec;}',
+    X + '#oot-assist .as-task{display:flex !important;align-items:center;justify-content:space-between;gap:10px;width:100% !important;min-height:50px;padding:12px 14px !important;margin:0 !important;border:0 !important;border-bottom:1px solid var(--sh-line,rgba(255,255,255,.14)) !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;text-align:left;font:600 15px/1.3 "Exo 2",sans-serif !important;color:var(--sh-value,#fff) !important;}',
+    X + '#oot-assist .as-task:last-child{border-bottom:0 !important;}',
+    X + 'body.light #oot-assist .as-task{color:#1c2f52 !important;border-bottom-color:#e3e9f3 !important;background:transparent !important;}',
+    X + '#oot-assist .as-task[aria-pressed="true"]{box-shadow:inset 4px 0 0 var(--sh-title,#f5c518) !important;border-color:var(--sh-line,rgba(255,255,255,.14)) !important;}',
+    X + 'body.light #oot-assist .as-task[aria-pressed="true"]{box-shadow:inset 4px 0 0 #b8860b !important;border-color:#e3e9f3 !important;}',
+    X + '#oot-assist .as-task.as-picked,' + X + '#oot-assist .as-task:active{background:rgba(255,255,255,.12) !important;}',
+    X + 'body.light #oot-assist .as-task.as-picked,' + X + 'body.light #oot-assist .as-task:active{background:#eef3fb !important;}',
+    X + '#oot-assist .as-task-go{font:400 22px/1 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);opacity:.8;}',
+    X + 'body.light #oot-assist .as-task-go{color:#6a7a96;}',
+    X + '#oot-assist .as-free{display:block;width:auto !important;margin:14px auto 4px !important;padding:8px 4px !important;min-height:40px;background:none !important;border:0 !important;box-shadow:none !important;color:var(--sh-title,#f5c518) !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-free{color:#8a6100 !important;}',
+    X + '#oot-assist .as-taskbar{margin:2px 0 10px;}',
+    X + '#oot-assist .as-task-chip{display:inline-flex !important;align-items:center;gap:10px;width:auto !important;min-height:38px;margin:0 !important;padding:6px 14px !important;border-radius:999px !important;border:0 !important;box-shadow:none !important;background:#bcd7ff !important;color:#0d2a5c !important;-webkit-text-fill-color:currentColor !important;font:700 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-task-chip{background:#1c3a6e !important;color:#fff !important;}',
+    X + '#oot-assist .as-task-change{font-weight:500;font-size:12.5px;text-decoration:underline;text-underline-offset:2px;opacity:.8;}',
+    X + '#oot-assist .as-howto{display:block;margin:0 0 3px;font:600 15px/1.4 "Exo 2",sans-serif;color:var(--sh-value,#fff);letter-spacing:0;text-transform:none;}',
+    X + 'body.light #oot-assist .as-howto{color:#1c2f52;}',
+    X + '#oot-assist .as-example{margin:0 0 10px;font:italic 500 13.5px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-example,' + X + 'body.light #oot-assist .as-safe{color:#4a5a78;}',
+    X + '#oot-assist .as-safe{margin:4px 2px 0;font:500 12.5px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + '#oot-assist .as-foot{display:flex;justify-content:flex-end;}',
+    X + '#oot-assist .as-go{flex:0 0 auto !important;width:auto !important;min-width:0 !important;height:44px !important;min-height:44px !important;margin:0 !important;padding:0 20px !important;display:inline-flex !important;align-items:center;justify-content:center;border:0 !important;border-radius:999px !important;background:#bcd7ff !important;color:#0d2a5c !important;-webkit-text-fill-color:currentColor !important;box-shadow:0 2px 8px rgba(0,0,0,.22) !important;font:700 15px/1 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-go{background:#1c3a6e !important;color:#fff !important;box-shadow:0 2px 8px rgba(28,58,110,.25) !important;}',
+    X + '#oot-assist .as-go:disabled:not([aria-busy="true"]){opacity:.5 !important;box-shadow:none !important;cursor:default;}',
+    X + '#oot-assist .as-go:active:not(:disabled){transform:scale(.97);}',
     X + '#oot-assist .as-msg{margin:8px 0 0;font:500 14px/1.45 "Exo 2",sans-serif;color:var(--sh-value,#fff);min-height:1px;}',
     X + '#oot-assist .as-msg:empty{display:none;}',
     X + '#oot-assist .as-ask{margin:8px 0 0;padding:12px;border-radius:12px;background:var(--sh-card,#1f51ab);}',
@@ -289,14 +321,38 @@
     return Object.keys(out).map(function (k) { return out[k]; }).slice(0, 40);
   }
 
-  /** The chips, grouped the way a band thinks about them (an action not listed here goes under Ask). */
-  var GROUPS = [
-    { title: 'Gigs', actions: ['gig', 'gigOffer', 'gigChange', 'payTerms', 'flyerWording'] },
-    { title: 'Band', actions: ['rehearsal', 'busy', 'announcement'] },
-    { title: 'Songs', actions: ['suggestSong', 'addSongs', 'setlistFromDescription'] },
-    { title: 'Money', actions: ['paySplit', 'reimbursement'] },
-    { title: 'Ask', actions: ['question'] }
-  ];
+  /** ASSIST-REDESIGN (Dec 26, the bandleader's direction): the Assistant opens on "What are you looking to do?" and a
+   *  list of everything it can do, most-used first; the person picks, then says the details. ONE array holds the order
+   *  so it's easy to change after his review; anything the role allows that isn't listed goes at the end. */
+  var ORDER = ['gigOffer', 'gig', 'rehearsal', 'busy', 'announcement', 'gigChange', 'addSongs', 'suggestSong', 'reimbursement', 'paySplit', 'setlistFromDescription', 'flyerWording', 'payTerms', 'question'];
+  /** One-line labels in plain words (the list only; the forms keep their own titles). */
+  var TASK = {
+    gigOffer: 'Gig offer', gig: 'Book a gig', rehearsal: 'Propose a rehearsal', busy: 'I\u2019m busy (a day I can\u2019t make)',
+    announcement: 'Make an announcement', gigChange: 'Change a gig', addSongs: 'Add songs', suggestSong: 'Suggest a song',
+    reimbursement: 'Get paid back', paySplit: 'Split gig pay', setlistFromDescription: 'Draft a setlist', flyerWording: 'Write flyer words',
+    payTerms: 'Payment terms', question: 'Ask about the band'
+  };
+  /** What to say, for each task: an example under the instruction. */
+  var EXAMPLE = {
+    gigOffer: '\u201cCanyon Club, Fri Jan 8, $400, load-in 6:30, set at 8\u201d',
+    gig: '\u201cBooked at the Elks Lodge, Sat Feb 6, 8 to 11, load-in 6, $600\u201d',
+    rehearsal: '\u201cRehearse Tue or Wed next week, 7 to 10 at Sam\u2019s place\u201d',
+    busy: '\u201cI\u2019m away Feb 12 to 15, family trip\u201d',
+    announcement: '\u201cNew shirts are in, wear the black one Saturday\u201d',
+    gigChange: '\u201cElks Lodge called, load-in Saturday moved to 5:30\u201d',
+    addSongs: '\u201cAdd Brown Eyed Girl, Mustang Sally and Proud Mary\u201d',
+    suggestSong: '\u201cLet\u2019s learn Valerie by Amy Winehouse, a good closer\u201d',
+    reimbursement: '\u201cPay me back $35 for cables for Saturday\u2019s gig\u201d',
+    paySplit: '\u201cSplit the $800 from the Elks Lodge evenly\u201d',
+    setlistFromDescription: '\u201cA 45-minute dance set that ends with Proud Mary\u201d',
+    flyerWording: '\u201cFlyer for Saturday at the Elks Lodge, no cover, dancing\u201d',
+    payTerms: '\u201cElks Lodge pays $600, half up front, the rest in cash on the night\u201d',
+    question: '\u201cWhen is our next gig?\u201d',
+    '': '\u201cCanyon Club offered us Fri Jan 8, $400\u201d or \u201cI can\u2019t make Saturday\u201d'
+  };
+  function taskLabel(a) { return TASK[a] || labelOf(a); }
+  function tasksFor(allowed) { return ORDER.filter(function (a) { return allowed.indexOf(a) >= 0; }).concat(allowed.filter(function (a) { return ORDER.indexOf(a) < 0; })); }
+  function goLabel() { return S && S.chip === 'question' ? 'Ask' : 'Done \u2014 fill it in'; }
   function open(opts) {
     opts = opts || {};
     if (!on()) return;
@@ -310,42 +366,68 @@
     var closeBtn = typeof W._ootCloseBtn === 'function' ? W._ootCloseBtn('as-close') : '<button type="button" class="oot-x as-close" aria-label="Close">×</button>';
     ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="Assistant">' +
       '<div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Assistant</div>' + closeBtn + '</div>' +
-      '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b>. I fill in the app\u2019s own form; nothing goes to the band until you tap that form\u2019s button.</div>' +
-      '<label class="onb-label" for="as-text">What\u2019s happening?</label>' +
-      '<textarea id="as-text" class="onb-input as-text" maxlength="4000" rows="5" placeholder="Tell me what\u2019s happening\u2026 (tap the mic on your keyboard to talk)"></textarea>' +
-      '<div class="as-count" aria-hidden="true"></div>' +
-      // What the assistant says or asks goes right under the words, where the person is looking.
-      '<div class="as-msg" role="status" aria-live="polite"></div><div class="as-ask" hidden></div>' +
-      '<div class="onb-label as-pick" style="margin-top:12px">What should I fill? <span class="as-opt-note">(optional: I can tell from your words)</span></div>' +
-      GROUPS.map(function (gp, gi) {
-        var acts = gi === GROUPS.length - 1 ? gp.actions.concat(allowed.filter(function (a) { return !GROUPS.some(function (x) { return x.actions.indexOf(a) >= 0; }); })) : gp.actions;
-        var mine = acts.filter(function (a) { return allowed.indexOf(a) >= 0; });
-        if (!mine.length) return '';
-        return '<div class="as-group"><div class="as-gh">' + esc(gp.title) + '</div><div class="as-chips" role="group" aria-label="' + esc(gp.title) + '">' + mine.map(function (a) {
-          return '<button type="button" class="as-chip" data-a="' + a + '" aria-pressed="' + (a === chip) + '">' + esc(labelOf(a)) + '</button>'; }).join('') + '</div></div>';
-      }).join('') +
-      '<div class="ps-actions as-foot"><button type="button" class="onb-primary as-go">' + (chip === 'question' ? 'Answer' : 'Fill the form') + '</button></div></div>';
+      '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
+      // Step 1: what to do.
+      '<div class="as-step-pick">' +
+        '<h2 class="as-title" id="as-pick-title">What are you looking to do?</h2>' +
+        '<div class="as-chips as-tasks" role="list" aria-labelledby="as-pick-title">' + tasksFor(allowed).map(function (a) {
+          return '<button type="button" class="as-chip as-task" role="listitem" data-a="' + a + '" aria-pressed="' + (a === chip) + '"><span>' + esc(taskLabel(a)) + '</span><span class="as-task-go" aria-hidden="true">\u203a</span></button>'; }).join('') + '</div>' +
+        '<button type="button" class="as-free">Or just tell me what\u2019s happening</button>' +
+      '</div>' +
+      // Step 2: say the details.
+      '<div class="as-step-say" hidden>' +
+        '<div class="as-taskbar"><button type="button" class="as-task-chip" aria-label="Change what to do"><span class="as-task-name"></span><span class="as-task-change">Change</span></button></div>' +
+        '<label class="as-howto" for="as-text">Tap the box below and say the details normally, like you\u2019d tell a bandmate.</label>' +
+        '<div class="as-example"></div>' +
+        '<textarea id="as-text" class="onb-input as-text" maxlength="4000" rows="5" placeholder="Tap here, then tap the mic on your keyboard to talk"></textarea>' +
+        '<div class="as-count" aria-hidden="true"></div>' +
+        '<div class="as-safe">I fill in the app\u2019s own form. Nothing goes to the band until you post it.</div>' +
+        // What the assistant says or asks goes right under the words, where the person is looking.
+        '<div class="as-msg" role="status" aria-live="polite"></div><div class="as-ask" hidden></div>' +
+        '<div class="ps-actions as-foot"><button type="button" class="as-go"></button></div>' +
+      '</div></div>';
     doc.body.appendChild(ov);
     S = { band: b, role: r, allowed: allowed, ov: ov, chip: chip, rounds: 0, seq: ++seq };
-    var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count');
+    var ta = ov.querySelector('.as-text'), cnt = ov.querySelector('.as-count'), goBtn = ov.querySelector('.as-go');
     ta.value = d.text || '';
-    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[b] = { text: ta.value, chip: S && S.chip || '' }; };
-    ta.addEventListener('input', count); count();
-    ov.querySelectorAll('.as-chip').forEach(function (c) {
+    var ready = function () { if (!S || goBtn.getAttribute('aria-busy') === 'true') return; goBtn.disabled = !S.chip && !ta.value.trim(); };
+    var count = function () { var n = ta.value.length; cnt.textContent = n > 3000 ? n + ' / 4000' : ''; drafts[b] = { text: ta.value, chip: S && S.chip || '' }; ready(); };
+    ta.addEventListener('input', count);
+    /** Step 2 for this task ('' = just tell me). */
+    var sayStep = function (focus) {
+      ov.querySelector('.as-step-pick').hidden = true;
+      ov.querySelector('.as-step-say').hidden = false;
+      ov.querySelector('.as-task-name').textContent = S.chip ? taskLabel(S.chip) : 'Just tell me';
+      ov.querySelector('.as-example').textContent = 'For example: ' + (EXAMPLE[S.chip] || EXAMPLE['']);
+      goBtn.textContent = goLabel(); count();
+      if (focus) setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
+    };
+    var pickStep = function () {
+      ov.querySelector('.as-step-say').hidden = true;
+      ov.querySelector('.as-step-pick').hidden = false;
+      ov.querySelector('.as-ask').hidden = true; say('');
+      ov.querySelectorAll('.as-task').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-a') === S.chip)); });
+      var cur = ov.querySelector('.as-task[aria-pressed="true"]') || ov.querySelector('.as-task');
+      try { cur.focus({ preventScroll: true }); } catch (e) {}
+    };
+    S.pickStep = pickStep; S.sayStep = sayStep;
+    ov.querySelectorAll('.as-task').forEach(function (c) {
       c.onclick = function () {
-        var a = c.getAttribute('data-a'), was = S.chip === a;
-        S.chip = was ? '' : a;
-        ov.querySelectorAll('.as-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-a') === S.chip)); });
-        ov.querySelector('.as-go').textContent = S.chip === 'question' ? 'Answer' : 'Fill the form';
+        S.chip = c.getAttribute('data-a');
         drafts[b] = { text: ta.value, chip: S.chip };
-        say('');
+        // The tap shows at once (pressed), then the next step.
+        c.setAttribute('aria-pressed', 'true'); c.classList.add('as-picked');
+        setTimeout(function () { if (!S) return; c.classList.remove('as-picked'); sayStep(true); }, 120);
       };
     });
+    ov.querySelector('.as-free').onclick = function () { S.chip = ''; drafts[b] = { text: ta.value, chip: '' }; sayStep(true); };
+    ov.querySelector('.as-task-chip').onclick = function () { pickStep(); };
     ov.querySelector('.as-close').onclick = function () { close(); };
     ov.onclick = function (e) { if (e.target === ov) close(); };
-    ov.querySelector('.as-go').onclick = function () { go(); };
-    if (opts.text != null) { ta.value = opts.text; count(); }
-    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 60);
+    goBtn.onclick = function () { go(); };
+    if (opts.text != null) ta.value = opts.text;
+    // Opened for a form ("Fill from a message"), with words, or with a draft: straight to the words.
+    if (chip || opts.text != null || (d.text && d.text.trim())) sayStep(true); else { count(); pickStep(); }
     // A band switch while the sheet is open (another tab, a link): close it; this band's words stay with this band.
     S.watch = setInterval(function () { if (!S) return; if (bandId() !== S.band || !doc.getElementById('oot-assist')) close(true); }, 400);
   }
@@ -383,8 +465,8 @@
   function ring(el) { if (!el) return; el.classList.remove('as-ring'); void el.offsetWidth; el.classList.add('as-ring'); setTimeout(function () { el.classList.remove('as-ring'); }, 1700); }
   function busy(b) {
     if (!S) return; var go = S.ov.querySelector('.as-go'); go.disabled = !!b;
-    if (b) { go.setAttribute('aria-busy', 'true'); go.innerHTML = '<span class="as-spin" aria-hidden="true"></span>Reading\u2026'; }
-    else { go.removeAttribute('aria-busy'); go.textContent = S.chip === 'question' ? 'Answer' : 'Fill the form'; }
+    if (b) { go.setAttribute('aria-busy', 'true'); go.innerHTML = '<span class="as-spin" aria-hidden="true"></span>' + (S.chip === 'question' ? 'Looking\u2026' : 'Filling in\u2026'); }
+    else { go.removeAttribute('aria-busy'); go.textContent = goLabel(); }
   }
   function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
 
@@ -423,7 +505,7 @@
     S.ov.querySelector('.as-ask').hidden = true;
     if (!raw.trim()) {
       if (S.chip && S.chip !== 'question') { var a0 = S.chip; close(); openAction(a0, {}, b); return; }
-      say('Type or say what\u2019s happening, or pick what to fill.'); return;
+      say('Say or type what\u2019s happening first.'); return;
     }
     var red = PARSE().redact(raw.slice(0, 4000));
     var ctx = { today: today(), venues: venues(), action: S.chip || '' };
@@ -457,8 +539,10 @@
     var near = nearest(raw, S.allowed);
     var line = why === 'role' ? (asked ? labelOf(asked) + ' is for the bandleader (owner or admin) in this band.' : 'That isn\u2019t open to your role in this band.')
       : PARSE().injected(raw) ? 'I can only fill in the app\u2019s own forms; I can\u2019t send, email or change anything myself.'
-      : 'I couldn\u2019t tell which form that is. Pick one above and I\u2019ll fill it.';
-    say(esc(line) + (near ? ' <button type="button" class="as-chip as-near" data-a="' + near + '">Open ' + esc(labelOf(near)) + '</button>' : ''), true);
+      : 'I couldn\u2019t tell which form that is. Pick it from the list and I\u2019ll fill it.';
+    say(esc(line) + (near ? ' <button type="button" class="as-chip as-near" data-a="' + near + '">Open ' + esc(labelOf(near)) + '</button>' : '') +
+      ' <button type="button" class="as-chip as-to-list">Show the list</button>', true);
+    var tl = S.ov.querySelector('.as-to-list'); if (tl) tl.onclick = function () { S.pickStep(); };
     var nb = S.ov.querySelector('.as-near');
     if (nb) nb.onclick = function () { var b = S.band; close(); openAction(near, {}, b); };
   }

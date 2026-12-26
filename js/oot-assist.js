@@ -14,7 +14,7 @@
  * The "filled" look: each field set from a prefill gets a thin gold bar on its left (.oot-af), and the form gets a
  * "From your message · Clear fills" note at its top. Clear fills puts back what the form held before (fields the
  * person has since edited stay as they typed them). Editing a field takes its mark off. A required field still empty
- * shows "Needs you". Fields are set only through each form's own inputs and handlers (an `input`/`change` event, or
+ * shows "Required" (ASSIST-REDESIGN, Dec 26; an Assistant fill also lights up the fields it couldn't fill). Fields are set only through each form's own inputs and handlers (an `input`/`change` event, or
  * a tap on its own segmented button), so nothing is written to the band until the person taps that form's Save.
  *
  * Every action finishes the whole job (request 430): open(prefill) lands on the form whose main button (`button`) is
@@ -138,7 +138,14 @@
     X + '.oot-af-flash:not(input):not(textarea):not(select){animation:oot-af-flash 1.6s ease-out 1;}',
     '@keyframes oot-af-flash{0%,35%{outline:2px solid rgba(245,197,24,.95);outline-offset:1px;background-color:rgba(245,197,24,.16)}100%{outline:2px solid rgba(245,197,24,0);outline-offset:1px}}',
     '@media (prefers-reduced-motion: reduce){' + X + '.oot-af-flash:is(input,textarea,select),' + X + '.oot-af-flash:not(input):not(textarea):not(select){animation:none;}}',
-    X + '.oot-af-note .oot-af-from b{font-weight:700;}'
+    X + '.oot-af-note .oot-af-from b{font-weight:700;}',
+    // ASSIST-REDESIGN (Dec 26): what the Assistant couldn't fill gets a soft glow (a hint, never a blocker); tapping into
+    // the field, or "Leave them blank", takes it off. Only a form's truly required field says "Required".
+    X + '.oot-af-gap:is(input,textarea,select){box-shadow:0 0 0 2px rgba(188,215,255,.6),0 0 10px rgba(188,215,255,.35) !important;animation:oot-af-gap 2.4s ease-in-out 2;}',
+    X + 'body.light .oot-af-gap:is(input,textarea,select){box-shadow:0 0 0 2px rgba(28,58,110,.38),0 0 10px rgba(28,58,110,.18) !important;}',
+    '@keyframes oot-af-gap{50%{box-shadow:0 0 0 2px rgba(188,215,255,.25),0 0 4px rgba(188,215,255,.1)}}',
+    '@media (prefers-reduced-motion: reduce){' + X + '.oot-af-gap:is(input,textarea,select){animation:none;}}',
+    X + '.oot-af-note .oot-af-acts{display:flex;flex-basis:100%;justify-content:flex-end;gap:18px;align-items:center;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-af-style')) return;
@@ -179,10 +186,10 @@
   function fill(spec) {
     inject();
     end();
-    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant };
+    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [], skip: false };
     nextFromAssistant = false;
     (spec.fields || []).forEach(function (f) {
-      if (f.value == null || str(f.value) === '') return;
+      if (f.value == null || str(f.value) === '') { if (!f.quiet) s.blank.push(f); return; }
       var prev = valueOf(f);
       if (prev === undefined) { if (!f.get) return; prev = ''; }
       var want = str(f.value);
@@ -200,6 +207,11 @@
     doc.addEventListener('input', s.onInput, true);
     doc.addEventListener('change', s.onInput, true);
     doc.addEventListener('click', s.onInputLater = function () { setTimeout(function () { refresh(s); }, 0); }, true);
+    // Tapping into a lit-up field takes its glow off, typed in or not.
+    doc.addEventListener('focusin', s.onFocus = function (e) {
+      var t = e.target; if (!t || !t.classList || !t.classList.contains('oot-af-gap')) return;
+      t.classList.remove('oot-af-gap'); if (s.seen.indexOf(t) < 0) s.seen.push(t); refresh(s);
+    }, true);
     refresh(s);
     // A brief gold glow on each field just filled, so it's clear what the Assistant did (the bar stays after).
     if (s.assistant) {
@@ -228,7 +240,26 @@
           if (on) el.setAttribute('data-af', r.key); else el.removeAttribute('data-af');
         }
       });
-      var needed = 0;
+      var needed = 0, gaps = 0;
+      var lit = function (el) {
+        var want = s.assistant && !s.skip && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
+          !el.disabled && el.offsetParent !== null && !str(el.value).trim() && s.seen.indexOf(el) < 0 && doc.activeElement !== el;
+        if (want !== el.classList.contains('oot-af-gap')) el.classList.toggle('oot-af-gap', want);
+        if (want) gaps++;
+      };
+      if (s.assistant) {
+        var done = [];
+        s.blank.forEach(function (f) { var el = f.find(); if (el && el.classList && done.indexOf(el) < 0) { done.push(el); lit(el); } });
+        // Every other empty field of the form (the forms list only what was filled): what the Assistant couldn't fill.
+        var at = s.spec.note ? s.spec.note() : null, box = at && (at.nodeType === 1 ? at : at.parent);
+        if (box && box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll('input, textarea'), function (el) {
+          if (done.indexOf(el) >= 0 || el.readOnly || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
+          done.push(el); lit(el);
+        });
+        Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), function (el) { if (done.indexOf(el) < 0) el.classList.remove('oot-af-gap'); });
+        (s.spec.required || []).forEach(function (q) { var el = q.find(); if (el && el.classList && done.indexOf(el) < 0) { done.push(el); lit(el); } });
+      }
+      s.gaps = gaps;
       (s.spec.required || []).forEach(function (q) {
         var el = q.find(); if (!el) return;
         var host = q.label ? q.label() : (el.closest('label') || (el.parentNode && el.parentNode.querySelector('label')));
@@ -237,21 +268,27 @@
         var empty = !str(el.value).trim();
         if (empty) needed++;
         if (empty && !tag) {
-          tag = doc.createElement('span'); tag.className = 'oot-af-need'; tag.textContent = 'Needs you';
-          if (q.text) { tag.title = q.text; tag.setAttribute('aria-label', 'Needs you: ' + q.text); }
+          tag = doc.createElement('span'); tag.className = 'oot-af-need'; tag.textContent = 'Required';
+          if (q.text) { tag.title = q.text; tag.setAttribute('aria-label', 'Required: ' + q.text); }
           // Inside a <label> around its input, the tag goes after the label's words (before the input).
           if (host.contains(el)) host.insertBefore(tag, el); else host.appendChild(tag);
         } else if (!empty && tag) tag.remove();
       });
-      placeNote(s, left > 0, needed);
+      placeNote(s, left > 0 || (s.assistant && s.count > 0), needed);
     } finally { s.busy = false; s.obs && s.obs.takeRecords(); }
   }
   /** The note's words. The Assistant's fill: how many things it filled and what's left to do; any other: as before. */
   function noteText(s, needed) {
     if (!s.assistant || !s.count) return 'From your message';
     var n = s.count, what = n === 1 ? '1 thing' : n + ' things';
-    return 'The Assistant filled in <b>' + what + '</b>, marked in gold. Check ' + (n === 1 ? 'it' : 'them') + ' and add anything missing' +
-      (needed ? (needed === 1 ? ': the field marked Needs you is still empty.' : ': the fields marked Needs you are still empty.') : '.');
+    return '<b>Filled in ' + what + ' from your words.</b> Check ' + (n === 1 ? 'it' : 'them') + ', then add the rest.' +
+      (s.gaps ? ' The lit-up fields are empty: tap one to fill it in, or leave it.' : '') +
+      (needed ? (needed === 1 ? ' One field is required.' : ' ' + needed + ' fields are required.') : '');
+  }
+  function noteActs(s) {
+    if (!s.assistant || !s.count) return '<button type="button" class="oot-af-clear">Clear fills</button>';
+    return '<span class="oot-af-acts">' + (s.gaps ? '<button type="button" class="oot-af-clear oot-af-skip">Leave them blank</button>' : '') +
+      '<button type="button" class="oot-af-clear oot-af-undo">Undo</button></span>';
   }
   function placeNote(s, want, needed) {
     var cur = doc.querySelector('.oot-af-note');
@@ -262,15 +299,26 @@
     if (cur && cur.parentNode === where.parent && (cur === where.before || cur.nextSibling === where.before)) {
       // Only the Assistant's note changes as fields fill in (another fill's note may carry its form's own words:
       // "From the gig offer").
-      var fr = cur.querySelector('.oot-af-from'); if (s.assistant && fr && fr.innerHTML !== words) fr.innerHTML = words;
+      var fr = cur.querySelector('.oot-af-from'); if (s.assistant && fr && fr.innerHTML !== words) { fr.innerHTML = words; actsOf(s, cur); }
       return;
     }
     if (!cur) {
       cur = doc.createElement('div'); cur.className = 'oot-af-note'; cur.setAttribute('role', 'status');
-      cur.innerHTML = '<span class="oot-af-from">' + words + '</span><button type="button" class="oot-af-clear">Clear fills</button>';
+      cur.innerHTML = '<span class="oot-af-from">' + words + '</span>' + noteActs(s);
     } else if (s.assistant) { var f0 = cur.querySelector('.oot-af-from'); if (f0 && f0.innerHTML !== words) f0.innerHTML = words; }
-    cur.querySelector('.oot-af-clear').onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
+    actsOf(s, cur);
     where.parent.insertBefore(cur, where.before && where.before.parentNode === where.parent ? where.before : where.parent.firstChild);
+  }
+  /** The note's buttons: Undo (or Clear fills) puts the form back; Leave them blank takes every glow off. */
+  function actsOf(s, cur) {
+    var want = noteActs(s), have = cur.querySelector('.oot-af-acts, .oot-af-clear');
+    var box = cur.querySelector('.oot-af-acts') || cur.querySelector('.oot-af-clear');
+    if (box && box.outerHTML !== want) { var t = doc.createElement('div'); t.innerHTML = want; box.replaceWith(t.firstChild); }
+    var u = cur.querySelector('.oot-af-undo') || cur.querySelector('.oot-af-clear:not(.oot-af-skip)');
+    if (u) u.onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
+    var k = cur.querySelector('.oot-af-skip');
+    if (k) k.onclick = function (e) { e.preventDefault(); e.stopPropagation(); s.skip = true; refresh(s); };
+    return have;
   }
   /** Clear fills: what the form held before, for every field the person hasn't changed since. */
   function clear(s) {
@@ -293,9 +341,11 @@
     if (s.obs) s.obs.disconnect();
     if (s.onInput) { doc.removeEventListener('input', s.onInput, true); doc.removeEventListener('change', s.onInput, true); }
     if (s.onInputLater) doc.removeEventListener('click', s.onInputLater, true);
+    if (s.onFocus) doc.removeEventListener('focusin', s.onFocus, true);
     if (active === s) active = null;
     Array.prototype.forEach.call(doc.querySelectorAll('.oot-af'), function (el) { el.classList.remove('oot-af'); el.removeAttribute('data-af'); });
     Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-note, .oot-af-need'), function (el) { el.remove(); });
+    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), function (el) { el.classList.remove('oot-af-gap'); });
   }
   /** Waits for test() to be truthy (a form that draws after a load), up to ms. */
   function when(test, ms) {

@@ -5942,7 +5942,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   tuning 389/392, A 49/50, B 12/20, C 17/20, D 16/20, E 17/20, as before; 25 more venues read across all 355 messages,
   none wrong); unit test "ASSIST-VENUE-MISSED" in assist-parse and worker tests; AI7 (three dictations, the club on the
   card, through "Not quite", in the form, on Sam's Home). Real model: set V (tuning, ASSIST-BLIND-TEST.md) sent once on
-  gpt-oss-120b through assist-eval.yml, capped at 1,200 Neurons; result below.
+  gpt-oss-120b through assist-eval.yml, capped at 1,200 Neurons: **8/8** (right action 8/8, nothing invented 8/8,
+  nothing missed 8/8; 788 Neurons; run on ff9a3c6).
 - [x] **ASSIST-CHOICE-OUT-OF-VIEW** "Which form is it?" and its buttons were under the words box and, on his phone, below
   the fold (with the keyboard up, the sheet's visible part is little more than the box); he had to scroll and nothing
   said what to do. **Cause:** the question was scrolled only "nearest" (counted the part behind the pinned footer as
@@ -6020,6 +6021,34 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   rules left the Note empty ("family thing" is the reason a bandmate sees on the Calendar); only the AI may read it.
   **Who gets stuck:** someone dictating why types it again. **Proof:** a tuning case (rules and real model) where a
   reason after a comma lands in the blackout's Note, nothing else in the tuning or blind sets moving.
+- [x] **ASSIST-REDESIGN** (Dec 26, the bandleader's direction, built on Designer 2's flow; REQUESTS-LOG 448) **Opening
+  screen:** "What are you looking to do?" over a list in the app's menu-row style, most-used first and filtered by role
+  (one array, `ORDER` in js/oot-assist-ui.js, for his review: Gig offer, Book a gig, Propose a rehearsal, I'm busy, Make
+  an announcement, Change a gig, Add songs, Suggest a song, Get paid back, Split gig pay, Draft a setlist, Write flyer
+  words, then Payment terms and Ask about the band); "Or just tell me what's happening" under it as the fallback. **After
+  picking:** the task as a chip at the top (tap to change), "Tap the box below and say the details normally, like you'd
+  tell a bandmate.", an example for that task, the box (its placeholder says to tap the keyboard's mic), and a small
+  ice-blue pill **Done — fill it in** (gold stays for posting to the band) that shows a spinner and "Filling in…" on the
+  tap. A form opened from "Fill from a message", a draft, or words already given goes straight to the box. **The
+  filled form (every form the Assistant fills):** "Filled in N things from your words. Check them, then add the rest.",
+  with **Undo**; every empty field gets a soft glow ("The lit-up fields are empty: tap one to fill it in, or leave it."),
+  which goes as soon as the field is tapped, typed in or not, and **Leave them blank** takes every glow off: a hint,
+  never a blocker. "Needs you" is gone: a truly required field says **Required** (all fills). **Gig offer:** Post to the
+  band, "Your bandmates get a phone alert and see it on Home, to answer In, Maybe or Out." **Proof:** AI1 (the list in
+  order, the pick, the instruction and example, the pill), AI2 (a musician's list), AI7 (the glow, a tap takes one off,
+  Leave them blank, Required), AI8 (blackout, the same note), AI9, ASSIST-P0 (Required), AP1. Pictures, before and after,
+  gig offer and blackout, 390 and 360, dark and light: `samples/assistant-redesign/`. **Kept from the first fixes for the
+  redesign to build on:** the hint lines on questions and the confirm card, a question scrolled under the header, the
+  pressed/working state on every tap, "Opening the form…", the filled-field glow.
+- [ ] **ASSIST-REDESIGN-ORDER** The list's order and labels are a draft for the bandleader's review (`ORDER`, `TASK`
+  in js/oot-assist-ui.js). The musician's list also has Add songs (a musician may add songs) and Ask about the band.
+  **Proof:** his yes, or the reorder he asks for, in AI1/AI2's expected lists.
+- [ ] **ASSIST-POST-LINE-OTHER-FORMS** Only the Gig offer's button has the line saying who gets a phone alert; the
+  rehearsal's Post proposal, an announcement's Post to the band and I'm busy's Mark unavailable don't say it yet.
+  **Who gets stuck:** someone unsure whether bandmates are told. **Proof:** each form's line checked in its browser story.
+- [ ] **ASSIST-LESSON-SCRIPT** No lesson films the Assistant yet (LESSONS-STATUS 20, "Ask the Assistant", is out of the
+  catalogue until it's live); its script must use the new screen (the list, Done — fill it in, the lit-up fields).
+  **Proof:** the lesson's script.json taps checked by the kit against the screen.
 - [ ] **ASSIST-REAL-ANDROID** The keyboard going down and the question at the top are proven in desktop Chromium at
   phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
   and sees the card and its buttons without scrolling; then Not quite → the choices in view.

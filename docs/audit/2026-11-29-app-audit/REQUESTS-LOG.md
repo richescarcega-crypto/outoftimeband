@@ -1369,3 +1369,14 @@ it in other places too: sentence structure and word choice.
   on Dec 26 he doesn't like "needs you"). No "vote by" date: proposals don't have one (CHECKLIST REH-VOTE-BY).
 - **Proof:** browser RVC1 and RVC2 (rehvotecard.browser.test.mjs), HV1 updated. CHECKLIST REH-VOTE-HOME-CARD; two
   lessons to re-film (REH-VOTE-CARD-REFILM). Nothing is live until the next publish.
+
+## 448 — Dec 26: Rich: the Assistant redesign, "What are you looking to do?" (ASSIST-REDESIGN)
+- In his words, paraphrased: change "What do you need?" to "What are you looking to do?", with a list to scroll through
+  of everything the Assistant can do, most-used first (he'll review the order). Once a task is picked, tell the person
+  to tap the big box and speak normally. When they're done, a button like "Done, process" (not "Fill form", which
+  sounds amateur; a smaller, more attractive pill, not the giant gold bar) fills the form and shows it. Fields it
+  couldn't fill are highlighted, not labelled "Needs you"; tapping into one takes the highlight off, and there must be a
+  way to just move on, because there may be no information for every field.
+- Built on Designer 2's flow with his changes, for every form the Assistant fills, dark and light, 360 and 390 wide.
+  Before/after pictures: `samples/assistant-redesign/`. Details and proof: CHECKLIST ASSIST-REDESIGN; the order is
+  ASSIST-REDESIGN-ORDER for his review. Nothing is live until the next publish (his yes).
