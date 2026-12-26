@@ -5763,6 +5763,10 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
     every row in all three (menu back 1–31 ms after the tap).
   - *Unchanged:* Done, Save and Send don't bring the menu back; a tab tap or another band cancels it; Stage mode closes
     onto its setlist; Find and Help's search returns.
+  - *Found on the way and fixed:* Send feedback's × after ✓ Sent brought back the ⋮ it was opened from (the sent screen
+    didn’t count as a finished job); it now does (js/oot-app.js, feedback FB1). Some tests had tapped the page in the
+    200 ms before the menu came back; they now close the menu with its ×, as a person would (journeys closeOverlays,
+    shareSchedule, lesson-band setInstruments and the tests named in the commits).
   - *Proof:* menuflash.browser.test.mjs (fails on the old code: 13 bare frames), plus closeback, menureopen, backnav,
     closebuttons, find, help, sheetfade, interaction and the other close-back tests.
 

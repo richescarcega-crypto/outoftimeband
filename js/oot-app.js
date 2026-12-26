@@ -33625,7 +33625,11 @@ function _ootFbRender(){
   if(st === 'sent'){
     body.innerHTML = '<div class="fb-done" role="status"><b>✓ Sent. Thank you!</b><div>The ' + window.OOT_BRAND.name + ' team will see it with where you were. You can follow it in My feedback.</div></div>' +
       '<div class="fb-btns"><button type="button" class="fb-ok fb-primary">Done</button></div>';
-    body.querySelector('.fb-ok').onclick = _ootFbClose; return;
+    body.querySelector('.fb-ok').onclick = _ootFbClose;
+    // CLOSE-BACK-ALL: sent is the end of the job, so its × goes on from where they were, not back to the ⋮ it came from
+    // (found with MENU-RETURN-FLASH, Dec 26: the × after Send brought the ⋮ back).
+    try { if(window.OOT_BACK && OOT_BACK.finished) OOT_BACK.finished('Sent'); } catch(e){}
+    return;
   }
   body.innerHTML =
     '<div class="fb-cats" role="radiogroup" aria-label="What kind of feedback">' + FB.CATEGORIES.map(function(k){

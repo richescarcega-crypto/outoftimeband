@@ -115,7 +115,8 @@ test('GD-GIG Show me: Book a gig, tap by tap on Pat\'s phone, ending on the gig 
   await sam.page.click('#oot-help .hlp-close').catch(() => {});
   if (await sam.page.locator('#oot-help').count()) await sam.page.click('#oot-help .hlp-close');
   // No greyed-out row for a musician: the leader quick start opens (and explains) like any other lesson.
-  await sam.page.click('#home-menu-btn');
+  // Home ⋮, or the one already back after Help's × (CLOSE-BACK-ALL: closing a screen with its × brings back the ⋮ it was opened from, at once since MENU-RETURN-FLASH).
+  if (!(await sam.page.locator('#home-menu-popup').count())) await sam.page.click('#home-menu-btn');
   await sam.page.locator('#home-menu-popup button', { hasText: 'Help & tutorials' }).click();
   await sam.page.waitForSelector('#oot-help .hlp-overview');
   for (const t of await sam.page.$$('#oot-help .hlp-tbtn[aria-expanded="false"]')) await t.click();

@@ -178,7 +178,8 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await homeMenuImage(p, 'logo');
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });   // the saved logo, ready to reframe
   await p.click('#oot-media .med-close');
-  await p.click('#home-menu-btn');
+  // Home ⋮ is back after the chooser's × (CLOSE-BACK-ALL: closing a screen with its × brings back the ⋮ it was opened from, at once since MENU-RETURN-FLASH).
+  await p.waitForSelector('#home-menu-popup[data-oot-returned]');
   assert.ok((await menuLabels(p)).includes('Band links (Facebook, Instagram)'));
   await closeMenu(p);
 

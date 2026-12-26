@@ -66,7 +66,12 @@ async function bandId(name) {
   return id;
 }
 const media = async (b) => Object.keys(await listDocs(testEnv, `bands/${b}/media`)).length;
-async function closeChooser(page) { await page.click('#oot-media .med-close'); await page.waitForSelector('#oot-media', { state: 'detached' }); }
+async function closeChooser(page) {
+  await page.click('#oot-media .med-close'); await page.waitForSelector('#oot-media', { state: 'detached' });
+  // Opened from Home ⋮: the ⋮ is back (CLOSE-BACK-ALL: closing a screen with its × brings back the ⋮ it was opened from, at once since MENU-RETURN-FLASH); its ×, as a person would.
+  const back = page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x');
+  if (await back.count()) { await back.last().click(); await page.waitForSelector('.oot-action-backdrop[data-oot-returned]', { state: 'detached' }); }
+}
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');

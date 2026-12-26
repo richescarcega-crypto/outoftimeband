@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors, gigMenu } from './app-page.mjs';
-import { journeys, openInvite } from './journeys.mjs';
+import { journeys, openInvite, menuCameBack } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -146,6 +146,7 @@ test('TMP1 the setlist line counts only songs that matter; dismiss; it comes bac
   await k.waitForSelector('.ft-card .ft-close');   // the setlist's own Find missing lengths, as from its old card
   await k.click('.ft-card .ft-close');
   await k.waitForSelector('.ft-card', { state: 'detached' });
+  await menuCameBack(k);   // CLOSE-BACK-ALL: the Fix ⋮ it came from is back at once (MENU-RETURN-FLASH): its ×
   await k.click(BAR + ' .st-quiet');
   assert.equal(await k.locator(BAR).count(), 0, 'dismissed');
   assert.match(await k.innerText('.setlist-expanded-panel .sl-findtimes-bar'), /3 songs need a length/, 'the lengths card is back on its own');

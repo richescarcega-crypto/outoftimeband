@@ -110,7 +110,8 @@ async function entryIsLast(page, tab, ready, open, items) {
   await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop, #home-menu-popup, #cal-more-menu, .cal-ev-menu'));
 }
 async function feedbackFromSongEditor(page) {
-  await page.click('#song-info-modal.on #si-more');
+  // The song's ⋮, or the one already back on screen after Cancel (CLOSE-BACK-ALL: at once since MENU-RETURN-FLASH).
+  if (!(await page.locator('.oot-action-backdrop[data-oot-returned] .cal-ev-menu[data-for="song-editor"]').count())) await page.click('#song-info-modal.on #si-more');
   await page.locator('.cal-ev-menu[data-for="song-editor"] .oot-fb-entry').click();
   await page.waitForSelector('#oot-fb .fb-card');
 }
@@ -359,7 +360,8 @@ test('FB1 Send feedback: from a half-added song, offline then one retry, back to
   await shot(page, 'fb-5-my-feedback-fixed');
   // Seen: the entry no longer counts it as an update.
   await page.click('#oot-fb .fb-x');
-  await page.click('#home-menu-btn');
+  // Home ⋮ is back after the ×, rebuilt fresh (CLOSE-BACK-ALL; at once since MENU-RETURN-FLASH).
+  await page.waitForSelector('#home-menu-popup[data-oot-returned]');
   assert.equal(flat(await page.locator('#home-menu-popup .oot-fb-entry .songs-sheet-btn-label').innerText()), 'Send feedback');
 });
 

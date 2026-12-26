@@ -312,6 +312,8 @@ export function journeys(getServer) {
 /** Mates → Invite a musician: the "Invite your first bandmate" panel while it's showing (first-time setup), otherwise
  *  Mates ⋮ → Invite a musician. Mates must be open. */
 export async function openInvite(page) {
+  // Mates ⋮ already back on screen after Invite's × (CLOSE-BACK-ALL: closing a screen with its × brings back the ⋮ it was opened from, at once since MENU-RETURN-FLASH): its row.
+  if (await page.locator('#band-roster-action-backdrop[data-oot-returned] .rm-invite').count()) { await page.locator('#band-roster-action-sheet .rm-invite').click(); return; }
   if (await page.locator('#oot-mates-invite .oot-invite-btn:visible').count()) { await page.click('#oot-mates-invite .oot-invite-btn'); return; }
   await page.click('#band-roster-menu-btn');
   await page.locator('#band-roster-action-sheet .rm-invite').click();
