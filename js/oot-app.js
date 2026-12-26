@@ -25430,7 +25430,7 @@ function togglePayMenu(ev){
       '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
-        '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
+        '<div class="songs-sheet-sub">The pay log, reports and who sees the money</div>' +
       '</div>' +
     '</div>';
   try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ var b = btn(it.label, it.sub, it.ico, it.action); if(it.cls) b.classList.add(it.cls); sheet.appendChild(b); }); } catch(e){}   // cls: a handle for the Show me walkthroughs
@@ -34337,11 +34337,19 @@ function rPay(){
   var roster = _ootPayRoster();
   var po = M.payout(pay, roster);
   var myIdx = _ootPayMyIndex(roster);
-  document.getElementById('bt').textContent = M.format(po.netTotal);
-  document.getElementById('mc2').textContent = (myIdx >= 0) ? M.format(po.memberTotals[myIdx]) : '—';
-  // TR-PAY-COUNT (beta plan, Dec 20): "/ N members" counts the band's members, not subs (guests), who are paid per gig.
-  var nMem = roster.filter(function(m){ return m && m.role !== 'guest'; }).length;
-  document.getElementById('cs').textContent = roster.length ? ('/ '+nMem+' member'+(nMem===1?'':'s')) : 'roster loading…';
+  // PAY-REWORK (Dec 26): the summary card shows this year, Band this year and Your pay this year, worked out by the
+  // same OOT_MONEY.payout over this year's entries; the all-time figure follows when it differs. (PAY-YOURCUT-LABEL:
+  // "Your cut / N members" read as a share of the band; it is your own pay.)
+  var yr = String(new Date().getFullYear());
+  var poY = M.payout(pay.filter(function(e){ return String(e && e.date || '').slice(0, 4) === yr; }), roster);
+  var gigsY = poY.entries.length;
+  document.getElementById('bt').textContent = M.format(poY.netTotal);
+  document.getElementById('bts').textContent = (gigsY ? gigsY + ' payout' + (gigsY === 1 ? '' : 's') : 'Nothing yet this year') + (po.netTotal !== poY.netTotal ? ' · ' + M.format(po.netTotal) + ' all time' : '');
+  document.getElementById('mc2').textContent = (myIdx >= 0) ? M.format(poY.memberTotals[myIdx]) : '—';
+  var myGigs = poY.entries.filter(function(r){ return myIdx >= 0 && r.shares[myIdx]; });
+  var myLabels = myGigs.map(function(r){ if(!M.hasLineup(r.entry)) return ''; var x = M.lineupCents(r.entry).rows.find(function(q){ return String(q.id) === String(roster[myIdx].id); }); return x ? M.shareLabel(x) : ''; });
+  var sameLabel = myLabels.length && myLabels.every(function(l){ return l && l === myLabels[0]; }) && myLabels[0] !== '1 share' ? myLabels[0] : '';
+  document.getElementById('cs').textContent = myIdx < 0 ? (roster.length ? '' : 'roster loading…') : (myGigs.length ? myGigs.length + ' payout' + (myGigs.length === 1 ? '' : 's') + (sameLabel ? ' · ' + sameLabel + (myGigs.length > 1 ? ' each' : '') : '') : 'Nothing yet this year') + (myIdx >= 0 && po.memberTotals[myIdx] !== poY.memberTotals[myIdx] ? ' · ' + M.format(po.memberTotals[myIdx]) + ' all time' : '');
   document.getElementById('pl').innerHTML = pay.length ? po.entries.map(function(row){
     var g = row.entry;
     var myShare = row.basis === 'unestablished' ? 'split not on record' : ((myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—');
@@ -34534,7 +34542,8 @@ function _ootPayPickGig(){
 }
 function adPay(){
   var v=document.getElementById('pv').value.trim(),g=parseFloat(document.getElementById('pg').value)||0,e=parseFloat(document.getElementById('pe').value)||0;
-  if(!v||!g){ toast(!v ? 'Add the venue' : 'Add the gross pay', {tone:'error'}); return; }
+  var inc = document.getElementById('pf').getAttribute('data-kind') === 'income';   // PAY-INCOME: Other income uses this form
+  if(!v||!g){ toast(!v ? (inc ? 'Say what it was, e.g. Tips' : 'Add the venue') : (inc ? 'Add the amount' : 'Add the gross pay'), {tone:'error'}); return; }
   var sel = document.getElementById('pgig'), gig = sel && sel.value ? _ootPayPastGigs().find(function(x){ return x.id === sel.value; }) : null;
   // PAY-TERMS: a gig whose pay is already logged asks first (Open it / Log another).
   if(gig && gig.paid && window.OOT_PAY_TERMS && !adPay._again){ OOT_PAY_TERMS.secondPayout(gig).then(function(go){ if(go){ adPay._again = true; try { adPay(); } finally { adPay._again = false; } } }); return; }

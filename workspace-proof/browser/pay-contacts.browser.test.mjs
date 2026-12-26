@@ -32,6 +32,7 @@ let testEnv, server, browser;
 const ALPHA = 'alpha-crew';
 const BRAVO = 'bravo-unit';
 const SAME_ID = '1700000000001';
+const THIS_YEAR = String(new Date().getFullYear());   // PAY-REWORK: Pay shows this year's figures; the seeded pay is dated this year
 const ROSTER = {
   [ALPHA]: [['a1', 'Avery Alpha', 'Guitar'], ['a2', 'Blake Alpha', 'Bass'], ['a3', 'Dana Both', 'Keys']],
   [BRAVO]: [['b1', 'Emery Bravo', 'Vocals'], ['b2', 'Finley Bravo', 'Sax'], ['b3', 'Gray Bravo', 'Drums'], ['b4', 'Dana Both', 'Keys']]
@@ -53,12 +54,12 @@ async function resetData(extra = []) {
   await clearAuthUsers();
   const w = [
     // Shared r968 decoys with the same ids.
-    [`pay/${SAME_ID}`, { id: Number(SAME_ID), date: '2026-11-01', venue: 'SHARED-DECOY Pay Venue', gross: 999, exp: 0 }],
+    [`pay/${SAME_ID}`, { id: Number(SAME_ID), date: THIS_YEAR + '-11-01', venue: 'SHARED-DECOY Pay Venue', gross: 999, exp: 0 }],
     [`contacts/${SAME_ID}`, { id: Number(SAME_ID), name: 'SHARED-DECOY Contact', role: 'Promoter', ph: '555-0000', em: 'decoy@example.test', note: '' }],
     [`bands/${ALPHA}`, { bandId: ALPHA, name: 'ALPHA Crew', ownerUid: 'x' }],
     [`bands/${BRAVO}`, { bandId: BRAVO, name: 'BRAVO Unit', ownerUid: 'x' }],
-    [`bands/${ALPHA}/pay/${SAME_ID}`, { id: Number(SAME_ID), date: '2026-11-20', venue: 'ALPHA Harbor Room', gross: 100.10, exp: 90.05 }],
-    [`bands/${BRAVO}/pay/${SAME_ID}`, { id: Number(SAME_ID), date: '2026-11-21', venue: 'BRAVO Copper Hall', gross: 100.10, exp: 90.05 }],
+    [`bands/${ALPHA}/pay/${SAME_ID}`, { id: Number(SAME_ID), date: THIS_YEAR + '-11-20', venue: 'ALPHA Harbor Room', gross: 100.10, exp: 90.05 }],
+    [`bands/${BRAVO}/pay/${SAME_ID}`, { id: Number(SAME_ID), date: THIS_YEAR + '-11-21', venue: 'BRAVO Copper Hall', gross: 100.10, exp: 90.05 }],
     [`bands/${ALPHA}/contacts/${SAME_ID}`, { id: Number(SAME_ID), name: 'ALPHA Pat Promoter', role: 'Promoter', ph: '555-0101', em: 'pat@alpha.example.test', note: 'Books Fridays; pays cash, net 30' }],
     [`bands/${BRAVO}/contacts/${SAME_ID}`, { id: Number(SAME_ID), name: 'BRAVO Sam Sound', role: 'Sound engineer', ph: '555-0202', em: 'sam@bravo.example.test', note: '' }]
   ];
@@ -143,11 +144,10 @@ async function openContactsExport(page) {
 }
 async function payScreen(page) {
   await page.click('#tb-pay');
-  // A leader's card counts the members; a musician's (PAY-PRIVATE) says "all gigs".
-  await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0 && /members?$|all gigs$/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
-  // The band Pay tab keeps the log behind the "Pay log" pill; open it the way a bandmate would.
-  const pill = page.locator('#pay-balances .pb-log-open');
-  if (await pill.isVisible().catch(() => false)) { await pill.click(); await page.waitForSelector('#oot-pay-log #pl .pay-log-row'); }
+  // PAY-REWORK (Dec 26): the card shows this year's pay and how many gigs ("1 payout"), for leaders and musicians.
+  await page.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0 && /^\d+ payouts?\b/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
+  // The Pay log is in Pay ⋮ → Pay log; open it the way a bandmate would.
+  await page.click('#pay-menu-btn'); await page.click('#pay-action-sheet .pay-menu-log'); await page.waitForSelector('#oot-pay-log #pl .pay-log-row');
   const out = await page.evaluate(() => ({
     total: document.getElementById('bt').innerText.trim(),
     one: getComputedStyle(document.getElementById('bt').parentNode).display === 'none',   // a musician's one card (PAY-MUSICIAN-SAME-NUMBER)
@@ -156,6 +156,9 @@ async function payScreen(page) {
     rows: Array.from(document.querySelectorAll('#pl .pay-log-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim())
   }));
   if (await page.locator('#oot-pay-log').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); }
+  // Pay ⋮ comes back when the log it opened closes (CLOSE-BACK-ALL): its ×, as a person would.
+  await page.waitForFunction(() => !(window.OOT_BACK && OOT_BACK.returning && OOT_BACK.returning()), null, { timeout: 3000 }).catch(() => {});
+  if (await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').count()) await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').last().click();
   return out;
 }
 async function contactNames(page) {
@@ -191,7 +194,7 @@ test('PC1 ALPHA (3 members): $100.10 − $90.05 shows $10.05; a new $100 gig spl
   const a1 = await startWatchedPage('PC1-a1', [...SHARED, ...B_MARKS, ...OOT_ROSTER], server.origin);
   await openApp(a1.page, q(ALPHA, USERS.a1), server.origin);
   let p = await payScreen(a1.page);
-  assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$3.35', '/ 3 members']);
+  assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$3.35', '1 payout']);
   assert.match(p.rows[0], /ALPHA Harbor Room .*\$10\.05 You: \$3\.35/);
   // Enter a gig through the form.
   await a1.page.click('#sc-pay button.ab'); await a1.page.click('#pay-more .pay-new-split');   // + New pay entry → Split gig pay
@@ -213,11 +216,11 @@ test('PC1 ALPHA (3 members): $100.10 − $90.05 shows $10.05; a new $100 gig spl
   for (let i = 0; i < 50 && !Object.keys(await listDocs(testEnv, `bands/${ALPHA}/payShares`)).some((k) => k.endsWith('_a2') && !k.startsWith(SAME_ID)); i++) await a1.page.waitForTimeout(200);
   await a1.ctx.close();
   // Second member in roster order gets $33.33 of the $100 gig. PAY-PRIVATE (Rich, Dec 24): a musician sees only their
-  // own pay: one card, Your cut, never the band's total; each row is their pay, not the gig's net.
+  // own pay: one card, Your pay this year, never the band's total; each row is their pay, not the gig's net.
   const a2 = await newMusicianPage('PC1-a2', server.origin);
   await openApp(a2.page, q(ALPHA, USERS.a2), server.origin);
   p = await payScreen(a2.page);
-  assert.deepEqual([p.one, p.mine, p.size], [true, '$36.68', 'all gigs']);
+  assert.deepEqual([p.one, p.mine, p.size], [true, '$36.68', '2 payouts']);
   assert.deepEqual(p.rows.map((r) => r.replace(/ [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}(, \d{4})?/, '')), ['$ ALPHA Pier Night · Owed $33.33 $33.33 Your pay', '$ ALPHA Harbor Room $3.35 Your pay']);
   await a2.ctx.close();
   assert.deepEqual(await sharedSnap(), before, 'shared pay and contacts untouched');
@@ -228,7 +231,7 @@ test('PC2 BRAVO (4 members) sees only its own pay: $10.05 splits $2.52/$2.51/$2.
   const b1 = await startWatchedPage('PC2-b1', [...SHARED, ...A_MARKS, ...OOT_ROSTER], server.origin);
   await openApp(b1.page, q(BRAVO, USERS.b1), server.origin);
   const p = await payScreen(b1.page);
-  assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$2.52', '/ 4 members']);
+  assert.deepEqual([p.total, p.mine, p.size], ['$10.05', '$2.52', '1 payout']);
   assert.equal(p.rows.length, 1);
   assert.match(p.rows[0], /BRAVO Copper Hall/);
   await assertNoSharedPayContacts(b1.page, 'BRAVO');
@@ -284,12 +287,12 @@ test('PC4 switching bands in one browser shows each band\'s pay, totals, contact
   await s.page.evaluate((m) => { window.__forbiddenMarkers = m; }, [...SHARED, ...B_MARKS, ...OOT_ROSTER]);
   let p = await payScreen(s.page);
   // PAY-PRIVATE (Dec 24): Dana is a musician in both bands: her own pay only (one card, Your cut).
-  assert.deepEqual([p.one, p.mine, p.size], [true, '$3.35', 'all gigs']);
+  assert.deepEqual([p.one, p.mine, p.size], [true, '$3.35', '1 payout']);
   assert.deepEqual(await contactNames(s.page), ['ALPHA Pat Promoter']);
   await s.page.evaluate((m) => { ootSwitchBand('bravo-unit'); window.__forbiddenSeen = []; window.__forbiddenMarkers = m; }, [...SHARED, ...A_MARKS, ...OOT_ROSTER]);
   await s.page.waitForFunction(() => String(ME) === 'b4', null, { timeout: 15000 });
   p = await payScreen(s.page);
-  assert.deepEqual([p.one, p.mine, p.size], [true, '$2.51', 'all gigs'], 'fourth in roster order gets $2.51');
+  assert.deepEqual([p.one, p.mine, p.size], [true, '$2.51', '1 payout'], 'fourth in roster order gets $2.51');
   // Her Share Pay log is her own pay only: no gross, no expenses, no bandmate's cut.
   await openPayExport(s.page);
   await sheetRows(s.page);
@@ -297,7 +300,7 @@ test('PC4 switching bands in one browser shows each band\'s pay, totals, contact
   await waitFiles(s, 1);
   const mine = s.files.shift();
   assert.equal(mine.name, 'BRAVO-Unit-PayLog.txt');
-  assert.match(mine.text, /^BRAVO Unit — my pay log\n\nBRAVO Copper Hall \(2026-11-21\)\n  Your pay: \$2\.51 \(Equal split\)\n\nYour total: \$2\.51\n/);
+  assert.match(mine.text, /^BRAVO Unit — my pay log\n\nBRAVO Copper Hall \(\d{4}-11-21\)\n  Your pay: \$2\.51 \(Equal split\)\n\nYour total: \$2\.51\n/);
   assert.doesNotMatch(mine.text, /Gross|Expenses|Net|\$10\.05|\$100\.10|Emery|Finley|Gray|\$2\.52/);
   assert.deepEqual(await contactNames(s.page), ['BRAVO Sam Sound']);
   await openContactsExport(s.page);
@@ -362,7 +365,7 @@ test('PC5 Pay exports: clear choices; the .txt and .csv show $10.05, penny split
   assert.ok(csv.text.startsWith('﻿'), 'UTF-8 BOM for Excel');
   const lines = csv.text.replace(/^﻿/, '').split('\r\n');
   assert.equal(lines[0], 'Date,Venue,Gross,Expenses,Net,Avery Alpha,Blake Alpha,Dana Both');
-  assert.ok(lines.includes('2026-11-20,ALPHA Harbor Room,100.10,90.05,10.05,3.35,3.35,3.35'), lines.join('\n'));
+  assert.ok(lines.includes(THIS_YEAR + '-11-20,ALPHA Harbor Room,100.10,90.05,10.05,3.35,3.35,3.35'), lines.join('\n'));
   assert.ok(lines.includes(`2026-11-22,"'=HYPERLINK(""http://x"")",100.00,0.00,100.00,33.34,33.33,33.33`), 'formula guarded: ' + lines.join('\n'));
   assert.ok(lines.includes('TOTAL,,200.10,90.05,110.05,36.69,36.68,36.68'), lines.join('\n'));
   assert.equal(lines[lines.length - 1], '', 'ends with a line break');
@@ -415,11 +418,11 @@ test('PC7 a device that cannot send files shows only Download choices', async ()
 
 // ── Legacy (r968) mode ─────────────────────────────────────────────────────
 test('PL1 legacy mode: shared pay and contacts as r968, with the $10.05 fix and the 6-member split', async () => {
-  await resetData([[`pay/1700000000009`, { id: 1700000000009, date: '2026-11-25', venue: 'Legacy Hall', gross: 100.10, exp: 90.05 }]]);
+  await resetData([[`pay/1700000000009`, { id: 1700000000009, date: THIS_YEAR + '-11-25', venue: 'Legacy Hall', gross: 100.10, exp: 90.05 }]]);
   const s = await exportPage('PL1');
   await openApp(s.page, '', server.origin);
   const p = await payScreen(s.page);
-  assert.equal(p.size, '/ 6 members');
+  assert.equal(p.size, '2 payouts');   // PAY-REWORK: this year's payouts (the shared log has two), not "/ N members" (PAY-YOURCUT-LABEL)
   assert.ok(p.rows.some((r) => /Legacy Hall .*\$10\.05 You: \$1\.68/.test(r)), JSON.stringify(p.rows));
   const top = await s.page.evaluate(() => Object.assign({}, window.__fsTop));
   assert.ok(top.pay && top.contacts, 'legacy reads the shared collections');

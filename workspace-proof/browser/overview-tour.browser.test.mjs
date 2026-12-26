@@ -139,7 +139,7 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await p.fill('#pg', '600');
     await p.fill('#pe', '100');
     await p.click('#pf button.sb');
-    await p.locator('#pay-balances .pb-log-open', { hasText: /Pay log · 1 entry/ }).waitFor();
+    await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length === 1, null, { timeout: 15000 });   // PAY-REWORK: the log is in Pay ⋮
 
     async function shot(name, selector) {
       await p.locator(selector).first().waitFor({ state: 'visible' });
@@ -212,9 +212,9 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
     await J.openTab(p, 'band', '#contacts-pill');
     if (!(await p.locator('#contacts-list [data-contact-id]').count()) || !(await p.locator('#contacts-list [data-contact-id]').first().isVisible())) await p.click('#contacts-pill');
     await shot('mates', '#contacts-list [data-contact-id]');
-    await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
-    await shot('pay', '#pay-balances .pb-log-open');
-    await p.click('#pay-balances .pb-log-open');
+    await J.openTab(p, 'pay', '#pay-menu-btn');
+    await shot('pay', '#pay-sum');
+    await p.click('#pay-menu-btn'); await p.click('#pay-action-sheet .pay-menu-log');
     // Rich (request 120): the list of gigs (the Pay log) with the gig ringed, then its payout.
     const payRow = p.locator('#oot-pay-log #pl .pay-log-row').first();
     await payRow.waitFor({ state: 'visible' });

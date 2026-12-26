@@ -636,8 +636,9 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(900); });
   await P.tap(pat, '#tb-pay', 'Pay');
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$900\.00 ›$/);
-  assert.match(flat(await p.locator('#bt').locator('..').innerText()), /^Band total \$4,850(\.00)? all gigs$/);
+  // PAY-REWORK (Dec 26): one owed notice, not counting Pat himself (PAY-OWED-SELF); the band's figure is this year's.
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 4 bandmates to pay \$[\d,]+\.\d\d ›$/);
+  assert.match(flat(await p.locator('#bt').locator('..').innerText()), /^Band this year \$[\d,]+\.\d\d /);
   await ovShot(p, 'pay-top');
   R.say(pat, 'paytop');
   await R.show(pat, p.locator('#bt').locator('..'));   // the whole card, so the ring clears its small print
@@ -650,7 +651,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-owed .po-row'); await p.waitForTimeout(400); });
   await P.quick(pat, owedPill);   // review r1-B: "Tap it" (no curly-apostrophe label in the captions)
   await p.waitForSelector('#oot-pay-owed .po-row');
-  assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 5, 'Who’s owed lists the five people');
+  assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 4, 'Who’s owed lists the four bandmates (not Pat)');
   if (RECORD) await p.waitForTimeout(700);   // the list is seen before the line (OV-QUIET)
   await ovShot(p, 'pay-owed');
   // Request 276: while the list is open, point to the Pay lessons for recording a payment and clearing what's owed.
@@ -676,14 +677,15 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   await R.settle();
   R.say(pat, 'paynew3');
   await R.show(pat, p.locator('#pay-more .pm-ask-btn'));   // OV-QUIET take 55: no settle; the fold's ring follows
-  if (RECORD) R.afterNextTap(async () => { await p.locator('#pay-more').waitFor({ state: 'hidden' }); await clearTapRing(p); await p.waitForTimeout(200); });
-  await R.closeTap(pat, newEntry);
-  await p.locator('#pay-more').waitFor({ state: 'hidden' });
-  const logPill = p.locator('#pay-balances .pb-pill', { hasText: 'Pay log' }).first();
+  // PAY-REWORK: the kinds are a sheet now; its × closes it. (Lines still say "New pay entry": to re-film, CHECKLIST.)
+  if (RECORD) R.afterNextTap(async () => { await p.locator('#oot-pay-kind').waitFor({ state: 'detached' }); await clearTapRing(p); await p.waitForTimeout(200); });
+  await R.closeTap(pat, p.locator('#oot-pay-kind .ps-close'));
+  await p.locator('#oot-pay-kind').waitFor({ state: 'detached' });
   // Request 271: the Pay log is named, opened and held, without a word about what's in it.
   R.say(pat, 'paylog');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('.ps-close', { state: 'visible' }); await p.waitForTimeout(400); });
-  await P.tap(pat, logPill.locator('.pb-log-open'), 'Pay log', logPill.locator('.pb-pill-t'));
+  await R.closeTap(pat, p.locator('#pay-menu-btn'));   // PAY-REWORK: the Pay log is in Pay ⋮; opening ⋮ isn't the line's tap (to re-film)
+  await P.tap(pat, p.locator('#pay-action-sheet .pay-menu-log'), 'Pay log', p.locator('#pay-action-sheet .pay-menu-log .songs-sheet-btn-label'));
   await p.waitForFunction(() => /Harbor Park/.test(document.body.innerText) && !!document.querySelector('.oot-sheet-ov .ps-close, [id^="oot-pay"] .ps-close'), null, { timeout: 15000 });
   await ovShot(p, 'pay-log');
   // Review r2-B: what the Pay log holds, then closed and back to Home on camera.
@@ -692,6 +694,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 }).catch(() => {}); await clearTapRing(p); await p.waitForTimeout(300); });
   await R.closeTap(pat, p.locator('#oot-pay-log .ps-close'));   // request 322: no line of its own
   await p.waitForSelector('#oot-pay-log', { state: 'detached', timeout: 10000 });
+  if (await p.locator('#pay-action-sheet .songs-sheet-x').count()) await p.click('#pay-action-sheet .songs-sheet-x');   // Pay ⋮ came back (CLOSE-BACK)
   R.say(pat, 'payhome');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-home.on #home-menu-btn'); await clearTapRing(p); await p.waitForTimeout(400); });
   await P.tap(pat, p.locator('#tb-home'), 'Home', p.locator('#tb-home span').nth(1));

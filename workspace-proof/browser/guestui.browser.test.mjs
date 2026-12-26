@@ -114,7 +114,7 @@ test('GUEST-UI a guest is offered only what a guest may do; a musician keeps eve
   assert.ok(musician.matesMenu.includes('Share contacts'));
 
   // Rosa is still payable: Pat's Split gig pay lists her as a guest.
-  await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+  await J.openTab(p, 'pay', '#pay-menu-btn');
   await p.click('#sc-pay button.ab');
   await p.click('#pay-more .pay-new-split');
   await p.click('#pay-split .psx-change');

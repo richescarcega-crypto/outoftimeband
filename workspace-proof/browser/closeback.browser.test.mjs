@@ -497,7 +497,8 @@ test('CB4 screens from cards, lists and Help (gig details, the day panel, a song
   await toTab(page, 'band');
   recs.push(await walkScreen(page, 'owner', 'Mates list', 'A mate’s ⋮ options', () => page.locator('#sc-band .oot-pop-kebab').first().click()));
   await toTab(page, 'pay');
-  if (await page.locator('#pay-balances .pb-log-open').count()) recs.push(await walkScreen(page, 'owner', 'Pay', 'Pay log', () => page.click('#pay-balances .pb-log-open')));
+  // PAY-REWORK: the Pay log is a Pay ⋮ row now (walked with the menus); on the page, the "bandmates to pay" notice opens Who’s owed.
+  if (await page.locator('#pay-balances .pb-toggle').count()) recs.push(await walkScreen(page, 'owner', 'Pay', 'Who’s owed', () => page.click('#pay-balances .pb-toggle')));
   // Help: a lesson opened from Help closes back onto Help (where it was), then Help closes onto the Home ⋮ menu.
   await toTab(page, 'home');
   await page.click('#home-menu-btn');

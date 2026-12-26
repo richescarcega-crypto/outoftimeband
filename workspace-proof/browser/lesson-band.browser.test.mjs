@@ -239,7 +239,7 @@ test('LB1 the written history has the shapes the app itself writes', { timeout: 
 
 // ── LB2: the tab tour ─────────────────────────────────────────────────────────────────────────────────────────────
 const TABS = ['home', 'cal', 'songs', 'sets', 'chat', 'band', 'pay'];
-const READY = { home: '#home-menu-btn', cal: '#sc-cal .dc', songs: '#library-list', sets: '#sll', chat: '#chat-threads .chat-band-row', band: '#band-roster-menu-btn', pay: '#pay-balances' };
+const READY = { home: '#home-menu-btn', cal: '#sc-cal .dc', songs: '#library-list', sets: '#sll', chat: '#chat-threads .chat-band-row', band: '#band-roster-menu-btn', pay: '#pay-menu-btn' };
 const EMPTY = /No songs yet|No setlists yet|nothing logged yet|No messages yet|No gigs? (yet|booked)|NO GIG (YET|BOOKED)|No contacts yet|No events|Nothing coming up|Not set\b|Loading setlists/i;
 const TESTY = /example\.test|example\.com|\bundefined\b|\bNaN\b|\btest\b|\[object|Port Fiction|The Fictionals|Lantern Bay Trio|Ed Brooks|Sam Rivers|Lakeside Duo|Night Shift Jazz Trio|Bring extra pillows|4:20 AM/i;
 const NAGS = ['#oot-home-needs', '#oot-home-notices', '#oot-cal-stale', '#home-proposal-micro-cue', '#home-suggestion-notice', '#home-verify-notice', '#home-leaver-notice', '#sll .oot-needsl', '#sll .r636-setlist-gig-prompt', '#oot-profile-photo-card, .oot-pp-card'];

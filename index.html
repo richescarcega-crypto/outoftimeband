@@ -768,16 +768,21 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
         <div class="oot-hero-title">Pay</div>
         <div class="oot-hero-sub">GIG PAYOUTS</div>
         <div class="oot-hero-rule"><span class="oot-hero-star">✦</span></div>
-        <span class="oot-hero-count">Band total · member cuts</span>
+        <span class="oot-hero-count"></span>
       </div>
     </div>
   </div>
   <div id="pay-body" class="oot-tab-body">
-  <div class="fs">
-    <div class="fc"><div class="fcl">Band total</div><div class="fca" id="bt">$0</div><div class="fcs">all gigs</div></div>
-    <div class="fc"><div class="fcl">Your cut</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
+  <!-- PAY-REWORK (Dec 26, the bandleader's pick: P1 option A, one button): + New transaction asks what kind (Split gig pay,
+       Reimbursement); one calm summary card; a slim "bandmates to pay" notice opens Who's owed. Pay log, Who sees the
+       band's money and the rest are in Pay ⋮ (js/oot-pay.js). -->
+  <div id="pay-actions"><button class="ab" type="button" aria-haspopup="dialog" onclick="window.OOT_PAY_UI ? OOT_PAY_UI.toggleNew() : (typeof _ootPayOpenForm === 'function' && _ootPayOpenForm())">+ New transaction</button></div>
+  <div id="pay-sum" class="pay-sum">
+    <div class="pay-sum-row">
+      <div class="pay-sum-cell pay-sum-band"><div class="fcl">Band this year</div><div class="fca" id="bt">$0</div><div class="fcs" id="bts"></div></div>
+      <div class="pay-sum-cell pay-sum-mine"><div class="fcl">Your pay this year</div><div class="fca" id="mc2">$0</div><div class="fcs" id="cs"></div></div>
+    </div>
   </div>
-  <!-- Dec 10 (Rich): Log gig pay is the page's main job, so it sits right under the totals as the one gold button. -->
   <!-- Split gig pay: js/oot-pay.js moves this form into a Pay sheet while it is open (PAY-CONSISTENCY, Dec 11). -->
   <div id="pf" style="display:none" class="pay-form">
     <label class="onb-label pay-gig-label" for="pgig">Which gig?</label>
@@ -787,9 +792,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
     <input class="fi2 onb-input" id="pe" placeholder="Expenses ($)" type="number">
     <div class="r2 ps-actions"><button class="sb onb-primary" onclick="adPay()">Add</button></div>
   </div>
-  <!-- Dec 10 (Rich, third look): one button; tapping it drops down the two kinds of entry (js/oot-pay.js toggleNew). -->
-  <div id="pay-actions"><button class="ab" type="button" aria-expanded="false" aria-controls="pay-more" onclick="window.OOT_PAY_UI && OOT_PAY_UI.toggleNew()">+ New pay entry <span class="pay-new-caret" aria-hidden="true">▾</span></button></div>
-  <div class="sh pay-log-head pay-sec-head"><span>Pay log</span></div>
+  <!-- The Pay log: Pay ⋮ → Pay log opens it as a sheet (js/oot-pay.js openLogSheet); it waits here, hidden. -->
   <div id="pl"></div>
 
   <!-- Dec 10 (Rich): the collapsed Gig history section under the pay log didn't open where he could see it. Past gigs

@@ -108,16 +108,19 @@ export function journeys(getServer) {
     const px = page.locator('#proposals-list .r828-proposal-close-btn');
     if (!(await page.locator('#reh-sheet').count()) && await px.isVisible().catch(() => false)) await px.click().catch(() => {});
   }
-  // Band Pay tab: the log sits behind the "Pay log" pill; a person taps it to see the payouts (a sheet).
+  // Band Pay tab: the log is in Pay ⋮ → Pay log (PAY-REWORK, Dec 26); a person taps it to see the payouts (a sheet).
   async function openPayLog(page) {
     if (await page.locator('#oot-pay-log #pl').isVisible().catch(() => false)) return;
-    await openTab(page, 'pay', '#pay-balances .pb-log-open');
-    await page.click('#pay-balances .pb-log-open');
+    await openTab(page, 'pay', '#pay-menu-btn');
+    await page.click('#pay-menu-btn');
+    await page.click('#pay-action-sheet .pay-menu-log');
     await page.waitForSelector('#oot-pay-log #pl', { state: 'visible' });
   }
   async function closePayLog(page) {
     if (await page.locator('#oot-pay-split .ps-close').count()) await page.click('#oot-pay-split .ps-close');
     if (await page.locator('#oot-pay-log .ps-close').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); }
+    // Pay ⋮ comes back when the log it opened closes (CLOSE-BACK-ALL): its ×, as a person would.
+    await closeOverlays(page);
   }
   async function openTab(page, id, readySelector) {
     await closeOverlays(page);

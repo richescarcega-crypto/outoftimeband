@@ -47,8 +47,8 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-async function openLog(page) { if (!(await page.locator('#oot-pay-log').count())) { await page.click('#pay-balances .pb-log-open'); await page.waitForSelector('#oot-pay-log #pl'); } }
-async function closeLog(page) { if (await page.locator('#oot-pay-log').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); } }
+async function openLog(page) { await J.openPayLog(page); }   // PAY-REWORK: Pay ⋮ → Pay log
+async function closeLog(page) { await J.closePayLog(page); }
 async function openPay(page) {
   await J.openTab(page, 'pay', '#sc-pay button.ab');
   if (await page.isVisible('#oot-pay-split .ps-close')) await page.click('#oot-pay-split .ps-close');
@@ -93,7 +93,7 @@ test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, E
 
   // ── Lee's phone is as before: the band total, everyone's part; he marks Sam paid by Venmo. ──
   assert.equal(flat(await p.innerText('#bt')), '$540.00');
-  assert.equal(flat(await p.innerText('#sc-pay .fs .fc:first-child .fcl')), 'Band total');
+  assert.equal(flat(await p.innerText('#sc-pay .pay-sum-band .fcl')), 'Band this year');
   await openLog(p);
   await row(p, 'Elks Lodge').click();
   await p.waitForSelector('#oot-pay-split .ps-row');
@@ -104,14 +104,14 @@ test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, E
   await waitForToast(p, (t) => /Paid: Sam Okafor \$231\.43 · Venmo/.test(t.text));
   await p.click('#oot-pay-split .ps-close');
   await closeLog(p);
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 2 people \$308\.57 ›$/);
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 1 bandmate to pay \$154\.28 ›$/);   // Eli (Lee doesn't pay himself: PAY-OWED-SELF)
 
   // ── Sam's phone: only Sam's pay. ──
   await openPay(sp);
   await waitText(sp, '#mc2', new RegExp('^\\' + SAM + '$'));
-  // PAY-MUSICIAN-SAME-NUMBER (audit Dec 25): one card, Your cut (the "This year" card repeated its figure).
-  assert.deepEqual([flat(await sp.innerText('#mc2 >> xpath=..')), await sp.locator('#sc-pay .fs .fc:first-child').isVisible()], ['Your cut ' + SAM + ' all gigs', false]);
-  assert.equal(await sp.locator('#pay-balances .pb-mybal').count(), 0, 'Sam is paid: no balance pill');
+  // PAY-REWORK (Dec 26): one card, Band owes you (here: all paid up) and Your pay this year; never the band's figure.
+  assert.deepEqual([flat(await sp.innerText('#mc2 >> xpath=..')), await sp.locator('#sc-pay .pay-sum-band').isVisible()], ['Your pay this year ' + SAM + ' 1 payout', false]);
+  assert.equal(flat(await sp.innerText('#pay-owe')), 'Band owes you ✓ You’re all paid up ›', 'Sam is paid');
   await openLog(sp);
   await waitText(sp, '#oot-pay-log #pl', /Elks Lodge .*You’re paid \$231\.43 Your pay$/);
   assert.equal(await sp.locator('#oot-pay-log #pl .pay-log-row').count(), 1);
@@ -133,7 +133,7 @@ test('PP-B1 a new band: Lee logs a payout; Sam\'s phone shows only Sam\'s pay, E
 
   // ── Eli's phone: only Eli's. ──
   await openPay(ep);
-  await waitText(ep, '#pay-balances .pb-mybal', /^Your balance · Band owes you \$154\.28 ›$/);
+  await waitText(ep, '#pay-owe', /^Band owes you \$154\.28 Elks Lodge, .+ · not paid yet ›$/);
   assert.equal(flat(await ep.innerText('#mc2')), ELI);
   await openLog(ep);
   assert.match(flat(await row(ep, 'Elks Lodge').innerText()), /Owed \$154\.28 \$154\.28 Your pay$/);

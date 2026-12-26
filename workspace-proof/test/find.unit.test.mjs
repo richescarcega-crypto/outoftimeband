@@ -116,7 +116,9 @@ test('FIND3 "stage" lists Stage mode, Printable setlist and On stage, plus the l
   assert.equal(first('metronome'), 'stage-settings');
   assert.equal(first('alerts'), 'notifications');
   assert.equal(first('notifications'), 'notifications');
-  assert.ok(ids(F.search('money', member)).includes('pay'));
+  // ONLY-LEADER-SPLITS (Dec 26): a musician's "money" finds their Pay log, not Split the gig pay (leaders only).
+  assert.ok(ids(F.search('money', member)).includes('pay-log'));
+  assert.ok(!ids(F.search('money', member)).includes('pay'));
   assert.ok(ids(F.search('venmo', member)).includes('pay-me'));
   assert.equal(first('flyer'), 'flyer');
   assert.equal(first('poster'), 'flyer');

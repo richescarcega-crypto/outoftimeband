@@ -80,10 +80,9 @@ async function waitText(page, sel, re, ms = 15000) {
   assert.match(t, re);
 }
 const months = (d) => { const n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
-/** Pay → the Pay log pill → the payout's row: its sheet. */
+/** Pay ⋮ → Pay log → the payout's row: its sheet. */
 async function openPayout(page, venue) {
-  await J.openTab(page, 'pay', '#pay-balances .pb-log-open');
-  await page.click('#pay-balances .pb-log-open');
+  await J.openPayLog(page);
   await page.locator('#oot-pay-log #pl .pay-log-row', { hasText: venue }).click();
   await page.waitForSelector('#oot-pay-split .ps-rows');
 }
@@ -105,12 +104,13 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   await J.addGig(p, { months: months(gd), day: gd.getDate(), name: 'Saturday at the Pier', venue: 'Pier Street Hall', settime: '8:00 PM' });
   await J.closeOverlays(p);
 
-  // ── The Pay tab before (Rich's three pills): + New pay entry, then Pay log as a pill with its title inside. ──
+  const ink = (loc) => loc.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textTransform]);
+  // ── The Pay tab (PAY-REWORK, Dec 26): a new band's first-time card holds the one + New transaction; the log is in ⋮. ──
   await J.openTab(p, 'pay', '#sc-pay button.ab');
   await shot(p, 'after-pay-tab-empty');
-  assert.equal(await p.locator('#sc-pay .sh.pay-sec-head:visible').count(), 0, 'no headings above the pills');
-  assert.equal(flat(await p.innerText('#pay-balances .pb-log')), 'Pay log · nothing logged yet ›');
-  assert.equal(await p.locator('#sc-pay #pay-actions button.ab .pay-new-ico svg').count(), 1, 'an inline banknote, not an emoji');
+  assert.equal(await p.locator('#sc-pay .sh.pay-sec-head:visible').count(), 0, 'no headings on a new band');
+  assert.equal(await p.isVisible('#pay-actions.pay-first'), true, 'the dashed first-time card');
+  assert.equal(flat(await p.innerText('#sc-pay #pay-actions button.ab')), '+ New transaction');
   // Pat logs the gig: $600, a $60 bar tab, three players.
   await p.click('#sc-pay button.ab'); await p.click('#pay-more .pay-new-split');
   await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' });
@@ -118,30 +118,23 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   await p.fill('#pg', '600'); await p.fill('#pe', '60');
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => /Pier Street Hall logged/.test(t.text));
-  await waitText(p, '#pay-balances .pb-log', /^Pay log · 1 entry · last [A-Z][a-z]{2} \d{1,2} ›$/);
-  await waitText(p, '#pay-balances .pb-owed', /^Who’s owed · 3 people \$540\.00 ›$/);
-  // The pills (Rich, Dec 11): white title inside (sentence case), the rest of the words blue, the amount white.
-  const ink = (loc) => loc.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textTransform]);
-  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-pill-t')), ['rgb(255, 255, 255)', 'none']);
-  assert.deepEqual(await ink(p.locator('#pay-balances .pb-log .pb-pill-t')), ['rgb(255, 255, 255)', 'none']);
-  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-who')), ['rgb(90, 168, 255)', 'none'], 'the rest of the words blue');
-  assert.deepEqual(await ink(p.locator('#pay-balances .pb-owed .pb-amt')), ['rgb(255, 255, 255)', 'none'], 'the amount white');
+  // Who's owed is a slim notice, Pat not counted (PAY-OWED-SELF): Sam and Ana, $180 each.
+  await waitText(p, '#pay-balances .pb-owed', /^💵 2 bandmates to pay \$360\.00 ›$/);
   assert.equal(await p.locator('#pl').isVisible(), false, 'the list is in the Pay log sheet, not on the page');
-  await shot(p, 'after-pay-tab-pills');
-  // + New pay entry is a raised gold button (Rich's pick, Dec 11: mock-up B, gold not green); the banknote stays.
+  await shot(p, 'after-pay-tab-notice');
+  // + New transaction is a flat gold button (no gradient, no drop-down arrow), navy words, in dark and light.
   const btnInk = (pg) => pg.locator('#sc-pay #pay-actions button.ab').evaluate((el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.color, el.textContent.replace(/\s+/g, ' ').trim()]; });
-  const goldBtn = (v, mode) => { assert.notEqual(v[0], 'rgb(46, 125, 50)', 'not green (' + mode + ')'); assert.deepEqual([v[0], v[2]], ['rgb(245, 197, 24)', 'rgb(11, 24, 48)'], 'gold with navy words (' + mode + ')'); assert.match(v[1], /linear-gradient/, 'gold gradient (' + mode + ')'); };
-  const v1 = await btnInk(p); console.log('NEWPAY dark', JSON.stringify(v1)); goldBtn(v1, 'dark');
-  assert.equal(v1[3], '+ New pay entry ▾');
-  await shot(p, 'after-pay-tab-gold');
-  // Light: the same gold button (light mode chosen through the saved preference and a reload: a shortcut).
+  const goldBtn = (v, mode) => { assert.deepEqual([v[0], v[2]], ['rgb(245, 197, 24)', 'rgb(11, 24, 48)'], 'gold with navy words (' + mode + ')'); assert.equal(v[1], 'none', 'flat (' + mode + ')'); };
+  const v1 = await btnInk(p); goldBtn(v1, 'dark');
+  assert.equal(v1[3], '+ New transaction');
+  // Light: the same button (light mode chosen through the saved preference and a reload: a shortcut).
   const setLight = async (on) => { await p.evaluate((l) => { try { localStorage.setItem('darkMode', l ? '0' : '1'); } catch (e) {} }, on); await p.reload(); await J.homeShows(p, BAND); await J.openTab(p, 'pay', '#sc-pay button.ab'); };
   await setLight(true);
   assert.equal(await p.evaluate(() => document.body.classList.contains('light')), true, 'light mode');
-  const v2 = await btnInk(p); console.log('NEWPAY light', JSON.stringify(v2)); goldBtn(v2, 'light');
+  goldBtn(await btnInk(p), 'light');
   await setLight(false);
-  // The Pay log sheet: a standard sheet (gold title, round ×), the rows open the payout sheet over it.
-  await p.click('#pay-balances .pb-log-open');
+  // The Pay log sheet (Pay ⋮ → Pay log): a standard sheet (gold title, round ×), the rows open the payout sheet over it.
+  await p.click('#pay-menu-btn'); await p.click('#pay-action-sheet .pay-menu-log');
   const log = p.locator('.oot-action-backdrop#oot-pay-log > .oot-action-sheet');
   await log.waitFor();
   assert.equal(flat(await log.locator('.onb-brand').innerText()), 'Pay log');
@@ -240,9 +233,9 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForFunction(() => !/payout changed/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 10000 });
   // His own sheet: no Edit on his payment.
-  await J.openTab(sp, 'pay', '#pay-balances .pb-mybal');
-  assert.match(flat(await sp.innerText('#pay-balances .pb-mybal')), /^Your balance · Band owes you \$20\.00 ›$/);
-  await sp.click('#pay-balances .pb-mybal .pb-row');
+  await J.openTab(sp, 'pay', '#pay-owe');
+  assert.match(flat(await sp.innerText('#pay-owe')), /^Band owes you \$20\.00 .*›$/i);
+  await sp.click('#pay-owe');
   await sp.waitForSelector('#oot-pay-person .ps-big');
   assert.equal(await sp.locator('#oot-pay-person .pp-edit, #oot-pay-person .pp-undo').count(), 0);
   await closeAll(sp);

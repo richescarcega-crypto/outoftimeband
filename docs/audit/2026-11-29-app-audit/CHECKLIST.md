@@ -6223,3 +6223,64 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   a slow phone, tapping a contact. **Proof of a fix:** a browser test that adds 200 contacts (the leader through + Add
   contact, or a named seeding shortcut) and times opening a row under CPU throttling (CDP Emulation.setCPUThrottlingRate
   4), under 100 ms; if it isn't, open and close rows in place instead of redrawing the list.
+### PAY-REWORK (Dec 26, the bandleader's pick: P1 option A, "one button", the owed notice, the log in ⋮)
+- [x] **PAY-REWORK** The Pay tab was "the worst page of the app": the same reimbursement twice, the Pay log on the page,
+  a giant raised gold bar with a drop-down. **Now:** a summary card (Band this year · Your pay this year), one flat gold
+  **+ New transaction** that asks "What kind of transaction?" (Split gig pay, Reimbursement, Other income), a slim
+  "💵 N bandmates to pay $X ›" notice that opens Who's owed (or a quiet "✓ Everyone's paid"), "Needs your OK (n)" only
+  when something waits, and Pay ⋮ holding the Pay log, Who sees the band's money and My paid-back requests. A new band
+  gets the dashed first-time card holding the button. A musician sees one card (Band owes you $X), Your pay this year,
+  their requests, a 🔒 line on who sees their pay and one button, + Ask to be paid back. The money maths (OOT_MONEY) is
+  unchanged. **Who got stuck:** every bandleader opening Pay. **Proof:** browser/payrework.browser.test.mjs (a band
+  built through the screens: split, reimbursement, Other income, the notice, the Pay log from ⋮, the musician view,
+  settling up) and the updated Pay stories. Pictures: `samples/pay-rework/`. Goes live with the next publish.
+- [x] **PAY-YOURCUT-LABEL** The leader's card read "Your cut / 6 members", which read as a share of six when Pat had
+  1.5 shares. **Now:** "Your pay this year" with "N payouts · 1.5 shares" (and the all-time figure when it differs);
+  "Band this year" beside it. **Proof:** payrework (Pat: "$156.67 1 payout · 1.5 shares"), pay-contacts.
+- [x] **PAY-OWNER-DUP** An owner's own waiting request showed twice on his Pay (Needs your OK and My requests). **Now:**
+  once, under Needs your OK, marked **You**; My requests leaves out what the viewer is also asked to approve. **Proof:**
+  payrework (Pat's "Strings" once Jo is an admin).
+- [x] **PAY-OWED-SELF** Who's owed counted the bandleader as owed to himself ("5 people" when he pays four). **Now:**
+  the notice, the Who's owed sheet and a payout's "N to pay" tag leave the viewer out. **Proof:** payrework, payshares,
+  payprivate, tutorial-payme, tutorial-settleup.
+- [x] **PAY-INCOME** (the bandleader, Dec 26: the third type is "Other income"; no Band expense, "expenses are covered
+  by Reimbursement"). Other income (tips, merch) is the Split gig pay form with no gig: "What was it?", Amount, costs
+  taken off, split the same way; it is saved as a payout not on the calendar (the same document and fields), so no
+  rules change and no new sums. **Proof:** payrework ("Tips jar" $60 → the notice grows by $45 for three bandmates; the
+  next Split gig pay is a gig form again).
+- [x] **PAY-SOLE-APPROVER** (the bandleader, Dec 26, option A). When the person asking to be paid back is the only one
+  who could approve it (the only owner, no admin), it is recorded as approved straight away: "Recorded — $35.00 for
+  cables I bought", no step approving your own request. With another owner or admin it still waits for them. Owners
+  and admins may already write any pay entry, so this is the same create with status approved: **no rules change.**
+  **Proof:** payrework (Pat alone: recorded; after Jo is made an admin: "Sent … Waiting for approval").
+- [x] **ONLY-LEADER-SPLITS (UI)** (the bandleader, Dec 26: "Only the leader can split gig pay"; owner and admins, who
+  always have full access). Musicians see no Split gig pay or Other income anywhere (the button is + Ask to be paid back,
+  straight to its sheet; Pay ⋮; Help's search lists "Split the gig pay" for leaders only). **Proof:** payrework,
+  payshares (the Dec 10 PAY-FIX story where Sam logged a gig himself is replaced by this check).
+- [ ] **ONLY-LEADER-SPLITS-RULES (needs the bandleader's approval: a database rules change).** firestore.rules
+  `match /pay/{entryId}` still lets a musician create a plain payout (`musicianPayout`, PAY-FIX Dec 10), so an old app
+  version or a hand-made request could still log one. **Who gets stuck:** nobody in the app; it's a gap a bandleader
+  would expect closed. **Fix:** drop the `musicianPayout` branch from the create rule (requests stay allowed).
+  **Proof:** a rules unit test where a musician's payout is refused and their paid-back request is allowed.
+- [x] **PAY-REQ-DELETE** (the bandleader, Dec 26: "I set up a reimbursement… and now I want to delete it but there's no
+  way… there should always be… a trash can"). A paid-back request's sheet now has the app's round red trash icon beside
+  × for owners and admins (any request, theirs or a bandmate's), per the delete standard (class `oot-trash`, 40 px,
+  "Delete reimbursement request"). It asks first ("Delete this reimbursement request? … This can't be undone." Delete /
+  Keep it), then removes it: "Reimbursement request deleted". Payouts already had "Remove this payout…" (left as is; the app-wide delete audit decides whether it
+  becomes the icon). **Proof:** payrework (Pat deletes his Strings request after Keep; Sam's own request has no trash).
+  Pictures: `samples/pay-rework/9-*`.
+- [ ] **PAY-REQ-DELETE-OWN-RULES (needs the bandleader's approval: a database rules change).** A musician can't delete
+  their own waiting request: firestore.rules `match /pay/{entryId}` allows delete only for owners and admins, so the trash
+  isn't shown to them. **Who gets stuck:** a musician who sent a request by mistake (they ask a leader to delete it).
+  **Fix:** allow delete when `resource.data.kind == 'request' && resource.data.to == myMemberId(bandId) &&
+  resource.data.status == 'waiting'`, then show the trash to the requester. **Proof:** a rules unit test (own waiting
+  request: allowed; approved or someone else's: refused) and the walkthrough step on Sam's phone.
+- [ ] **PAY-REWORK-REFILM** Lessons that show the old Pay tab need re-filming (their tests were updated to pass on the
+  new screens; their voice lines are now untrue): **pay** ("tap New pay entry", "Pay shows the band's total, your cut,
+  who's owed, and the pay log… tap Pay log"), **settle-up** ("Five people are still owed $1,050… tap Who's owed", "Sam
+  taps Pay log"), **pay-me** (Pat's part: "Pat taps Who's owed"), **overview** (Pay: "New pay entry", "Request
+  reimbursement", "Tap Pay log"). **Who gets stuck:** anyone following a lesson whose button is gone. **Proof:** the
+  four lessons re-recorded; their TRUTH checks name the new labels.
+- [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
+  `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
+  when that work lands.

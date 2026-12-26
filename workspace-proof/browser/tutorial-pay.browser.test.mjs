@@ -184,23 +184,23 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   await R.until(1, 0.3);
   R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(pat, p.locator('#tb-pay'));
-  await p.locator('#pay-balances .pb-log-open').waitFor();
-  // The lesson band's pay log already has the past gigs' entries; this split adds one.
-  const logCount = (t) => { const m = /Pay log · (\d+) entr(?:y|ies)/.exec(flat(t)); return m ? Number(m[1]) : NaN; };
-  const LOG0 = logCount(await p.locator('#pay-balances .pb-log-open').innerText());
+  await p.locator('#pay-menu-btn').waitFor();
+  // The lesson band's pay log (Pay ⋮ → Pay log since PAY-REWORK) already has the past gigs' entries; this split adds one.
+  await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0, null, { timeout: 15000 });
+  const LOG0 = await p.locator('#pl .pay-log-row').count();
   assert.ok(LOG0 > 0, 'TRUTH: the pay log has the past gigs');
   const money = (t) => Number(flat(t).replace(/[^0-9.]/g, ''));
   const CUT0 = money(await p.innerText('#mc2'));   // Pat's cut from the past gigs
   // TRUTH: every earlier gig is paid out, so nobody is owed before this payout.
   assert.doesNotMatch(flat(await p.innerText('#pay-balances')), /owed \$[1-9]/i);
-  // TR-PAY-COUNT (Dec 20): five members; Rosa, a guest, isn't counted as one.
-  assert.equal((await p.innerText('#cs')).trim(), '/ 5 members');
+  // PAY-REWORK (Dec 26): the card counts this year's payouts, not "/ 5 members" (PAY-YOURCUT-LABEL).
+  assert.match(flat(await p.innerText('#cs')), /^\d+ payouts?\b/);
   R.say(pat, 'new');
-  await P.tap(pat, '#sc-pay button.ab', 'New pay entry');
+  await P.tap(pat, '#sc-pay button.ab');   // PAY-REWORK: "+ New transaction"; the line still says New pay entry (to re-film)
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   const entries = p.locator('#pay-more button');
-  assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Request reimbursement']);
+  assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Reimbursement', 'Other income']);
   R.say(pat, 'menu');
   await P.settle(pat);
   R.say(pat, 'split');
@@ -374,13 +374,13 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   R.say(pat, 'logged2');
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await R.until(1, 0.2);
-  const logPill = p.locator('#pay-balances .pb-log-open', { hasText: new RegExp('Pay log · ' + (LOG0 + 1) + ' entries · last ') });
-  await logPill.waitFor();
+  await p.waitForFunction((n) => document.querySelectorAll('#pl .pay-log-row').length === n, LOG0 + 1, { timeout: 15000 });
+  const logPill = p.locator('#pay-menu-btn');   // PAY-REWORK: the Pay log is in Pay ⋮
   R.say(pat, 'log');
   console.log('[TUT-PAY totals]', flat(await p.innerText('#bt')), flat(await p.innerText('#mc2')));
   assert.equal(money(await p.innerText('#mc2')), CUT0 + 200, 'Pat\'s cut grows by his $200 share');
   // Rich's rule: what Pay shows, top to bottom, each ringed as it's named; the tap gets its own line.
-  assert.deepEqual(await p.locator('#pay-balances .pb-pill .pb-pill-t').evaluateAll((els) => els.map((e) => e.innerText.trim())), ['Who’s owed', 'Pay log'], 'Pat\'s Pay shows Who’s owed and the Pay log');
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 \d+ bandmates? to pay \$[\d,.]+ ›$/, 'Pat\'s Pay shows who’s owed as one notice');
   // Take-9 review: showEach lifted the dim between this line's Pay log ring and the next line's (a 2-frame flicker);
   // the rings now move without lifting it, and Pay log stays ringed into its tap.
   // Take-11 review: fixed 1 s holds moved off Band total before "total" ended; each ring now moves as the next is named.
@@ -395,7 +395,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
     await R.untilWords(0.3);
   }
   R.say(pat, 'log2');
-  await P.quick(pat, logPill);
+  await R.closeTap(pat, logPill);   // PAY-REWORK: opening Pay ⋮ isn't the line's tap (to re-film: CHECKLIST PAY-REWORK-REFILM)
+  await P.quick(pat, p.locator('#pay-action-sheet .pay-menu-log'));
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
   R.say(pat, 'row');
   await P.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first());

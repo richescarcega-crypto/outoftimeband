@@ -194,7 +194,7 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   await shot(p, '6-home-needs-attention');
 
   // 5b. Pay → To collect (leaders): the gig, Overdue, $700 still to come, Mark received.
-  await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+  await J.openTab(p, 'pay', '#pay-menu-btn');
   await p.waitForSelector('#pay-balances .pt-collect .pt-crow');
   const crow = p.locator('#pay-balances .pt-collect .pt-crow');
   assert.equal(await crow.count(), 1);
@@ -226,7 +226,7 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
 
   // 7. Pay → To collect: Ready · Received → Split gig pay, the gig and the $900 received filled in → Add: it leaves.
   await J.closeOverlays(p);
-  await J.openTab(p, 'pay', '#pay-balances .pb-log-open');
+  await J.openTab(p, 'pay', '#pay-menu-btn');
   await p.waitForSelector('#pay-balances .pt-crow[data-status="received"] .pt-csplit');
   assert.match(await crow.innerText(), /\$900[\s\S]*Ready[\s\S]*Received[\s\S]*Split gig pay/);
   await shot(p, '4b-pay-to-collect-ready');
@@ -239,7 +239,7 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   await shot(p, '5-split-gig-pay-prefilled');
   await p.click('#pf button.sb');
   await p.waitForFunction(() => !document.querySelector('#pay-balances .pt-collect'), null, { timeout: 15000 });
-  await p.waitForFunction(() => /1 entry/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
+  await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length === 1, null, { timeout: 15000 });   // the Pay log (in Pay ⋮) has 1 entry
 
 
   // 8. Split gig pay again for The Anchor: "Pay for The Anchor is already logged" → Open it shows the payout;
@@ -259,16 +259,16 @@ test('PAYTERMS1 Pat books The Anchor with payment terms; each player sees only t
   await shot(p, '10-second-payout-warning');
   await p.click('#app-confirm-ok');
   await p.waitForFunction(() => /\$900/.test(Array.from(document.querySelectorAll('.oot-action-sheet, .oot-sheet-card')).map((x) => x.innerText).join(' ')), null, { timeout: 10000 });
-  assert.match(await p.locator('#pay-balances .pb-log-open').innerText(), /1 entry/, 'Open it logs nothing');
+  assert.equal(await p.locator('#pl .pay-log-row').count(), 1, 'Open it logs nothing');
   await shot(p, '10b-second-payout-open-it');
   await p.locator('.oot-pay-sheet .ps-close').first().click();
   await p.waitForFunction(() => !document.querySelector('.oot-pay-sheet'), null, { timeout: 5000 });
   await splitAgain();
   await p.click('#app-confirm-cancel');
-  await p.waitForFunction(() => /2 entries/.test((document.querySelector('#pay-balances .pb-log-open') || {}).innerText || ''), null, { timeout: 15000 });
+  await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length === 2, null, { timeout: 15000 });
 
   // Sam's Pay: his own pay only; no To collect.
-  await J.openTab(sam.page, 'pay', '#pay-balances');
+  await J.openTab(sam.page, 'pay', '#pay-menu-btn');
   await sam.page.waitForTimeout(1500);
   assert.equal(await sam.page.locator('#pay-balances .pt-collect').count(), 0, 'a player has no To collect');
 

@@ -81,7 +81,7 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
     await J.closeOverlays(pp);
 
     // Sam has looked at Pay: nothing new. Then Home.
-    await J.openTab(sp, 'pay', '#pay-balances');
+    await J.openTab(sp, 'pay', '#pay-menu-btn');
     await J.openTab(sp, 'home', '#home-menu-btn');
     await sp.waitForTimeout(800);
     assert.equal(await dot(sp).count(), 0, 'no dot before anything happens');
@@ -99,7 +99,7 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
     await J.openTab(pp, 'home', '#home-menu-btn');
     await pp.waitForTimeout(800);
     assert.equal(await dot(pp).count(), 0, 'no dot for what I did myself');
-    await J.openTab(sp, 'pay', '#pay-balances');
+    await J.openTab(sp, 'pay', '#pay-menu-btn');
     await dot(sp).waitFor({ state: 'detached', timeout: 5000 });
     await J.openTab(sp, 'home', '#home-menu-btn');
     await sp.waitForTimeout(800);
@@ -129,7 +129,7 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
 
     // The alert opens Sam's Pay tab; the dot and the notice are gone; it stays gone after a reload (kept with Sam).
     await tapAlert(sp, alert);
-    await sp.waitForSelector('#sc-pay.on #pay-balances', { timeout: 20000 });
+    await sp.waitForSelector('#sc-pay.on #pay-menu-btn', { timeout: 20000 });
     await dot(sp).waitFor({ state: 'detached', timeout: 10000 });
     await shot(sp, 'after-pay-opened-sam');
     const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
@@ -145,8 +145,8 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
     // 3. Sam reports a problem with the payout → Pat's Pay dot.
     for (const id of ['oot-pay-person', 'oot-pay-owed']) if (await pp.locator('#' + id + ' .ps-close').count()) await pp.click('#' + id + ' .ps-close').catch(() => {});
     await J.openTab(pp, 'home', '#home-menu-btn');
-    await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
-    await sp.click('#pay-balances .pb-log-open');
+    await J.openTab(sp, 'pay', '#pay-menu-btn');
+    await sp.click('#pay-menu-btn'); await sp.click('#pay-action-sheet .pay-menu-log');
     await sp.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first().click();
     await sp.click('#oot-pay-split .pe-report-open');
     await sp.fill('#pe-rep-note', 'I paid $20 for parking');
@@ -154,7 +154,7 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
     await waitForToast(sp, (t) => /^Sent to the bandleader$/.test(t.text));
     await dot(pp).waitFor({ timeout: 15000 });
     await shot(pp, 'after-home-pat-report');
-    await J.openTab(pp, 'pay', '#pay-balances');
+    await J.openTab(pp, 'pay', '#pay-menu-btn');
     await dot(pp).waitFor({ state: 'detached', timeout: 5000 });
     assert.equal(await dot(sp).count(), 0, 'no dot for Sam for his own report');
     assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');

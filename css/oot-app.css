@@ -8676,68 +8676,67 @@ body.light #sc-band #contacts-list .mc > div:nth-child(2){
   background:linear-gradient(180deg,#fbfdff,#f6f8ff) !important;
 }
 
-/* r710: Pay summary cards consistency only.
-   Presentation-only: polish the Pay tab BAND TOTAL / YOUR CUT cards while
-   preserving the existing total calculations and IDs (#bt, #mc2, #cs). */
-#sc-pay .fs{
-  gap:8px !important;
-  margin:8px 0 10px !important;
+/* PAY-REWORK (Dec 26, the bandleader's pick: P1 option A). One calm summary card (Band this year · Your pay this year),
+   keeping r710's rich look: the deep navy card, gold edge and glow, gold top hairline, cream Russo One figures.
+   A musician's card leads with "Band owes you" (.pay-owe) and has one cell. IDs #bt, #mc2, #cs stay. */
+#sc-pay .pay-sum{
+  position:relative;
+  overflow:hidden;
+  margin:12px 0 10px;
+  background:linear-gradient(180deg,rgba(10,30,68,.98),rgba(5,16,36,.99));
+  border:1px solid rgba(245,197,24,.32);
+  border-top-color:rgba(255,216,74,.44);
+  border-radius:15px;
+  padding:14px 16px 13px;
+  box-shadow:0 10px 22px rgba(0,0,0,.24),0 0 16px rgba(245,197,24,.08),inset 0 1px 0 rgba(255,255,255,.06);
+  font-family:"Exo 2",sans-serif;
 }
-#sc-pay .fs .fc{
-  position:relative !important;
-  overflow:hidden !important;
-  background:linear-gradient(180deg,rgba(10,30,68,.98),rgba(5,16,36,.99)) !important;
-  border:1px solid rgba(245,197,24,.32) !important;
-  border-top-color:rgba(255,216,74,.44) !important;
-  border-radius:15px !important;
-  padding:12px 10px 11px !important;
-  box-shadow:0 10px 22px rgba(0,0,0,.24),0 0 16px rgba(245,197,24,.08),inset 0 1px 0 rgba(255,255,255,.06) !important;
+#sc-pay .pay-sum::before{
+  content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,rgba(245,197,24,.82),transparent);pointer-events:none;
 }
-#sc-pay .fs .fc::before{
-  content:"";
-  position:absolute;
-  left:10px;
-  right:10px;
-  top:0;
-  height:2px;
-  border-radius:999px;
-  background:linear-gradient(90deg,transparent,rgba(245,197,24,.82),transparent);
-  pointer-events:none;
+#sc-pay .pay-sum[hidden]{display:none !important;}
+#sc-pay .pay-sum-row{display:flex;}
+#sc-pay .pay-sum-cell{flex:1 1 0;min-width:0;}
+#sc-pay .pay-sum-cell + .pay-sum-cell{border-left:1px solid rgba(255,255,255,.10);padding-left:14px;margin-left:2px;}
+#sc-pay .pay-sum.pay-sum-one .pay-sum-band{display:none;}
+#sc-pay .pay-sum.pay-sum-one .pay-sum-cell + .pay-sum-cell{border-left:0;padding-left:0;margin-left:0;}
+#sc-pay .pay-sum .fcl{font-family:"Russo One",sans-serif !important;font-size:11px !important;color:#ffd761 !important;text-shadow:0 0 12px rgba(245,197,24,.20) !important;margin:0 0 4px !important;}
+#sc-pay .pay-sum .fca{font-family:"Russo One",sans-serif !important;font-size:24px !important;line-height:1.15 !important;color:#fff2b8 !important;font-variant-numeric:tabular-nums !important;text-shadow:0 0 16px rgba(245,197,24,.22),0 1px 3px rgba(0,0,0,.45) !important;}
+#sc-pay .pay-sum .fcs{font-size:13px !important;color:#b9c8e6 !important;margin-top:3px !important;line-height:1.35 !important;}
+/* A musician: "Band owes you $X" across the top of the card; a tap opens their own balance sheet. */
+#sc-pay .pay-owe{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0 0 12px;margin:0 0 12px;
+  border-bottom:1px solid rgba(255,255,255,.10);text-align:left;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;}
+#sc-pay .pay-owe[hidden]{display:none;}
+#sc-pay .pay-owe .pay-owe-w{flex:1;min-width:0;}
+#sc-pay .pay-owe .fca{font-size:30px !important;}
+#sc-pay .pay-owe .pay-owe-ok{font-family:"Russo One",sans-serif !important;font-size:20px !important;color:#6fe3b8 !important;text-shadow:none !important;}
+#sc-pay .pay-owe .pb-chev{color:#8ea3c4;font-size:22px;}
+body.light #sc-pay .pay-sum{
+  background:#fff;border-color:rgba(180,132,0,.30);border-top-color:#d4a017;box-shadow:0 8px 18px rgba(20,40,80,.11);
 }
-#sc-pay .fs .fcl{
-  color:#ffd761 !important;
-  font-family:"Russo One",sans-serif !important;
-  letter-spacing:1.7px !important;
-  text-shadow:0 0 12px rgba(245,197,24,.20) !important;
+body.light #sc-pay .pay-sum::before{background:linear-gradient(90deg,transparent,rgba(180,132,0,.65),transparent);}
+body.light #sc-pay .pay-sum .fcl{color:#9a6a00 !important;text-shadow:none !important;}
+body.light #sc-pay .pay-sum .fca{color:#1a3a8a !important;text-shadow:none !important;}
+body.light #sc-pay .pay-sum .fcs{color:#5a6a85 !important;}
+body.light #sc-pay .pay-sum-cell + .pay-sum-cell,body.light #sc-pay .pay-owe{border-color:#e1e9f5;}
+body.light #sc-pay .pay-owe .pay-owe-ok{color:#0a6e4c !important;}
+/* + New transaction: one normal-size flat gold button (not the old raised bar, no drop-down arrow); a tap asks what kind. */
+#sc-pay #pay-actions{display:flex;justify-content:center;margin:10px 0 0;}
+#sc-pay #pay-actions button.ab{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:44px;margin:0;padding:0 20px;
+  border:0;border-radius:22px;background:#f5c518;color:#0b1830;-webkit-text-fill-color:#0b1830;
+  font:700 15px/1.2 "Exo 2",sans-serif;letter-spacing:0;box-shadow:0 2px 8px rgba(0,0,0,.28);cursor:pointer;touch-action:manipulation;
 }
-#sc-pay .fs .fca{
-  color:#fff2b8 !important;
-  text-shadow:0 0 16px rgba(245,197,24,.22),0 1px 3px rgba(0,0,0,.45) !important;
-}
-#sc-pay .fs .fcs{
-  color:#b9c8e6 !important;
-}
-body.light #sc-pay .fs .fc{
-  background:#fff !important;
-  border-color:rgba(180,132,0,.30) !important;
-  border-top-color:#d4a017 !important;
-  box-shadow:0 8px 18px rgba(20,40,80,.11) !important;
-}
-body.light #sc-pay .fs .fc::before{
-  background:linear-gradient(90deg,transparent,rgba(180,132,0,.65),transparent) !important;
-}
-body.light #sc-pay .fs .fcl{
-  color:#9a6a00 !important;
-  text-shadow:none !important;
-}
-body.light #sc-pay .fs .fca{
-  color:#1a3a8a !important;
-  text-shadow:none !important;
-}
-body.light #sc-pay .fs .fcs{
-  color:#5a6a85 !important;
-}
-
+#sc-pay #pay-actions button.ab:active{filter:brightness(.94);}
+body.light #sc-pay #pay-actions button.ab{background:#f5c518 !important;border:0 !important;color:#0b1830 !important;box-shadow:0 2px 6px rgba(20,40,80,.18);}
+/* A new band: the button sits in a dashed first-time card (the app's .oot-first, as Setlists' "No setlists yet"). */
+#sc-pay #pay-actions.pay-first{display:block;margin:12px 0 10px;font-size:15px;}
+#sc-pay #pay-actions.pay-first .pay-first-t{margin:0 0 12px;line-height:1.5;}
+#sc-pay #pay-actions.pay-first button.ab{width:100%;min-height:48px;border-radius:12px;}
+/* The Pay log waits off the page; Pay ⋮ → Pay log shows it in its sheet. */
+#sc-pay #pay-body > #pl{display:none !important;}
+#pay-hero .oot-hero-count:empty{display:none;}
 
 /* r708/r742 (#pf inline-card styles) removed Dec 11: Split gig pay opens as a Pay sheet now (PAY-CONSISTENCY, js/oot-pay.js). */
 

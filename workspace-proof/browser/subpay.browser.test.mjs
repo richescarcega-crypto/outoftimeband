@@ -4,7 +4,7 @@
 //   - Before: Rosa (a sub with no pay yet) has no Pay tab.
 //   - Rosa's phone: the Pay tab appears with her first paid gig. Only her pay: "$150.00 Your pay", Owed, then Paid ·
 //     Cash once Lee marks her paid (her open sheet redraws); her own "Something's wrong with this payout?" report.
-//     No band totals, no bandmates' amounts, no New pay entry, no Past gigs.
+//     No band totals, no bandmates' amounts, no New transaction, no Past gigs.
 //   - The database: Rosa reads her own line; Sam's line and the payout are refused.
 //   - Sam (a musician) sees only his own $225.00; Lee's screens are unchanged.
 //
@@ -62,10 +62,10 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, name + '-light.png') });
   await page.evaluate(() => { document.body.classList.remove('light'); document.querySelectorAll('style').forEach((x) => { if (x.textContent.startsWith('#app-toast{visibility:hidden')) x.remove(); }); });
 }
-async function openLog(page) { if (!(await page.locator('#oot-pay-log').count())) { await page.click('#pay-balances .pb-log-open'); await page.waitForSelector('#oot-pay-log #pl'); } }
-async function closeLog(page) { if (await page.locator('#oot-pay-log').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); } }
+async function openLog(page) { await J.openPayLog(page); }   // PAY-REWORK: Pay ⋮ → Pay log
+async function closeLog(page) { await J.closePayLog(page); }
 async function openPay(page) {
-  await J.openTab(page, 'pay', '#pay-balances .pb-log-open');
+  await J.openTab(page, 'pay', '#pay-menu-btn');
   if (await page.isVisible('#oot-pay-split .ps-close')) await page.click('#oot-pay-split .ps-close');
   await closeLog(page);
 }
@@ -119,10 +119,10 @@ test('SUBPAY1 a sub sees their own pay: Rosa\'s Pay tab comes with her first pai
   await p.click('#pf button.sb');
   await waitForToast(p, (t) => /Elks Lodge logged/.test(t.text));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
-  // Lee's Pay is unchanged: the band total, the band's line under the title.
+  // Lee's Pay: the band's figure this year (PAY-REWORK, Dec 26: no "Band total · member cuts" line under the title).
   assert.equal(flat(await p.innerText('#bt')), '$600.00');
-  assert.equal(flat(await p.innerText('#sc-pay .fs .fc:first-child .fcl')), 'Band total');
-  assert.equal(flat(await p.innerText('#pay-hero .oot-hero-count')), 'Band total · member cuts');
+  assert.equal(flat(await p.innerText('#sc-pay .pay-sum-band .fcl')), 'Band this year');
+  assert.equal(await p.isVisible('#pay-hero .oot-hero-count'), false);
 
   // "Before" pictures: Sam's Pay (a musician) and Rosa's tab bar (a sub). On an older build Rosa never gets Pay.
   await openPay(sp);
@@ -134,17 +134,17 @@ test('SUBPAY1 a sub sees their own pay: Rosa\'s Pay tab comes with her first pai
     await lee.ctx.close(); await sam.ctx.close(); await rosa.ctx.close();
     return;
   }
-  assert.equal(flat(await sp.innerText('#pay-hero .oot-hero-count')), 'Your pay', 'a musician\'s Pay says it is their own');
+  assert.equal(flat(await sp.innerText('#mc2 >> xpath=..')), 'Your pay this year $225.00 1 payout', 'a musician\'s Pay says it is their own');
 
   // ── Rosa: the Pay tab comes with her first paid gig; only her pay. ──
   await rp.waitForSelector('#tb-pay', { state: 'visible', timeout: 20000 });
   await openPay(rp);
   await waitText(rp, '#mc2', /^\$150\.00$/);
-  assert.deepEqual([await rp.locator('#sc-pay .fs .fc:first-child').isVisible(), flat(await rp.innerText('#cs')), flat(await rp.innerText('#pay-hero .oot-hero-count'))], [false, 'all gigs', 'Your pay']);
+  assert.deepEqual([await rp.locator('#sc-pay .pay-sum-band').isVisible(), flat(await rp.innerText('#mc2 >> xpath=..'))], [false, 'Your pay this year $150.00 1 payout']);
   assert.equal(await rp.isVisible('#pay-actions'), false, 'a sub doesn\'t log pay');
-  await waitText(rp, '#pay-balances .pb-mybal', /^Your balance · Band owes you \$150\.00 ›$/);
+  await waitText(rp, '#pay-owe', /^Band owes you \$150\.00 Elks Lodge, .+ · not paid yet ›$/);
   await rp.click('#pay-menu-btn');
-  assert.deepEqual((await rp.locator('#pay-action-sheet .songs-sheet-btn-label').allInnerTexts()).map(flat), ['My pay report', 'How to pay me', 'Share Pay log', 'Lessons for this tab', 'Send feedback'], 'no New pay entry, Past gigs or band reports');
+  assert.deepEqual((await rp.locator('#pay-action-sheet .songs-sheet-btn-label').allInnerTexts()).map(flat), ['Pay log', 'My pay report', 'How to pay me', 'Share Pay log', 'Lessons for this tab', 'Send feedback'], 'no New transaction, Past gigs or band reports');
   await rp.click('#pay-action-sheet .songs-sheet-x');
   await shot(rp, 'after-sub-pay');
   await openLog(rp);

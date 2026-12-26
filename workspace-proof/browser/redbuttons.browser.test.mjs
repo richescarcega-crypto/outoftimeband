@@ -169,7 +169,7 @@ test('RB1: no go-ahead button (Send, Share, Post, Save, Confirm, Add …) is red
     await sp.click('#oot-onboard .onb-go-create'); await J.waitOnb(sp, 'create-account'); await J.createAccount(sp, 'Sam Okafor', 'sam@example.test');
     await J.waitOnb(sp, 'join'); await look('Join band (joining musician)', 'light', sp);
     await sp.click('#oot-onboard .onb-join'); await J.waitOnb(sp, 'none'); await J.homeShows(sp, BAND);
-    await J.openTab(sp, 'pay', '#sc-pay button.ab'); await sp.click('#sc-pay button.ab'); await sp.click('#pay-more .pm-ask-btn');
+    await J.openTab(sp, 'pay', '#sc-pay button.ab'); await sp.click('#sc-pay button.ab');   // + Ask to be paid back (ONLY-LEADER-SPLITS)
     await sp.waitForSelector('#oot-pay-ask .rq-label'); await sp.fill('#oot-pay-ask .rq-label', 'PA cable'); await sp.fill('#oot-pay-ask .rq-amt', '24.99');
     await look('Request reimbursement (musician)', 'light', sp);
     await sp.click('#oot-pay-ask .rq-go'); await waitForToast(sp, (t) => /Sent: PA cable/.test(t.text)); }

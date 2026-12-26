@@ -69,11 +69,11 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, name + '-light.png') });
   await page.evaluate(() => { document.body.classList.remove('light'); document.querySelectorAll('style').forEach((x) => { if (x.textContent.startsWith('#app-toast{visibility:hidden')) x.remove(); }); });
 }
-async function openLog(page) { if (!(await page.locator('#oot-pay-log').count())) { await page.click('#pay-balances .pb-log-open'); await page.waitForSelector('#oot-pay-log #pl'); } }
-async function closeLog(page) { if (await page.locator('#oot-pay-log').count()) { await page.click('#oot-pay-log .ps-close'); await page.waitForSelector('#oot-pay-log', { state: 'detached' }); } }
+async function openLog(page) { await J.openPayLog(page); }   // PAY-REWORK: Pay ⋮ → Pay log
+async function closeLog(page) { await J.closePayLog(page); }
 async function openPay(page) {
   await J.closeOverlays(page);
-  await J.openTab(page, 'pay', '#pay-balances .pb-log-open');
+  await J.openTab(page, 'pay', '#pay-menu-btn');
   if (await page.isVisible('#oot-pay-split .ps-close')) await page.click('#oot-pay-split .ps-close');
   await closeLog(page);
 }
@@ -84,6 +84,17 @@ async function waitText(page, sel, re, ms = 20000) {
   assert.match(t, re);
 }
 /** Pat: Pay ⋮ → Who sees the band's money → a choice → the confirm (shot once) → OK. */
+/** PAY-REWORK (Dec 26): a leader reads who sees the money in Pay ⋮ (no line on the page); returns the row's text. */
+async function payOpenRow(p) {
+  await J.closeOverlays(p);
+  await J.openTab(p, 'pay', '#pay-menu-btn');
+  assert.equal(await p.locator('#pay-vis').count(), 0, 'not on a leader\'s page: it is in Pay ⋮');
+  await p.click('#pay-menu-btn');
+  const t = flat(await p.locator('#pay-action-sheet .pay-menu-payopen').innerText()).replace(/^\p{Extended_Pictographic}\s*/u, '');
+  await p.click('#pay-action-sheet .songs-sheet-x');
+  await p.waitForSelector('#pay-action-backdrop', { state: 'detached' });
+  return t;
+}
 async function choose(p, v, shotName) {
   await J.closeOverlays(p);
   await J.openTab(p, 'pay', '#pay-menu-btn');
@@ -191,19 +202,19 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   await waitForToast(p, (t) => /logged/.test(t.text));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await J.closeOverlays(p);
-  await waitText(p, '#pay-vis', /^Bandmates see only their own pay · Change$/);
+  assert.equal(await payOpenRow(p), 'Who sees the band’s money Now: each person sees their own pay');
   await shot(p, '3-pay-line-owner-off');
 
   // ── Off: Sam sees only his own pay; his gig page has no Payment card. Rosa only hers. ──
   await openPay(sp);
   await waitText(sp, '#mc2', /^\$225\.00$/);
-  assert.equal(await sp.locator('#sc-pay .fs .fc:first-child').isVisible(), false, 'one card for a musician: Your cut (PAY-MUSICIAN-SAME-NUMBER)');
-  await waitText(sp, '#pay-vis', /^Only you and your bandleaders see your pay\. Your bandleader can change this\.$/);
+  assert.equal(await sp.locator('#sc-pay .pay-sum-band').isVisible(), false, 'one card for a musician: Your pay this year (PAY-MUSICIAN-SAME-NUMBER)');
+  await waitText(sp, '#pay-vis', /^🔒 ?Only you and your bandleaders see your pay\. Your bandleader can change this\.$/);
   assert.equal(await sp.locator('#pay-vis .pay-vis-change').count(), 0, 'no Change for a musician');
   await shot(sp, '4-pay-line-member-off');
   await openPay(rp);
   await waitText(rp, '#mc2', /^\$150\.00$/);
-  await waitText(rp, '#pay-vis', /^Only you and the bandleaders see your pay\.$/);
+  await waitText(rp, '#pay-vis', /^🔒 ?Only you and the bandleaders see your pay\.$/);
   // Sam keeps the gig open on his phone while Pat changes the setting.
   await J.openGig(sp, { months: months(gd), day: gd.getDate() });
   assert.equal(await sp.locator('#gd-body .oot-pt-card').count(), 0, 'no Payment card while the band\'s money is private');
@@ -213,7 +224,7 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   const ask = await choose(p, 'all', '5');
   assert.match(ask, /^Let bandmates see the band’s money\? Every musician in Lantern Row will see each gig’s fee, deposit and payment notes, the whole Pay log and every payout\. Subs still see only their own pay\. The band gets a short notice\. Keep it private Let them see it$/i);
   assert.equal((await listDocs(testEnv, 'bands'))[bandId].payOpen, true);
-  await waitText(p, '#pay-vis', /^Bandmates see the band’s money · Change$/);
+  assert.equal(await payOpenRow(p), 'Who sees the band’s money Now: bandmates see it all');
 
   // Sam's open gig page gains the Payment card, read only, without a reload.
   await sp.waitForSelector('#gd-body .oot-pt-card', { timeout: 20000 });
@@ -227,8 +238,8 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   // …and his Pay: the band total, the whole log, the full payout.
   await openPay(sp);
   await waitText(sp, '#bt', /^\$600\.00$/);
-  assert.equal(flat(await sp.innerText('#sc-pay .fs .fc:first-child .fcl')), 'Band total');
-  await waitText(sp, '#pay-vis', /^Your band shares its money: you see every payout\. Your bandleader can change this\.$/);
+  assert.equal(flat(await sp.innerText('#sc-pay .pay-sum-band .fcl')), 'Band this year');
+  await waitText(sp, '#pay-vis', /^🔒 ?Your band shares its money: you see every payout\. Your bandleader can change this\.$/);
   await shot(sp, '7-pay-member-on');
   await openLog(sp);
   await row(sp, 'The Anchor').click();
@@ -266,7 +277,7 @@ test('PAYOPEN1 Who sees the band\'s money: Pat opens it, Sam\'s phone shows the 
   await openLog(sp);
   await choose(p, 'own', '');
   await waitText(sp, '#mc2', /^\$225\.00$/);
-  await sp.waitForFunction(() => { const c = document.querySelector('#sc-pay .fs .fc:first-child'); return c && getComputedStyle(c).display === 'none'; }, null, { timeout: 20000 });   // read-only probe: one card again
+  await sp.waitForFunction(() => { const c = document.querySelector('#sc-pay .pay-sum-band'); return c && getComputedStyle(c).display === 'none'; }, null, { timeout: 20000 });   // read-only probe: one card again
   await waitText(sp, '#oot-pay-log #pl', /The Anchor .*\$225\.00 Your pay$/);
   assert.equal(await sp.locator('#oot-pay-log #pl .pay-log-row').count(), 1);
   await row(sp, 'The Anchor').click();

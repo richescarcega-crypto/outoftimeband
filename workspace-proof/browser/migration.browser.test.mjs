@@ -503,7 +503,7 @@ test('MIG4 a second band sees none of it: its owner\'s screens show no Out of Ti
   const markers = ['Lantern Room', 'Neon Highway', 'Best crowd of the summer', 'Harbor Days', 'Dana Booker', 'Rachel Cervantes'];
   const bravo = await startWatchedPage('MIG4-bravo', markers, server.origin, Object.assign({ permissions: ['clipboard-read', 'clipboard-write'] }, CTX));
   await J.startBand(bravo, 'Bea Bravo', 'bea@example.test', 'Bravo Test Band');
-  for (const [tab, ready] of [['cal', '#sc-cal .dc'], ['songs', '#song-search'], ['sets', '#setlists-menu-btn'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn'], ['pay', '#pay-balances .pb-log-open']]) {
+  for (const [tab, ready] of [['cal', '#sc-cal .dc'], ['songs', '#song-search'], ['sets', '#setlists-menu-btn'], ['chat', '#chat-threads .chat-band-row'], ['band', '#band-roster-menu-btn'], ['pay', '#pay-menu-btn']]) {
     await J.openTab(bravo.page, tab, ready); await bravo.page.waitForTimeout(800);
   }
   // The month of Out of Time's familiar gig, on the second band's calendar: nothing there.

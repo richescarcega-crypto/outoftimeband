@@ -1450,4 +1450,16 @@ it in other places too: sentence structure and word choice.
   exist. Calendar → a day and Home's "+ Plan a rehearsal" are unchanged. Find and the tests follow the new path.
 - **Proof:** browser CALMENU1 and CALMENU2 (calmenu.browser.test.mjs) and the updated proposal and gig offer stories.
   CHECKLIST CAL-MENU-ONE-ROW (closes CAL-MENU-OFFER-NAMES); propose-rehearsal re-film batched (CAL-MENU-REFILM).
+## 455 — Dec 26: the bandleader: "this page is the worst page of the app… we need a total reworking of this" (PAY-REWORK)
+- His words, in order: "I'm not happy with the way the pay tab looks… it's posted twice… I don't like the log being
+  displayed… I'm not impressed with the big giant gold button… I don't like how it drops down"; then on the proposal
+  pictures: "I like better the second one… there should be one button… enter transaction… and I definitely don't want
+  to see the who's owed all opened up… some kind of nice unobtrusive notice"; then "Other income… expenses covered by
+  reimbursement", "Option a in connection with approving my own reimbursement" and "Only the leader can split gigpay".
+- **Built:** CHECKLIST PAY-REWORK, PAY-YOURCUT-LABEL, PAY-OWNER-DUP, PAY-OWED-SELF, PAY-INCOME, PAY-SOLE-APPROVER,
+  ONLY-LEADER-SPLITS (UI), PAY-REQ-DELETE. The money maths is unchanged.
+- Then: "I set up a reimbursement transaction and now I want to delete it… there should always be… a trash can":
+  PAY-REQ-DELETE (owners and admins; the round red trash beside ×, asks first).
+- **Waiting on approval:** ONLY-LEADER-SPLITS-RULES and PAY-REQ-DELETE-OWN-RULES (rules changes). **To do:** PAY-REWORK-REFILM (four lessons).
+- **Proof:** browser/payrework.browser.test.mjs and the updated Pay stories; pictures in `samples/pay-rework/`.
   Nothing is live until the next publish.

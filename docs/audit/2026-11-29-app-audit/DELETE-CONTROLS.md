@@ -77,7 +77,7 @@ button with a word · **word** = a word or word+emoji button · **sq** = rounded
 | 15 | Song suggestion | Songs → Suggestions card, `js/oot-app.js` 4162 (`.suggestion-delete-icon`) | can 34 px | the suggester, admins | yes: "Remove suggestion?" (Cancel) | close (row can; wording "Remove") |
 | 16 | Saved flyer | Flyer ⋮ → Delete saved flyer, `js/oot-app.js` 20015 | row (its own action sheet) | leaders | yes: "Delete saved flyer?" | yes |
 | 17 | Payout | Pay → a payout → "Remove this payout…", `js/oot-pay.js` 638 (and `js/oot-app.js` 34383) | pill (red outline, word) | owners, admins | yes: "Remove this payout?" Remove | **no** (Pay work) |
-| 18 | Reimbursement request | Pay → a request: Approve / Decline only, `js/oot-pay.js` 1059 | none | — | — | **missing** (the Pay work adds the header can) |
+| 18 | Reimbursement request | Pay → a request → header trash (`.rq-delete`), `js/oot-pay.js` requestSheet | header can (`_ootTrashBtn`) | owners, admins (musicians: rules change pending, CHECKLIST PAY-REQ-DELETE-OWN-RULES) | yes: "Delete this reimbursement request?" Delete / Keep it | **done** (PAY-REQ-DELETE) |
 | 19 | Payment terms | New/Edit gig → payment terms "Remove payment terms", `js/oot-pay-terms.js` 399 | underlined word | leaders | no (form field; Save decides) | n/a (part of a form) |
 | 20 | Pay problem report | "Withdraw report", `js/oot-pay-edit.js` 487 | pill | the reporter | — | no (Pay work) |
 | 21 | Chat message | long-press picker "🗑 Delete", `js/oot-app.js` 8849 | word + emoji | the author | yes: "Delete this message?" | no (word) |

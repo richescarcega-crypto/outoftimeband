@@ -8,6 +8,7 @@
  "browser/songs.browser.test.mjs": 74,
  "browser/chat.browser.test.mjs": 91,
  "browser/pay-contacts.browser.test.mjs": 77,
+ "browser/payrework.browser.test.mjs": 110,
  "browser/rehearsals.browser.test.mjs": 119,
  "browser/availability.browser.test.mjs": 39,
  "browser/onboarding.browser.test.mjs": 23,

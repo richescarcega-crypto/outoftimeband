@@ -140,11 +140,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await J.closeOverlays(sp);
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
-  await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
-  // TRUTH: Sam's phone has the new payout: its Pay log pill reads as Pat's does (the same count, the same last date).
-  await p.waitForSelector('#pay-balances .pb-log-open');
-  const patLog = flat(await p.innerText('#pay-balances .pb-log-open'));
-  await sp.waitForFunction((t) => { const e = document.querySelector('#pay-balances .pb-log-open'); return e && e.innerText.replace(/\s+/g, ' ').trim() === t; }, patLog, { timeout: 15000 });
+  await J.openTab(sp, 'pay', '#pay-menu-btn');
+  // TRUTH: Sam's phone has the new payout: his Pay log (Pay ⋮ → Pay log) has as many payouts as Pat's.
+  await p.waitForFunction(() => document.querySelectorAll('#pl .pay-log-row').length > 0, null, { timeout: 15000 });
+  const patLog = await p.locator('#pl .pay-log-row').count();
+  await sp.waitForFunction((n) => document.querySelectorAll('#pl .pay-log-row').length === n, patLog, { timeout: 15000 });
   await J.openTab(sp, 'home', '#home-menu-btn');   // section 7 (show how you got there): Sam's part starts on Home
   await p.waitForSelector('#pay-balances .pb-owed');
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -161,13 +161,13 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed'); await p.waitForTimeout(600); });
   await P.quick(pat, p.locator('#tb-pay'));
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 4 bandmates to pay \$850\.00 ›$/);   // not Pat's own $200 (PAY-OWED-SELF)
   // No jumps: the pay logged off camera is said before its result is shown.
   R.say(pat, 'logged0');   // review: no venue here (it isn't on this screen); the people and the total, each ringed
   await RR.along(pat, 'logged0', [[p.locator('#pay-balances .pb-owed'), 'Five people'], [p.locator('#pay-balances .pb-owed .pb-sum'), '$1,050']]);
   await R.settle();   // DEAD-AIR (pay review, Dec 13): 0.8 s after the line, not 2 s
   R.say(pat, 'owed');
-  await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
+  await P.tap(pat, '#pay-balances .pb-toggle');   // PAY-REWORK: the notice reads "N bandmates to pay", not the line's "Who’s owed" (to re-film: CHECKLIST PAY-REWORK)
   await p.waitForSelector('#oot-pay-owed .po-row');
   R.say(pat, 'name');
   await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));
@@ -223,10 +223,11 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await R.settle();
   R.say(sam, 'samlog');
   await P.quick(sam, sp.locator('#tb-pay'));
-  await sp.waitForSelector('#pay-balances .pb-log-open', { state: 'visible' });
+  await sp.waitForSelector('#pay-menu-btn', { state: 'visible' });
   await sp.locator('#tb-pay .tact-dot').waitFor({ state: 'detached', timeout: 5000 });   // opening Pay cleared it
   R.say(sam, 'samlog2');
-  await P.quick(sam, sp.locator('#pay-balances .pb-log-open'));
+  await R.closeTap(sam, sp.locator('#pay-menu-btn'));   // PAY-REWORK: the Pay log is in Pay ⋮; opening ⋮ isn't the line's tap (to re-film)
+  await P.quick(sam, sp.locator('#pay-action-sheet .pay-menu-log'));
   R.say(sam, 'sam');
   await P.quick(sam, sp.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first());
   const mine = sp.locator('#oot-pay-split .ps-row', { hasText: 'Sam Okafor' });

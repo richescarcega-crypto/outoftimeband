@@ -113,11 +113,12 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await waitForToast(p, (t) => new RegExp(VENUE + ' logged').test(t.text));
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
   await J.openTab(p, 'pay', '#pay-balances .pb-owed');
-  await J.openTab(sp, 'pay', '#pay-balances .pb-log-open');
-  // TRUTH: Sam's phone has the new payout: its Pay log pill reads as Pat's does (the same count, the same last date).
-  const patLog = flat(await p.innerText('#pay-balances .pb-log-open'));
+  await J.openTab(sp, 'pay', '#pay-menu-btn');
+  // TRUTH: Sam's phone has the new payout: his Pay log (Pay ⋮ → Pay log) has as many payouts as Pat's.
+  const patLog = await p.locator('#pl .pay-log-row').count();
   console.log('[TUT-PAYME pay log]', patLog);
-  await sp.waitForFunction((t) => { const e = document.querySelector('#pay-balances .pb-log-open'); return e && e.innerText.replace(/\s+/g, ' ').trim() === t; }, patLog, { timeout: 15000 });
+  assert.ok(patLog > 0);
+  await sp.waitForFunction((n) => document.querySelectorAll('#pl .pay-log-row').length === n, patLog, { timeout: 15000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);   // rule 7: the band's logo and photo on the filmed Home
   if (RECORD) await sp.waitForTimeout(6500);   // the "saved" toasts have gone
@@ -139,7 +140,7 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   // HELP-TAB-LESSONS (request 402): every tab's ⋮ now ends with Lessons for this tab.
   const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
   const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
-  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['My pay report', 'My reimbursement requests', 'How to pay me', 'Past gigs', 'Share Pay log', 'Lessons for this tab']);
+  assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['Pay log', 'My pay report', 'My paid-back requests', 'How to pay me', 'Past gigs', 'Share Pay log', 'Lessons for this tab']);
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   R.say(sam, 'more');
   // Take-5 review: 4 s of still screen after the menu line (the clip's quiet tail plus the settle); now the words' end.
@@ -188,14 +189,14 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
 
   // ── Pat's phone (review r2-C): where the bandleader sees how to pay Sam. On Pay already (off camera, said "in Pay"). ──
   await p.waitForSelector('#sc-pay.on #pay-balances .pb-owed');
-  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^Who’s owed · 5 people \$1,050\.00 ›$/);
+  assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 4 bandmates to pay \$850\.00 ›$/);   // not Pat's own $200 (PAY-OWED-SELF)
   if (RECORD) await p.waitForTimeout(800);
   const g2 = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the kit's VIDEO-DRIFT check needs ~1.2 s after a segment starts (600 failed take 3)
   R.say(pat, 'pat');
   // Take-7 review: "in Pay" rings the Pay tab, then Who's owed for the tap.
   if (RECORD) { await R.spot(pat, p.locator('#tb-pay')); await RR.untilWord(pat, 'pat', ' Pat taps'); }
-  await P.tap(pat, '#pay-balances .pb-toggle', 'Who’s owed', '#pay-balances .pb-owed .pb-pill-t');
+  await P.tap(pat, '#pay-balances .pb-toggle');   // PAY-REWORK: the notice reads "N bandmates to pay", not the line's "Who’s owed" (to re-film: CHECKLIST PAY-REWORK)
   await p.waitForSelector('#oot-pay-owed .po-row');
   R.say(pat, 'patsam');
   await P.quick(pat, p.locator('#oot-pay-owed .po-row', { hasText: 'Sam Okafor' }));
