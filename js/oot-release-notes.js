@@ -18,8 +18,12 @@
   'use strict';
 
   var RELEASES = [
-    { date: 'unreleased', notes: [
-      'Anyone in the band can now send a gig offer: Calendar, tap the date, Gig offer. The band answers In, Maybe or Out, and the bandleader books it. Only owners and admins see the offered fee.'
+    { date: '2026-12-26', notes: [
+      'Anyone in the band can now send a gig offer: Calendar, tap the date, Gig offer. The band answers In, Maybe or Out, and the bandleader books it. Only owners and admins see the offered fee.',
+      'New: the Assistant. Home ⋮ → Assistant. Type what you want, like "a venue offered us Feb 14", and it fills in the form for you. It always shows you what it will save first, and nothing is saved until you tap to confirm.',
+      'Help has a new Start here: a few short steps to get the app on your phone, add your photo, mark the dates you can\'t make and tell the band how to pay you, with a count of what you\'ve done.',
+      'Works better on iPads and Android tablets, and you can now turn your phone or tablet sideways.',
+      'Lessons in Help are re-filmed to match the app as it is now.'
     ] },
     { date: '2026-12-25', notes: [
       'New: Who sees the band\'s money, in Pay ⋮ or Mates ⋮. The band\'s owner or admins choose: bandmates see the whole Pay log and each gig\'s payment, or each musician sees only their own pay.',
