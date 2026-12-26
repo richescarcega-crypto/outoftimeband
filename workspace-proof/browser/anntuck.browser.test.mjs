@@ -317,7 +317,7 @@ test('ANNOUNCE-TAKEDOWN-JUMP posting and taking a notice down glide Home on ever
   let [pl, sl] = await read();
   glided(pl, 'post, Pat', 1); glided(sl, 'post, Sam', 1);
   await card(sp).waitFor();
-  await p.click('#oot-ann .ann-close');
+  await p.click('#oot-ann .ann-close'); await J.closeOverlays(p);   // CLOSE-BACK: the Home ⋮ it was opened from comes back: its ×
   await card(p).waitFor();
 
   // 2. Pat takes it down from the sheet's Active list while it's on both Homes: the notice stays drawn while its room
@@ -329,12 +329,12 @@ test('ANNOUNCE-TAKEDOWN-JUMP posting and taking a notice down glide Home on ever
   assert.equal(await card(p).count(), 0); assert.equal(await card(sp).count(), 0);
   assert.equal(await p.locator('#announce-card').isVisible(), false, 'nothing left on Pat\'s Home');
   assert.equal(await sp.locator('#announce-card').isVisible(), false, 'nothing left on Sam\'s Home');
-  await p.click('#oot-ann .ann-close');
+  await p.click('#oot-ann .ann-close'); await J.closeOverlays(p);   // CLOSE-BACK: the Home ⋮ it was opened from comes back: its ×
 
   // 3. The lesson's path: Pat posts again, tucks it (×), opens it from 📣, taps its text, and takes it down from Hidden
   //    for me. Her Home, with the opened card behind the sheet, and Sam's Home both glide.
   await post(p, 'Soundcheck at 4 sharp.');
-  await p.click('#oot-ann .ann-close');
+  await p.click('#oot-ann .ann-close'); await J.closeOverlays(p);   // CLOSE-BACK: the Home ⋮ it was opened from comes back: its ×
   await card(p).waitFor(); await card(sp).waitFor({ timeout: 15000 });
   await card(p).locator('.ann-b-x').click();
   await mega(p).waitFor();
@@ -347,7 +347,7 @@ test('ANNOUNCE-TAKEDOWN-JUMP posting and taking a notice down glide Home on ever
   await takeDown(p, '.ann-hidden', both);
   [pl, sl] = await read();
   glided(pl, 'lesson take down, Pat', -1); glided(sl, 'lesson take down, Sam', -1);
-  await p.click('#oot-ann .ann-close');
+  await p.click('#oot-ann .ann-close'); await J.closeOverlays(p);   // CLOSE-BACK: the Home ⋮ it was opened from comes back: its ×
   await mega(p).waitFor({ state: 'detached', timeout: 15000 });
 
   // 4. Reduced motion on Sam's phone: the notice comes and goes at once, never a blank room.
