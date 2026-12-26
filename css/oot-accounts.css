@@ -1697,7 +1697,7 @@ body.light .msg-time{color:#44536e !important;}
 #oot-whatsnew .wn-rel{border:1px solid rgba(143,194,255,.3);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(6,16,40,.6);}
 #oot-whatsnew .wn-rel.wn-new{border-color:rgba(245,197,24,.7);}
 #oot-whatsnew .wn-date{font-size:15px;margin:0 0 6px;color:#e8f0ff;}
-#oot-whatsnew .wn-tag{display:inline-block;background:#f5c518;color:#0d2050;border-radius:999px;font-size:11px;padding:1px 8px;margin-left:6px;vertical-align:2px;}
+#oot-whatsnew .wn-tag{display:inline-block;background:#f5c518;color:#0d2050;-webkit-text-fill-color:#0d2050;text-transform:none;letter-spacing:0;font-weight:700;border-radius:999px;font-size:11px;padding:1px 8px;margin-left:6px;vertical-align:2px;}
 #oot-whatsnew ul{margin:0;padding-left:18px;}
 #oot-whatsnew li{font-size:14px;line-height:1.45;margin:4px 0;color:#dbe6f8;}
 #oot-whatsnew .wn-legacy{margin-top:12px;font-size:13px;color:#b9cdea;}

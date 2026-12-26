@@ -5903,3 +5903,9 @@ already use the whole screen (Play along puts the player beside the words when s
 - [x] **START-HERE-PAYME-CARD-TITLE** The pay-me walkthrough's card header said "How to pay me" (the Pay ⋮ label)
   while Help's row is "Tell the band how to pay you". **Fixed in START-HERE:** the header uses Help's title, as the
   other guides do; GD-PAYME reads it.
+
+- [x] **WN-NEW-PILL-BLANK (Dec 26, found on the bandleader's phone after the efd982b publish).** What's New showed an empty
+  gold pill beside the newest date: the shared section-title rule (css/oot-menu-consistency.css) sets
+  -webkit-text-fill-color on `.wn-date`, which the "New" tag inherited, so the word was gold on gold. Fix: `.wn-tag` sets its
+  own text-fill colour (css/oot-accounts.css). Proof: computed colour #0d2050 on #f5c518 in dark and light. Who got
+  stuck: everyone opening What's New after an update. Goes live with the next publish.
