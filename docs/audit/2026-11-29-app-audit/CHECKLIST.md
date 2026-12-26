@@ -6072,3 +6072,6 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   rehearsal card (as in the pictures) says "Jo and Sam". **Who gets stuck:** nobody; the two cards read differently.
   **Proof of a fix:** the gig offer card's list ends "and Sam" too (gigoffer.browser.test.mjs reads it). Not changed
   here: it's the gig offer card, outside this slice.
+
+- [ ] **CAL-HOLIDAY-NAME** (Dec 26, bandleader: "today's Christmas but the calendar just says December 26th"; he later noted holidays already exist). Holidays exist (calendar-date-helpers.js getHolidayOn; 11 US federal), but Month shows only a 7px flag with no name, Agenda shows nothing, and the Next Up line naming them is hidden. Who gets stuck: anyone glancing at the calendar on a holiday. Fix proposal (needs his OK, visual): readable name on the Month cell + a quiet Agenda line. Proof: Dec 25 clock test, name visible in Month and Agenda.
+- [ ] **DATE-UTC-SLICE** (found Dec 26): js/oot-app.js addMyAvail (~25051) pre-fills tomorrow on a US evening (old r968 form only); blackout ranges (~24956, 24995, 25076) use toISOString().slice(0,10) on local midnights, so east of UTC every day lands one day early. Who gets stuck: bands outside the US. Fix: use _ootLocalDateKey. Proof: unit test with TZ=Europe/Berlin.
