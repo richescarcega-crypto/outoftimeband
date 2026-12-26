@@ -113,3 +113,23 @@ test('OFF6 the offline copy keeps the live page\'s ?v= stamped files, and still 
   assert.equal(taken('https://elsewhere.example/js/a.js?v=e248203'), false, 'other sites are never touched');
   assert.match(SW, /function prune\(html\)/, 'older versions\' stamped files are dropped when a fresh page arrives');
 });
+
+// UPD-STUCK (Dec 26): the page is always revalidated with the server (never the browser's 10-minute copy), and the
+// update banner's reload (?_v=) never opens the saved copy while the server is still answering: only with no signal.
+test('OFF7 the page is asked of the server afresh; the update reload waits for the network, an ordinary open keeps the 6 s copy', async () => {
+  const SW = fs.readFileSync(path.join(ROOT, 'oot-offline-sw.js'), 'utf8');
+  const listeners = {}, timers = [], fetched = [];
+  const scope = 'https://app.example.test/';
+  const self = { registration: { scope }, location: { href: scope + 'OneSignalSDKWorker.js' }, addEventListener: (t, f) => { listeners[t] = f; } };
+  const fetch = (req) => { fetched.push(req); return new Promise(() => {}); };   // a server that is slow to answer
+  vm.runInNewContext(SW, { self, URL, Request, caches: {}, fetch, setTimeout: (f, ms) => { timers.push(ms); return timers.length; }, clearTimeout() {}, Promise });
+  // A navigation (Node's Request can't be made in navigate mode: the worker reads mode from the request it is given).
+  const nav = (url) => { const r = new Request(url); Object.defineProperty(r, 'mode', { value: 'navigate' }); return r; };
+  const go = (url) => { timers.length = 0; fetched.length = 0; listeners.fetch({ request: nav(url), resultingClientId: 'c1', respondWith() {} }); return { timers: timers.slice(), cache: fetched[0] && fetched[0].cache }; };
+  const plain = go(scope);
+  assert.deepEqual(plain.timers, [6000], 'an ordinary open still falls back to the copy after 6 s (lie-fi at a venue)');
+  assert.equal(plain.cache, 'no-cache', 'the page is revalidated with the server, not reused from the browser cache');
+  const upd = go(scope + '?_v=1735123456789');
+  assert.deepEqual(upd.timers, [], 'the update reload never opens the copy while the server is answering');
+  assert.equal(upd.cache, 'no-cache');
+});

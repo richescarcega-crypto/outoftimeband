@@ -35073,11 +35073,16 @@ function _fetchDeployedVersion(){
   }).catch(function(){ return null; });
 }
 
+// UPD-STUCK: how long the update reload may take before it is started again (a dropped load never arrives).
+var _FORCE_UPDATE_WATCHDOG_MS = 20000;
 // r107: One shared hard-refresh path used by the banner and Build Version modal.
 // Preserves member identity where possible; clears only app caches/service workers,
 // not browser data/localStorage.
 function _forceAppUpdate(expectedVer){
-  var banners = ['update-banner','stuck-update-banner','critical-update-overlay'];
+  // UPD-STUCK: the page is leaving. Closing the "A fresh update is ready" card below must not give its history entry
+  // back (js/oot-back.js): history.go(-1) cancels the reload still on its way, and the old page stays (Dec 26).
+  try { if(window.OOT_BACK && OOT_BACK.hold) OOT_BACK.hold(); } catch(e){}
+  var banners = ['update-banner','stuck-update-banner','critical-update-overlay','force-update-banner'];
   banners.forEach(function(id){ var el = document.getElementById(id); if(el) el.remove(); });
 
   var b = document.createElement('div');
@@ -35089,6 +35094,7 @@ function _forceAppUpdate(expectedVer){
     'touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;';
   b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke-opacity=".3"></circle><path d="M12 2 a10 10 0 0 1 10 10"></path></svg> UPDATING ' + OOT_BRAND.upper + '…';
   document.body.appendChild(b);
+  var busy = b.innerHTML;
 
   try {
     if(expectedVer){
@@ -35115,6 +35121,7 @@ function _forceAppUpdate(expectedVer){
     }).catch(function(){});
   }
 
+  var leaveTries = 0, watchdog = null;
   function reloadCacheBusted(){
     try {
       var url = window.location.href;
@@ -35124,6 +35131,21 @@ function _forceAppUpdate(expectedVer){
     } catch(e){
       try { window.location.reload(); } catch(e2){}
     }
+    armWatchdog();
+  }
+  // UPD-STUCK: still on this page well after the reload began means the load was dropped (Dec 26: a history move
+  // cancelled it; a phone's network can drop one too). Start it again by itself, twice; then the bar asks for one tap.
+  // A page that does leave never runs this.
+  function armWatchdog(){
+    if(watchdog) clearTimeout(watchdog);
+    watchdog = setTimeout(function(){
+      watchdog = null;
+      if(document.visibilityState === 'hidden'){ armWatchdog(); return; }   // the app was put away: try when it's back
+      if(leaveTries < 2){ leaveTries++; reloadCacheBusted(); return; }
+      b.innerHTML = 'STILL UPDATING \u2014 TAP TO TRY AGAIN';
+      b.style.cursor = 'pointer';
+      b.onclick = function(){ b.innerHTML = busy; b.style.cursor = ''; b.onclick = null; leaveTries = 0; reloadCacheBusted(); };
+    }, _FORCE_UPDATE_WATCHDOG_MS);
   }
 
   var timedOut = false;
@@ -35296,7 +35318,7 @@ function _verifyPendingUpdate(){
     // almost certainly a session-restore or backgrounded-tab false positive.
     if(Date.now() - pendingTs > 90 * 1000) return;
     if(typeof WHATS_NEW_VERSION === 'undefined') return;
-    if(WHATS_NEW_VERSION === pending) return;  // success!
+    if(WHATS_NEW_VERSION === pending){ sessionStorage.removeItem('oot_update_auto'); return; }  // success!
 
     // r59: belt-and-suspenders. Before showing the strong follow-up banner,
     // re-poll the deployed version once more. CDN edge nodes can serve stale
@@ -35311,6 +35333,16 @@ function _verifyPendingUpdate(){
           console.warn('[update-verify] re-poll confirms running=' + WHATS_NEW_VERSION + ' matches deployed=' + deployed + '. Suppressing stuck banner (false positive).');
           return;
         }
+        // UPD-STUCK: the reload landed on the old build (a stale answer on the way). Try again by itself, twice, before
+        // asking the person to do anything.
+        var auto = parseInt(sessionStorage.getItem('oot_update_auto') || '0', 10) || 0;
+        if(deployed && auto < 2){
+          sessionStorage.setItem('oot_update_auto', String(auto + 1));
+          console.warn('[update-verify] re-poll deployed=' + deployed + ' still mismatches running=' + WHATS_NEW_VERSION + '. Updating again (' + (auto + 1) + ').');
+          setTimeout(function(){ _forceAppUpdate(deployed); }, 600);
+          return;
+        }
+        sessionStorage.removeItem('oot_update_auto');
         console.warn('[update-verify] re-poll deployed=' + deployed + ' still mismatches running=' + WHATS_NEW_VERSION + '. Showing stuck banner.');
         setTimeout(function(){ _showStuckUpdateBanner(pending); }, 2000);
       }).catch(function(){
@@ -35330,7 +35362,7 @@ function _showStuckUpdateBanner(expectedVer){
   var isIOS = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
   var manual = isIOS
     ? 'Open Settings \u2192 Safari \u2192 Clear History and Website Data, then reopen the app.'
-    : 'Open Chrome menu \u2192 Settings \u2192 Privacy \u2192 Clear browsing data \u2192 Cached files only \u2192 Clear, then reopen the app.';
+    : 'Pull down on the app to refresh it, or close the app fully and open it again.';
   var b = document.createElement('div');
   b.id = 'stuck-update-banner';
   b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;'+

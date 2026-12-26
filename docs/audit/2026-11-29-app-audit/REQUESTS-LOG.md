@@ -1624,3 +1624,19 @@ it in other places too: sentence structure and word choice.
 - **Proof:** browser CT7 (contacts.browser.test.mjs), CT5 updated. Pictures: `contacts-pictures/addbtn/` (compare.jpg,
   before/after at 390 dark and light, top and middle). CHECKLIST CONTACTS-ADD-AT-TOP. Nothing is live until the next
   publish.
+## 468 — Dec 26: the bandleader on his Galaxy after the edae6ac publish: "The green update bar is not going away again" (UPD-STUCK)
+- His words: "The green update bar is not going away again"; then "I pulled down on the app to refresh it refresh when it
+  came back it was gone and the app was updated but I don't like doing that other members are not going to know what to
+  do".
+- **Found:** reproduced on the published page with its real service worker and a phone-speed server: Update now on "A
+  fresh update is ready" closed the card, the phone's Back history gave the card's entry back 0.3 s later, and that
+  history move cancelled the reload still on its way. The old build stayed and the card came back at every check.
+- **Built:** the Back history stands still once the page is leaving (the update reload, and on Chrome every page load);
+  the service worker asks the server for the page afresh, and the update reload never opens the saved copy while the
+  server is answering. No-signal opening unchanged. No manual step: a dropped update reload is started again by itself
+  after 20 s (twice), and one that lands on the old build updates again by itself (twice) before any note; the last-resort
+  note says "Pull down on the app to refresh it" instead of clearing browser data.
+- **Proof:** browser/updatestuck UPDS1–UPDS3 (failed before, pass now), UPDS5–UPDS6 (automatic retries), unit OFF7.
+  CHECKLIST UPD-STUCK.
+- **His phone today:** pull down to refresh (what he did), or on the card tap **Later**, then tap the green bar at the top
+  straight away (or Home ⋮ → App version & updates → Update now). Nothing is live until the next publish.

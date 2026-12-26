@@ -6595,3 +6595,55 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **LESSON-REFILM-CONTACTS-ADD** The contacts lesson (tutorials/contacts) was filmed with + Add contact at the foot
   of the list. **Who gets stuck:** nobody yet (it still says "tap Add contact"), but the picture shows the old place.
   **Proof:** re-record it; its TRUTH check finds + Add contact in the strip under CONTACTS.
+## UPD-STUCK: the green update bar would not go away (the bandleader, Dec 26, Galaxy, after the edae6ac publish)
+
+- [x] **UPD-STUCK** "The green update bar is not going away again." **Who gets stuck:** every bandmate whose app is
+  still open in memory when a publish goes up (the usual case on Android): the "A fresh update is ready" card comes up,
+  they tap **Update now**, the screen flashes "Updating…" and the old build carries on; the card and the green bar come
+  back at the next check (every return to the app, every 5 minutes), forever. Since CLOSE-BACK-ALL (live from the bf9d3fa
+  publish), so the efd982b and edae6ac publishes both hit it.
+  - **Cause (reproduced, not theory):** the page the phones get (build-live.mjs) at /outoftimeband/ with the real
+    service worker, served like GitHub Pages and answering the page in 0.3 s instead of a test machine's few
+    milliseconds. Update now removes the card; the phone's Back history (js/oot-back.js) counts one level fewer and
+    gives the card's entry back with `history.go(-1)` about 0.3 s later. The update's `location.replace(…?_v=…)` had
+    started 0.2 s after the tap; a history move cancels a page load still on its way, so Chrome dropped it
+    (`net::ERR_ABORTED` 34 ms after the request) and the old page stayed. Locally the new page arrived before the
+    history move, which is why SB2b passed. His own report fits: "I pulled down on the app to refresh it … when it came
+    back it was gone and the app was updated" — a browser pull-to-refresh is a plain reload with no card closing, so
+    nothing cancelled it. The service worker was not the cause: the update reload never went through
+    it (it is unregistered first) and the update check is never answered from its copy (OFF6).
+  - **Fix:** `OOT_BACK.hold()`: once the page is leaving, the Back history never moves again; `_forceAppUpdate` calls it
+    before closing the card. On Chrome every page load the page starts (sign-out, band switch, leave band) also holds it
+    for 15 s (Navigation API `navigate`), so the same race can't cancel those. Two smaller ways a phone met an old
+    build, closed too: the service worker revalidates the page with the server (`cache: no-cache`; GitHub Pages lets a
+    browser reuse it for 10 minutes, so reopening the app right after a publish opened the old one and showed the bar),
+    and the update reload (`?_v=`) never opens the saved copy while the server is still answering (only with no signal
+    at all). Opening with no signal, and the 6 s copy on a weak signal at a venue, are unchanged.
+    **No manual step for members (his ask: "other members are not going to know what to do"):** if the page is still
+    there 20 s after the update reload began (a load the network dropped), the app starts it again by itself, twice,
+    and only then turns the bar into "Still updating — tap to try again". If the reload lands on the old build (a stale
+    answer on the way), the app checks the server and updates again by itself, twice, before "Almost there" appears;
+    and that last-resort note on Android now says "Pull down on the app to refresh it, or close the app fully and open
+    it again" instead of clearing Chrome's browsing data.
+  - **Proof:** `workspace-proof/browser/updatestuck.browser.test.mjs` UPDS1 (A open, B published, page answers in
+    0.4 s: Update now on the card → B runs, no bar, card or "Almost there" for 15 s, and B again when reopened), UPDS2
+    (weak signal, 8 s: the saved copy opens, Update now waits for B, no bar after), UPDS3 (reopened after a publish: B at
+    once, no bar), UPDS5 (the first update reload never answered: started again by itself, B opens, no tap), UPDS6 (the
+    reload answered once with the old build: updates again by itself, no "Almost there"). UPDS1–UPDS3 failed on the old
+    app (still on build A); UPDS5–UPDS6 did not pass on the old update code either (the run sat on the dropped load
+    until it was stopped at 10 minutes); all pass now. Unit OFF7 (offline.unit.test.mjs):
+    the page is fetched no-cache, an ordinary open keeps its 6 s copy, the `?_v=` reload has none (failed on the old
+    worker). Shortcuts named in the test: an in-memory emulator build, local Firebase library, OneSignal's push part
+    left out of the worker, the publish as a server switch, network speed as a server delay, the return to the app as a
+    visibilitychange event.
+  - **A phone already stuck (running efd982b or edae6ac):** its tap still runs the old code, so the next publish's card
+    fails the same way once. Workaround that works today (proven in the reproduction on the old build): on the card tap
+    **Later**, then at once tap the **green bar** at the top (no card closes, so nothing cancels the reload). Or Home ⋮ →
+    App version & updates → **Update now** while the card isn't showing, or pull down on the app to refresh (what he did). Once a phone has loaded a build with this fix,
+    every later update works with one tap. A phone whose app Android closed in the background picks up the fixed build
+    by itself on the next open.
+- [ ] **UPD-STUCK-IOS** (follow-up) Safari before the Navigation API has no `navigate` event, so on an iPhone a sign-out,
+  band switch or leave-band reload could still be cancelled by a sheet closing at the same moment (the update path is
+  covered there too, by the explicit hold). **Who gets stuck:** an iPhone user on a slow network who signs out or
+  switches band right as a sheet closes: the screen stays. **Fix:** call `OOT_BACK.hold()` on those paths as well.
+  **Proof:** the UPDS1 pattern (page answering in 0.4 s) on sign-out and band switch in WebKit.

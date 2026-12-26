@@ -15,6 +15,9 @@
  *    (`?v=<commit>`, production/build-live.mjs), which every script and style link carries on the live app: without it
  *    the live copy kept only the page and no script, so a reload with no signal opened a blank app (OFFLINE-LIVE-STAMP).
  *    Each fresh page drops the stamped files of older versions from the copy, so it doesn't grow with every release.
+ *  - The page is always asked of the server afresh (cache: no-cache), never taken from the browser's own 10-minute
+ *    cache, and the update banner's reload (`?_v=`) never opens the copy while the server is still answering: only
+ *    with no signal at all (UPD-STUCK, Dec 26).
  */
 /* eslint-env serviceworker */
 (function (sw) {
@@ -58,7 +61,11 @@
 
   /** The page: network first; the copy when the network fails, or answers too slowly and a copy exists. */
   function page(e) {
-    var net = fetch(e.request).then(function (res) {
+    // UPD-STUCK: revalidate with the server (GitHub Pages lets a browser reuse the page for 10 minutes, so a phone could
+    // reopen the build it just left), and the update's own reload waits for the network however slow.
+    var update = /[?&]_v=/.test(new URL(e.request.url).search), req;
+    try { req = new Request(e.request, { cache: 'no-cache' }); } catch (x) { req = e.request; }
+    var net = fetch(req).then(function (res) {
       if (res && res.ok && /text\/html/.test(res.headers.get('content-type') || '')) { keep(INDEX, res); res.clone().text().then(prune, function () {}); }
       return res;
     });
@@ -71,7 +78,7 @@
     };
     return new Promise(function (resolve, reject) {
       var done = false;
-      var timer = setTimeout(function () { copy().then(function (hit) { if (hit && !done) { done = true; resolve(hit); } }); }, NAV_WAIT_MS);
+      var timer = update ? null : setTimeout(function () { copy().then(function (hit) { if (hit && !done) { done = true; resolve(hit); } }); }, NAV_WAIT_MS);
       net.then(function (res) { if (!done) { done = true; clearTimeout(timer); resolve(res); } }, function (err) {
         clearTimeout(timer);
         copy().then(function (hit) { if (done) return; done = true; if (hit) resolve(hit); else reject(err); }, function () { if (!done) { done = true; reject(err); } });

@@ -35,7 +35,7 @@
 (function (root) {
   if (root.OOT_BACK) return;
   var H = root.history, doc = root.document;
-  var cfg = null, lastHref = '', cur = 0, ignore = 0, lowSince = 0, timer = null, lastIntent = 0, intentOn = null, stats = { pushes: 0, gestureFree: 0, pops: 0, ignored: 0, gone: 0 };
+  var cfg = null, lastHref = '', cur = 0, ignore = 0, lowSince = 0, timer = null, lastIntent = 0, intentOn = null, heldUntil = 0, stats = { pushes: 0, gestureFree: 0, pops: 0, ignored: 0, gone: 0 };
 
   function now() { return Date.now(); }
   function levels() { try { return Math.max(0, cfg.levels() | 0); } catch (e) { return 0; } }
@@ -45,10 +45,11 @@
     stats.pushes += 1; if (!activeTap()) stats.gestureFree += 1;
     try { H.pushState({ ootD: cur }, '', root.location.href); } catch (e) {}
   }
+  function held() { return heldUntil > now(); }
   /** Bring the history depth to (levels + 1 guard). Up at once (a tap is in progress); down only once the lower
       count has held for a moment, so a sheet that hands over to the next one doesn't give its entry away. */
   function sync(fromTap) {
-    if (!cfg) return;
+    if (!cfg || held()) return;
     lastHref = root.location.href;
     watchReturn();
     var want = levels() + 1;
@@ -70,6 +71,7 @@
   function later(ms) { if (timer) return; timer = setTimeout(function () { timer = null; sync(false); }, Math.max(20, ms | 0)); }
 
   function onPop(e) {
+    if (held()) return;
     var d = e && e.state && typeof e.state.ootD === 'number' ? e.state.ootD : 0;
     // Every entry is the same page: the address stays what the app last made it. An entry pushed while an invitation
     // or a notice link was in the address must not bring it back (BACK-URL: after joining, the invitation reappeared
@@ -308,10 +310,27 @@
     var mo = new MutationObserver(function () { var r = rets[rets.length - 1]; if (r && r.child && !reopening && !shown(r.child)) watchReturn(); later(60); });
     var start = function () { mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); later(60); };
     if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
+    // UPD-STUCK: a page load started here (location.replace, reload, a link to another page): leave the history alone
+    // until it arrives. Phone, mail and download links don't count; a load that never leaves frees it after 15 s, a page
+    // restored from the back-forward cache at once.
+    try {
+      if (root.navigation && root.navigation.addEventListener) {
+        root.navigation.addEventListener('navigate', function (e) {
+          if (e && e.destination && !e.destination.sameDocument && e.navigationType !== 'traverse' && !e.downloadRequest && /^https?:/.test(e.destination.url || '')) hold(15000);
+        });
+      }
+    } catch (e) {}
+    root.addEventListener('pageshow', function (e) { if (e && e.persisted && heldUntil !== Infinity) heldUntil = 0; });
+  }
+  /** Leave the history alone: for good (no ms: the page is leaving), or for ms. */
+  function hold(ms) {
+    heldUntil = ms ? Math.max(heldUntil, now() + ms) : Infinity;
+    if (timer) { clearTimeout(timer); timer = null; }
+    lowSince = 0;
   }
 
   root.OOT_BACK = {
-    install: install, sync: function () { sync(false); }, depth: function () { return cur; },
+    install: install, sync: function () { sync(false); }, depth: function () { return cur; }, hold: function () { hold(0); },
     /** The app said a job finished (its note: Posted, Saved, Sent, Copied…) on a screen opened from a menu: closing
         that screen afterwards goes on from the tab, not back to the menu (the job is done, as after a Save). */
     finished: function (msg) {
