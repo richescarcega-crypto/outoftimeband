@@ -38,7 +38,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { homeMenuImage, journeys } from './journeys.mjs';
+import { homeMenuImage, journeys, supportBandId, mediaMenuItem, mediaPick, mediaFill } from './journeys.mjs';
 import { homeGeometry } from './home-geometry.mjs';
 
 const require = createRequire(import.meta.url);
@@ -133,25 +133,21 @@ async function checkHome(page, where, { logo = false, photo = false, wholeHeight
   return g;
 }
 async function designateAndOriginalLogo(page) {
-  await page.click('#oot-home-logo .oot-logo-add');
-  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
-  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
-  const id = await page.innerText('#oot-media .med-band-id code');
-  await page.click('#oot-media .med-close');
+  const id = await supportBandId(page);   // BAND-ID-SUPPORT: Home ⋮ → App version & updates → Support details
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
   await page.reload(); await page.waitForSelector('#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');
-  await page.click('#oot-media .med-oot-original');
-  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   return id;
 }
 async function addPhoto(page, file, whole) {
   if (await page.locator('#oot-home-photo .oot-home-photo-add').count()) await page.click('#oot-home-photo .oot-home-photo-add'); else await homeMenuImage(page, 'home');
-  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, file));
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  if (whole) await page.click('#oot-media .med-fit[data-v="fit"]');
+  await mediaPick(page, path.join(FIX, file));   // opens whole (PHOTO-ZOOM-FROM-WHOLE)
+  if (!whole) await mediaFill(page);             // slide Zoom to fill the frame
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await page.waitForFunction(() => { const i = document.querySelector('#oot-home-photo img.oot-home-photo-img'); return i && i.complete && i.naturalWidth > 0; });
@@ -242,10 +238,10 @@ test('HG2 Night Shift: Pat frames the photo on an iPhone in Safari (shorter room
   // Pat adds a wide wordmark and a photo, framed on the iPhone.
   await J.closeOverlays(page); await J.openTab(page, 'home', '#oot-home-logo .oot-logo-add');
   await page.click('#oot-home-logo .oot-logo-add');
-  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'wide-wordmark.png'));
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(page, path.join(FIX, 'wide-wordmark.png'));
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await addPhoto(page, 'alpha-band-photo.jpg');
   await settle(page);
   await checkHome(page, 'Pat, iPhone Safari', { logo: true, photo: true });

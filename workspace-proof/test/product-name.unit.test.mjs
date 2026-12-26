@@ -35,7 +35,7 @@ const ALLOW = [
   { why: 'the band\'s name in the original app (private bands use their own name)',
     re: /(_ootIsBandMode\(\) \? _ootBandName\(\) : 'Out of Time')|(if\(!_ootIsBandMode\(\)\) return 'Out of Time';)|(band \? _ootBandName\(\) : 'Out of Time')|(name:'Out of Time', inst:'THE WHOLE BAND')|(member\.name \|\| 'Out of Time')|('Out of Time Band image')|(_flyerCtx\.venue \|\| 'Out of Time')/ },
   { why: 'offered only to Out of Time\'s own band (by band ID): its original logo and poster art',
-    re: /(Use Out of Time\\'s original logo)|('Out of Time original logo \(r968\)')|(Out of Time\\'s poster art couldn)|(>Out of Time poster art<)/ },
+    re: /(Use Out of Time\\'s original logo)|('Out of Time\\'s original logo')|('Out of Time original logo \(r968\)')|(Out of Time\\'s poster art couldn)|(>Out of Time poster art<)/ },
   { why: 'the upgrade from the original app, which its musicians knew as Out of Time',
     re: /(The Out of Time app is now ' \+ OOT_BRAND\.name)|(from the original Out of Time app)|(Earlier: the original Out of Time app)/ },
   { why: 'reading band-chat messages sent before Dec 10 (their first line is the old header)',

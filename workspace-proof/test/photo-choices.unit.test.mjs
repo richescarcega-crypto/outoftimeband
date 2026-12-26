@@ -51,3 +51,23 @@ test('PC-U9 each platform gets its own words; the Files hint is Android only', (
   assert.doesNotMatch(other, /Gallery|☰|Swipe back|pc-hint/);
   assert.match(P.html({ platform: 'android' }), /class="pc-hint"/);
 });
+
+test('PC-U3 MEDIA-SHEET-SIMPLE: a sheet can set the rows\' order and titles, and keep a sub-line only where it helps', () => {
+  const h = P.html({ labelClass: 'med2-mrow', chooseClass: 'med-file med-file-any', platform: 'android', order: ['camera', 'choose', 'recent'],
+    titles: { camera: '📷 Take a photo', choose: '🖼️ Choose from phone', recent: '⚡ Recent photos' }, subsFor: ['choose'] });
+  const titles = [...h.matchAll(/<span class="med-pick-t">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(titles, ['📷 Take a photo', '🖼️ Choose from phone', '⚡ Recent photos']);
+  const inputs = [...h.matchAll(/<input type="file" class="([^"]+)" accept="([^"]+)"( capture="([^"]+)")?/g)].map((m) => [m[1], m[2], m[4] || null]);
+  assert.deepEqual(inputs, [
+    ['pc-file pc-file-camera', 'image/*', 'environment'],
+    ['pc-file pc-file-choose med-file med-file-any', 'image/*,application/pdf', null],
+    ['pc-file pc-file-recent', 'image/*', null]
+  ], 'each row keeps its own input and accept values in its new place');
+  assert.match(h, /Tap Files, then ☰ at the top left, then Gallery/, 'Choose from phone keeps its Android steps');
+  assert.doesNotMatch(h, /Use the camera now|Quick list of your latest photos/, 'the camera and recent rows drop their sub-lines');
+  assert.match(h, /class="med2-mrow med-pick pc-pick pc-pick-camera"/);
+  // Defaults unchanged for every other sheet.
+  const d = P.html({ platform: 'android' });
+  assert.deepEqual([...d.matchAll(/<span class="med-pick-t">([^<]+)<\/span>/g)].map((m) => m[1]), P.ROWS.map((r) => r.title));
+  assert.match(d, /Use the camera now\./);
+});

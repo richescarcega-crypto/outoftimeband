@@ -25,11 +25,12 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { homeMenuImage, journeys } from './journeys.mjs';
+import { homeMenuImage, journeys, mediaMenu, mediaMenuItem, mediaPick } from './journeys.mjs';
 import { isPrivateBandImage } from '../migration/band-images.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+const SHEET = require('../../js/oot-brand-sheet.js');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
@@ -96,14 +97,15 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   assert.match(await rich.page.innerText('#oot-home-photo'), /Add a band photo/, 'a new band starts with Add a band photo');
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
   await rich.page.waitForSelector('#oot-media[data-slot="home"]');
-  const chooser = await rich.page.innerText('#oot-media');
-  assert.match(chooser, /Shows on everyone's Home in Out of Time Preview\. Saved flyers keep their own picture\./);
+  // MEDIA-SHEET-SIMPLE: an empty preview, Change picture → the ways to add one.
+  await mediaMenu(rich.page);
+  const chooser = await rich.page.innerText('#oot-media .med2-menu');
   // PHOTO-CHOOSER (Galaxy review, Dec 10): a web page can't open Gallery or Dropbox itself; image/* plus a PDF makes
   // Chrome on Android offer Files, whose ☰ lists Gallery and Dropbox. image/* alone is Google's quick Photo Picker.
-  assert.match(chooser, /🖼️ Choose a photo\s+Tap Files, then ☰ at the top left, then Gallery\. Dropbox shows with its blue icon\.\s+📷 Take a new photo\s+Use the camera now\.\s+⚡ Recent photos\s+Quick list of your latest photos\. Swipe back to close\./);
+  assert.match(chooser, /📷 Take a photo\s+🖼️ Choose from phone\s+Tap Files, then ☰ at the top left, then Gallery\. Dropbox shows with its blue icon\.\s+⚡ Recent photos\s+🗂️ Band images\s+✎ Photo credit/);
   assert.doesNotMatch(chooser, /Gallery or another|Pictures on this phone|Dropbox, Drive or another app/);
-  const pickInputs = await rich.page.locator('#oot-media .med-pick-row input[type=file]').evaluateAll((is) => is.map((i) => [i.getAttribute('accept'), i.getAttribute('capture')]));   // read-only probe
-  assert.deepEqual(pickInputs, [['image/*,application/pdf', null], ['image/*', 'environment'], ['image/*', null]]);
+  const pickInputs = await rich.page.locator('#oot-media .med2-menu input[type=file]').evaluateAll((is) => is.map((i) => [i.getAttribute('accept'), i.getAttribute('capture')]));   // read-only probe
+  assert.deepEqual(pickInputs, [['image/*', 'environment'], ['image/*,application/pdf', null], ['image/*', null]]);
   // Tapping "Choose a photo": the short hint while Files opens; backing out of Files without a file clears it.
   const fc = rich.page.waitForEvent('filechooser');
   await rich.page.click('#oot-media .pc-pick-choose');
@@ -132,11 +134,12 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
   const swap = await rich.page.evaluate(() => { const l = window.__medFrames; window.__medFrames = null; return l; });
   assert.ok(swap.length > 3 && swap[0].err && swap[swap.length - 1].stage && !swap[swap.length - 1].err, 'MEDIA-SWAP: from the error to the photo: ' + JSON.stringify(swap.slice(0, 3)));
   swap.forEach((f, i) => assert.ok(f.err || f.stage, `MEDIA-SWAP: frame ${i} has neither the error nor the photo: ${JSON.stringify(swap.slice(Math.max(0, i - 2), i + 2))}`));
-  const shape = await rich.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('home-social-row').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
+  const shape = await rich.page.evaluate(() => { const c = document.querySelector('#oot-media .med-preview'); const r = document.getElementById('oot-home-photo').getBoundingClientRect(); return { preview: c.width / c.height, panel: r.width / r.height }; });
   assert.ok(Math.abs(shape.preview - shape.panel) < 0.02, 'the preview has the Home panel\'s shape: ' + JSON.stringify(shape));
-  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
+  assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '0', 'PHOTO-ZOOM-FROM-WHOLE: a new photo opens whole');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved'));
+  await rich.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"] img.oot-home-photo-img');
   await rich.page.waitForTimeout(600);
   for (const w of [412, 384, 360]) {
@@ -157,33 +160,31 @@ test('HP1 Galaxy width: add a six-person photo from a file, whole photo shown ed
 
   // Tap the photo itself → the same chooser (never the old 20-image gallery). Cancel keeps the photo.
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
+  await rich.page.waitForSelector('#oot-media[data-slot="home"][data-has-cur] .med-stage');
   assert.equal(await rich.page.locator('#band-image-modal.on').count(), 0, 'old Band image gallery not opened');
   await closeChooser(rich.page);
   assert.equal((await homeLayout(rich.page)).src, before, 'cancel keeps the current photo');
   // Home ⋮ → Change band photo → same chooser. Cancel keeps it.
   await homeMenuImage(rich.page, 'home');
-  await rich.page.waitForSelector('#oot-media[data-slot="home"] .med-current');
+  await rich.page.waitForSelector('#oot-media[data-slot="home"][data-has-cur] .med-stage');
   await closeChooser(rich.page);
   assert.equal((await homeLayout(rich.page)).src, before);
 
-  // Reframe (no upload): fill the frame, zoomed in.
+  // Reframe (no upload): the sheet opens on the saved photo, ready to move; Zoom in past filling the frame.
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await rich.page.click('#oot-media .med-reframe');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.isVisible('#oot-media .med-new-only'), false, 'no new upload, so no rights question');
-  await rich.page.click('#oot-media .med-fit[data-v="fill"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
-  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Use this framing');
+  await rich.page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '0', 'it reopens whole, as saved');
+  await rich.page.fill('#oot-media .med-zoom', String(SHEET.zoomToSlider(1.6, SHEET.photoMinZoom(+(await rich.page.getAttribute('#oot-media .med-preview', 'width')) / +(await rich.page.getAttribute('#oot-media .med-preview', 'height')), 3000, 1500), SHEET.PHOTO_MAX)));
+  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Save');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text.startsWith('Band photo saved') && t.at > Date.now() - 4000);
+  await rich.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await rich.page.waitForSelector('#oot-home-photo[data-fit="fill"]', { timeout: 15000 });
   assert.equal(await media(B), 1, 'reframing made no new upload');
-  // Restore the original (whole photo) the same way.
+  // Restore the whole photo the same way: the Whole photo chip.
   await homeMenuImage(rich.page, 'home');
-  await rich.page.click('#oot-media .med-reframe');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
+  await rich.page.waitForSelector('#oot-media[data-ready] .med2-whole', { state: 'visible' });
+  await rich.page.click('#oot-media .med2-whole');
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo[data-fit="whole"]', { timeout: 15000 });
   assert.equal(await media(B), 1);
@@ -201,8 +202,7 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   const rich = await J.phone('HP2-rich', [], null, GALAXY);
   await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'group-six-landscape.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(rich.page, path.join(FIX, 'group-six-landscape.jpg'));
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   // A second band, started from the Home menu: neutral, Add band photo.
@@ -217,20 +217,19 @@ test('HP2 a new band sees only its own images; a pending selection can\'t land i
   const P = await bandId('Out of Time Preview'), F = await bandId('Fresh Test Band');
   // Its first upload, then "Choose from band images" lists only its own.
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-band-photo.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(rich.page, path.join(FIX, 'alpha-band-photo.jpg'));
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await rich.page.click('#oot-home-photo img.oot-home-photo-img');
-  await rich.page.click('#oot-media .med-library');
+  await mediaMenuItem(rich.page, '.med-library');   // Change picture → Band images
   await rich.page.waitForSelector('#oot-media .med-asset');
   assert.equal(await rich.page.locator('#oot-media .med-asset').count(), 1, 'only this band\'s image');
   // The chooser shows it as a thumbnail marked Current (its size is in the label read aloud).
   assert.equal(await rich.page.innerText('#oot-media .med-asset .med-badge'), 'Current');
   assert.match(await rich.page.getAttribute('#oot-media .med-asset', 'aria-label'), /^Current band photo, (3000 by 2000|2400 by 1600)$/);
   // Pending selection, then a switch to the other band: the chooser closes; nothing lands there.
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'portrait-avery.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await rich.page.click('#oot-media .med2-back');
+  await mediaPick(rich.page, path.join(FIX, 'portrait-avery.jpg'));
   const beforeP = await listDocs(testEnv, `bands/${P}/branding`);
   await rich.page.evaluate((pid) => { const b = OOT_ONB.bands.find((x) => x.bandId === pid); _ootOnbOpenBand(b); }, P);
   await J.homeShows(rich.page, 'Out of Time Preview');
@@ -271,10 +270,10 @@ test('HP-GPS a band photo with GPS location: nothing stored keeps EXIF or the lo
   await J.openTab(pat.page, 'home', '#oot-home-photo');
   await pat.page.click('#oot-home-photo .oot-home-photo-add');
   await pat.page.waitForSelector('#oot-media[data-slot="home"]');
-  await pat.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'gps-tagged-photo.jpg'));   // SHORTCUT: setInputFiles
-  await pat.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(pat.page, path.join(FIX, 'gps-tagged-photo.jpg'));   // SHORTCUT: setInputFiles
   await pat.page.click('#oot-media .med-save');
   await waitForToast(pat.page, (t) => t.text.startsWith('Band photo saved'));
+  await pat.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   const entries = Object.entries(await listDocs(testEnv, `bands/${B}/mediaData`));
   const groups = {};   // the original's parts joined in order; each display version on its own
   for (const [id, d] of entries) { const k = /__orig__/.test(id) ? d.assetId + '/orig' : id; (groups[k] ||= []).push(d); }

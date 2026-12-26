@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, supportBandId, mediaMenuItem, mediaPick, mediaFill } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -89,22 +89,17 @@ async function ends(page) {
 /** Through the screens: designate the band (as the staging build does), the original logo, the six-person photo. */
 async function brand(page, fit) {
   await J.openTab(page, 'home', '#oot-home-logo');
-  await page.click('#oot-home-logo .oot-logo-add');
-  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
-  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
-  const id = await page.innerText('#oot-media .med-band-id code');
-  await page.click('#oot-media .med-close');
+  const id = await supportBandId(page);   // BAND-ID-SUPPORT: Home ⋮ → App version & updates → Support details
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
   await page.reload(); await page.waitForSelector('#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');
-  await page.click('#oot-media .med-oot-original');
-  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.click('#oot-home-photo .oot-home-photo-add');
-  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  if (fit) await page.click('#oot-media .med-fit[data-v="fit"]');
+  await mediaPick(page, path.join(FIX, 'group-six-landscape.jpg'));   // opens whole (PHOTO-ZOOM-FROM-WHOLE)
+  if (!fit) await mediaFill(page);
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   return id;

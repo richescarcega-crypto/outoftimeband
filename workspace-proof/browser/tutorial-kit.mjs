@@ -44,6 +44,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { makePoster } from '../../tools/tutorials/posters.mjs';
 import { waitForToast } from './app-page.mjs';
+import { mediaLogo, mediaPick, mediaFill } from './journeys.mjs';
 /** Seeding shortcut (named in the header): Home's "New here?" banner starts dismissed, as its ✕ leaves it. */
 const NEWHERE_OFF = "try { localStorage.setItem('oot_newhere_off', '1'); } catch (e) {}";
 
@@ -667,17 +668,13 @@ export const ART = path.join(SAMPLES, 'overview', 'art');
 export async function bandArt(J, page) {
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
-  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
-  await page.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-logo.png'));
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.click('#oot-media .med-shape[data-v="circle"]');
-  await page.locator('#oot-media .med-place-size').fill('0.7');
+  await mediaLogo(page, path.join(ART, 'harbor-street-logo.png'), { round: true, size: 0.7 });
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.click('#oot-home-photo .oot-home-photo-add');
   await page.waitForSelector('#oot-media[data-slot="home"]');
-  await page.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-stage.jpg'));
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(page, path.join(ART, 'harbor-street-stage.jpg'));
+  await mediaFill(page);   // as before MEDIA-SHEET-SIMPLE: the photo fills Home's frame
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img');

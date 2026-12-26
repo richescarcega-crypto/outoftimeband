@@ -35,7 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
-import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerMadeFor, flyerSendToChat, flyerText as J_flyerText, openInvite, flyerSize } from './journeys.mjs';
+import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerMadeFor, flyerSendToChat, flyerText as J_flyerText, openInvite, flyerSize, mediaPick, mediaMenuItem } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -127,6 +127,15 @@ async function inviteAndJoin(owner, joiner, name, email) {
 }
 /** Image editor: choose a file, optionally zoom, confirm rights, save. */
 async function uploadImage(page, file, { ai = false, zoom = null, credit = '' } = {}) {
+  if (await page.locator('#oot-media[data-v2]').count()) {
+    // MEDIA-SHEET-SIMPLE (Band logo / Band photo): Change picture → Choose from phone; Zoom slider; Change picture → Photo credit.
+    await mediaPick(page, path.join(FIX, file));
+    if (zoom) await page.fill('#oot-media .med-zoom', String(+(await page.getAttribute('#oot-media .med-zoom', 'data-fill')) + 60));   // just past filling the frame
+    if (credit) { await mediaMenuItem(page, '.med2-m-credit'); await page.fill('#oot-media .med-credit', credit); await page.click('#oot-media .med2-done'); }
+    await page.click('#oot-media .med-save');
+    await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
+    return;
+  }
   await page.setInputFiles('#oot-media .med-file', path.join(FIX, file));
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   if (zoom) await page.fill('#oot-media .med-zoom', String(zoom));

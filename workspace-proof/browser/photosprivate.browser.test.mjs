@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, seed } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
-import { journeys, homeMenuImage } from './journeys.mjs';
+import { journeys, homeMenuImage, mediaPick, mediaMenuItem } from './journeys.mjs';
 import { standInImagesDir, isPrivateBandImage } from '../migration/band-images.mjs';
 
 const require = createRequire(import.meta.url);
@@ -107,14 +107,12 @@ test('PHOTOS-PRIVATE a bandmate sees the original portraits and band pictures fr
   await pp.reload(); await J.homeShows(pp, 'Lantern Street');
   await J.openTab(pp, 'home', '#oot-home-photo');
   await pp.click('#oot-home-photo .oot-home-photo-add');
-  await pp.setInputFiles('#oot-media .med-file-any', path.join(HERE, 'fixtures', 'media', 'group-six-landscape.jpg'));
-  await pp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(pp, path.join(HERE, 'fixtures', 'media', 'group-six-landscape.jpg'));
   await pp.click('#oot-media .med-save');
   await pp.waitForSelector('#oot-home-photo img.oot-home-photo-img[src^="data:image"]', { timeout: 30000 });
   const own = await pp.getAttribute('#oot-home-photo img.oot-home-photo-img', 'src');
   await homeMenuImage(pp, 'home');
-  await pp.waitForSelector('#oot-media .med-library', { state: 'visible' });
-  await pp.click('#oot-media .med-library');
+  await mediaMenuItem(pp, '.med-library');   // Change picture → Band images
   await pp.waitForSelector('#oot-media .med-lib .med-asset', { timeout: 30000 });
   assert.equal(await pp.locator('#oot-media .med-lib .med-asset').count(), 37, 'his photo and the 36 original band pictures');
   assert.match(await pp.innerText('#oot-media .med-lib'), /Band photo · From the original app/);

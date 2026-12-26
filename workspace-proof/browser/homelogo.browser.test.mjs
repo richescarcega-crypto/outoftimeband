@@ -22,10 +22,11 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { homeMenuImage, closeSheet, journeys } from './journeys.mjs';
+import { homeMenuImage, closeSheet, journeys, mediaMenuItem, mediaMenu, mediaPick, openHomeMenu, homeMenuItem, supportBandId } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
+const SHEET = require('../../js/oot-brand-sheet.js');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
@@ -73,12 +74,13 @@ const logoFile = (page) => page.evaluate(() => new Promise((res) => {
 
 async function uploadLogo(page, file, shape) {
   if (await page.locator('#oot-home-logo .oot-logo-add').count()) await page.click('#oot-home-logo .oot-logo-add'); else await homeMenuImage(page, 'logo');
-  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
-  await page.setInputFiles('#oot-media .med-file-any', file);
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  if (shape) await page.click('#oot-media .med-shape[data-v="' + shape + '"]');
+  await mediaPick(page, file);
+  // MEDIA-SHEET-SIMPLE: a round logo on a background is cut out by itself; "original" undoes that (Change picture →
+  // Undo round cut-out), as the old Original shape button did.
+  if (shape === 'original' && await page.locator('#oot-media .med2-m-uncut[data-cut="1"]').count()) await mediaMenuItem(page, '.med2-m-uncut');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForSelector('#oot-band-logo');
   await page.waitForTimeout(800);
 }
@@ -111,21 +113,23 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   assert.equal(await page.getAttribute('#oot-home-logo', 'data-autocircle'), '1', 'an un-reframed logo on a white square shows round until it is reframed');
   await shot(page, '2-staging-before-reframe');
 
-  // Rich's retest: tap the logo → it opens ready to reframe (no upload) with Circle on → save → Home.
+  // Rich's retest: tap the logo → it opens with his saved logo, already cut round (MEDIA-SHEET-SIMPLE: silently) → Save → Home.
   const t0 = Date.now();
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await page.isVisible('#oot-media .med-new-only'), false, 'no rights box: it is the band’s saved logo, not a new upload');
-  assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle is on for a round logo with white corners');
-  assert.match(await page.innerText('#oot-media .med-note'), /Cleaned up for you: your round logo came on a background/);
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  assert.equal(await page.getAttribute('#oot-media', 'data-asset') !== null, true, 'the band’s saved logo, not a new upload');
+  await mediaMenu(page);
+  assert.equal(await page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'cut round for a round logo with white corners (Undo round cut-out offered)');
+  await page.click('#oot-media .med2-scrim', { position: { x: 12, y: 12 } });
   const sv = await page.locator('#oot-media .med-save').boundingBox();
-  assert.ok(sv && sv.y + sv.height <= 860, 'Use this framing is on screen without scrolling');
-  assert.equal(await page.innerText('#oot-media .med-save'), 'Use this framing');
-  assert.ok(await page.isVisible('#oot-media .med-other'), 'a different image is one tap away');
-  assert.equal(await page.isVisible('#oot-media .med-pick-row'), false, 'upload choices tucked away while reframing');
+  assert.ok(sv && sv.y + sv.height <= 860, 'Save is on screen without scrolling');
+  assert.equal(await page.innerText('#oot-media .med-save'), 'Save');
+  assert.equal(await page.isDisabled('#oot-media .med-save'), false, 'the cut-out is ready to save in one tap');
+  assert.equal(await page.innerText('#oot-media .med2-change'), 'Change picture', 'a different image is one tap away');
   await shot(page, '3-reframe-sheet');
   await page.click('#oot-media .med-save');
-  await waitForToast(page, (t) => t.text === 'Band logo reframed');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForTimeout(1500);
   const secs = (Date.now() - t0) / 1000;
   const after1 = await measure(page);
@@ -147,27 +151,30 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   await shot(page, '4-staging-after-reframe');
   console.log('LF1', JSON.stringify({ secs, ref: REF.art, refCover: REF.cover, before: before.art, after: after1.art, cover: after1.cover }));
 
-  // Reframe again: bigger and lower on Home; the band-bar icon framed on its own; both kept.
+  // Reframe again: bigger and lower on Home (Zoom, then drag); the small icon framed on its own; both kept.
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.fill('#oot-media .med-place-size', '1.2');
-  const cv = await page.locator('#oot-media .med-sizes').boundingBox();
-  await page.mouse.move(cv.x + cv.width / 2, cv.y + cv.height * 0.6); await page.mouse.down();
-  await page.mouse.move(cv.x + cv.width / 2, cv.y + cv.height * 0.6 + 12, { steps: 4 }); await page.mouse.up();
-  await page.click('#oot-media .med-target[data-v="icon"]');
-  assert.equal(await page.isVisible('#oot-media .med-place-wrap'), false, 'Home size is only for the Home logo');
-  await page.fill('#oot-media .med-zoom', '1.5');
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await page.fill('#oot-media .med-zoom', String(SHEET.zoomToSlider(1.2, SHEET.LOGO_MIN, SHEET.LOGO_MAX)));
+  const cv = await page.locator('#oot-media .med2-frame').boundingBox();
+  await page.mouse.move(cv.x + cv.width / 2, cv.y + cv.height * 0.5); await page.mouse.down();
+  await page.mouse.move(cv.x + cv.width / 2, cv.y + cv.height * 0.5 + 12, { steps: 4 }); await page.mouse.up();
+  await mediaMenuItem(page, '.med2-m-icon');
+  assert.equal(await page.isVisible('#oot-media .med-zoom'), false, 'the Home zoom is not on the small-icon page');
+  await page.fill('#oot-media .med2-icon-zoom', String(SHEET.zoomToSlider(1.5, 1, 4)));
+  await page.click('#oot-media .med2-done');
   await page.click('#oot-media .med-save');
-  await waitForToast(page, (t) => t.text === 'Band logo reframed');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForTimeout(1500);
   const after2 = await measure(page);
   assert.ok(after2.art.w > after1.art.w + 40, 'bigger on Home (' + after2.art.w + ')');
   for (const k of ['hero', 'gig', 'photo', 'tabs']) assert.deepEqual(after2[k], before[k], k + ' still unchanged');
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await page.inputValue('#oot-media .med-place-size'), '1.2', 'Home size kept');
-  await page.click('#oot-media .med-target[data-v="icon"]');
-  assert.equal(await page.inputValue('#oot-media .med-zoom'), '1.5', 'the icon keeps its own zoom');
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  assert.ok(Math.abs(SHEET.sliderToZoom(+(await page.inputValue('#oot-media .med-zoom')), SHEET.LOGO_MIN, SHEET.LOGO_MAX) - 1.2) < 0.01, 'Home size kept');
+  await mediaMenuItem(page, '.med2-m-icon');
+  assert.ok(Math.abs(SHEET.sliderToZoom(+(await page.inputValue('#oot-media .med2-icon-zoom')), 1, 4) - 1.5) < 0.02, 'the icon keeps its own zoom');
+  assert.equal(await page.isVisible('#oot-media .med2-match'), true, 'framed on its own: Match Home again is offered');
   await page.click('#oot-media .med-close');
   await page.click('#home-menu-btn');
   assert.ok(await page.isVisible('#home-menu-popup .hm-change-logo'), 'Change logo stays discoverable (Home ⋮)');
@@ -184,7 +191,9 @@ test('LF2 a fictional band with a wide wordmark: the whole word shows across the
   await J.openTab(page, 'home', '#oot-home-logo');
   const before = await measure(page);
   await uploadLogo(page, path.join(FIX, 'wide-wordmark.png'));
-  assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed').catch(() => null), null);
+  let wordShape = null;
+  await testEnv.withSecurityRulesDisabled(async (ctx) => { const q = await ctx.firestore().collection('bands').where('name', '==', 'Night Shift').get(); const b = (await ctx.firestore().doc('bands/' + q.docs[0].id + '/branding/current').get()).data(); wordShape = b.logo.shape; });
+  assert.equal(wordShape, 'original', 'a wordmark is not cut round');
   const m = await measure(page);
   assert.equal(await page.getAttribute('#oot-home-logo', 'data-autocircle'), '0');
   assert.ok(m.art.left >= m.hero.left && m.art.right <= m.hero.right && m.art.top >= m.hero.top && m.art.bottom <= m.hero.bottom, 'the whole wordmark is inside the panel');
@@ -193,14 +202,19 @@ test('LF2 a fictional band with a wide wordmark: the whole word shows across the
   assert.equal(await page.getAttribute('#oot-home-logo', 'data-backdrop'), '0', 'a transparent wordmark sits on the plain panel');
   for (const k of ['hero', 'gig', 'photo', 'tabs']) assert.deepEqual(m[k], before[k], k + ' unchanged by the logo');
   await shot(page, '6-wide-wordmark');
-  // Any band can set its own tagline (optional): empty to start, shown once under the logo when set.
+  // Any band can set its own words under the logo (optional): empty to start, shown once under the logo when set.
+  // MEDIA-SHEET-SIMPLE: Home ⋮ → Words under the logo (the logo sheet has no tagline field any more).
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await page.inputValue('#oot-media .med-tagline'), '', 'no tagline until the band writes one');
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
   assert.equal(await page.locator('#oot-media .med-oot-original').count(), 0, 'Out of Time\u2019s logo is only offered to Out of Time');
-  await page.fill('#oot-media .med-tagline', 'Late Shows Only');
-  await page.click('#oot-media .med-save');
-  await waitForToast(page, (t) => t.text === 'Band logo reframed');
+  await page.click('#oot-media .med-close');
+  await openHomeMenu(page);
+  await (await homeMenuItem(page, 'Words under the logo')).click();
+  await page.waitForSelector('#app-prompt-input', { state: 'visible' });
+  assert.equal(await page.inputValue('#app-prompt-input'), '', 'no tagline until the band writes one');
+  await page.fill('#app-prompt-input', 'Late Shows Only');
+  await page.click('#app-prompt-ok');
+  await waitForToast(page, (t) => t.text === 'Saved: the words under the logo');
   await page.waitForSelector('#oot-home-tagline');
   assert.equal(await page.innerText('#oot-home-tagline'), 'Late Shows Only');
   await sam.ctx.close();
@@ -212,26 +226,24 @@ test('LF3 Choose from band images with exactly one Home photo: the tap shows at 
   const page = pat.page;
   await J.openTab(page, 'home', '#oot-home-photo');
   await page.click('#oot-home-photo .oot-home-photo-add');
-  await page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(page, path.join(FIX, 'group-six-landscape.jpg'));
   await page.click('#oot-media .med-save');
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await homeMenuImage(page, 'home');
-  await page.waitForSelector('#oot-media .med-library', { state: 'visible' });
-  await page.click('#oot-media .med-library');
+  await mediaMenuItem(page, '.med-library');   // Change picture → Band images
   // Visible feedback right away: the list area is open under the button.
   assert.ok(await page.isVisible('#oot-media .med-lib'), 'the tap opens the band images area');
   await page.waitForSelector('#oot-media .med-lib .med-asset-current', { state: 'visible', timeout: 15000 });
   assert.equal(await page.locator('#oot-media .med-lib .med-asset').count(), 1, 'one band image');
   assert.equal(await page.innerText('#oot-media .med-lib .med-badge'), 'Current');
   await page.waitForFunction(() => /url\(/.test(getComputedStyle(document.querySelector('#oot-media .med-lib .med-thumb')).backgroundImage), null, { timeout: 15000 });
-  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*add another picture below/s);
+  assert.match(await page.innerText('#oot-media .med-lib-only'), /only image so far.*Change picture/s);
   const box = await page.locator('#oot-media .med-lib').boundingBox();
   assert.ok(box && box.y < 860 && box.y + 40 > 0, 'the list is on screen');
   await shot(page, '7-band-images-one-current');
   await page.click('#oot-media .med-lib .med-asset');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await page.innerText('#oot-media .med-save'), 'Use this framing', 'tapping it reframes the current photo');
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  assert.equal(await page.getAttribute('#oot-media', 'data-asset') !== null && await page.isDisabled('#oot-media .med-save'), true, 'tapping it opens the current photo to reframe (nothing to save until it changes)');
   await page.click('#oot-media .med-close');
   await pat.ctx.close();
 });
@@ -302,6 +314,7 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     await page.check('#oot-media .med-rights');   // the 3d5bf16 build still had the permission box
     await page.click('#oot-media .med-save');
     await waitForToast(page, (t) => t.text === 'Band logo saved');
+    await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
     await page.waitForSelector('#oot-band-logo'); await page.waitForTimeout(1200);
     const old = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
     await shot(page, '9-staging-3d5bf16-as-rich-saw-it');
@@ -332,13 +345,15 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
     assert.ok(now.width >= 0.96 && now.width <= 0.995, 'existing upload, untouched: artwork spans ' + now.width + ' of the width (r968 ' + ref.width + ')');
     assert.ok(now.cornerShare < 0.002, 'existing upload: no white or checkerboard corners (' + now.corners + ')');
 
-    // Rich's retest: tap the logo → Circle is on, fitted to the artwork → Use this framing → reopen Home.
+    // Rich's retest: tap the logo → already cut round, fitted to the artwork (MEDIA-SHEET-SIMPLE: silently) → Save → reopen Home.
     await page.click('#oot-band-logo');
-    await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-    assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle on for a round logo on a checkerboard');
-    assert.match(await page.innerText('#oot-media .med-note'), /checkerboard/);
+    await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+    await mediaMenu(page);
+    assert.equal(await page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'cut round for a round logo on a checkerboard');
+    await page.click('#oot-media .med2-scrim', { position: { x: 12, y: 12 } });
     await page.click('#oot-media .med-save');
-    await waitForToast(page, (t) => t.text === 'Band logo reframed');
+    await waitForToast(page, (t) => t.text === 'Band logo saved');
+    await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
     await page.reload(); await J.homeShows(page, 'OOT Staging Band').catch(() => {});
     await J.openTab(page, 'home', '#oot-band-logo'); await page.waitForTimeout(1500);
     const after = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
@@ -365,11 +380,10 @@ test('LF4 regression: a round logo with a baked-in checkerboard, uploaded before
 async function designate(page) {
   await J.openTab(page, 'home', '#oot-home-logo');
   if (await page.locator('#oot-home-logo .oot-logo-add').count()) await page.click('#oot-home-logo .oot-logo-add'); else await homeMenuImage(page, 'logo');
-  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
-  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
-  const id = await page.innerText('#oot-media .med-band-id code');   // where Rich reads his band ID
+  await page.waitForSelector('#oot-media .med2-menu', { state: 'attached' });
   assert.equal(await page.locator('#oot-media .med-oot-original').count(), 0, 'not designated: no Out of Time logo offered');
   await page.click('#oot-media .med-close');
+  const id = await supportBandId(page);   // BAND-ID-SUPPORT: where Rich reads his band ID (Home ⋮ → App version & updates → Support details)
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
   await page.reload(); await page.waitForSelector('#oot-home-logo');
   return id;
@@ -426,17 +440,19 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
   const bandId = await page.evaluate(() => _ootBandIdNow());
   const brand = async () => { let v; await testEnv.withSecurityRulesDisabled(async (ctx) => { v = (await ctx.firestore().doc('bands/' + bandId + '/branding/current').get()).data(); }); return v; };
   const richUpload = (await brand()).logo;
+  assert.equal((await brand()).tagline, PHRASE, 'Out of Time’s first logo keeps r968’s line under it (edited in Home ⋮ → Words under the logo)');
 
-  // Tap the logo: the tagline field already holds r968's line; Use Out of Time's original logo.
+  // Tap the logo → Change picture → Out of Time's original logo.
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await page.inputValue('#oot-media .med-tagline'), PHRASE, 'Out of Time’s tagline offered');
-  await page.click('#oot-media .med-oot-original');
-  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
-  assert.equal(await page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true', 'the original keeps its own square (dark corners, blue rim): no Circle');
-  assert.equal(await page.inputValue('#oot-media .med-tagline'), PHRASE);
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
+  await mediaMenu(page);
+  assert.notEqual(await page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the original keeps its own square (dark corners, blue rim): not cut round');
+  await page.click('#oot-media .med2-scrim', { position: { x: 12, y: 12 } });
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForTimeout(1500);
   const orig = (await brand()).logo;
   assert.notEqual(orig.assetId, richUpload.assetId, 'the original is a new band logo, now on Home');
@@ -467,14 +483,15 @@ test('LF5 Out of Time: r968’s own logo (blue rim) and its catchphrase beside R
 
   // Switch back to Rich's upload (Choose from band logos): its framing returns; the phrase stays.
   await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-logo-library', { state: 'visible' });
-  await page.click('#oot-media .med-logo-library');
-  await page.waitForSelector('#oot-media .med-logo-lib .med-asset-current');
-  assert.equal(await page.locator('#oot-media .med-logo-lib .med-asset').count(), 2, 'both logos to choose from');
-  await page.locator('#oot-media .med-logo-lib .med-asset:not(.med-asset-current)').click();
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await mediaMenuItem(page, '.med-logo-library');   // Change picture → Band logos saved before
+  await page.waitForSelector('#oot-media .med-lib .med-asset-current');
+  assert.equal(await page.locator('#oot-media .med-lib .med-asset').count(), 2, 'both logos to choose from');
+  await page.locator('#oot-media .med-lib .med-asset:not(.med-asset-current)').click();
   await page.waitForFunction((id) => document.getElementById('oot-media').getAttribute('data-asset') === id && !document.querySelector('#oot-media .med-save').disabled, richUpload.assetId, { timeout: 15000 });
   await page.click('#oot-media .med-save');
-  await waitForToast(page, (t) => t.text === 'Band logo reframed');
+  await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForTimeout(1500);
   const back = (await brand()).logo;
   assert.equal(back.assetId, richUpload.assetId, 'Rich’s upload is on Home again');
@@ -496,11 +513,12 @@ test('LF6 Out of Time with the original logo and phrase: a gig, then a gig and a
   await J.addGig(page, { months, day: T.getDate(), name: 'November Party', venue: 'Fictional Ballroom', loadin: '5:30', settime: '8' });
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add');
-  await page.waitForSelector('#oot-media .med-oot-original');
-  await page.click('#oot-media .med-oot-original');
-  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await page.waitForSelector('#oot-media .med-oot-original', { state: 'attached' });
+  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForSelector('#oot-home-tagline');
   await page.waitForTimeout(1200);
   const look = async () => {

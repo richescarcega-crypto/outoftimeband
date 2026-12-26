@@ -6524,3 +6524,50 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **FLYER-SHARE-SHEET-REFILM** (batched with FLYER-ONE-SHARE-REFILM; don't film alone) The filmed **gig-flyer**
   lesson ("Tap Share." "Tap Band chat.") and the **flyer** lesson show the old Share sheet (format pills, big buttons);
   their lines still hold. **Proof:** both re-filmed on the new sheet, frame-reviewed under the HARD RULES, TS-QUIET passes.
+
+- [x] **MEDIA-SHEET-SIMPLE** (the bandleader, Dec 26: "Band bar icon what the hell does this mean"; "The logo pages are
+  just confusing too busy"; "all the buttons and the business and the words… tighter more concise more polished"; on the
+  new design: "much simpler and much easier to understand", then "Just add the adjustment icon now"). The Band logo and
+  Band photo sheets (Home ⋮ → Change logo / Change band photo, the band bar's logo, Home's empty panels) are rebuilt in
+  js/oot-brand-sheet.js to the approved design: gold title and round ×; one rounded preview in Home's shape with a hint
+  chip; one Zoom slider (logo: Smaller to Bigger, its size on Home; photo: Whole photo to Close-up); a footer with
+  Change picture and a gold Save. **Logo:** a round logo on a background is cut out round by itself (the old Circle /
+  Original shape buttons, Framing for, Use this framing, the long paragraph, How it looks in the app and the separate
+  pickers are gone). Change picture holds Take a photo, Choose from phone (with the Android Files hint), Recent photos,
+  Band logos saved before, the original logo (Out of Time only), Undo round cut-out / Cut out round, and
+  **Adjust small icon** (round crop, zoom and drag, the band bar at real size, Match Home again, Back and Done; until it
+  is adjusted the small icon follows Home). **Photo:** Change picture holds Take a photo, Choose from phone, Recent
+  photos, Band images and Photo credit. **Moved, not lost:** the words under the logo are Home ⋮ → Words under the logo
+  (Out of Time's catchphrase is still set on its first logo save); the Band ID is Home ⋮ → App version & updates →
+  Support details. Find lists both ("Words under the logo", "Band ID for support"). **Who got stuck:** a bandleader
+  reading three pickers, a framing switch and a paragraph to add one logo. **Proof:** browser/mediasheet (MS1 to MS6:
+  the leader's path from an empty band to Sam's phone showing the same logo, photo, small icon and words), homelogo,
+  homephoto, logo, homemenu, homephotohint, tablogo, test/brand-sheet.unit and photo-choices.unit (PC-U3). Pictures:
+  `media-pictures/` (before and after, dark and light, 390 wide). Nothing is live until the next publish.
+- [x] **PHOTO-ZOOM-FROM-WHOLE** (the bandleader, Dec 26: "Show the whole photo should have a zoom option because I want
+  to start with seeing the whole photo and then I want to be able to zoom it"). The Band photo sheet opens on the whole
+  photo (over its blurred copy) and one Zoom slides from Whole photo through filling the frame to a close-up; "Slide Zoom
+  to fill" shows at the whole photo, "Drag to move" once there is something to move, and a Whole photo chip goes back.
+  Home shows exactly what the preview showed at every zoom (a part-way zoom keeps its own shape over the blur). Framings
+  saved before keep working: an old "Show the whole photo" opens whole, an old fill opens at its zoom. A photo left at
+  the Whole photo end is saved as the whole photo even when it already has this phone's shape, so a bandmate's taller
+  Home shows all of it rather than cutting its sides (its hint then reads "Slide Zoom for a close-up"). **Changed on
+  purpose:** a new photo is now saved whole unless the leader zooms in (it used to fill by default). **Proof:** MS4,
+  HPH, BS-U1 to BS-U4, HP1, HG2.
+- [x] **PHOTO-SCROLL-TRAP** (the bandleader, Dec 26: "when I start to scroll in one of the photos it doesn't scroll…
+  I have to go to the text and then it scrolls"). The sheet now fits one phone screen, so there is nothing to scroll; on
+  a short screen (a phone turned sideways, large text) the preview passes an up-and-down swipe to the page until a
+  picture is zoomed past the frame. **Proof:** MS5 (a CDP finger swipe that starts on the preview scrolls the sheet at
+  390 x 340; at 390 x 844 nothing scrolls), fixedheaders (band-photo-short).
+- [x] **REFRAME-LAG** (the bandleader, Dec 26: "it says reframe this photo when I tap that it didn't do anything for
+  like 2 seconds and then it moved down"). There is no Reframe step: the sheet opens with the current picture ready to
+  move and zoom. It stays hidden until its first picture shows (at most 0.4 s), so it no longer opens, jumps and
+  scrolls. A late-arriving saved picture never replaces one just picked. **Proof:** MS5 (open to ready within 700 ms
+  with the preview not moving), homegaps HG2 (a second photo picked straight after opening the sheet is the one saved).
+- [ ] **LESSON-REFILM-MEDIA-SHEETS** The lessons that film the old logo and photo sheets need re-filming (their scripts
+  and tests are updated where they're in the suite; the videos still show the old sheets): **band-look** (script
+  rewritten: Add picture → Choose from phone, cut out round, Zoom, opens whole), **create-band** (script rewritten),
+  **second-band** (script and test still name Choose a photo, Circle, Original shape and Show the whole photo; the test
+  is not in the suite and was not changed), and **overview** (its art is set off camera, unchanged on screen). **Who
+  gets stuck:** a bandleader following a lesson whose buttons are gone. **Proof:** the lessons re-recorded; their TRUTH
+  checks name Change picture, Choose from phone and Zoom.

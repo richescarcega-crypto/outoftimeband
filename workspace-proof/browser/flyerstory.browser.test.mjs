@@ -220,19 +220,16 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.waitForFunction(() => document.querySelectorAll('#sc-band .band-member-photo-tap img[src^="data:image"]').length === 3, null, { timeout: 20000 });
   await shot(page, 'fs1-b-mates-sample-portraits');
 
-  // Rich reframes the Home photo (Change band photo → Reframe this photo); running Fill again keeps it, adds nothing.
+  // Rich reframes the Home photo (Change band photo → the sheet opens on it → Zoom in); running Fill again keeps it, adds nothing.
   await J.openTab(page, 'home', '#oot-home-photo');
   await homeMenuImage(page, 'home');
-  assert.equal(await page.innerText('#oot-media .med-where'), 'Shows on everyone\'s Home in ' + BAND + '. Saved flyers keep their own picture.');
-  await page.click('#oot-media .med-reframe');
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.click('#oot-media .med-fit[data-v="fill"]');
-  await page.fill('#oot-media .med-zoom', '1.3');
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await page.fill('#oot-media .med-zoom', String(Math.min(1000, +(await page.getAttribute('#oot-media .med-zoom', 'data-fill')) + 150)));
   await saveMedia(page);
   await nextToast(page, page.__mark, (t) => t.text.startsWith('Band photo saved'));
   media = await listDocs(testEnv, `bands/${B}/media`);
   const reframed = JSON.stringify(media[ids.group].crops.home);
-  assert.equal(media[ids.group].crops.home.zoom, 1.3);
+  assert.ok(media[ids.group].crops.home.zoom > 1.05 && media[ids.group].crops.home.fit === false, 'zoomed in past filling the frame: ' + reframed);
   const f2 = await fill(page);
   assert.equal(f2.toast, 'Practice band filled — 0 songs, 0 setlists, 0 sample mates, 0 chat messages, 0 images, 0 profile photos');
   media = await listDocs(testEnv, `bands/${B}/media`);

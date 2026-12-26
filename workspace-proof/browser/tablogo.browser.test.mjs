@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, supportBandId, mediaMenuItem, mediaPick } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -134,12 +134,12 @@ after(async () => {
 async function uploadLogo(page, file, shape) {
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit, #oot-band-logo');
-  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
-  await page.setInputFiles('#oot-media .med-file-any', file);
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  if (shape) await page.click('#oot-media .med-shape[data-v="' + shape + '"]');
+  await mediaPick(page, file);
+  // MEDIA-SHEET-SIMPLE: a round logo on a background is cut round by itself; Change picture → the same row undoes or redoes it.
+  if (shape) { const cut = await page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'); if ((shape === 'circle') !== (cut === '1')) await mediaMenuItem(page, '.med2-m-uncut'); }
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForSelector('#oot-band-logo');
   await page.waitForTimeout(800);
 }
@@ -156,21 +156,17 @@ test('TL1 the band logo on all seven tabs matches Songs: no white edge (Out of T
 
   // Out of Time's original logo (offered once the band is designated as Out of Time's).
   await J.openTab(page, 'home', '#oot-home-logo');
-  await page.click('#oot-band-logo');
-  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
-  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
-  const id = await page.innerText('#oot-media .med-band-id code');
-  await page.click('#oot-media .med-close');
+  const id = await supportBandId(page);   // BAND-ID-SUPPORT: Home ⋮ → App version & updates → Support details
   await page.addInitScript((x) => { window.OOT_R968_BAND_IDS = [x]; }, id);
   await page.reload(); await page.waitForSelector('#oot-home-logo');
   await J.openTab(page, 'home', '#oot-band-logo');
   await page.click('#oot-band-logo');
   await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.click('#oot-media .med-oot-original');
-  await page.waitForFunction(() => document.querySelector('#oot-media .med-shape[data-v="original"]') && document.querySelector('#oot-media .med-shape[data-v="original"]').getAttribute('aria-pressed') === 'true');
-  await page.waitForFunction(() => document.querySelector('#oot-media .med-new-only') && getComputedStyle(document.querySelector('#oot-media .med-new-only')).display !== 'none');
+  await mediaMenuItem(page, '.med-oot-original');   // Change picture → Out of Time's original logo
+  await page.waitForSelector('#oot-media[data-ready]:not([data-asset]) .med-save:not([disabled])');
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await page.waitForTimeout(1500);
   const original = await allTabs(page, 'original');
 

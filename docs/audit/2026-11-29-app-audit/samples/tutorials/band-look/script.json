@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Ed Brooks, Jo Marsh, Dana Reyes",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional guitarist)",
- "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said. Take-1 review (Dec 24): the app now cleans up a round logo itself (Circle on, with its Cleaned up for you note), so the shape lines say that and Original shape is ringed, not tapped; Change band photo is ringed in the ⋮ menu as it's said (the old \"works the same way\" line was said over the logo sheet).",
+ "note": "Make it your band (request 129: a brand-new band adds from Home's Add buttons, which go once used; Home ⋮ → Change logo and Change band photo for later). Review Dec 14 (request 178): purpose-first opener; every Choose a photo is tapped on its own line (the phone's picker is not filmed); the HEIC example in plain words; no pixel count (the app gives one only for a small picture, BAND-IMG-SIZE); Save is ringed when its line is said. Take-1 review (Dec 24): the app now cleans up a round logo itself (Circle on, with its Cleaned up for you note), so the shape lines say that and Original shape is ringed, not tapped; Change band photo is ringed in the ⋮ menu as it's said (the old \"works the same way\" line was said over the logo sheet). MEDIA-SHEET-SIMPLE (Dec 26, not yet filmed: CHECKLIST LESSON-REFILM-MEDIA-SHEETS): the Band logo and Band photo sheets are one preview, one Zoom slider and Change picture · Save; Add picture opens the short menu (Choose from phone is its own line), the round cut-out is automatic (Undo round cut-out is under Change picture), Size on Home is the Zoom slider, and a band photo opens whole (Fill the frame / Show the whole photo are gone).",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). Paced (tutorial-paced.mjs): each screen up before its line, each target ringed while its line is said and at least 1.5 s, each new screen held 2 s before the next line; no closing card: the last line plays over the app.",
  "lines": [
   {
@@ -27,11 +27,19 @@
    ]
   },
   {
+   "id": "addpic",
+   "who": "pat",
+   "text": "To pick a picture, tap Add picture.",
+   "taps": [
+    "Add picture"
+   ]
+  },
+  {
    "id": "choose",
    "who": "pat",
-   "text": "To pick a picture from your phone, tap Choose a photo.",
+   "text": "To pick one from your phone, tap Choose from phone.",
    "taps": [
-    "Choose a photo"
+    "Choose from phone"
    ]
   },
   {
@@ -45,32 +53,40 @@
    "text": "The app shows two ways to save it in a format that works."
   },
   {
+   "id": "addpic2",
+   "who": "pat",
+   "text": "To try again, tap Add picture.",
+   "taps": [
+    "Add picture"
+   ]
+  },
+  {
    "id": "choose2",
    "who": "pat",
-   "text": "To pick your logo this time, tap Choose a photo.",
+   "text": "To pick your logo this time, tap Choose from phone.",
    "taps": [
-    "Choose a photo"
+    "Choose from phone"
    ]
   },
   {
    "id": "shape",
    "who": "pat",
-   "text": "Cleaned up for you: the app cut your round logo to a circle."
+   "text": "Your round logo came on a background, so the app cut it out round."
   },
   {
    "id": "circle",
    "who": "pat",
-   "text": "Circle is already on. Original shape keeps the square."
+   "text": "Want the square back? Change picture has Undo round cut-out."
   },
   {
    "id": "preview",
    "who": "pat",
-   "text": "The preview shows how it will look in the app. Blurry here means blurry everywhere."
+   "text": "The preview is your logo on Home. Blurry here means blurry everywhere."
   },
   {
    "id": "size",
    "who": "pat",
-   "text": "Your logo starts big, like a poster. To show more, lower Size on Home."
+   "text": "Your logo starts big, like a poster. To show more, slide Zoom down."
   },
   {
    "id": "save",
@@ -99,25 +115,30 @@
    ]
   },
   {
+   "id": "addpic3",
+   "who": "pat",
+   "text": "To pick the photo, tap Add picture.",
+   "taps": [
+    "Add picture"
+   ]
+  },
+  {
    "id": "choose3",
    "who": "pat",
-   "text": "A sharp, well-lit photo of the band works best. Tap Choose a photo.",
+   "text": "A sharp, well-lit photo of the band works best. Tap Choose from phone.",
    "taps": [
-    "Choose a photo"
+    "Choose from phone"
    ]
   },
   {
    "id": "whole",
    "who": "pat",
-   "taps": [
-    "Show the whole photo"
-   ],
-   "text": "Fill the frame crops to fit. To keep everyone in, tap Show the whole photo."
+   "text": "It opens showing the whole band. To fill the frame instead, slide Zoom up."
   },
   {
    "id": "photosave",
    "who": "pat",
-   "text": "To keep the photo, tap Save.",
+   "text": "To keep the whole photo, tap Save.",
    "taps": [
     "Save"
    ]
@@ -145,7 +166,7 @@
   {
    "id": "changelogo",
    "who": "pat",
-   "text": "Change band photo works the same way. To reframe your logo, tap Change logo.",
+   "text": "Change band photo works the same way. To resize your logo, tap Change logo.",
    "taps": [
     "Change logo"
    ]
@@ -153,7 +174,7 @@
   {
    "id": "changephoto",
    "who": "pat",
-   "text": "Your logo opens ready to reframe. Use a different image picks a new one."
+   "text": "Your logo opens ready to move and zoom. Change picture picks a new one."
   },
   {
    "id": "closelogo",

@@ -59,10 +59,10 @@ for (const pg of [p, s]) pg.on('dialog', (d) => d.dismiss().catch(() => {}));
 step('Pat starts the band; logo, photo, tagline, social links');
 await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
 await bandArt(J, p);
-await p.click('#oot-band-logo');
-await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-await p.fill('#oot-media .med-tagline', 'Soul, Funk & Late Nights');
-await p.click('#oot-media .med-save');
+await p.click('#home-menu-btn');
+await p.locator('#home-menu-popup .hm-tagline').click();   // Home ⋮ → Words under the logo (MEDIA-SHEET-SIMPLE)
+await p.fill('#app-prompt-input', 'Soul, Funk & Late Nights');
+await p.click('#app-prompt-ok');
 await p.waitForSelector('#oot-home-tagline');
 await p.click('#home-menu-btn');
 await p.locator('button:visible', { hasText: 'Add social links' }).click();

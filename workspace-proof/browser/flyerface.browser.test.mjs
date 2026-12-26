@@ -39,6 +39,7 @@ test('FF1 the logo warning speaks up over faces, not over harbour lights or stag
   await J.openTab(page, 'home', '#oot-home-photo');
   await homeMenuImage(page, 'logo'); await upload(page, 'round-logo-white-bg.jpg');
   await waitForToast(page, (t) => t.text.startsWith('Band logo saved'), 15000);
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   const g = plus(6);
   await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'Harvest Night', venue: 'Copper Kettle Hall', street: '12 Main St', city: 'Springfield', settime: '8:00' });
   let first = true;
@@ -49,6 +50,7 @@ test('FF1 the logo warning speaks up over faces, not over harbour lights or stag
     first = false;
     await page.waitForSelector('#oot-media[data-slot="home"]'); await upload(page, photo);
     await waitForToast(page, (t) => t.text.startsWith('Band photo saved'), 15000);
+    await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
     await J.openGig(page, { months: monthsFrom(g), day: g.getDate() });
     await page.click('#r366-gig-flyer');
     await page.waitForSelector('#oot-flyer .fly-canvas[data-pieces]', { timeout: 20000 });

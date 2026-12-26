@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, mediaLogo, mediaPick, mediaFill } from './journeys.mjs';
 import { setInstruments } from './tutorial-kit.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -60,13 +60,12 @@ test('TUT-TOUR The overview can show all seven tabs with a real gig, rehearsal, 
 
     await J.openTab(p, 'home', '#oot-home-logo');
     await p.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
-    await p.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-logo.png'));
-    await p.click('#oot-media .med-shape[data-v="circle"]');
-    await p.locator('#oot-media .med-place-size').fill('0.7');   // the size slider: the whole badge fills the Home panel's height
+    await mediaLogo(p, path.join(ART, 'harbor-street-logo.png'), { round: true, size: 0.7 });   // Zoom: the whole badge fills the Home panel's height
     await p.click('#oot-media .med-save');
     await waitForToast(p, t => t.text === 'Band logo saved');
     await p.click('#oot-home-photo .oot-home-photo-add');
-    await p.setInputFiles('#oot-media .med-file-any', path.join(ART, 'harbor-street-stage.jpg'));
+    await mediaPick(p, path.join(ART, 'harbor-street-stage.jpg'));
+    await mediaFill(p);
     await p.click('#oot-media .med-save');
     await waitForToast(p, t => t.text.startsWith('Band photo saved'));
     // Rich (request 111): Home shows the band's social media buttons. Through the app's own screen: Home ⋮ → Add social

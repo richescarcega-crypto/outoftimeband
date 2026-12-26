@@ -1593,3 +1593,18 @@ it in other places too: sentence structure and word choice.
 - **Proof:** assist-ai AI7 (every "+ Add" prompt computes to the same colour in dark and light; "optional" 13 px; the
   line exactly "Tap any field to edit."), AI8, assist-search SB1. Pictures: `assistant-pictures/fieldsC2/`. CHECKLIST
   ASSIST-FIELDS-C (follow-up C2). Nothing is live until the next publish.
+## 466 — Dec 26: the bandleader on the Band logo and Band photo sheets: "tighter more concise more polished" (MEDIA-SHEET-SIMPLE)
+- His words: "Band bar icon what the hell does this mean"; "Show the whole photo should have a zoom option because I
+  want to start with seeing the whole photo and then I want to be able to zoom it to where I want it"; on the photo
+  sheet, a finger on the photo didn't scroll and Reframe "didn't do anything for like 2 seconds", and "all the buttons and
+  the business and the words… we need to rethink at it present this better tighter more concise more polished"; on the
+  redesign, "much simpler and much easier to understand… have we given up any features", and then "Just add the
+  adjustment icon now".
+- **Built:** both sheets rebuilt to the approved design (js/oot-brand-sheet.js): one preview in Home's shape, one Zoom,
+  Change picture and Save. A round logo on a background is cut out by itself (Undo round cut-out is in Change picture);
+  Adjust small icon is in Change picture (the small icon follows Home until it's adjusted). The photo opens whole and
+  Zoom goes from Whole photo to Close-up. The words under the logo moved to Home ⋮ → Words under the logo; the Band ID
+  to Home ⋮ → App version & updates → Support details. Nothing else was given up.
+- **Proof:** browser/mediasheet (MS1 to MS6) and the updated Home, logo and photo stories; CHECKLIST MEDIA-SHEET-SIMPLE,
+  PHOTO-ZOOM-FROM-WHOLE, PHOTO-SCROLL-TRAP, REFRAME-LAG. **To do:** LESSON-REFILM-MEDIA-SHEETS. Pictures:
+  `media-pictures/`. Nothing is live until the next publish.

@@ -39,7 +39,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, homeMenuItem, openHomeMenu, openInvite } from './journeys.mjs';
+import { journeys, homeMenuItem, openHomeMenu, openInvite, mediaMenu, mediaPick } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -132,26 +132,31 @@ test('AUDIT-FIX the screens a paying bandleader sees are true and finished', { t
   assert.equal(flat(await p.innerText('#ml-count')), '1 member', 'no "— " before the count');
   await shots(p, '02-mates-count');
 
-  // ── BAND-ID-SUPPORT: the band's ID is a support detail, closed. Pat adds the band's logo here too. ──
+  // ── BAND-ID-SUPPORT: the band's ID is a support detail, closed (Home ⋮ → App version & updates → Support details,
+  // since MEDIA-SHEET-SIMPLE). Pat adds the band's logo too. ──
   await J.openTab(p, 'home', '#oot-home-logo');
   await p.click('#oot-home-logo .oot-logo-add');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
-  await soft(async () => {
-    assert.equal(await p.isVisible('#oot-media .med-band-id'), false, 'the ID is not shown on the sheet');
-    assert.equal(flat(await p.innerText('#oot-media .med-support > summary')), 'Support details');
-  });
+  assert.doesNotMatch(flat(await p.innerText('#oot-media')), /Band ID|Support details/, 'the logo sheet is about the logo only');
   // The Android steps on a phone (Linux with touch counts as Android: PICKER-PLATFORM).
+  await mediaMenu(p);
   assert.match(flat(await p.innerText('#oot-media .pc-pick-choose')), /Tap Files, then ☰ at the top left, then Gallery/);
-  await p.locator('#oot-media .med-save').scrollIntoViewIfNeeded();
   await shots(p, '03-logo-sheet-bottom');
-  await soft(async () => {
-    await p.click('#oot-media .med-support > summary');
-    assert.match(flat(await p.innerText('#oot-media .med-band-id')), /^Band ID, if support asks for it: harbor-street-band-/);
-  });
-  await p.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-logo-transparent.png'));   // SHORTCUT: setInputFiles
-  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(p, path.join(FIX, 'alpha-logo-transparent.png'));   // SHORTCUT: setInputFiles
   await p.click('#oot-media .med-save');
   await waitForToast(p, (t) => t.text === 'Band logo saved', 20000);
+  await soft(async () => {
+    await openHomeMenu(p);
+    await (await homeMenuItem(p, 'App version & updates')).click();
+    assert.equal(await p.isVisible('#version-modal .ver-band-id'), false, 'the ID is not shown until asked for');
+    assert.equal(flat(await p.innerText('#version-modal .ver-support > summary')), 'Support details');
+    await p.click('#version-modal .ver-support > summary');
+    assert.match(flat(await p.innerText('#version-modal .ver-band-id')), /^Band ID, if support asks for it: harbor-street-band-/);
+    await p.click('#version-modal .moh button');
+    await p.waitForTimeout(250);
+    const back = p.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x');
+    if (await back.count()) await back.last().click();
+  });
 
   // ── A gig in 5 days and a rehearsal in 3 (the real Calendar forms). ──
   const gigDay = plus(5), rehDay = plus(3);

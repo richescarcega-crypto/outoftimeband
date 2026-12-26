@@ -19,6 +19,7 @@ import path from 'node:path';
 import { REPO_ROOT } from './test-app-server.mjs';
 import { RECORD, toastsGone } from './tutorial-kit.mjs';
 import { waitForToast } from './app-page.mjs';
+import { mediaLogo, mediaPick, mediaFill } from './journeys.mjs';
 
 export const ART = path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'tutorials', 'overview', 'art');
 export const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
@@ -30,18 +31,15 @@ export async function bandArt(J, page, art = HARBOR_ART) {
   await page.click('#home-menu-btn');
   await page.locator('#home-menu-popup .hm-change-logo').click();
   await page.waitForSelector('#oot-media[data-slot="logo"]');
-  await page.setInputFiles('#oot-media .med-file', art.logo);   // SHORTCUT: setInputFiles
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.locator('#oot-media .med-place-size').fill(art.size);   // SHORTCUT: a person drags the slider
+  await mediaLogo(page, art.logo, { size: art.size });   // SHORTCUT: setInputFiles; a person drags the Zoom slider
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.waitForSelector('#oot-media', { state: 'detached' });
   await page.click('#home-menu-btn');
   await page.locator('#home-menu-popup .hm-change-photo').click();
   await page.waitForSelector('#oot-media[data-slot="home"]');
-  await page.setInputFiles('#oot-media .med-file', art.photo);   // SHORTCUT: setInputFiles
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.click('#oot-media .med-fit[data-v="' + (art.fit || 'fit') + '"]');
+  await mediaPick(page, art.photo);   // SHORTCUT: setInputFiles; it opens whole (PHOTO-ZOOM-FROM-WHOLE)
+  if ((art.fit || 'fit') === 'fill') await mediaFill(page);
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img');

@@ -25,7 +25,7 @@ import { standInImagesDir, isPrivateBandImage } from '../migration/band-images.m
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, flyerPanel, flyerDone, flyerSize, flyerMadeFor } from './journeys.mjs';
+import { journeys, flyerPanel, flyerDone, flyerSize, flyerMadeFor, supportBandId } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -111,11 +111,7 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   await J.startBand(rich, 'Rich', 'rich@example.test', 'OOT Staging Band');
   // The band's ID, as a bandleader finds it (Home logo → the band ID line); then designate it as the builds do.
   await J.openTab(page, 'home', '#oot-home-logo');
-  await page.click('#oot-home-logo .oot-logo-add');
-  await page.waitForSelector('#oot-media .med-band-id code', { state: 'attached' });
-  await page.click('#oot-media .med-support > summary');   // BAND-ID-SUPPORT: Rich opens Support details to read it
-  const bandId = await page.innerText('#oot-media .med-band-id code');
-  await page.click('#oot-media .med-close');
+  const bandId = await supportBandId(page);   // BAND-ID-SUPPORT: Home ⋮ → App version & updates → Support details
 
   // Next month's 7th: November Party at a fictional venue.
   await J.addGig(page, { months: 1, day: 7, name: 'November Party', venue: 'The Test Venue', street: '418 Marigold Street', city: 'Fairview, CA', settime: '8:00' });

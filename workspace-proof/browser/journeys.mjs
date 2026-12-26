@@ -46,6 +46,54 @@ export async function homeMenuImage(page, which) {
   await page.waitForSelector('#oot-media[data-slot="' + (which === 'logo' ? 'logo' : 'home') + '"]');
 }
 
+// BAND-ID-SUPPORT (MEDIA-SHEET-SIMPLE, Dec 26): the band's ID moved from the logo sheet to Home ⋮ → App version &
+// updates → Support details. Reads it there, as Rich would for support or a staging set-up, and closes the sheet.
+export async function supportBandId(page) {
+  if (!(await page.isVisible('#home-menu-btn'))) await page.click('#tb-home');
+  await openHomeMenu(page);
+  await (await homeMenuItem(page, 'App version & updates')).click();
+  await page.click('#version-modal .ver-support > summary');
+  const id = await page.innerText('#version-modal .ver-band-id code');
+  await page.click('#version-modal .moh button');
+  await page.waitForTimeout(250);
+  const back = page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x');
+  if (await back.count()) { await back.last().click(); await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop[data-oot-returned]')); }
+  return id;
+}
+
+// MEDIA-SHEET-SIMPLE: the Band logo and Band photo sheets. Change picture opens a short menu; a picture handed to its
+// picker (SHORTCUT: setInputFiles) shows in the preview; Save.
+export async function mediaMenu(page) {
+  if (await page.isVisible('#oot-media .med2-menu')) return;
+  await page.click('#oot-media .med2-change');
+  await page.waitForSelector('#oot-media .med2-menu:not([hidden])');
+}
+export async function mediaPick(page, file) {
+  await mediaMenu(page);
+  await page.setInputFiles('#oot-media .med-file-any', file);   // SHORTCUT: setInputFiles
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage');
+}
+/** Band logo, off camera (MEDIA-SHEET-SIMPLE): pick the file; round: true cuts it round when the app can (Change
+ *  picture → Cut out round), false undoes the app's own cut-out; size is the share of the Home panel's width (the Zoom
+ *  slider, set directly: SHORTCUT, a person drags it). Leaves the sheet open, ready to Save. */
+export async function mediaLogo(page, file, { size = null, round = null } = {}) {
+  await mediaPick(page, file);
+  if (round !== null) {
+    const row = page.locator('#oot-media .med2-m-uncut');
+    const cut = await row.getAttribute('data-cut');
+    await mediaMenu(page);
+    const offered = await row.isVisible();
+    if (offered && (cut === '1') !== round) await row.click(); else await page.click('#oot-media .med2-scrim', { position: { x: 12, y: 12 } });
+  }
+  if (size != null) {
+    const lo = 0.25, hi = 2.5;   // LOGO_MIN, LOGO_MAX in js/oot-brand-sheet.js
+    await page.fill('#oot-media .med-zoom', String(Math.round(1000 * Math.log(Number(size) / lo) / Math.log(hi / lo))));
+  }
+}
+/** Band photo: slide Zoom to where the photo just fills the frame (the slider's own fill point). */
+export async function mediaFill(page) { await page.fill('#oot-media .med-zoom', await page.getAttribute('#oot-media .med-zoom', 'data-fill')); }
+export async function mediaMenuItem(page, cls) { await mediaMenu(page); await page.click('#oot-media .med2-menu ' + cls); }
+
 export function journeys(getServer) {
   const appUrl = () => getServer().origin + '/?accounts=1';
   async function phone(label, forbid = [], init, ctxOpts) {

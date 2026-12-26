@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional), made on camera from a brand-new account",
  "leader": "Pat Rivera (fictional bandleader, new to the app)",
  "musician": "Dana Reyes (fictional; invited, not yet joined)",
- "note": "Re-scripted and re-filmed Dec 14 (request 175) to the current rules. Pat: the welcome screen → Create an account → name, email, password → Create account → band name → Create my band (the welcome note said while it's up) → Home → Add your logo → Choose a photo → the logo → Circle (the app has already chosen it) → Size on Home dragged until the logo fits → Save → Add a band photo → Choose a photo → the photo → Save → a pointer to Make it your band → Mates → Invite a musician → Dana's name → Create invitation link → the link, blurred → Copy link → Pending.",
+ "note": "Re-scripted and re-filmed Dec 14 (request 175) to the current rules. Pat: the welcome screen → Create an account → name, email, password → Create account → band name → Create my band (the welcome note said while it's up) → Home → Add your logo → Choose a photo → the logo → Circle (the app has already chosen it) → Size on Home dragged until the logo fits → Save → Add a band photo → Choose a photo → the photo → Save → a pointer to Make it your band → Mates → Invite a musician → Dana's name → Create invitation link → the link, blurred → Copy link → Pending. MEDIA-SHEET-SIMPLE (Dec 26, not yet filmed: CHECKLIST LESSON-REFILM-MEDIA-SHEETS): Add picture opens the short menu, then Choose from phone; the round cut-out is automatic; Size on Home is the Zoom slider; the band photo opens whole.",
  "rules": "One tap per line, each tap said in its own line, at most 15 words, the button named as it reads on screen, purpose first, no option read-outs (tutorial-kit.mjs checkScript; TUTORIAL-STYLE.md). The last line names the next lesson, said over the app with the UP NEXT card.",
  "lines": [
   {
@@ -63,9 +63,17 @@
   {
    "id": "choose",
    "who": "pat",
-   "text": "Tap Choose a photo.",
+   "text": "Tap Add picture.",
    "taps": [
-    "Choose a photo"
+    "Add picture"
+   ]
+  },
+  {
+   "id": "choosephone",
+   "who": "pat",
+   "text": "Then tap Choose from phone.",
+   "taps": [
+    "Choose from phone"
    ]
   },
   {
@@ -76,12 +84,12 @@
   {
    "id": "circle",
    "who": "pat",
-   "text": "It's round, so the app has already chosen Circle."
+   "text": "It's round on a background, so the app has already cut it out round."
   },
   {
    "id": "size",
    "who": "pat",
-   "text": "Home cuts off its top and bottom. Drag Size on Home until it fits."
+   "text": "Home cuts off its top and bottom. Slide Zoom down until it fits."
   },
   {
    "id": "logosave",
@@ -107,15 +115,23 @@
   {
    "id": "choose2",
    "who": "pat",
-   "text": "Again, tap Choose a photo.",
+   "text": "Again, tap Add picture.",
    "taps": [
-    "Choose a photo"
+    "Add picture"
+   ]
+  },
+  {
+   "id": "choosephone2",
+   "who": "pat",
+   "text": "Then tap Choose from phone.",
+   "taps": [
+    "Choose from phone"
    ]
   },
   {
    "id": "pick2",
    "who": "pat",
-   "text": "Pick a photo of the band."
+   "text": "Pick a photo of the band. It opens showing the whole photo."
   },
   {
    "id": "photosave",

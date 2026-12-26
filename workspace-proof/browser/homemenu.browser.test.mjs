@@ -74,10 +74,10 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.match(await p.innerText('#oot-home-photo .oot-home-photo-add'), /Add a band photo/);
   await shots(p, 'hm3-leader-empty-hints');
   await p.click('#oot-home-logo .oot-logo-add');
-  await p.waitForSelector('#oot-media[data-slot="logo"] .med-pick');
+  await p.waitForSelector('#oot-media[data-slot="logo"] .med2-empty');   // MEDIA-SHEET-SIMPLE: + Add your logo, in the preview
   await p.click('#oot-media .med-close');
   await p.click('#oot-home-photo .oot-home-photo-add');
-  await p.waitForSelector('#oot-media[data-slot="home"] .med-pick');
+  await p.waitForSelector('#oot-media[data-slot="home"] .med2-empty');
   await p.click('#oot-media .med-close');
 
   // Sam joins the empty band: plain empty panels, no edit hints, nothing to change in ⋮.
@@ -122,7 +122,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   assert.equal(gl.headShadow, 'none', 'no colour band is painted above the title bar over the logo');
   assert.ok(gl.x.left >= gl.word.right || gl.x.top >= gl.word.bottom, 'the X does not cover the word');
   const i = L.indexOf('Change logo');
-  assert.deepEqual(L.slice(i, i + 3), ['Change logo', 'Change band photo', 'Add social links']);
+  assert.deepEqual(L.slice(i, i + 4), ['Change logo', 'Change band photo', 'Words under the logo', 'Add social links'], 'the tagline moved here from the logo sheet, after the two pictures (MEDIA-SHEET-SIMPLE)');
   assert.equal(await p.locator('#home-action-sheet .hm-help.hm-help-start .hm-new-dot').count(), 1, 'Help is highlighted with a dot before the overview is watched');
   assert.match(await p.innerText('#home-action-sheet .hm-help .songs-sheet-btn-sub'), /Start here · a quick overview/);
   // HELP-ROW-GOLD: a filled gold card with navy words, in dark and light.
@@ -151,6 +151,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await p.click('#oot-media .med-save');
   await waitForToast(p, (t) => t.text === 'Band logo saved');
+  await p.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await p.waitForSelector('#oot-band-logo');
   // Change band photo → the band photo picker; saving puts it on Home.
   await homeMenuImage(p, 'home');
@@ -158,6 +159,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
   await p.click('#oot-media .med-save');
   await waitForToast(p, (t) => t.text.startsWith('Band photo saved'));
+  await p.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   await p.waitForSelector('#oot-home-photo img.oot-home-photo-img');
   // No Logo or Change photo pills; the hints are gone; Facebook / Instagram stay on the photo.
   assert.equal(await p.locator('#oot-home-logo button, #oot-home-photo .oot-home-photo-change, #oot-home-photo .oot-home-photo-add').count(), 0);
@@ -173,7 +175,7 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await shots(p, 'hm1-leader-home');
   // Reopening each item shows the saved image, ready to reframe or replace.
   await homeMenuImage(p, 'home');
-  await p.waitForSelector('#oot-media .med-current .med-reframe');
+  await p.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });   // the saved photo, ready to reframe
   await p.click('#oot-media .med-close');
   await homeMenuImage(p, 'logo');
   await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });   // the saved logo, ready to reframe

@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, mediaMenu, mediaMenuItem, mediaPick } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -44,7 +44,7 @@ async function storedLogo(page, B) {
     const img = new Image(); img.src = src; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
     const at = (fx, fy) => Array.from(x.getImageData(Math.min(img.width - 1, Math.floor(fx * img.width)), Math.min(img.height - 1, Math.floor(fy * img.height)), 1, 1).data);
-    return { w: img.width, h: img.height, corner: at(0.02, 0.02), centre: at(0.5, 0.5), ringTop: at(0.5, 0.2), edgeMid: at(0.93, 0.5) };
+    return { w: img.width, h: img.height, corner: at(0.02, 0.02), centre: at(0.5, 0.5), ringTop: at(0.5, 0.2), edgeMid: at(0.96, 0.5) };
   }, data);
   return { id, count: Object.keys(media).length, mime: data.slice(5, data.indexOf(';')), crop: media[id].crops.logo, ...px };
 }
@@ -78,7 +78,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('LG1 a round logo on a white square: reframe the saved one as a circle, zoomed, with no white corners; cancel keeps it; white details inside stay; survives reopening; light and dark', async () => {
+test('LG1 a round logo on a white square: cut the saved one round, fitted to the artwork, with no white corners; cancel keeps it; white details inside stay; survives reopening; light and dark', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('LG1-rich', [], null, GALAXY);
   await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Out of Time Preview');
@@ -86,14 +86,15 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   // What Rich did: add the round logo as it is.
   await J.openTab(rich.page, 'home', '#oot-home-logo');
   await rich.page.click('#oot-home-logo .oot-logo-add');
-  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'round-logo-white-bg.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  // Today a round logo on white starts as Circle; the earlier build saved it as it was. Choose Original
-  // shape to stand for that earlier upload.
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'Circle suggested for white corners');
-  await rich.page.click('#oot-media .med-shape[data-v="original"]');
+  await mediaPick(rich.page, path.join(FIX, 'round-logo-white-bg.jpg'));
+  // Today a round logo on white is cut round by itself (MEDIA-SHEET-SIMPLE); the earlier build saved it as it was.
+  // Change picture → Undo round cut-out stands for that earlier upload.
+  await mediaMenu(rich.page);
+  assert.equal(await rich.page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'cut round for white corners');
+  await rich.page.click('#oot-media .med2-m-uncut');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
+  await rich.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save done (the toast log keeps earlier ones)
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img');
   let L = await storedLogo(rich.page, B);
   // Reproduced: a JPEG keeps its white square, so the round artwork sits small in white corners.
@@ -102,26 +103,26 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   await barShot(rich.page, 'before');
   const before = L;
 
-  // Change band logo (the initials/logo button) → Reframe logo → Cancel: nothing changes.
+  // The band-bar logo → the Band logo sheet → Cut out round → close (×): nothing changes.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.ok(await rich.page.isVisible('#oot-media .med-sizes'), 'preview at the sizes used in the app');
-  await rich.page.click('#oot-media .med-shape[data-v="circle"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
+  await rich.page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  assert.ok(await rich.page.isVisible('#oot-media .med2-hero'), 'the preview is the Home logo panel');
+  await mediaMenuItem(rich.page, '.med2-m-uncut');
+  await rich.page.fill('#oot-media .med-zoom', '700');
   await rich.page.click('#oot-media .med-close');
   L = await storedLogo(rich.page, B);
   assert.deepEqual([L.mime, L.corner], [before.mime, before.corner], 'cancel keeps the saved framing');
 
-  // Reframe for real: Circle, zoomed so the red disc fills it; no new upload.
+  // For real: Cut out round (fitted to the red disc by itself); no new upload.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-shape[data-v="circle"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
+  await rich.page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await mediaMenuItem(rich.page, '.med2-m-uncut');
   await rich.page.evaluate(() => { const t = document.getElementById('app-toast'); if (t) t.style.display = 'none'; });
   await rich.page.locator('#oot-media .oot-sheet-card').screenshot({ path: path.join(OUT, 'reframe-sheet.png') });
-  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Use this framing');
+  assert.equal(await rich.page.innerText('#oot-media .med-save'), 'Save');
   await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo reframed');
+  await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
+  await rich.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save done (the toast log keeps earlier ones)
   await rich.page.waitForFunction((src) => { const i = document.querySelector('#oot-band-bar .bb-mark img'); return i && i.src !== src; }, null, { timeout: 15000 }).catch(() => {});
   L = await storedLogo(rich.page, B);
   assert.equal(L.count, 1, 'no new upload');
@@ -129,7 +130,7 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   assert.equal(L.w, L.h, 'square canvas for the circle');
   assert.equal(L.corner[3], 0, 'no white corner: transparent');
   assert.ok(L.centre[0] > 240 && L.centre[1] > 240 && L.centre[2] > 240 && L.centre[3] === 255, 'white details inside the logo are kept: ' + L.centre);
-  assert.ok(L.edgeMid[0] > 150 && L.edgeMid[1] < 80 && L.edgeMid[3] === 255, 'the red disc reaches the edge of the circle (zoomed to fill): ' + L.edgeMid);
+  assert.ok(L.edgeMid[0] > 150 && L.edgeMid[1] < 80 && L.edgeMid[3] === 255, 'the red disc reaches the edge of the circle (fitted to it: its outer red band, 0.94 to 1.0 of the width, past the white ring): ' + L.edgeMid);
   assert.equal(L.crop.shape, 'circle');
   // Home and band bar, dark then light; then reopen.
   for (const theme of ['dark', 'light']) {
@@ -146,9 +147,11 @@ test('LG1 a round logo on a white square: reframe the saved one as a circle, zoo
   assert.ok(src.startsWith('data:image/png'), 'the reframed circle logo after reopening');
   // Reopening the editor starts from the saved framing.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
-  assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '1.6');
+  await rich.page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await mediaMenu(rich.page);
+  assert.equal(await rich.page.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'still cut round');
+  assert.equal(await rich.page.isDisabled('#oot-media .med-save'), true, 'opens as saved: nothing to save');
+  await rich.page.click('#oot-media .med2-scrim', { position: { x: 12, y: 12 } });   // a tap outside the menu closes it
   await rich.page.click('#oot-media .med-close');
   await rich.ctx.close();
 });
@@ -159,20 +162,23 @@ test('LG2 a transparent PNG wordmark keeps its transparency and shape through up
   await J.startBand(rich, 'Rich Rocker', 'rich@example.test', 'Wordmark Band');
   const B = await bandId('Wordmark Band');
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.setInputFiles('#oot-media .med-file', path.join(FIX, 'alpha-logo-transparent.png'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(rich.page, path.join(FIX, 'alpha-logo-transparent.png'));
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
+  await rich.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save done (the toast log keeps earlier ones)
   let L = await storedLogo(rich.page, B);
   assert.equal(L.mime, 'image/png'); assert.equal(L.corner[3], 0, 'transparent corner');
   assert.ok(L.w / L.h > 2, 'a wide wordmark stays wide');
-  // Reframe, original shape, zoomed a little: still transparent and wide.
+  // Reframe: never cut round; bigger on Home: still transparent and wide.
   await rich.page.click('#oot-band-bar .bb-mark');
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="original"]', 'aria-pressed'), 'true');
-  await rich.page.fill('#oot-media .med-zoom', '1.15');
+  await rich.page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  await mediaMenu(rich.page);
+  assert.equal(await rich.page.isVisible('#oot-media .med2-m-uncut'), false, 'a wordmark is never offered a round cut-out');
+  await rich.page.click('#oot-media .med2-scrim', { position: { x: 12, y: 12 } });
+  await rich.page.fill('#oot-media .med-zoom', '650');
   await rich.page.click('#oot-media .med-save');
-  await waitForToast(rich.page, (t) => t.text === 'Band logo reframed');
+  await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
+  await rich.page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save done (the toast log keeps earlier ones)
   await rich.page.waitForTimeout(800);
   L = await storedLogo(rich.page, B);
   assert.equal(L.mime, 'image/png'); assert.equal(L.count, 1);

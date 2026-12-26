@@ -38,6 +38,7 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { waitForToast } from './app-page.mjs';
+import { mediaLogo, mediaPick, mediaFill } from './journeys.mjs';
 import { clockScript, CTX2, freshenInvites, ART, toastsGone } from './tutorial-kit.mjs';
 import { REPO_ROOT } from './test-app-server.mjs';
 
@@ -564,17 +565,13 @@ export async function joinOrder(testEnv, bands) {
 async function art(J, page, band) {
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit');
-  await page.waitForSelector('#oot-media .med-file-any', { state: 'attached' });
-  await page.setInputFiles('#oot-media .med-file-any', band.logo);
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await page.click('#oot-media .med-shape[data-v="circle"]');
-  await page.locator('#oot-media .med-place-size').fill('0.7');
+  await mediaLogo(page, band.logo, { round: true, size: 0.7 });
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text === 'Band logo saved');
   await page.click('#oot-home-photo .oot-home-photo-add');
   await page.waitForSelector('#oot-media[data-slot="home"]');
-  await page.setInputFiles('#oot-media .med-file-any', band.photo);
-  await page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await mediaPick(page, band.photo);
+  await mediaFill(page);   // as before MEDIA-SHEET-SIMPLE: the photo fills Home's frame
   await page.click('#oot-media .med-save');
   await waitForToast(page, (t) => t.text.startsWith('Band photo saved'));
   await page.waitForSelector('#oot-home-photo img.oot-home-photo-img');

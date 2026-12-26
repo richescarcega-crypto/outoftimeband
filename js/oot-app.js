@@ -13146,6 +13146,20 @@ function _ootBandTaglineForEditor(){
   if(typeof b.tagline === 'string') return b.tagline;
   return _ootIsOutOfTimeBand() ? OOT_R968_TAGLINE : '';
 }
+/** TAGLINE-HOME: Home ⋮ → Words under the logo. One short line, on everyone's Home under the logo; empty for none. */
+function _ootEditTagline(){
+  var bandId = _ootBandIdNow(); if(!bandId || !_ootIsBandAdmin()) return;
+  var before = _ootBandTaglineForEditor();
+  appPrompt({ title: 'Words under the logo', message: 'A short line under your logo on everyone\'s Home, like your catchphrase. Leave it empty for none.', defaultValue: before, placeholder: 'e.g. Where Rock & Roll Meets the Dance Floor', okLabel: 'Save' }).then(function(v){
+    if(v == null) return;
+    v = String(v).replace(/\s+/g, ' ').trim();
+    if(v.length > 48){ toast('Keep it to 48 characters or fewer, so it fits on one line.', { tone: 'error', duration: 4500 }); return; }
+    if(v === before && typeof (_ootBrand.branding || {}).tagline === 'string') return;
+    window.OOT_MEDIA.setBranding(db, bandId, { tagline: v }, ME).then(function(){
+      toast(v ? 'Saved: the words under the logo' : 'The words under the logo are off', { tone: 'success' });
+    }, function(err){ _ootBandWriteFailed(err, 'tagline'); });
+  });
+}
 /** Where the logo sits on Home. s = its width as a share of the panel's width; x, y = its centre (0–1). */
 function _ootLogoPlaceDefault(aspect){
   aspect = Number(aspect) || 1;
@@ -16437,9 +16451,10 @@ function _ootHomeFrameAspect(){
     var row = document.getElementById('home-social-row');
     var b = row && row.getBoundingClientRect(), rm = typeof window._ootHomePhotoRoom === 'function' && window._ootHomePhotoRoom();   // HOME-GAPS: the room the photo can have
     var r = rm ? { width: rm.w, height: rm.h } : b;
-    if(r && r.width > 40 && r.height > 40) return Math.max(0.75, Math.min(2.4, r.width / r.height));
+    if(r && r.width > 40 && r.height > 40) return (window._ootHomeAspectLast = Math.max(0.5, Math.min(2.4, r.width / r.height)));
   } catch(e){}
-  return 4 / 3;
+  // Opened from another tab (Mates ⋮ → Band photo), Home isn't measured: the shape it had when last on screen.
+  return window._ootHomeAspectLast || 4 / 3;
 }
 /** Tapping the Home photo (or any old Band image entry) in a private band. */
 function _ootBandImageTap(){
@@ -16507,7 +16522,7 @@ function _ootPortraitTapTarget(el, m){
  */
 function _ootMediaSheetCatchUp(){
   var ov = document.getElementById('oot-media'), m = _ootMedia;
-  if(!ov || !m || m.img || m.source || ov.hasAttribute('data-wait') || ov.hasAttribute('data-touched') || ov.querySelector('.med-current')) return;
+  if(!ov || !m || m.img || m.source || ov.hasAttribute('data-wait') || ov.hasAttribute('data-touched') || ov.querySelector('.med-current') || ov.hasAttribute('data-has-cur')) return;
   if(String(m.bandId) !== String(_ootBandIdNow())) return;
   var slot = m.slot;
   if(!((slot === 'home' && _ootBrand.homeSrc && _ootBrand.branding.homePhoto) || (slot === 'logo' && _ootBrand.logoSrc && _ootBrand.branding.logo))) return;
@@ -16519,6 +16534,9 @@ function _ootMediaSheetCatchUp(){
 function _ootOpenMediaEditor(slot, opts){
   opts = opts || {};
   if(slot !== 'portrait' && !_ootIsBandAdmin()){ toast('Only the bandleader (owner or admin) can change the band\'s images.', {tone:'info', duration:4500}); return; }
+  // MEDIA-SHEET-SIMPLE (the bandleader approved, Dec 26): the band logo and band photo have their own short sheets
+  // (js/oot-brand-sheet.js): one preview in Home's shape, one Zoom, Change picture · Save. Portraits and flyer art stay here.
+  if((slot === 'logo' || slot === 'home') && window.OOT_BRAND_SHEET && window.OOT_BRAND_SHEET.open){ window.OOT_BRAND_SHEET.open(slot, opts); return; }
   var copy = OOT_MEDIA_COPY[slot];
   var cur = slot === 'home' && _ootBrand.branding && _ootBrand.branding.homePhoto ? _ootBrand.branding.homePhoto
     : (slot === 'logo' && _ootBrand.branding && _ootBrand.branding.logo ? _ootBrand.branding.logo : null);
@@ -30331,7 +30349,7 @@ var INSTR_IMG = {
 // r157: Persistent Home/Band image resolver.
 // PHOTOS-PRIVATE (Dec 24): the original app's band pictures (15 group images, 20 Home photos, the band chat picture)
 // showed the band's real members and are no longer bundled files. A band's pictures are its own private images
-// (bands/{b}/media, members only: Home ⋮ → Change band photo → Choose from band images). Without a band (the original
+// (bands/{b}/media, members only: Home ⋮ → Change band photo → Change picture → Band images). Without a band (the original
 // no-sign-in page) there is nothing to show: no Home photo, and the public band logo for the band chat.
 var BAND_GROUP_IMAGES = [];
 var DEFAULT_BAND_GROUP_IMAGE_INDEX = 14;
@@ -34933,6 +34951,9 @@ function toggleHomeMenu(ev){
   if(band && _ootIsBandAdmin()){
     gYours.items.push(mk('Change logo', '✪', function(){ _ootOpenMediaEditor('logo'); }, { cls: 'hm-change-logo', sub: 'The band logo on Home and every tab' }));
     gYours.items.push(mk('Change band photo', '🖼', function(){ _ootOpenMediaEditor('home'); }, { cls: 'hm-change-photo', sub: 'The photo on Home' }));
+    // TAGLINE-HOME (MEDIA-SHEET-SIMPLE): the words under the logo moved here from the logo sheet, after the two pictures.
+    var tgNow = _ootBandTaglineForEditor();
+    gYours.items.push(mk('Words under the logo', '❝', function(){ _ootEditTagline(); }, { cls: 'hm-tagline', sub: tgNow ? _ootE(tgNow) : 'A short line under the logo on Home' }));
     var l = _ootBandLinks();
     gYours.items.push(mk((l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }

@@ -3,25 +3,27 @@
 // first, one tap per line and every tap shown, no option read-outs, captions under the phone, the whose-phone badge.
 // Pat Rivera opens the app for the first time: Create an account → name, email, password → Create account → band
 // name → Create my band (the app's welcome note said while it's up) → Home (the tabs ringed) → Add your logo →
-// Choose a photo → the logo appears, Circle already chosen by the app → Size on Home dragged until the whole logo fits
-// on Home → Save → Add a band photo → Choose a photo → the photo → Save → one line pointing to "Make it your band"
+// Add picture → Choose from phone → the logo appears, already cut out round by the app → Zoom dragged down until the
+// whole logo fits on Home → Save → Add a band photo → Add picture → Choose from phone → the photo, whole → Save → one
+// line pointing to "Make it your band"
 // (which teaches logo and photo in depth) → Mates → Invite a musician → Dana's name → Create invitation link → the
 // link, blurred → Copy link → the invitation listed as Pending. Next: Invite your musicians.
 // No approval step: the rules let any signed-in account start a band (up to 3).
 //
 // It also proves (request 175): the Band logo sheet's preview fits the sheet right after a pick (no wider than its
-// card, the page not scrolled sideways), and the welcome note has gone before Add a band photo is ringed.
+// card, the page not scrolled sideways, the sheet not scrolling at all: MEDIA-SHEET-SIMPLE), and the welcome note has
+// gone before Add a band photo is ringed. (The sheets changed Dec 26 and this lesson is not yet re-filmed: CHECKLIST
+// LESSON-REFILM-MEDIA-SHEETS.)
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/create-band/ and tutorials/.
 //
 // Shortcuts a bandleader can't take (named, per CLAUDE.md):
 //   - nothing is seeded: the account, the band, its logo and photo, and the invitation are all made on camera through
 //     the app's own screens; Home's "New here?" banner is left as a new account sees it;
-//   - Choose a photo is tapped on camera; Playwright hands the file to the chooser it opens (fileChooser.setFiles; a
+//   - Choose from phone is tapped on camera; Playwright hands the file to the chooser it opens (fileChooser.setFiles; a
 //     person picks it from their phone's photos, which can't be filmed). The pictures are the bandleader's Harbor Street
 //     Band logo and band photo (samples/tutorials/overview/art);
-//   - the logo sheet is scrolled to "How it looks in the app" with scrollIntoView (a finger scroll); Size on Home is
-//     dragged with the mouse (a finger on a phone);
+//   - Zoom is dragged with the mouse (a finger on a phone);
 //   - the copied link stays on the phone (no bandmate opens it here; Invite your musicians shows that side);
 //   - the phones' clock is set to Thursday Dec 10, 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off (composeBrowserRules default);
@@ -104,52 +106,53 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   await P.show(pat, p.locator('#tabs'));
   await P.settle(pat);
 
-  // ── The logo: Add your logo → Choose a photo → the pick → Circle → Size on Home → Save. ──
+  // ── The logo: Add your logo → Add picture → Choose from phone → the pick, cut out round → Zoom → Save. ──
   R.say(pat, 'addlogo');
   await P.tap(pat, addLogo, 'Add your logo');
   await p.waitForSelector('#oot-media[data-slot="logo"]');
+  // MEDIA-SHEET-SIMPLE (Dec 26): Add picture (the sheet's foot) opens the short menu; Choose from phone is in it.
+  const addPic = p.locator('#oot-media .med2-change');
   let choose = p.locator('#oot-media label.pc-pick-choose');
-  await choose.waitFor({ state: 'visible' });
+  await addPic.waitFor({ state: 'visible' });
   R.say(pat, 'choose');
+  await P.tap(pat, addPic, 'Add picture');
+  await choose.waitFor({ state: 'visible' });
+  R.say(pat, 'choosephone');
   // The phone's own photo picker can't be filmed: Playwright takes the chooser the tap opens (SHORTCUT: fileChooser.setFiles).
   let chooser = p.waitForEvent('filechooser');
-  await P.tap(pat, choose, 'Choose a photo', choose.locator('.med-pick-t'));
+  await P.tap(pat, choose, 'Choose from phone', choose.locator('.med-pick-t'));
   R.say(pat, 'pick');
   await (await chooser).setFiles(HARBOR_ART.logo);
-  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await p.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
-  // Request 175: the first view after the pick fits the screen. The preview sits inside its card, and nothing
-  // scrolls sideways, at this phone's width.
-  const fits = await p.evaluate(() => {
-    const card = document.querySelector('#oot-media .oot-sheet-card'), pv = document.querySelector('#oot-media .med-preview');
+  await p.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  // Request 175: the first view after the pick fits the screen. The preview sits inside its card, nothing scrolls
+  // sideways at this phone's width, and nothing scrolls up and down either (MEDIA-SHEET-SIMPLE).
+  const fits = await p.evaluate(() => {   // read-only
+    const card = document.querySelector('#oot-media .oot-sheet-card'), pv = document.querySelector('#oot-media .med2-frame'), main = document.querySelector('#oot-media .med2-main');
     const c = card.getBoundingClientRect(), v = pv.getBoundingClientRect();
-    return { inCard: v.left >= c.left && v.right <= c.right, noSideScroll: card.scrollWidth <= card.clientWidth && document.documentElement.scrollWidth <= innerWidth };
+    return { inCard: v.left >= c.left && v.right <= c.right, noSideScroll: card.scrollWidth <= card.clientWidth && document.documentElement.scrollWidth <= innerWidth, fitsTall: main.scrollHeight <= main.clientHeight + 1 };
   });
-  assert.deepEqual(fits, { inCard: true, noSideScroll: true }, 'the logo preview fits its sheet and the screen');
-  if (RECORD) await p.waitForTimeout(600);   // the sheet's smooth scroll to the preview has finished
-  await R.showEach(pat, [p.locator('#oot-media .med-preview')]);
+  assert.deepEqual(fits, { inCard: true, noSideScroll: true, fitsTall: true }, 'the logo preview fits its sheet and the screen');
+  const frame = p.locator('#oot-media .med2-frame');
+  await R.showEach(pat, [frame]);
   await P.settle(pat);
-  const circle = p.locator('#oot-media .med-shape[data-v="circle"]');
-  assert.equal(await circle.getAttribute('aria-pressed'), 'true', 'the app chose Circle for a round logo on its own');
+  assert.equal(await p.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the app cut a round logo out round on its own');
   R.say(pat, 'circle');
-  await R.sameLabel(pat, circle, 'Circle');
-  await P.show(pat, circle);   // no settle after: the size line follows the scroll (silence gate, take 1: 3.6 s)
-  // Size on Home: at the app's default for a round logo (edge to edge, as Out of Time's own), Home crops its top and
-  // bottom. The preview strip is ringed, then the slider is dragged until the whole logo shows.
-  const strip = p.locator('#oot-media .med-sizes'), slider = p.locator('#oot-media .med-place-size');
-  await strip.evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'smooth' }));   // SHORTCUT: a finger scroll
-  if (RECORD) await p.waitForTimeout(700);
-  assert.equal(Number(await slider.inputValue()), 1, 'Size on Home starts at the default');
+  await P.show(pat, frame);   // no settle after: the size line follows (silence gate, take 1: 3.6 s)
+  // Zoom (the old Size on Home): at the app's default for a round logo (edge to edge, as Out of Time's own), Home crops
+  // its top and bottom. The preview is ringed, then the slider is dragged down until the whole logo shows.
+  const slider = p.locator('#oot-media .med-zoom'), zoomRow = p.locator('#oot-media .med2-zoomrow');
+  const target = Math.round(1000 * Math.log(0.7 / 0.25) / Math.log(2.5 / 0.25)), v0 = Number(await slider.inputValue());
+  assert.equal(v0, Math.round(1000 * Math.log(1 / 0.25) / Math.log(2.5 / 0.25)), 'Zoom starts at the default (the panel\'s width)');
   R.say(pat, 'size');
-  if (RECORD) { await R.spot(pat, strip); await p.waitForTimeout(1800); await R.spot(pat, slider); await p.waitForTimeout(700); }
-  const b = await slider.boundingBox(), at = (v) => b.x + 8 + (b.width - 16) * (v - 0.4) / 1.2;
-  await p.mouse.move(at(1), b.y + b.height / 2);
+  if (RECORD) { await R.spot(pat, frame); await p.waitForTimeout(1800); await R.spot(pat, zoomRow); await p.waitForTimeout(700); }
+  const b = await slider.boundingBox(), at = (v) => b.x + 10 + (b.width - 20) * v / 1000;
+  await p.mouse.move(at(v0), b.y + b.height / 2);
   await p.mouse.down();
-  await p.mouse.move(at(0.7), b.y + b.height / 2, { steps: RECORD ? 24 : 4 });
+  await p.mouse.move(at(target), b.y + b.height / 2, { steps: RECORD ? 24 : 4 });
   await p.mouse.up();
   const size = Number(await slider.inputValue());
-  assert.ok(size > 0.6 && size < 0.8, 'dragged to about 0.7: ' + size);
-  if (RECORD) { await R.spot(pat, strip); await R.until(1, 0); await p.waitForTimeout(1200); await R.unspot(pat); }
+  assert.ok(Math.abs(size - target) < 40, 'dragged to about 0.7 of the panel: ' + size);
+  if (RECORD) { await R.spot(pat, frame); await R.until(1, 0); await p.waitForTimeout(1200); await R.unspot(pat); }
   await P.settle(pat);
   R.say(pat, 'logosave');
   await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
@@ -157,21 +160,25 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   await p.waitForSelector('#oot-band-logo');
   assert.equal(await addLogo.count(), 0, 'the Add your logo button is gone');
 
-  // ── The band photo: Add a band photo → Choose a photo → the pick → Save. ──
+  // ── The band photo: Add a band photo → Add picture → Choose from phone → the pick, whole → Save. ──
   await toastsGone(p);   // nothing covers Add a band photo when it is ringed
   R.say(pat, 'addphoto');
   await P.tap(pat, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
   await p.waitForSelector('#oot-media[data-slot="home"]');
   choose = p.locator('#oot-media label.pc-pick-choose');
-  await choose.waitFor({ state: 'visible' });
+  await addPic.waitFor({ state: 'visible' });
   R.say(pat, 'choose2');
+  await P.tap(pat, addPic, 'Add picture');
+  await choose.waitFor({ state: 'visible' });
+  R.say(pat, 'choosephone2');
   chooser = p.waitForEvent('filechooser');
-  await P.tap(pat, choose, 'Choose a photo', choose.locator('.med-pick-t'));
+  await P.tap(pat, choose, 'Choose from phone', choose.locator('.med-pick-t'));
   R.say(pat, 'pick2');
   await (await chooser).setFiles(HARBOR_ART.photo);
-  await p.waitForSelector('#oot-media .med-stage', { state: 'visible' });
+  await p.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible' });
+  assert.equal(await p.inputValue('#oot-media .med-zoom'), '0', 'the photo opens whole (PHOTO-ZOOM-FROM-WHOLE)');
   if (RECORD) await p.waitForTimeout(600);
-  await R.showEach(pat, [p.locator('#oot-media .med-preview')]);   // no settle after (silence gate, take 1: 3.8 s)
+  await R.showEach(pat, [p.locator('#oot-media .med2-frame')]);   // no settle after (silence gate, take 1: 3.8 s)
   R.say(pat, 'photosave');
   await toastTap(R, P, pat, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await p.waitForSelector('#oot-media', { state: 'detached' });
@@ -213,7 +220,7 @@ test('TUT-C Create your band: a new bandleader signs up, creates the band, gives
   R.allQuotedChecked();
   console.log('[TUT-C taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: one band, owned by Pat, with its logo (Circle, the size dragged) and photo, and one pending invite.
+  // What it left behind: one band, owned by Pat, with its logo (cut round, the size dragged) and photo, and one pending invite.
   const bands = Object.entries(await listDocs(testEnv, 'bands')).filter(([, x]) => x.name === BAND);
   assert.equal(bands.length, 1, 'the new bandleader made exactly one band');
   const B = bands[0][0];

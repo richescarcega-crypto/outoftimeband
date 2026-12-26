@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, newMusicianPage, openApp } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, mediaPick, mediaMenuItem } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -80,24 +80,19 @@ test('HL1 the private-band Home matches the original: big logo panel, compact gi
   assert.ok(P.photo.h >= ref.app.photo.h - 2, 'no artwork: photo panel at least as tall as the original (' + P.photo.h + ' vs ' + ref.app.photo.h + '; the twin pills are shorter than the old gig card)');
   await hideToast(rich.page);
   await rich.page.screenshot({ path: path.join(OUT, 'staging-no-artwork-app.png') });
-  // Rich's artwork: the round logo on a white square, made a circle that fills; the group photo.
+  // Rich's artwork: the round logo on a white square, cut round; the group photo, whole.
   await rich.page.click('#oot-home-logo .oot-logo-add');
-  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'round-logo-white-bg.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-shape[data-v="circle"]');
-  await rich.page.fill('#oot-media .med-zoom', '1.6');
-  // The band-bar icon can be framed on its own (tighter, so it reads at 28 px).
-  await rich.page.click('#oot-media .med-target[data-v="icon"]');
-  assert.equal(await rich.page.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true', 'the icon starts from the Home framing');
-  await rich.page.fill('#oot-media .med-zoom', '2');
-  await rich.page.click('#oot-media .med-target[data-v="logo"]');
-  assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), '1.6', 'each framing keeps its own zoom');
+  await mediaPick(rich.page, path.join(FIX, 'round-logo-white-bg.jpg'));   // cut round by itself (MEDIA-SHEET-SIMPLE)
+  const homeZoom = await rich.page.inputValue('#oot-media .med-zoom');
+  // The small icon can be framed on its own (tighter, so it reads at 28 px): Change picture → Adjust small icon.
+  await mediaMenuItem(rich.page, '.med2-m-icon');
+  await rich.page.fill('#oot-media .med2-icon-zoom', '500');
+  await rich.page.click('#oot-media .med2-done');
+  assert.equal(await rich.page.inputValue('#oot-media .med-zoom'), homeZoom, 'each framing keeps its own zoom');
   await rich.page.click('#oot-media .med-save');
   await waitForToast(rich.page, (t) => t.text === 'Band logo saved');
   await rich.page.click('#oot-home-photo .oot-home-photo-add');
-  await rich.page.setInputFiles('#oot-media .med-file-any', path.join(FIX, 'group-six-landscape.jpg'));
-  await rich.page.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await rich.page.click('#oot-media .med-fit[data-v="fit"]');
+  await mediaPick(rich.page, path.join(FIX, 'group-six-landscape.jpg'));   // opens whole (PHOTO-ZOOM-FROM-WHOLE)
   await rich.page.click('#oot-media .med-save');
   await rich.page.waitForSelector('#oot-home-photo img.oot-home-photo-img', { timeout: 20000 });
   await rich.page.waitForSelector('#oot-band-bar .bb-mark img');

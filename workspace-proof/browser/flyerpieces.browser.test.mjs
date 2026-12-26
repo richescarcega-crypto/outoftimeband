@@ -98,9 +98,11 @@ test('FB1 poster-first flyer: Size ▾, select and drag the logo, A+, per-size p
   await J.openTab(page, 'home', '#oot-home-photo');
   await homeMenuImage(page, 'logo'); await upload(page, 'round-logo-white-bg.jpg');
   await waitForToast(page, (t) => t.text.startsWith('Band logo saved'), 15000);
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   if (await page.locator('#oot-home-photo .oot-home-photo-add').count()) await page.click('#oot-home-photo .oot-home-photo-add'); else await homeMenuImage(page, 'home');
   await page.waitForSelector('#oot-media[data-slot="home"]'); await upload(page, 'flyer-stage-crowd-busy.jpg');
   await waitForToast(page, (t) => t.text.startsWith('Band photo saved'), 15000);
+  await page.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });   // this save is done (the toast log keeps earlier ones)
   const g = plus(6);
   await J.addGig(page, { months: monthsFrom(g), day: g.getDate(), name: 'Harvest Night', venue: 'Copper Kettle Hall', street: '12 Main St', city: 'Springfield', settime: '8:00' });
 

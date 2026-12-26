@@ -173,6 +173,8 @@ const sheetState = (page, box) => page.evaluate((box) => {
   const x = [...card.querySelectorAll('button.oot-close')].filter(vis)[0]; if (!x) return null;
   const title = [...card.querySelectorAll('.onb-brand, .songs-sheet-title, .mot, .ct-top .ct-title, .ct-top b')].filter(vis)[0];
   let sc = null; for (let e = x.parentElement; e; e = e.parentElement) { const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 2) { sc = e; break; } }
+  // A sheet whose title bar sits outside its scrolling body (the Band photo sheet, MEDIA-SHEET-SIMPLE): that body.
+  if (!sc) sc = [...card.querySelectorAll('*')].find((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2) || null;
   const xr = x.getBoundingClientRect(), tr = title ? title.getBoundingClientRect() : xr, cr = card.getBoundingClientRect();
   const hit = (el, r) => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === el || el.contains(e)); };
   return { x: Math.round(xr.top), title: Math.round(tr.top), titleText: title ? title.textContent.trim() : '', xOnTop: hit(x, xr), titleOnTop: title ? hit(title, tr) : true,
@@ -187,7 +189,9 @@ test('FH2 a long sheet keeps its title bar while its body scrolls to the end (da
     ['change-gig', '#oot-gc .oot-sheet-card', async (p) => { await gigMenu(p, G); await p.locator('#detail-action-sheet .songs-sheet-btn', { hasText: 'Send a gig change' }).first().click(); await p.waitForSelector('#oot-gc .gc-save'); }],
     ['add-contact', '#contact-modal.on .ct-card', addContactSheet],
     ['my-notifications', '#oot-prefs .oot-sheet-card', async (p) => { await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await (await homeMenuItem(p, 'My notifications')).click(); await p.waitForSelector('#oot-prefs .np-row'); }],
-    ['band-photo', '#oot-media .oot-sheet-card', async (p) => { await J.openTab(p, 'home', '#home-menu-btn'); await p.click('#home-menu-btn'); await homeMenuImage(p, 'home'); }],
+    // The Band photo sheet fits a phone (MEDIA-SHEET-SIMPLE); on a short screen it scrolls, and a swipe that starts on
+    // its photo scrolls it (PHOTO-SCROLL-TRAP).
+    ['band-photo-short', '#oot-media .oot-sheet-card', async (p) => { await J.openTab(p, 'home', '#home-menu-btn'); await p.setViewportSize({ width: 390, height: 340 }); await p.click('#home-menu-btn'); await homeMenuImage(p, 'home'); await p.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage'); await p.waitForTimeout(300); }],
     // A ⋮ menu on a short screen (a small phone, or the browser's bars showing): it scrolls; its title and × stay.
     ['gig-options-short', '#detail-action-sheet', async (p) => { await p.setViewportSize({ width: 390, height: 520 }); await gigMenu(p, G); }],
   ];
@@ -283,8 +287,8 @@ test('FH4 labels and sheet titles read in sentence case; tags keep their capital
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await J.openTab(page, 'home', '#home-menu-btn'); await page.click('#home-menu-btn'); await homeMenuImage(page, 'home');
   // FH-BANDPHOTO: right after the app opens the band's photo may still be loading; the sheet shows it once it's in.
-  await page.waitForSelector('#oot-media .med-current img', { timeout: 15000 });
-  await seen('Band photo', ['Band photo', 'Or add a new image']);
+  await page.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { timeout: 15000 });
+  await seen('Band photo', ['Band photo', 'Zoom', 'Whole photo', 'Change picture', 'Save']);
   await page.goto(J.appUrl()); await J.homeShows(page, BAND);
   await openSong(page, 'Twist and Shout');
   await seen('Song editor', ['Edit details', 'Title', 'Lead vocal']);
