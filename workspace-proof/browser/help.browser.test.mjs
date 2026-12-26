@@ -462,7 +462,7 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   }
   await sp.evaluate(() => document.body.classList.remove('light'));
   const meta = (sel) => sp.$eval(sel + ' .hlp-meta', (m) => m.innerText.replace(/\s+/g, ' ').trim());
-  assert.match(await meta('#hlp-p-start [data-l="profile-photo"]'), /^▶ ?1:16 ☝ Show me$/);
+  assert.equal(await meta('#hlp-p-start [data-l="profile-photo"]'), '▶ ' + LEN('profile-photo') + ' ☝ Show me');   // the length re-filming sets
   assert.match(await meta('#hlp-p-start [data-g="unavailable"]'), /^☝ Show me$/);
   assert.equal(await sp.locator('#oot-help .hlp-irow, #oot-help .hlp-panel > .hlp-show').count(), 0, 'no full-width Show me bar');
   const pill = sp.locator('#hlp-p-start [data-l="profile-photo"] .hlp-meta .hlp-show');
