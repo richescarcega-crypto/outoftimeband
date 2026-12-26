@@ -1543,7 +1543,7 @@ it in other places too: sentence structure and word choice.
 - **Proof:** assist-search SB1–SB4, assist-ai, assistpush, the rank() unit test; pictures in
   `assistant-pictures/searchbar/`. ASSIST-LESSON-REFILM added to the re-film batch. Nothing is live until the next publish.
 
-## 461 — Dec 26: the bandleader: "Yes prepare" (REH-VOTE-BY)
+## 462 — Dec 26: the bandleader: "Yes prepare" (REH-VOTE-BY)
 - He said yes to building the rehearsal proposal's optional "Answer by" day, and that he'll approve the database rules
   part on his phone (on GitHub) at the next publish.
 - **Built:** "Answer by (optional)" in Propose rehearsal, the gig offer's field and words; stored on the proposal.
