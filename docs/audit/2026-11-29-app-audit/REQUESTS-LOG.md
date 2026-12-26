@@ -1463,3 +1463,15 @@ it in other places too: sentence structure and word choice.
 - **Waiting on approval:** ONLY-LEADER-SPLITS-RULES and PAY-REQ-DELETE-OWN-RULES (rules changes). **To do:** PAY-REWORK-REFILM (four lessons).
 - **Proof:** browser/payrework.browser.test.mjs and the updated Pay stories; pictures in `samples/pay-rework/`.
   Nothing is live until the next publish.
+## 456 — Dec 26: the bandleader: "make these five or six items and that when you tap it there's a larger narrative" (WELCOME-HIGHLIGHTS)
+- His list, in his order: the Assistant ("saves keystrokes and time"); proposing gigs and rehearsals (notifications,
+  tracking, voting, auto-post to calendar); band and personal calendar (personal events kept confidential); the song
+  list's auto-fill (BPM, lyric link, YouTube link, album art); then "Stage mode and set list and flyer create I want all
+  those added"; pay split; managing multiple music projects (last).
+- **Built:** the welcome card keeps its behaviour and gains a lead line, nine highlight rows that open a short
+  paragraph in place (one at a time), and ▶ Watch the overview (Help & tutorials, overview first) with Not now pinned at
+  the bottom. On a 360×640 phone the rows scroll between the heading and the buttons. The Assistant row shows only in
+  builds that have the Assistant. Wording softened where the app can't back the claim (no "90 percent"; a gig offer is
+  booked with a tap, not posted automatically; offline "once you've opened tonight's setlist").
+- **Proof:** TW1 and TW2 (tutwelcome.browser.test.mjs). CHECKLIST WELCOME-HIGHLIGHTS (the overview doesn't yet show
+  items 1, 2, 4 and 6: OVERVIEW-ASSISTANT). Waiting on his review of the wording. Nothing is live until the next publish.
