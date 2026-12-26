@@ -149,42 +149,37 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'addlogo');
   await P.tap(dana, addLogo, 'Add your logo');
   await dp.waitForSelector('#oot-media[data-slot="logo"]');
-  let choose = dp.locator('#oot-media label.pc-pick-choose');
-  await choose.waitFor({ state: 'visible' });
-  // Review r1 (Dec 17): Choose a photo is tapped on camera; the phone's picker is answered by the test.
-  R.say(dana, 'logopick');
-  let [chooser] = await Promise.all([dp.waitForEvent('filechooser'), P.quick(dana, choose)]);
-  await chooser.setFiles(art.logo);   // SHORTCUT: the phone's file picker answered by the test (setFiles)
-  await dp.waitForSelector('#oot-media .med-save', { state: 'visible' });
-  await dp.waitForFunction(() => /^Save$/.test((document.querySelector('#oot-media .med-save') || {}).textContent || ''));
-  // Take-40 review: 5.3 s without words while the logo was read and cleaned up; the line has already been said, so
-  // the 2 s settle after it only added dead air. A short hold instead.
-  // (take-41: the hold that was here and the waits round the glide below came to 3.8 s without words; trimmed)
-  // Take-8 review: Circle was already on (the app picks it for a round logo), so tapping it changed nothing on screen.
-  // The line says what the app did, with Circle ringed.
-  // Take-66 (Dec 25): under load the app's round-logo check can land just after Save shows; wait for it (never tapped).
-  await dp.waitForFunction(() => (document.querySelector('#oot-media .med-shape[data-v="circle"]') || {}).getAttribute?.('aria-pressed') === 'true', null, { timeout: 10000 }).catch(() => {});
-  assert.equal(await dp.getAttribute('#oot-media .med-shape[data-v="circle"]', 'aria-pressed'), 'true');
-  // Take-9 review: the app's own "Cleaned up for you…" note scrolled away just before this line. The note and Circle are
-  // both kept in view; the note is ringed on "a round badge", Circle on "picks Circle", and Original shape is named.
-  const logoNote = dp.locator('#oot-media .med-note', { hasText: 'Cleaned up for you' });
-  assert.match(await logoNote.innerText(), /so the app cut it to a circle[\s\S]*Want the square back\? Choose Original shape\./);
-  // Take-10 review: an instant scroll here and the kit's own jumps to Circle and Save read as hard cuts; the sheet now
-  // glides to the note (top), with Circle and Original shape below it in view.
-  // Take-40 review: the browser's smooth scroll still stepped ~100 px a frame; the note glides to the top instead.
-  const toTop = (e) => { let sc = e.parentElement; for (; sc && sc !== document.body; sc = sc.parentElement) { const o = getComputedStyle(sc).overflowY; if ((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break; }
-    const hb = [...sc.children].filter((c) => getComputedStyle(c).position === 'sticky').reduce((m, c) => Math.max(m, c.getBoundingClientRect().bottom), sc.getBoundingClientRect().top);
-    return Math.round(e.getBoundingClientRect().top - hb - 8); };
-  if (RECORD) { await glide(dp, logoNote, { by: await logoNote.evaluate(toTop), ms: 600 }); await dp.waitForTimeout(100); }   // SHORTCUT: a finger scroll, off the line
-  else await logoNote.evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  // MEDIA-SHEET-SIMPLE (Dec 26): the sheet is one preview, one Zoom slider, and Change picture · Save at its foot. With
+  // no picture yet the foot's left button reads Add picture; it opens the short menu (Take a photo, Choose from phone, …).
+  // The details (Undo round cut-out, Zoom) are the band-look lesson's; this lesson names them and moves on.
+  const addPic = dp.locator('#oot-media .med2-change'), choose = dp.locator('#oot-media label.pc-pick-choose');
+  const frame = dp.locator('#oot-media .med2-frame');
+  const pickFrom = async (addId, pickId, file) => {
+    await addPic.waitFor({ state: 'visible' });
+    assert.equal(flat(await addPic.innerText()), 'Add picture');
+    R.say(dana, addId);
+    await P.tap(dana, addPic, 'Add picture');
+    await choose.waitFor({ state: 'visible' });
+    assert.match(flat(await choose.innerText()), /^🖼️ Choose from phone/);
+    R.say(dana, pickId);
+    // SHORTCUT: the phone's own photo picker can't be filmed; Playwright answers the chooser the tap opens (setFiles).
+    const picked = dp.waitForEvent('filechooser').then((c) => c.setFiles(file));
+    if (RECORD) R.afterNextTap(async () => { await picked; await dp.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 }); await dp.waitForTimeout(500); });
+    await P.tap(dana, choose, 'Choose from phone', choose.locator('.med-pick-t'));
+    await picked;
+    await dp.waitForSelector('#oot-media[data-ready]:not([data-loading]) .med-stage', { state: 'visible', timeout: 15000 });
+  };
+  await pickFrom('logoadd', 'logopick', art.logo);
+  const change = dp.locator('#oot-media .med2-change');
+  assert.equal(flat(await change.innerText()), 'Change picture');
+  // Take-66 (Dec 25): under load the app's round-logo check can land just after the picture shows; wait for it.
+  await dp.waitForFunction(() => (document.querySelector('#oot-media .med2-m-uncut') || {}).getAttribute?.('data-cut') === '1', null, { timeout: 10000 }).catch(() => {});
+  assert.equal(await dp.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the round logo is cut out round');
   R.say(dana, 'logocircle');
-  await RR.along(dana, 'logocircle', [[logoNote, 'spots a round badge'], [dp.locator('#oot-media .med-shape[data-v="circle"]'), 'picks Circle']]);
+  await P.show(dana, frame);
+  await P.settle(dana);
   R.say(dana, 'logoorig');
-  await RR.along(dana, 'logoorig', [[dp.locator('#oot-media .med-shape[data-v="original"]'), 'Original shape']]);
-  // Take-40 review: the jump to Save was 280 px in a frame (66.9 s); it glides there (SHORTCUT: a finger scroll).
-  // Take-41 review: ~1,300 px in 0.5 s read as a fling; slower, as a thumb would.
-  if (RECORD) await glide(dp, dp.locator('#oot-media .med-save'), { margin: 60, ms: 1400, maxMs: 1800 });
-  else await dp.locator('#oot-media .med-save').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await RR.along(dana, 'logoorig', [[change, 'Change picture']]);
   R.say(dana, 'logosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await dp.waitForSelector('#oot-media', { state: 'detached' });
@@ -193,22 +188,14 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'addphoto');
   await P.tap(dana, addPhoto, 'Add a band photo', '#oot-home-photo .oot-home-photo-add b');
   await dp.waitForSelector('#oot-media[data-slot="home"]');
-  choose = dp.locator('#oot-media label.pc-pick-choose');
-  await choose.waitFor({ state: 'visible' });
-  R.say(dana, 'photopick');
-  [chooser] = await Promise.all([dp.waitForEvent('filechooser'), P.quick(dana, choose)]);
-  await chooser.setFiles(art.photo);   // SHORTCUT: the phone's file picker answered by the test (setFiles)
-  await dp.waitForSelector('#oot-media .med-stage', { state: 'visible' });
-  await P.hold(dana, 600);   // take-40 review: 4.5 s without words here (the settle's 2 s came after the photo loaded)
-  R.say(dana, 'photowhole');   // Rich's photo is wide, with a musician at each edge: Fill the frame would crop them
-  await P.tap(dana, '#oot-media .med-fit[data-v="fit"]', 'Show the whole photo');
-  // Rich (requests 156, 158): the editor's own hint says what this choice does; ringed briefly, not read out.
-  const fitHint = dp.locator('#oot-media .med-drag-hint');
-  assert.equal((await fitHint.innerText()).trim(), 'The whole photo shows. The space around it is a soft, blurred copy of the photo.');
-  // Take-9 review: the hint was ringed in silence; it is now said.
+  await pickFrom('photoadd', 'photopick', art.photo);
+  // The photo opens whole (the smallest zoom), so all three musicians are in it; Zoom up would fill the frame.
+  const slider = dp.locator('#oot-media .med-zoom'), zoomRow = dp.locator('#oot-media .med2-zoomrow');
+  assert.equal(await slider.inputValue(), '0', 'the whole photo: the smallest zoom');
+  R.say(dana, 'photowhole');
+  await RR.along(dana, 'photowhole', [[frame, 'whole photo']]);
   R.say(dana, 'photowhole2');
-  await RR.along(dana, 'photowhole2', [[fitHint, 'The whole photo shows']]);
-  if (RECORD) await glide(dp, dp.locator('#oot-media .med-save'), { margin: 60, ms: 700 });   // take-40 review: Save's ring jumped the sheet 121 px
+  await RR.along(dana, 'photowhole2', [[zoomRow, 'slide Zoom']]);
   R.say(dana, 'photosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'photosaved', /^Band photo saved/);
   await dp.waitForSelector('#oot-media', { state: 'detached' });

@@ -925,6 +925,14 @@ export function cut2(L, src, cues, plan, zooms = []) {
     fs.renameSync(smaller, final);
     console.log(`[SIZE] ${slug}: re-encoded at crf ${crf} → ${(fs.statSync(final).size / 1e6).toFixed(1)} MB`);
   }
+  // Overview re-film (Dec 26, about 10 minutes with the Assistant section): still over at crf 31, where the narration (128 kb/s
+  // stereo) is about 40% of the file. One voice needs neither: the sound is re-encoded mono at 48 kb/s (19.6 MB at 64), the picture copied.
+  if (fs.statSync(final).size >= 19.5e6) {
+    const smaller = path.join(VID, 'smaller.mp4');
+    ff(['-i', final, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '48k', '-ac', '1', '-movflags', '+faststart', smaller]);
+    fs.renameSync(smaller, final);
+    console.log(`[SIZE] ${slug}: sound re-encoded mono 48 kb/s → ${(fs.statSync(final).size / 1e6).toFixed(1)} MB`);
+  }
   assert.ok(fs.statSync(final).size < 20e6, `SIZE: ${slug}.mp4 is ${(fs.statSync(final).size / 1e6).toFixed(1)} MB; the limit is 20 MB`);
   // BADGE-EVERYWHERE (Rich, Dec 12): whose phone it is shows on every section, the closing screen included. Checked on
   // the file: the badge strip at the top is lit (not the plain dark bar) mid-way through and at the end of each section.

@@ -6294,6 +6294,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [x] **HELP-SHELF-REVIEW** (Dec 26): bandleader asks whether "What GigLine does best" at the bottom of Help is worth keeping; if kept, it must show the best features including the Assistant. Three designers reviewed. **Closed Dec 26, the bandleader: "get rid of the thumbnails down below."** The shelf is removed from js/oot-help.js (SHOWCASE, its markup, its tap wiring and its CSS in dark and light); Up next and the row descriptions stay, and the overview still stands alone at the top. Proof: help.browser HELP3 asserts no `.hlp-shelfw` / `.hlp-sc` and no "does best" heading, and still plays a lesson from its row with the search box stepping aside; help.unit HELP-U-PATHS asserts SHOWCASE is gone. HELP3's one shortcut is unchanged (jumping a video to its end through page.evaluate).
 
 - [ ] **LESSON-SWITCH-NAME** (Dec 26, bandleader watching the overview): the top-right band button is "Bands" in the app, but three lessons still show and say "Switch": overview (0:35 "Tap Switch to choose a band"), second-band (3:13, 4:12, 4:17), remove-member (0:35). Hard rule "say it = show it": re-film all three. Batched with the re-films the in-flight Pay tab, Assistant, rehearsal vote card, Contacts and Calendar menu changes need, so the overview is filmed once on the build that will ship. Proof: kit checks + no "Switch" in the three .vtt files; frames show "Bands".
+  - [x] second-band re-filmed Dec 26 (rev b650d25b): no "Switch" in its .vtt; the bar reads Bands in every frame.
 
 - [ ] **OVERVIEW-ASSISTANT** (Dec 26, bandleader: "you need to add the Assistant and it needs to be a highlight"). The overview re-film (batched with LESSON-SWITCH-NAME, after the Assistant redesign, Pay tab, rehearsal vote card, Contacts and Calendar menu land) gets a featured Assistant section: pick a task, say the details, the form fills itself, post. Also short beats for gig offers and rehearsal votes, which the overview never shows today. A standalone "Ask the Assistant" lesson is filmed at the same time. Follow TUTORIAL-STYLE HARD RULES (say it = show it; nothing sent until the form's own button). Proof: kit checks; the Assistant section is in the overview's chapter list.
 - [x] **CAL-KEY-OVER-LOGO** (Dec 26, bandleader on his Android phone: "The calendar key is sitting on the logo; it
@@ -6690,3 +6691,40 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   covered there too, by the explicit hold). **Who gets stuck:** an iPhone user on a slow network who signs out or
   switches band right as a sheet closes: the screen stays. **Fix:** call `OOT_BACK.hold()` on those paths as well.
   **Proof:** the UPDS1 pattern (page answering in 0.4 s) on sign-out and band switch in WebKit.
+  - [x] **second-band** re-filmed Dec 26 (5:02, rev b650d25b, 18.3 MB): Add picture → Choose from phone, the round
+    cut-out, Change picture's Undo round cut-out, the photo opening whole with Zoom at Whole photo, Change band photo.
+    Kit checks and TS-QUIET pass; frames watched. Not in the suite: create-band (retired from Help, not re-filmed).
+
+## LESSON-REFILM-DEC26: the re-film batch after the edae6ac publish (Dec 26)
+
+Lessons re-filmed on the published build (Bands label, Pay rework, the Assistant's search bar and filled-form look,
+the rehearsal vote card, Calendar ⋮ Rehearsal proposals, the compact Contacts strip, the Share flyer sheet, the simple
+Band logo and Band photo sheets). Each lesson's own REFILM item above is ticked as its take is installed. Shortcuts the
+lessons take (named in each test's header): the lesson band's history seeded with admin access, invitations handed
+between phones, art through setInputFiles, the phones' clock set by an init script, page.evaluate for the footage ring;
+the overview and the Assistant lesson also inject the live build's Assistant switch and route its worker address to the
+real worker code in stub mode on localhost, and type the words instead of saying them.
+
+- [ ] **ASSIST-LESSON-HELP-ROW** (needs the bandleader's yes: a Help change) The new **Ask the Assistant** lesson
+  (samples/tutorials/assistant, tutorial-assistant.browser.test.mjs: Pat types a booked gig, the New gig form fills
+  itself, Pat names it Winter Ball and adds it; Sam sees it on the Calendar) is filmed but not in Help: Help still keeps
+  the Assistant out of the catalogue "until it's live" (js/oot-help.js; HELP-U1 and the Help browser test assert no
+  'assistant' row), and the Assistant has been live since request 446. **Recommendation:** list it last, under Your
+  bands & account, for bandleaders (it books a gig; a musician's "gig" opens a Gig offer instead); then second-band's
+  last line becomes "Next: Ask the Assistant." (one re-voiced line, TS1) and this lesson keeps "That's the last
+  lesson…". **Who gets stuck:** a bandleader who wants to learn the Assistant finds only the overview's section.
+  **Proof:** HELP-U3 lists it last; TS1 passes; the row plays the video.
+- [ ] **ASSIST-GIG-NAME-DUP** (found filming the Assistant lesson) The Assistant fills New gig's Gig name with the venue
+  ("Lantern Room"), so every bandmate's "New gig" banner reads "Lantern Room — Lantern Room · Fri, Jan 15". **Who gets
+  stuck:** bandmates reading a doubled name on every Assistant-booked gig. **Fix (proposal):** the banner leaves the
+  venue out when it matches the gig's name (or the Assistant leaves Gig name empty for the leader to name). **Proof:**
+  a browser test books a gig through the Assistant and reads Sam's banner once. The lesson renames the gig on camera
+  ("Tap any field to edit."), so it doesn't show the doubled banner.
+- [ ] **HOME-MENU-SWITCH-NAME** The band bar button now always reads **Bands** (BANDS-LABEL), but Home ⋮ still lists
+  **Switch band** under BANDS (seen in the overview's Help and Send feedback shots). Not said in any lesson. **Who gets
+  stuck:** nobody is blocked; two names for one screen. **Proposal:** the menu row reads "Bands" (or "Your bands");
+  a visual change, so it waits for the bandleader. **Proof:** Home ⋮ shows the same name as the bar.
+- [ ] **TUT-SIZE-MONO** The overview with the Assistant section runs about 10 minutes and was 22.7 MB at crf 31 (the kit's last
+  picture step). The kit now has one more step for long lessons only: the narration re-encoded mono at 48 kb/s (the
+  picture copied), which brings it under 20 MB (HARD RULE 10). Lessons under 19.5 MB are untouched. **Proof:** the
+  overview take's [SIZE] lines; a listen on a phone speaker (the bandleader).

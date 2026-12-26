@@ -60,19 +60,30 @@
       ]
     },
     {
+      "id": "logoadd",
+      "who": "dana",
+      "text": "To pick a picture, tap Add picture.",
+      "taps": [
+        "Add picture"
+      ]
+    },
+    {
       "id": "logopick",
       "who": "dana",
-      "text": "To pick the band's logo from your phone, tap Choose a photo."
+      "text": "Then tap Choose from phone, and pick the trio's logo.",
+      "taps": [
+        "Choose from phone"
+      ]
     },
     {
       "id": "logocircle",
       "who": "dana",
-      "text": "The app spots a round badge like this one and picks Circle."
+      "text": "The app spots a round badge like this one and cuts it out round."
     },
     {
       "id": "logoorig",
       "who": "dana",
-      "text": "Original shape would bring the square back."
+      "text": "For the square back, Change picture has Undo round cut-out."
     },
     {
       "id": "logosave",
@@ -96,22 +107,30 @@
       ]
     },
     {
+      "id": "photoadd",
+      "who": "dana",
+      "text": "Tap Add picture again.",
+      "taps": [
+        "Add picture"
+      ]
+    },
+    {
       "id": "photopick",
       "who": "dana",
-      "text": "To pick a photo of the band, tap Choose a photo."
+      "text": "Then tap Choose from phone, and pick a photo of the band.",
+      "taps": [
+        "Choose from phone"
+      ]
     },
     {
       "id": "photowhole",
       "who": "dana",
-      "text": "To keep all three musicians in the picture, tap Show the whole photo.",
-      "taps": [
-        "Show the whole photo"
-      ]
+      "text": "It opens showing the whole photo, so all three musicians are in it."
     },
     {
       "id": "photowhole2",
       "who": "dana",
-      "text": "The whole photo shows, with a soft blur around it."
+      "text": "To fill the frame instead, you'd slide Zoom up."
     },
     {
       "id": "photosave",
@@ -135,7 +154,10 @@
     {
       "id": "changephoto",
       "who": "dana",
-      "text": "To reframe it or pick another, tap Change band photo."
+      "text": "To zoom it or pick another, tap Change band photo.",
+      "taps": [
+        "Change band photo"
+      ]
     },
     {
       "id": "lookvideo",
