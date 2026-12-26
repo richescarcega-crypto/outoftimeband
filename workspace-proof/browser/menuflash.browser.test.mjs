@@ -74,7 +74,7 @@ function sampler() {
 // [tab, ready selector, ⋮ button, rows]
 const TABS = [
   ['home', '#home-menu-btn', '#home-menu-btn', ['What’s new', 'Announcements']],
-  ['cal', '#cal-viewbar .cal-more', '#cal-viewbar .cal-more', ['Gig offer', 'Share band schedule']],
+  ['cal', '#cal-viewbar .cal-more', '#cal-viewbar .cal-more', ['New gig offer', 'Share band schedule']],
   ['songs', '#songs-menu-btn', '#songs-menu-btn', ['Import or paste songs', 'Song suggestions']],
   ['sets', '#setlists-menu-btn', '#setlists-menu-btn', ['Who can change setlists', 'Lessons for this tab']],
   ['pay', '#pay-menu-btn', '#pay-menu-btn', ['Pay report', 'How to pay me']],
