@@ -343,12 +343,12 @@ async function swipe(page, cdp, box, dy) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   return settled(page);
 }
-// The part of the list a person can actually see: below the sticky pill (and the search box that sticks under it from
-// 8 contacts, MATES-CONTACTS-COMPACT), above the sticky + Add contact bar.
+// The part of the list a person can actually see: below the sticky pill and the strip that sticks under it (+ Add
+// contact, and the search box from 8 contacts: MATES-CONTACTS-COMPACT, ADD-AT-TOP), down to the bottom of the tab.
 async function visibleBand(page) {
-  const b = await bandBody(page).boundingBox(), pill = await page.locator('#contacts-pill').boundingBox(), add = await page.locator('#contacts-add-btn').boundingBox();
-  const search = await page.locator('#contacts-list .ct-search').boundingBox().catch(() => null);
-  return { top: Math.max(b.y, pill.y + pill.height, search ? search.y + search.height : 0), bottom: Math.min(b.y + b.height, add.y) };
+  const b = await bandBody(page).boundingBox(), pill = await page.locator('#contacts-pill').boundingBox();
+  const strip = await page.locator('#contacts-list .ct-strip').boundingBox().catch(() => null);
+  return { top: Math.max(b.y, pill.y + pill.height, strip ? strip.y + strip.height : 0), bottom: b.y + b.height };
 }
 const inside = (box, v) => !!box && box.y >= v.top - 0.5 && box.y + box.height <= v.bottom + 0.5;
 async function addContact(page, c) {
@@ -642,6 +642,128 @@ test('CT6 the compact Contacts: a 64px strip, A to Z with letters, search from 8
     await p.waitForFunction(() => !document.getElementById('ct-L-K'), null, { timeout: 15000 });
     assert.equal(await p.locator('#ct-az button[data-l="K"]').isDisabled(), true, 'K is dimmed once nobody files under it');
     assert.equal((await shownNames(p)).length, CT6_SORTED.length - 1);
+  }
+  for (const s of [rich, dana, eli, fay]) await s.ctx.close();
+});
+
+// ADD-AT-TOP (the bandleader, Dec 26, his Galaxy: "When I added a contact the screen refreshed showed the contact but there
+// was no more add contact button" ... "it was at the bottom of the page and you have to scroll and if I have a hundred
+// contacts that would be ridiculous ... the add contacts button needs to be and remain at the top no matter how many
+// contacts you have"). The leader adds contacts one at a time through the real button and never scrolls to find it:
+// after every save it is on screen at the top of the opened list, the new contact is on screen too, and it stays put
+// when he scrolls to the bottom of 20+. Bandmates at 360 and 390, dark and light, see one button, beside a usable
+// search box, clear of the A–Z. Positions are read from bounding boxes; the scroll to the bottom is a mouse wheel.
+const CT7_ADDS = 'Ava Bell,Ben Cole,Cara Dunn,Dev Eads,Eli Ford,Fay Gill,Gus Hale,Hal Ives,Ivy Jones,Jon Kent,Kai Lowe,Lia Moss,Max Nash,Nia Owens,Oli Park,Pam Quinn,Quin Ross,Ray Stone,Sam Tate,Tess Upton,Uma Vance,Val West'
+  .split(',').map((n, i) => ({ name: F6(n), ph: '555-02' + String(10 + i) }));
+async function addOnScreen(page, label) {
+  const add = await page.locator('#contacts-add-btn button').boundingBox(), b = await bandBody(page).boundingBox(), pill = await page.locator('#contacts-pill').boundingBox();
+  assert.ok(add && add.height > 0, label + ': + Add contact is shown');
+  assert.ok(add.y >= pill.y + pill.height - 1 && add.y + add.height <= b.y + b.height + 0.5, label + ': + Add contact is on screen without scrolling ' + JSON.stringify({ add, pill, body: b }));
+  assert.equal(await page.locator('#contacts-add-btn').count(), 1, label + ': one + Add contact, none at the bottom');
+  const first = await page.locator('#contacts-list > *').first().locator('#contacts-add-btn').count();
+  assert.equal(first, 1, label + ': + Add contact is in the strip at the top of the list');
+  return add;
+}
+async function reopenContacts(page) {
+  await J.openTab(page, 'home', '#home-menu-btn');
+  await openContacts(page);
+  await page.waitForTimeout(500); await settled(page);   // the opening scroll settles (it runs twice)
+}
+test('CT7 + Add contact stays at the top of the opened list however many contacts there are (0, 3, 10, 20+; 390 and 360, dark and light)', { timeout: 900000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const SMALL = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const light = (s) => s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
+  const rich = await J.phone('CT7-rich', [], null, CTX);
+  const dana = await J.phone('CT7-dana', [], null, SMALL); await light(dana);
+  const eli = await J.phone('CT7-eli', [], null, SMALL);
+  const fay = await J.phone('CT7-fay', [], null, CTX); await light(fay);
+  await J.startBand(rich, 'Rich', 'rich.ct7@example.test', BAND);
+  for (const [s, n] of [[dana, 'Dana'], [eli, 'Eli'], [fay, 'Fay']]) await J.join(s, await J.inviteLink(rich.page), n, n.toLowerCase() + '.ct7@example.test', BAND);
+  const page = rich.page;
+
+  // 0 contacts: the button is the first thing in the opened list, the "No contacts yet" note under it.
+  await openContacts(page);
+  await page.waitForTimeout(500); await settled(page);   // the opening scroll settles (it runs twice)
+  const add0 = await addOnScreen(page, '0 contacts');
+  const empty = await page.locator('#contacts-list [data-contacts-state="empty"]').boundingBox();
+  assert.ok(empty.y >= add0.y + add0.height, '0 contacts: the note sits under the button');
+  assert.equal(await page.innerText('#contacts-add-btn button'), '+ Add contact');
+  await shot(page, 'after-ct7-rich-0');
+
+  // Add them one at a time with the button where it is: never scrolled to.
+  for (const [i, c] of CT7_ADDS.entries()) {
+    const n = i + 1;
+    await addOnScreen(page, 'before adding #' + n);
+    await page.locator('#contacts-add-btn button').tap();
+    await page.waitForSelector('#contact-modal.on #ct-name');
+    await page.fill('#ct-name', c.name);
+    await page.fill('#ct-ph', c.ph);
+    await page.click('#contact-save-btn');
+    await row(page, c.name).waitFor();
+    await page.waitForTimeout(250);
+    await addOnScreen(page, n + ' contacts, just saved');
+    const v = await visibleBand(page), r = await row(page, c.name).locator('[data-cid2]').boundingBox();
+    assert.ok(inside(r, v), n + ' contacts: the new contact is on screen below the strip ' + JSON.stringify({ r, v }));
+    assert.equal(await page.innerText('#contacts-add-btn button'), n >= 8 ? '+ Add' : '+ Add contact', n + ' contacts: the button\'s words');
+    if (n === 3 || n === 10 || n === 20) { await reopenContacts(page); await addOnScreen(page, n + ' contacts, opened afresh'); await shot(page, 'after-ct7-rich-' + n); }
+  }
+
+  // 22: scroll to the very bottom; the button is still at the top of the screen, and it opens the form.
+  const body = bandBody(page), bb = await body.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  for (let k = 0; k < 30; k++) await page.mouse.wheel(0, 200);
+  await settled(page);
+  assert.ok(await body.evaluate((el) => el.scrollTop >= el.scrollHeight - el.clientHeight - 2), 'scrolled to the bottom of 22');
+  await addOnScreen(page, '22 contacts, scrolled to the bottom');
+  await shot(page, 'after-ct7-rich-22-bottom');
+  await page.locator('#contacts-add-btn button').tap();
+  await page.waitForSelector('#contact-modal.on #ct-name');
+  assert.equal(await page.innerText('#contact-modal-title'), 'Add contact');
+  await page.locator('#contact-modal.on .inv-close').click();
+  await page.waitForFunction(() => !document.querySelector('#contact-modal.on'));
+
+  // Edit and delete keep it at the top too.
+  const tess = row(page, F6('Tess Upton'));
+  await tess.locator('.ct-id').tap();
+  await tess.locator('.oot-pop-kebab').tap();
+  await page.click('.cal-ev-menu .oot-contact-edit');
+  await page.waitForSelector('#contact-modal.on #ct-name');
+  await page.fill('#ct-ph', '555-0299');
+  await page.click('#contact-save-btn');
+  await page.waitForFunction(() => /555-0299/.test(document.getElementById('contacts-list').innerText), null, { timeout: 15000 });
+  await addOnScreen(page, 'after an edit');
+  await tess.locator('.oot-pop-kebab').tap();
+  await page.click('.cal-ev-menu .oot-contact-delete');
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  await page.click('#app-confirm-ok');
+  await tess.waitFor({ state: 'detached', timeout: 15000 });
+  await addOnScreen(page, 'after a delete');
+
+  // Bandmates: 360 and 390, dark and light. One button beside a search box with room to type, clear of the A–Z.
+  for (const [s, label] of [[dana, 'dana-360-light'], [eli, 'eli-360-dark'], [fay, 'fay-390-light'], [rich, 'rich-390-dark']]) {
+    const p = s.page;
+    await reopenContacts(p);
+    await p.waitForFunction((n) => document.querySelectorAll('#contacts-list [data-contact-id]').length === n, CT7_ADDS.length - 1, { timeout: 15000 });
+    const add = await addOnScreen(p, label);
+    const search = await p.locator('#contacts-list .ct-search').boundingBox(), input = await p.locator('#ct-search-input').boundingBox(), az = await p.locator('#ct-az').boundingBox();
+    assert.ok(search.x + search.width <= add.x, label + ': the search box ends before + Add');
+    assert.ok(Math.abs((search.y + search.height / 2) - (add.y + add.height / 2)) <= 2, label + ': + Add sits level with the search box');
+    assert.ok(input.width >= 150, label + ': room to type a name (' + input.width + ' px)');
+    assert.ok(az.y >= add.y + add.height, label + ': the A–Z starts below the button');
+    assert.ok(add.x + add.width <= p.viewportSize().width - 8, label + ': + Add is whole on screen');
+    await p.locator('#ct-search-input').fill('quin');
+    assert.deepEqual(await shownNames(p), [F6('Pam Quinn'), F6('Quin Ross')], label + ': the search still finds');
+    await addOnScreen(p, label + ', searching');
+    await p.locator('#ct-search-input').press('Escape');
+    await p.locator('#ct-search-input').blur();
+    const b2 = await bandBody(p).boundingBox();
+    await p.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
+    for (let k = 0; k < 6; k++) await p.mouse.wheel(0, 120);
+    await settled(p);
+    await addOnScreen(p, label + ', scrolled');
+    const az2 = await p.locator('#ct-az').boundingBox(), add2 = await p.locator('#contacts-add-btn button').boundingBox();
+    assert.ok(az2.y >= add2.y + add2.height - 0.5, label + ': scrolled, the A–Z stays below the button');
+    await shot(p, 'after-ct7-' + label + '-scrolled');
   }
   for (const s of [rich, dana, eli, fay]) await s.ctx.close();
 });

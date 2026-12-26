@@ -1608,3 +1608,19 @@ it in other places too: sentence structure and word choice.
 - **Proof:** browser/mediasheet (MS1 to MS6) and the updated Home, logo and photo stories; CHECKLIST MEDIA-SHEET-SIMPLE,
   PHOTO-ZOOM-FROM-WHOLE, PHOTO-SCROLL-TRAP, REFRAME-LAG. **To do:** LESSON-REFILM-MEDIA-SHEETS. Pictures:
   `media-pictures/`. Nothing is live until the next publish.
+## 467 — Dec 26: the bandleader on Mates → Contacts: "the add contacts button needs to be and remain at the top" (CONTACTS-ADD-AT-TOP)
+- His words (Galaxy, live app): "When I added a contact the screen refreshed showed the contact but there was no more ad
+  contact button I had to close contact and reopen it for the ad contact button to come back"; then "Upon closer look it
+  did come back the ad contact button but it was at the bottom of the page and you have to scroll and if I have a
+  hundred contacts that would be ridiculous to have to scroll to the bottom so we need to fix that the ad contacts
+  button needs to be and remain at the top no matter how many contacts you have" ("ad" is "add" misheard by dictation).
+- **Found:** the button was never removed. Since the Contacts card (Dec 15) it closed the frame at the foot of the list,
+  so every contact pushed it further down; from 2 contacts it was below the screen after a save. Both the previous live
+  build (efd982b) and the current one (edae6ac) have it.
+- **Built:** + Add contact sits in the strip that sticks under CONTACTS: a full-width row under 8 contacts (and above
+  "No contacts yet" with none), a compact gold "+ Add" beside the search box from 8. Only one button; none at the
+  bottom. A new contact scrolls into view under the strip after Save. The search box reads "Search contacts" so it has
+  room to type at 360 px.
+- **Proof:** browser CT7 (contacts.browser.test.mjs), CT5 updated. Pictures: `contacts-pictures/addbtn/` (compare.jpg,
+  before/after at 390 dark and light, top and middle). CHECKLIST CONTACTS-ADD-AT-TOP. Nothing is live until the next
+  publish.

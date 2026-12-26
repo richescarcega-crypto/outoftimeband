@@ -6571,3 +6571,27 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   is not in the suite and was not changed), and **overview** (its art is set off camera, unchanged on screen). **Who
   gets stuck:** a bandleader following a lesson whose buttons are gone. **Proof:** the lessons re-recorded; their TRUTH
   checks name Change picture, Choose from phone and Zoom.
+
+## CONTACTS-ADD-AT-TOP: + Add contact at the top of the opened Contacts list (the bandleader, Dec 26: "the add contacts button needs to be and remain at the top no matter how many contacts you have")
+- [x] **CONTACTS-ADD-AT-TOP** **Who got stuck:** a bandleader adding contacts on Mates. After each Save the list grew and
+  + Add contact, which closed the frame at the foot of the list (since 70c1d6f, Dec 15), was pushed below the screen;
+  he thought it had gone and closed and reopened Contacts to get it back. With 100 contacts he would scroll the whole
+  list for every add. Both live builds have it (efd982b and edae6ac). **Cause:** layout, not the re-render: the one
+  #contacts-add-btn sat after #contacts-list, `position:static`. **Fix:** js/oot-contacts.js moves that same button into
+  the strip that sticks under CONTACTS (`.ct-strip`): a full-width "+ Add contact" row under 8 contacts and above "No
+  contacts yet", a compact gold "+ Add" beside the search box from 8 (aria-label "Add contact"). The frame now closes
+  with the list (css/oot-contacts-card.css). A contact added on this phone scrolls into view under the strip (a search
+  in progress is cleared so it shows). The search placeholder is "Search contacts" (the longer one was cut off beside
+  the button at 360). js/oot-app.js keeps an opened contact clear of the strip and no longer reserves a bottom bar.
+  The A–Z index starts below the strip, so they never overlap. **Proof:** browser CT7 (contacts.browser.test.mjs): the
+  leader adds 22 contacts through the button without ever scrolling to it; after every save the button is on screen
+  at the top of the list (one only) and the new contact is on screen; at 0, 3, 10 and 20 it is on screen when Contacts
+  is opened afresh; scrolled to the bottom of 22 it is still there and opens Add contact; after an edit and a delete
+  too; bandmates at 360 light, 360 dark, 390 light and the leader at 390 dark see + Add level with a search box with at
+  least 150 px to type, clear of the A–Z, and still there while searching and scrolled. CT7 fails on the old code. CT5's
+  visible-area helper updated. Shortcuts: accounts from the test build's `?accounts=1`, emulated phones, light mode
+  through the saved preference, a mouse wheel for the scroll. Pictures: `contacts-pictures/addbtn/compare.jpg` and
+  before/after at 390 dark and light, top and middle.
+- [ ] **LESSON-REFILM-CONTACTS-ADD** The contacts lesson (tutorials/contacts) was filmed with + Add contact at the foot
+  of the list. **Who gets stuck:** nobody yet (it still says "tap Add contact"), but the picture shows the old place.
+  **Proof:** re-record it; its TRUTH check finds + Add contact in the strip under CONTACTS.

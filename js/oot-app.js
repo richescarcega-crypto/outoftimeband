@@ -21541,7 +21541,7 @@ function _scrollBandContactsIntoView(){
 
 function _scrollBandContactDetailIntoView(contactId){
   // Dec 10 (CONTACTS-NESTED-SCROLL): scroll #band-body (the tab's one scroller) just enough to show the whole opened
-  // card between the sticky Contacts pill and the sticky + Add contact bar. A card taller than that space is lined up
+  // card between the sticky Contacts pill (with the strip under it) and the bottom of the tab. A card taller than that space is lined up
   // under the pill instead. Nothing moves if the card is already in view; collapsing never calls this.
   function doScroll(smooth){
     try{
@@ -21555,11 +21555,11 @@ function _scrollBandContactDetailIntoView(contactId){
       }
       if(!card) return;
       var pill = document.getElementById('contacts-pill');
-      var addBtn = document.getElementById('contacts-add-btn');
       var b = body.getBoundingClientRect(), c = card.getBoundingClientRect(), pad = 8;
-      var search = list.querySelector('.ct-search');   // MATES-CONTACTS-COMPACT: the search box sticks under the pill
-      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + (search && search.offsetParent ? search.offsetHeight + 10 : 0) + pad;
-      var bottom = b.bottom - (addBtn && addBtn.offsetParent ? addBtn.offsetHeight : 0) - pad;
+      // ADD-AT-TOP: the strip under the pill (+ Add contact, and the search box from 8 contacts) sticks; nothing sticks below.
+      var strip = list.querySelector('.ct-strip');
+      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + (strip && strip.offsetParent ? strip.offsetHeight : 0) + pad;
+      var bottom = b.bottom - pad;
       var delta = 0;
       if(c.bottom - c.top > bottom - top || c.top < top) delta = c.top - top;
       else if(c.bottom > bottom) delta = c.bottom - bottom;
