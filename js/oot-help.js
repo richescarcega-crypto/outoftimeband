@@ -3,7 +3,7 @@
  *
  * The list (TUTORIALS-REORG, the bandleader, Dec 25: TUTORIALS-REORG.md): the overview first and big ("Watch first";
  * once watched it folds to one row), then Start here, then nine headings in the order a band learns the app. The
- * "What GigLine does best" poster shelf that sat under them is gone (HELP-SHELF-REVIEW, the bandleader, Dec 26: "get rid
+ * "What … does best" poster shelf that sat under them is gone (HELP-SHELF-REVIEW, the bandleader, Dec 26: "get rid
  * of the thumbnails down below"). No role section: every lesson is for everyone, and a small Bandleader tag marks the ones whose main
  * step is done by whoever runs the band. START-HERE (the bandleader, Dec 25): Start here holds what a new member does
  * first on their own phone, with Set up your band at its top for the band's owners and admins only, and a progress
