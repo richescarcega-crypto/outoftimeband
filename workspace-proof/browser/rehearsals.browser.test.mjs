@@ -835,6 +835,11 @@ async function setTheme(page, want) {
   await page.click('#mode-btn');
   await page.waitForFunction((l) => document.body.classList.contains('light') === l, want === 'light');
   await page.locator('#display-mode-modal.on [onclick*="clM"]').first().click().catch(() => page.keyboard.press('Escape'));
+  // MENU-RETURN-FLASH: Home ⋮ comes back as Display mode closes; its ×, as a person would.
+  const back = page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x');
+  await back.first().waitFor({ state: 'visible', timeout: 2000 }).catch(() => {});
+  if (await back.count()) await back.last().click().catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('.oot-action-backdrop[data-oot-returned]'), null, { timeout: 3000 }).catch(() => {});
 }
 
 // PROPOSAL-NEVER-CLOSES. Shortcut a customer can't take: the proposal is seeded with dates that
