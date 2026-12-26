@@ -154,6 +154,8 @@
     X + 'body.light .oot-af-ph{color:#7a5800;}',
     X + '.oot-af-opt{display:inline;margin-left:6px;font:600 12px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
     X + 'body.light .oot-af-opt{color:#5b6b88;}',
+    // A form's own kept tag: 13 px, the gig offer form's smallest text (GO1 checks nothing on it is under 13 px).
+    X + '.oot-af-opt.oot-af-opt-keep{font-size:13px;}',
     // The Assistant's one line at the top (it stands in for the form's own intro), with Leave them blank and Clear all under it.
     X + '.oot-af-note.oot-af-one{display:block;padding:0 !important;border:0;background:none;font:600 15px/1.35 "Exo 2",sans-serif;color:#e8f0ff;}',
     X + 'body.light .oot-af-note.oot-af-one{background:none;color:#0b1830;}',
@@ -164,6 +166,14 @@
     if (doc.getElementById('oot-af-style')) return;
     var st = doc.createElement('style'); st.id = 'oot-af-style'; st.textContent = css;
     (doc.head || doc.documentElement).appendChild(st);
+  }
+  /** The grey "optional" tag the Assistant puts by an empty optional field's label, for a form's own always-optional
+   *  field (the gig offer's and rehearsal's "Answer by"). It stays when the Assistant ends; the Assistant adds none
+   *  beside it (the label already says optional). */
+  function optionalTag() {
+    inject();
+    var tag = doc.createElement('span'); tag.className = 'oot-af-opt oot-af-opt-keep'; tag.textContent = 'optional';
+    return tag;
   }
 
   // ── Fill engine ──
@@ -366,7 +376,7 @@
     Array.prototype.forEach.call(doc.querySelectorAll('.oot-af'), function (el) { el.classList.remove('oot-af', 'oot-af-bar'); el.removeAttribute('data-af'); });
     Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-note, .oot-af-need'), function (el) { el.remove(); });
     Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), unlit);
-    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-ph, .oot-af-opt'), function (el) { el.remove(); });
+    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-ph, .oot-af-opt:not(.oot-af-opt-keep)'), function (el) { el.remove(); });
     showIntro(s);
   }
 
@@ -746,6 +756,7 @@
     fill: fill, clear: function () { clear(active); }, end: function () { end(active); }, session: function () { return active; },
     /** The next fill is the Assistant's (its note counts what it filled). js/oot-assist-ui.js calls this before it opens a form. */
     fromAssistant: function () { nextFromAssistant = true; setTimeout(function () { nextFromAssistant = false; }, 10000); },
+    optionalTag: optionalTag,
     fillGig: fillGig, fillRehearsal: fillRehearsal, fillSuggestion: fillSuggestion, fillAnnouncement: fillAnnouncement,
     time24: time24, pick: pick
   };

@@ -359,6 +359,10 @@
         var w = doc.createElement('label'); w.className = 'oot-form-label';
         w.style.cssText = 'display:block;font-size:13px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:.5px;margin-bottom:8px;';
         w.textContent = label;
+        if (opt.optional) {   // the Assistant's grey "optional" tag (ASSIST-FIELDS-C), on the form itself
+          var tag = W.OOT_ASSIST && W.OOT_ASSIST.optionalTag ? W.OOT_ASSIST.optionalTag() : null;
+          if (tag) w.appendChild(tag); else w.textContent = label + ' (optional)';
+        }
         var i = doc.createElement(opt.area ? 'textarea' : 'input');
         if (!opt.area) i.type = opt.type || 'text';
         i.className = 'fi2 gof-f-' + key; i.value = f[key] || ''; i.placeholder = opt.ph || '';
@@ -403,7 +407,7 @@
         var i = field(t[0], t[1], { type: 'time' });
         var w = i.parentNode; w.style.flex = '1 1 40%'; w.style.minWidth = '0'; times.appendChild(w);   // two to a row, as the rehearsal form's times
       });
-      field('Answer by (optional)', 'answerBy', { type: 'date' });
+      field('Answer by', 'answerBy', { type: 'date', optional: true });
       if (leader()) {   // the fee is owners' and admins' only: a musician's form has no fee field (they can't read it back)
         var fee = field('Offered fee · leaders only', 'fee', { ph: '$ (only owners and admins see it)', mode: 'decimal' });
         fee.parentNode.classList.add('gof-fee-label');

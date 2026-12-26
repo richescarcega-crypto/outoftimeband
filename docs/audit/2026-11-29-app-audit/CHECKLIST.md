@@ -6235,6 +6235,10 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   field must not reach the live app before the rules do. Rules diff: one optional key, `answerBy`, on proposal create
   (workspace-proof/firestore.rules, regenerated into production/firestore.r968-closed.rules); nothing else changes.
   The propose-rehearsal lesson's form now has one more field: re-film it with REH-VOTE-CARD-REFILM.
+  **Follow-up (Dec 26, ASSIST-FIELDS-C consistency):** both "Answer by" labels (gig offer and rehearsal) now read
+  "Answer by" with the Assistant's grey "optional" tag instead of "(optional)" in the words (OOT_ASSIST.optionalTag;
+  kept when the Assistant ends, and 13 px, as nothing on the gig offer form may be smaller). Proof: GO1
+  (gigoffer.browser.test.mjs) and RVC3 read the tag.
 - [ ] **GOF-NAMES-AND** Side by side on Pat's Home, the gig offer card lists "Still to answer: Jo, Sam" while the
   rehearsal card (as in the pictures) says "Jo and Sam". **Who gets stuck:** nobody; the two cards read differently.
   **Proof of a fix:** the gig offer card's list ends "and Sam" too (gigoffer.browser.test.mjs reads it). Not changed

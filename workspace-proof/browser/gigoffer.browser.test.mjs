@@ -171,6 +171,9 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   await p.fill('#reh-sheet .gof-f-city', 'Harbor City');
   await p.fill('#reh-sheet .gof-f-loadin', '18:30');
   await p.fill('#reh-sheet .gof-f-settime', '20:00');
+  // "Answer by" carries the grey "optional" tag the Assistant's fields use (ASSIST-FIELDS-C), not "(optional)" in its words.
+  assert.equal(await p.locator('#reh-sheet .oot-form-label:has(.gof-f-answerBy)').evaluate((l) => l.firstChild.textContent.trim()), 'Answer by');   // read-only probe
+  assert.equal(flat(await p.locator('#reh-sheet .oot-form-label:has(.gof-f-answerBy) .oot-af-opt').innerText()), 'optional');
   await p.fill('#reh-sheet .gof-f-answerBy', D(23).ymd);   // Sat, Jan 2
   await p.fill('#reh-sheet .gof-f-fee', '600');
   await p.fill('#reh-sheet .gof-f-notes', 'Members’ winter dance. Two sets.');

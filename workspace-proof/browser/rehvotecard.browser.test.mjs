@@ -271,14 +271,16 @@ test('RVC3 REH-VOTE-BY: Pat proposes with an "Answer by" day; Sam’s Home card 
   for (const pg of [p, sp]) pg.on('dialog', (d) => d.dismiss().catch(() => {}));
   const D = plus(A, 4), BY = plus(A, 2);
 
-  // 1. Pat: Calendar ⋮ → Rehearsal proposals → + New proposal. The form has the gig offer's "Answer by (optional)", a date,
+  // 1. Pat: Calendar ⋮ → Rehearsal proposals → + New proposal. The form has the gig offer's "Answer by" with its grey "optional" tag, a date,
   //    after the dates and before Notes.
   await J.openTab(p, 'cal', '#calendar-hero');
   await p.click('#cal-viewbar .cal-more');
   await p.click('#cal-more-menu [data-k="proposals"]'); await p.click('#proposals-list .r828-proposal-add-btn');
   await p.waitForSelector('#reh-sheet .reh-field-answerBy');
   const order = await p.$$eval('#reh-sheet .oot-form-label, #reh-sheet .reh-add-date', (els) => els.map((e) => e.classList.contains('reh-add-date') ? '+' : e.firstChild.textContent.trim()));   // read-only probe
-  assert.deepEqual(order, ['Title', 'Location', 'Dates to choose from', '+', 'Answer by (optional)', 'Notes']);
+  assert.deepEqual(order, ['Title', 'Location', 'Dates to choose from', '+', 'Answer by', 'Notes']);
+  // The gig offer's grey "optional" tag (ASSIST-FIELDS-C) by the label, as on the gig offer form.
+  assert.equal(flat(await p.locator('#reh-sheet .oot-form-label:has(.reh-field-answerBy) .oot-af-opt').innerText()), 'optional');
   assert.equal(await p.getAttribute('#reh-sheet .reh-field-answerBy', 'type'), 'date');
   assert.equal(await p.inputValue('#reh-sheet .reh-field-answerBy'), '', 'empty until chosen');
   await p.fill('#reh-sheet .reh-field-title', 'Album Release Run-through');

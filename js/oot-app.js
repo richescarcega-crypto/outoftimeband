@@ -11342,10 +11342,14 @@ function _ootRehOpenForm(id, opts){
   function render(){
     _ootRehSheet(p ? 'Edit proposal' : 'Propose rehearsal', function(box){
       var f = _ootRehFormDraft;
-      function field(label, key, ph, type){
+      function field(label, key, ph, type, optional){
         var w = document.createElement('label');
         w.style.cssText = 'display:block;font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:8px;'; w.className = 'oot-form-label';
         w.textContent = label.charAt(0) + label.slice(1).toLowerCase();
+        if(optional){   // the gig offer's "Answer by" label: the Assistant's grey "optional" tag (ASSIST-FIELDS-C)
+          var tag = window.OOT_ASSIST && OOT_ASSIST.optionalTag ? OOT_ASSIST.optionalTag() : null;
+          if(tag) w.appendChild(tag); else w.textContent += ' (optional)';
+        }
         var i = document.createElement(key === 'notes' ? 'textarea' : 'input');
         if(type) i.type = type;
         i.className = 'fi2 reh-field-' + key;
@@ -11417,7 +11421,7 @@ function _ootRehOpenForm(id, opts){
       add.onclick = function(){ var last = f.options[f.options.length - 1] || {}; f.options.push({ date: '', startTime: last.startTime || '', endTime: last.endTime || '' }); render(); };
       box.appendChild(add);
       // REH-VOTE-BY: the gig offer's optional "Answer by" day, in the same words and control. Set when proposing.
-      if(!p) field('ANSWER BY (OPTIONAL)', 'answerBy', '', 'date');
+      if(!p) field('ANSWER BY', 'answerBy', '', 'date', true);
       field('NOTES', 'notes', 'Optional');
       var save = document.createElement('button');
       save.type = 'button';
