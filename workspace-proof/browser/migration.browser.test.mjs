@@ -647,7 +647,8 @@ test('MIG5b old payouts keep their reconciled split after the roster changes: Am
   await page.waitForFunction(() => !/Amy Eisenberg Ritz/.test(document.getElementById('ml').innerText), null, { timeout: 15000 });
   // Pay: Harbor Days unchanged; Amy's cut still shown, as a former member; Jim under his new name.
   await J.openPayLog(page);
-  await page.waitForFunction(() => /5 members/.test(document.getElementById('cs').innerText), null, { timeout: 15000 });
+  // PAY-REWORK: the card no longer says "/ N members"; wait for the log instead (the split below shows the roster).
+  await page.waitForFunction(() => /Harbor Days Festival/.test(document.getElementById('pl').innerText), null, { timeout: 15000 });
   const row = page.locator('#pl .pay-log-row', { hasText: 'Harbor Days Festival' });
   assert.match(await row.innerText(), /\$812\.50[\s\S]*You: \$135\.42/);
   await row.click();
