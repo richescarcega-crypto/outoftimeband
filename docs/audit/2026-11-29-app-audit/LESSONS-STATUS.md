@@ -63,6 +63,8 @@ second band. Five lessons name the wrong next lesson; TS1 fails until these are 
 last line changes). Walkthrough-only rows (Get GigLine on your phone, Mark the dates you can't make) aren't videos, so
 no Next line names them.
 
+Dec 25: every filmed lesson now carries today's logo and band photo, so TS-LOGO and TS-PHOTO-REFILM are strict (six lessons' `tutorials/<id>.json` stamps had never been shipped; they matched the installed videos).
+
 Done Dec 25: all five re-filmed under the new order (profile-photo, pay-me, pay, settle-up take 64; notifications take 65).
 
 | Lesson (file) | Ended | Ends now |

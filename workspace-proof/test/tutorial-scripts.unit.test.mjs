@@ -112,8 +112,8 @@ test('TS4 the chat lesson\'s script and Show me guide have its Help title', () =
 // TS-LOGO (the bandleader, Dec 25: "the new logo is not on the overview video. make sure the old logo's been replaced
 // throughout."): no earlier logo file is anywhere a video or the kit reads it from, and every lesson whose footage shows
 // the GigLine logo was filmed with today's logo pack (the kit stamps it into tutorials/<id>.json).
-// Until every lesson in LOGO_LESSONS is re-filmed (LESSONS-STATUS.md), the lessons' part reports as a todo.
-const logoOpts = process.env.OOT_TS_LOGO_STRICT === '1' ? {} : { todo: 'logo lessons being re-filmed (LESSONS-STATUS.md)' };
+// Strict since Dec 25: every lesson in LOGO_LESSONS is re-filmed with today's logo pack (LESSONS-STATUS.md).
+const logoOpts = {};
 test('TS-LOGO every video uses the current logo', logoOpts, async () => {
   const L = await import('../browser/tutorial-logo.mjs');
   const bad = [];
@@ -140,7 +140,7 @@ test('TS-LOGO every video uses the current logo', logoOpts, async () => {
 // from one lesson to the next): no earlier band photo is where the kit reads it, and every lesson filmed on the lesson
 // band shows today's photos. The kit stamps them into tutorials/<id>.json (`photo`). A take with no photo stamp but
 // today's logo stamp was filmed after the logo pack of Dec 25, which came after the photos changed (Dec 24), so it counts.
-// Until the audit's lessons (OLD_PHOTO_LESSONS) are re-filmed, those report as a todo; any other lesson fails at once.
+// The audit's lessons (OLD_PHOTO_LESSONS) were all re-filmed by Dec 25, so TS-PHOTO-REFILM is strict; any other lesson fails at once.
 test('TS-PHOTO every video shows the lesson band\'s current photo', async () => {
   const L = await import('../browser/tutorial-logo.mjs');
   const bad = [], todo = [];
@@ -159,7 +159,7 @@ test('TS-PHOTO every video shows the lesson band\'s current photo', async () => 
   photoTodo.push(...todo);
 });
 const photoTodo = [];
-test('TS-PHOTO-REFILM the audit\'s lessons with the old band photo are re-filmed', process.env.OOT_TS_PHOTO_STRICT === '1' ? {} : { todo: 'old-photo lessons being re-filmed (LESSONS-STATUS.md, Audit Dec 25)' }, () => {
+test('TS-PHOTO-REFILM the audit\'s lessons with the old band photo are re-filmed', {}, () => {   // strict since Dec 25: the audit's lessons are re-filmed
   assert.deepEqual(photoTodo, [], 'lessons still showing the old band photo');
 });
 
