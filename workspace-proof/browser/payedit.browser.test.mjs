@@ -143,7 +143,11 @@ test('PAYEDIT Pat edits a payout with a reason; Sam is told and sees still owed 
   await log.locator('#pl .pay-log-row', { hasText: 'Pier Street Hall' }).click();
   await p.waitForSelector('#oot-pay-split .ps-rows');
   // Order of the payout sheet's buttons: Mark everyone paid, Share as text, Edit payout (outlined), Remove… last.
-  assert.deepEqual((await p.locator('#oot-pay-split .ps-actions > button').allInnerTexts()).map(flat), ['Mark everyone paid', 'Share as text', 'Edit payout', 'Remove this payout…']);
+  // SHEET-ACTIONS (approved Dec 26): a centred pair, the primary on the left; Share as text a quiet link; Remove this
+  // payout the standard can, centred at the bottom.
+  assert.deepEqual((await p.locator('#oot-pay-split .ps-actions > button').allInnerTexts()).map(flat), ['Mark all paid', 'Edit payout']);
+  assert.deepEqual((await p.locator('#oot-pay-split .ps-links > button').allInnerTexts()).map(flat), ['Share as text']);
+  assert.equal(await p.getAttribute('#oot-pay-split .oot-trash-foot .ps-remove.oot-trash', 'aria-label'), 'Remove this payout');
   assert.match(await p.getAttribute('#oot-pay-split .ps-edit', 'class'), /onb-secondary/);
   await shot(p, 'after-payout-sheet-unedited');
   await line(p, 'Sam Okafor').locator('.ps-mark').click();

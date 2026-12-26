@@ -250,11 +250,20 @@ test('Pay rework: one button, a calm summary, the owed notice, the log in ⋮, t
   await p.locator('#pay-balances .pb-requests .pb-row', { hasText: 'Strings' }).click();
   await p.waitForSelector('#oot-pay-req .rq-delete');
   assert.equal(await p.getAttribute('#oot-pay-req .rq-delete', 'aria-label'), 'Delete reimbursement request');
-  assert.equal(await p.locator('#oot-pay-req .ps-del-row .rq-delete.oot-trash').count(), 1, 'at the bottom of the sheet');
-  const pos = await p.evaluate(() => { const t = document.querySelector('#oot-pay-req .rq-delete').getBoundingClientRect(), a = [...document.querySelectorAll('#oot-pay-req .ps-actions button')].pop().getBoundingClientRect(); return t.top >= a.bottom; });
-  assert.ok(pos, 'below the actions, not by the ×');
+  // SHEET-ACTIONS (approved Dec 26): a centred equal pair (140 x 44), the solid primary on the left, Decline solid grey
+  // (no red: red is only for delete); the extra choice a quiet link; the standard 40 px can centred at the bottom.
+  assert.deepEqual((await p.locator('#oot-pay-req .ps-actions > button').allInnerTexts()).map(flat), ['Approve and pay', 'Decline…']);
+  assert.deepEqual((await p.locator('#oot-pay-req .ps-links > button').allInnerTexts()).map(flat), ['Approve, add to the next gig pay']);
+  assert.equal(await p.locator('#oot-pay-req .oot-trash-foot .rq-delete.oot-trash').count(), 1, 'the can in the foot');
+  const geo = await p.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect(), card = r('#oot-pay-req .oot-sheet-card'), t = r('#oot-pay-req .rq-delete'), pn = r('#oot-pay-req .rq-paynow'), dc = r('#oot-pay-req .rq-decline');
+    const mid = (b) => b.left + b.width / 2, dcs = getComputedStyle(document.querySelector('#oot-pay-req .rq-decline'));
+    return { centred: Math.abs(mid(t) - mid(card)) < 2, pairCentred: Math.abs((pn.left + dc.right) / 2 - mid(card)) < 2, last: t.top >= r('#oot-pay-req .ps-links').bottom,
+      can: Math.round(t.width), w: [Math.round(pn.width), Math.round(dc.width)], h: Math.round(pn.height), gap: Math.round(dc.left - pn.right), primaryLeft: pn.left < dc.left, grey: dcs.backgroundColor };
+  });
+  assert.deepEqual(geo, { centred: true, pairCentred: true, last: true, can: 40, w: [140, 140], h: 44, gap: 10, primaryLeft: true, grey: 'rgb(79, 102, 136)' });
   const trash = await p.locator('#oot-pay-req .rq-delete').evaluate((el) => { const c = getComputedStyle(el), r = el.getBoundingClientRect(); return [c.borderTopColor, Math.round(r.width), Math.round(r.height), !!el.querySelector('svg path')]; });
-  assert.deepEqual(trash, ['rgb(255, 71, 87)', 40, 40, true], 'the app’s red trash icon, 40 px');
+  assert.deepEqual(trash, ['rgb(255, 71, 87)', 40, 40, true], 'the app’s standard red can (40 px, as the ×)');
   await shot(p, 'request');
   await p.click('#oot-pay-req .rq-delete');
   await p.waitForSelector('#app-confirm-ok', { state: 'visible' });

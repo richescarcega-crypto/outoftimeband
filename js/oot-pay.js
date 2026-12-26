@@ -217,7 +217,19 @@
     '#oot-pay-kind .pk-row small{display:block;font-size:13.5px;line-height:1.35;color:var(--sh-muted,#c3d3ec);margin-top:3px;}',
     '.oot-pay-sheet #pf .pay-income-note{margin:0 0 4px;font-size:14px;line-height:1.45;}',
     '#pf[data-kind="income"] .psx-costs{display:none !important;}',
-    '.oot-pay-sheet .ps-del-row{display:flex;justify-content:center;margin-top:14px;}',
+    // SHEET-ACTIONS (the bandleader approved, Dec 26): a centred equal pair, 140 x 44 with a 10 px gap (or one centred
+    // primary at 290), never full width; the one solid primary on the left; a decline-type choice solid grey (red is
+    // only for delete); extra choices quiet links; the delete can (the standard 40 px) centred at the bottom, alone.
+    '.oot-pay-sheet .ps-actions.oot-acts{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;}',
+    // The :not(#…) chain outranks the app's full-width sheet buttons (css/oot-accounts.css), as theirs outranks legacy rules.
+    '.oot-pay-sheet .oot-sheet-card .ps-actions.oot-acts > button:not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4){display:inline-flex !important;align-items:center;justify-content:center;width:140px !important;flex:0 0 140px !important;min-width:0 !important;max-width:100% !important;min-height:44px !important;height:44px !important;padding:0 8px !important;border-radius:12px !important;font-size:15px !important;font-weight:700 !important;margin:0 !important;white-space:nowrap !important;}',
+    '.oot-pay-sheet .oot-sheet-card .ps-actions.oot-acts > button:only-of-type:not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4){width:290px !important;flex-basis:290px !important;}',
+    '.oot-pay-sheet .ps-actions.oot-acts > label{flex:1 1 100%;}',
+    '.oot-pay-sheet .oot-sheet-card .ps-actions.oot-acts > button.ps-grey:not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4){background:#4f6688 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:0 !important;}',
+    'body.light .oot-pay-sheet .oot-sheet-card .ps-actions.oot-acts > button.ps-grey:not(#oot-z1):not(#oot-z2):not(#oot-z3):not(#oot-z4){background:#bfcbde !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;}',
+    '.oot-pay-sheet .ps-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:4px;}',
+    '.oot-pay-sheet .ps-quiet.ps-link{font-size:14px;min-height:44px;padding:10px 2px;}',
+    '.oot-pay-sheet .oot-trash-foot{display:flex;justify-content:center;align-items:center;margin-top:12px;}',
     '#oot-pay-kind .pk-chev{color:var(--sh-muted,#c3d3ec);font-size:22px;flex:0 0 auto;}'
   ].join('\n');
   function injectCss() {
@@ -597,6 +609,12 @@
   // PAY-CONSISTENCY (Dec 11): every Pay sheet (Split gig pay, Request reimbursement, a payout, a person, Mark paid,
   // Who’s owed, the report…) is the app's standard sheet, .oot-action-backdrop > .oot-action-sheet, as the ⋮ menus are:
   // gold title top left, round × top right, the title row pinned while the body scrolls; × and the backdrop close it.────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** The sheet's delete: the standard red can, alone, centred at the bottom (js/oot-close.js's _ootTrashInFoot when it's there). */
+  function trashInFoot(ov, btn) {
+    var box = ov.querySelector('.oot-sheet-card');
+    if (typeof window._ootTrashInFoot === 'function') return window._ootTrashInFoot(box, btn);
+    var foot = document.createElement('div'); foot.className = 'oot-trash-foot'; foot.appendChild(btn); box.appendChild(foot);
+  }
   function sheet(id, title, body, opts) {
     injectCss();
     var ov = document.getElementById(id); if (ov) ov.remove();
@@ -655,12 +673,12 @@
       // Pay take-12 review: the expenses taken off the top are stored as "Expenses", so they read "Expenses: $150.00", not
       // "Expenses: Expenses $150.00"; a bandmate's own costs keep their label ("Gas for the PA run $40.00 (Sam, paid back)").
       (costs.length ? '<div class="ps-costs">Expenses: ' + costs.map(function (k) { return (k.label && k.label !== 'Expenses' ? esc(k.label) + ' ' : '') + fmt(k.cents) + (k.paidBy ? ' (' + esc(k.paidByName || 'a bandmate') + ', paid back)' : ''); }).join(' · ') + '</div>' : '') +
-      '<div class="ps-rows">' + rows + (editHook('extraRows', g, people) || '') + '</div><div class="ps-actions">' +
-      (canPay && unpaid.length ? '<button type="button" class="onb-primary ps-markall">' + (unpaid.length === 1 ? 'Mark paid' : 'Mark everyone paid') + '</button>' : '') +
-      '<button type="button" class="onb-secondary ps-share">Share as text</button>' +
+      '<div class="ps-rows">' + rows + (editHook('extraRows', g, people) || '') + '</div><div class="ps-actions oot-acts">' +
+      // SHEET-ACTIONS: a centred pair, the one solid primary on the left; Share as text is a quiet link.
       // PAY-EDIT-HISTORY (Dec 11): owners and admins correct a payout in place; a musician who played reports a problem.
+      (canPay && unpaid.length ? '<button type="button" class="onb-primary ps-markall">' + (unpaid.length === 1 ? 'Mark paid' : 'Mark all paid') + '</button>' : '') +
       (canPay ? '<button type="button" class="onb-secondary ps-edit">Edit payout</button>' : '') +
-      (canPay ? '<button type="button" class="ps-remove">Remove this payout…</button>' : '') + '</div>' +
+      '</div><div class="ps-links"><button type="button" class="ps-quiet ps-link ps-share">Share as text</button></div>' +
       (editHook('reportHtml', g) || '');
     var ov = sheet('oot-pay-split', g.venue || 'Payout', body);
     ov.setAttribute('data-pay-id', String(g.id));
@@ -674,8 +692,8 @@
     var all = ov.querySelector('.ps-markall');
     if (all) all.onclick = function () { markPaid(unpaid.map(function (x) { return { id: x.id, name: nameOf(x.id, lu, g), cents: x.due - x.paid }; }), g); };
     ov.querySelector('.ps-share').onclick = function () { shareText((g.venue || 'Payout') + '.txt', L().gigText(g, rost, { dateLabel: dateLabel(g.date) })); };
-    var rm = ov.querySelector('.ps-remove');
-    if (rm) rm.onclick = function () { removePayout(g, row, ov); };
+    // Remove this payout… (asks first, wording unchanged): the standard red can, centred at the bottom (SHEET-ACTIONS).
+    if (canPay) trashInFoot(ov, _ootTrashBtn('Remove this payout', function () { removePayout(g, row, ov); }, 'ps-remove'));
   }
   /**
    * Remove this payout… (PAY-EDIT, Dec 11): with payments recorded for it, the confirm offers "Also undo the N
@@ -1098,17 +1116,14 @@
       '<div class="rq-state" data-state="' + st.state + '" style="margin:10px 0 4px"><span class="ps-st ' + (st.state === 'paid' ? 'paid' : st.state === 'declined' ? 'neg' : 'owed') + '"><span class="pl-dot"></span>' + esc(st.text) + '</span></div>' +
       (r.photo ? '<img class="rq-receipt" alt="Receipt for ' + esc(r.label) + '" src="' + esc(r.photo) + '" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin:8px 0;object-fit:contain">' : '<div class="onb-muted" style="margin:6px 0">No receipt photo.</div>') +
       '<div class="onb-muted" style="font-size:12.5px">A reimbursement: kept apart from pay in every report.</div>' +
-      (canDecide ? '<div class="ps-actions"><button type="button" class="onb-primary rq-paynow">Approve and pay now</button><button type="button" class="onb-secondary rq-next">Approve, add to the next gig pay</button><button type="button" class="ps-remove rq-decline">Decline…</button></div>' : '');
+      (canDecide ? '<div class="ps-actions oot-acts"><button type="button" class="onb-primary rq-paynow">Approve and pay</button><button type="button" class="ps-grey rq-decline">Decline…</button></div>' +
+        '<div class="ps-links"><button type="button" class="ps-quiet ps-link rq-next">Approve, add to the next gig pay</button></div>' : '');
     var ov = sheet('oot-pay-req', r.label || 'Paid-back request', body);
-    // PAY-REQ-DELETE (the bandleader, Dec 26: "there should always be a delete… a trash can"): the app's round red
-    // trash icon, beside ×, asks first, then removes the request. Owners and admins may delete any request (the rules
-    // let only them delete pay entries; a musician deleting their own waiting request needs a rules change: CHECKLIST).
+    // PAY-REQ-DELETE (the bandleader, Dec 26: "there should always be a delete… a trash can"): owners and admins may
+    // delete any request (the rules let only them delete pay entries; a musician deleting their own waiting request
+    // needs a rules change: CHECKLIST PAY-REQ-DELETE-OWN-RULES). It asks first. The standard can, centred at the bottom.
     if (admin()) {
-      // The app's delete control (js/oot-close.js), at the bottom of the sheet below the actions (the bandleader,
-      // Dec 26: "the delete button needs to be down at the bottom, not by the close × at the top"). Final look: his pick.
-      var delRow = document.createElement('div'); delRow.className = 'ps-del-row';
-      ov.querySelector('.oot-sheet-card').appendChild(delRow);
-      delRow.appendChild(_ootTrashBtn('Delete reimbursement request', function () {
+      trashInFoot(ov, _ootTrashBtn('Delete reimbursement request', function () {
         var paidOut = st.state === 'paid' || r.inPay;
         appConfirm({ title: 'Delete this reimbursement request?', message: who + (String(r.to) === me() ? ' (you)' : '') + ' · ' + r.label + ' · ' + fmt(r.cents) +
           (paidOut ? ' (any payment already recorded for it stays in the Pay log)' : '') + '. This can’t be undone.', okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function (ok) {
@@ -1127,8 +1142,8 @@
     if (nx) nx.onclick = function () { writeAll([decided({ status: 'approved', next: true })], function () { ov.remove(); toast('Approved: ' + who + '’s ' + r.label + ' goes in the next gig pay', { tone: 'success' }); }); };
     var dc = ov.querySelector('.rq-decline');
     if (dc) dc.onclick = function () {
-      var acts = ov.querySelector('.ps-actions');
-      acts.innerHTML = '<label class="onb-label">Why not? (they’ll see this)<input class="onb-input rq-why" maxlength="140" placeholder="e.g. the band already has a spare"></label><button type="button" class="ps-remove rq-decline-go">Decline request</button><button type="button" class="onb-secondary rq-decline-back">Back</button>';
+      var acts = ov.querySelector('.ps-actions'), links = ov.querySelector('.ps-links'); if (links) links.remove();
+      acts.innerHTML = '<label class="onb-label">Why not? (they’ll see this)<input class="onb-input rq-why" maxlength="140" placeholder="e.g. the band already has a spare"></label><button type="button" class="ps-grey rq-decline-go">Decline</button><button type="button" class="onb-secondary rq-decline-back">Back</button>';
       acts.querySelector('.rq-why').focus();
       acts.querySelector('.rq-decline-back').onclick = function () { requestSheet(id); };
       acts.querySelector('.rq-decline-go').onclick = function () {
@@ -1734,7 +1749,7 @@
       (editHook('bannerHtml', g) || '') +
       '<div class="ps-basis" data-basis="share">Your own pay on this gig. Only the band’s owners and admins see the whole payout.</div>' +
       '<div class="ps-rows">' + row + '</div>' +
-      '<div class="ps-actions"><button type="button" class="onb-secondary ps-share">Share as text</button></div>' +
+      '<div class="ps-links"><button type="button" class="ps-quiet ps-link ps-share">Share as text</button></div>' +
       (editHook('reportHtml', g) || '');
     var ov = sheet('oot-pay-split', g.venue || 'Payout', body);
     ov.setAttribute('data-pay-id', String(g.id)); ov.setAttribute('data-part', partKey(g));

@@ -6273,12 +6273,14 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   would expect closed. **Fix:** drop the `musicianPayout` branch from the create rule (requests stay allowed).
   **Proof:** a rules unit test where a musician's payout is refused and their paid-back request is allowed.
 - [x] **PAY-REQ-DELETE** (the bandleader, Dec 26: "I set up a reimbursement… and now I want to delete it but there's no
-  way… there should always be… a trash can"). A paid-back request's sheet now has the app's round red trash icon at
-  the bottom, below the actions (he moved delete out of the header, Dec 26; the final look follows his pick of the
-  designers' options), for owners and admins (any request, theirs or a bandmate's), per the delete standard (class `oot-trash`, 40 px,
+  way… there should always be… a trash can"). A paid-back request's sheet now has the app's round red trash can
+  (the standard 40 px, as the ×), alone and centred at the bottom (the sheet layout he approved, Dec 26), for owners
+  and admins (any request, theirs or a bandmate's), per the delete standard (class `oot-trash`, 40 px,
   "Delete reimbursement request"). It asks first ("Delete this reimbursement request? … This can't be undone." Delete /
-  Keep it), then removes it: "Reimbursement request deleted". Payouts already had "Remove this payout…" (left as is; the app-wide delete audit decides whether it
-  becomes the icon). **Proof:** payrework (Pat deletes his Strings request after Keep; Sam's own request has no trash).
+  Keep it), then removes it: "Reimbursement request deleted". The same standard on the payout sheet: "Remove this payout…" is the small can in the foot (its confirm unchanged),
+  and both sheets' actions are a centred equal pair (140 x 44, 10 px gap; one primary alone is 290), the one solid
+  primary on the left (Approve and pay; Mark all paid), Decline solid grey (red is only for delete), extra choices
+  (Approve, add to the next gig pay; Share as text) as quiet links (SHEET-ACTIONS). **Proof:** payrework (Pat deletes his Strings request after Keep; Sam's own request has no trash).
   Pictures: `samples/pay-rework/9-*`.
 - [ ] **PAY-REQ-DELETE-OWN-RULES (needs the bandleader's approval: a database rules change).** A musician can't delete
   their own waiting request: firestore.rules `match /pay/{entryId}` allows delete only for owners and admins, so the trash

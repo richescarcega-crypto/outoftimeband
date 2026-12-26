@@ -406,7 +406,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   assert.match(lines.find((x) => x.startsWith('Sam Okafor')), /1\.5 shares Why: Brought the PA \/ gear \$300\.00/);
   assert.match(lines.find((x) => x.startsWith('Rosa Diaz')), /\$150\.00/);
   assert.ok(!lines.some((x) => x.startsWith(SUB_FOR) && /\$[1-9]/.test(x)), 'Eli is paid nothing');
-  assert.equal(flat(await p.innerText('#oot-pay-split .ps-remove')), 'Remove this payout…', 'PAY-FIX: an owner can remove it');
+  assert.equal(await p.getAttribute('#oot-pay-split .ps-remove', 'aria-label'), 'Remove this payout', 'PAY-FIX: an owner can remove it (the can, SHEET-ACTIONS)');
   // Take-12 review: the expenses taken off the top read "Expenses: $150.00", not "Expenses: Expenses $150.00".
   assert.equal(flat(await p.innerText('#oot-pay-split .ps-costs')), 'Expenses: $150.00');
   // DEAD-AIR (Dec 13 review: 7.8 s of silent rings here): the two rows get their own line, ringed as it names them.
