@@ -6023,3 +6023,5 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **ASSIST-REAL-ANDROID** The keyboard going down and the question at the top are proven in desktop Chromium at
   phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
   and sees the card and its buttons without scrolling; then Not quite → the choices in view.
+
+- [x] **CAL-MENU-OFFER-NAMES** (Dec 26, bandleader on his phone): Calendar ⋮ listed "Gig offer" and "Gig offers" one above the other, nearly the same word. Now "New gig offer" (+ icon, "A venue offered a date? Ask the band first") and "Gig offers" ("Who's in · open offers and history"), the same pattern as "New rehearsal proposal" / "Rehearsal proposals" above them. Who gets stuck: anyone reading the menu fast. Proof: guestui GU musician Calendar ⋮ list; CI.

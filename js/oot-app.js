@@ -22705,10 +22705,12 @@ function _ootOpenCalMore(btn){
   if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
   if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
+  // CAL-MENU-OFFER-NAMES (Dec 26: "Gig offer" and "Gig offers" read alike): "New gig offer" then "Gig offers", like the
+  // rehearsal pair above it.
   // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but a guest sends one (GIG-OFFER-ANY-MEMBER).
   if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()){
-    if(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
-    if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in, and history', fn: OOT_GIG_OFFER_UI.openList });
+    if(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend()) items.push({ k:'gigoffer', ico:'+', t:'New gig offer', sub:'A venue offered a date? Ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
+    if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in · open offers and history', fn: OOT_GIG_OFFER_UI.openList });
   }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   // The subtitle names what this menu holds for this person (GIG-OFFER added offers; it read "Rehearsal proposals and
