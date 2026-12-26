@@ -22696,7 +22696,7 @@ function _ootOpenCalMore(btn){
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar options">×</button>' +
     '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
-    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">' + (_ootCan('proposal.read') ? 'Rehearsal proposals and sharing the schedule' : 'Sharing the schedule') + '</div></div></div>';
+    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub"></div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
   var items = [];
@@ -22711,6 +22711,15 @@ function _ootOpenCalMore(btn){
     if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in, and history', fn: OOT_GIG_OFFER_UI.openList });
   }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
+  // The subtitle names what this menu holds for this person (GIG-OFFER added offers; it read "Rehearsal proposals and
+  // sharing the schedule" above a Gig offer row).
+  var _has = function(k){ return items.some(function(it){ return it.k === k; }); };
+  var _subs = [];
+  if(_ootCan('proposal.read')) _subs.push('rehearsal proposals');
+  if(_has('gigoffer') || _has('gigoffers')) _subs.push('gig offers');
+  _subs.push('sharing the schedule');
+  var _sub = _subs.length > 1 ? _subs.slice(0, -1).join(', ') + ' and ' + _subs[_subs.length - 1] : _subs[0];
+  sheet.querySelector('.songs-sheet-sub').textContent = _sub.charAt(0).toUpperCase() + _sub.slice(1);
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.setAttribute('data-k', it.k);
     b.innerHTML = '<span class="songs-sheet-btn-icon">' + it.ico + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + _ootRehEsc(it.t) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootRehEsc(it.sub) + '</span>' : '') + '</span>' + (it.due ? '<span class="oot-count cmm-due" aria-label="' + it.due + ' waiting for you">' + it.due + '</span>' : '');

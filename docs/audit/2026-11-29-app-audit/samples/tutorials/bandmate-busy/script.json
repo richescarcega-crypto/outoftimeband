@@ -14,7 +14,7 @@
     { "id": "day", "who": "pat", "text": "To see who, tap December 18." },
     { "id": "who", "who": "pat", "text": "At the top: Sam Okafor, on bass, is busy from 6:00 to 9:00 PM." },
     { "id": "only", "who": "pat", "text": "Only the time is shared. If you book this day, line up a sub." },
-    { "id": "gig", "who": "pat", "text": "Only owners and admins book gigs. To book one here, tap Gig.", "taps": ["Gig"] },
+    { "id": "gig", "who": "pat", "text": "Owners and admins book gigs; anyone can send a Gig offer. Tap Gig.", "taps": ["Gig"] },
     { "id": "warn", "who": "pat", "text": "Before the gig opens, a note says Sam is busy that day." },
     { "id": "warn2", "who": "pat", "text": "Sam is busy 6 to 9 PM. Book anyway, or line up a sub." },
     { "id": "choose", "who": "pat", "text": "To pick another day instead, tap Choose different date.", "taps": ["Choose different date"] },
