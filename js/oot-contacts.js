@@ -451,7 +451,9 @@
       inp.addEventListener('input', function () { query = inp.value; applyQuery(true); });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; query = ''; applyQuery(); } else if (e.key === 'Enter') inp.blur(); });
       s.querySelector('.ct-search-x').addEventListener('click', function (e) { e.stopPropagation(); inp.value = ''; query = ''; applyQuery(); inp.focus(); });
-      return s;
+      // The wrap is what sticks: a solid strip of the list's own colour, so no card shows round the box's corners.
+      var w = doc.createElement('div'); w.className = 'ct-search-wrap'; w.appendChild(s);
+      return w;
     }
     win.rContacts = function () {
       var el = $('contacts-list'); if (!el) return;
