@@ -25,6 +25,25 @@
  *
  * Danger rows in the ⋮ menus (_ootDangerRow): Cancel… and Delete… are drawn red, Cancel with a ⊘, Delete with a
  * trash can and a divider above it.
+ *
+ * DELETE-CONSISTENCY (the bandleader, Dec 26: "There should always be a delete button: a trash can… sometimes it says
+ * Delete, sometimes it's a red trash can, sometimes both"; then DELETE-CENTRED: "Go with center, and in other instances
+ * within the app where the delete button is the lowest on the screen by itself, it should also be centred, on every
+ * other screen"). On a sheet or detail screen the delete is the round red trash can (40 px, the ×'s size, 44 px tap
+ * ring, the ⋮ Delete row's glyph, --oot-danger), the last thing on the sheet, on its own, centred. No word, no divider,
+ * never full width, never by the ×. It always asks first (appConfirm: "Delete <name>?" · Delete / Keep it).
+ * The sheet's own buttons above it (.oot-acts) are balanced: a centred pair of equal 140 px buttons, or one centred
+ * 290 px primary; a decline-type choice is solid grey (.oot-btn-grey): red is only for delete.
+ * (Pay sheets lay out their own .ps-actions.oot-acts row, js/oot-pay.js; these rules skip it.)
+ *
+ *   _ootTrashBtn(label, onClick, cls) → a new <button class="oot-trash [cls]" aria-label="Delete …" title="Delete …">
+ *   _ootTrashify(button, label)       → turns an existing button into the component (keeps its classes and handler)
+ *   _ootTrashInFoot(box, button)      → the sheet's footer (.oot-sheet-foot, made last in box), the can centred in it
+ *   _ootSheetFoot(box)                → that footer alone
+ *   _ootTrashSvg                      → the glyph alone
+ * In a list row or card (a day card, a chat selection, an announcement): the same 32 px can (oot-trash-sm) at the
+ * row's edge. Show/hide a can with the hidden attribute, never style.display (the look's display wins).
+ * Full inventory and the standard: docs/audit/2026-11-29-app-audit/DELETE-CONTROLS.md.
  */
 (function () {
   if (window._ootCloseify) return;
@@ -78,8 +97,47 @@
     return b;
   }
 
+  /** DELETE-CONSISTENCY: the round red trash can (see the header). */
+  var TRASH = '<svg class="oot-trash-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>';
+  function trashify(b, label) {
+    if (!b) return b;
+    b.innerHTML = TRASH;
+    b.classList.add('oot-trash');
+    if (!b.getAttribute('type')) b.setAttribute('type', 'button');
+    var l = label || b.getAttribute('aria-label') || 'Delete';
+    b.setAttribute('aria-label', l); b.setAttribute('title', l);
+    return b;
+  }
+  function trashBtn(label, onClick, cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (cls) b.className = cls;
+    trashify(b, label);
+    if (onClick) b.onclick = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } onClick(e); };
+    return b;
+  }
+  /** The sheet's footer: one .oot-sheet-foot (also .oot-trash-foot, the name js/oot-pay.js's fallback uses), kept as
+   *  box's last child; the can centred in it, on its own. */
+  function sheetFoot(box) {
+    if (!box) return null;
+    var f = null, k = box.children || [];
+    for (var i = 0; i < k.length; i++) if (k[i].classList && k[i].classList.contains('oot-sheet-foot')) f = k[i];
+    if (!f) { f = document.createElement('div'); f.className = 'oot-sheet-foot oot-trash-foot'; }
+    box.appendChild(f);
+    return f;
+  }
+  function trashInFoot(box, b) {
+    if (!box || !b) return b;
+    var f = sheetFoot(box), old = f.querySelectorAll ? f.querySelectorAll('.oot-trash') : [];
+    for (var i = 0; i < old.length; i++) if (old[i] !== b) old[i].remove();
+    b.classList.remove('oot-trash-sm', 'oot-trash-foot');
+    f.insertBefore(b, f.firstChild);
+    return b;
+  }
+
   // Eight IDs: wins over css/oot-sheets.css (four, and seven for its exceptions) and index.html's per-sheet rules.
   var R = ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) ';
+  var T = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
   var css = [
     // The component. No position here (some closes sit absolutely on a menu or over a photo); a static one becomes
     // relative below so its tap ring has a box to sit in.
@@ -122,7 +180,48 @@
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-label{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{color:#fff !important;-webkit-text-fill-color:#fff !important;background:var(--oot-danger-bg) !important;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger-delete{border-top:1px solid var(--oot-danger-line) !important;margin-top:8px !important;}',
-    R + '.oot-action-sheet .songs-sheet-btn:has(+ .oot-danger-delete){border-bottom:0 !important;}'
+    R + '.oot-action-sheet .songs-sheet-btn:has(+ .oot-danger-delete){border-bottom:0 !important;}',
+
+    // DELETE-CONSISTENCY: the round red trash can, the ×'s size, left of it in the header. Thirteen IDs (T): it wins over
+    // the sheets' generic button looks (css/oot-menu-consistency.css uses up to twelve), so it reads the same everywhere.
+    '.oot-trash{position:relative;}',
+    T + 'button.oot-trash{box-sizing:border-box !important;width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;max-width:40px !important;max-height:40px !important;' +
+      'flex:0 0 40px !important;padding:0 !important;margin:0 !important;border:1.5px solid var(--oot-danger) !important;border-radius:50% !important;' +
+      'background:rgba(255,71,87,.12) !important;background-image:none !important;box-shadow:none !important;text-shadow:none !important;outline-offset:2px;' +
+      'color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;' +
+      'display:inline-flex !important;align-items:center !important;justify-content:center !important;align-self:center !important;font-size:0 !important;line-height:0 !important;letter-spacing:0 !important;' +
+      'transform:none;opacity:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:visible !important;}',
+    T + 'body.light button.oot-trash{background:rgba(200,16,46,.08) !important;}',
+    T + 'button.oot-trash::before{content:"" !important;display:block !important;position:absolute !important;inset:-3px !important;border-radius:50% !important;background:none !important;border:0 !important;}',
+    T + 'button.oot-trash::after{content:none !important;display:none !important;}',
+    T + 'button.oot-trash > svg{display:block !important;width:18px !important;height:18px !important;flex:0 0 18px !important;pointer-events:none !important;}',
+    T + 'button.oot-trash > svg path{fill:currentColor !important;stroke:none !important;}',
+    T + 'button.oot-trash:focus-visible{outline:2px solid var(--sh-focus, #f5c518) !important;}',
+    T + 'button.oot-trash:active{filter:brightness(1.25);transform:scale(.96);}',
+    T + 'button.oot-trash:disabled{opacity:.5;cursor:default;}',
+    T + 'button.oot-trash[hidden]{display:none !important;}',
+    // The small can for list rows and cards (a day card, a chat selection, an announcement): 32 px, the tap ring 44 px.
+    T + 'button.oot-trash.oot-trash-sm{width:32px !important;height:32px !important;min-width:32px !important;min-height:32px !important;max-width:32px !important;max-height:32px !important;flex:0 0 32px !important;}',
+    T + 'button.oot-trash.oot-trash-sm::before{inset:-6px !important;}',
+    T + 'button.oot-trash.oot-trash-sm > svg{width:16px !important;height:16px !important;flex:0 0 16px !important;}',
+    // DELETE-CENTRED (the bandleader, Dec 26: "Go with center"): on a sheet the can is the last thing, on its own,
+    // centred, the standard 40 px; no divider, no strip across the sheet.
+    T + '.oot-sheet-foot{display:flex !important;align-items:center !important;justify-content:center !important;margin:16px auto 2px !important;padding:0 !important;border:0 !important;background:none !important;}',
+    T + '.oot-sheet-foot:not(:has(> :not([hidden]))){display:none !important;}',
+    T + '.oot-sheet-foot > button.oot-trash{margin:0 !important;}',
+    // A small text link inside a card ("Change" beside "Your answer:").
+    T + 'button.oot-link{width:auto !important;min-width:0 !important;max-width:none !important;height:auto !important;min-height:32px !important;margin:0 !important;padding:0 !important;' +
+      'background:none !important;background-image:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;text-shadow:none !important;color:#8ab4ff !important;-webkit-text-fill-color:#8ab4ff !important;' +
+      'font-family:"Exo 2",sans-serif !important;font-size:15px !important;font-weight:600 !important;line-height:1 !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline !important;text-underline-offset:3px;cursor:pointer;display:inline-flex !important;align-items:center !important;flex:0 0 auto !important;}',
+    // The sheet's own buttons (balanced): a centred pair of equal 140 px buttons 10 px apart, or one centred 290 px
+    // primary; never full width. A decline-type choice is solid grey: red is only for delete.
+    T + '.oot-acts:not(.ps-actions){display:flex !important;flex-wrap:nowrap !important;justify-content:center !important;align-items:center !important;gap:10px !important;width:290px !important;max-width:100% !important;margin:14px auto 0 !important;box-sizing:border-box !important;}',
+    T + '.oot-acts:not(.ps-actions) > button{box-sizing:border-box !important;width:140px !important;max-width:100% !important;flex:0 1 140px !important;min-width:0 !important;height:44px !important;min-height:44px !important;padding:0 12px !important;margin:0 !important;' +
+      'border-radius:12px !important;font-family:"Exo 2",sans-serif !important;font-size:15px !important;font-weight:700 !important;line-height:1 !important;letter-spacing:0 !important;text-transform:none !important;' +
+      'display:inline-flex !important;align-items:center !important;justify-content:center !important;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;}',
+    T + '.oot-acts:not(.ps-actions) > button:only-child{width:290px !important;flex:0 1 290px !important;}',
+    T + '.oot-acts:not(.ps-actions) > button.oot-btn-grey{background:#4f6688 !important;background-image:none !important;border:1px solid #4f6688 !important;box-shadow:none !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;}',
+    T + 'body.light .oot-acts:not(.ps-actions) > button.oot-btn-grey{background:#bfcbde !important;border-color:#bfcbde !important;color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;}'
   ].join('\n');
 
   function injectCss() {
@@ -150,6 +249,11 @@
   window._ootCloseify = closeify;
   window._ootIsCloseBtn = isClose;
   window._ootDangerRow = dangerRow;
+  window._ootTrashSvg = TRASH;
+  window._ootTrashify = trashify;
+  window._ootTrashBtn = trashBtn;
+  window._ootTrashInFoot = trashInFoot;
+  window._ootSheetFoot = sheetFoot;
 
   injectCss();
   function start() {

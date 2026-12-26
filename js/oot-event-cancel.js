@@ -347,7 +347,19 @@
     X5 + ' body.light.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget.cal-next-compact .cal-next-gig-time{color:#6b4c00 !important}',
     X5 + ' body.light.oot-band-mode #sc-cal #calendar-hero #cal-next-rehearsal.cal-next-compact .cal-next-gig-time{color:#14468f !important}',
     // The calendar key (Rich, Dec 10): the key drawing, no word chip, on the left under the logo so the right keeps only the two pills.
-    X5 + ' body.oot-band-mode #sc-cal #calendar-hero .oot-hero-actions{left:12px !important;right:auto !important}',
+    // CAL-KEY-OVER-LOGO (Dec 26): only while the two pills show (that is when the key drops below the logo). With no next gig
+    // or rehearsal the key stays top right, where it sat before Dec 10: on the left at the top it covered the band's logo.
+    HB + ':has(.cal-next-compact:not([hidden])) .oot-hero-actions{left:12px !important;right:auto !important}',
+    // With the key top right, the return-to-this-month button (shown on other months) sits just under it, not under its corner.
+    HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:62px !important;transform:none !important}',
+    HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today:active{transform:scale(.96) !important}',
+    '@media (max-width:420px){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:60px !important}}',
+    // …and on a phone held sideways (one 72 px band, no room under the logo) it sits just left of the two pills, centred.
+    // With no pills there, the return button sits just left of the key (it sat under the key's top-right corner).
+    '@media (orientation:landscape) and (max-height:500px) and (min-width:600px){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{right:60px !important;top:12px !important}' +
+      HB + ':has(.cal-next-compact:not([hidden])) .oot-hero-actions{left:auto !important;right:104px !important;top:14px !important;bottom:auto !important}' +
+      // the return-to-this-month button, shown on other months, sat on the Next rehearsal pill there: left of the key.
+      HB + ':has(.cal-next-compact:not([hidden])) #calendar-hero-today{right:152px !important;top:12px !important;bottom:auto !important}}',
     X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn{justify-content:center !important;align-items:center !important}',
     X5 + ' body.oot-band-mode #sc-cal #calendar-hero-menu-btn .calendar-key-img{display:block !important;width:24px !important;height:24px !important}'
   ].join('\n');

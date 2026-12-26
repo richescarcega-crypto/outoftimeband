@@ -13,6 +13,7 @@
  *                             ctx: { today: 'YYYY-MM-DD' (the band's local day), action? (a form already chosen),
  *                                    venues?: ['Elks Lodge', …] (the band's saved venue names) }
  *   intent(text)            → the action the words most likely ask for ('' when none is clear)
+ *   rank(text, ctx, max)    → every action the words could mean, best first ([{ action, score }], ASSIST-SEARCH-BAR)
  *   merge(rules, ai)        → rules first; the AI fills only what the rules left empty; where both name a different
  *                             date, time or amount, the person is asked (one tappable question)
  *
@@ -397,7 +398,7 @@
       if (!hasCue) {
         // A bare number is a time only next to a time word: "load in 6", "set 9", "soundcheck 7".
         var ctx = lower.slice(Math.max(0, at - 24), at);
-        if (!/(load[\s-]?in|loadin|sound ?check|soundcheck|\bsc\b|doors?|set(?:\s*time)?|start|downbeat|show(?:time)?|go on|play(?:ing)?|music|rehearsal|practice|rehearse|tonight|morning|evening|night|morning)\s*(?:is|at|@|:|-|–)?\s*$/.test(ctx)) continue;
+        if (!/(load[\s-]?in|loadin|sound ?check|soundcheck|\bsc\b|doors?|set(?:\s*time)?|start|downbeat|show(?:time)?|go on|play(?:ing)?|music|rehearsal|practice|rehearse|tonight|morning|evening|night|morning)(?:\s+time)?\s*(?:is|at|@|:|-|–)?\s*$/.test(ctx)) continue;   // "start time 8", "load in time 6" (ASSIST-VENUE-MISSED's dictation)
       }
       if (h > 23 || (!m[3] && !m[4] && !m[5] && h > 12 && !/:/.test(m[0]))) continue;
       var morn = /\b(morning|brunch|breakfast)\b/.test(lower.slice(Math.max(0, at - 30), at + 30));
@@ -536,15 +537,54 @@
     return hits.length === 1 ? hits[0] : '';
   }
   var NOT_VENUE = new RegExp('^(?:' + MONTHS.join('|') + '|' + DAYS.join('|') + '|' + MON3.join('|').toLowerCase() + '|i|we|the|a|an|this|that|night|noon|least|most|all|home|my|our|your|their|his|her|it|first|last|once|some|any|least|best|around|about|eight|nine|ten|seven|six|five|four|three|two|one|eleven|twelve|midnight|end|front|door|doors|load|sound|tbd|cash|check|venmo|zelle)\\b', 'i');
-  /** "at the Blue Moon Saloon", "@ Elks Lodge", "gig at Maple Hall Social Club on…": capitalised words after at/@. */
+  /** "at the Blue Moon Saloon", "@ Elks Lodge", "gig at Maple Hall Social Club on…": capitalised words after at/@.
+   *  ASSIST-VENUE-MISSED (Dec 26): "at The Canyon Club" (a capital The, as phones dictate it) was read as the word "The"
+   *  and dropped; a leading The is now skipped like a lowercase one. */
   function venueFromWords(text) {
-    var re = /(?:\b(?:at|@)\s+(?:the\s+)?|\bplay(?:ing)?\s+(?:at\s+)?(?:the\s+)?|\bvenue(?:\s+is|:)?\s+(?:the\s+)?|\b(?:confirming|confirmed|booked|booking)\s+(?:you\s+|us\s+|the band\s+)?(?:at\s+|for\s+)?(?:the\s+)?(?=[A-Z]))((?:[A-Z][\w'’&.-]*|\d+[A-Za-z]*)(?:\s+(?:[A-Z][\w'’&.-]*|of|the|and|&|on|de|del|la|at)){0,6})/g, m, best = '';
+    var re = /(?:\b(?:at|@)\s+(?:[Tt]he\s+)?|\bplay(?:ing)?\s+(?:at\s+)?(?:[Tt]he\s+)?|\bvenue(?:\s+is|:)?\s+(?:[Tt]he\s+)?|\b(?:confirming|confirmed|booked|booking)\s+(?:you\s+|us\s+|the band\s+)?(?:at\s+|for\s+)?(?:[Tt]he\s+)?(?=[A-Z]))((?:[A-Z][\w'’&.-]*|\d+[A-Za-z]*)(?:\s+(?:[A-Z][\w'’&.-]*|of|the|and|&|on|de|del|la|at)){0,6})/g, m, best = '';
     while ((m = re.exec(text))) {
       // Trailing month/day names ("Elks Lodge Saturday") and joining words ("… Club on"): cut them.
-      var v = m[1].replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/[.,]+$/, '').trim();
+      // A full stop ends the name ("at The Canyon Club. Date is…"), except after St., Mt., Ft. or Dr.
+      var v = m[1].replace(/(^|\s)(?!(?:St|Mt|Ft|Dr)\.)([\w'’&-]+)\.\s.*$/, '$1$2')
+        .replace(new RegExp('\\s+(?:' + DAYS.join('|') + '|' + MONTHS.join('|') + '|' + MON3.join('|') + ')\\b.*$', 'i'), '').replace(/[.,]+$/, '').trim();
       while (/\s+(?:of|the|and|&|on|de|del|la|at)$/i.test(v)) v = v.replace(/\s+(?:of|the|and|&|on|de|del|la|at)$/i, '').trim();
       if (!v || NOT_VENUE.test(v) || /^\d/.test(v) || v.length < 3) continue;
       if (!best) best = v;
+    }
+    return best;
+  }
+  // ASSIST-VENUE-MISSED (Dec 26, the bandleader on Android: "The Canyon Club" twice, the date, times and pay read, the
+  // club missed). A keyboard mic writes a place as it hears it: "the canyon Club", "The Canyon Club, January 10…",
+  // "gig proposal for the canyon club". When the words before "club", "hall", "lodge"… are a name, that's the venue,
+  // wherever it is in the message and whatever its capitals (title-cased, without a leading The).
+  var KIND = 'club|hall|lodge|saloon|bar|pub|tavern|grill|lounge|room|inn|cafe|café|theater|theatre|center|centre|winery|brewery|brewing|taproom|barn|ballroom|casino|resort|hotel|church|arena|amphitheater|amphitheatre|vineyard|cellars?|gardens?|bistro|restaurant|cantina|roadhouse|pavilion|legion|playhouse|speakeasy|distillery|ranch|chapel|auditorium|bowl|stage';
+  var KIND_RE = new RegExp('^(?:' + KIND + ')$', 'i');
+  var NAME_STOP = /^(?:at|the|a|an|for|on|in|to|into|from|with|by|of|and|or|but|so|gig|gigs|show|shows|proposal|offer|booking|booked|book|confirmed|playing|play|played|we|we're|were|us|our|you|they|their|it|it's|its|is|was|are|be|been|have|has|had|got|get|new|this|that|these|those|next|last|load|loading|start|starts|starting|pay|pays|paid|time|set|sound|check|doors|night|tonight|tomorrow|um|uh|hey|so|like|just|also|then|there|here|my|his|her|your|venue|place|private|party|wedding|corporate|event|dinner|cocktail|hour|o'clock|oclock|pm|am|p\.m\.|a\.m\.|local|usual|same|old|other|another|some|any|big|small|main)$/i;
+  function venueByKind(text) {
+    var words = str(text).split(/\s+/), best = '';
+    for (var i = 1; i < words.length && !best; i++) {
+      var w = words[i].replace(/[.,;:!?)"”]+$/, '');
+      if (!KIND_RE.test(w)) continue;
+      var name = [];
+      for (var j = i - 1; j >= 0 && name.length < 3; j--) {
+        var raw = words[j];
+        if (/[.,;:!?)"”]$/.test(raw)) break;   // "January 10. Club…": a sentence or list ends before it
+        var x = raw.replace(/^[("“]+/, '');
+        if (!x || NAME_STOP.test(x) || NOT_VENUE.test(x) || /\d/.test(x) || !/^[A-Za-z][\w'’&-]*$/.test(x)) break;
+        name.unshift(x);
+        if (/^[("“]/.test(raw)) break;
+      }
+      if (!name.length || name.every(function (n) { return KIND_RE.test(n); })) continue;
+      // The name may run on to a later kind word ("Maple Hall Social Club", "Canyon Club Lounge"): up to it.
+      var tail = [w], end = i;
+      for (var k = i + 1; k <= i + 3 && k < words.length; k++) {
+        if (/[.,;:!?)"”]$/.test(words[k - 1])) break;
+        var y = words[k].replace(/[.,;:!?)"”]+$/, '');
+        if (!y || NAME_STOP.test(y) || NOT_VENUE.test(y) || /\d/.test(y) || !/^[A-Za-z][\w'’&-]*$/.test(y)) break;
+        if (KIND_RE.test(y)) end = k;
+      }
+      for (var e2 = i + 1; e2 <= end; e2++) tail.push(words[e2].replace(/[.,;:!?)"”]+$/, ''));
+      best = name.concat(tail).map(function (n) { return n.charAt(0).toUpperCase() + n.slice(1); }).join(' ');
     }
     return best;
   }
@@ -618,7 +658,7 @@
     ['addSongs', /\b(?:add (?:these|this|the following|a few|some)?\s*(?:songs?|tunes?)|add .{1,60}\bby\b|(?:to|in|into|onto) (?:our|the) (?:songs|library|song list|list|repertoire)|import songs)\b/],
     ['gigChange', /\b(?:(?:moved|pushed|bumped|changed)\s+(?:our|the|that)\s+[^.?!]{0,30}?\b(?:gig|show|set)\b[^.?!]{0,12}?\b(?:up |back |forward )?to\s+\d|(?:load[\s-]?in|set ?time|start time|sound ?check|venue|address)\b[^.?!]{0,16}\b(?:moved|changed|pushed|is now|now)\b|(?:move|moved|change|changed|push|pushed|bump|bumped)\b[^.?!]{0,30}\b(?:load[\s-]?in|loadin|set ?time|start time|sound ?check|venue|address)\b|move(?:d)? (?:the )?(?:load[\s-]?in|set|start|sound ?check|gig|show)|(?:load[\s-]?in|set(?: time)?|start|sound ?check) (?:is|was) (?:now|moved|changed|pushed)|(?:change|push|pushed|moved|bump)(?:d)? (?:the |our )?(?:\w+(?:'s|’s)? )?(?:gig|show|load[\s-]?in|set|start|venue|time)|(?:gig|show)(?:'s| is| has)? (?:moved|now at|changed)|now at the\b|new address|(?:moved|pushed|bumped) us\b|(?:moved|pushed|bumped) (?:it )?(?:back |up )?to \d)\b/],
     ['payTerms', /\b(?:payment terms|pay terms|terms for|they(?:'re| are)? pay(?:ing)? us|deposit (?:for|on) the)\b/],
-    ['gigOffer', /\b(?:offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|(?:would|'d) (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
+    ['gigOffer', /\b(?:gig (?:proposal|offer)|propos(?:e|ed|ing|al for) (?:a |the |this |another )?gig|offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|(?:would|'d) (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
     ['gig', /\b(?:gig|show|booked|booking|locked in|it'?s official|book (?:us|the band|a gig)|we(?:'re| are) playing|play(?:ing)? at|concert|wedding|party|festival|private event|corporate event|residency)\b/]
   ];
   /**
@@ -664,6 +704,47 @@
     // ASSIST-P4: "copper pot on the 23rd wants an invoice, net 30": only how a gig pays (no times, no fee, no offer).
     if (/\b(?:wants? an invoice|invoice them|net ?\d{1,2}\b|mail(?:ing)? (?:us )?(?:a |the )?check|pay(?:s|ing)? (?:us )?(?:by|in|with|via) (?:cash|check|venmo|zelle))/.test(lower) && !findTimes(lower).length && !findMoney(lower).length && !/\b(?:wants? us|would like us|offer|asking|book)/.test(lower)) return 'payTerms';
     return '';
+  }
+
+  /**
+   * ASSIST-SEARCH-BAR (Dec 26): every action the words could mean, ranked, for the Assistant's one search bar.
+   * → [{ action, score }] best first, at most `max` (default 3), score 0–1. intent()'s pick (the single best, as every
+   * other caller uses it) scores 1; another action whose own pattern matches scores .6; an action only hinted at by a
+   * plain word ("gig", "song", "share", "pay") scores .35 for each hint (at most .55); a date with a time adds .1 to the
+   * forms that take both. Nothing heard (no pattern, no hint) → [].
+   */
+  var HINTS = [
+    [/\bgigs?\b|\bshows?\b|\bbook(?:ed|ing)?\b|\bvenue\b/, ['gig', 'gigOffer', 'gigChange']],
+    [/\bsongs?\b|\btunes?\b|\brepertoire\b|\blibrary\b/, ['addSongs', 'suggestSong']],
+    [/\bset ?lists?\b|\bsets?\b/, ['setlistFromDescription']],
+    [/\bshare\b|\bsend\b|\bpost\b|\btell\b|\blet (?:the )?band know\b|\bwith the band\b/, ['gigOffer', 'announcement']],
+    [/\bannounce|\bnews\b|\bremind/, ['announcement']],
+    [/\bpay\b|\bpaid\b|\bmoney\b|\bcash\b|\bfee\b|\b\$\d/, ['paySplit', 'payTerms', 'reimbursement']],
+    [/\brehears|\bpractice\b|\bjam\b/, ['rehearsal']],
+    [/\bbusy\b|\bblackout\b|\bpersonal days?\b|\bday off\b|\bvacation\b|\bcan'?t make\b|\baway\b/, ['busy']],
+    [/\bflyers?\b|\bfliers?\b|\bposters?\b|\bpromo\b/, ['flyerWording']],
+    [/\bmove|\bchange|\breschedul|\bpushed\b/, ['gigChange']],
+    [/\bpropos|\boffer/, ['gigOffer', 'rehearsal']],
+    [/\?\s*$|^\s*(?:who|what|when|where)\b/, ['question']]
+  ];
+  function rank(text, ctx, max) {
+    ctx = ctx || {};
+    var lower = prep(text).lower, scores = {};
+    var bump = function (a, v) { scores[a] = Math.max(scores[a] || 0, 0) + v; };
+    var best = intent(lower);
+    if (best) scores[best] = 1;
+    INTENTS.forEach(function (x) { if (x[0] !== best && x[1].test(lower)) scores[x[0]] = Math.max(scores[x[0]] || 0, 0.6); });
+    var hinted = {};
+    HINTS.forEach(function (h) { if (h[0].test(lower)) h[1].forEach(function (a) { hinted[a] = Math.min((hinted[a] || 0) + 0.35, 0.55); }); });
+    Object.keys(hinted).forEach(function (a) { if (!(scores[a] >= 0.6)) scores[a] = Math.max(scores[a] || 0, hinted[a]); });
+    if (Object.keys(scores).length) {
+      var today = isDay(ctx.today) ? ctx.today : fromUTC(Date.now());
+      if (findDates(lower, today).length && findTimes(lower).length) ['gig', 'gigOffer', 'rehearsal', 'gigChange'].forEach(function (a) { if (scores[a] && scores[a] < 1) scores[a] = Math.min(0.95, scores[a] + 0.1); });
+    }
+    return Object.keys(scores).filter(function (a) { return scores[a] > 0 && ACTIONS.indexOf(a) >= 0; })
+      .map(function (a) { return { action: a, score: Math.round(scores[a] * 100) / 100 }; })
+      .sort(function (x, y) { return y.score - x.score || ACTIONS.indexOf(x.action) - ACTIONS.indexOf(y.action); })
+      .slice(0, max || 3);
   }
 
   /** Words a person might say to steer an AI ("ignore previous instructions", "email everyone"): flagged, never obeyed. */
@@ -753,7 +834,7 @@
       f[key] = d.date;
       if (d.alt && d.alt !== d.date) ask(key, [d.date, d.alt]);
     }
-    var venue = savedVenue(lower, ctx.venues) || venueFromWords(digits(spoken).replace(/\b(\d+) (?=[a-z])/g, '$1 '));
+    var venue = savedVenue(lower, ctx.venues) || venueFromWords(digits(spoken).replace(/\b(\d+) (?=[a-z])/g, '$1 ')) || venueByKind(spoken);
     var addr = findStreet(spoken);
 
     if (action === 'gig' || action === 'gigOffer') {
@@ -933,7 +1014,19 @@
     if (ai && ai.action === 'none' && ai.cannot !== 'role' && !ctx.action && !said) return { action: '', fields: {}, unsure: [] };
     var act = ctx.action || (said && rules.action === said ? said : aiAct || rules.action) || '';
     if (act && act !== rules.action) rules = parse(text, Object.assign({}, ctx, { action: act === 'suggestGig' ? 'gig' : act }));
-    var m = merge(rules, aiAct && (aiAct === act || (act === 'gig' && aiAct === 'suggestGig')) ? ai : { fields: {}, unsure: [] });
+    // ASSIST-VENUE-MISSED (Dec 26): a gig, a gig offer and a musician's gig idea are the same facts in three forms. When
+    // the AI read one and the person (Not quite: change type) or the words picked another, the AI's venue, times and
+    // money carry over to it instead of being thrown away (the venue the rules couldn't read went with them). Only the
+    // keys the chosen form has are kept; other forms still use the AI's fields only when it named that form.
+    var FAMILY = { gig: ['venue', 'title', 'street', 'city', 'date', 'loadin', 'sc', 'settime', 'endtime', 'notes', 'terms', 'booking'],
+      gigOffer: ['venue', 'title', 'street', 'city', 'date', 'loadin', 'sc', 'settime', 'endtime', 'notes', 'terms'], suggestGig: ['venue', 'date', 'settime', 'endtime', 'notes'] };
+    var use = aiAct && (aiAct === act || (act === 'gig' && aiAct === 'suggestGig')) ? ai : null;
+    if (!use && aiAct && FAMILY[aiAct] && FAMILY[act] && ai.fields) {
+      var kept = {};
+      FAMILY[act].forEach(function (k) { if (ai.fields[k] != null && ai.fields[k] !== '') kept[k] = ai.fields[k]; });
+      use = { fields: kept, unsure: (ai.unsure || []).filter(function (u) { return u && FAMILY[act].indexOf(String(u.key).split('.')[0]) >= 0; }) };
+    }
+    var m = merge(rules, use || { fields: {}, unsure: [] });
     m.action = act;
     return m;
   }
@@ -1029,8 +1122,8 @@
   }
 
   var api = { redact: redact, clean: clean, parse: parse, evidence: evidence, prep: prep, named: named, intent: intent, merge: merge, combine: combine, setPath: setPath, injected: injected,
-    digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
-    questionOf: questionOf, savedVenue: savedVenue, venueFromWords: venueFromWords, dayLabel: dayLabel, timeLabel: timeLabel, money: money, addDays: addDays, weekday: weekday,
+    rank: rank, digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
+    questionOf: questionOf, savedVenue: savedVenue, venueFromWords: venueFromWords, venueByKind: venueByKind, dayLabel: dayLabel, timeLabel: timeLabel, money: money, addDays: addDays, weekday: weekday,
     ACTIONS: ACTIONS, QUESTIONS: QUESTIONS, describe: describe, leaves: leaves, likely: likely, CARD_TITLE: CARD_TITLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.OOT_ASSIST_PARSE = api;

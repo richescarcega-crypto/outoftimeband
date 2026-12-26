@@ -80,7 +80,8 @@
     watchReturn();
     stats.pops += 1; cur = d; lastIntent = now(); intentOn = topLayer(null);
     var what = 'stay';
-    try { what = cfg.back(); } catch (err) { try { console.warn('[back]', err); } catch (x) {} }
+    if (backToLanded()) what = 'find-return';
+    else try { what = cfg.back(); } catch (err) { try { console.warn('[back]', err); } catch (x) {} }
     root.__ootLastBack = what;
     watchReturn();
     // A level still open with no entry left for it (a screen that replaced the one closed): give it one now.
@@ -110,6 +111,7 @@
     try { if (cfg && cfg.extra) cfg.extra().forEach(function (el) { if (found.indexOf(el) < 0) found.push(el); }); } catch (e) {}
     var list = found.filter(function (el) {
       if (!shown(el)) return false;
+      if (el.hasAttribute && el.hasAttribute('data-oot-transit')) return false;   // a ⋮ Find tapped through, unseen (FIND-RETURN)
       for (var p = el.parentElement; p; p = p.parentElement) if (found.indexOf(p) >= 0 && shown(p)) return false;   // count the outer one only
       return true;
     });
@@ -135,9 +137,16 @@
   var rets = [], reopening = false;
   function pushRet(box, reopen, scrollSel, wait) {
     var sc = scrollerIn(box, scrollSel);
-    rets.push({ bd: box, reopen: reopen, scrollSel: scrollSel, scroll: scrollTopOf(sc), at: now(), wait: wait || 1500, tab: tabNow(), band: bandNow(), under: topLayer(box), child: null, goneAt: 0 });
+    var r = { bd: box, reopen: reopen, scrollSel: scrollSel, scroll: scrollTopOf(sc), at: now(), wait: wait || 1500, tab: tabNow(), band: bandNow(), under: topLayer(box), child: null, goneAt: 0 };
+    rets.push(r);
     if (rets.length > 6) rets.shift();
+    return r;
   }
+  /** A walkthrough started from Find anything is still running: what the person taps inside it (a tab, a Save) is a step
+      of the walkthrough, not leaving Find behind; its Exit brings Find back (FIND-RETURN). */
+  function guideRunning() { for (var i = 0; i < rets.length; i++) if (rets[i].guide && rets[i].child && shown(rets[i].child)) return i; return -1; }
+  /** Start over (the person went somewhere, or finished a job): everything above a running walkthrough goes. */
+  function dropAll() { var g = guideRunning(); rets = g >= 0 ? rets.slice(0, g + 1) : []; }
 
   doc.addEventListener('click', function (e) {
     var t = e.target;
@@ -149,9 +158,12 @@
     // A tap on the page in the moment between a screen closing and its menu coming back: the person carried on from
     // the tab, so the menu stays closed (it must never pop up over what they tapped next).
     var pend = rets[rets.length - 1];
-    if (!reopening && pend && pend.child && !shown(pend.child) && !(pend.child.isConnected && pend.child.contains(t))) rets = [];
+    if (!reopening && pend && pend.child && !shown(pend.child) && !(pend.child.isConnected && pend.child.contains(t))) dropAll();
+    // FIND-RETURN: Take me there landed on a tab with nothing open over it (a hint: "Tap the date…"); the phone's Back
+    // brings Find back until the person taps anything, which means they carried on from there.
+    if (!reopening && pend && pend.landed) rets = [];
     // A tab in the tab bar, or the trail's ‹ Back to …: the person went somewhere; nothing to come back to.
-    if (!reopening && t.closest('[id^="tb-"], #oot-trail-back')) rets = [];
+    if (!reopening && t.closest('[id^="tb-"], #oot-trail-back')) dropAll();
     // A tap elsewhere before the row's screen came up (the row opened a panel in the tab, and the person carried on
     // from there): that row isn't where the next screen came from.
     var lastR = rets[rets.length - 1];
@@ -164,7 +176,10 @@
     var fgo = t.closest('#oot-find .fnd-go, #oot-find .fnd-body [data-l], #oot-find .fnd-body [data-k]');
     if (fgo && root.OOT_FIND) {
       var fb = doc.getElementById('oot-find'), fi = fb.querySelector('#fnd-input'), fq = fi ? fi.value : '';
-      pushRet(fb, function () { return root.OOT_FIND.open({ q: fq }); }, '.fnd-body', 2500);
+      // The list scrolls in .fnd-card (FIND-RETURN: .fnd-body never scrolls, so the place was always lost).
+      var fr = pushRet(fb, function () { return root.OOT_FIND.open({ q: fq, back: true }); }, '.fnd-card', 2500);
+      fr.find = true;
+      if (fgo.hasAttribute('data-guide')) fr.guide = true;   // ☝ Show me: a walkthrough, on the screen itself
     }
     // …and the same from Help's search (its Take me there).
     var hgo = t.closest('#oot-help .hlp-ff-go');
@@ -189,37 +204,71 @@
       // Which screen the close was for: only closing the screen the menu opened brings the menu back (a "Not now" on
       // a dialog that follows a Send is the end of that job, not a step back).
       intentOn = null; var ls = layers(); for (var i = ls.length - 1; i >= 0; i--) if (ls[i] === t || ls[i].contains(t)) { intentOn = ls[i]; break; }
+      var gd = t.closest('#oot-guide'); if (gd) intentOn = gd;   // a walkthrough's ✕ Exit (it sits over every layer)
     }
   }, true);
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') { lastIntent = now(); intentOn = topLayer(null); } }, true);
 
   // Stage mode is the one exception: after a song or a set the band is back on the setlist it played, not on a menu.
-  function STAGE(el) { return !!(el && el.id && /^oot-stage/.test(el.id)); }
+  // From Find anything only Stage mode itself is the exception: its printable setlist and Stage settings come back to the
+  // results like any other screen (FIND-RETURN).
+  function STAGE(el, r) { return !!(el && el.id && (r && r.find ? el.id === 'oot-stagemode' : /^oot-stage/.test(el.id))); }
   function watchReturn() {
     var r = rets[rets.length - 1]; if (!r) return;
     if (r.bd.isConnected && shown(r.bd)) { if (!r.child && now() - r.at > r.wait) rets.pop(); return; }   // the row kept its menu open
     var top = topLayer(null);
     if (!r.child) {
-      if (top && top !== r.under) { r.child = top; if (STAGE(top)) r.done = true; return; }
-      if (now() - r.at > r.wait) { rets.pop(); later(30); }   // it opened nothing (a setting, a tab): nothing to come back to
+      if (r.guide) { var gd = doc.getElementById('oot-guide'); if (gd) { r.child = gd; return; } }
+      // The same screen back by itself (Take me there found nothing to open, so Find stayed on its results): it is the
+      // return already; the place under it now waits for it to close.
+      if (top && r.bd.id && top.id === r.bd.id && top !== r.bd) { rets.pop(); var bl = rets[rets.length - 1]; if (bl) { bl.child = top; bl.goneAt = 0; } return; }
+      if (top && top !== r.under) { r.child = top; if (STAGE(top, r)) r.done = true; return; }
+      if (now() - r.at > r.wait) {
+        // FIND-RETURN: Take me there went to a tab and opened nothing over it: the phone's Back brings the results back
+        // (until the person taps anything there).
+        if (r.find && !r.guide && !top) { r.landed = true; return; }
+        rets.pop(); later(30);   // it opened nothing (a setting, a tab): nothing to come back to
+      }
       return;
     }
+    if (r.landed) return;
     if (shown(r.child)) { r.goneAt = 0; return; }
     if (top && top !== r.under) {   // one screen handed over to the next: follow it
       if (now() - lastIntent > 1200 || lastIntent < r.at) r.done = true;   // …after a Save or Send (a "Tell the band?" that follows): the job is done
-      r.child = top; r.goneAt = 0; if (STAGE(top)) r.done = true; return;
+      r.child = top; r.goneAt = 0; if (STAGE(top, r)) r.done = true; return;
     }
-    // Gone for a moment only? (Help redraws itself when a lesson closes.) Look again before calling it closed.
-    if (!r.goneAt) { r.goneAt = now(); setTimeout(watchReturn, 200); return; }
-    if (now() - r.goneAt < 180) return;
+    // MENU-RETURN-FLASH (Dec 26: "it first flashes the tab I'm on … then the menu comes up"): a screen the person
+    // closed themselves (its ×, Cancel, a tap outside, Escape or Back, made after the row was tapped) puts its menu
+    // back in the same moment it goes, before the next frame is drawn: the menu is simply there, as if the screen was
+    // lifted off it. Anything else that took a screen away (a Save, a Send, a redraw) is looked at again a moment later
+    // before it is called closed: it may be gone for a moment only.
+    var meant = !r.done && top === r.under && intentOn === r.child && lastIntent >= r.at && now() - lastIntent <= 1200;
+    if (!meant) {
+      if (!r.goneAt) { r.goneAt = now(); setTimeout(watchReturn, 200); return; }
+      if (now() - r.goneAt < 180) return;
+    }
     rets.pop();
     if (bandNow() !== r.band) { rets = []; return; }   // another band
     // Finished (saved, sent) or went elsewhere. The close must be one made after the row was tapped: a × tapped on the
     // screen before (then the menu, the row and a Send, all within a second) is not this screen's close.
-    if (r.done || top !== r.under || now() - lastIntent > 1200 || lastIntent < r.at || intentOn !== r.child) { rets = []; return; }
+    if (r.done || top !== r.under || now() - lastIntent > 1200 || lastIntent < r.at || intentOn !== r.child) { dropAll(); return; }
     var el = reopen(r);
     var below = rets[rets.length - 1];
-    if (el && below) { below.child = el; below.goneAt = 0; }   // the place under this one now waits for it to close
+    // The place under this one now waits for it to close (a running walkthrough keeps waiting for its Exit).
+    if (el && below && !(below.guide && below.child && shown(below.child))) { below.child = el; below.goneAt = 0; }
+  }
+  /** The phone's Back on the tab Take me there landed on: Find comes back with its words (FIND-RETURN). */
+  function backToLanded() {
+    var r = rets[rets.length - 1];
+    // Landed, or about to be: Take me there has had its moment to open something, and nothing is open.
+    var going = false; try { going = !!(root.OOT_FIND && root.OOT_FIND.going && root.OOT_FIND.going()); } catch (e) {}
+    if (!r || !(r.landed || (r.find && !r.guide && !r.child && !going)) || topLayer(null) || bandNow() !== r.band) return false;
+    rets.pop();
+    var el = reopen(r);
+    if (!el) { rets = []; return false; }
+    var below = rets[rets.length - 1];
+    if (below) { below.child = el; below.goneAt = 0; }
+    return true;
   }
   function usable(el) {
     if (!el.isConnected || !shown(el)) return false;
@@ -254,7 +303,9 @@
       root.addEventListener(t, function () { sync(true); setTimeout(function () { sync(true); }, 0); setTimeout(function () { sync(false); }, 350); }, false);
     });
     // A level opened or closed without a tap (a notice, a deep link, a timer, a Save that closes its sheet).
-    var mo = new MutationObserver(function () { later(60); });
+    // MENU-RETURN-FLASH: a screen opened from a menu that has just been taken away is looked at in the same moment
+    // (the observer runs before the next frame is drawn), not on the next count a moment later.
+    var mo = new MutationObserver(function () { var r = rets[rets.length - 1]; if (r && r.child && !reopening && !shown(r.child)) watchReturn(); later(60); });
     var start = function () { mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); later(60); };
     if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
   }

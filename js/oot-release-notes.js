@@ -18,8 +18,19 @@
   'use strict';
 
   var RELEASES = [
+    { date: '2026-12-26-2', notes: [
+      'Rehearsal votes are on Home now, in a blue card under any gig offer. Tap Yes, Maybe or Can\'t right there, or Choose dates when there are several. The card then shows your answer, with Change my answer.',
+      'Whoever proposed a rehearsal, and the band\'s owner and admins, see on Home who\'s still to answer, with See who\'s in and a link to nudge them.',
+      'Pay is calmer: one card with the band\'s pay and your pay this year, and one button, + New transaction, for Split gig pay, Reimbursement or Other income (tips and merch). Who\'s owed is one short line you tap to open, and the Pay log is in Pay ⋮.',
+      'Musicians: Pay shows what the band owes you, your pay this year and + Ask to be paid back. Only the bandleader and admins split gig pay.',
+      'A bandleader with no admin to approve it records their own reimbursement straight away.'
+    ] },
     { date: '2026-12-26', notes: [
-      'Anyone in the band can now send a gig offer: Calendar, tap the date, Gig offer. The band answers In, Maybe or Out, and the bandleader books it. Only owners and admins see the offered fee.'
+      'Anyone in the band can now send a gig offer: Calendar, tap the date, Gig offer. The band answers In, Maybe or Out, and the bandleader books it. Only owners and admins see the offered fee.',
+      'New: the Assistant. Home ⋮ → Assistant. Type what you want, like "a venue offered us Feb 14", and it fills in the form for you. It always shows you what it will save first, and nothing is saved until you tap to confirm.',
+      'Help has a new Start here: a few short steps to get the app on your phone, add your photo, mark the dates you can\'t make and tell the band how to pay you, with a count of what you\'ve done.',
+      'Works better on iPads and Android tablets, and you can now turn your phone or tablet sideways.',
+      'Lessons in Help are re-filmed to match the app as it is now.'
     ] },
     { date: '2026-12-25', notes: [
       'New: Who sees the band\'s money, in Pay ⋮ or Mates ⋮. The band\'s owner or admins choose: bandmates see the whole Pay log and each gig\'s payment, or each musician sees only their own pay.',

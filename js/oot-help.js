@@ -2,8 +2,9 @@
  * OOT_HELP — Help & tutorials (Home ⋮): the lesson list and the player (moved out of index.html, Dec 9, tutorial track).
  *
  * The list (TUTORIALS-REORG, the bandleader, Dec 25: TUTORIALS-REORG.md): the overview first and big ("Watch first";
- * once watched it folds to one row), then Start here, then nine headings in the order a band learns the app, then the
- * standout lessons. No role section: every lesson is for everyone, and a small Bandleader tag marks the ones whose main
+ * once watched it folds to one row), then Start here, then nine headings in the order a band learns the app. The
+ * "What … does best" poster shelf that sat under them is gone (HELP-SHELF-REVIEW, the bandleader, Dec 26: "get rid
+ * of the thumbnails down below"). No role section: every lesson is for everyone, and a small Bandleader tag marks the ones whose main
  * step is done by whoever runs the band. START-HERE (the bandleader, Dec 25): Start here holds what a new member does
  * first on their own phone, with Set up your band at its top for the band's owners and admins only, and a progress
  * line ("2 of 5 done"); every lesson row has one design (a same-size tile, title, line, "▶ 1:16" or "☝ Show me").
@@ -146,15 +147,6 @@
   };
   // TUTORIALS-REORG (Dec 25): the role paths ("I play in a band" / "I run a band") are gone, at the bandleader's ask.
 
-  // What the app does best (Designer 1's shelf; Designer 3's "show-stoppers"): the features other band apps don't have.
-  var SHOWCASE = [
-    ['change-gig', 'Change a gig and see who\'s got it'],
-    ['propose-rehearsal', 'Vote on a rehearsal date'],
-    ['pay', 'Split the gig pay, with the reasons'],
-    ['flyer', 'A gig flyer in a minute'],
-    ['phone-calendar', 'Every gig in your phone\'s calendar'],
-    ['stage-setlist', 'Print or share the setlist']
-  ];
   // Lessons recorded lately: marked New for 30 days, until watched.
   var ADDED = { 'bandmate-busy': '2026-12-24', 'change-gig': '2026-12-21', 'pay-me': '2026-12-17' };
   function isNew(id, now) { var a = ADDED[id]; if (!a) return false; var t = Date.parse(a + 'T12:00:00'); return (now || Date.now()) - t < 30 * 864e5; }
@@ -205,7 +197,7 @@
       ] },
       { id: 'gigs', title: 'Gigs', lessons: [
         // TUT-OFFER (Dec 25): GIG-OFFER is live. Send the offer, read the answers, book it (or delete it).
-        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: LEADER, file: 'tutorials/gig-offer', len: '1:43', rev: '6059f37d', burned: false },
+        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '1:43', rev: '6059f37d', burned: false },
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
         { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:10', rev: 'e9728325', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
@@ -399,7 +391,7 @@
     'body.light #oot-help .hlp-gate{background:#fff;color:#1d2a44;border-color:#8a9bbd;}',
     'body.light #oot-help .hlp-gate b{color:#0d1b38;}',
     'body.light #oot-help .hlp-gate-btns button{color:#14213d;border-color:#8a9bbd;}',
-    // ── Request 402 (the designers' combination): full-page Help, sticky search, paths, Up next, the shelf, row descriptions. ──
+    // ── Request 402 (the designers' combination): full-page Help, sticky search, paths, Up next, row descriptions (the shelf went Dec 26). ──
     '#oot-help{align-items:stretch;}',
     '#oot-help .hlp-card{width:min(600px,100vw);height:100%;max-height:100%;box-sizing:border-box;border-radius:0;border-top:0;border-bottom:0;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 18px);}',
     '#oot-help .hlp-card.hlp-playing{height:100%;max-height:100%;padding-top:calc(env(safe-area-inset-top,0px) + 12px);}',
@@ -443,12 +435,6 @@
     '#oot-help .hlp-upnext b{display:block;font-size:17px;line-height:1.2;}',
     '#oot-help .hlp-also,#oot-help .hlp-alldone{margin:10px 2px 0;font-size:14px;line-height:1.35;color:#cfe0ff;}',
     '#oot-help .hlp-also b{color:#fff;}',
-    '#oot-help .hlp-shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 6px;padding:2px 14px 10px;scrollbar-width:none;}',
-    '#oot-help .hlp-shelf::-webkit-scrollbar{display:none;}',
-    '#oot-help .hlp-sc{flex:0 0 152px;scroll-snap-align:start;display:flex;flex-direction:column;text-align:left;padding:0;border-radius:14px;overflow:hidden;border:1.5px solid rgba(245,197,24,.75);background:#2a4a8c;color:#fff;font:inherit;box-shadow:0 2px 8px rgba(0,0,0,.2);}',
-    '#oot-help .hlp-sc img{display:block;width:100%;height:118px;object-fit:cover;object-position:top;background:#0a1630;}',
-    '#oot-help .hlp-sc b{display:block;padding:8px 10px 2px;font-size:15px;line-height:1.25;}',
-    '#oot-help .hlp-sc small{display:block;margin-top:auto;padding:4px 10px 10px;font-size:13px;color:#cfe0ff;}',
     '#oot-help .hlp-item .hlp-desc{display:block;margin-top:2px;font-size:14px;line-height:1.3;font-weight:400;color:#cfe0ff;}',
     '#oot-help .hlp-done{color:#6ee79a;font-size:13px;font-weight:650;}',
     '#oot-help .hlp-new{background:#f5c518;color:#14213d;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:700;}',
@@ -460,9 +446,9 @@
     'body.light #oot-help .hlp-bar i{background:#c99a00;}',
     'body.light #oot-help .hlp-pcount,body.light #oot-help .hlp-also,body.light #oot-help .hlp-alldone{color:#3a4a6b;}',
     'body.light #oot-help .hlp-also b{color:#14213d;}',
-    'body.light #oot-help .hlp-upnext,body.light #oot-help .hlp-sc{background:#fff;color:#14213d;border-color:rgba(201,154,0,.85);box-shadow:0 2px 8px rgba(20,33,61,.1);}',
+    'body.light #oot-help .hlp-upnext{background:#fff;color:#14213d;border-color:rgba(201,154,0,.85);box-shadow:0 2px 8px rgba(20,33,61,.1);}',
     'body.light #oot-help .hlp-upnext small{color:#7a5600;}',
-    'body.light #oot-help .hlp-sc small,body.light #oot-help .hlp-item .hlp-desc{color:#3a4a6b;}',
+    'body.light #oot-help .hlp-item .hlp-desc{color:#3a4a6b;}',
     'body.light #oot-help .hlp-done{color:#1d7a3e;}',
     '#oot-help .hlp-find input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 44px 10px 38px;border-radius:12px;border:1.5px solid rgba(143,194,255,.55);background:rgba(255,255,255,.08);color:#fff;font:500 16px/1.2 system-ui,sans-serif;}',
     '#oot-help .hlp-find input::placeholder{color:#b8c7e0;}',
@@ -517,7 +503,7 @@
     '#oot-help .hlp-overview .hlp-play{width:42px;height:42px;flex:0 0 42px;font-size:16px;}',
     '#oot-help .hlp-list .hlp-topics{border:0;border-radius:0;background:none;overflow:visible;}',
     '#oot-help .hlp-list .hlp-topic,#oot-help .hlp-list .hlp-topic+.hlp-topic,#oot-help .hlp-list .hlp-topic:last-child{border:0;margin:0 0 8px 16px;}',
-    '#oot-help .hlp-list .hlp-topic.hlp-feat{margin:12px 0 4px;}',
+    '#oot-help .hlp-list .hlp-topic.hlp-feat{margin:0 0 8px 16px;}',
     '#oot-help .hlp-list .hlp-tbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:14px;color:#fff;background:linear-gradient(100deg,var(--c),var(--d));box-shadow:0 3px 10px rgba(0,0,0,.22);font-size:15px;}',
     '#oot-help .hlp-list .hlp-feat .hlp-tbtn{min-height:60px;padding:10px 14px;border-radius:16px;}',
     '#oot-help .hlp-list .hlp-ttl{flex:1;font:400 15px/1.2 \'Russo One\',system-ui,sans-serif;letter-spacing:.2px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);}',
@@ -645,11 +631,6 @@
     var mid = J ? '<div class="hlp-allbar"><h3 class="hlp-section-title">All lessons</h3><button type="button" class="hlp-all"></button></div>'
       : '<h3 class="hlp-section-title">By tab</h3>';
     var ov = T.overview;
-    // What the app does best: a row of the standout lessons, each with its poster.
-    var shelfItems = SHOWCASE.map(function (x) { var l = byId(T, x[0]); return l && l.file ? [l, x[1]] : null; }).filter(Boolean);
-    var shelf = shelfItems.length ? '<div class="hlp-shelfw"><h3 class="hlp-section-title">What ' + esc(NAME) + ' does best</h3><div class="hlp-shelf" role="list">' +
-      shelfItems.map(function (x) { var l = x[0]; return '<button type="button" role="listitem" class="hlp-sc" data-up="' + esc(l.id) + '"><img alt="" loading="lazy" src="' + esc(posterOf(l) + (l.rev ? '?v=' + encodeURIComponent(l.rev) : '')) + '"><b>' + esc(x[1]) + '</b><small>▶ ' + esc(l.len) + '</small></button>'; }).join('') +
-      '</div></div>' : '';
     // TUTORIALS-REORG: the overview, first and big until this phone has watched it; then one quiet row to watch again.
     var hero = function () {
       var done = !!seen().overview, pic = esc(posterOf(ov) + '?v=' + encodeURIComponent(ov.rev));
@@ -667,8 +648,9 @@
         hero() +
         '<div class="hlp-feats" hidden></div>' +
         '<p class="hlp-nofind" role="status" hidden></p>' +
-        feat +
-        mid + '<div class="hlp-topics">' + tabs + '</div>' + shelf +
+        // HELP-OVERVIEW-ALONE (the bandleader, Dec 26): the overview stands alone at the top; Start here is the first
+        // row of All lessons, right above Your band & members.
+        mid + '<div class="hlp-topics">' + feat + tabs + '</div>' +
       '</div>' +
       '<div class="hlp-player" hidden>' +
         '<div class="hlp-pbar"><button type="button" class="hlp-back">‹ Tutorials</button><button type="button" class="hlp-cc" aria-pressed="false" aria-label="Captions">CC</button></div>' +
@@ -693,7 +675,21 @@
       (opener || x).focus({ preventScroll: true });
     };
     // HELP-TOP (Rich, Dec 12): Help opens at the top every time; only Back from a video returns to where he was.
-    var close = function () { if (!pl.hidden) { tutorials(); return; } st.top = 0; save(); box.remove(); };
+    // FIND-RETURN (the bandleader, Dec 26: "it started a video but when I close that video it took me back to the Home
+    // screen instead of back to what I was looking at"): a lesson opened straight from somewhere else (Find anything's
+    // Show me how or a lesson it found) closes in one step, back to where it was opened from, not to Help's list first.
+    // ‹ Tutorials still goes to the list; from there Help works as usual.
+    var direct = !!opts.play;
+    if (direct) box.setAttribute('data-direct', '1');
+    var undirect = function () { direct = false; box.removeAttribute('data-direct'); };
+    var close = function () { if (!pl.hidden && !direct) { tutorials(); return; } if (!pl.hidden) { try { v.pause(); } catch (e) {} } st.top = 0; save(); box.remove(); doc.removeEventListener('keydown', onEsc, true); };
+    // Escape closes one step, as × does (a keyboard or a tablet with one).
+    var onEsc = function (e) {
+      if (e.key !== 'Escape' || !box.isConnected || doc.getElementById('oot-find') || doc.getElementById('oot-guide') || card.querySelector('.hlp-gate')) return;
+      if (e.target && e.target.closest && e.target.closest('#oot-help .hlp-find input') && e.target.value) return;   // the search box clears first
+      e.preventDefault(); close();
+    };
+    doc.addEventListener('keydown', onEsc, true);
     x.setAttribute('aria-label', 'Close Help & tutorials');
     x.onclick = close;
     // A leader-task walkthrough opened by someone who isn't an owner or admin in this band: say so plainly, show the video
@@ -728,7 +724,7 @@
         G_().start(id, { onEnd: function (finished) { if (finished) markWatched(id); if (back.tab) clickTab(back.tab); var hb = open(Object.assign({}, opts, { play: null, at: back.top }), env); if (hb) hb.classList.add('hlp-return'); } });   // on top of any sheet the walkthrough left open (My feedback); closing Help shows it
       };
     });
-    q('.hlp-back').onclick = tutorials;
+    q('.hlp-back').onclick = function () { undirect(); tutorials(); };
     box.addEventListener('click', function (e) { if (e.target === box) close(); });
     // ── Captions: the strip shows the cue that is playing; text that would need a third line is set smaller. ──
     var fit = function () {
@@ -824,7 +820,7 @@
         var words = norm(inp.value).split(' ').filter(Boolean);
         clr.hidden = !inp.value;
         list.classList.toggle('hlp-searching', !!words.length);
-        box.querySelectorAll('.hlp-allbar, .hlp-section-title, .hlp-shelfw').forEach(function (el) { el.hidden = !!words.length; });
+        box.querySelectorAll('.hlp-allbar, .hlp-section-title').forEach(function (el) { el.hidden = !!words.length; });
         var nf = paintFeats(words);
         if (!words.length) { none.hidden = true; box.querySelectorAll('.hlp-topic, .hlp-topic .hlp-item, .hlp-overview').forEach(function (el) { el.hidden = false; }); setOpen(st.open); return; }
         var hits = 0;
@@ -867,7 +863,7 @@
       v.load();
       list.hidden = true; pl.hidden = false; card.classList.add('hlp-playing'); card.scrollTop = 0;
       showCc();
-      x.setAttribute('aria-label', 'Close video and return to tutorials');
+      x.setAttribute('aria-label', direct ? 'Close video' : 'Close video and return to tutorials');
       q('.hlp-back').focus({ preventScroll: true });
       var p = v.play(); if (p && p.catch) p.catch(function () {});
     };
@@ -885,7 +881,6 @@
       var hid = o.hidden; o.outerHTML = hero();
       var n = q('.hlp-overview'); n.hidden = hid; n.onclick = function () { play(T.overview, n); };
     };
-    box.querySelectorAll('.hlp-sc[data-up]').forEach(function (b) { b.onclick = function () { startLesson(b.getAttribute('data-up')); }; });
     st.top = 0; card.scrollTop = opts.at || 0;   // HELP-TOP: never reopens part-way down, except back from a walkthrough (GUIDE-RETURN)
     // HELP-TAB-LESSONS (request 402): a tab's ⋮ → "Lessons for this tab" opens Help on that tab's sections, scrolled to the first.
     if (opts.groups && opts.groups.length && allBtn) {
@@ -905,5 +900,5 @@
   function overviewWatched() { return get('local', 'oot_overview_watched') === '1'; }
   /** HELP-TAB-LESSONS: which Help sections hold each tab's lessons. */
   var TAB_GROUPS = { home: ['start', 'band'], calendar: ['cal', 'gigs'], songs: ['songs'], setlists: ['sets', 'night'], chat: ['talk'], mates: ['band'], pay: ['pay'] };
-  return { TAB_GROUPS: TAB_GROUPS, KEYWORDS: KEYWORDS, DESC: DESC, SHOWCASE: SHOWCASE, isNew: isNew, overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
+  return { TAB_GROUPS: TAB_GROUPS, KEYWORDS: KEYWORDS, DESC: DESC, isNew: isNew, overviewWatched: overviewWatched, TUTORIALS: TUTORIALS, AUD: AUD, fmtLen: fmtLen, posterOf: posterOf, groups: groups, GROUPS: GROUPS, JOB_GROUPS: JOB_GROUPS, tabOf: tabOf, order: order, nextOf: nextOf, byId: byId, parseVtt: parseVtt, cueAt: cueAt, CSS: CSS, open: open };
 });

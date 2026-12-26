@@ -8,8 +8,10 @@
  * each other (the title touched the left edge and the top of Name was cut off).
  *
  * Role: chips for the people a band calls (ROLES), plus Other. The chips fill the Role box, which stays a plain text box,
- * so a role typed before the chips (or one of the band's own) still shows and stays editable. The list can be filtered
- * by role; any role is placed in a chip's group by a few keywords (roleGroup), the rest are Other.
+ * so a role typed before the chips (or one of the band's own) still shows and stays editable. Any role is placed in a
+ * chip's group by a few keywords (roleGroup), the rest are Other.
+ * The list on Mates (MATES-CONTACTS-COMPACT, Dec 26): A to Z by first name, no role picker; a search box from 8
+ * contacts (name, role, venue, email or phone) and, from 15, letter headers and an A–Z index down the right edge.
  * Venue or company suggests the band's saved venues and the venues of its gigs.
  * One optional Website / social field (`web`). Nothing else is new.
  * Each row has call / text / email buttons (tel:, sms:, mailto:) for every way that has data, the contact's preferred
@@ -50,9 +52,46 @@
     for (var j = 0; j < ROLES.length; j++) if (ROLES[j].re.test(r)) return ROLES[j].k;
     return 'other';
   }
-  function groupLabel(k) {
-    for (var i = 0; i < ROLES.length; i++) if (ROLES[i].k === k) return ROLES[i].label;
-    return 'Other';
+  // ── The list's order, letters and search (MATES-CONTACTS-COMPACT, the bandleader's Dec 26 yes to option A) ──
+  // A to Z by the name as written (first name first), "The " ignored; a search box from SEARCH_FROM contacts and an
+  // A–Z index with letter headers from AZ_FROM.
+  var SEARCH_FROM = 8, AZ_FROM = 15;
+  function plain(s) { return String(s == null ? '' : s).normalize ? String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '') : String(s == null ? '' : s); }
+  function sortKey(name) { return String(name || '').trim().replace(/^the\s+/i, ''); }
+  /** The contacts A to Z by first name; ties by id so the order never jumps. A copy: the band's array is untouched. */
+  function sorted(list) {
+    return (list || []).slice().sort(function (a, b) {
+      return sortKey(a && a.name).localeCompare(sortKey(b && b.name), undefined, { sensitivity: 'base', numeric: true }) ||
+        String(a && a.id).localeCompare(String(b && b.id));
+    });
+  }
+  /** The letter a contact files under: A–Z (accents dropped), '#' for anything else. */
+  function letterOf(name) { var ch = plain(sortKey(name)).charAt(0).toUpperCase(); return /[A-Z]/.test(ch) ? ch : '#'; }
+  function words(q) { return plain(q).toLowerCase().split(/[\s,]+/).filter(Boolean); }
+  /** Where each query word starts a word in `text`: [[from, to], …], merged; null when a word is missing. */
+  function hits(text, q) {
+    var t = plain(text).toLowerCase(), out = [], ws = words(q);
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], at = -1, from = 0;
+      while ((at = t.indexOf(w, from)) >= 0) { if (at === 0 || /[\s(\-\/@._&+·]/.test(t.charAt(at - 1))) break; from = at + 1; }
+      if (at < 0) return null;
+      out.push([at, at + w.length]);
+    }
+    out.sort(function (a, b) { return a[0] - b[0]; });
+    var m = [];
+    out.forEach(function (r) { var l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push(r.slice()); });
+    return m;
+  }
+  /** 'name' when the query matches the name, 'other' when it matches the role, venue, email or phone, '' when not. */
+  function matchKind(c, q) {
+    c = c || {};
+    if (!words(q).length) return 'name';
+    if (hits(c.name, q)) return 'name';
+    if (hits([c.name, c.role, c.org, F.cleanEmail(c.em)].join(' \u00b7 '), q)) return 'other';
+    // A number: digits typed with or without spaces, brackets or dashes, three or more.
+    var d = String(q).replace(/\D/g, '');
+    if (!/[a-z]/i.test(q) && d.length >= 3 && String(c.ph || '').replace(/\D/g, '').indexOf(d) >= 0) return 'other';
+    return '';
   }
   var telDigits = F.telDigits;
   /** Call / text / email links for a contact, the preferred one first (then call, text, email). */
@@ -112,18 +151,15 @@
     '#contact-modal .onb-label > :is(input,select,textarea){width:100%;box-sizing:border-box;}',
     '#contact-modal textarea.onb-input{resize:vertical;min-height:76px;line-height:1.4;}',
     '#contact-modal .ct-chips,#contact-modal .ct-venues{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}',
-    '#contact-modal .ct-chip,#contacts-list .ct-filter button{min-height:40px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 14px/1.2 "Exo 2",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;}',
-    '#contact-modal .ct-chip[aria-pressed="true"],#contacts-list .ct-filter button[aria-pressed="true"]{background:var(--sh-icon,#8fb6e6);border-color:var(--sh-icon,#8fb6e6);color:var(--sh-bg,#13305f);font-weight:700;}',
+    '#contact-modal .ct-chip{min-height:40px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 14px/1.2 "Exo 2",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;}',
+    '#contact-modal .ct-chip[aria-pressed="true"]{background:var(--sh-icon,#8fb6e6);border-color:var(--sh-icon,#8fb6e6);color:var(--sh-bg,#13305f);font-weight:700;}',
     '#contact-modal .ct-venues:empty{display:none;}',
     '#contact-modal .ct-venues > span{flex-basis:100%;font-size:12.5px;color:var(--sh-muted,#c3d3ec);}',
     '#contact-modal .ct-venue{min-height:36px;padding:6px 12px;border-radius:10px;border:1px dashed var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 14px/1.2 "Exo 2",system-ui,sans-serif;cursor:pointer;}',
     '#contact-modal .ct-hint{margin:14px 0 0;font-size:13.5px;}',
     '#contact-modal #contact-save-btn{margin-top:16px;min-height:48px;font-size:16px;}',
     'body:not(.oot-band-mode) #contact-modal .oot-band-only{display:none !important;}',
-    /* The list: name and role on the left, call / text / email on the right; a role filter above. */
-    '#contacts-list .ct-filter{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 10px;font:600 13px "Exo 2",sans-serif;color:#a9c9f2;}',
-    '#contacts-list .ct-filter-pick{min-height:40px;max-width:60%;padding:6px 30px 6px 12px;border-radius:10px;border:1px solid rgba(169,201,242,.45);background:#101e34;color:#e6f0ff;font:600 14px "Exo 2",sans-serif;}',
-    'body.light #contacts-list .ct-filter{color:#41639a;} body.light #contacts-list .ct-filter-pick{background:#fff;color:#12346e;border-color:#9fb6d8;}',
+    /* The list: name and role on the left, call / text / email on the right (search, letters and A–Z: css/oot-contacts-card.css). */
     '#contacts-list .ct-id{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}',
     '#contacts-list .ct-id > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '#contacts-list .ct-acts{display:flex;gap:6px;flex:0 0 auto;}',
@@ -136,10 +172,7 @@
     'body.light #contacts-list a.ct-act.is-pref{border-color:#a87a00;color:#7a5600;}',
     'body.light #contacts-list a.ct-act .ct-pref-tag{color:#7a5600;}',
     'body.light #contact-modal .oot-em-note{color:#b3261e !important;}',
-    'body.light #contacts-list .ct-filter button{border-color:#5b7fb6;color:#12346e;}',
-    'body.light #contacts-list .ct-filter button[aria-pressed="true"]{background:#143c84;border-color:#143c84;color:#fff;}',
     '#contacts-list .ct-line a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(169,201,242,.5);}',
-    '#contacts-list .ct-empty-filter{padding:8px;font-size:13px;opacity:.85;}',
     /* Pick from Contacts (Edit gig). */
     '.ct-pick-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:6px 0 10px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--sh-secondary-line,rgba(169,201,242,.75));background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 14px/1.2 "Exo 2",system-ui,sans-serif;cursor:pointer;}',
     '#oot-ct-pick .ct-pick-row{display:block !important;width:100%;text-align:left !important;margin-top:8px;padding:10px 12px;min-height:52px;}',
@@ -154,7 +187,7 @@
     var E = function (v) { return typeof win._ootE === 'function' ? win._ootE(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) { return '&#' + ch.charCodeAt(0) + ';'; }); };
     var bandMode = function () { try { return !!win._ootIsBandMode(); } catch (e) { return false; } };
     var $ = function (id) { return doc.getElementById(id); };
-    var editingId = null, filterKey = 'all', venueNames = [];
+    var editingId = null, venueNames = [];
 
     function addStyle() {
       if ($('oot-contacts-css')) return;
@@ -300,58 +333,168 @@
       }).join('');
     }
     function line(cls, html) { var d = doc.createElement('div'); d.className = 'ct-line ' + cls; d.style.cssText = 'font-size:12px;color:#e8f0ff;margin-top:6px;'; d.innerHTML = html; return d; }
-    /** The Contacts card on Mates (request 272, option C): CONTACTS, how many, and up to two of their roles as chips
-     *  ("+N" for the rest), so a bandleader sees who's inside before opening it. Open: the count and "tap to close". */
+    var CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>';
+    var MAG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    var AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
+    var query = '', seq = [];
+    /** The Contacts strip on Mates (MATES-CONTACTS-COMPACT, option A): CONTACTS and a 40px round chevron button, like
+     *  the roster's ⋮ (gold while open). No role chips and no count (the bandleader, Dec 26). A band with no contacts
+     *  yet still gets one line saying what Contacts is for. */
     win._ootContactsPillText = function () {
       var pill = $('contacts-pill'); if (!pill) return;
-      var list = win.contacts || [], n = list.length, open = !!$('sc-band') && $('sc-band').classList.contains('contacts-open');
+      var n = (win.contacts || []).length, open = !!$('sc-band') && $('sc-band').classList.contains('contacts-open');
       var t = pill.querySelector('.oot-expand-pill-title'); if (t) t.textContent = 'Contacts';
       var sub = $('contacts-pill-sub');
-      if (sub) sub.textContent = !n ? (open ? 'Tap to close' : 'Venues, sound, booking: the people you call') : n + (n === 1 ? ' contact' : ' contacts') + (open ? ' · tap to close' : '');
-      var roles = [], seen = {};
-      list.forEach(function (c) { var r = String(c.role || '').trim(); var k = r.toLowerCase(); if (r && !seen[k]) { seen[k] = 1; roles.push(r); } });
-      var chips = pill.querySelector('.cd-chips');
-      if (!roles.length) { if (chips) chips.remove(); return; }
-      if (!chips) { chips = doc.createElement('div'); chips.className = 'cd-chips'; chips.setAttribute('aria-hidden', 'true'); if (sub) sub.parentNode.appendChild(chips); else return; }
-      chips.innerHTML = roles.slice(0, 2).map(function (r) { return '<span>' + E(r) + '</span>'; }).join('') + (roles.length > 2 ? '<span>+' + (roles.length - 2) + '</span>' : '');
+      if (sub) { sub.textContent = n ? '' : 'Venues, sound, booking: the people you call'; sub.hidden = !!n; }
+      var chips = pill.querySelector('.cd-chips'); if (chips) chips.remove();
+      var ch = pill.querySelector('.cd-chev');
+      if (!ch) { ch = doc.createElement('span'); ch.className = 'cd-chev'; ch.setAttribute('aria-hidden', 'true'); ch.innerHTML = CHEV; pill.appendChild(ch); }
+      pill.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var el = $('contacts-list'); if (el) el.style.setProperty('--ct-stick', (pill.offsetHeight || 64) + 'px');
+      if (open && $('ct-az')) fitAz();
     };
+    function bandBody() { return $('band-body'); }
+    function stickTop() { var pill = $('contacts-pill'); return (pill && pill.offsetHeight) || 64; }
+    /** Highlight what matched: the query's words where they start a word. */
+    function marked(text, q) {
+      var r = q ? hits(text, q) : null; text = String(text == null ? '' : text);
+      if (!r) return E(text);
+      var out = '', at = 0;
+      r.forEach(function (x) { out += E(text.slice(at, x[0])) + '<mark class="ct-hit">' + E(text.slice(x[0], x[1])) + '</mark>'; at = x[1]; });
+      return out + E(text.slice(at));
+    }
+    /** Scroll Mates so `y` (a point on screen) sits just under the stuck Contacts strip and search box. */
+    function scrollToY(y, extra) {
+      var body = bandBody(), el = $('contacts-list'); if (!body || !el) return;
+      var s = el.querySelector('.ct-search');
+      var want = body.getBoundingClientRect().top + stickTop() + (s ? s.offsetHeight + 10 : 0) + (extra || 0);
+      body.scrollTop = Math.max(0, body.scrollTop + y - want);
+    }
+    /** The A–Z fits the part of the screen below the search box: 27 letters, at most 20px each. */
+    function fitAz() {
+      var nav = $('ct-az'), body = bandBody(); if (!nav || !body) return;
+      var b = body.getBoundingClientRect(), room = b.height - stickTop() - 56 - 24;
+      var h = Math.max(11, Math.min(20, Math.floor(room / AZ.length)));
+      nav.style.setProperty('--ct-az-h', h + 'px');
+      var rail = nav.parentNode; rail.style.height = (h * AZ.length + 12) + 'px'; rail.style.marginBottom = -(h * AZ.length + 12) + 'px';
+    }
+    function hideBubble(ms) {
+      clearTimeout(jump.t);
+      jump.t = setTimeout(function () {
+        var bub = $('ct-az-bubble'), nav = $('ct-az');
+        if (bub) bub.hidden = true;
+        if (nav) [].forEach.call(nav.children, function (b) { b.classList.remove('is-on'); });
+      }, ms);
+    }
+    function jump(L, btn, holding) {
+      var h = $('ct-L-' + L); if (!h) return;
+      var first = h.nextElementSibling;
+      scrollToY((first || h).getBoundingClientRect().top, first ? h.offsetHeight : 0);
+      var nav = $('ct-az');
+      if (nav) [].forEach.call(nav.children, function (b) { b.classList.toggle('is-on', b === btn); });
+      // The letter, big, beside the thumb while it's down (and for a moment after a tap).
+      var bub = $('ct-az-bubble');
+      if (!bub) { bub = doc.createElement('div'); bub.id = 'ct-az-bubble'; bub.className = 'ct-az-bubble'; bub.setAttribute('aria-hidden', 'true'); doc.body.appendChild(bub); }
+      bub.textContent = L; bub.hidden = false;
+      if (btn) { var r = btn.getBoundingClientRect(); bub.style.top = Math.round(r.top + r.height / 2 - 30) + 'px'; }
+      clearTimeout(jump.t);
+      if (!holding) hideBubble(900);
+    }
+    function azNav(have) {
+      var rail = doc.createElement('div'); rail.className = 'ct-az-rail';
+      var nav = doc.createElement('nav'); nav.id = 'ct-az'; nav.setAttribute('aria-label', 'Jump to a letter');
+      nav.innerHTML = AZ.map(function (L) {
+        return '<button type="button" data-l="' + L + '"' + (have[L] ? '' : ' disabled') + ' aria-label="' + (L === '#' ? 'Jump to numbers and symbols' : 'Jump to ' + L) + '">' + L + '</button>';
+      }).join('');
+      // Tap a letter, or slide a thumb down the index: the list follows the letter under it.
+      var down = false, last = '';
+      function at(e) {
+        var b = doc.elementFromPoint(e.clientX, e.clientY); b = b && b.closest ? b.closest('#ct-az button') : null;
+        if (b && !b.disabled && b.getAttribute('data-l') !== last) { last = b.getAttribute('data-l'); jump(last, b, true); }
+      }
+      nav.addEventListener('pointerdown', function (e) { down = true; last = ''; try { nav.setPointerCapture(e.pointerId); } catch (x) {} at(e); e.preventDefault(); });
+      nav.addEventListener('pointermove', function (e) { if (down) at(e); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { nav.addEventListener(k, function () { if (down) hideBubble(700); down = false; }); });
+      // The keyboard (Enter / Space on a letter) has no pointer.
+      nav.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && e.detail === 0) jump(b.getAttribute('data-l'), b); });
+      rail.appendChild(nav);
+      return rail;
+    }
+    /** Show the contacts that match the search (name matches first), or all of them A to Z with their letters. */
+    function applyQuery(scroll) {
+      var el = $('contacts-list'); if (!el) return;
+      var q = query.trim(), shown = 0, named = [], others = [];
+      seq.forEach(function (node) {
+        if (!node._ct) { node.hidden = !!q; return; }                 // a letter header: only without a search
+        var kind = matchKind(node._ct, q);
+        node.hidden = !kind;
+        var nm = node.querySelector('.ct-name'), sb = node.querySelector('.ct-sub');
+        if (nm) nm.innerHTML = marked(node._ct.name || '', kind ? q : '');
+        if (sb) sb.innerHTML = marked([node._ct.role, node._ct.org].filter(Boolean).join(' \u00b7 '), kind ? q : '');
+        if (kind) { shown++; (kind === 'name' ? named : others).push(node); }
+      });
+      // Searching: name matches first, then role, venue, email or phone matches. Not searching: back to A to Z.
+      (q ? named.concat(others) : seq).forEach(function (node) { el.appendChild(node); });
+      var found = el.querySelector('.ct-found');
+      if (found) { found.hidden = !q; found.textContent = !q ? '' : shown ? shown + (shown === 1 ? ' contact matches' : ' contacts match') + ' \u201c' + q + '\u201d' : 'No contacts match \u201c' + q + '\u201d.'; }
+      var x = el.querySelector('.ct-search-x'); if (x) x.hidden = !q;
+      var rail = el.querySelector('.ct-az-rail'); if (rail) rail.hidden = !!q;
+      el.classList.toggle('has-az', !!rail && !q);
+      // A search from far down the list: bring the results up under the search box.
+      if (scroll) { var body = bandBody(), pill = $('contacts-pill'); if (body && pill) { var d = el.getBoundingClientRect().top - (body.getBoundingClientRect().top + stickTop()); if (d < 0) body.scrollTop = Math.max(0, body.scrollTop + d); } }
+    }
+    function searchBox() {
+      var s = doc.createElement('div'); s.className = 'ct-search'; s.setAttribute('role', 'search');
+      s.innerHTML = '<span class="ct-search-ico">' + MAG + '</span><input id="ct-search-input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search contacts" placeholder="Search name, role, phone, email">' +
+        '<button type="button" class="ct-search-x" aria-label="Clear search" hidden>\u00d7</button>';
+      var inp = s.querySelector('input'); inp.value = query;
+      inp.addEventListener('input', function () { query = inp.value; applyQuery(true); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; query = ''; applyQuery(); } else if (e.key === 'Enter') inp.blur(); });
+      s.querySelector('.ct-search-x').addEventListener('click', function (e) { e.stopPropagation(); inp.value = ''; query = ''; applyQuery(); inp.focus(); });
+      // The wrap is what sticks: a solid strip of the list's own colour, so no card shows round the box's corners.
+      var w = doc.createElement('div'); w.className = 'ct-search-wrap'; w.appendChild(s);
+      return w;
+    }
     win.rContacts = function () {
       var el = $('contacts-list'); if (!el) return;
       var contacts = win.contacts || [], cardStates = win.cardStates || (win.cardStates = {});
       win._ootContactsPillText();
-      el.innerHTML = '';
+      // Typing in the search box survives a new contact arriving or a row opening (both draw the list again).
+      var act = doc.activeElement, typing = act && act.id === 'ct-search-input', caret = typing ? act.selectionStart : 0;
+      el.innerHTML = ''; seq = [];
+      el.classList.remove('has-az');
+      el.style.setProperty('--ct-stick', stickTop() + 'px');
       if (!contacts.length) {
+        query = '';
         el.innerHTML = bandMode()
           ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Mates ⋮ → Invite a musician</b>. Tap <b>+ Add contact</b> to save one.</div>'
           : '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>';
         return;
       }
-      // Role filter: only when the contacts fall in two or more groups.
-      var counts = {}, order = ROLES.map(function (r) { return r.k; }).concat('other');
-      contacts.forEach(function (c) { var k = roleGroup(c.role) || 'other'; counts[k] = (counts[k] || 0) + 1; });
-      var present = order.filter(function (k) { return counts[k]; });
-      if (filterKey !== 'all' && !counts[filterKey]) filterKey = 'all';
-      if (present.length >= 2) {
-        // Dec 10 (Rich): a row of role pills made the list busy. One quiet "Show" picker instead (the phone's own list).
-        var bar = doc.createElement('label'); bar.className = 'ct-filter';
-        bar.innerHTML = '<span>Show</span><select class="ct-filter-pick" aria-label="Show contacts by role">' +
-          [['all', 'All', contacts.length]].concat(present.map(function (k) { return [k, groupLabel(k), counts[k]]; })).map(function (f) {
-            return '<option value="' + f[0] + '"' + (filterKey === f[0] ? ' selected' : '') + '>' + E(f[1]) + ' (' + f[2] + ')</option>';
-          }).join('') + '</select>';
-        bar.querySelector('select').onchange = function () { filterKey = this.value; win.rContacts(); };
-        el.appendChild(bar);
-      } else filterKey = 'all';
-      contacts.forEach(function (c) {
-        if (filterKey !== 'all' && (roleGroup(c.role) || 'other') !== filterKey) return;
+      var list = sorted(contacts), n = list.length, many = n >= AZ_FROM;
+      if (n < SEARCH_FROM) query = '';
+      else {
+        el.appendChild(searchBox());
+        var found = doc.createElement('div'); found.className = 'ct-found'; found.setAttribute('role', 'status'); found.hidden = true; el.appendChild(found);
+      }
+      if (many) { var have = {}; list.forEach(function (c) { have[letterOf(c.name)] = 1; }); el.appendChild(azNav(have)); }
+      var lastL = '';
+      list.forEach(function (c) {
+        if (many && letterOf(c.name) !== lastL) {
+          lastL = letterOf(c.name);
+          var h = doc.createElement('div'); h.className = 'ct-letter'; h.id = 'ct-L-' + lastL; h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '3');
+          h.textContent = lastL; if (lastL === '#') h.setAttribute('aria-label', 'Numbers and symbols');
+          el.appendChild(h); seq.push(h);
+        }
         if (cardStates['ct_' + c.id] === undefined) cardStates['ct_' + c.id] = true; // collapsed
         var isOpen = !cardStates['ct_' + c.id];
         var card = doc.createElement('div');
-        card.className = 'mc'; card.setAttribute('data-contact-id', String(c.id)); card.setAttribute('data-role-group', roleGroup(c.role) || 'other');
+        card.className = 'mc'; card.setAttribute('data-contact-id', String(c.id)); card.setAttribute('data-role-group', roleGroup(c.role) || 'other'); card.setAttribute('data-letter', letterOf(c.name));
         card.style.cssText = 'padding:0;overflow:hidden;margin-bottom:8px;';
         var header = doc.createElement('div');
         header.style.cssText = 'display:flex;align-items:center;padding:10px 12px;cursor:pointer;gap:8px;';
         var sub = [c.role, c.org].filter(Boolean).join(' · ');
-        header.innerHTML = '<div class="ct-id"><span style="font-size:14px;font-weight:600;color:#e8f0ff;">' + E(c.name || '') + '</span>' +
+        header.innerHTML = '<div class="ct-id"><span class="ct-name" style="font-size:14px;font-weight:600;color:#e8f0ff;">' + E(c.name || '') + '</span>' +
           (sub ? '<span class="ct-sub" style="font-size:11.5px;color:#f5c518;font-family:Russo One,sans-serif;">' + E(sub) + '</span>' : '') + '</div>' +
           '<div class="ct-acts">' + actsHtml(c) + '</div>';
         header.setAttribute('data-cid2', c.id);
@@ -405,10 +548,14 @@
           detail.appendChild(row);
           card.appendChild(detail);
         }
-        el.appendChild(card);
+        card._ct = c;
+        el.appendChild(card); seq.push(card);
       });
-      if (filterKey !== 'all' && !el.querySelector('[data-contact-id]')) el.insertAdjacentHTML('beforeend', '<div class="ct-empty-filter">No contacts with this role.</div>');
+      applyQuery();
+      if (many) fitAz();
+      if (typing) { var inp = $('ct-search-input'); if (inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(caret, caret); } catch (e) {} } }
     };
+    win.addEventListener('resize', function () { if ($('ct-az')) fitAz(); });
 
     // ── Pick from Contacts: Edit gig's Booking contact, and a Day-of contact field where a sheet has one ──
     function openPicker(input) {
@@ -463,5 +610,6 @@
     if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
   }
 
-  return { ROLES: ROLES, roleGroup: roleGroup, actions: actions, webHref: webHref, pickLine: pickLine, venueMatches: venueMatches, install: install };
+  return { ROLES: ROLES, roleGroup: roleGroup, actions: actions, webHref: webHref, pickLine: pickLine, venueMatches: venueMatches,
+    SEARCH_FROM: SEARCH_FROM, AZ_FROM: AZ_FROM, sorted: sorted, letterOf: letterOf, hits: hits, matchKind: matchKind, install: install };
 });

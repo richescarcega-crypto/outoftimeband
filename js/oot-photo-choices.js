@@ -78,13 +78,17 @@
   function html(opts) {
     opts = opts || {};
     var plat = opts.platform || platform();
-    return '<div class="pc-rows ' + esc(opts.rowClass || '') + '">' + ROWS.map(function (r) {
+    // MEDIA-SHEET-SIMPLE: the band logo and photo sheets list the three ways in their Change picture menu, in their own
+    // order and words (opts.order, opts.titles), with a sub-line only where it helps (opts.subsFor: the row keys).
+    var rows = opts.order ? opts.order.map(function (k) { return ROWS.filter(function (r) { return r.k === k; })[0]; }).filter(Boolean) : ROWS;
+    return '<div class="pc-rows ' + esc(opts.rowClass || '') + '">' + rows.map(function (r) {
       var cls = 'pc-file pc-file-' + r.k + (r.k === 'choose' && opts.chooseClass ? ' ' + opts.chooseClass : '');
       var accept = r.k === 'choose' ? ACCEPT_CHOOSE : ACCEPT_PHOTO;
       var cap = r.k === 'camera' ? ' capture="' + esc(opts.capture || 'environment') + '"' : '';
-      var title = r.k === 'choose' && opts.chooseTitle ? opts.chooseTitle : r.title;
+      var title = opts.titles && opts.titles[r.k] ? opts.titles[r.k] : (r.k === 'choose' && opts.chooseTitle ? opts.chooseTitle : r.title);
+      var sub = !opts.subsFor || opts.subsFor.indexOf(r.k) >= 0 ? '<span class="med-pick-s">' + esc(rowSub(r, plat)) + '</span>' : '';
       return '<label class="' + esc(opts.labelClass || 'onb-secondary') + ' med-pick pc-pick pc-pick-' + r.k + '"><span class="med-pick-t">' + esc(title) + '</span>' +
-        '<span class="med-pick-s">' + esc(rowSub(r, plat)) + '</span><input type="file" class="' + cls + '" accept="' + accept + '"' + cap + ' style="display:none"></label>' +
+        sub + '<input type="file" class="' + cls + '" accept="' + accept + '"' + cap + ' style="display:none"></label>' +
         (r.k === 'choose' && plat === 'android' ? '<div class="pc-hint" role="status" hidden><span class="pc-hint-1">' + esc(HINT) + '</span><span class="pc-hint-2">' + esc(HINT_LEAVE) + '</span></div>' : '');
     }).join('') + '</div>';
   }

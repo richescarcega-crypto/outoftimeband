@@ -19,6 +19,8 @@
  *     respondedAt: { memberId: ms },
  *     expectedResponderIds: [memberId...],                      // band roster when proposed
  *     date: latest option date (reminders stop once every date has passed),
+ *     answerBy?: 'YYYY-MM-DD'                                   // optional "Answer by" day (REH-VOTE-BY), set when
+ *                                                               // proposed, as the gig offer's; absent when not set
  *     status: 'open'|'confirmed'|'canceled',
  *     proposedBy, proposedAt, updatedBy, updatedAt, reopenedAt?, editHistory: [...],
  *     canceledBy/At, confirmedBy/At, confirmedOptionId, confirmedEventId,
@@ -194,6 +196,10 @@
     var seen = {};
     opts.forEach(function (o) { if (seen[optionKey(o)]) throw rehError('duplicate-date', 'Two options have the same date and time'); seen[optionKey(o)] = true; });
     opts = sortOptions(opts).map(function (o, i) { return { id: 'o' + (i + 1), date: o.date, startTime: o.startTime, endTime: o.endTime, addedAt: now }; });
+    // REH-VOTE-BY: the optional "Answer by" day, checked as the gig offer checks its own (js/oot-gig-offer.js newOffer).
+    var answerBy = str(input.answerBy).trim();
+    if (answerBy && !DATE_RE.test(answerBy)) throw rehError('invalid-date', 'The "answer by" day isn\u2019t a date');
+    if (answerBy && answerBy > latestDate(opts)) throw rehError('answer-by-late', 'Ask for answers before the rehearsal date');
     var expected = (input.expectedResponderIds || []).map(str);
     if (expected.indexOf(by) < 0) expected.unshift(by);
     var mine = {};
@@ -201,7 +207,7 @@
     var votes = {}; votes[by] = mine;
     var responses = {}; responses[by] = 'answered';
     var respondedAt = {}; respondedAt[by] = now;
-    return {
+    var doc = {
       id: str(input.id),
       type: 'rehearsal',
       title: str(input.title).trim() || 'Rehearsal',
@@ -221,6 +227,8 @@
       editHistory: [],
       reminderState: {}
     };
+    if (answerBy) doc.answerBy = answerBy;
+    return doc;
   }
 
   /** Vote fields for one member. answers: { optionId: 'yes'|'maybe'|'no' } covering every current date. */
@@ -407,6 +415,8 @@
     var opts = (p && p.options) || [];
     var msg = str(p && p.title || 'Rehearsal') + ' · ' + (opts.length === 1 ? optionLabel(opts[0]) : opts.length + ' dates: ' + opts.map(function (o) { return prettyDate(o.date); }).join(', '));
     if (p && p.location) msg += ' · ' + p.location;
+    // REH-VOTE-BY: as the gig offer's reminder names its "answer by" day.
+    if (p && DATE_RE.test(str(p.answerBy))) msg += ' · vote by ' + prettyDate(p.answerBy);
     if (reminderNumber > 1) msg += ' · Reminder #' + reminderNumber;
     return { title: 'Rehearsal proposal waiting for your response', message: msg };
   }
@@ -651,7 +661,7 @@
       activity: function () { return activity.slice(); },
       listen: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },
 
-      /** fields: {title, location, notes, options:[{date,startTime,endTime}]}; rosterIds: band members. */
+      /** fields: {title, location, notes, options:[{date,startTime,endTime}], answerBy?}; rosterIds: band members. */
       create: function (fields, rosterIds) {
         return ready.then(function () {
           var s = requireSession();

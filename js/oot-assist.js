@@ -12,9 +12,9 @@
  * admin) can …"), plus an offer to suggest it instead where a suggest path exists (`suggest` names another action).
  *
  * The "filled" look: each field set from a prefill gets a thin gold bar on its left (.oot-af), and the form gets a
- * "From your message · Clear fills" note at its top. Clear fills puts back what the form held before (fields the
+ * "From your message · Clear all" note at its top. Clear all puts back what the form held before (fields the
  * person has since edited stay as they typed them). Editing a field takes its mark off. A required field still empty
- * shows "Needs you". Fields are set only through each form's own inputs and handlers (an `input`/`change` event, or
+ * shows "Required" (ASSIST-REDESIGN, Dec 26; an Assistant fill also lights up the fields it couldn't fill). Fields are set only through each form's own inputs and handlers (an `input`/`change` event, or
  * a tap on its own segmented button), so nothing is written to the band until the person taps that form's Save.
  *
  * Every action finishes the whole job (request 430): open(prefill) lands on the form whose main button (`button`) is
@@ -122,22 +122,60 @@
   // raised specificity the other modules use (css/oot-menu-consistency.css goes to 11), one step above it.
   var X = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
   var css = [
-    // A thin bar in the app's gold accent on the field's left edge (inset, so nothing moves), and its note.
-    X + '.oot-af:is(input,textarea,select){box-shadow:inset 4px 0 0 #f5c518 !important;}',
-    X + 'body.light .oot-af:is(input,textarea,select){box-shadow:inset 4px 0 0 #b8860b !important;}',
-    X + '.oot-af:not(input):not(textarea):not(select){box-shadow:none !important;border-left:3px solid #f5c518 !important;padding-left:4px !important;border-radius:4px;}',
-    X + 'body.light .oot-af:not(input):not(textarea):not(select){border-left-color:#b8860b !important;}',
+    // A thin bar in the app's gold accent on the field's left edge (inset, so nothing moves), and its note. Only for a fill
+    // that isn't the Assistant's (a past gig, a gig offer booked): ASSIST-FIELDS-C (Dec 26) leaves the Assistant's
+    // filled fields plain, so the empty ones stand out.
+    X + '.oot-af-bar:is(input,textarea,select){box-shadow:inset 4px 0 0 #f5c518 !important;}',
+    X + 'body.light .oot-af-bar:is(input,textarea,select){box-shadow:inset 4px 0 0 #b8860b !important;}',
+    X + '.oot-af-bar:not(input):not(textarea):not(select){box-shadow:none !important;border-left:3px solid #f5c518 !important;padding-left:4px !important;border-radius:4px;}',
+    X + 'body.light .oot-af-bar:not(input):not(textarea):not(select){border-left-color:#b8860b !important;}',
     X + '.oot-af-note{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:0 0 10px !important;padding:4px 10px !important;border-left:3px solid #f5c518;border-radius:4px;background:rgba(245,197,24,.08);font:500 13px/1.35 "Exo 2",sans-serif;color:#d6e4f7;text-align:left;letter-spacing:0;text-transform:none;min-height:0 !important;height:auto !important;box-sizing:border-box;}',
     X + 'body.light .oot-af-note{border-left-color:#b8860b;background:#fff8df;color:#3a4a66;}',
     X + '.oot-af-note .oot-af-from{flex:1;min-width:0;}',
     X + '.oot-af-note .oot-af-clear{background:none !important;border:0 !important;box-shadow:none !important;margin:0 !important;padding:6px 0 !important;min-height:36px !important;height:auto !important;width:auto !important;align-self:center;border-radius:0 !important;color:inherit !important;-webkit-text-fill-color:currentColor !important;font:600 13px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     X + '.oot-af-need{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #f5c518;border-radius:999px;font:600 10px/16px "Exo 2",sans-serif;letter-spacing:.2px;text-transform:none;color:#ffd84d;vertical-align:1px;}',
-    X + 'body.light .oot-af-need{border-color:#b8860b;color:#7a5600;}'
+    X + 'body.light .oot-af-need{border-color:#b8860b;color:#7a5600;}',
+    // ASSIST-TAP-FEEDBACK (Dec 26): what the Assistant just filled glows gold for a moment as the form opens.
+    X + '.oot-af-flash:is(input,textarea,select){animation:oot-af-flash 1.6s ease-out 1;}',
+    X + '.oot-af-flash:not(input):not(textarea):not(select){animation:oot-af-flash 1.6s ease-out 1;}',
+    '@keyframes oot-af-flash{0%,35%{outline:2px solid rgba(245,197,24,.95);outline-offset:1px;background-color:rgba(245,197,24,.16)}100%{outline:2px solid rgba(245,197,24,0);outline-offset:1px}}',
+    '@media (prefers-reduced-motion: reduce){' + X + '.oot-af-flash:is(input,textarea,select),' + X + '.oot-af-flash:not(input):not(textarea):not(select){animation:none;}}',
+    X + '.oot-af-note .oot-af-from b{font-weight:700;}',
+    // ASSIST-FIELDS-C (Dec 26, the bandleader picked option C): what the Assistant couldn't fill gets a 1.5px gold edge
+    // with a soft gold glow, a gold "+ Add city" prompt inside it, and a grey "optional" by its label. A hint, never a
+    // blocker, and never red: a value or a tap into the field takes it off. Light mode: deeper gold.
+    // ASSIST-FIELDS-C2 (Dec 26, the bandleader: "staying with the brighter gold color"): every "+ Add …" prompt, a text
+    // field's placeholder and the label over a time or date box alike, is the same bright gold as the edge (#f5c518);
+    // light mode: the deeper #7a5800 for contrast. ::placeholder plus -webkit-text-fill-color for iOS Safari, opacity 1
+    // because Firefox and older Android Chrome fade placeholders.
+    X + '.oot-af-gap:is(input,textarea,select){border:1.5px solid #f5c518 !important;box-shadow:0 0 0 4px rgba(245,197,24,.32),0 0 14px 2px rgba(245,197,24,.32) !important;}',
+    X + 'body.light .oot-af-gap:is(input,textarea,select){border-color:#b88a00 !important;box-shadow:0 0 0 4px rgba(245,197,24,.45),0 0 14px 2px rgba(245,197,24,.45) !important;}',
+    X + '.oot-af-gap:is(input,textarea)::placeholder{color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;opacity:1 !important;font-style:normal !important;font-weight:600 !important;}',
+    X + '.oot-af-gap:is(input,textarea)::-webkit-input-placeholder{color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;opacity:1 !important;font-style:normal !important;font-weight:600 !important;}',
+    X + 'body.light .oot-af-gap:is(input,textarea)::placeholder{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
+    X + 'body.light .oot-af-gap:is(input,textarea)::-webkit-input-placeholder{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
+    // A time or date box can't show a placeholder: its empty "--:--" is hidden and a label sits over it instead.
+    X + '.oot-af-gap.oot-af-native::-webkit-datetime-edit{opacity:0;}',
+    X + '.oot-af-ph{position:absolute;z-index:1;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
+    X + 'body.light .oot-af-ph{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
+    X + '.oot-af-opt{display:inline;margin-left:6px;font:600 13px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
+    X + 'body.light .oot-af-opt{color:#5b6b88;}',
+    // The Assistant's one line at the top (it stands in for the form's own intro): "Tap any field to edit." and nothing else.
+    X + '.oot-af-note.oot-af-one{display:block;padding:0 !important;border:0;background:none;font:600 15px/1.35 "Exo 2",sans-serif;color:#e8f0ff;}',
+    X + 'body.light .oot-af-note.oot-af-one{background:none;color:#0b1830;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-af-style')) return;
     var st = doc.createElement('style'); st.id = 'oot-af-style'; st.textContent = css;
     (doc.head || doc.documentElement).appendChild(st);
+  }
+  /** The grey "optional" tag the Assistant puts by an empty optional field's label, for a form's own always-optional
+   *  field (the gig offer's and rehearsal's "Answer by"). It stays when the Assistant ends; the Assistant adds none
+   *  beside it (the label already says optional). */
+  function optionalTag() {
+    inject();
+    var tag = doc.createElement('span'); tag.className = 'oot-af-opt oot-af-opt-keep'; tag.textContent = 'optional';
+    return tag;
   }
 
   // ── Fill engine ──
@@ -146,12 +184,17 @@
    *   fields: [{ key, value, find() → element, get?() → string, set?(v), mark?() → element to tint, quiet? (no mark) }],
    *   required: [{ key, find() → element, label?() → element for the tag, text? (the form's own validation words) }],
    *   note() → { parent, before } | element (the note goes first in it),
+ *   intro?() → the form's own intro paragraph, hidden while the Assistant's one line shows,
    *   alive() → false once this form is closed or replaced,
    *   afterClear?()
    * }
    * Fields whose value is blank are skipped. Returns the session (tests read .fields).
    */
   var active = null;
+  // ASSIST-FILL-GUIDE (Dec 26): the next fill comes from the Assistant (js/oot-assist-ui.js sets this just before it
+  // opens the form), so the form's note says what the Assistant did and what's left. Any other fill keeps
+  // "From your message". Used once.
+  var nextFromAssistant = false;
   function valueOf(f) {
     if (f.get) return f.get();
     var el = f.find();
@@ -169,9 +212,10 @@
   function fill(spec) {
     inject();
     end();
-    var s = { spec: spec, fields: [], ended: false };
+    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [] };
+    nextFromAssistant = false;
     (spec.fields || []).forEach(function (f) {
-      if (f.value == null || str(f.value) === '') return;
+      if (f.value == null || str(f.value) === '') { if (!f.quiet) s.blank.push(f); return; }
       var prev = valueOf(f);
       if (prev === undefined) { if (!f.get) return; prev = ''; }
       var want = str(f.value);
@@ -181,6 +225,7 @@
       s.fields.push({ f: f, key: f.key, prev: prev, value: now === undefined ? want : now, edited: false });
     });
     active = s;
+    s.count = s.fields.filter(function (r) { return !r.f.quiet; }).length;
     s.refresh = function () { refresh(s); };
     s.obs = new MutationObserver(function () { refresh(s); });
     s.obs.observe(doc.body, { childList: true, subtree: true });
@@ -188,7 +233,18 @@
     doc.addEventListener('input', s.onInput, true);
     doc.addEventListener('change', s.onInput, true);
     doc.addEventListener('click', s.onInputLater = function () { setTimeout(function () { refresh(s); }, 0); }, true);
+    // Tapping into a lit-up field takes its glow off, typed in or not.
+    doc.addEventListener('focusin', s.onFocus = function (e) {
+      var t = e.target; if (!t || !t.classList || !t.classList.contains('oot-af-gap')) return;
+      unlit(t); if (s.seen.indexOf(t) < 0) s.seen.push(t); refresh(s);
+    }, true);
     refresh(s);
+    // A brief gold glow on each field just filled, so it's clear what the Assistant did (the bar stays after).
+    if (s.assistant) {
+      var lit = [];
+      s.fields.forEach(function (r) { var el = markOf(r.f); if (el && lit.indexOf(el) < 0) { lit.push(el); el.classList.add('oot-af-flash'); } });
+      setTimeout(function () { lit.forEach(function (el) { el.classList.remove('oot-af-flash'); }); }, 1700);
+    }
     return s;
   }
   function refresh(s) {
@@ -207,39 +263,95 @@
         if (el) {
           var on = !r.edited;
           if (on !== el.classList.contains('oot-af')) el.classList.toggle('oot-af', on);
+          var bar = on && !s.assistant;
+          if (bar !== el.classList.contains('oot-af-bar')) el.classList.toggle('oot-af-bar', bar);
           if (on) el.setAttribute('data-af', r.key); else el.removeAttribute('data-af');
         }
       });
-      placeNote(s, left > 0);
+      var needed = 0, gaps = 0;
+      var reqEls = (s.spec.required || []).map(function (q) { return q.find(); }).filter(Boolean);
+      var lit = function (el) {
+        var want = s.assistant && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
+          !el.disabled && el.offsetParent !== null && !str(el.value).trim() && s.seen.indexOf(el) < 0 && doc.activeElement !== el;
+        if (want) { glow(el, reqEls.indexOf(el) < 0); gaps++; } else unlit(el);
+      };
+      if (s.assistant) {
+        var done = [];
+        s.blank.forEach(function (f) { var el = f.find(); if (el && el.classList && done.indexOf(el) < 0) { done.push(el); lit(el); } });
+        // Every other empty field of the form (the forms list only what was filled): what the Assistant couldn't fill.
+        var at = s.spec.note ? s.spec.note() : null, box = at && (at.nodeType === 1 ? at : at.parent);
+        if (box && box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll('input, textarea'), function (el) {
+          if (done.indexOf(el) >= 0 || el.readOnly || /^(button|submit|reset|file|range|color|radio|checkbox|hidden|search)$/.test(el.type)) return;
+          done.push(el); lit(el);
+        });
+        Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), function (el) { if (done.indexOf(el) < 0) unlit(el); });
+        (s.spec.required || []).forEach(function (q) { var el = q.find(); if (el && el.classList && done.indexOf(el) < 0) { done.push(el); lit(el); } });
+      }
+      s.gaps = gaps;
       (s.spec.required || []).forEach(function (q) {
         var el = q.find(); if (!el) return;
         var host = q.label ? q.label() : (el.closest('label') || (el.parentNode && el.parentNode.querySelector('label')));
         if (!host) return;
         var tag = host.querySelector(':scope > .oot-af-need');
         var empty = !str(el.value).trim();
+        if (empty) needed++;
         if (empty && !tag) {
-          tag = doc.createElement('span'); tag.className = 'oot-af-need'; tag.textContent = 'Needs you';
-          if (q.text) { tag.title = q.text; tag.setAttribute('aria-label', 'Needs you: ' + q.text); }
+          tag = doc.createElement('span'); tag.className = 'oot-af-need'; tag.textContent = 'Required';
+          if (q.text) { tag.title = q.text; tag.setAttribute('aria-label', 'Required: ' + q.text); }
           // Inside a <label> around its input, the tag goes after the label's words (before the input).
           if (host.contains(el)) host.insertBefore(tag, el); else host.appendChild(tag);
         } else if (!empty && tag) tag.remove();
       });
+      placeNote(s, left > 0 || (s.assistant && s.count > 0), needed);
+      intro(s);
     } finally { s.busy = false; s.obs && s.obs.takeRecords(); }
   }
-  function placeNote(s, want) {
+  /** The note's words. ASSIST-ONE-LINE (Dec 26, the bandleader: "way too much narrative… be very concise"): the
+   *  Assistant's fill gets one short line saying the filled fields can be changed; any other fill: as before. */
+  function noteText(s) {
+    if (!s.assistant || !s.count) return 'From your message';
+    // ASSIST-FIELDS-C2 (Dec 26, the bandleader: "just say tap any field to edit because that covers blank fields and
+    // populated fields"): one line for the filled fields and the glowing "+ Add …" ones alike.
+    return 'Tap any field to edit.';
+  }
+  /** The note's link. A fill that isn't the Assistant's (a past gig, a booked gig offer: "From your message") keeps its
+   *  Clear all, which puts the form back. The Assistant's line has none (ASSIST-FIELDS-C2, Dec 26, the bandleader:
+   *  "Remove the clear all"; Leave them blank went with it): each field is edited or emptied on its own, and closing
+   *  the form discards it, since nothing is sent before the form's own button. OOT_ASSIST.clear() still does the same. */
+  function noteActs(s) {
+    if (!s.assistant || !s.count) return '<button type="button" class="oot-af-clear">Clear all</button>';
+    return '';
+  }
+  function placeNote(s, want, needed) {
     var cur = doc.querySelector('.oot-af-note');
     var where = want && s.spec.note ? s.spec.note() : null;
     if (where && where.nodeType === 1) where = { parent: where, before: where.firstChild };
     if (!where || !where.parent) { if (cur) cur.remove(); return; }
-    if (cur && cur.parentNode === where.parent && (cur === where.before || cur.nextSibling === where.before)) return;
+    var words = noteText(s);
+    if (cur && cur.parentNode === where.parent && (cur === where.before || cur.nextSibling === where.before)) {
+      // Only the Assistant's note changes as fields fill in (another fill's note may carry its form's own words:
+      // "From the gig offer").
+      var fr = cur.querySelector('.oot-af-from'); if (s.assistant && fr) { if (fr.innerHTML !== words) fr.innerHTML = words; actsOf(s, cur); }
+      return;
+    }
     if (!cur) {
       cur = doc.createElement('div'); cur.className = 'oot-af-note'; cur.setAttribute('role', 'status');
-      cur.innerHTML = '<span class="oot-af-from">From your message</span><button type="button" class="oot-af-clear">Clear fills</button>';
-    }
-    cur.querySelector('.oot-af-clear').onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
+      cur.innerHTML = '<span class="oot-af-from">' + words + '</span>' + noteActs(s);
+      if (s.assistant && s.count) cur.classList.add('oot-af-one');
+    } else if (s.assistant) { var f0 = cur.querySelector('.oot-af-from'); if (f0 && f0.innerHTML !== words) f0.innerHTML = words; }
+    actsOf(s, cur);
     where.parent.insertBefore(cur, where.before && where.before.parentNode === where.parent ? where.before : where.parent.firstChild);
   }
-  /** Clear fills: what the form held before, for every field the person hasn't changed since. */
+  /** The note's link, if it has one: Clear all puts the form back. */
+  function actsOf(s, cur) {
+    var want = noteActs(s), box = cur.querySelector('.oot-af-clear');
+    if (box && box.outerHTML !== want) {
+      if (want) { var t = doc.createElement('div'); t.innerHTML = want; box.replaceWith(t.firstChild); } else box.remove();
+    }
+    var u = cur.querySelector('.oot-af-clear');
+    if (u) u.onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
+  }
+  /** Clear all: what the form held before, for every field the person hasn't changed since. */
   function clear(s) {
     s = s || active; if (!s || s.ended) return;
     s.busy = true;
@@ -260,9 +372,85 @@
     if (s.obs) s.obs.disconnect();
     if (s.onInput) { doc.removeEventListener('input', s.onInput, true); doc.removeEventListener('change', s.onInput, true); }
     if (s.onInputLater) doc.removeEventListener('click', s.onInputLater, true);
+    if (s.onFocus) doc.removeEventListener('focusin', s.onFocus, true);
     if (active === s) active = null;
-    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af'), function (el) { el.classList.remove('oot-af'); el.removeAttribute('data-af'); });
+    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af'), function (el) { el.classList.remove('oot-af', 'oot-af-bar'); el.removeAttribute('data-af'); });
     Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-note, .oot-af-need'), function (el) { el.remove(); });
+    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-gap'), unlit);
+    Array.prototype.forEach.call(doc.querySelectorAll('.oot-af-ph, .oot-af-opt:not(.oot-af-opt-keep)'), function (el) { el.remove(); });
+    showIntro(s);
+  }
+
+  // ── ASSIST-FIELDS-C: an empty field's glow, its "+ Add …" prompt and its "optional" tag ──
+  /** The field's own label element (around it, for= it, or the label beside it in its box). */
+  function labelEl(el) {
+    var l = el.closest && el.closest('label');
+    if (!l && el.id) l = doc.querySelector('label[for="' + el.id + '"]');
+    if (!l && el.parentNode && el.parentNode.querySelector) { var c = el.parentNode.querySelector(':scope > label, :scope > .oot-form-label'); if (c && !c.contains(el)) l = c; }
+    return l || null;
+  }
+  /** The label's own words (not the tags we add), lower case: "Street address" → "street address". */
+  function fieldName(el) {
+    var l = labelEl(el), t = '';
+    if (l) t = Array.prototype.filter.call(l.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join(' ');
+    if (!t.trim()) t = el.getAttribute('aria-label') || '';
+    return t.replace(/\([^)]*\)/g, '').split('\u00b7')[0].replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function prompt(el) {
+    if (el.type === 'time') return '+ Add time';
+    if (el.type === 'date') return '+ Add date';
+    var n = fieldName(el);
+    return n ? '+ Add ' + n : '';
+  }
+  /** Lights an empty field: the gold edge, the prompt (a label over a time or date box), "optional" by its label. */
+  function glow(el, optional) {
+    if (!el.classList.contains('oot-af-gap')) {
+      el.classList.add('oot-af-gap');
+      var words = el.tagName === 'SELECT' ? '' : prompt(el);
+      if (words && (el.type === 'time' || el.type === 'date')) {
+        el.classList.add('oot-af-native');
+        var ph = doc.createElement('span'); ph.className = 'oot-af-ph'; ph.setAttribute('aria-hidden', 'true'); ph.textContent = words;
+        var host = el.parentNode;
+        if (host && root.getComputedStyle(host).position === 'static') { host.style.position = 'relative'; host.setAttribute('data-af-pos', '1'); }
+        el._afPh = ph; host.appendChild(ph);
+      } else if (words && el.tagName !== 'SELECT') {
+        if (!el.hasAttribute('data-af-ph')) el.setAttribute('data-af-ph', el.getAttribute('placeholder') || '');
+        el.setAttribute('placeholder', words);
+      }
+      var l = optional ? labelEl(el) : null;
+      if (l && !/optional|required/i.test(l.textContent || '') && !l.querySelector('.oot-af-opt')) {
+        var tag = doc.createElement('span'); tag.className = 'oot-af-opt'; tag.textContent = 'optional';
+        if (l.contains(el)) { var first = Array.prototype.filter.call(l.childNodes, function (n) { return n.nodeType === 1; })[0]; l.insertBefore(tag, first || null); } else l.appendChild(tag);
+        el._afOpt = tag;
+      }
+    }
+    // The label over a time or date box follows the box (a form can redraw around it).
+    var p = el._afPh;
+    if (p) {
+      var cs = root.getComputedStyle(el);
+      p.style.left = (el.offsetLeft + (parseFloat(cs.paddingLeft) || 12) + (parseFloat(cs.borderLeftWidth) || 0)) + 'px';
+      p.style.top = el.offsetTop + 'px'; p.style.height = el.offsetHeight + 'px';
+      p.style.maxWidth = Math.max(0, el.offsetWidth - 48) + 'px';
+    }
+  }
+  function unlit(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove('oot-af-gap', 'oot-af-native');
+    if (el._afPh) { var host = el._afPh.parentNode; el._afPh.remove(); el._afPh = null; if (host && host.getAttribute('data-af-pos') === '1' && !host.querySelector('.oot-af-ph')) { host.style.position = ''; host.removeAttribute('data-af-pos'); } }
+    if (el.hasAttribute('data-af-ph')) { var o = el.getAttribute('data-af-ph'); if (o) el.setAttribute('placeholder', o); else el.removeAttribute('placeholder'); el.removeAttribute('data-af-ph'); }
+    if (el._afOpt) { el._afOpt.remove(); el._afOpt = null; }
+  }
+  /** ASSIST-ONE-LINE: while the Assistant's line shows, the form's own intro paragraph steps aside (one line, not two). */
+  function intro(s) {
+    if (!s.spec.intro) return;
+    var on = s.assistant && s.count > 0 && !!doc.querySelector('.oot-af-note.oot-af-one');
+    var el = s.spec.intro();
+    if (on && el && el.getAttribute('data-af-hid') !== '1') { el.setAttribute('data-af-hid', '1'); el.style.display = 'none'; s.introEl = el; }
+    else if (!on) showIntro(s);
+  }
+  function showIntro(s) {
+    var el = s && s.introEl; if (!el) return;
+    el.style.display = ''; el.removeAttribute('data-af-hid'); s.introEl = null;
   }
   /** Waits for test() to be truthy (a form that draws after a load), up to ms. */
   function when(test, ms) {
@@ -280,7 +468,7 @@
     return { key: key, value: value, mark: groupFind, find: groupFind,
       get: function () { var g = groupFind(); if (!g) return undefined; var b = g.querySelector('button[aria-pressed="true"]'); return b ? b.getAttribute('data-v') : ''; },
       set: function (v) { var g = groupFind(); if (!g) return; var b = v ? g.querySelector('button[data-v="' + v + '"]') : null; if (b) b.click(); else if (!v) {
-        // Back to "none chosen" (Clear fills), which no button gives: unpress them and blank the form's hidden copy.
+        // Back to "none chosen" (Clear all), which no button gives: unpress them and blank the form's hidden copy.
         Array.prototype.forEach.call(g.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', 'false'); });
         var h = mirrorFind && mirrorFind(); if (h) { h.value = ''; h.dispatchEvent(new Event('change', { bubbles: true })); }
       } } };
@@ -306,7 +494,7 @@
     var box = function (sel) { return function () { var b = ptBox(); return b ? b.querySelector(sel) : null; }; };
     var money = function (c) { return c ? P.inputText(c) : ''; };
     var f = [
-      // The section opens with its own "+ Add payment terms" (Clear fills folds it away again).
+      // The section opens with its own "+ Add payment terms" (Clear all folds it away again).
       { key: 'terms.on', value: '1', quiet: true, find: box('#pt-on'),
         set: function (v) { var b = ptBox(); if (!b) return; var btn = b.querySelector(v === '1' ? '.pt-add' : '.pt-remove'); if (btn) btn.click(); } },
       seg('terms.fee', t.fee, box('.pt-seg.pt-fee'))
@@ -534,7 +722,7 @@
   }
 
   R.register('flyer', {
-    label: 'Flyer words', button: 'Save flyer', sends: 'Saves the flyer; Send to band chat then posts it for everyone.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can make the gig\u2019s flyer.',
+    label: 'Flyer words', button: 'Save flyer', sends: 'Saves the flyer; Share → Band chat then posts it for everyone.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can make the gig\u2019s flyer.',
     // Only the wording: date, time, venue and address always come from the gig itself; the picture and layout stay
     // with the person.
     clean: function (o) { return pick(o, ['gigId', 'date', 'catch', 'message', 'doors', 'cover', 'tickets'], 300); },
@@ -567,6 +755,9 @@
     gigPrefill: gigPrefill, isPrefill: isPrefill,
     // For the forms' own open functions and tests: fill a drawn form, read or clear the current fills.
     fill: fill, clear: function () { clear(active); }, end: function () { end(active); }, session: function () { return active; },
+    /** The next fill is the Assistant's (its note counts what it filled). js/oot-assist-ui.js calls this before it opens a form. */
+    fromAssistant: function () { nextFromAssistant = true; setTimeout(function () { nextFromAssistant = false; }, 10000); },
+    optionalTag: optionalTag,
     fillGig: fillGig, fillRehearsal: fillRehearsal, fillSuggestion: fillSuggestion, fillAnnouncement: fillAnnouncement,
     time24: time24, pick: pick
   };

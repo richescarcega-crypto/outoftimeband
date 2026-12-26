@@ -4,7 +4,7 @@
  *
  *   Any bandmate (owner, admin or musician; never a guest): Calendar + (Gig offer) or Calendar ⋮ → Gig offer: a date
  *           (or up to three date options), venue, times, notes, an optional "answer by" day and, for leaders only, the
- *           offered fee. Send to band starts the answers, a notice on each bandmate's phone (Home card, a banner while
+ *           offered fee. Post to the band starts the answers, a notice on each bandmate's phone (Home card, a banner while
  *           the app is open) and the automatic reminders. (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig
  *           proposal or gig offer." Until then owners and admins only.) Booking and declining stay with the leaders.
  *   Member: Home "Gig offer — are you in?" with In · Maybe · Out (one answer per date). The date shows on the Calendar

@@ -4,8 +4,9 @@
  *
  *   Leader   Calendar + → Gig offer (the day picked), or Calendar ⋮ → Gig offer: venue, address, date (up to three
  *            options), load-in / sound check / set time, "answer by", the offered fee (leaders only) and notes.
- *            Send to band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
- *            date, the next automatic reminder, Nudge, Book it and Decline; below them, Delete gig offer (any status).
+ *            Post to the band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
+ *            date, the next automatic reminder, Nudge, Book it (the one solid button) and Decline; the round red
+ *            trash can in the sheet's header deletes it (any status; DELETE-CONSISTENCY).
  *   Member   Home: "Gig offer — are you in?" with In · Maybe · Out (one date), or Answer for each date (two or three).
  *            Calendar: a dashed "?" marker on the date (never a gig's marker); tapping the day shows the offer.
  *            A musician sends an offer too (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig proposal or
@@ -23,7 +24,7 @@
  *
  * Book it opens the normal New gig form, filled in from the offer (OOT_ASSIST 'gig'), so its own Add gig sends the
  * usual New gig alert; once that gig is saved on one of the offer's dates the offer closes (Booked). The assistant's
- * "Gig offer" opens this form, filled in (OOT_ASSIST 'gigOffer'); nothing is sent before Send to band.
+ * "Gig offer" opens this form, filled in (OOT_ASSIST 'gigOffer'); nothing is sent before Post to the band.
  */
 (function (W) {
   'use strict';
@@ -98,19 +99,29 @@
     X + '#reh-sheet .gof-fee{color:#ffe08a;font-size:13px;border:1px dashed rgba(245,197,24,.55);border-radius:10px;padding:6px 9px;margin-top:8px;}',
     X + '#reh-sheet .gof-help{font-size:13px;line-height:1.4;margin:0 0 10px;color:#c5cee0;}',
     X + 'body.light #reh-sheet .gof-help{color:#4a5a78;}',
-    X + '#reh-sheet .gof-acts{display:flex;gap:8px;margin-top:12px;}',
-    X + '#reh-sheet .gof-acts button{flex:1;min-height:46px;border-radius:12px;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;}',
-    X + '#reh-sheet button.gof-book{background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
-    X + '#reh-sheet button.gof-decline{background:transparent !important;border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
-    X + 'body.light #reh-sheet button.gof-decline{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:#c8102e !important;}',
+    // GIGOFFER-SHEET-ACTIONS (DELETE-CENTRED, Dec 26): a centred pair of equal buttons (js/oot-close.js .oot-acts):
+    // Book it solid green, Decline solid grey (red is only for delete); the help line centred; the can centred below.
+    X + '#reh-sheet button.gof-book{cursor:pointer;background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
+    X + '#reh-sheet .gof-acts{display:flex;gap:8px;margin-top:8px;}',
+    X + '#reh-sheet .gof-acts button{flex:1;min-height:44px;border-radius:12px;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    X + '#reh-sheet .gof-tip{text-align:center;font-size:13px;}',
+    X + '#reh-sheet .gof-mine{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+    // In "Decline this gig offer?" Decline offer is the decision, so it keeps the full red edge.
+    X + '#reh-sheet button.gof-decline-ok{border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
+    X + 'body.light #reh-sheet button.gof-decline-ok{border-color:#c8102e !important;color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;}',
+    X + '#reh-sheet .gof-tip{margin:8px 2px 0;}',
     X + '#reh-sheet .reh-answer{font-size:15px !important;}',
     // DECLINE-FEEDBACK: what just happened, where the buttons were (green, like the app's success notes).
     X + '#reh-sheet .gof-done{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid #06d6a0;background:rgba(6,214,160,.12);color:#8ff5d6;font:600 15px/1.3 "Exo 2",sans-serif;}',
     X + 'body.light #reh-sheet .gof-done{color:#047a5a;background:#e6fbf4;border-color:#06a57c;}',
-    // GIG-OFFER-DELETE: a quieter danger button under the decision row (red text, thin red edge, a bin).
-    X + '#reh-sheet button.gof-delete{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;min-height:44px;border-radius:12px;background:transparent !important;border:1px solid rgba(255,71,87,.5) !important;color:#ff6b78 !important;-webkit-text-fill-color:#ff6b78 !important;font:600 14px/1 "Exo 2",sans-serif;cursor:pointer;}',
-    X + 'body.light #reh-sheet button.gof-delete{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:rgba(200,16,46,.55) !important;}',
-    X + '#reh-sheet .gof-decline-note{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:4px;}'
+    X + '#reh-sheet .gof-decline-note{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:4px;}',
+    // SEND-TO-BAND-LABEL (Dec 26): under Post to the band, what it does, in the form's help line's colour.
+    X + '#reh-sheet .gof-send-help{font-size:13px;line-height:1.4;margin:8px 2px 0;color:#c5cee0;text-align:center;}',
+    X + 'body.light #reh-sheet .gof-send-help{color:#4a5a78;}',
+    // GOF-PLACEHOLDER-LOOKS-FILLED (Dec 26): an empty field's example ("e.g. Elks Lodge") was as bright as a value, so an
+    // empty Venue read as filled with "Elks Lodge". In this form an example is dimmer and slanted, unlike any value.
+    X + '#reh-sheet .gof-form .fi2::placeholder{color:rgba(216,228,248,.5) !important;-webkit-text-fill-color:rgba(216,228,248,.5) !important;font-style:italic;opacity:1 !important;}',
+    X + 'body.light #reh-sheet .gof-form .fi2::placeholder{color:#8792a6 !important;-webkit-text-fill-color:#8792a6 !important;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-gof-style')) return;
@@ -348,6 +359,10 @@
         var w = doc.createElement('label'); w.className = 'oot-form-label';
         w.style.cssText = 'display:block;font-size:13px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:.5px;margin-bottom:8px;';
         w.textContent = label;
+        if (opt.optional) {   // the Assistant's grey "optional" tag (ASSIST-FIELDS-C), on the form itself
+          var tag = W.OOT_ASSIST && W.OOT_ASSIST.optionalTag ? W.OOT_ASSIST.optionalTag() : null;
+          if (tag) w.appendChild(tag); else w.textContent = label + ' (optional)';
+        }
         var i = doc.createElement(opt.area ? 'textarea' : 'input');
         if (!opt.area) i.type = opt.type || 'text';
         i.className = 'fi2 gof-f-' + key; i.value = f[key] || ''; i.placeholder = opt.ph || '';
@@ -358,7 +373,7 @@
         w.appendChild(i); box.appendChild(w);
         return i;
       }
-      field('Venue', 'venue', { ph: 'Elks Lodge' });
+      field('Venue', 'venue', { ph: 'e.g. Elks Lodge' });
       field('Street address', 'street', { ph: 'Optional' });
       field('City', 'city', { ph: 'Optional' });
       var dl = doc.createElement('div'); dl.className = 'oot-form-label';
@@ -392,7 +407,7 @@
         var i = field(t[0], t[1], { type: 'time' });
         var w = i.parentNode; w.style.flex = '1 1 40%'; w.style.minWidth = '0'; times.appendChild(w);   // two to a row, as the rehearsal form's times
       });
-      field('Answer by (optional)', 'answerBy', { type: 'date' });
+      field('Answer by', 'answerBy', { type: 'date', optional: true });
       if (leader()) {   // the fee is owners' and admins' only: a musician's form has no fee field (they can't read it back)
         var fee = field('Offered fee · leaders only', 'fee', { ph: '$ (only owners and admins see it)', mode: 'decimal' });
         fee.parentNode.classList.add('gof-fee-label');
@@ -401,10 +416,15 @@
       var warn = doc.createElement('div'); warn.className = 'reh-sheet-warn gof-warn';
       warn.style.cssText = 'font-size:13px;color:#ffb4bd;min-height:16px;margin:4px 0;';
       box.appendChild(warn);
-      var send = doc.createElement('button'); send.type = 'button'; send.className = 'sb reh-sheet-submit gof-send'; send.textContent = 'Send to band';
+      // SEND-TO-BAND-LABEL (Dec 26, the bandleader: "Send to the band sounds like do you want to text it or email it"):
+      // the button says what it does, posting the offer to the band in the app, and one line says where it shows.
+      var send = doc.createElement('button'); send.type = 'button'; send.className = 'sb reh-sheet-submit gof-send'; send.textContent = 'Post to the band';
       send.style.cssText = 'width:100%;margin-top:8px;';
       send.onclick = function () { submit(send, warn); };
       box.appendChild(send);
+      var sh = doc.createElement('div'); sh.className = 'gof-send-help';
+      sh.textContent = 'Your bandmates get a phone alert and see it on Home, to answer In, Maybe or Out.';
+      box.appendChild(sh);
     });
   }
   function submit(btn, warn) {
@@ -431,7 +451,7 @@
       setTimeout(function () { openOffer(id); }, 400);
     }, function (err) { btn.disabled = false; fail('Not sent', err); });
   }
-  /** The assistant's prefill (OOT_ASSIST 'gigOffer'): through the form's own inputs, marked, with Clear fills. */
+  /** The assistant's prefill (OOT_ASSIST 'gigOffer'): through the form's own inputs, marked, with Clear all. */
   function fillPrefill(p) {
     var A = W.OOT_ASSIST; if (!A || !A.isPrefill(p)) return null;
     var dates = (Array.isArray(p.dates) ? p.dates : (p.date ? [p.date] : [])).slice(0, 3);
@@ -450,6 +470,7 @@
       fields: fields,
       required: [{ key: 'venue', find: box('.gof-f-venue'), text: 'Add the venue' }, { key: 'date0', find: function () { return doc.querySelector('#reh-sheet .gof-date'); }, label: function () { var r = doc.querySelector('#reh-sheet .gof-date-row'); return r ? r.previousElementSibling : null; } }],
       note: function () { var h = doc.querySelector('#reh-sheet .gof-help'); return h ? { parent: h.parentNode, before: h.nextSibling } : null; },
+      intro: function () { return doc.querySelector('#reh-sheet .gof-form > .gof-help'); },
       alive: function () { return draft === d0 && !!doc.querySelector('#reh-sheet .gof-form'); }
     });
   }
@@ -495,7 +516,16 @@
     if (s.expected.indexOf(me()) >= 0) {
       var mine = G.answersFor(o, me()), my = doc.createElement('div'); my.className = 'reh-mine gof-mine';
       my.style.cssText = 'margin-top:8px;font-size:13px;color:#dbe9ff;';
-      my.textContent = G.hasAnswered(o, me()) ? 'Your answer: ' + s.options.map(function (x) { return (s.options.length > 1 ? x.label + ' ' : '') + G.LABEL[mine[x.id]]; }).join(' · ') : 'You haven\u2019t answered yet.';
+      var myText = doc.createElement('span'); myText.className = 'gof-mine-text';
+      myText.textContent = G.hasAnswered(o, me()) ? 'Your answer: ' + s.options.map(function (x) { return (s.options.length > 1 ? x.label + ' ' : '') + G.LABEL[mine[x.id]]; }).join(' · ') : 'You haven\u2019t answered yet.';
+      my.appendChild(myText);
+      // A leader changes their own answer here (Option B): a small "Change" link beside it, not a third big button.
+      if (lead && isOpen && !inList && G.hasAnswered(o, me())) {
+        var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'gof-mychange oot-link'; mc.textContent = 'Change';
+        mc.setAttribute('aria-label', 'Change my answer');
+        mc.onclick = function () { openAnswer(o.id); };
+        my.appendChild(mc);
+      }
       c.appendChild(my);
     }
     if (isOpen && lead) {
@@ -546,38 +576,36 @@
         box.appendChild(dl);
       }
       var isOpen = GO().displayStatus(o, Date.now()) === 'open';
-      if (isOpen && owesMeOrAnswered(o)) {
-        var ch = doc.createElement('button'); ch.type = 'button'; ch.className = 'sb gof-answer-btn';
-        ch.textContent = GO().hasAnswered(o, me()) ? 'Change my answer' : 'Answer In, Maybe or Out';
-        ch.style.cssText = 'width:100%;margin-top:10px;';
-        ch.onclick = function () { openAnswer(o.id); };
-        if (!leader()) box.appendChild(ch);
-      }
+      // GIGOFFER-SHEET-ACTIONS (the bandleader, Dec 26: "book it should be before decline… on the left, decline on the
+      // right… I don't want the decline button to be solid red, cuz then it'll look like delete"): a leader's Book it ·
+      // Decline, an equal centred pair, Decline solid grey; their own answer changes from "Change" in the card. A
+      // musician's gold Change my answer / Answer, centred. Then the help line, and the can, centred, on its own.
+      var acts = doc.createElement('div'); acts.className = 'oot-acts gof-status-acts';
       if (isOpen && leader()) {
-        var acts = doc.createElement('div'); acts.className = 'gof-acts';
         var bk = doc.createElement('button'); bk.type = 'button'; bk.className = 'gof-book'; bk.textContent = 'Book it';
         bk.onclick = function () { bookIt(o.id); };
-        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline'; dc.textContent = 'Decline';
+        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline oot-btn-grey'; dc.textContent = 'Decline';
         dc.onclick = function () { declineIt(o.id); };
-        acts.appendChild(bk); acts.appendChild(dc); box.appendChild(acts);
-        var tip = doc.createElement('div'); tip.className = 'gof-help'; tip.style.marginTop = '8px';
+        acts.appendChild(bk); acts.appendChild(dc);
+      } else if (isOpen && owesMeOrAnswered(o)) {
+        var ch = doc.createElement('button'); ch.type = 'button'; ch.className = 'sb gof-answer-btn';
+        ch.textContent = GO().hasAnswered(o, me()) ? 'Change my answer' : 'Answer In, Maybe or Out';
+        ch.onclick = function () { openAnswer(o.id); };
+        acts.appendChild(ch);
+      }
+      if (acts.children.length) box.appendChild(acts);
+      if (isOpen && leader()) {
+        var tip = doc.createElement('div'); tip.className = 'gof-help gof-tip';
         tip.textContent = 'Book it opens New gig filled in from this offer; Add gig puts it on the Calendar and alerts the band. Decline tells the band it isn\u2019t happening.';
         box.appendChild(tip);
-        if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'reh-status-all gof-mychange'; mc.textContent = 'Change my answer'; mc.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;'; mc.onclick = function () { openAnswer(o.id); }; box.appendChild(mc); }
       }
-      // GIG-OFFER-DELETE: leaders and the offer's sender, for an open, declined, expired or booked offer. Under the
-      // decision row, not
-      // beside Decline, so the two red choices aren't a thumb apart.
+      // GIG-OFFER-DELETE (leaders and the offer's sender, any status), drawn the app's one way (DELETE-CENTRED): the
+      // round red trash can, the last thing on the sheet, centred. (GIG-OFFER-ALL-LINK-REMOVED: the list of offers is
+      // Calendar ⋮ → Gig offers; the sheet no longer repeats it.)
       if (leader() || (store && store.canDelete && store.canDelete(o))) {   // GIG-OFFER-DELETE-SENDER: its sender too
-        var del = doc.createElement('button'); del.type = 'button'; del.className = 'gof-delete';
-        del.innerHTML = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z"/></svg><span>Delete gig offer</span>';
-        del.onclick = function () { deleteIt(o.id, del); };
-        box.appendChild(del);
+        var del = call('_ootTrashBtn', 'Delete gig offer', function () { deleteIt(o.id, del); }, 'gof-delete');
+        if (del) call('_ootTrashInFoot', box, del);
       }
-      var all = doc.createElement('button'); all.type = 'button'; all.className = 'reh-status-all gof-all'; all.textContent = 'All gig offers';
-      all.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;';
-      all.onclick = openList;
-      box.appendChild(all);
     });
     if (done) { flash = null; var dn = doc.querySelector('#reh-sheet .gof-done'); if (dn && dn.scrollIntoView) try { dn.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   }
@@ -758,7 +786,8 @@
         nw.onclick = function () { openForm({}); };
         box.appendChild(nw);
       }
-      if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help'; e.textContent = 'No open gig offers.'; box.appendChild(e); }
+      // CAL-MENU-ONE-ROW: the list is where an offer starts, so an empty list says how.
+      if (!open.length) { var e = doc.createElement('div'); e.className = 'gof-help gof-empty'; e.textContent = canSend() ? 'No open gig offers. When a venue offers a date, tap + New gig offer to ask the band who\u2019s in.' : 'No open gig offers.'; box.appendChild(e); }
       open.concat(past).forEach(function (o, i) {
         if (i === open.length && past.length) { var hh = doc.createElement('div'); hh.className = 'gof-help'; hh.style.margin = '12px 2px 6px'; hh.textContent = 'History · booked, declined and expired'; box.appendChild(hh); }
         var c = card(o, { list: true }); c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', 'Open gig offer: ' + GO().placeOf(o)); c.onclick = function () { openOffer(o.id); }; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOffer(o.id); } };
@@ -776,7 +805,7 @@
     var A = W.OOT_ASSIST; if (!A || A.get('gigOffer')) return;
     var isDay = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); };
     A.register('gigOffer', {
-      label: 'Gig offer', button: 'Send to band', roles: ['owner', 'admin', 'member'], deny: DENY,
+      label: 'Gig offer', button: 'Post to the band', roles: ['owner', 'admin', 'member'], deny: DENY,
       sends: 'Sends the offer to the band: each bandmate answers In, Maybe or Out, reminders follow, then the bandleader books it or declines.',
       clean: function (o) {
         var p = A.pick(o, ['date', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'notes', 'answerBy'], 1000);

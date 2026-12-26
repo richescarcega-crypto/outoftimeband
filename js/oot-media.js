@@ -205,9 +205,14 @@
     var iw = img.naturalWidth, ih = img.naturalHeight;
     // A crop may carry the frame's own shape (crop.aspect: the Home panel on this phone) and
     // "show the whole photo" (crop.fit): then the whole image is kept and Home fills around it.
+    // PHOTO-ZOOM-FROM-WHOLE (Dec 26): one Zoom from "Whole photo" to "Close-up". Between the two ends the photo is
+    // wider (or taller) than the frame but not yet filling it: the part that shows (crop.w × crop.h, any shape) is kept,
+    // and Home shows it whole over its blurred copy, as "Show the whole photo" did. Whole-photo framings saved before
+    // carried the full rectangle (0, 0, 1, 1), so they come out the same.
     var aspect = crop && crop.aspect ? Number(crop.aspect) : spec.aspect;
-    var c0 = (crop && crop.fit) || !aspect ? { x: 0, y: 0, w: 1, h: 1 } : clampCrop(crop || defaultCrop(aspect, iw, ih), aspect, iw, ih);
-    if (crop) ['aspect', 'fit', 'zoom', 'cx', 'cy', 'separate'].forEach(function (k) { if (crop[k] != null) c0[k] = crop[k]; });
+    var c0 = crop && crop.fit ? (crop.w > 0 && crop.h > 0 ? clampCrop(crop, null, iw, ih) : { x: 0, y: 0, w: 1, h: 1 })
+      : !aspect ? { x: 0, y: 0, w: 1, h: 1 } : clampCrop(crop || defaultCrop(aspect, iw, ih), aspect, iw, ih);
+    if (crop) ['aspect', 'fit', 'zoom', 'cx', 'cy', 'separate', 'wz'].forEach(function (k) { if (crop[k] != null) c0[k] = crop[k]; });
     var sw = c0.w * iw, sh = c0.h * ih;
     var outW = Math.min(spec.width, sw), outH = outW * sh / sw;
     var c = canvasFor(outW, outH);

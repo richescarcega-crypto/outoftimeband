@@ -30,7 +30,9 @@
         '<div id="version-modal-deployed" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;color:#8aa8d6;text-align:center;letter-spacing:.3px;">Checking server…</div>' +
         '<div id="version-modal-status" style="font-size:11px;color:#5d7090;text-align:center;margin-top:8px;font-style:italic;line-height:1.35;">Running version is the app shell currently loaded on this device. Deployed version is fetched fresh from the server.</div>' +
         '<button onclick="_copyVersionToClipboard()" style="width:100%;margin-top:14px;background:transparent;border:1px solid #4a9eff;border-radius:8px;padding:10px;color:#4a9eff;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Copy running version</button>' +
-        '<button onclick="_forceAppUpdate()" style="width:100%;margin-top:8px;background:#f5c518;border:none;border-radius:8px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Update now</button>';
+        '<button onclick="_forceAppUpdate()" style="width:100%;margin-top:8px;background:#f5c518;border:none;border-radius:8px;padding:11px;color:#060e1c;font-family:Russo One,sans-serif;font-size:11px;letter-spacing:1.5px;cursor:pointer;touch-action:manipulation;">Update now</button>' +
+        // BAND-ID-SUPPORT (moved from the logo sheet, MEDIA-SHEET-SIMPLE, Dec 26): the band's ID, for support and set-up only.
+        bandIdBlock();
       var verEl = document.getElementById('version-modal-string');
       if (verEl) verEl.onclick = _copyVersionToClipboard;
       if (typeof _fetchDeployedVersion === 'function') {
@@ -57,6 +59,15 @@
       }
     }
     ov.style.display = 'flex';
+  }
+
+  function bandIdBlock() {
+    var id = '';
+    try { if (typeof window._ootIsBandMode === 'function' && window._ootIsBandMode() && typeof window._ootBandIdNow === 'function') id = String(window._ootBandIdNow() || ''); } catch (e) { id = ''; }
+    if (!id) return '';
+    var safe = id.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+    return '<details class="ver-support" style="margin-top:14px;color:#8aa8d6;font-size:13px;"><summary style="cursor:pointer;min-height:32px;">Support details</summary>' +
+      '<div class="ver-band-id" style="margin-top:6px;line-height:1.4;">Band ID, if support asks for it: <code style="user-select:all;color:#cfe0ff;">' + safe + '</code></div></details>';
   }
 
   function closeVersionModal() {

@@ -36,7 +36,7 @@ function appConfirm(opts){
       cancelBtn.style.color = '#8aa8d6';
       cancelBtn.style.boxShadow = 'none';
       iconWrap.style.background = 'rgba(255,71,87,.12)';
-      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.removeAttribute('fill-rule'); _ip.setAttribute('d', 'M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z'); }   // a bin: this removes something
+      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.removeAttribute('fill-rule'); _ip.setAttribute('d', 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'); }   // the app's trash can (DELETE-CONSISTENCY P9): this removes something
     } else {
       okBtn.style.background = '#4a9eff';
       okBtn.style.borderColor = '#4a9eff';
@@ -5144,7 +5144,7 @@ function _ootBackLevels(){
   one(document.getElementById('song-picker'));
   Array.prototype.forEach.call(document.querySelectorAll('.ov.on'), one);
   _ootGenericLayers().forEach(function(el){ if(!seen.some(function(o){ return o.contains(el) || el.contains(o); })) one(el); });
-  var hp = document.querySelector('#oot-help .hlp-player'); if(hp && !hp.hidden && vis(document.getElementById('oot-help'))) n++;   // a lesson playing in Help: Back returns to the list first
+  var hp = document.querySelector('#oot-help .hlp-player'); if(hp && !hp.hidden && vis(document.getElementById('oot-help')) && !document.querySelector('#oot-help[data-direct]')) n++;   // a lesson playing in Help: Back returns to the list first (not one opened straight from Find anything: FIND-RETURN)
   var props = document.getElementById('proposals-list');
   if(props && props.style.display === 'block' && typeof closeRehearsalProposalsWorkspace === 'function') n++;
   var trail = _ootTrail.length;
@@ -6040,12 +6040,22 @@ function _ootVoteHome(){
     var names = _ootSortNames(s.owed.map(first));
     var wait = 'waiting on ' + (names.length <= 3 ? (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) : names.length + ' people');
     v.kind = 'wait'; v.status = count + ' · ' + wait; v.short = wait.charAt(0).toUpperCase() + wait.slice(1);
+    // REH-VOTE-HOME-CARD: a day after voting, Home's card folds into this tile, which leads with my own answer.
+    if(R.hasResponded(r.p, me) && !r.mgr){ var mine = _ootMyRehAnswer(r.p, s); v.mine = mine; v.short = mine + ' · ' + count; v.status = mine + ' · ' + count + ' · ' + wait; }
   } else {
     v.kind = r.mgr ? 'ready' : 'done';
     v.status = 'Everyone answered · ' + (r.mgr ? 'pick the date' : first(r.p.proposedBy) + ' picks the date');
     v.short = r.mgr ? 'All in · pick the date' : 'All in · ' + first(r.p.proposedBy) + ' picks';
   }
   return v;
+}
+/** My answer on a proposal, in the words of Home's rehearsal card: "You said Yes" (one date), "You can't make any of
+ *  these dates", "You answered both dates" / "all 3 dates". */
+function _ootMyRehAnswer(p, s){
+  var a = window.OOT_REHEARSAL.answersFor(p, ME), opts = (s && s.options) || p.options || [];
+  if(opts.length === 1) return 'You said ' + ({ yes: 'Yes', maybe: 'Maybe', no: 'Can\u2019t' }[a[opts[0].id]] || 'Yes');
+  if(((p.responses || {})[String(ME)]) === 'cant') return 'You can\u2019t make any of these dates';
+  return opts.length === 2 ? 'You answered both dates' : 'You answered all ' + opts.length + ' dates';
 }
 function _ootVoteStatusHtml(v, short){
   if(short) return v.need ? '<b class="op-need">' + _ootE(v.need) + '</b>' : _ootE(v.short);
@@ -6080,6 +6090,11 @@ function _ootRenderTwin(){
   var anchor = document.getElementById('next-gig-countdown') || row;
   if(el.parentNode !== anchor.parentNode || el.nextSibling !== anchor) anchor.parentNode.insertBefore(el, anchor);
   var vote = null; try { vote = _ootVoteHome(); } catch(e){}
+  // REH-VOTE-HOME-CARD: Home's blue rehearsal vote card (js/oot-rehvote-card.js), under the gig offer card. While it
+  // shows, the pill's REHEARSAL VOTE state and the strip step aside (one vote on Home, never two); the empty pill
+  // points up to it ("Vote open above").
+  var card = null; try { card = window.OOT_REH_VOTE_CARD ? OOT_REH_VOTE_CARD.render() : null; } catch(e){}
+  if(card) vote = null;
   var pill = function(type){
     var g = _ootTwinGroup(type), gig = type === 'gig';
     var cls = 'oot-pill ' + (gig ? 'oot-pill-gig' : 'oot-pill-reh');
@@ -6087,7 +6102,7 @@ function _ootRenderTwin(){
     if(!g && !_eventsHasInit) return '<button type="button" disabled class="' + cls + ' oot-pill-loading" data-type="' + type + '" data-state="loading" aria-busy="true" aria-label="Loading"><span class="op-k">&nbsp;</span><span class="op-m">&nbsp;</span><span class="op-s">&nbsp;</span></button>';
     if(!g && window.OOT_EVENT_CANCEL){ var cxp = OOT_EVENT_CANCEL.twinPill(type); if(cxp) return cxp; }   // just canceled: say so until its date passes
     if(!g && !gig && vote){
-      return '<button type="button" class="' + cls + ' oot-pill-vote" data-type="rehearsal" data-state="vote" data-kind="' + vote.kind + '" data-proposal="' + _ootE(vote.id) + '">' +
+      return '<button type="button" class="' + cls + ' oot-pill-vote" data-type="rehearsal" data-state="vote" data-kind="' + vote.kind + '"' + (vote.mine ? ' data-mine="1"' : '') + ' data-proposal="' + _ootE(vote.id) + '">' +
         '<span class="op-k">REHEARSAL VOTE</span><span class="op-m">' + _ootE(vote.when) + '</span>' +
         '<span class="op-s">' + _ootVoteStatusHtml(vote, true) + '</span>' + (vote.more ? '<span class="op-x op-more">' + vote.more + ' more open</span>' : '') + '</button>';
     }
@@ -6096,7 +6111,7 @@ function _ootRenderTwin(){
         // HOME-NOGIG-PAST (pay review, Dec 23; request 413): "NO GIG YET" read wrong days after a gig the band played; a
         // band with a past gig sees "NO GIG BOOKED". A new band still sees "NO GIG YET".
         '<span class="op-k">' + (gig ? (_ootHasPastGig() ? 'NO GIG BOOKED' : 'NO GIG YET') : 'NO REHEARSAL') + '</span>' +
-        '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : 'Nothing booked') + '</span>' +
+        '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : (card ? 'Vote open above' : 'Nothing booked')) + '</span>' +
         // BOOK-PILL-ROLE (lesson review, Dec 23): only owners and admins can book a gig (firestore.rules), and guests
         // can't propose rehearsals, so the others are told where the band's dates are instead of offered a dead end.
         '<span class="op-s">' + (gig ? (_ootCanBookGig() ? '+ Book a gig' : 'See the Calendar') : (_ootCanProposeRehearsal() ? '+ Plan a rehearsal' : 'See the Calendar')) + '</span></button>';
@@ -6133,7 +6148,7 @@ function _ootRenderTwin(){
   // the older "N rehearsal response needed" cue over the logo steps aside: one ask, in the rehearsal's own place, with
   // its date. It stays out of NEEDS YOU's count too (oot-home-needs.js), and comes back whenever the row isn't asking.
   try {
-    var rowAsks = !!(vote && vote.kind === 'owe' && (el.querySelector('.oot-pill-reh[data-state="vote"]') || document.getElementById('oot-vote-strip')));
+    var rowAsks = card === 'owe' || !!(vote && vote.kind === 'owe' && (el.querySelector('.oot-pill-reh[data-state="vote"]') || document.getElementById('oot-vote-strip')));
     document.body.classList.toggle('oot-vote-cue-aside', rowAsks);
   } catch(e){}
   el.querySelectorAll('.oot-pill').forEach(function(b){ b.onclick = function(evt){ evt.stopPropagation(); _ootTwinTap(b); }; });
@@ -7898,9 +7913,9 @@ function openImportantDateModal(idateOrId){
   _applyIDateAllDayState();
   _r876RepairIDateControls();
   setTimeout(_r876RepairIDateControls, 80);
-  // Show/hide delete based on edit vs create
+  // DELETE-CENTRED (P3): a saved date's delete is the round red trash can, last, centred (hidden for a new one).
   var delBtn = document.getElementById('idate-delete-btn');
-  if(delBtn) delBtn.style.display = existing ? 'inline-flex' : 'none';
+  if(delBtn){ delBtn.hidden = !existing; if(window._ootTrashify) _ootTrashify(delBtn, 'Delete custom date'); }
   opM('idate-modal');
 }
 
@@ -8829,9 +8844,11 @@ function showEmojiPicker(msgId){
   picker.appendChild(sep);
   if(canDelete){
     // Own message → DELETE (for everyone)
-    var del = document.createElement('button');
+    // DELETE-CONSISTENCY (P7): a picker row of actions, not a sheet, so no header can. Like the ⋮ menu's Delete row:
+    // the app's trash glyph and the word, both red (Hide beside it is the amber eye and its word).
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'chat-msg-delete';
     del.style.cssText = 'background:none;border:none;color:#ff4757;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;';
-    del.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete</span>';
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg><span>Delete</span>';
     del.setAttribute('title','Delete for everyone');
     del.onclick = function(){
       picker.remove();
@@ -9072,7 +9089,7 @@ function _renderChatSelectionHeader(){
         '<span id="chat-sel-count" style="flex:1;font-family:\'Russo One\',sans-serif;font-size:12px;color:#fff;letter-spacing:1px;text-align:center;min-width:80px;">0 selected</span>'+
         '<button id="chat-sel-all" title="Select every message" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">All</button>'+
         '<button id="chat-sel-mine" title="Select your messages" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Mine</button>'+
-        '<button id="chat-sel-delete" title="Delete or hide selected" style="background:rgba(255,71,87,.18);border:1.5px solid #ff4757;border-radius:50%;width:32px;height:32px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff4757" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path></svg></button>'+
+        '<button id="chat-sel-delete" type="button" class="oot-trash-sm" title="Delete or hide selected" aria-label="Delete or hide selected" style="flex-shrink:0;touch-action:manipulation;"></button>'+
         '<div id="chat-sel-helper" style="width:100%;font-size:11px;color:#e8f0ff;text-align:center;opacity:1;transition:opacity .5s;font-style:italic;">Tap a message to select · tap its check to deselect</div>';
       // Insert as first child of threadScreen
       threadScreen.insertBefore(selHdr, threadScreen.firstChild);
@@ -9105,14 +9122,19 @@ function _renderChatSelectionHeader(){
         fg = '#ff4757'; bg = 'rgba(255,71,87,.18)'; bd = '#ff4757'; iconStroke = '#ff4757';
         tooltip = 'Delete mine + hide others';
       }
-      dBtn.style.background = bg;
-      dBtn.style.borderColor = bd;
-      dBtn.style.color = fg;
-      dBtn.setAttribute('title', tooltip);
-      var iconSvg = (!hasMine && hasOthers)
-        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="'+iconStroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
-        : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="'+iconStroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path></svg>';
-      dBtn.innerHTML = iconSvg;
+      // DELETE-CONSISTENCY (P6): anything of yours selected → the app's round red trash can (32 px, list-row size);
+      // only others' → Hide, an amber eye in the same circle (nothing is deleted).
+      dBtn.setAttribute('aria-label', tooltip);
+      if(!(!hasMine && hasOthers) && window._ootTrashify){
+        dBtn.removeAttribute('style'); dBtn.style.flexShrink = '0';
+        _ootTrashify(dBtn, tooltip);
+      } else {
+        var iconSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="'+iconStroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+        dBtn.classList.remove('oot-trash');
+        dBtn.style.cssText = 'background:' + bg + ';border:1.5px solid ' + bd + ';border-radius:50%;width:32px;height:32px;color:' + fg + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;';
+        dBtn.setAttribute('title', tooltip);
+        dBtn.innerHTML = iconSvg;
+      }
     }
   } else {
     if(normalHdr) normalHdr.style.display = 'flex';
@@ -10932,7 +10954,7 @@ function _ootRenderBandProposals(el){
   el.innerHTML = '';
   var head = _renderProposalsWorkspaceHeader();
   var addBtn = head.querySelector('.r828-proposal-add-btn');
-  if(addBtn && !st.canPropose()) addBtn.style.display = 'none';
+  if(addBtn && !(st.canPropose() && _ootCanProposeRehearsal())) addBtn.style.display = 'none';   // the live role too (GUEST-UI)
   if(addBtn) addBtn.textContent = '+ New proposal';   // the one place to start a proposal (Calendar ⋮ → Rehearsal proposals)
   el.appendChild(head);
   var status = st.status();
@@ -10953,7 +10975,7 @@ function _ootRenderBandProposals(el){
   if(!open.length){
     var empty = document.createElement('div');
     empty.className = 'r828-proposals-empty';
-    empty.textContent = st.canPropose() ? 'No open proposals. Tap + NEW PROPOSAL to suggest rehearsal dates.' : 'No open proposals.';
+    empty.textContent = st.canPropose() ? 'No open proposals. Tap + New proposal to suggest rehearsal dates.' : 'No open proposals.';
     el.appendChild(empty);
   }
   open.forEach(function(p){
@@ -11011,6 +11033,8 @@ function _ootRehCard(p, st){
   // Lead with the answer to "who still owes a vote?"
   html += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);">' +
     '<div class="reh-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + _ootRehEsc(s.countText) + '</div>' +
+    // REH-VOTE-BY: the "Answer by" day while the vote is open (as the gig offer's status shows its own).
+    (open && p.answerBy ? '<div class="reh-vote-by" style="font-size:12px;color:#ffe08a;margin-top:3px;">Vote by ' + _ootRehEsc(R.prettyDate(p.answerBy)) + '</div>' : '') +
     (open ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;"><span class="reh-owed" style="font-size:12px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + (s.owed.length ? 'Still to respond: ' + _ootRehEsc(_ootRehNames(s.owed)) : 'Everyone has responded') + '</span><span class="reh-nudge-slot"></span></div>' : '') +
     (s.cant && s.cant.length ? '<div class="reh-cant-all" style="font-size:11.5px;color:#ffb4bd;margin-top:4px;">Can\'t make any date: ' + _ootRehEsc(_ootRehNames(s.cant)) + '</div>' : '') +
     '</div>';
@@ -11283,15 +11307,19 @@ function _ootRehOpenVote(id){
   }, p.id);
   _ootRehRefreshOpenSheet();
 }
+/** One rehearsal vote, from the vote sheet or Home's rehearsal card (REH-VOTE-HOME-CARD): the store's vote (all dates,
+ *  or 'cant'), then the activity count. Both places vote through here, so the rules live in one place. */
+function _ootRehCastVote(id, answers, optionIds){
+  return _ootRehStore().vote(id, answers, optionIds).then(function(kind){ try { _trackActivity('vote_proposal', String(id)); } catch(e){} return kind; });
+}
 function _ootRehSubmitVote(mode, btn){
   var d = _ootRehVoteDraft;
   if(!d) return;
   if(mode !== 'cant' && d.optionIds.some(function(oid){ return !d.answers[oid]; })){ toast('Answer every date, or choose "I can\'t make any of these dates".', {tone:'error'}); return; }
   btn.setAttribute('data-busy', '1'); btn.disabled = true;
-  _ootRehStore().vote(d.id, mode === 'cant' ? 'cant' : d.answers, d.optionIds).then(function(kind){
+  _ootRehCastVote(d.id, mode === 'cant' ? 'cant' : d.answers, d.optionIds).then(function(kind){
     _ootRehCloseSheet();
     toast(kind === 'cant' ? 'Saved — you can\'t make any of these dates' : 'Vote saved', {tone:'success'});
-    try { _trackActivity('vote_proposal', String(d.id)); } catch(e){}
   }, function(err){
     btn.removeAttribute('data-busy'); btn.disabled = false;
     _ootRehFail('Vote not saved', err);
@@ -11309,21 +11337,26 @@ function _ootRehOpenForm(id, opts){
   if(!id && !st.canPropose()){ toast('Only band members can propose rehearsals.', {tone:'error'}); return; }
   var d0 = new Date(); d0.setDate(d0.getDate() + 3);
   _ootRehFormDraft = p ? { id: p.id, title: p.title || '', location: p.location || '', notes: p.notes || '', options: (p.options || []).map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime || '', endTime: o.endTime || '' }; }) }
-    : { id: null, title: '', location: '', notes: '',   // 'Rehearsal' is the placeholder (typed names used to land in front of it)
+    : { id: null, title: '', location: '', notes: '', answerBy: '',   // 'Rehearsal' is the placeholder (typed names used to land in front of it)
       options: [{ date: (opts && opts.date) || _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
   function render(){
     _ootRehSheet(p ? 'Edit proposal' : 'Propose rehearsal', function(box){
       var f = _ootRehFormDraft;
-      function field(label, key, ph){
+      function field(label, key, ph, type, optional){
         var w = document.createElement('label');
         w.style.cssText = 'display:block;font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:8px;'; w.className = 'oot-form-label';
         w.textContent = label.charAt(0) + label.slice(1).toLowerCase();
+        if(optional){   // the gig offer's "Answer by" label: the Assistant's grey "optional" tag (ASSIST-FIELDS-C)
+          var tag = window.OOT_ASSIST && OOT_ASSIST.optionalTag ? OOT_ASSIST.optionalTag() : null;
+          if(tag) w.appendChild(tag); else w.textContent += ' (optional)';
+        }
         var i = document.createElement(key === 'notes' ? 'textarea' : 'input');
+        if(type) i.type = type;
         i.className = 'fi2 reh-field-' + key;
         i.value = f[key] || '';
         i.placeholder = ph || '';
         i.style.cssText = 'display:block;width:100%;margin-top:3px;';
-        i.oninput = function(){ f[key] = i.value; };
+        i.oninput = i.onchange = function(){ f[key] = i.value; };
         w.appendChild(i);
         box.appendChild(w);
       }
@@ -11387,6 +11420,8 @@ function _ootRehOpenForm(id, opts){
       add.style.cssText = 'border:1px dashed #c47dff;background:transparent;color:#efb7ff;border-radius:10px;padding:8px;width:100%;cursor:pointer;margin-bottom:8px;';
       add.onclick = function(){ var last = f.options[f.options.length - 1] || {}; f.options.push({ date: '', startTime: last.startTime || '', endTime: last.endTime || '' }); render(); };
       box.appendChild(add);
+      // REH-VOTE-BY: the gig offer's optional "Answer by" day, in the same words and control. Set when proposing.
+      if(!p) field('ANSWER BY', 'answerBy', '', 'date', true);
       field('NOTES', 'notes', 'Optional');
       var save = document.createElement('button');
       save.type = 'button';
@@ -11410,6 +11445,7 @@ function _ootRehSubmitForm(btn){
   var st = _ootRehStore();
   var fields = { title: String(f.title || '').trim() || 'Rehearsal', location: f.location, notes: f.notes, options: f.options.map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime, endTime: o.endTime }; }) };
   if(!f.id){
+    if(f.answerBy) fields.answerBy = f.answerBy;
     btn.disabled = true;
     st.create(fields, _ootRehVoterIds()).then(function(newId){
       _ootPushEvent('proposal-posted', 'proposalId', newId);
@@ -11557,7 +11593,7 @@ function _ootRehOpenRemind(id){
     info.style.cssText = 'font-size:12px;color:#e8f0ff;margin-bottom:8px;line-height:1.5;';
     info.innerHTML = '<b class="reh-remind-count">' + owed.length + (owed.length === 1 ? ' person hasn\'t' : ' people haven\'t') + ' responded</b> to ' + _ootRehEsc(p.title || 'Rehearsal') + ':<br><span class="reh-remind-names">' + _ootRehEsc(_ootRehNames(owed)) + '</span>' +
       '<label class="reh-note-wrap" style="display:block;margin-top:8px;font-size:11px;color:#c5cee0;">A note with it (optional)<textarea class="reh-remind-note" maxlength="200" rows="2" placeholder="e.g. Need your answer by Thursday" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;border-radius:10px;border:1px solid rgba(196,125,255,.45);background:#0a1628;color:#e8f0ff;padding:8px;font:inherit;font-size:13px;"></textarea></label>' +
-      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">They get an in-app reminder with your note. Anyone who answers before you send is skipped. Phone alerts aren\'t set up for private bands yet.</div>';
+      '<div style="font-size:10.5px;color:#8aa8d6;margin-top:6px;">' + (_ootBandPushConfigured() ? 'They get an in-app reminder with your note, and a phone alert if they\'ve turned alerts on.' : 'They get an in-app reminder with your note (phone alerts aren\'t set up in this version).') + ' Anyone who answers before you send is skipped.</div>';
     box.appendChild(info);
     var live = document.createElement('div');
     live.className = 'reh-remind-live';
@@ -11591,8 +11627,8 @@ function _ootRehSendReminders(btn){
     var skipped = results.filter(function(r){ return !r.sent; }).map(function(r){
       return _ootRehName(r.memberId) + ' (' + ({ 'already-responded':'already responded', duplicate:'already reminded', canceled:'proposal canceled', closed:'proposal closed', 'cannot-vote':'can\'t vote' }[r.reason] || r.reason) + ')';
     });
-    var text = sent.length ? 'Nudge sent to ' + sent.join(', ') : 'No nudges sent';
-    if(skipped.length) text += ' · Skipped ' + skipped.join(', ');
+    var text = sent.length ? 'Nudge sent to ' + _ootSortNames(sent).join(', ') : 'No nudges sent';
+    if(skipped.length) text += ' · Skipped ' + _ootSortNames(skipped).join(', ');
     // The same phone-alert path as a gig change, only to those actually nudged (anyone who voted was skipped above).
     var sentIds = results.filter(function(r){ return r.sent; }).map(function(r){ return String(r.memberId); });
     _ootPushReminders(results).then(function(push){
@@ -11821,6 +11857,13 @@ function _ootOpenAvailabilitySheet(ev){
   if(!isNew && window._ootSaveWatch) _ootSaveWatch(document.getElementById('gig-detail-modal'), { save: '.av-save', what: 'entry',
     snap: function(){ return JSON.stringify(st0.draft); }, alive: function(){ return _ootAvEditor === st0; } });
 }
+/** DELETE-CENTRED: the trash can at the foot of #gig-detail-modal's body (#gd-body), centred. The body is redrawn for
+ *  every screen the shared modal shows, so the can never outlives its screen. */
+function _ootGdTrash(label, onClick, cls){
+  var body = document.getElementById('gd-body');
+  if(!body || !label || !window._ootTrashBtn) return null;
+  return _ootTrashInFoot(body, _ootTrashBtn(label, onClick, cls));
+}
 /** Draws (or redraws after a role change) the editor from the current draft. */
 function _ootAvRender(){
   var st = _ootAvEditor;
@@ -11882,20 +11925,17 @@ function _ootAvRender(){
   b.appendChild(row2);
   var help = document.createElement('div'); help.style.cssText = 'font-size:10px;color:#6f86ab;margin:-4px 0 8px;'; help.textContent = 'Leave the times blank for all day. Times apply to each day.'; b.appendChild(help);
   b.appendChild(field('NOTE (shown on the Calendar)', 'note', 'text', 'Work, travel…'));
-  if(st.ev && canThis){
-    var del = document.createElement('button'); del.type = 'button'; del.className = 'av-delete';
-    del.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:6px;';
-    del.textContent = d.who !== me && d.who !== 'band' ? 'Remove ' + _ootRehName(d.who) + '\'s entry' : 'Remove this entry';
-    del.onclick = _ootAvRemove;
-    b.appendChild(del);
-  }
   var save = document.createElement('button'); save.type = 'button'; save.className = 'sb av-save';
   save.style.cssText = 'width:100%;';   // UNAV-SAVE-RED: the app's gold go-ahead (red is only for delete)
   save.textContent = !canThis ? 'Can\'t save' : (d.who !== me && d.who !== 'band' ? 'Save for ' + _ootRehName(d.who) : (st.ev ? 'Save changes' : 'Mark unavailable'));
   save.disabled = !canThis;
   if(!canThis){ save.style.setProperty('background', '#2a3346', 'important'); save.style.setProperty('color', '#8a93a6', 'important'); save.style.setProperty('border-color', '#3a4458', 'important'); save.style.setProperty('cursor', 'not-allowed', 'important'); }
   save.onclick = _ootAvSave;
-  b.appendChild(save);
+  // DELETE-CENTRED (P2): Save centred (never full width); a saved entry's delete is the round red trash can, last, centred.
+  save.style.cssText = save.style.cssText.replace(/width:100%;?/, '');
+  var acts = document.createElement('div'); acts.className = 'oot-acts av-acts'; acts.appendChild(save);
+  b.appendChild(acts);
+  if(st.ev && canThis) _ootGdTrash(d.who !== me && d.who !== 'band' ? 'Delete ' + _ootRehName(d.who) + '\'s unavailability' : 'Delete unavailability', _ootAvRemove, 'av-delete');
 }
 /** Called when the roster (roles) changes: redraw an open editor so its controls match. */
 function _ootAvRefreshEditor(){
@@ -11947,7 +11987,7 @@ function _ootAvRemove(){
   if(!_ootAvCheck(st.ev)) return;
   var ev = st.ev;
   var onBehalf = window.OOT_AVAILABILITY.isOnBehalf(ev, ME);
-  appConfirm({ title: 'Remove unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band activity.' : ''), okLabel: 'Remove', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+  appConfirm({ title: 'Delete ' + (onBehalf ? (ev.memberName || 'this bandmate') + '\u2019s' : 'this') + ' unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band activity.' : ''), okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
     if(!ok) return;
     if(!_ootAvCheck(ev)) return;   // re-check: the role may have changed while the dialog was open
     var p = deleteEvent(ev.id);
@@ -11955,7 +11995,7 @@ function _ootAvRemove(){
       if(onBehalf) _ootRehStore().logActivity('availability.remove', ev.id, 'removed ' + (ev.memberName || 'a bandmate') + '\'s unavailability on ' + window.OOT_REHEARSAL.prettyDate(ev.date)).catch(function(){});
       _ootAvEditor = null;
       clM('gig-detail-modal');
-      toast('Unavailability removed', {tone:'success'});
+      toast('Unavailability deleted', {tone:'success'});
     });
   });
 }
@@ -13105,6 +13145,20 @@ function _ootBandTaglineForEditor(){
   var b = _ootBrand.branding || {};
   if(typeof b.tagline === 'string') return b.tagline;
   return _ootIsOutOfTimeBand() ? OOT_R968_TAGLINE : '';
+}
+/** TAGLINE-HOME: Home ⋮ → Words under the logo. One short line, on everyone's Home under the logo; empty for none. */
+function _ootEditTagline(){
+  var bandId = _ootBandIdNow(); if(!bandId || !_ootIsBandAdmin()) return;
+  var before = _ootBandTaglineForEditor();
+  appPrompt({ title: 'Words under the logo', message: 'A short line under your logo on everyone\'s Home, like your catchphrase. Leave it empty for none.', defaultValue: before, placeholder: 'e.g. Where Rock & Roll Meets the Dance Floor', okLabel: 'Save' }).then(function(v){
+    if(v == null) return;
+    v = String(v).replace(/\s+/g, ' ').trim();
+    if(v.length > 48){ toast('Keep it to 48 characters or fewer, so it fits on one line.', { tone: 'error', duration: 4500 }); return; }
+    if(v === before && typeof (_ootBrand.branding || {}).tagline === 'string') return;
+    window.OOT_MEDIA.setBranding(db, bandId, { tagline: v }, ME).then(function(){
+      toast(v ? 'Saved: the words under the logo' : 'The words under the logo are off', { tone: 'success' });
+    }, function(err){ _ootBandWriteFailed(err, 'tagline'); });
+  });
 }
 /** Where the logo sits on Home. s = its width as a share of the panel's width; x, y = its centre (0–1). */
 function _ootLogoPlaceDefault(aspect){
@@ -16333,7 +16387,7 @@ function _ootRenderBandBar(){
       : '<span class="bb-mark' + (logo ? ' has-logo' : '') + '" aria-hidden="true">' + markInner + '</span>') +
     '<span class="bb-name" title="' + _ootE(name) + '">' + _ootE(name) + '</span>' +
     (roleText ? '<span class="bb-role">' + roleText + '</span>' : '') +
-    (bands ? '<button type="button" class="bb-switch" aria-label="' + (bands.length > 1 ? 'Switch band (now ' + _ootE(name) + ')' : 'Your bands') + '">' + (bands.length > 1 ? 'Switch' : 'Bands') + '</button>' : '');
+    (bands ? '<button type="button" class="bb-switch" aria-label="' + (bands.length > 1 ? 'Switch band (now ' + _ootE(name) + ')' : 'Your bands') + '">Bands</button>' : ''); // BANDS-LABEL (the bandleader, Dec 26: "we changed it to Bands"): one word, whatever the count
   bar.setAttribute('aria-label', 'Current band: ' + name + (roleText ? ' (' + roleText + ')' : ''));
   var sw = bar.querySelector('.bb-switch');
   if(sw) sw.onclick = function(){ _ootOpenBandChooser(); };
@@ -16397,9 +16451,10 @@ function _ootHomeFrameAspect(){
     var row = document.getElementById('home-social-row');
     var b = row && row.getBoundingClientRect(), rm = typeof window._ootHomePhotoRoom === 'function' && window._ootHomePhotoRoom();   // HOME-GAPS: the room the photo can have
     var r = rm ? { width: rm.w, height: rm.h } : b;
-    if(r && r.width > 40 && r.height > 40) return Math.max(0.75, Math.min(2.4, r.width / r.height));
+    if(r && r.width > 40 && r.height > 40) return (window._ootHomeAspectLast = Math.max(0.5, Math.min(2.4, r.width / r.height)));
   } catch(e){}
-  return 4 / 3;
+  // Opened from another tab (Mates ⋮ → Band photo), Home isn't measured: the shape it had when last on screen.
+  return window._ootHomeAspectLast || 4 / 3;
 }
 /** Tapping the Home photo (or any old Band image entry) in a private band. */
 function _ootBandImageTap(){
@@ -16467,7 +16522,7 @@ function _ootPortraitTapTarget(el, m){
  */
 function _ootMediaSheetCatchUp(){
   var ov = document.getElementById('oot-media'), m = _ootMedia;
-  if(!ov || !m || m.img || m.source || ov.hasAttribute('data-wait') || ov.hasAttribute('data-touched') || ov.querySelector('.med-current')) return;
+  if(!ov || !m || m.img || m.source || ov.hasAttribute('data-wait') || ov.hasAttribute('data-touched') || ov.querySelector('.med-current') || ov.hasAttribute('data-has-cur')) return;
   if(String(m.bandId) !== String(_ootBandIdNow())) return;
   var slot = m.slot;
   if(!((slot === 'home' && _ootBrand.homeSrc && _ootBrand.branding.homePhoto) || (slot === 'logo' && _ootBrand.logoSrc && _ootBrand.branding.logo))) return;
@@ -16479,6 +16534,9 @@ function _ootMediaSheetCatchUp(){
 function _ootOpenMediaEditor(slot, opts){
   opts = opts || {};
   if(slot !== 'portrait' && !_ootIsBandAdmin()){ toast('Only the bandleader (owner or admin) can change the band\'s images.', {tone:'info', duration:4500}); return; }
+  // MEDIA-SHEET-SIMPLE (the bandleader approved, Dec 26): the band logo and band photo have their own short sheets
+  // (js/oot-brand-sheet.js): one preview in Home's shape, one Zoom, Change picture · Save. Portraits and flyer art stay here.
+  if((slot === 'logo' || slot === 'home') && window.OOT_BRAND_SHEET && window.OOT_BRAND_SHEET.open){ window.OOT_BRAND_SHEET.open(slot, opts); return; }
   var copy = OOT_MEDIA_COPY[slot];
   var cur = slot === 'home' && _ootBrand.branding && _ootBrand.branding.homePhoto ? _ootBrand.branding.homePhoto
     : (slot === 'logo' && _ootBrand.branding && _ootBrand.branding.logo ? _ootBrand.branding.logo : null);
@@ -17215,27 +17273,19 @@ function _ootFlyerDraw(){
   if(F.view === 'saved'){
     var share = '<button type="button" class="oot-view-action fly-share" aria-label="Share flyer">⇧ Share</button>';
     // The saved version's confirmation sits with the header (never over the art); what it means goes under the art.
-    // FLYER-SAVED-HEAD: when Send turns into "Sent", that block keeps its height so the image below doesn't jump.
-    var offerWas = ov.querySelector('.fly-send-offer'), offerH = offerWas ? offerWas.getBoundingClientRect().height : 0;
+    // FLYER-ONE-SHARE (Dec 26): the header's Share is the one way to send it (its sheet offers Band chat first), so the
+    // notice says so instead of a second "Send to band chat" button. A new version sent from there replaces the earlier one in chat.
     ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' + _ootFlyerHead('Flyer', sub, 'fly-close', share) +
-      '<div class="fly-status" role="status">✓ Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + (F.saved.design === 'finished' ? ' · your finished poster' : '') + (_ootFlyerIsOriginal(F.saved) ? ' · original artwork' : '') + '</div>' +
+      '<div class="fly-status" role="status">✓ Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + (F.saved.design === 'finished' ? ' · your finished poster' : '') + (_ootFlyerIsOriginal(F.saved) ? ' · original artwork' : '') +
+        (!F.viewOnly ? '<div class="fly-status-hint">Tap Share to send it to the band chat or other apps.</div>' : '') + '</div>' +
       (F.viewOnly && F.review && F.review.length ? '<div class="fly-status fly-status-old">The gig has changed since this flyer was made (' + _ootE(_ootFlyerWhat(F.review)) + '). A bandleader can update it.</div>' : '') +
       (!F.viewOnly && _ootFlyerIsOriginal(F.saved) && F.review && F.review.length ? '<div class="fly-status fly-status-old fly-orig-changed">The gig has changed since this poster was made:' + F.review.map(function(r){ return '<div class="fly-review-line">' + _ootE(String(r).replace(/ changed from /, ': ').replace(/ to /, ' → ')) + '</div>'; }).join('') + 'The original artwork stays until you choose to replace it.' +
         '<div class="fly-orig-actions">' + _ootBtn('secondary', 'Make a new design…', 'fly-orig-replace') + '</div></div>' : '') +
-      // Request 155: right after a save (first or revised), one tap sends it to band chat. Nothing is sent until tapped.
-      (!F.viewOnly && F.justSaved === (F.saved.version || 1) ? (F.postedVersion === (F.saved.version || 1)
-        ? '<div class="fly-send-offer"><div class="fly-send-done" role="status">✓ Sent to band chat</div><div class="onb-muted">Everyone in the band can open it from the chat.</div></div>'
-        : '<div class="fly-send-offer">' + _ootBtn('primary', '💬 Send to band chat', 'fly-send-now') + '<div class="onb-muted">' + ((F.saved.version || 1) > 1 ? 'Everyone gets the new one; the earlier one in chat shows as replaced.' : 'Posts it to ' + _ootE(_ootBandName()) + '\'s chat for everyone.') + '</div></div>') : '') +
       '<button type="button" class="fly-saved-tap" aria-label="Open the saved flyer full screen"><img class="fly-saved-img" alt="Saved flyer" src="' + F.saved.export + '"></button>' +
       '<div class="onb-muted fly-saved-note">This is the image bandmates get. Changing the band photo later won\'t change it.</div></div>';
     ov.querySelector('.fly-close').onclick = _ootFlyerClose;
     ov.querySelector('.fly-saved-tap').onclick = _ootFlyerOpenExport;
     ov.querySelector('.fly-share').onclick = _ootFlyerShareSheet;
-    var offerNow = ov.querySelector('.fly-send-offer');
-    if(offerNow && offerH && offerNow.querySelector('.fly-send-done')) offerNow.style.minHeight = Math.round(offerH) + 'px';
-    var sendNow = ov.querySelector('.fly-send-now');
-    // Lesson review r11 (Dec 23): the button answers the tap at once ("Sending…"); it looked untouched until the post landed.
-    if(sendNow) sendNow.onclick = function(){ var was = sendNow.innerHTML; sendNow.disabled = true; sendNow.textContent = 'Sending…'; setTimeout(function(){ if(document.body.contains(sendNow)){ sendNow.disabled = false; sendNow.innerHTML = was; } }, 8000); _ootFlyerSend(null, { confirmed: true }); };
     var rep = ov.querySelector('.fly-orig-replace'); if(rep) rep.onclick = _ootFlyerReplaceOriginal;
     if(!F.viewOnly){
       var more = _ootPopKebab('Flyer options', function(btn){
@@ -17903,7 +17953,6 @@ function _ootFlyerSave(){
       var wasRevision = !!(prev && F.revising);
       _ootBeta('flyer.saved');
       F.saved = doc; F.touched = false; F.review = []; F.revising = null; F.reuse = null; F.carry = null; F.view = 'saved'; F.sel = null; F.undo = []; _ootFlyerCache[String(F.ev.id)] = doc;
-      F.justSaved = doc.version || 1;   // offers Send to band chat on the saved view (never sends by itself)
       try { _ootRefreshFlyerLabels(); } catch(e){}
       toast(prev ? (wasRevision ? 'Revised flyer saved — version ' + doc.version + ' (version ' + (prev.version || 1) + ' is kept)' : 'New flyer version saved — version ' + (prev.version || 1) + ' is kept') : 'Flyer saved', {tone:'success', duration: 4500});
       _ootFlyerDraw();
@@ -18068,92 +18117,223 @@ function _ootFlyerExportBlob(fmt){
     return new Promise(function(res){ c.toBlob(res, fmt === 'print' ? 'image/png' : 'image/jpeg', 0.9); });
   });
 }
-/** Share flyer: Band chat · Other apps · Download · Copy caption, with Story / Feed / Print each previewed. */
+/** FLYER-SHARE-SHEET (Dec 26, the bandleader approved option B v3): Share flyer. One top card (the flyer as it will be
+ *  sent, tap for full size; "Made for" picks a place people know, each drawn to its size), then SEND (Band chat, One
+ *  bandmate, Other apps, Post it, then mark it posted) and KEEP (Print it for a paper flyer, Save to phone, Caption ›).
+ *  Each format is drawn once and kept while the sheet is open; the last pick always wins (an earlier, slower picture is
+ *  dropped), a brief loading state shows while one is drawn, and a failed drawing says so with Try again. */
+var OOT_FLYER_DESTS = [
+  { key: 'ig', name: 'Instagram post', fmt: 'feed', glyph: 'igpost' },
+  { key: 'fb', name: 'Facebook post', fmt: 'feed', glyph: 'fbpost' },
+  { key: 'story', name: 'Instagram or Facebook story', fmt: 'phone', glyph: 'story' },
+  { key: 'text', name: 'Text or WhatsApp', fmt: 'phone', glyph: 'text' },
+  { key: 'paper', name: 'Paper flyer to print', short: 'Paper flyer', sub: '8½ × 11', fmt: 'print', glyph: 'paper' }
+];
+var OOT_FSH_SVG = (function(){
+  var s = function(body, w){ return '<svg viewBox="0 0 24 24" width="' + (w || 22) + '" height="' + (w || 22) + '" aria-hidden="true" focusable="false">' + body + '</svg>'; };
+  var st = 'fill="none" stroke="currentColor" stroke-width="2"', rl = ' stroke-linecap="round" stroke-linejoin="round"';
+  return {
+    chev: s('<path d="M9 5l7 7-7 7" ' + st + ' stroke-width="2.2"' + rl + '/>', 18),
+    down: s('<path d="M6 9l6 6 6-6" ' + st + ' stroke-width="2.4"' + rl + '/>', 16),
+    chat: s('<path d="M4 5h16v11H9l-5 4z" ' + st + ' stroke-linejoin="round"/>'),
+    person: s('<circle cx="12" cy="8" r="4" ' + st + '/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" ' + st + ' stroke-linecap="round"/>'),
+    share: s('<path d="M12 3v12M7 8l5-5 5 5" ' + st + rl + '/><path d="M5 12v8h14v-8" ' + st + ' stroke-linejoin="round"/>'),
+    save: s('<path d="M12 4v11M7 10l5 5 5-5" ' + st + rl + '/><path d="M5 20h14" ' + st + ' stroke-linecap="round"/>'),
+    print: s('<path d="M7 9V4h10v5" ' + st + ' stroke-linejoin="round"/><rect x="3" y="9" width="18" height="8" rx="2" ' + st + '/><path d="M7 14h10v6H7z" ' + st + ' stroke-linejoin="round"/>'),
+    social: s('<rect x="4" y="4" width="16" height="16" rx="5" ' + st + '/><circle cx="12" cy="12" r="3.6" ' + st + '/><circle cx="16.8" cy="7.2" r="1.2" fill="currentColor"/>'),
+    pen: s('<path d="M5 19l1-4L16 5l3 3L9 18z" ' + st + ' stroke-linejoin="round"/>'),
+    mail: s('<rect x="3" y="6" width="18" height="13" rx="2" ' + st + '/><path d="M4 7l8 6 8-6" ' + st + ' stroke-linejoin="round"/>'),
+    check: s('<path d="M5 12l5 5 9-10" ' + st + ' stroke-width="3.2"' + rl + '/>', 18),
+    igpost: s('<rect x="4" y="3" width="16" height="18" rx="2.5" ' + st + '/><path d="M6 17l4-5 3 3 2-2 3 4" ' + st + ' stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="8" r="1.5" fill="currentColor"/>'),
+    fbpost: s('<rect x="3" y="4" width="18" height="16" rx="2.5" ' + st + '/><path d="M7 9h10M7 13h10M7 17h6" ' + st + ' stroke-linecap="round"/>'),
+    story: s('<rect x="7" y="2.5" width="10" height="19" rx="2.5" ' + st + '/><circle cx="12" cy="12" r="3.2" ' + st + ' stroke-width="1.8" stroke-dasharray="3 2"/>'),
+    text: s('<path d="M4 5h16v11H9l-5 4z" ' + st + ' stroke-linejoin="round"/><path d="M8 9h8M8 12h5" ' + st + ' stroke-width="1.8" stroke-linecap="round"/>'),
+    paper: s('<path d="M6 3h9l4 4v14H6z" ' + st + ' stroke-linejoin="round"/><path d="M15 3v4h4M9 12h7M9 16h7" ' + st + ' stroke-width="1.8" stroke-linecap="round"/>')
+  };
+})();
+function _ootFlyerDest(key){ return OOT_FLYER_DESTS.filter(function(d){ return d.key === key; })[0] || OOT_FLYER_DESTS[0]; }
 function _ootFlyerShareSheet(){
   var F = _ootFly; if(!F || !F.saved) return;
-  var st = { fmt: 'phone' };
+  var orig = _ootFlyerIsOriginal(F.saved);
+  var saved = ''; try { saved = localStorage.getItem('oot.flyer.madeFor') || ''; } catch(e){}
+  var caption = window.OOT_BAND_FLYER.caption(F.text, F.extras);
+  var st = { dest: _ootFlyerDest(saved).key, caption: caption };
+  var fmtNow = function(){ return orig ? 'phone' : _ootFlyerDest(st.dest).fmt; };
   var ov = document.getElementById('oot-flyer-share'); if(ov) ov.remove();
   ov = document.createElement('div'); ov.id = 'oot-flyer-share'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov);
-  var FM = window.OOT_BAND_FLYER.FORMATS;
-  var caption = window.OOT_BAND_FLYER.caption(F.text, F.extras);
   var canShareFiles = false;
   try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' })] })); } catch(e){}
-  ov.innerHTML = '<div class="onb-card oot-sheet-card fsh-card">' + _ootFlyerHead('Share flyer', (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date), 'fsh-close') +
-    (_ootFlyerIsOriginal(F.saved) ? '<div class="onb-muted fsh-original">Original artwork — shared exactly as it was made.</div>' : _ootFlyerFormatSeg('fsh-formats', 'fsh-format', 'phone')) +
-    '<div class="fsh-stage"><img class="fsh-preview" alt="The image that will be shared"></div>' +
-    '<div class="fsh-dims onb-muted"></div>' +
-    '<div class="fsh-actions">' +
-      _ootBtn('secondary', '💬 Band chat — send to ' + _ootE(_ootBandName()), 'fsh-chat fly-send') +
-      _ootBtn('secondary', '👤 Send to a member…', 'fsh-dm') +
-      _ootBtn('secondary', '⇧ Other apps — Messages, WhatsApp, Instagram…', 'fsh-apps') +
-      _ootBtn('secondary', '⬇ Download', 'fsh-download fly-download') +
-      _ootBtn('secondary', '⧉ Copy caption', 'fsh-caption') +
-      _ootBtn('secondary', 'Instagram or Facebook draft… (then mark it posted)', 'fly-social') +
-    '</div>' +
-    '<div class="onb-label">Send as a message</div><div class="fsh-msg">' + _ootBtn('secondary', '💬 Text', 'fsh-sms') + _ootBtn('secondary', 'WhatsApp', 'fsh-wa') + _ootBtn('secondary', '✉ Email', 'fsh-email') + '</div>' +
-    '<div class="onb-muted fsh-msg-note">These save the image to your phone first, then open the message with the caption — attach the image from your gallery.</div>' +
-    _ootBtn('secondary', '🖨 Print a poster (8½ × 11)', 'fsh-print') +
-    '<label class="onb-label">Caption (edit before you copy or share)<textarea class="onb-input fsh-caption-text" rows="5" aria-label="Caption">' + _ootE(caption) + '</textarea></label>' +
-    '<div class="fsh-log" role="status"></div>' +
-    '<div class="onb-muted">An image someone downloads or forwards is a copy: it won\'t change if the gig does. Send a revised flyer instead.</div></div>';
-  var q = function(s){ return ov.querySelector(s); };
-  var capNow = function(){ var t = q('.fsh-caption-text'); return t ? t.value : caption; };
-  var logLine = function(t){ var l = q('.fsh-log'); if(l) l.insertAdjacentHTML('beforeend', '<div>✓ ' + _ootE(t) + '</div>'); };
-  q('.fsh-close').onclick = function(){ ov.remove(); };
-  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
-  var show = function(){
-    var img = q('.fsh-preview');
-    _ootFlyerExportBlob(st.fmt).then(function(b){ var u = URL.createObjectURL(b); img.onload = function(){ q('.fsh-dims').textContent = (_ootFlyerIsOriginal(F.saved) ? 'Original' : FM[st.fmt].label + ' · ' + FM[st.fmt].shape) + ' · ' + img.naturalWidth + '×' + img.naturalHeight; }; img.src = u; img.setAttribute('data-format', st.fmt); });
+  var I = OOT_FSH_SVG;
+  var row = function(icon, title, sub, cls, chev){
+    return '<button type="button" class="fsh-row ' + cls + '"><span class="fsh-ic">' + I[icon] + '</span><span class="fsh-tx"><b>' + _ootE(title) + '</b>' + (sub != null ? '<span class="fsh-sub">' + _ootE(sub) + '</span>' : '') + '</span>' + (chev ? '<span class="fsh-ch">' + I.chev + '</span>' : '') + '</button>';
   };
-  ov.querySelectorAll('.fsh-format').forEach(function(b){ b.onclick = function(){ st.fmt = b.getAttribute('data-format'); ov.querySelectorAll('.fsh-format').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); show(); }; });
-  q('.fsh-chat').onclick = function(){ ov.remove(); _ootFlyerSend(); };
-  // SHARE-ONE-MATE (Dec 13): one bandmate, into your chat with them; the same picker as the setlist share sheet.
-  q('.fsh-dm').onclick = function(){ ov.remove(); _showShareMemberPicker('flyer', function(m){ _ootFlyerSend(m); }); };
-  q('.fsh-apps').onclick = function(){
-    _ootFlyerExportBlob(st.fmt).then(function(b){
-      var name = _ootFlyerFileName(st.fmt);
-      var file = new File([b], name, { type: b.type });
-      if(canShareFiles && navigator.canShare({ files: [file] })){
-        _ootShareSheetOpen();
-        navigator.share({ files: [file], text: capNow(), title: name }).then(function(){ _ootShareSheetClosed(); logLine('Share opened — the app can\'t see whether it was posted. Mark it posted under Instagram or Facebook draft.'); }, function(err){ _ootShareSheetClosed(); if(!err || err.name !== 'AbortError') { _flyerDownloadBlob(b, name); toast('This phone couldn\'t hand the image to another app, so it was downloaded instead.', {tone:'info', duration:5000}); } });
-      } else { _flyerDownloadBlob(b, name); toast('Downloaded — this browser can\'t share images directly. Post it from your gallery.', {tone:'info', duration:5000}); }
+  var capLine = function(){ return String(st.caption || '').split('\n').filter(Boolean)[0] || 'Add words to go with it'; };
+  ov.innerHTML = '<div class="onb-card oot-sheet-card fsh-card">' + _ootFlyerHead('Share flyer', (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date), 'fsh-close') +
+    '<div class="fsh-top">' +
+      '<button type="button" class="fsh-stage is-loading" aria-label="See the flyer full size" aria-busy="true"><img class="fsh-preview" alt="The image that will be shared"><span class="fsh-wait" aria-hidden="true"></span></button>' +
+      '<div class="fsh-side">' +
+        (orig ? '<div class="fsh-original">Original artwork: shared exactly as it was made.</div>'
+          : '<div class="fsh-mf-lbl" id="fsh-mf-lbl">Made for</div><button type="button" class="fsh-madefor" aria-haspopup="menu" aria-describedby="fsh-mf-lbl"><span class="fsh-mf-ic"></span><span class="fsh-mf-name"></span><span class="fsh-mf-dn">' + I.down + '</span></button>') +
+        '<div class="fsh-tapfull">Tap the flyer to see it full size</div>' +
+        '<div class="fsh-err" role="alert" hidden><span class="fsh-err-t"></span> <button type="button" class="fsh-retry">Try again</button></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="fsh-lbl">Send</div>' +
+    '<div class="fsh-list fsh-send">' +
+      row('chat', 'Band chat', 'Everyone in ' + _ootBandName() + ' sees it', 'fsh-chat fly-send', true) +
+      row('person', 'One bandmate', 'Into your chat with them', 'fsh-dm', true) +
+      row('share', 'Other apps', 'Messages, WhatsApp, email, Instagram…', 'fsh-apps', true) +
+      row('social', 'Post it, then mark it posted', 'Instagram or Facebook', 'fly-social', true) +
+    '</div>' +
+    '<div class="fsh-lbl">Keep</div>' +
+    '<div class="fsh-list fsh-keep">' +
+      row('print', 'Print it', '8½ × 11 paper', 'fsh-print', false) +
+      row('save', 'Save to phone', null, 'fsh-download fly-download', false) +
+      row('pen', 'Caption', capLine(), 'fsh-caption-open', true) +
+    '</div>' +
+    '<div class="onb-muted fsh-note">Shared images are copies: they won\'t change if the gig does.</div></div>';
+  var q = function(s){ return ov.querySelector(s); };
+  var img = q('.fsh-preview'), stage = q('.fsh-stage'), err = q('.fsh-err');
+  // Each format is drawn once while the sheet is open (Instagram and Facebook posts share one; so do story and text).
+  var blobs = {}, urls = {}, seq = 0;
+  var blobFor = function(fmt){
+    if(!blobs[fmt]){
+      blobs[fmt] = Promise.race([_ootFlyerExportBlob(fmt), new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 25000); })])
+        .then(function(b){ if(!b || !b.size) throw new Error('empty'); return b; });
+      blobs[fmt].catch(function(){ delete blobs[fmt]; });
+    }
+    return blobs[fmt];
+  };
+  var close = function(){ ov.remove(); var c = document.getElementById('oot-flyer-caption'); if(c) c.remove(); Object.keys(urls).forEach(function(k){ try { URL.revokeObjectURL(urls[k]); } catch(e){} }); };
+  var label = function(){ var d = _ootFlyerDest(st.dest); return orig ? 'Original artwork' : (d.short || d.name); };
+  var paint = function(){
+    if(orig) return;
+    var d = _ootFlyerDest(st.dest);
+    q('.fsh-mf-ic').innerHTML = I[d.glyph]; q('.fsh-mf-name').textContent = d.short || d.name;
+    q('.fsh-madefor').setAttribute('aria-label', 'Made for: ' + d.name + '. Change');
+    q('.fsh-print').hidden = d.fmt !== 'print';
+    ov.querySelector('.fsh-card').setAttribute('data-dest', d.key);
+  };
+  var show = function(){
+    var my = ++seq, fmt = fmtNow();
+    stage.classList.add('is-loading'); stage.setAttribute('aria-busy', 'true'); stage.setAttribute('data-want', fmt); err.hidden = true;
+    var fail = function(){
+      if(my !== seq) return;
+      stage.classList.remove('is-loading'); stage.removeAttribute('aria-busy'); stage.classList.add('is-failed');
+      q('.fsh-err-t').textContent = 'The ' + label() + ' version couldn\'t be made just now.'; err.hidden = false;
+    };
+    blobFor(fmt).then(function(b){
+      if(my !== seq) return;   // a later pick is on its way: this picture is no longer wanted
+      var u = urls[fmt] || (urls[fmt] = URL.createObjectURL(b));
+      var done = function(){
+        if(my !== seq) return;
+        stage.classList.remove('is-loading', 'is-failed'); stage.removeAttribute('aria-busy');
+        img.setAttribute('data-format', fmt); img.setAttribute('data-dest', orig ? 'original' : st.dest);
+      };
+      img.onload = done; img.onerror = fail;
+      if(img.getAttribute('src') === u && img.complete && img.naturalWidth) done(); else img.src = u;
+    }, fail);
+  };
+  var pick = function(key){
+    st.dest = key; try { localStorage.setItem('oot.flyer.madeFor', key); } catch(e){}
+    paint(); show();
+  };
+  if(!orig) q('.fsh-madefor').onclick = function(){
+    var btn = this;
+    _ootPopMenu(btn, 'flyer-made-for', OOT_FLYER_DESTS.map(function(d){
+      return { label: d.name, sub: d.sub || '', cls: 'fsh-dest', attrs: { 'data-dest': d.key, 'aria-current': String(d.key === st.dest) }, value: ' ', fn: function(){ pick(d.key); } };
+    }), { title: 'Made for', cls: 'fsh-madefor-menu' });
+    var FM = window.OOT_BAND_FLYER.FORMATS;
+    document.querySelectorAll('.cal-ev-menu[data-for="flyer-made-for"] .fsh-dest').forEach(function(b){
+      var d = _ootFlyerDest(b.getAttribute('data-dest')), f = FM[d.fmt], h = 24, w = Math.max(8, Math.round(h * f.w / f.h));
+      var ic = b.querySelector('.songs-sheet-btn-icon'); if(ic) ic.innerHTML = I[d.glyph];
+      var v = b.querySelector('.songs-sheet-btn-val');
+      if(v) v.innerHTML = '<span class="fsh-shape" style="width:' + w + 'px;height:' + h + 'px" aria-hidden="true"></span><span class="fsh-tick">' + (d.key === st.dest ? I.check : '') + '</span>';
+      if(d.key === st.dest) b.setAttribute('aria-label', d.name + ', chosen');
     });
   };
-  q('.fsh-download').onclick = function(){ _ootFlyerExportBlob(st.fmt).then(function(b){ _flyerDownloadBlob(b, _ootFlyerFileName(st.fmt)); toast('Flyer downloaded', {tone:'success'}); }); };
-  q('.fsh-caption').onclick = function(){
-    var txt = capNow();
-    var ok = function(){ toast('Caption copied — paste it with the image', {tone:'success'}); logLine('Caption copied'); };
-    try { navigator.clipboard.writeText(txt).then(ok, function(){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }); } catch(e){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }
+  q('.fsh-retry').onclick = function(e){ e.stopPropagation(); delete blobs[fmtNow()]; show(); };
+  stage.onclick = function(){
+    if(stage.classList.contains('is-loading') || stage.classList.contains('is-failed')) return;
+    _ootFlyerOpenExport(orig ? F.saved.export : (urls[fmtNow()] || F.saved.export), 'Made for ' + label());
   };
-  // Text, WhatsApp and Email: a link can carry words but not a picture, so the image is saved first to attach.
+  q('.fsh-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  q('.fsh-chat').onclick = function(){ close(); _ootFlyerSend(); };
+  // SHARE-ONE-MATE (Dec 13): one bandmate, into your chat with them; the same picker as the setlist share sheet.
+  q('.fsh-dm').onclick = function(){ close(); _showShareMemberPicker('flyer', function(m){ _ootFlyerSend(m); }); };
+  var fileName = function(){ return _ootFlyerFileName(fmtNow()); };
+  // Text, WhatsApp and Email (only when this phone can't hand an image to other apps): a link carries the words but not
+  // the picture, so the image is saved first to attach.
   var openMsg = function(app, url){
-    _ootFlyerExportBlob(st.fmt).then(function(b){
-      _flyerDownloadBlob(b, _ootFlyerFileName(st.fmt));
+    blobFor(fmtNow()).then(function(b){
+      _flyerDownloadBlob(b, fileName());
       var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a);
       try { a.click(); } catch(e){} a.remove();
-      logLine(app + ' opened with the caption · image saved to attach. The app can\'t see whether it was sent.');
-    });
+      toast(app + ' opened with the caption. The image is saved to your phone: attach it from your gallery.', {tone:'info', duration:5000});
+    }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
   };
   var subject = function(){ return [_ootBandName(), F.text.venue, F.text.date].filter(Boolean).join(' · '); };
-  q('.fsh-sms').onclick = function(){ openMsg('Text', 'sms:?&body=' + encodeURIComponent(capNow())); };
-  q('.fsh-wa').onclick = function(){ openMsg('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(capNow())); };
-  q('.fsh-email').onclick = function(){ openMsg('Email', 'mailto:?subject=' + encodeURIComponent(subject()) + '&body=' + encodeURIComponent(capNow())); };
+  var msgSheet = function(btn){
+    _ootPopMenu(btn, 'flyer-send-message', [
+      { label: '💬 Text', cls: 'fsh-sms', fn: function(){ openMsg('Text', 'sms:?&body=' + encodeURIComponent(st.caption)); } },
+      { label: 'WhatsApp', cls: 'fsh-wa', fn: function(){ openMsg('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(st.caption)); } },
+      { label: '✉ Email', cls: 'fsh-email', fn: function(){ openMsg('Email', 'mailto:?subject=' + encodeURIComponent(subject()) + '&body=' + encodeURIComponent(st.caption)); } }
+    ], { title: 'Send it in a message', sub: 'The image is saved to your phone first; attach it from your gallery.' });
+  };
+  q('.fsh-apps').onclick = function(){
+    var btn = this;
+    if(!canShareFiles){ msgSheet(btn); return; }
+    blobFor(fmtNow()).then(function(b){
+      var name = fileName();
+      var file = new File([b], name, { type: b.type });
+      if(navigator.canShare({ files: [file] })){
+        _ootShareSheetOpen();
+        navigator.share({ files: [file], text: st.caption, title: name }).then(function(){ _ootShareSheetClosed(); toast('Shared. Once it\'s up, tap Post it, then mark it posted to record it.', {tone:'success', duration:5000}); }, function(err){ _ootShareSheetClosed(); if(!err || err.name !== 'AbortError') msgSheet(btn); });
+      } else msgSheet(btn);
+    }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
+  };
+  q('.fsh-download').onclick = function(){ blobFor(fmtNow()).then(function(b){ _flyerDownloadBlob(b, fileName()); toast('Flyer downloaded', {tone:'success'}); }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); }); };
   // Print: the US Letter export in the phone's print dialog; if printing isn't offered, the file is saved instead.
+  // Original artwork prints as it was made.
   q('.fsh-print').onclick = function(){
-    _ootFlyerExportBlob('print').then(function(b){
-      var url = URL.createObjectURL(b);
+    var pf = orig ? 'phone' : 'print';
+    blobFor(pf).then(function(b){
+      var url = urls[pf] || (urls[pf] = URL.createObjectURL(b));
       var fr = document.getElementById('oot-flyer-print'); if(fr) fr.remove();
       fr = document.createElement('iframe'); fr.id = 'oot-flyer-print'; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px;';
       document.body.appendChild(fr);
       var d = fr.contentWindow.document;
       d.open(); d.write('<!doctype html><title>' + _ootE(_ootFlyerFileName('print')) + '</title><style>@page{size:letter;margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="' + url + '">'); d.close();
-      var img = d.querySelector('img');
-      var go = function(){ try { fr.contentWindow.focus(); fr.contentWindow.print(); logLine('Print opened — choose your printer and 8½ × 11 paper'); } catch(e){ _flyerDownloadBlob(b, _ootFlyerFileName('print')); logLine('This phone couldn\'t open printing, so the print file was saved instead'); } };
-      if(img.complete) go(); else img.onload = go;
-    });
+      var pimg = d.querySelector('img');
+      var go = function(){ try { fr.contentWindow.focus(); fr.contentWindow.print(); toast('Print opened: choose your printer and 8½ × 11 paper', {tone:'info'}); } catch(e){ _flyerDownloadBlob(b, _ootFlyerFileName('print')); toast('This phone couldn\'t open printing, so the print file was saved instead', {tone:'info'}); } };
+      if(pimg.complete) go(); else pimg.onload = go;
+    }, function(){ toast('The paper flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
   };
-  q('.fly-social').onclick = function(){ ov.remove(); _ootOpenSocial(); };
-  show();
+  q('.fly-social').onclick = function(){ close(); _ootOpenSocial(); };
+  // Caption ›: its own small sheet with the words, Reset and Copy caption. The edit is used for every share from here.
+  q('.fsh-caption-open').onclick = function(){
+    var cv = document.getElementById('oot-flyer-caption'); if(cv) cv.remove();
+    cv = document.createElement('div'); cv.id = 'oot-flyer-caption'; cv.className = 'oot-sheet-ov'; document.body.appendChild(cv);
+    cv.innerHTML = '<div class="onb-card oot-sheet-card fsh-cap-card">' + _ootFlyerHead('Caption', 'Goes with the flyer when you post or share', 'fsh-cap-close') +
+      '<textarea class="onb-input fsh-caption-text" rows="6" aria-label="Caption">' + _ootE(st.caption) + '</textarea>' +
+      '<div class="fsh-cap-under"><span class="onb-muted">Your edits are used for every share.</span><button type="button" class="onb-link fsh-caption-reset">Reset</button></div>' +
+      '<div class="fsh-cap-btns">' + _ootBtn('secondary', 'Done', 'fsh-caption-done') + _ootBtn('primary', '⧉ Copy caption', 'fsh-caption') + '</div></div>';
+    var ta = cv.querySelector('.fsh-caption-text');
+    var keep = function(){ st.caption = ta.value; var s = q('.fsh-caption-open .fsh-sub'); if(s) s.textContent = capLine(); };
+    var shut = function(){ keep(); cv.remove(); };
+    ta.oninput = keep;
+    cv.querySelector('.fsh-cap-close').onclick = shut;
+    cv.querySelector('.fsh-caption-done').onclick = shut;
+    cv.onclick = function(e){ if(e.target === cv) shut(); };
+    cv.querySelector('.fsh-caption-reset').onclick = function(){ ta.value = caption; keep(); };
+    cv.querySelector('.fsh-caption').onclick = function(){
+      keep(); var txt = st.caption;
+      var ok = function(){ toast('Caption copied: paste it with the image', {tone:'success'}); };
+      try { navigator.clipboard.writeText(txt).then(ok, function(){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }); } catch(e){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }
+    };
+  };
+  paint(); show();
 }
 function _ootFlyerFileName(fmt){
   var F = _ootFly;
@@ -18175,15 +18355,15 @@ function _ootFlyerDownload(){
   });
 }
 /** Post the saved flyer to band chat, or (with a member from the picker) to your chat with that one bandmate.
- *  opts.confirmed: the saved view's "Send to band chat" button is itself the explicit choice, so it doesn't ask again. */
-function _ootFlyerSend(toMember, opts){
+ *  Both ask first. A version above 1 says it replaces the earlier flyer; chat marks the older post "replaced" (_ootFlyerMsgState). */
+function _ootFlyerSend(toMember){
   var F = _ootFly; if(!F || !F.saved) return;
   var destBand = _ootBandIdNow(), destName = _ootBandName();
   var mate = toMember && toMember.id != null ? toMember : null, mateName = mate ? (mate.name || 'this bandmate') : '';
-  // The saved view's "Send to band chat" button is itself the explicit choice; the Share sheet's Band chat and a member pick ask first.
-  ((!mate && opts && opts.confirmed) ? Promise.resolve(true) : appConfirm(mate
+  // Share sheet → Band chat and a member pick both ask first (FLYER-ONE-SHARE: no one-tap send on the saved view).
+  appConfirm(mate
     ? { title: 'Send flyer to ' + mateName + '?', message: 'This sends the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + mateName + ' only, in your chat with them.', okLabel: 'Send', destructive: false }
-    : { title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false })).then(function(ok){
+    : { title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false }).then(function(ok){
     if(!ok) return;
     var now = new Date();
     var ver = F.saved.version || 1;
@@ -18201,7 +18381,7 @@ function _ootFlyerSend(toMember, opts){
       return;
     }
     var p = saveMsg(msg);
-    _ootAfterWrite(p, function(){ _ootBeta('flyer.posted_to_chat'); toast('Flyer posted to band chat', {tone:'success'}); if(_ootFly === F){ F.postedVersion = ver; if(F.view === 'saved') _ootFlyerDraw(); } });
+    _ootAfterWrite(p, function(){ _ootBeta('flyer.posted_to_chat'); toast('Flyer posted to band chat', {tone:'success'}); });
   });
 }
 
@@ -21377,7 +21557,8 @@ function _scrollBandContactDetailIntoView(contactId){
       var pill = document.getElementById('contacts-pill');
       var addBtn = document.getElementById('contacts-add-btn');
       var b = body.getBoundingClientRect(), c = card.getBoundingClientRect(), pad = 8;
-      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + pad;
+      var search = list.querySelector('.ct-search');   // MATES-CONTACTS-COMPACT: the search box sticks under the pill
+      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + (search && search.offsetParent ? search.offsetHeight + 10 : 0) + pad;
       var bottom = b.bottom - (addBtn && addBtn.offsetParent ? addBtn.offsetHeight : 0) - pad;
       var delta = 0;
       if(c.bottom - c.top > bottom - top || c.top < top) delta = c.top - top;
@@ -22679,10 +22860,6 @@ function _ootTapPropAction(){
 }
 var _ootTapPropCircle = _ootTapPropAction;
 function _ootCanProposeRehearsal(){ try { return _ootIsBandMode() ? !!_ootRehStore().canPropose() && _ootCan('proposal.create') : true; } catch(e){ return false; } }   // GUEST-UI: the live role too (a bandmate made a guest mid-session)
-function _ootNewProposalFromCal(){
-  if(_ootIsBandMode()){ _ootRehOpenForm(null); return; }
-  try { openNewProposalModal(); } catch(e){}
-}
 function _ootCloseCalMore(){ var m = document.getElementById('cal-more-menu'); if(m) m.remove(); var b = document.querySelector('#cal-viewbar .cal-more'); if(b) b.setAttribute('aria-expanded', 'false'); }
 /** Calendar ⋮: the same bottom sheet as the Songs, Setlists, Chat, Mates and Pay ⋮ menus (Dec 10, Rich: "the calendar
  *  three dots is also the old format"). The backdrop carries the id, so closing any pop menu closes all of it. */
@@ -22700,15 +22877,17 @@ function _ootOpenCalMore(btn){
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
   var items = [];
-  // New rehearsal proposal straight from Month or Agenda (people allowed to propose), then the proposals list:
-  // open ones first, with history (confirmed and canceled) below. One Share band schedule.
-  if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
+  // CAL-MENU-ONE-ROW (Dec 26, the bandleader: "the calendar drop-down menu is much cleaner like that"): one row each.
+  // Rehearsal proposals: open ones first, with history (confirmed and canceled) below; + New proposal sits at the top
+  // of that list for people allowed to propose. One Share band schedule.
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
   if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
-  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but a guest sends one (GIG-OFFER-ANY-MEMBER).
+  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but
+  // a guest sends one (GIG-OFFER-ANY-MEMBER), from + New gig offer at the top of this list, so the row shows whenever
+  // this person may send one or offers exist.
   if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()){
-    if(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
-    if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in, and history', fn: OOT_GIG_OFFER_UI.openList });
+    var _gofN = OOT_GIG_OFFER_UI.count(), _gofSend = !!(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend());
+    if(_gofSend || _gofN) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub: _gofN ? 'Who’s in · open offers and history' : 'A venue offered a date? Ask the band first', fn: OOT_GIG_OFFER_UI.openList });
   }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
   // The subtitle names what this menu holds for this person (GIG-OFFER added offers; it read "Rehearsal proposals and
@@ -22716,7 +22895,7 @@ function _ootOpenCalMore(btn){
   var _has = function(k){ return items.some(function(it){ return it.k === k; }); };
   var _subs = [];
   if(_ootCan('proposal.read')) _subs.push('rehearsal proposals');
-  if(_has('gigoffer') || _has('gigoffers')) _subs.push('gig offers');
+  if(_has('gigoffers')) _subs.push('gig offers');
   _subs.push('sharing the schedule');
   var _sub = _subs.length > 1 ? _subs.slice(0, -1).join(', ') + ' and ' + _subs[_subs.length - 1] : _subs[0];
   sheet.querySelector('.songs-sheet-sub').textContent = _sub.charAt(0).toUpperCase() + _sub.slice(1);
@@ -22860,9 +23039,11 @@ function _ootOpenPersonalSheet(dateStr, existing){
     '<div class="onb-label ps-share-head">' + _ootE(OOT_BUSY_MARK.SHARE_HEADING) + '</div>' +
     bands.map(function(b){ return '<label class="med-check"><input type="checkbox" class="ps-band" value="' + _ootE(b.bandId) + '"' + ((p.shareWith || []).indexOf(b.bandId) >= 0 ? ' checked' : '') + '> ' + _ootE(b.name || 'Band') + '</label>'; }).join('') +
     '<div class="onb-muted ps-share-line">' + _ootE(OOT_BUSY_MARK.SHARE_LINE) + '</div>' +
-    '<button type="button" class="onb-primary ps-save">Save</button>' + (existing ? '<button type="button" class="onb-secondary ps-delete">Delete</button>' : '') + '</div>';
+    '<div class="oot-acts ps-acts"><button type="button" class="onb-primary ps-save">Save</button></div></div>';
   ov.style.display = 'flex';
   var q = function(s){ return ov.querySelector(s); };
+  // DELETE-CENTRED (P1): a saved entry's delete is the round red trash can, the sheet's last thing, centred; Save centred above.
+  if(existing && window._ootTrashBtn) _ootTrashInFoot(q('.oot-sheet-card'), _ootTrashBtn('Delete personal event', null, 'ps-delete'));
   q('.ps-close').onclick = function(){ ov.remove(); };
   // The same time entry as the gig and rehearsal forms: "12" → 12:00 PM, "2" → 2:00 PM, "12 AM" stays midnight.
   attachTimeMask(q('.ps-start')); attachTimeMask(q('.ps-end'));
@@ -22879,8 +23060,13 @@ function _ootOpenPersonalSheet(dateStr, existing){
       toast(doc.shareWith.length ? 'Saved — only you see it. ' + doc.shareWith.map(_ootBandLabel).join(' and ') + (doc.shareWith.length === 1 ? ' sees' : ' see') + ' only that you\'re busy.' : 'Saved — only you see it', {tone:'success', duration:4500});
     }, function(err){ q('.ps-save').disabled = false; toast('Not saved: ' + (err && err.message || err), {tone:'error'}); });
   };
+  // DELETE-CONSISTENCY (Dec 26): Delete always asks first, in the app's one wording.
   if(q('.ps-delete')) q('.ps-delete').onclick = function(){
-    _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
+    var shared = (existing.shareWith || []).length;
+    appConfirm({ title: 'Delete ' + (existing.title || 'this personal event') + '?', message: [_ootNoticeDate(existing.date), shared ? 'Your bands stop seeing you as busy then' : '', 'This can\u2019t be undone.'].filter(Boolean).join('. ').replace('..', '.'), okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+      if(!ok) return;
+      _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
+    });
   };
   if(existing && window._ootSaveWatch) _ootSaveWatch(ov, { save: '.ps-save', close: '.ps-close' });   // editing: Save dims until something changes
 }
@@ -23314,11 +23500,11 @@ function openDayDrawer(day, de, opts){
       openThisEventForEdit(evt);
     });
 
+    // DELETE-CONSISTENCY (P5): the round red trash can at its list-row size (32 px), like every delete in the app.
     var delBtn = document.createElement('button');
-    delBtn.style.cssText = 'background:rgba(255,71,87,.10);border:1px solid rgba(255,71,87,.62);border-radius:8px;width:30px;height:30px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation;';
-    delBtn.title = 'Delete event';
-    delBtn.setAttribute('aria-label', 'Delete event');
-    delBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>';
+    delBtn.className = 'cal-ev-trash oot-trash-sm';
+    if(window._ootTrashify) _ootTrashify(delBtn, 'Delete event');
+    else { delBtn.title = 'Delete event'; delBtn.setAttribute('aria-label', 'Delete event'); delBtn.textContent = '\ud83d\uddd1'; }
     delBtn.onclick = (function(ev){ return function(evt){
       if(evt){
         evt.preventDefault();
@@ -24286,13 +24472,7 @@ function openGigSheet(ev, opts){
       b.appendChild(flyerBtn);
     }
 
-    var delBtn = document.createElement('button');
-    delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:4px;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
-    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete event</span>';
-    delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
-    }; })(ev.id, ev.title || 'this event');
-    b.appendChild(delBtn);
+    // DELETE-CONSISTENCY (P8): a saved gig opens its read-only view (above), whose ⋮ holds Delete; this form is for new gigs.
   }
 
   var saveBtn = document.createElement('button');
@@ -24850,15 +25030,6 @@ function openBlackoutSheet(ev){
 
   b.appendChild(makeField('NOTE','bo-note', ev ? ev.note : '','Reason (vacation, work, etc.)','text'));
 
-  if(!isNew){
-    var delBtn = document.createElement('button');
-    delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
-    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete blackout</span>';
-    delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
-    }; })(ev.id, ev.title || 'this blackout');
-    b.appendChild(delBtn);
-  }
 
   var saveBtn = document.createElement('button');
   saveBtn.className = 'sb';
@@ -24869,6 +25040,13 @@ function openBlackoutSheet(ev){
   saveBtn.onclick = function(){ if(canEditThisBlackout) saveBlackoutSheet(ev ? ev.id : null, isNew); };
   if(canEditThisBlackout){ _r455ApplySaveIconButton(saveBtn, isNew ? 'Add blackout' : 'Save blackout'); saveBtn.classList.add('oot-save-icon-btn','oot-calendar-save-green'); }
   b.appendChild(saveBtn);
+  // DELETE-CENTRED (P8, r968 blackout): a saved blackout's delete is the round red trash can, last, centred
+  // (the Save icon above is already compact).
+  if(!isNew){
+    _ootGdTrash('Delete blackout', (function(eid, title){ return function(){
+      appConfirm({title:'Delete ' + title + '?', message:'This can\u2019t be undone.', okLabel:'Delete', cancelLabel:'Keep it', destructive:true}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Blackout deleted', {tone:'success'}); }); } });
+    }; })(ev.id, ev.title || 'this blackout'), 'bo-delete');
+  }
 
   opM('gig-detail-modal');
 }
@@ -25407,7 +25585,7 @@ function togglePayMenu(ev){
       '<img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time">' +
       '<div style="flex:1;min-width:0;">' +
         '<div class="songs-sheet-title">Pay options</div>' +
-        '<div class="songs-sheet-sub">Reports, how to pay me, share the pay log</div>' +
+        '<div class="songs-sheet-sub">The pay log, reports and who sees the money</div>' +
       '</div>' +
     '</div>';
   try { (window.OOT_PAY_UI && OOT_PAY_UI.menuItems ? OOT_PAY_UI.menuItems() : []).forEach(function(it){ var b = btn(it.label, it.sub, it.ico, it.action); if(it.cls) b.classList.add(it.cls); sheet.appendChild(b); }); } catch(e){}   // cls: a handle for the Show me walkthroughs
@@ -30171,7 +30349,7 @@ var INSTR_IMG = {
 // r157: Persistent Home/Band image resolver.
 // PHOTOS-PRIVATE (Dec 24): the original app's band pictures (15 group images, 20 Home photos, the band chat picture)
 // showed the band's real members and are no longer bundled files. A band's pictures are its own private images
-// (bands/{b}/media, members only: Home ⋮ → Change band photo → Choose from band images). Without a band (the original
+// (bands/{b}/media, members only: Home ⋮ → Change band photo → Change picture → Band images). Without a band (the original
 // no-sign-in page) there is nothing to show: no Home photo, and the public band logo for the band chat.
 var BAND_GROUP_IMAGES = [];
 var DEFAULT_BAND_GROUP_IMAGE_INDEX = 14;
@@ -31068,9 +31246,10 @@ function rBand() {
       // Hidden trash icon (revealed when kebab is tapped)
       var trashBtn = document.createElement('button');
       trashBtn.type = 'button';
-      trashBtn.title = 'Remove from band';
-      trashBtn.style.cssText = 'display:none;background:rgba(255,71,87,.15);border:1.5px solid #ff4757;border-radius:50%;width:30px;height:30px;color:#ff4757;cursor:pointer;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;';
-      trashBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff4757" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+      // DELETE-CONSISTENCY (P6): the app's round red trash can at its list-row size (32 px); shown with hidden, not display.
+      trashBtn.className = 'mbr-trash oot-trash-sm'; trashBtn.hidden = true;
+      if(window._ootTrashify) _ootTrashify(trashBtn, 'Remove from band');
+      else { trashBtn.title = 'Remove from band'; trashBtn.textContent = '\ud83d\uddd1'; }
       trashBtn.onclick = (function(mem){ return function(ev){
         ev.stopPropagation();
         if(mem.id===ME){
@@ -31097,16 +31276,16 @@ function rBand() {
         ev.stopPropagation();
         // Hide any other revealed trash buttons across the roster
         document.querySelectorAll('[data-mbr-trash="1"]').forEach(function(el){
-          if(el !== tBtn) el.style.display = 'none';
+          if(el !== tBtn) el.hidden = true;
         });
-        var isShown = tBtn.style.display === 'inline-flex';
-        tBtn.style.display = isShown ? 'none' : 'inline-flex';
+        var isShown = !tBtn.hidden;
+        tBtn.hidden = isShown;
         if(!isShown){
           // Click-away to hide
           setTimeout(function(){
             var dismiss = function(e){
               if(e.target === tBtn || tBtn.contains(e.target) || e.target === kebab) return;   // the same ⋮ toggles it closed itself
-              tBtn.style.display = 'none';
+              tBtn.hidden = true;
               document.removeEventListener('click', dismiss, true);
               document.removeEventListener('touchstart', dismiss, true);
             };
@@ -31492,11 +31671,11 @@ function renderAnnouncementsList(){
       // not for hidden-by-me which has its own restore-only flow.
       var canDelDismissed = pendingMine && ((a.who === ME) || isMeAdmin());
       if(canDelDismissed){
-        var del = document.createElement('button');
-        del.style.cssText = 'background:transparent;border:1px solid #ff4757;border-radius:50%;width:28px;height:28px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;';
-        del.setAttribute('title', a.who === ME ? 'Delete for everyone' : 'Delete for everyone (admin)');
+        // DELETE-CONSISTENCY (P6): the app's round red trash can at its list-row size (32 px).
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'ann-delete oot-trash-sm';
         del.setAttribute('aria-label','Delete for everyone');
-        del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#ff4757" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></svg>';
+        if(window._ootTrashify) _ootTrashify(del, del.getAttribute('aria-label'));
+        del.setAttribute('title', a.who === ME ? 'Delete for everyone' : 'Delete for everyone (admin)');
         del.setAttribute('data-aid', a.id);
         del.setAttribute('data-author', a.who);
         del.setAttribute('data-when', a.t || '');
@@ -31529,11 +31708,11 @@ function renderAnnouncementsList(){
       // Active view — author OR admin can soft-delete (24h grace, recoverable)
       var canDelActive = (a.who === ME) || isMeAdmin();
       if(canDelActive){
-        var del = document.createElement('button');
-        del.style.cssText = 'background:transparent;border:1px solid #ff4757;border-radius:50%;width:28px;height:28px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;';
-        del.setAttribute('title', a.who === ME ? 'Delete (everyone)' : 'Delete (admin · everyone)');
+        // DELETE-CONSISTENCY (P6): the app's round red trash can at its list-row size (32 px).
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'ann-delete oot-trash-sm';
         del.setAttribute('aria-label','Delete announcement for everyone');
-        del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#ff4757" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></svg>';
+        if(window._ootTrashify) _ootTrashify(del, del.getAttribute('aria-label'));
+        del.setAttribute('title', a.who === ME ? 'Delete (everyone)' : 'Delete (admin · everyone)');
         del.setAttribute('data-aid', a.id);
         del.setAttribute('data-author', a.who);
         del.setAttribute('data-when', a.t || '');
@@ -33602,7 +33781,11 @@ function _ootFbRender(){
   if(st === 'sent'){
     body.innerHTML = '<div class="fb-done" role="status"><b>✓ Sent. Thank you!</b><div>The ' + window.OOT_BRAND.name + ' team will see it with where you were. You can follow it in My feedback.</div></div>' +
       '<div class="fb-btns"><button type="button" class="fb-ok fb-primary">Done</button></div>';
-    body.querySelector('.fb-ok').onclick = _ootFbClose; return;
+    body.querySelector('.fb-ok').onclick = _ootFbClose;
+    // CLOSE-BACK-ALL: sent is the end of the job, so its × goes on from where they were, not back to the ⋮ it came from
+    // (found with MENU-RETURN-FLASH, Dec 26: the × after Send brought the ⋮ back).
+    try { if(window.OOT_BACK && OOT_BACK.finished) OOT_BACK.finished('Sent'); } catch(e){}
+    return;
   }
   body.innerHTML =
     '<div class="fb-cats" role="radiogroup" aria-label="What kind of feedback">' + FB.CATEGORIES.map(function(k){
@@ -34314,11 +34497,19 @@ function rPay(){
   var roster = _ootPayRoster();
   var po = M.payout(pay, roster);
   var myIdx = _ootPayMyIndex(roster);
-  document.getElementById('bt').textContent = M.format(po.netTotal);
-  document.getElementById('mc2').textContent = (myIdx >= 0) ? M.format(po.memberTotals[myIdx]) : '—';
-  // TR-PAY-COUNT (beta plan, Dec 20): "/ N members" counts the band's members, not subs (guests), who are paid per gig.
-  var nMem = roster.filter(function(m){ return m && m.role !== 'guest'; }).length;
-  document.getElementById('cs').textContent = roster.length ? ('/ '+nMem+' member'+(nMem===1?'':'s')) : 'roster loading…';
+  // PAY-REWORK (Dec 26): the summary card shows this year, Band this year and Your pay this year, worked out by the
+  // same OOT_MONEY.payout over this year's entries; the all-time figure follows when it differs. (PAY-YOURCUT-LABEL:
+  // "Your cut / N members" read as a share of the band; it is your own pay.)
+  var yr = String(new Date().getFullYear());
+  var poY = M.payout(pay.filter(function(e){ return String(e && e.date || '').slice(0, 4) === yr; }), roster);
+  var gigsY = poY.entries.length;
+  document.getElementById('bt').textContent = M.format(poY.netTotal);
+  document.getElementById('bts').textContent = (gigsY ? gigsY + ' payout' + (gigsY === 1 ? '' : 's') : 'Nothing yet this year') + (po.netTotal !== poY.netTotal ? ' · ' + M.format(po.netTotal) + ' all time' : '');
+  document.getElementById('mc2').textContent = (myIdx >= 0) ? M.format(poY.memberTotals[myIdx]) : '—';
+  var myGigs = poY.entries.filter(function(r){ return myIdx >= 0 && r.shares[myIdx]; });
+  var myLabels = myGigs.map(function(r){ if(!M.hasLineup(r.entry)) return ''; var x = M.lineupCents(r.entry).rows.find(function(q){ return String(q.id) === String(roster[myIdx].id); }); return x ? M.shareLabel(x) : ''; });
+  var sameLabel = myLabels.length && myLabels.every(function(l){ return l && l === myLabels[0]; }) && myLabels[0] !== '1 share' ? myLabels[0] : '';
+  document.getElementById('cs').textContent = myIdx < 0 ? (roster.length ? '' : 'roster loading…') : (myGigs.length ? myGigs.length + ' payout' + (myGigs.length === 1 ? '' : 's') + (sameLabel ? ' · ' + sameLabel + (myGigs.length > 1 ? ' each' : '') : '') : 'Nothing yet this year') + (myIdx >= 0 && po.memberTotals[myIdx] !== poY.memberTotals[myIdx] ? ' · ' + M.format(po.memberTotals[myIdx]) + ' all time' : '');
   document.getElementById('pl').innerHTML = pay.length ? po.entries.map(function(row){
     var g = row.entry;
     var myShare = row.basis === 'unestablished' ? 'split not on record' : ((myIdx >= 0 && row.shares.length) ? M.format(row.shares[myIdx]) : '—');
@@ -34511,7 +34702,8 @@ function _ootPayPickGig(){
 }
 function adPay(){
   var v=document.getElementById('pv').value.trim(),g=parseFloat(document.getElementById('pg').value)||0,e=parseFloat(document.getElementById('pe').value)||0;
-  if(!v||!g){ toast(!v ? 'Add the venue' : 'Add the gross pay', {tone:'error'}); return; }
+  var inc = document.getElementById('pf').getAttribute('data-kind') === 'income';   // PAY-INCOME: Other income uses this form
+  if(!v||!g){ toast(!v ? (inc ? 'Say what it was, e.g. Tips' : 'Add the venue') : (inc ? 'Add the amount' : 'Add the gross pay'), {tone:'error'}); return; }
   var sel = document.getElementById('pgig'), gig = sel && sel.value ? _ootPayPastGigs().find(function(x){ return x.id === sel.value; }) : null;
   // PAY-TERMS: a gig whose pay is already logged asks first (Open it / Log another).
   if(gig && gig.paid && window.OOT_PAY_TERMS && !adPay._again){ OOT_PAY_TERMS.secondPayout(gig).then(function(go){ if(go){ adPay._again = true; try { adPay(); } finally { adPay._again = false; } } }); return; }
@@ -34759,6 +34951,9 @@ function toggleHomeMenu(ev){
   if(band && _ootIsBandAdmin()){
     gYours.items.push(mk('Change logo', '✪', function(){ _ootOpenMediaEditor('logo'); }, { cls: 'hm-change-logo', sub: 'The band logo on Home and every tab' }));
     gYours.items.push(mk('Change band photo', '🖼', function(){ _ootOpenMediaEditor('home'); }, { cls: 'hm-change-photo', sub: 'The photo on Home' }));
+    // TAGLINE-HOME (MEDIA-SHEET-SIMPLE): the words under the logo moved here from the logo sheet, after the two pictures.
+    var tgNow = _ootBandTaglineForEditor();
+    gYours.items.push(mk('Words under the logo', '❝', function(){ _ootEditTagline(); }, { cls: 'hm-tagline', sub: tgNow ? _ootE(tgNow) : 'A short line under the logo on Home' }));
     var l = _ootBandLinks();
     gYours.items.push(mk((l.facebook || l.instagram) ? 'Band links (Facebook, Instagram)' : 'Add social links', '🔗', function(){ _ootOpenBandLinks(); }, { sub: 'Shown on the Home photo' }));
   }

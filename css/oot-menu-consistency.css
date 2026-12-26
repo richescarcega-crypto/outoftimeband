@@ -56,14 +56,14 @@
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
   #oot-help .hlp-head > b, #wn-title, #oot-beta-t, #oot-invite .inv-card > div:first-child > .onb-brand, #r636-setlist-create-backdrop > div > div:first-child > div > div:first-child,
-  #reh-sheet .reh-sheet-title, #sc-cal #proposals-list .r828-proposal-head-title, #cal-drawer .cal-drawer-title, #share-chooser-overlay > div > div:first-child > div:first-child, #oot-flyer .fly-head .onb-brand, #cal-key-sheet .songs-sheet-title){
+  #reh-sheet .reh-sheet-title, #sc-cal #proposals-list .r828-proposal-head-title, #cal-drawer .cal-drawer-title, #share-chooser-overlay > div > div:first-child > div:first-child, #oot-flyer .fly-head .onb-brand, #oot-flyer-share .fly-head .onb-brand, #oot-flyer-caption .fly-head .onb-brand, #cal-key-sheet .songs-sheet-title){
   color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important; background: none !important; text-shadow: none !important; filter: none !important;
   font-family: 'Russo One', 'Exo 2', sans-serif !important; font-size: 18px !important; font-weight: 400 !important; letter-spacing: .03em !important;
   line-height: 1.2 !important; text-align: left !important; text-transform: none !important; margin: 0 !important; padding: 0 !important; flex: 1 1 auto !important; min-width: 0 !important;
 }
 /* The line under a title (New setlist's "Optional: connect it…", the drawer's "Event details", the flyer's gig). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #r636-setlist-create-backdrop > div > div:first-child > div > div + div, #sc-cal #proposals-list .r828-proposal-head-sub, #cal-drawer .cal-drawer-kicker, #oot-flyer .fly-head-sub){
+  #r636-setlist-create-backdrop > div > div:first-child > div > div + div, #sc-cal #proposals-list .r828-proposal-head-sub, #cal-drawer .cal-drawer-kicker, #oot-flyer .fly-head-sub, #oot-flyer-share .fly-head-sub, #oot-flyer-caption .fly-head-sub){
   color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; background: none !important; font-family: 'Exo 2', sans-serif !important;
   font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; margin-top: 3px !important; display: block !important;
 }
@@ -71,7 +71,7 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-drawer .cal-drawer-title{ display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; }
 /* The round, quiet ×. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #oot-help .hlp-close, #oot-whatsnew .wn-close, #oot-beta-notice .bn-x, #r636-create-x, #reh-sheet .reh-sheet-box > div:first-child > button, #sc-cal #proposals-list .r828-proposal-close-btn, #cal-drawer .cal-drawer-back, #share-chooser-overlay .oot-close, #version-modal .oot-close, #import-songs-modal .oot-close, #delete-songs-modal .oot-close){
+  #oot-help .hlp-close, #oot-whatsnew .wn-close, #oot-beta-notice .bn-x, #r636-create-x, #reh-sheet .reh-sheet-box > div:first-child > button:not(.oot-trash), #sc-cal #proposals-list .r828-proposal-close-btn, #cal-drawer .cal-drawer-back, #share-chooser-overlay .oot-close, #version-modal .oot-close, #import-songs-modal .oot-close, #delete-songs-modal .oot-close){
   background: var(--sh-quiet-bg) !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
   color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
   width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 50% !important; padding: 0 !important; font-size: 18px !important; line-height: 40px !important;
@@ -142,7 +142,7 @@
 /* Secondary: outlined (Cancel, + Add another date, + New proposal, Copy, Copy running version, the drawer's + Add event,
    Make flyer and Add setlist, New announcement, Restore all, the band rows of Choose a band). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #r636-create-cancel, #reh-sheet .reh-add-date, #reh-sheet .reh-sheet-box button:not(.sb):not(.oot-close):not([aria-label="Close"]):not(.reh-date-x):not(.reh-answer), #sc-cal #proposals-list .r828-proposal-add-btn, #oot-beta-notice .bn-copy, #oot-beta-notice .bn-btns > button:not(.bn-primary),
+  #r636-create-cancel, #reh-sheet .reh-add-date, #reh-sheet .reh-sheet-box button:not(.sb):not(.oot-close):not([aria-label="Close"]):not(.reh-date-x):not(.reh-answer):not(.oot-trash), #sc-cal #proposals-list .r828-proposal-add-btn, #oot-beta-notice .bn-copy, #oot-beta-notice .bn-btns > button:not(.bn-primary),
   #version-modal-body > button:first-of-type, #cal-drawer .cal-drawer-add-btn, #cal-drawer .r633-gig-action-pill, #oot-ann .ann-composer > summary, #privacy-modal .mo button:not(.oot-close),
   #import-songs-modal .cb, #delete-songs-modal .cb, #oot-onboard .onb-band, #oot-onboard .onb-secondary){
   background: var(--sh-secondary-bg) !important; background-image: none !important; border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 12px !important; box-shadow: none !important;
@@ -190,7 +190,7 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-onboard#oot-onboard .onb-brand{ margin-bottom: 6px !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 
 /* ── 5. The flyer editor's header (its title was a small light-blue caption) ─────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-flyer .fly-head{ display: flex !important; align-items: center !important; gap: 8px !important; border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#oot-flyer, #oot-flyer-share, #oot-flyer-caption) .fly-head{ display: flex !important; align-items: center !important; gap: 8px !important; border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-flyer .fly-edit-status{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-flyer .oot-editor-foot{ background: var(--sh-bg) !important; background-image: none !important; }
 
@@ -216,6 +216,13 @@
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item:last-child{ border-bottom: 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item > :is(svg, img, span:first-child){ flex: 0 0 auto !important; }
+/* CAL-KEY-HOLIDAY (Dec 26): on a phone held sideways the sheet is taller than the screen and Holiday and Birthday sat
+   below the bottom edge (reachable only by a scroll nobody knew about): two columns there, so all seven show at once.
+   (The panel's display and direction are set inline when it opens, so the columns come from wrapping the column.) */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px){
+  :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet #cal-legend-panel{ flex-wrap: wrap !important; justify-content: flex-start !important; align-content: stretch !important; max-height: 212px !important; column-gap: 0 !important; }
+  :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item{ width: 50% !important; }
+}
 
 /* ── 8. Pages: only what the bandleader kept (PAGES-BACK-TO-LIVE, Dec 11): the gold divider, the header sub-title,
          the Contact list title. Every other page rule is gone; the pages look as in the live app. ────────────── */
