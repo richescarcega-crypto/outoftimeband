@@ -11033,6 +11033,8 @@ function _ootRehCard(p, st){
   // Lead with the answer to "who still owes a vote?"
   html += '<div class="reh-status-lead" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);">' +
     '<div class="reh-count" style="font-family:Russo One,sans-serif;font-size:15px;color:#fff;">' + _ootRehEsc(s.countText) + '</div>' +
+    // REH-VOTE-BY: the "Answer by" day while the vote is open (as the gig offer's status shows its own).
+    (open && p.answerBy ? '<div class="reh-vote-by" style="font-size:12px;color:#ffe08a;margin-top:3px;">Vote by ' + _ootRehEsc(R.prettyDate(p.answerBy)) + '</div>' : '') +
     (open ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px;"><span class="reh-owed" style="font-size:12px;color:' + (s.owed.length ? '#f5c518' : '#06d6a0') + ';">' + (s.owed.length ? 'Still to respond: ' + _ootRehEsc(_ootRehNames(s.owed)) : 'Everyone has responded') + '</span><span class="reh-nudge-slot"></span></div>' : '') +
     (s.cant && s.cant.length ? '<div class="reh-cant-all" style="font-size:11.5px;color:#ffb4bd;margin-top:4px;">Can\'t make any date: ' + _ootRehEsc(_ootRehNames(s.cant)) + '</div>' : '') +
     '</div>';
@@ -11335,21 +11337,22 @@ function _ootRehOpenForm(id, opts){
   if(!id && !st.canPropose()){ toast('Only band members can propose rehearsals.', {tone:'error'}); return; }
   var d0 = new Date(); d0.setDate(d0.getDate() + 3);
   _ootRehFormDraft = p ? { id: p.id, title: p.title || '', location: p.location || '', notes: p.notes || '', options: (p.options || []).map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime || '', endTime: o.endTime || '' }; }) }
-    : { id: null, title: '', location: '', notes: '',   // 'Rehearsal' is the placeholder (typed names used to land in front of it)
+    : { id: null, title: '', location: '', notes: '', answerBy: '',   // 'Rehearsal' is the placeholder (typed names used to land in front of it)
       options: [{ date: (opts && opts.date) || _ootLocalDateKey(d0), startTime: '19:00', endTime: '21:00' }] };
   function render(){
     _ootRehSheet(p ? 'Edit proposal' : 'Propose rehearsal', function(box){
       var f = _ootRehFormDraft;
-      function field(label, key, ph){
+      function field(label, key, ph, type){
         var w = document.createElement('label');
         w.style.cssText = 'display:block;font-size:10px;color:#aab;font-family:Russo One,sans-serif;letter-spacing:1px;margin-bottom:8px;'; w.className = 'oot-form-label';
         w.textContent = label.charAt(0) + label.slice(1).toLowerCase();
         var i = document.createElement(key === 'notes' ? 'textarea' : 'input');
+        if(type) i.type = type;
         i.className = 'fi2 reh-field-' + key;
         i.value = f[key] || '';
         i.placeholder = ph || '';
         i.style.cssText = 'display:block;width:100%;margin-top:3px;';
-        i.oninput = function(){ f[key] = i.value; };
+        i.oninput = i.onchange = function(){ f[key] = i.value; };
         w.appendChild(i);
         box.appendChild(w);
       }
@@ -11413,6 +11416,8 @@ function _ootRehOpenForm(id, opts){
       add.style.cssText = 'border:1px dashed #c47dff;background:transparent;color:#efb7ff;border-radius:10px;padding:8px;width:100%;cursor:pointer;margin-bottom:8px;';
       add.onclick = function(){ var last = f.options[f.options.length - 1] || {}; f.options.push({ date: '', startTime: last.startTime || '', endTime: last.endTime || '' }); render(); };
       box.appendChild(add);
+      // REH-VOTE-BY: the gig offer's optional "Answer by" day, in the same words and control. Set when proposing.
+      if(!p) field('ANSWER BY (OPTIONAL)', 'answerBy', '', 'date');
       field('NOTES', 'notes', 'Optional');
       var save = document.createElement('button');
       save.type = 'button';
@@ -11436,6 +11441,7 @@ function _ootRehSubmitForm(btn){
   var st = _ootRehStore();
   var fields = { title: String(f.title || '').trim() || 'Rehearsal', location: f.location, notes: f.notes, options: f.options.map(function(o){ return { id: o.id, date: o.date, startTime: o.startTime, endTime: o.endTime }; }) };
   if(!f.id){
+    if(f.answerBy) fields.answerBy = f.answerBy;
     btn.disabled = true;
     st.create(fields, _ootRehVoterIds()).then(function(newId){
       _ootPushEvent('proposal-posted', 'proposalId', newId);

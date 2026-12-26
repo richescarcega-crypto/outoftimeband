@@ -6163,12 +6163,31 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   and vote2, answers and closex are gone. notifications' line still fits the card (only the ringed thing changed).
   **Who gets stuck:** a musician watching either lesson looks for a red tile Home no longer shows. **Proof:**
   both re-filmed (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, and TS-QUIET passes for them.
-- [ ] **REH-VOTE-BY** The approved picture says "From Pat · vote by Fri, Jan 1", but a rehearsal proposal has no
-  answer-by date (js/oot-rehearsal.js: only the dates themselves), so the card says "From Pat · N of M answered". **Who
-  gets stuck:** a bandleader who wants answers before a set day has to say so in a Nudge note. **Proof of a fix:** an
-  optional "Answer by" in New rehearsal proposal (as the gig offer has), stored on the proposal (a rules check that the
-  field is allowed), shown on the card and the status, with reminders unchanged; a browser test that sets it and reads
-  it on a bandmate's Home. Needs the bandleader's yes (a new field and the database rules).
+- [x] **REH-VOTE-BY** The approved picture says "From Pat · vote by Fri, Jan 1", but a rehearsal proposal had no
+  answer-by date (js/oot-rehearsal.js: only the dates themselves), so the card said "From Pat · N of M answered". **Who
+  got stuck:** a bandleader who wanted answers before a set day had to say so in a Nudge note. **Built (Dec 26, the
+  bandleader: "Yes prepare"):** Propose rehearsal has the gig offer's optional "Answer by (optional)" date, after the
+  dates and before Notes, on a new proposal only (as the gig offer, it's set when proposing; Edit proposal doesn't
+  offer it, and the rules refuse adding or changing it later). It's stored as `answerBy: 'YYYY-MM-DD'` on the proposal
+  (absent when not set), checked as the gig offer checks its own ("isn't a date"; "Ask for answers before the rehearsal
+  date" when it's after the last date). Sam's Home card reads "From Pat · vote by Sat, Jan 2" instead of the count
+  (without it, "N of M answered" as before); the proposal status shows "Vote by Sat, Jan 2" under the count while the
+  vote is open. Reminders: the gig offer's name its answer-by day, so a rehearsal reminder now ends "· vote by Sat,
+  Jan 2" too (same timing; reminders don't stop at the day, as before). The Assistant doesn't read an "answer by" for
+  gig offers either (the AI schema has no answerBy; only a prefill passes it through), so it isn't wired for
+  rehearsals. Not changed: the unscheduled server sweep (functions/src/bandProposalReminderSweep.js) writes its own
+  short message without the day. **Proof:** browser RVC3 (rehvotecard.browser.test.mjs; Pat starts the band, Sam joins
+  with the invite link, Pat proposes with Answer by through the form, Sam's own phone reads the card; Pat's status shows
+  it; Edit has no field; Sam votes), RVC1 and RVC2 still pass; rules R10.1b (band-workspace.rules.test.mjs: saved
+  through the app's own store, empty allowed, eight malformed values and a timestamp refused, adding or changing it
+  later refused); unit RH-BY1 (rehearsal.unit.test.mjs). Pictures, before and after, 390 wide, dark and light:
+  voteby-pictures/ (Home card, the form, the proposal status). Shortcuts named: `?accounts=1` and the emulator build,
+  the invite link handed between phones by the test, read-only page probes, body.light flipped for the light pictures.
+  **The live rules change waits for the bandleader's approval at the next publish** (he'll approve it on GitHub from
+  his phone): until it's deployed, posting a proposal with an Answer by day is refused on the live database, so the
+  field must not reach the live app before the rules do. Rules diff: one optional key, `answerBy`, on proposal create
+  (workspace-proof/firestore.rules, regenerated into production/firestore.r968-closed.rules); nothing else changes.
+  The propose-rehearsal lesson's form now has one more field: re-film it with REH-VOTE-CARD-REFILM.
 - [ ] **GOF-NAMES-AND** Side by side on Pat's Home, the gig offer card lists "Still to answer: Jo, Sam" while the
   rehearsal card (as in the pictures) says "Jo and Sam". **Who gets stuck:** nobody; the two cards read differently.
   **Proof of a fix:** the gig offer card's list ends "and Sam" too (gigoffer.browser.test.mjs reads it). Not changed

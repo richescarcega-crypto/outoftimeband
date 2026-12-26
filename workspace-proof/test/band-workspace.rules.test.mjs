@@ -928,6 +928,26 @@ describe('R10 rehearsal proposals, reminders and band activity', () => {
     await assertFails(dbAs(MEMBERS.nlGuest).doc(propPath(NEON, 'p-5')).set(REH.newProposal({ id: 'p-5', by: 'nl5', now: T0, options: OPTS, expectedResponderIds: ROSTER })));
   });
 
+  test('R10.1b REH-VOTE-BY: a proposal with an "Answer by" day saves (through the app\'s own store); a malformed one is refused; it can\'t be added or changed later', async () => {
+    await seedRoster();
+    const st = storeAs(A);
+    const id = await st.create({ title: 'Neon run-through', location: 'Room 4', options: OPTS, answerBy: '2026-12-08' }, ROSTER);
+    st.dispose();
+    assert.equal((await read(propPath(NEON, id))).answerBy, '2026-12-08');
+    // Without it, as before; an empty one is allowed (the gig offer's answerBy may be '').
+    await assertSucceeds(dbAs(A).doc(propPath(NEON, 'by-none')).set(REH.newProposal({ id: 'by-none', by: A.memberId, now: T0, options: OPTS, expectedResponderIds: ROSTER })));
+    await assertSucceeds(dbAs(A).doc(propPath(NEON, 'by-empty')).set({ ...REH.newProposal({ id: 'by-empty', by: A.memberId, now: T0, options: OPTS, expectedResponderIds: ROSTER }), answerBy: '' }));
+    // Malformed: not a YYYY-MM-DD string. Each has an allowed twin above, so the refusal isn't a broken setup.
+    const ok = () => REH.newProposal({ id: 'by-bad', by: A.memberId, now: T0, options: OPTS, expectedResponderIds: ROSTER });
+    for (const bad of ['next Friday', '12/08/2026', '2026-12-8', 20261208, true, { date: '2026-12-08' }, ['2026-12-08'], null]) {
+      await assertFails(dbAs(A).doc(propPath(NEON, 'by-bad')).set({ ...ok(), answerBy: bad }));
+    }
+    await assertFails(dbAs(A).doc(propPath(NEON, 'by-bad')).set({ ...ok(), answerBy: new Date(Date.UTC(2026, 11, 8)) }));
+    // Set when proposing only: the edit rule (unchanged) doesn't let anyone add or change it afterwards.
+    await assertFails(dbAs(A).doc(propPath(NEON, id)).update({ answerBy: '2026-12-09', updatedBy: A.memberId, updatedAt: T0 + H }));
+    await assertFails(dbAs(A).doc(propPath(NEON, 'by-none')).update({ answerBy: '2026-12-09', updatedBy: A.memberId, updatedAt: T0 + H }));
+  });
+
   test('R10.2 votes: each member changes only their own answers, only while open; "can\'t make it" counts', async () => {
     await seedRoster();
     const id = await proposeAs(A);

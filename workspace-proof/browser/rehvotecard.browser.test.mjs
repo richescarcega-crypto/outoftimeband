@@ -15,6 +15,9 @@
 //        Pat confirms the date: the card leaves Jo's and Pat's Home and the pill shows the booked rehearsal.
 //   RVC2 Several dates: Jo's card says "Choose dates ›" and opens the vote sheet; the vote is saved there and the card
 //        shows "You answered both dates".
+//   RVC3 REH-VOTE-BY: Pat (a new band, Sam joins) proposes with the optional "Answer by" day (after the dates, before
+//        Notes, as the gig offer's); Sam's Home card reads "From Pat · vote by Fri, Jan 1" instead of the count; Pat's
+//        proposal status shows "Vote by …"; Edit proposal doesn't offer it.
 //
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; each phone is its own emulated browser context; the invite link is
@@ -256,4 +259,60 @@ test('RVC2 several dates: Jo’s card says Choose dates, which opens the vote sh
   await cardMode(jp, 'voted', 'jo voted 2');
   assert.match(await cardText(jp), /✓ You answered both dates · 2 of 3 have answered Change my answer/);
   for (const ph of [pat, sam, jo]) await ph.ctx.close();
+});
+
+test('RVC3 REH-VOTE-BY: Pat proposes with an "Answer by" day; Sam’s Home card says "From Pat · vote by …"; Pat’s proposal status shows it too', async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const lead = await J.phone('RVB-pat', [], null, CTX);
+  await J.startBand(lead, 'Pat', 'pat3@example.test', BAND);
+  const mate = await J.phone('RVB-sam', [], null, CTX);
+  await J.join(mate, await J.inviteLink(lead.page), 'Sam', 'sam3@example.test', BAND);
+  const p = lead.page, sp = mate.page;
+  for (const pg of [p, sp]) pg.on('dialog', (d) => d.dismiss().catch(() => {}));
+  const D = plus(A, 4), BY = plus(A, 2);
+
+  // 1. Pat: Calendar ⋮ → Rehearsal proposals → + New proposal. The form has the gig offer's "Answer by (optional)", a date,
+  //    after the dates and before Notes.
+  await J.openTab(p, 'cal', '#calendar-hero');
+  await p.click('#cal-viewbar .cal-more');
+  await p.click('#cal-more-menu [data-k="proposals"]'); await p.click('#proposals-list .r828-proposal-add-btn');
+  await p.waitForSelector('#reh-sheet .reh-field-answerBy');
+  const order = await p.$$eval('#reh-sheet .oot-form-label, #reh-sheet .reh-add-date', (els) => els.map((e) => e.classList.contains('reh-add-date') ? '+' : e.firstChild.textContent.trim()));   // read-only probe
+  assert.deepEqual(order, ['Title', 'Location', 'Dates to choose from', '+', 'Answer by (optional)', 'Notes']);
+  assert.equal(await p.getAttribute('#reh-sheet .reh-field-answerBy', 'type'), 'date');
+  assert.equal(await p.inputValue('#reh-sheet .reh-field-answerBy'), '', 'empty until chosen');
+  await p.fill('#reh-sheet .reh-field-title', 'Album Release Run-through');
+  await p.fill('#reh-sheet .reh-field-location', 'Sam’s garage');
+  const row = p.locator('#reh-sheet .reh-date-row').first();
+  await row.locator('.reh-date').fill(ymd(D));
+  await row.locator('.reh-startTime').fill('14:00');
+  await row.locator('.reh-endTime').fill('17:00');
+  await p.fill('#reh-sheet .reh-field-answerBy', ymd(BY));
+  await p.click('#reh-sheet .reh-save-proposal');
+  await waitForToast(p, (t) => t.text.includes('Proposal posted'));
+  if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
+
+  // 2. Sam's phone, his own sign-in: the Home card names the day instead of the count.
+  await cardMode(sp, 'owe', 'sam owes (vote by)');
+  assert.equal(await cardText(sp), `Rehearsal vote — can you make it? Vote needed ${dayShort(D)} · 2:00 PM · Sam’s garage From Pat · vote by ${dayShort(BY)} Yes Maybe Can’t`);
+  assert.equal(flat(await sp.innerText(`${CARD} .rvc-sub`)), `From Pat · vote by ${dayShort(BY)}`);
+
+  // 3. Pat: See who's in › → the proposal status shows "Vote by …" under the count; Edit proposal doesn't offer it (set
+  //    when proposing, as the gig offer's).
+  await cardMode(p, 'lead', 'pat lead (vote by)');
+  await p.click(`${CARD} .rvc-see`);
+  await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
+  assert.match(flat(await p.innerText('#reh-sheet .reh-status-lead')), new RegExp(`^1 of 2 responded Vote by ${dayShort(BY)} Still to respond: Sam`));
+  await p.click('#reh-sheet .reh-card .reh-more');
+  await p.click('.reh-more-menu [data-reh-action="edit"]');
+  await p.waitForSelector('#reh-sheet .reh-field-title');
+  assert.equal(await p.locator('#reh-sheet .reh-field-answerBy').count(), 0, 'not on Edit proposal');
+  await p.click('#reh-sheet button[aria-label="Close"]');
+
+  // 4. Sam votes from the card: the vote works as before.
+  await sp.click(`${CARD} .rvc-ans[data-answer="yes"]`);
+  await cardMode(sp, 'voted', 'sam voted (vote by)');
+  assert.match(await cardText(sp), /✓ You said Yes · 2 of 2 have answered/);
+  assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
+  for (const ph of [lead, mate]) await ph.ctx.close();
 });

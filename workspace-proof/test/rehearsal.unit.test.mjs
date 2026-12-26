@@ -266,3 +266,16 @@ test('RH-RP1 Re-propose: asks everyone who still owes again, restarts the 24 h c
   const all = ['a2', 'a3'].reduce((q, m) => Object.assign(q, R.votePatch(q, m, { o1: 'yes', o2: 'yes' }, T0 + H).patch), Object.assign({}, p));
   assert.throws(() => R.reproposePatch(all, 'a1', at, IDS), (e) => e.code === 'everyone-responded');
 });
+
+test('RH-BY1 the optional "Answer by" day (REH-VOTE-BY): stored when set, checked as the gig offer checks its own, named in reminders', () => {
+  const by = R.newProposal({ id: 'p1', by: 'a1', now: T0, title: 'Run-through', location: 'Studio B', options: OPTS, expectedResponderIds: IDS, answerBy: '2026-12-02' });
+  assert.equal(by.answerBy, '2026-12-02');
+  assert.equal('answerBy' in base(), false, 'no field at all when it isn\'t set (the document is as before)');
+  assert.equal('answerBy' in R.newProposal({ id: 'p1', by: 'a1', now: T0, options: OPTS, answerBy: '  ' }), false);
+  assert.throws(() => R.newProposal({ id: 'p1', by: 'a1', now: T0, options: OPTS, answerBy: 'next Friday' }), (e) => e.code === 'invalid-date');
+  assert.throws(() => R.newProposal({ id: 'p1', by: 'a1', now: T0, options: OPTS, answerBy: '2026-12-05' }), (e) => e.code === 'answer-by-late');
+  assert.match(R.reminderMessage(by, 2).message, /^Run-through · 2 dates: Thu, Dec 3, Fri, Dec 4 · Studio B · vote by Wed, Dec 2 · Reminder #2$/);
+  // An edit never touches it.
+  const e = R.editPatch(by, { title: 'Run-through 2' }, 'a1', T0 + 1000);
+  assert.equal('answerBy' in e.patch, false);
+});

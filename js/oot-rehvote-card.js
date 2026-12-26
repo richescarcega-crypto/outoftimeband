@@ -2,7 +2,8 @@
  * REH-VOTE-HOME-CARD (approved Dec 26: "build the rehearsal card like the pictures"). Home's blue rehearsal vote card,
  * under the gig offer card and shaped like it (js/oot-gig-offer-ui.js), in the rehearsal blue:
  *
- *   Owes a vote   "Rehearsal vote — can you make it?" · the date, time and place · "From Pat · N of M answered", a red
+ *   Owes a vote   "Rehearsal vote — can you make it?" · the date, time and place · "From Pat · N of M answered" (or
+ *                 "From Pat · vote by Fri, Jan 1" when the proposal has an "Answer by" day, REH-VOTE-BY), a red
  *                 edge and a small red "Vote needed" tag; Yes · Maybe · Can't for a single date (they vote straight from
  *                 Home), or "Choose dates ›" (the vote sheet) when there are several dates.
  *   Voted         The same card, the same size: "✓ You said Yes · N of M have answered" and "Change my answer" (the vote
@@ -32,6 +33,7 @@
     var n = call('_ootSortNames', (ids || []).map(first)) || [];
     return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : (n[0] || '');
   }
+  function R() { return W.OOT_REHEARSAL || {}; }
   var LABEL = { yes: 'Yes', maybe: 'Maybe', no: 'Can\u2019t' };   // the vote sheet's words
 
   // The gig offer card's metrics (#home-gigoffer), in the rehearsal pill's blue.
@@ -133,7 +135,7 @@
     var more = v.more ? '<button type="button" class="rvc-lnk rvc-more">' + v.more + ' more open ›</button>' : '';
     if (v.mode === 'owe') {
       html = '<div class="rvc-k"><span>Rehearsal vote — can you make it?</span><span class="rvc-tag">Vote needed</span></div>' + what +
-        '<div class="rvc-sub">From ' + esc(first(p.proposedBy)) + ' · ' + esc(count(s)) + ' answered</div>' +
+        '<div class="rvc-sub">From ' + esc(first(p.proposedBy)) + ' · ' + (p.answerBy && R().prettyDate ? '<span class="rvc-by">vote by ' + esc(R().prettyDate(p.answerBy)) + '</span>' : esc(count(s)) + ' answered') + '</div>' +
         (single
           ? '<div class="rvc-btns">' + ['yes', 'maybe', 'no'].map(function (a) { return '<button type="button" class="rvc-ans" data-answer="' + a + '">' + LABEL[a] + '</button>'; }).join('') + '</div>'
           : '<button type="button" class="rvc-open rvc-choose">Choose dates <span aria-hidden="true">›</span></button>') +

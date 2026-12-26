@@ -1519,6 +1519,9 @@ Built from screenshots of four rival apps (StageKit, WheresTheGig, BandWith, Gig
   are told at setup, by a one-time Home card, beside the Payment section and on Pay, and in Help. Terms moved to
   `gigTerms`. Details: [PAY-PRIVATE.md](PAY-PRIVATE.md) §7. Next: gig-offer fees for open bands, a push for the notice.
 - **Needs Rich's yes:** the rules change, with the next publish.
+- **REH-VOTE-BY (Dec 26, "Yes prepare"), built on the branch:** a rehearsal proposal's optional "Answer by" day (the
+  gig offer's field), shown as "vote by …" on Home and in the proposal status. Its one-key rules change (`answerBy` on
+  proposal create) ships with the next publish once Rich approves it on GitHub; the field must not go live before it.
 
 ## AI helper ("describe it, we fill the form"): building on staging, the beta waits for it (requests 424, 432)
 Design team (product, AI engineering, business) agreed independently. Not approved to build; Rich decides.
