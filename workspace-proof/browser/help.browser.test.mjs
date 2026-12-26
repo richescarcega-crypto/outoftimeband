@@ -324,7 +324,7 @@ test('HELP2 Search tutorials: typing a word narrows the list to matching lessons
 // Bandleader tag. The shelf (now below the headings) plays its lesson; Gig night holds the gig-day lessons.
 // Shortcuts a customer can't take: seekToEnd jumps a video to its last seconds through page.evaluate (the same as
 // HELP1). Sam joins through Pat's real invite link; nothing is seeded.
-test('HELP3 no role section; the overview hero (Watch first, then one row); Bandleader tags; the shelf plays; Gig night; Lessons for this tab', { timeout: 240000 }, async () => {
+test('HELP3 no role section; the overview hero (Watch first, then one row); Bandleader tags; no shelf; Gig night; Lessons for this tab', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('HELP3-pat', [], null, CTX);
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
@@ -394,10 +394,12 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await page.waitForSelector('#oot-help', { state: 'detached' });
   await openHelp(page);
   assert.ok(await page.locator('#oot-help .hlp-overview').evaluate((e) => e.classList.contains('hlp-hero-done')));
-  // The shelf: the standout lessons, each plays.
-  const shelf = await page.$$eval('#oot-help .hlp-sc b', (bs) => bs.map((b) => b.textContent));
-  assert.ok(shelf.length >= 5, 'the shelf lists the standout lessons: ' + shelf.join(' | '));
-  await page.locator('#oot-help .hlp-sc[data-up="change-gig"]').click();
+  // HELP-SHELF-REVIEW (the bandleader, Dec 26: "get rid of the thumbnails down below"): no poster shelf under the lessons.
+  assert.equal(await page.locator('#oot-help .hlp-shelfw, #oot-help .hlp-shelf, #oot-help .hlp-sc').count(), 0, 'no "does best" shelf at the bottom of Help');
+  assert.equal(await page.locator('#oot-help .hlp-section-title', { hasText: 'does best' }).count(), 0, 'no "does best" heading');
+  // A lesson row plays, and the search box steps aside while it does.
+  if (await page.getAttribute('#hlp-t-gigs', 'aria-expanded') !== 'true') await page.click('#hlp-t-gigs');
+  await page.locator('#hlp-p-gigs .hlp-item[data-l="change-gig"]').click();
   await page.waitForFunction(() => document.querySelector('#oot-help .hlp-ptitle').textContent === 'Change or cancel a gig');
   assert.equal(await page.isVisible('#hlp-find-input'), false, 'the search box steps aside while a lesson plays');
   await page.goBack({ waitUntil: 'commit', timeout: 10000 });

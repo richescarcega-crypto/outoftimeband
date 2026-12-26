@@ -1380,3 +1380,9 @@ it in other places too: sentence structure and word choice.
 - Built on Designer 2's flow with his changes, for every form the Assistant fills, dark and light, 360 and 390 wide.
   Before/after pictures: `samples/assistant-redesign/`. Details and proof: CHECKLIST ASSIST-REDESIGN; the order is
   ASSIST-REDESIGN-ORDER for his review. Nothing is live until the next publish (his yes).
+
+## 449 — Dec 26: Rich: "get rid of the thumbnails down below" (HELP-SHELF-REVIEW)
+- The "What GigLine does best" row of lesson posters at the bottom of Help & tutorials is gone. Every lesson it
+  pointed to is still in its topic in All lessons, and the overview still stands alone at the top.
+- **Proof:** help.browser HELP3 and help.unit HELP-U-PATHS. CHECKLIST HELP-SHELF-REVIEW (closed). Nothing is live
+  until the next publish.
