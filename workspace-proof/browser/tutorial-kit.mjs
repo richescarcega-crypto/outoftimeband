@@ -741,6 +741,9 @@ export async function setInstruments(J, page, names = null) {
     await page.click('#oot-mbr-edit .me-save');
     await waitForToast(page, (t) => t.text.includes('· ' + inst));
     await page.waitForSelector('#oot-mbr-edit', { state: 'detached' }).catch(() => {});
+    // A screen closed here that was opened from a ⋮ brings that ⋮ back at once (MENU-RETURN-FLASH): its ×.
+    await page.waitForTimeout(150);
+    for (let i = 0; i < 3 && await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').count(); i++) await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').first().click();
   }
   await J.openTab(page, 'home', '#home-menu-btn');
 }
