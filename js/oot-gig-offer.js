@@ -2,9 +2,11 @@
  * OOT_GIG_OFFER — GIG-OFFER (request 426, Dec 24): a venue offers a date; the leader asks the band "are you in?"
  * before booking it.
  *
- *   Leader: Calendar + (Gig offer) or Calendar ⋮ → Gig offer: a date (or up to three date options), venue, times,
- *           notes, an optional "answer by" day and, for leaders only, the offered fee. Send to band starts the answers,
- *           a notice on each bandmate's phone (Home card, a banner while the app is open) and the automatic reminders.
+ *   Any bandmate (owner, admin or musician; never a guest): Calendar + (Gig offer) or Calendar ⋮ → Gig offer: a date
+ *           (or up to three date options), venue, times, notes, an optional "answer by" day and, for leaders only, the
+ *           offered fee. Send to band starts the answers, a notice on each bandmate's phone (Home card, a banner while
+ *           the app is open) and the automatic reminders. (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig
+ *           proposal or gig offer." Until then owners and admins only.) Booking and declining stay with the leaders.
  *   Member: Home "Gig offer — are you in?" with In · Maybe · Out (one answer per date). The date shows on the Calendar
  *           as a dashed, tentative marker, never as a booked gig.
  *   Leader: who's In, Maybe, Out and who hasn't answered; Book it (the normal New gig form, filled in; its Add gig is the
@@ -328,6 +330,8 @@
     function role() { return session ? session.role : null; }
     function me() { return session ? str(session.memberId) : ''; }
     function isLeader() { return role() === 'owner' || role() === 'admin'; }
+    /** GIG-OFFER-ANY-MEMBER: owners, admins and musicians send offers (a guest never). */
+    function canSend() { return isLeader() || role() === 'member'; }
     /** GIG-OFFER-DELETE-SENDER: owners and admins, or whoever sent the offer (a guest never). */
     function canDelete(o) { return isLeader() || (!!o && !!me() && role() !== 'guest' && str(o.createdBy) === me()); }
     function activity(tx, action, target, summary) {
@@ -373,17 +377,19 @@
       ready: ready,
       status: function () { return state; },
       error: function () { return lastError; },
-      me: me, role: role, isLeader: isLeader, canDelete: canDelete,
+      me: me, role: role, isLeader: isLeader, canSend: canSend, canDelete: canDelete,
       bandId: function () { return session ? session.bandId : ''; },
       list: function () { return (offers || []).slice(); },
       get: find,
       reminders: function () { return myReminders.slice(); },
       listen: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },
 
-      /** fields: newOffer input; voters: the band's current voterIds; terms: the offered fee (leaders only) or null. */
+      /** fields: newOffer input; voters: the band's current voterIds; terms: the offered fee (leaders only; a musician's
+       *  is never written) or null. Any bandmate but a guest (GIG-OFFER-ANY-MEMBER). */
       create: function (fields, voters, terms) {
         return ready.then(function () {
-          if (!isLeader()) throw offerError('permission-denied', 'Only the bandleader (owner or admin) can send gig offers.');
+          if (!canSend()) throw offerError('permission-denied', 'Only bandmates can send gig offers (a guest can\u2019t).');
+          if (!isLeader()) terms = null;
           var id = 'gof' + String(now()) + Math.random().toString(36).slice(2, 6);
           var doc = newOffer(Object.assign({}, fields, { id: id, by: me(), now: now(), expectedResponderIds: voters }));
           var b = db().batch();

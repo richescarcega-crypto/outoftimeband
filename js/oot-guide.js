@@ -24,6 +24,9 @@
  *   say     what the voice says when it differs from text (a symbol such as ⋮ is spoken as words)
  *   enter   () => void, run once the step's tab is showing (a tour opens a menu or sheet to show it)
  *   leave   () => void, run when the walkthrough moves off the step, either way (closes what enter opened)
+ *   skip    () => true when the step doesn't apply on this phone (Get the app on your phone: Add to Home Screen when
+ *           the app already runs from there); it is left out when the walkthrough starts, and the steps left are
+ *           counted 1 of N. Each step keeps its own number for its voice clip and data-step (its place in `steps`).
  * Every walkthrough opens on Home with a card that says what it will show and how it works (the bandleader, Dec 14:
  * "it should start by telling me … what we're trying to accomplish", and "you need to say … this is an interactive
  * screen"). A hands-on walkthrough then asks for the tap to the task's tab, and each card that waits for the member
@@ -61,7 +64,7 @@
   var READ_MS = 3500;   // reading time after a tour card's line is spoken (the bandleader: "3 seconds 4 seconds")
   var INTRO = {
     'propose-song': 'Let’s suggest a song to the band.',
-    'alerts': 'Let’s get the band’s alerts on your phone.',
+    'phone-setup': 'Let’s get the app on your phone, so the band can reach you.',
     'book-gig': 'Let’s book a gig on the calendar.',
     'build-setlist': 'Let’s build a setlist.',
     'chat': 'Let’s send a text to the whole band.',
@@ -81,8 +84,12 @@
   var TOUR = 'It moves on by itself. Tap Pause any time.';
   var TAB_NAME = { home: 'Home', cal: 'Calendar', songs: 'Songs', sets: 'Setlists', chat: 'Chat', band: 'Mates', pay: 'Pay' };
   /** The cards a walkthrough opens with (its intro on Home, then the tap to its tab), then its own steps. */
-  function stepsFor(id) {
-    var G = GUIDES[id], first = G.steps[0] || {}, pre = [];
+  function stepsFor(id, all) {
+    var G = GUIDES[id], pre = [];
+    // Each own step keeps its number (`_n`, its voice clip); with `all` (the narration tool) none is skipped.
+    var own = G.steps.map(function (s, k) { var o = Object.create(s); o._n = k + 1; return o; })
+      .filter(function (s) { if (all || !s.skip) return true; try { return !s.skip(); } catch (e) { return true; } });
+    var first = own[0] || {};
     var line = (INTRO[id] || ('Let’s look at ' + G.title + '.')) + ' ' + (G.auto ? TOUR : HANDS_ON);
     // REQUEST 205: started while "Choose a band" is up (the band's Home is underneath), open a band first.
     var ob = typeof document !== 'undefined' ? document.getElementById('oot-onboard') : null;
@@ -93,9 +100,9 @@
     if (!G.auto && first.tab && first.tab !== 'home' && TAB_NAME[first.tab])
       pre.push({ pre: 'nav', navTab: first.tab, target: '#tb-' + first.tab, text: 'Tap ' + TAB_NAME[first.tab] + ' at the bottom.', clip: 'tutorials/guide/nav/' + first.tab + '.mp3',
         done: function () { var sc = document.getElementById('sc-' + first.tab); return !!(sc && sc.classList.contains('on')); } });
-    return pre.concat(G.steps);
+    return pre.concat(own);
   }
-  function stepClip(i) { var s = st.steps[i]; return s.clip || clipUrl(st.id, i - st.pre + 1); }
+  function stepClip(i) { var s = st.steps[i]; return s.clip || clipUrl(st.id, s._n || (i - st.pre + 1)); }
   function muted() { try { return localStorage.getItem(MUTE) === '1'; } catch (e) { return false; } }
   function setMuted(m) { try { localStorage.setItem(MUTE, m ? '1' : '0'); } catch (e) {} }
   function hush() { if (audio) { try { audio.pause(); audio.onended = audio.onerror = null; } catch (e) {} audio = null; } }
@@ -159,7 +166,7 @@
       '<div class="gd-card" role="dialog" aria-live="polite"><div class="gd-top"><span class="gd-step"></span><button type="button" class="gd-snd"></button><button type="button" class="gd-x" aria-label="Exit the walkthrough">✕ Exit</button></div>' +
       '<p class="gd-text"></p><p class="gd-turn"></p><div class="gd-bar" aria-hidden="true"><i></i></div><div class="gd-acts"></div></div>';
     document.body.appendChild(g);
-    g.querySelector('.gd-x').onclick = stop;
+    g.querySelector('.gd-x').onclick = function () { stop(); };   // Exit: not finished
     var snd = g.querySelector('.gd-snd');
     var paint = function () { var m = muted(); snd.textContent = m ? '🔇' : '🔊'; snd.setAttribute('aria-label', m ? 'Turn the voice on' : 'Turn the voice off'); snd.setAttribute('aria-pressed', String(m)); };
     snd.onclick = function () {
@@ -192,7 +199,7 @@
   }
   function show() {
     var G = GUIDES[st.id], s = st.steps[st.i], g = layer(), n = st.i - st.pre + 1;
-    g.querySelector('.gd-step').textContent = G.title + (s.pre ? ' · Show me' : ' · step ' + n + ' of ' + G.steps.length);
+    g.querySelector('.gd-step').textContent = G.title + (s.pre ? ' · Show me' : ' · step ' + n + ' of ' + (st.steps.length - st.pre));
     g.querySelector('.gd-text').textContent = s.text;
     // A new card never keeps the last card's ring: until this card's control is on screen (the invitation sheet is
     // still loading, Dec 15), nothing is ringed and the card shows its "…".
@@ -209,8 +216,8 @@
       var pz = acts.querySelector('.gd-pause'); if (pz) pz.onclick = togglePause;
     } else acts.innerHTML = s.final ? '<button type="button" class="gd-go">Finish</button>' : s.start ? '<button type="button" class="gd-go">Start</button>' : (s.next ? '<button type="button" class="gd-go">Next step</button>' : '');
     var go = acts.querySelector('.gd-go');
-    if (go) go.onclick = function () { if (s.final) stop(); else advance(); };
-    g.setAttribute('data-step', s.pre || String(n));
+    if (go) go.onclick = function () { if (s.final) stop(true); else advance(); };   // Finish: finished
+    g.setAttribute('data-step', s.pre || String(s._n || n));
     if (s.navTab) g.setAttribute('data-tab', s.navTab); else g.removeAttribute('data-tab');
     g.classList.toggle('gd-final', !!s.final);
     var gx = g.querySelector('.gd-x'); if (gx) gx.hidden = !!s.final;   // the last card has one way out: Finish
@@ -316,14 +323,15 @@
     if (st) st.onEnd = null;   // starting another walkthrough is not an ending
     stop();
     st = { id: id, i: 0, shownAt: Date.now(), auto: !!GUIDES[id].auto, onEnd: o && o.onEnd };
-    st.steps = stepsFor(id); st.pre = st.steps.length - GUIDES[id].steps.length;
+    st.steps = stepsFor(id); st.pre = st.steps.filter(function (s) { return s.pre; }).length;
     preload(id);
     layer(); show(); tick();
     st.timer = setInterval(function () { try { tick(); } catch (e) {} }, 250);
     window.addEventListener('resize', tick);
     return true;
   }
-  function stop() {
+  /** finished: true when the member tapped Finish on the last card (START-HERE: only that counts as done in Help). */
+  function stop(finished) {
     if (st) leaveStep();
     hush();
     if (st && st.timer) clearInterval(st.timer);
@@ -331,7 +339,7 @@
     st = null;
     window.removeEventListener('resize', tick);
     var g = document.getElementById('oot-guide'); if (g) g.remove();
-    if (end) { try { end(); } catch (e) {} }   // GUIDE-RETURN: back to Help & tutorials, where the member started it
+    if (end) { try { end(finished === true); } catch (e) {} }   // GUIDE-RETURN: back to Help & tutorials, where the member started it
   }
 
   var CSS =
@@ -378,7 +386,7 @@
   }
   /** More walkthroughs live in js/guides/<id>.js and register themselves: OOT_GUIDE.add('<lesson id>', { title, steps }). */
   function add(id, def) { GUIDES[id] = def; }
-  var api = { GUIDES: GUIDES, add: add, stepsFor: stepsFor, start: start, stop: stop, has: function (id) { var g = GUIDES[id]; if (!g) return false; if (!g.when) return true; try { return !!g.when(); } catch (e) { return false; } }, running: function () { return st ? { id: st.id, step: st.i - st.pre + 1, pre: st.steps[st.i].pre || '' } : null; } };
+  var api = { GUIDES: GUIDES, add: add, stepsFor: stepsFor, start: start, stop: stop, has: function (id) { var g = GUIDES[id]; if (!g) return false; if (!g.when) return true; try { return !!g.when(); } catch (e) { return false; } }, running: function () { if (!st) return null; var s = st.steps[st.i]; return { id: st.id, step: (!s.pre && s._n) || (st.i - st.pre + 1), pre: s.pre || '' }; } };
   root.OOT_GUIDE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

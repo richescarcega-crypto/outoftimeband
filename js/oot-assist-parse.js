@@ -412,7 +412,7 @@
     ['loadin', /(load[\s-]?in|loadin|load up|arrive|arrival|be there|get there|show up(?!\s+to\s*$))/],
     ['sc', /(sound ?check|soundcheck|\bsc\b|line ?check)/],
     ['doors', /(doors?(?: open)?)/],
-    ['settime', /(set(?:\s*time)?|start(?:s|ing)?|downbeat|show(?:time)?|go on|we play|play(?:ing)?|music(?: starts)?|perform|on stage|gig)/]
+    ['settime', /(set(?:\s*time)?|start(?:s|ing)?|downbeat|show(?:time)?|go on|we(?:'re| are) (?:on|up)|we play|play(?:ing)?|music(?: starts)?|perform|on stage|gig)/]
   ];
   /** Which label a time belongs to: the nearest label word before it (within 28 characters), else ''. */
   function labelOf(lower, at) {
@@ -618,8 +618,8 @@
     ['addSongs', /\b(?:add (?:these|this|the following|a few|some)?\s*(?:songs?|tunes?)|add .{1,60}\bby\b|(?:to|in|into|onto) (?:our|the) (?:songs|library|song list|list|repertoire)|import songs)\b/],
     ['gigChange', /\b(?:(?:moved|pushed|bumped|changed)\s+(?:our|the|that)\s+[^.?!]{0,30}?\b(?:gig|show|set)\b[^.?!]{0,12}?\b(?:up |back |forward )?to\s+\d|(?:load[\s-]?in|set ?time|start time|sound ?check|venue|address)\b[^.?!]{0,16}\b(?:moved|changed|pushed|is now|now)\b|(?:move|moved|change|changed|push|pushed|bump|bumped)\b[^.?!]{0,30}\b(?:load[\s-]?in|loadin|set ?time|start time|sound ?check|venue|address)\b|move(?:d)? (?:the )?(?:load[\s-]?in|set|start|sound ?check|gig|show)|(?:load[\s-]?in|set(?: time)?|start|sound ?check) (?:is|was) (?:now|moved|changed|pushed)|(?:change|push|pushed|moved|bump)(?:d)? (?:the |our )?(?:\w+(?:'s|’s)? )?(?:gig|show|load[\s-]?in|set|start|venue|time)|(?:gig|show)(?:'s| is| has)? (?:moved|now at|changed)|now at the\b|new address|(?:moved|pushed|bumped) us\b|(?:moved|pushed|bumped) (?:it )?(?:back |up )?to \d)\b/],
     ['payTerms', /\b(?:payment terms|pay terms|terms for|they(?:'re| are)? pay(?:ing)? us|deposit (?:for|on) the)\b/],
-    ['gigOffer', /\b(?:offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|would (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
-    ['gig', /\b(?:gig|show|booked|booking|book (?:us|the band|a gig)|we(?:'re| are) playing|play(?:ing)? at|concert|wedding|party|festival|private event|corporate event|residency)\b/]
+    ['gigOffer', /\b(?:offer(?:ed|ing)?|wants us|want us|asked (?:if|whether) we|asking (?:if|whether) we|are we in|can we do|are we (?:free|available|good)|interested in (?:having|booking)|(?:would|'d) (?:like|love) (?:to (?:book|have)|us)|inquir(?:y|ing)|hold the date|any interest|love to have (?:you|us)|like to have (?:you|us))\b/],
+    ['gig', /\b(?:gig|show|booked|booking|locked in|it'?s official|book (?:us|the band|a gig)|we(?:'re| are) playing|play(?:ing)? at|concert|wedding|party|festival|private event|corporate event|residency)\b/]
   ];
   /**
    * ASSIST-P3: the action the words name, as the worker and combine() use it to decide (the model never overrides
@@ -632,10 +632,17 @@
     // ASSIST-P4 (blind test): "show", "wedding", "party" or "gig" on their own don't name a booking ("maple's moved
     // our feb 6 show up to 7:30", "two sets of an hour each for the wedding"). Only booking words do; otherwise the
     // model chooses the form (the phone's rules still read it as a gig when there is no AI).
-    if (a === 'gig' && !STRONG_GIG.test(lower)) return '';
+    if (a === 'gig' && !STRONG_GIG.test(strongOf(lower))) return '';
     return a;
   }
+  // ASSIST-P4 (set D): "for the harbor lights gig on feb 14 …" names a gig already booked (the/our/that … gig on),
+  // not a new one; "we got the gig at …" still is.
+  function strongOf(lower) {
+    return lower.replace(/\b(?:the|our|that|this)\s+(?:[a-z'’]+\s+){0,4}?gig\s+(?:at|on|for)\b/g, function (m, at, all) { return /\bgot\s+$/.test(all.slice(Math.max(0, at - 6), at)) ? m : ' '; });
+  }
   var STRONG_GIG = /\b(?:booked|booking|book (?:us|the band|a gig|it)|we(?:'re| are) (?:playing|booked)|play(?:ing)? at|confirm(?:ed|ing)|locked in|it'?s official|new gig|(?:a |another )?gig (?:at|on|for|tonight|tomorrow)|got (?:the|a|another) gig)\b/;
+  // How a gig pays: "they're paying by check", "they'll mail a check after", "venmo the balance", "net 15".
+  var PAYWORDS = /\b(?:paying|pays|paid|pay (?:us )?(?:by|in|with|via|after|later)|net ?\d|deposit|invoice|balance|mail\w*\b[^.?!]{0,16}\bche(?:ck|que)|che(?:ck|que)s? (?:after|later|at the end|that night|in the mail|on the night)|venmo|zelle|in cash|cash (?:after|at the end|that night|on the night))\b/;
   function intent(text) {
     var lower = str(text).toLowerCase();
     for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(lower)) {
@@ -649,8 +656,9 @@
       // ASSIST-P4: a pay split that names an expense ("divide up the 900, we spent 45 on parking") is a split, not
       // a "pay me back".
       if (a === 'reimbursement' && INTENTS.filter(function (x) { return x[0] === 'paySplit'; })[0][1].test(lower)) return 'paySplit';
-      // ASSIST-P4: "for the Feb 13 gig they're paying by check, net 15": how an existing gig pays, with no new times.
-      if (a === 'gig' && /\b(?:for|on) (?:the|our|that) [^.?!]{0,30}\b(?:gig|show)\b/.test(lower) && /\b(?:paying|pays|paid|pay (?:us )?(?:by|in|with|via)|net ?\d|deposit|invoice)\b/.test(lower) && !findTimes(lower).length) return 'payTerms';
+      // ASSIST-P4: "for the Feb 13 gig they're paying by check, net 15", "our maple hall gig on feb 6: they'll venmo
+      // the balance": how an existing gig pays, with no new times and no booking or offer words.
+      if (a === 'gig' && /\b(?:the|our|that) [^.?!]{0,30}\b(?:gig|show)\b/.test(lower) && PAYWORDS.test(lower) && !findTimes(lower).length && !/\b(?:booked|book|booking|locked in|confirmed|new gig|got (?:the|a|another) gig|wants? us|offer\w*)\b/.test(lower)) return 'payTerms';
       return a;
     }
     // ASSIST-P4: "copper pot on the 23rd wants an invoice, net 30": only how a gig pays (no times, no fee, no offer).
@@ -759,6 +767,9 @@
       if (addr) { f.street = addr.street; if (addr.city) f.city = addr.city; }
       times.forEach(function (t) {
         var L = labelOf(lower, t.at);
+        // ASSIST-P4 (set D): "doors at 7, we're on 8 til 11": a time range is the set, not the doors, and doors
+        // are said once (a second time near the word is the set).
+        if (L === 'doors' && (t.end || /^Doors /.test(f.notes || ''))) L = '';
         if (L === 'doors') { if (!f.notes) f.notes = 'Doors ' + timeLabel(t.t); return; }
         if (L === 'loadin' && !f.loadin) { f.loadin = t.t; return; }
         if (L === 'sc' && !f.sc) { f.sc = t.t; return; }

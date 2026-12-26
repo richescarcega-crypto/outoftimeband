@@ -8,6 +8,9 @@
  *            date, the next automatic reminder, Nudge, Book it and Decline; below them, Delete gig offer (any status).
  *   Member   Home: "Gig offer — are you in?" with In · Maybe · Out (one date), or Answer for each date (two or three).
  *            Calendar: a dashed "?" marker on the date (never a gig's marker); tapping the day shows the offer.
+ *            A musician sends an offer too (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig proposal or
+ *            gig offer."): the same form without the fee; afterwards their Home follows who's in, and they may delete
+ *            it; Book it, Decline and Nudge stay with the leaders. A guest sends none.
  *   Everyone A banner while the app is open when an offer arrives, a reminder arrives, or the leader declines. Home
  *            shows only offers still asking the band: a declined, booked, expired or deleted one leaves Home at once
  *            (DECLINE-SEEN, Dec 25: a "passed" card that waited for OK read as the offer still being there).
@@ -38,6 +41,17 @@
   function when(ms) { try { return call('_ootRehWhen', ms) || ''; } catch (e) { return ''; } }
   function voters() { return GO().voterIds(members()); }
   function leader() { try { return !!call('_ootIsBandAdmin'); } catch (e) { return false; } }
+  /** GIG-OFFER-ANY-MEMBER (Rich, Dec 25: "Any band member can send a gig proposal or gig offer."): owners, admins and
+   *  musicians send offers; a guest (a sub) doesn't. Booking and declining stay with the leaders. */
+  function canSend() { if (leader()) return true; try { return call('_ootMyBandRole') === 'member'; } catch (e) { return false; } }
+  var DENY = 'Only bandmates can send gig offers (a guest can\u2019t).';
+  /** Who books this offer, for the words: its sender if they're an owner or admin now, else "the bandleader". */
+  function booker(o) {
+    var by = String((o && o.createdBy) || ''), m = members().filter(function (x) { return String(x.id) === by; })[0];
+    return m && (m.role === 'owner' || m.role === 'admin') ? first(by) : 'the bandleader';
+  }
+  /** I sent this offer (a musician following their own offer; leaders follow every offer). */
+  function sentByMe(o) { return !!o && !!me() && String(o.createdBy) === me(); }
   function bandOn() { try { return !!call('_ootIsBandMode'); } catch (e) { return false; } }
   function prettyTime(t) { var R = W.OOT_REHEARSAL; return t && R ? R.prettyTime(t) : ''; }
   function time24(t) { var A = W.OOT_ASSIST; return t ? (A && A.time24 ? A.time24(t) : '') : ''; }
@@ -244,7 +258,7 @@
     var rows = list(), html = '', mode = '';
     var mine = rows.filter(owesMe)[0];
     // Only offers still asking the band (open, a date ahead): declined, booked, expired and deleted ones leave Home.
-    var lead = leader() ? rows.filter(function (o) { return live(o) && !owesMe(o); })[0] : null;
+    var lead = rows.filter(function (o) { return live(o) && !owesMe(o) && (leader() || sentByMe(o)); })[0] || null;   // GIG-OFFER-ANY-MEMBER: and its musician sender
     if (mine) {
       mode = 'answer:' + mine.id;
       var rem = (store.reminders() || []).filter(function (r) { return String(r.offerId) === String(mine.id); });
@@ -258,7 +272,7 @@
       mode = 'lead:' + lead.id;
       var s = GO().summarize(lead, members());
       html = '<div class="gof-k">Gig offer · ' + esc(s.countText) + '</div><div class="gof-what">' + esc(GO().headline(lead)) + '</div>' +
-        '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : 'Everyone has answered: book it or decline.') + '</div>' +
+        '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : leader() ? 'Everyone has answered: book it or decline.' : 'Everyone has answered. The bandleader books it or declines.') + '</div>' +
         '<button type="button" class="gof-open">See who’s in <span aria-hidden="true">›</span></button>';
     }
     if (el.getAttribute('data-html') !== html) {
@@ -279,13 +293,13 @@
   function answerAll(id, a, btn) {
     if (btn) btn.disabled = true;
     store.answer(id, a, voters()).then(function () {
-      toast('Answer sent: ' + GO().LABEL[a] + '. It isn’t booked until ' + first((get(id) || {}).createdBy || '') + ' books it.', 'success');
+      toast('Answer sent: ' + GO().LABEL[a] + '. It isn’t booked until ' + booker(get(id)) + ' books it.', 'success');
     }, function (err) { if (btn) btn.disabled = false; fail('Answer not sent', err); });
   }
   function fail(prefix, err) {
     try { console.warn('[gig offer]', prefix, err); } catch (e) {}
     var code = err && (err.code || (err.cause && err.cause.code));
-    toast(prefix + ' — ' + (code === 'permission-denied' && !(err && /bandleader/.test(err.message)) ? 'You don\u2019t have permission to do that.' : code === 'unavailable' ? 'No connection. Check your signal and try again.' : (err && err.message) || 'Something went wrong.'), 'error');
+    toast(prefix + ' — ' + (code === 'permission-denied' && !(err && /bandleader|bandmates/.test(err.message)) ? 'You don\u2019t have permission to do that.' : code === 'unavailable' ? 'No connection. Check your signal and try again.' : (err && err.message) || 'Something went wrong.'), 'error');
   }
 
   // ── Calendar: the tentative marker and the day's note ──
@@ -304,7 +318,7 @@
     });
   }
 
-  // ── The leader's form ──
+  // ── The form (any bandmate but a guest: GIG-OFFER-ANY-MEMBER) ──
   var draft = null;
   function blankDraft(p) {
     p = p || {};
@@ -315,7 +329,7 @@
   }
   function openForm(opts) {
     opts = opts || {};
-    if (!leader()) { toast('Only the bandleader (owner or admin) can send gig offers.', 'error'); return; }
+    if (!canSend()) { toast(DENY, 'error'); return; }
     if (!store) listen();
     inject();
     draft = blankDraft({ date: opts.date });
@@ -327,7 +341,7 @@
     call('_ootRehSheet', 'Gig offer', function (box) {
       box.classList.add('gof-form');
       var help = doc.createElement('div'); help.className = 'gof-help';
-      help.textContent = 'A venue offered a date? Ask the band first. Each bandmate answers In, Maybe or Out; nothing is booked until you tap Book it.';
+      help.textContent = 'A venue offered a date? Ask the band first. Each bandmate answers In, Maybe or Out; nothing is booked until ' + (leader() ? 'you tap Book it.' : 'the bandleader books it.');
       box.appendChild(help);
       function field(label, key, opt) {
         opt = opt || {};
@@ -379,8 +393,10 @@
         var w = i.parentNode; w.style.flex = '1 1 40%'; w.style.minWidth = '0'; times.appendChild(w);   // two to a row, as the rehearsal form's times
       });
       field('Answer by (optional)', 'answerBy', { type: 'date' });
-      var fee = field('Offered fee · leaders only', 'fee', { ph: '$ (only owners and admins see it)', mode: 'decimal' });
-      fee.parentNode.classList.add('gof-fee-label');
+      if (leader()) {   // the fee is owners' and admins' only: a musician's form has no fee field (they can't read it back)
+        var fee = field('Offered fee · leaders only', 'fee', { ph: '$ (only owners and admins see it)', mode: 'decimal' });
+        fee.parentNode.classList.add('gof-fee-label');
+      }
       field('Notes', 'notes', { area: true, ph: 'What the venue said (optional)' });
       var warn = doc.createElement('div'); warn.className = 'reh-sheet-warn gof-warn';
       warn.style.cssText = 'font-size:13px;color:#ffb4bd;min-height:16px;margin:4px 0;';
@@ -398,6 +414,7 @@
     var terms = f.terms && typeof f.terms === 'object' ? f.terms : null;
     if (cents) terms = P.normalize(Object.assign({}, terms || {}, { fee: 'flat', cents: cents }));
     else if (terms && P) terms = P.normalize(terms);
+    if (!leader()) terms = null;   // GIG-OFFER-ANY-MEMBER: a musician never writes a fee
     var fields = { title: f.title, venue: f.venue, street: f.street, city: f.city, dates: f.dates.filter(Boolean), answerBy: f.answerBy, notes: f.notes,
       loadin: prettyTime(f.loadin), sc: prettyTime(f.sc), settime: prettyTime(f.settime) };
     try { GO().newOffer(Object.assign({ by: me() || 'x' }, fields)); } catch (err) { warn.textContent = err.message; return; }
@@ -426,7 +443,7 @@
     dates.forEach(function (d, i) { fields.push({ key: 'date' + i, value: d, find: function () { return doc.querySelectorAll('#reh-sheet .gof-date')[i] || null; } }); });
     ['loadin', 'sc', 'settime'].forEach(function (k) { var t = time24(p[k]); if (t) fields.push({ key: k, value: t, find: box('.gof-f-' + k) }); });
     if (p.answerBy) fields.push({ key: 'answerBy', value: p.answerBy, find: box('.gof-f-answerBy') });
-    if (p.terms && p.terms.cents && W.OOT_PAY_TERMS) { fields.push({ key: 'fee', value: W.OOT_PAY_TERMS.inputText(p.terms.cents), find: box('.gof-f-fee') }); draft.terms = p.terms; }
+    if (leader() && p.terms && p.terms.cents && W.OOT_PAY_TERMS) { fields.push({ key: 'fee', value: W.OOT_PAY_TERMS.inputText(p.terms.cents), find: box('.gof-f-fee') }); draft.terms = p.terms; }
     if (p.title && p.title !== p.venue) draft.title = p.title;
     var d0 = draft;
     return A.fill({
@@ -585,7 +602,7 @@
       box.classList.add('gof-answer');
       tag(box, o.id);
       var info = doc.createElement('div'); info.className = 'gof-help';
-      info.textContent = GO().headline(o) + '. ' + (o.answerBy ? 'Answer by ' + GO().prettyDate(o.answerBy) + '. ' : '') + 'Not booked yet: ' + first(o.createdBy) + ' books it once the band has answered.';
+      info.textContent = GO().headline(o) + '. ' + (o.answerBy ? 'Answer by ' + GO().prettyDate(o.answerBy) + '. ' : '') + 'Not booked yet: ' + booker(o) + ' books it once the band has answered.';
       box.appendChild(info);
       (o.options || []).forEach(function (opt) {
         var row = doc.createElement('div'); row.className = 'reh-vote-row gof-vote-row'; row.setAttribute('data-option-id', opt.id);
@@ -607,7 +624,7 @@
         save.disabled = true;
         store.answer(o.id, picks, voters()).then(function () {
           call('_ootRehCloseSheet');
-          toast('Answer sent. It isn\u2019t booked until ' + first(o.createdBy) + ' books it.', 'success');
+          toast('Answer sent. It isn\u2019t booked until ' + booker(o) + ' books it.', 'success');
         }, function (err) { save.disabled = false; fail('Answer not sent', err); });
       };
       box.appendChild(save);
@@ -735,7 +752,7 @@
     var rows = list(), open = rows.filter(live), past = rows.filter(function (o) { return !live(o); }).slice(0, 5);
     call('_ootRehSheet', 'Gig offers', function (box) {
       box.classList.add('gof-list');
-      if (leader()) {
+      if (canSend()) {   // GIG-OFFER-ANY-MEMBER: every bandmate but a guest
         var nw = doc.createElement('button'); nw.type = 'button'; nw.className = 'reh-add-date gof-new'; nw.textContent = '+ New gig offer';
         nw.style.cssText = 'border:1px dashed #f5c518;background:transparent;color:#ffe08a;border-radius:10px;padding:10px;width:100%;cursor:pointer;margin-bottom:10px;font-size:14px;';
         nw.onclick = function () { openForm({}); };
@@ -759,14 +776,14 @@
     var A = W.OOT_ASSIST; if (!A || A.get('gigOffer')) return;
     var isDay = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); };
     A.register('gigOffer', {
-      label: 'Gig offer', button: 'Send to band', roles: ['owner', 'admin'], deny: 'Only the bandleader (owner or admin) can send gig offers.',
-      sends: 'Sends the offer to the band: each bandmate answers In, Maybe or Out, reminders follow, then you book it or decline.',
+      label: 'Gig offer', button: 'Send to band', roles: ['owner', 'admin', 'member'], deny: DENY,
+      sends: 'Sends the offer to the band: each bandmate answers In, Maybe or Out, reminders follow, then the bandleader books it or declines.',
       clean: function (o) {
         var p = A.pick(o, ['date', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'notes', 'answerBy'], 1000);
         if (Array.isArray(o && o.dates)) p.dates = o.dates.map(function (d) { return String(d && typeof d === 'object' ? d.date : d); }).filter(isDay).slice(0, 3);
         if (p.date && !isDay(p.date)) delete p.date;
         if (p.answerBy && !isDay(p.answerBy)) delete p.answerBy;
-        if (o && o.terms && typeof o.terms === 'object') p.terms = o.terms;
+        if (o && o.terms && typeof o.terms === 'object' && leader()) p.terms = o.terms;   // the fee: leaders only
         return p;
       },
       open: function (p) { openForm({ prefill: p, date: p.date || (p.dates || [])[0] }); }
@@ -786,6 +803,6 @@
     if (!voters().length && (tries || 0) < 30) { setTimeout(function () { openFromAlert(id, (tries || 0) + 1); }, 200); return; }
     var o = get(id); if (o && owesMe(o)) openAnswer(id); else openOffer(id);
   }
-  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, openForm: openForm, openOffer: openOffer, openAnswer: openAnswer, openList: openList, has: has, openFromAlert: openFromAlert,
+  W.OOT_GIG_OFFER_UI = { listen: listen, reset: reset, canSend: canSend, openForm: openForm, openOffer: openOffer, openAnswer: openAnswer, openList: openList, has: has, openFromAlert: openFromAlert,
     pip: pip, dayNote: dayNote, afterSave: afterSave, dueCount: dueCount, count: function () { return list().length; }, sweep: sweepNow, renderHome: renderHome };
 })(typeof window !== 'undefined' ? window : null);

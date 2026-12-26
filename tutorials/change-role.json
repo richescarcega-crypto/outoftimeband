@@ -1,0 +1,26 @@
+{
+ "seconds": 94.9,
+ "voices": [
+  "af_bella"
+ ],
+ "len": "1:35",
+ "rev": "38133654",
+ "logo": "786adb65",
+ "photo": "ae908326",
+ "cues": 18,
+ "zooms": 0,
+ "segments": [
+  {
+   "who": "pat",
+   "off": 0,
+   "len": 59.8,
+   "zooms": 0
+  },
+  {
+   "who": "eli",
+   "off": 59.8,
+   "len": 35.1,
+   "zooms": 0
+  }
+ ]
+}

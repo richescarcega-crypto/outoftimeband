@@ -48,38 +48,6 @@
     "seconds": 6.51
    }
   ],
-  "alerts": [
-   {
-    "clip": "intro.mp3",
-    "text": "Let\u2019s get the band\u2019s alerts on your phone. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.49
-   },
-   {
-    "clip": "1.mp3",
-    "text": "Tap the three dots for the menu.",
-    "seconds": 1.79
-   },
-   {
-    "clip": "2.mp3",
-    "text": "Tap My notifications.",
-    "seconds": 1.43
-   },
-   {
-    "clip": "3.mp3",
-    "text": "Phone alerts on this phone says if alerts reach this phone. If it shows Turn on phone alerts, tap it, then Allow.",
-    "seconds": 6.74
-   },
-   {
-    "clip": "4.mp3",
-    "text": "Tap Test my alerts.",
-    "seconds": 1.37
-   },
-   {
-    "clip": "5.mp3",
-    "text": "Done. These are your notification preferences. Change any choice above, then tap Save to keep it.",
-    "seconds": 6.04
-   }
-  ],
   "book-gig": [
    {
     "clip": "intro.mp3",
@@ -676,6 +644,53 @@
     "clip": "3.mp3",
     "text": "Pick one: each person sees their own pay, or bandmates see the band\u2019s money. You can change it any time.",
     "seconds": 6.57
+   }
+  ],
+  "phone-setup": [
+   {
+    "clip": "intro.mp3",
+    "text": "Let\u2019s get the app on your phone, so the band can reach you. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
+    "seconds": 9.3
+   },
+   {
+    "clip": "1.mp3",
+    "text": "Add the app to your Home Screen: follow the steps on this card, then tap I\u2019ve added it.",
+    "seconds": 4.69
+   },
+   {
+    "clip": "2.mp3",
+    "text": "Now turn on alerts. Tap the three dots for the menu.",
+    "seconds": 3.2
+   },
+   {
+    "clip": "3.mp3",
+    "text": "Tap My notifications.",
+    "seconds": 1.43
+   },
+   {
+    "clip": "4.mp3",
+    "text": "Tap Turn on phone alerts, then Allow. If it already says On, alerts are on.",
+    "seconds": 4.61
+   },
+   {
+    "clip": "5.mp3",
+    "text": "Tap Test my alerts.",
+    "seconds": 1.37
+   },
+   {
+    "clip": "6.mp3",
+    "text": "Done. The test shows which alerts reach this phone.",
+    "seconds": 2.92
+   },
+   {
+    "clip": "7.mp3",
+    "text": "Done. Open the app from its new Home Screen icon, then run this Show me there to turn on alerts.",
+    "seconds": 5.97
+   },
+   {
+    "clip": "8.mp3",
+    "text": "Done. From now on, open the app from its icon on your Home Screen.",
+    "seconds": 3.99
    }
   ]
  }

@@ -5,7 +5,7 @@
   "start_url": "/outoftimeband/",
   "scope": "/outoftimeband/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#060e1c",
   "theme_color": "#060e1c",
   "icons": [

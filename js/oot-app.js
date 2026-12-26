@@ -7063,7 +7063,7 @@ function openInMaps(address){
   if(!address || !address.trim()) return;
   var q = encodeURIComponent(address.trim());
   var ua = navigator.userAgent || '';
-  var isIOS = /iPhone|iPad|iPod/.test(ua) && !window.MSStream;
+  var isIOS = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
   var isAndroid = /Android/i.test(ua);
   // r48a: detect installed-PWA mode. When installed (no browser chrome),
   // window.open() to https URLs strands the user inside maps with no
@@ -16030,15 +16030,15 @@ function _ootNotifAllows(cat){
 }
 /** Can this phone get a lock-screen alert, and what must the musician do? { state, text, action } */
 function _ootPhoneAlertState(){
-  var ua = navigator.userAgent || '';
-  var ios = /iPhone|iPad|iPod/.test(ua);
+  var ios = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
+  var dev = _ootIsIPad() ? 'iPad' : 'iPhone';
   var standalone = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
   var supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
   var receive = !!(window.OOT_BAND_PUSH && window.OOT_BAND_PUSH.appId && window.OneSignal);
   if(!receive) return { state: 'not-set-up', text: 'Not set up in this version yet, so a closed app gets nothing. Changes wait for you in Needs my attention and on the 🔔 when you open the app.' };
-  if(ios && !standalone) return { state: 'ios-install', text: 'On iPhone, alerts need ' + OOT_BRAND.name + ' on your Home Screen (iOS 16.4 or later). Add it, open it from that icon, then turn alerts on here.', action: 'Show me how' };
-  if(!supported) return { state: 'unsupported', text: 'This browser can\'t show phone alerts. On Android use Chrome; on iPhone add the app to your Home Screen.' };
-  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or ' + OOT_BRAND.name + ') → Notifications → Allow. iPhone: Settings → Notifications → ' + OOT_BRAND.name + ' → Allow.' };
+  if(ios && !standalone) return { state: 'ios-install', text: 'On ' + dev + ', alerts need ' + OOT_BRAND.name + ' on your Home Screen (' + (dev === 'iPad' ? 'iPadOS' : 'iOS') + ' 16.4 or later). Add it, open it from that icon, then turn alerts on here.', action: 'Show me how' };
+  if(!supported) return { state: 'unsupported', text: 'This browser can\'t show phone alerts. On Android use Chrome; on iPhone or iPad add the app to your Home Screen.' };
+  if(Notification.permission === 'denied') return { state: 'blocked', text: 'Alerts are blocked for this app. Android: Settings → Apps → Chrome (or ' + OOT_BRAND.name + ') → Notifications → Allow. iPhone or iPad: Settings → Notifications → ' + OOT_BRAND.name + ' → Allow.' };
   // On means the browser allows it AND this phone is subscribed with OneSignal (gap d: permission alone isn't a subscription).
   var subscribed = false;
   try { subscribed = !!(window.OneSignal.User && window.OneSignal.User.PushSubscription && window.OneSignal.User.PushSubscription.optedIn); } catch(e){}
@@ -16204,7 +16204,7 @@ function _ootOpenNotifPrefs(){
       '<button type="button" class="onb-secondary np-test">Test my alerts</button><div class="np-test-out onb-muted"></div>' +
       '<button type="button" class="onb-primary np-save">Save</button>' +
       (_ootBandPushConfigured()
-        ? _ootOnbHelp('How phone alerts work', 'With phone alerts on, these choices decide what reaches your lock screen, even when the app is closed. Schedule changes always come through unless you choose Just keep a record; quiet hours and On stage hold everything else. Alerts can\'t arrive if they\'re blocked in your phone\'s settings, and on iPhone only from the Home Screen app (iOS 16.4 or later). Sounds and vibration follow your phone\'s own settings.')
+        ? _ootOnbHelp('How phone alerts work', 'With phone alerts on, these choices decide what reaches your lock screen, even when the app is closed. Schedule changes always come through unless you choose Just keep a record; quiet hours and On stage hold everything else. Alerts can\'t arrive if they\'re blocked in your phone\'s settings, and on iPhone and iPad only from the Home Screen app (iOS or iPadOS 16.4 or later). Sounds and vibration follow your phone\'s own settings.')
         : _ootOnbHelp('Sounds and phone notifications', 'Phone notifications for bands aren\'t switched on yet, so nothing reaches a closed app and no sound plays. These choices decide what pops up while the app is open. Sounds, vibration and badges will be checked on real phones before we promise them.')) + '</div>';
     var q = function(s){ return ov.querySelector(s); };
     q('.np-close').onclick = function(){ ov.remove(); };
@@ -22696,7 +22696,7 @@ function _ootOpenCalMore(btn){
   sheet.onclick = function(e){ e.stopPropagation(); };
   sheet.innerHTML = '<button type="button" class="songs-sheet-x" aria-label="Close calendar options">×</button>' +
     '<div class="songs-sheet-head"><img src="Logo-display.png?v=r142" class="songs-sheet-logo" alt="Out of Time"><div style="flex:1;min-width:0;">' +
-    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub">' + (_ootCan('proposal.read') ? 'Rehearsal proposals and sharing the schedule' : 'Sharing the schedule') + '</div></div></div>';
+    '<div class="songs-sheet-title">Calendar options</div><div class="songs-sheet-sub"></div></div></div>';
   sheet.querySelector('.songs-sheet-x').onclick = function(e){ e.stopPropagation(); _ootCloseCalMore(); };
   var open = _ootOpenProposalList().length;
   var items = [];
@@ -22705,12 +22705,21 @@ function _ootOpenCalMore(btn){
   if(_ootCanProposeRehearsal()) items.push({ k:'newprop', ico:'+', t:'New rehearsal proposal', fn: _ootNewProposalFromCal });
   var _pa = _ootProposalActions(), ready = _pa.confirm.length;
   if(_ootCan('proposal.read')) items.push({ k:'proposals', ico:'☰', t:'Rehearsal proposals', due: ready + _pa.vote.length, sub: (ready ? ready + ' ready to confirm · ' : '') + (open ? open + ' open · history' : 'None open · history'), fn: _ootOpenProposals });
-  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it.
+  // GIG-OFFER (request 426): a venue's date the band answers In / Maybe / Out before a leader books it. Any bandmate but a guest sends one (GIG-OFFER-ANY-MEMBER).
   if(window.OOT_GIG_OFFER_UI && _ootIsBandMode()){
-    if(_ootIsBandAdmin()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
+    if(OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend()) items.push({ k:'gigoffer', ico:'?', t:'Gig offer', sub:'A venue offered a date: ask the band first', fn: function(){ OOT_GIG_OFFER_UI.openForm({}); } });
     if(OOT_GIG_OFFER_UI.count()) items.push({ k:'gigoffers', ico:'☰', t:'Gig offers', due: OOT_GIG_OFFER_UI.dueCount(), sub:'Who’s in, and history', fn: OOT_GIG_OFFER_UI.openList });
   }
   items.push({ k:'share', ico:OOT_ICON.share, t:'Share band schedule', fn: _ootOpenSchedShare });
+  // The subtitle names what this menu holds for this person (GIG-OFFER added offers; it read "Rehearsal proposals and
+  // sharing the schedule" above a Gig offer row).
+  var _has = function(k){ return items.some(function(it){ return it.k === k; }); };
+  var _subs = [];
+  if(_ootCan('proposal.read')) _subs.push('rehearsal proposals');
+  if(_has('gigoffer') || _has('gigoffers')) _subs.push('gig offers');
+  _subs.push('sharing the schedule');
+  var _sub = _subs.length > 1 ? _subs.slice(0, -1).join(', ') + ' and ' + _subs[_subs.length - 1] : _subs[0];
+  sheet.querySelector('.songs-sheet-sub').textContent = _sub.charAt(0).toUpperCase() + _sub.slice(1);
   items.forEach(function(it){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.setAttribute('data-k', it.k);
     b.innerHTML = '<span class="songs-sheet-btn-icon">' + it.ico + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + _ootRehEsc(it.t) + '</span>' + (it.sub ? '<span class="songs-sheet-btn-sub">' + _ootRehEsc(it.sub) + '</span>' : '') + '</span>' + (it.due ? '<span class="oot-count cmm-due" aria-label="' + it.due + ' waiting for you">' + it.due + '</span>' : '');
@@ -23477,7 +23486,7 @@ function _renderEventTypeChooser(host){
     {key:'gig',       icon:'\uD83C\uDFB8', label:'Gig',       sub:'Show, performance, paid event',     color:'#f5c518', open:function(){
       _confirmBlackoutConflictBeforeOpen('gig', fD(CY, CM, sDay), function(){ clM('evm'); openGigSheet(null); });
     }},
-    (_ootIsBandMode() && window.OOT_GIG_OFFER_UI && _ootIsBandAdmin()) ? {key:'gigoffer', icon:'<span class="gof-pip" style="width:24px;height:24px;font-size:14px;border-width:2px;">?</span>', label:'Gig offer', sub:'A venue offered this date: ask the band first', color:'#f5c518', open:function(){
+    (_ootIsBandMode() && window.OOT_GIG_OFFER_UI && (OOT_GIG_OFFER_UI.canSend && OOT_GIG_OFFER_UI.canSend())) ? {key:'gigoffer', icon:'<span class="gof-pip" style="width:24px;height:24px;font-size:14px;border-width:2px;">?</span>', label:'Gig offer', sub:'A venue offered this date: ask the band first', color:'#f5c518', open:function(){
       var date = fD(CY, CM, sDay); clM('evm'); OOT_GIG_OFFER_UI.openForm({ date: date });   // GIG-OFFER: In / Maybe / Out before it's booked
     }} : null,
     {key:'rehearsal', icon:'\uD83C\uDFA4', label:'Rehearsal', sub:'Practice, run-through, prep',       color:'#4a9eff', open:function(){
@@ -35123,8 +35132,7 @@ function _verifyPendingUpdate(){
 
 function _showStuckUpdateBanner(expectedVer){
   if(document.getElementById('stuck-update-banner')) return;
-  var ua = (navigator.userAgent||'').toLowerCase();
-  var isIOS = /iphone|ipad|ipod/.test(ua);
+  var isIOS = _ootIsAppleTouch();   // an iPad that reports a Mac too (TABLETS)
   var manual = isIOS
     ? 'Open Settings \u2192 Safari \u2192 Clear History and Website Data, then reopen the app.'
     : 'Open Chrome menu \u2192 Settings \u2192 Privacy \u2192 Clear browsing data \u2192 Cached files only \u2192 Clear, then reopen the app.';

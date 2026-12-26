@@ -1,0 +1,41 @@
+/* TABLET-ROTATE (Dec 25, "Yes allowed to turn sideways"): the installed app may now turn, so a phone can be held
+   sideways (about 844 x 390 on an iPhone, 915 x 412 on an Android phone). Only that shape is matched: wider than any
+   upright phone (min-width 600px, so an upright phone with its keyboard open never matches) and no taller than 500px.
+   Upright phones and tablets are untouched. Sizes and spacing only: no colours change, so dark and light stay as they are. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:600px){
+  /* 1. The tab headers. Their size is locked (152px, !important, in oot-app.css) and took 152 of the 390px screen,
+     leaving Chat a sliver above the tab bar: one compact band, 72px, with the same logo, title, words and buttons. */
+  #sc-songs #songs-hero,#sc-sets #sets-hero,#sc-chat #chat-hero,#sc-band #band-hero,#sc-pay #pay-hero,#sc-cal.cal-header-fit #calendar-hero,#sc-cal #calendar-hero{height:72px !important;min-height:72px !important;max-height:72px !important;flex:0 0 72px !important;padding:8px 12px !important;margin-bottom:8px !important;border-radius:20px !important;}
+  #sc-songs #songs-hero-inner,#sc-sets #sets-hero .oot-hero-inner,#sc-chat #chat-hero .oot-hero-inner,#sc-band #band-hero .oot-hero-inner,#sc-pay #pay-hero .oot-hero-inner,#sc-cal.cal-header-fit #calendar-hero .oot-hero-inner,#sc-cal #calendar-hero .oot-hero-inner{height:56px !important;min-height:56px !important;align-items:center !important;gap:12px !important;}
+  #sc-songs #songs-hero-logo,#sc-sets #sets-hero .oot-hero-logo,#sc-chat #chat-hero .oot-hero-logo,#sc-band #band-hero .oot-hero-logo,#sc-pay #pay-hero .oot-hero-logo,#sc-cal.cal-header-fit #calendar-hero .oot-hero-logo,#sc-cal #calendar-hero .oot-hero-logo{width:52px !important;height:52px !important;}
+  #sc-songs #songs-hero-copy,#sc-sets #sets-hero .oot-hero-copy,#sc-chat #chat-hero .oot-hero-copy,#sc-band #band-hero .oot-hero-copy,#sc-pay #pay-hero .oot-hero-copy,#sc-cal.cal-header-fit #calendar-hero .oot-hero-copy,#sc-cal #calendar-hero .oot-hero-copy{padding-top:0 !important;}
+  #sc-songs #songs-hero-title,#sc-sets #sets-hero .oot-hero-title,#sc-chat #chat-hero .oot-hero-title,#sc-band #band-hero .oot-hero-title,#sc-pay #pay-hero .oot-hero-title,#sc-cal.cal-header-fit #calendar-hero .oot-hero-title,#sc-cal #calendar-hero .oot-hero-title{font-size:26px !important;}
+  #sc-songs #songs-hero-sub,#sc-sets #sets-hero .oot-hero-sub,#sc-chat #chat-hero .oot-hero-sub,#sc-band #band-hero .oot-hero-sub,#sc-pay #pay-hero .oot-hero-sub,#sc-cal.cal-header-fit #calendar-hero .oot-hero-sub,#sc-cal #calendar-hero .oot-hero-sub{margin-top:4px !important;font-size:9px !important;letter-spacing:2.4px !important;}
+  #sc-songs #songs-hero-rule,#sc-sets #sets-hero .oot-hero-rule,#sc-chat #chat-hero .oot-hero-rule,#sc-band #band-hero .oot-hero-rule,#sc-pay #pay-hero .oot-hero-rule,#sc-cal.cal-header-fit #calendar-hero .oot-hero-rule,#sc-cal #calendar-hero .oot-hero-rule{display:none !important;}
+  .oot-hero-count,#songs-hero .oot-hero-count{margin-top:3px !important;}
+  .oot-hero-actions,#songs-hero-actions,#sc-cal.cal-header-fit .oot-hero-actions{top:10px !important;right:10px !important;}
+
+  /* Calendar: the second shortcut (Next rehearsal) sat at 58px, below the compact header's edge: tuck it under Next gig. */
+  body.oot-band-mode #sc-cal #calendar-hero #cal-next-gig-widget:not([hidden]) + #cal-next-rehearsal.cal-next-compact{top:42px !important;}
+  body.oot-band-mode #sc-cal #calendar-hero :is(#cal-next-gig-widget, #cal-next-rehearsal).cal-next-compact{inset:10px 12px auto auto !important;}
+  /* Chat: on the short screen the conversation rows were squeezed to a few pixels each instead of the list scrolling. */
+  #sc-chat #chat-threads > *{flex-shrink:0 !important;}
+
+  /* 2. Stage mode. The song's page is centred in a scrolling box: taller than the screen, its top (the song number)
+     was cut off where no scroll reaches, and the click boxes, sized from the width, were cut at the bottom. */
+  body #oot-stagemode .sm-body{justify-content:flex-start;padding-top:8px;padding-bottom:8px;}
+  body #oot-stagemode .sm-title{font-size:calc(34px*var(--sm-scale,1));margin:2px 0 4px;}
+  body #oot-stagemode .sm-artist{font-size:calc(18px*var(--sm-scale,1));margin-bottom:6px;}
+  body #oot-stagemode .sm-facts{font-size:calc(22px*var(--sm-scale,1));}
+  body #oot-stagemode .sc-box{width:clamp(36px,11vh,52px);height:clamp(36px,11vh,52px);}
+  body #oot-stagemode .sm-next{padding-top:6px;padding-bottom:6px;font-size:16px;}
+  body #oot-stagemode .sm-nav{padding-top:6px;padding-bottom:8px;}
+
+  /* 3. A lesson playing in Help. The card's bars and captions left the video about 90px tall: give it the height. */
+  body #oot-help .hlp-card.hlp-playing{height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding-top:6px;padding-bottom:6px;}
+  body #oot-help .hlp-card.hlp-playing .hlp-head{margin-bottom:2px;}
+  body #oot-help .hlp-card.hlp-playing .hlp-pbar{margin:0;}
+  body #oot-help .hlp-card.hlp-playing .hlp-cc{min-height:32px;}
+  body #oot-help .hlp-card.hlp-playing .hlp-ptitle{margin:2px 2px 4px;font-size:13px;}
+  body #oot-help .hlp-card.hlp-playing .hlp-cap{height:42px;margin-top:4px;font-size:14px;}
+}
