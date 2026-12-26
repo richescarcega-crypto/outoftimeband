@@ -147,7 +147,7 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   await RR.along(sam, 'sam', [[sp.locator('#home-gigoffer'), 'Gig offer']]);
   R.say(sam, 'in');
   // Take-68/69 (Dec 25): "Sam taps In." was on screen 1.4 s before the toast's line replaced it (template 2: 1.5 s at
-  // least); the line now says why he taps In, which is also longer.
+  // least); the line now says why Sam taps In, which is also longer.
   await toastTap(R, P, sam, sp.locator('#home-gigoffer .gof-ans[data-answer="in"]'), 'In', 'ans', /^Answer sent: In\. It isn’t booked until Pat books it\.$/);
   R.seg.end(g, sam);
 
@@ -168,6 +168,10 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   assert.match(status1, /Book it\s*Decline/);
   R.say(pat, 'who');
   await RR.along(pat, 'who', [[p.locator('#reh-sheet .gof-status').first(), 'Sam is in']]);
+  // DELETE-CENTRED (Dec 26): Book it and a grey Decline are an equal pair; the row is named in full, in its order
+  // (button rows, request 65), each ringed as it's said.
+  R.say(pat, 'pair');
+  await RR.along(pat, 'pair', [[p.locator('#reh-sheet .gof-book'), 'Book it'], [p.locator('#reh-sheet .gof-decline'), 'Decline']]);
   R.say(pat, 'book');
   await P.tap(pat, p.locator('#reh-sheet .gof-book'), 'Book it');
   await p.waitForSelector('#gig-detail-modal.on #gd-venue');

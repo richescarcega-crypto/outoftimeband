@@ -85,7 +85,7 @@
     {
       "id": "in",
       "who": "sam",
-      "text": "Sam's free that night, so he taps In.",
+      "text": "Sam's free that night, so Sam taps In.",
       "taps": [
         "In"
       ]
@@ -109,6 +109,11 @@
       "id": "who",
       "who": "pat",
       "text": "Sam is in. Three bandmates still have to answer."
+    },
+    {
+      "id": "pair",
+      "who": "pat",
+      "text": "Book it opens a new gig, filled in. Decline tells the band it isn’t happening."
     },
     {
       "id": "book",

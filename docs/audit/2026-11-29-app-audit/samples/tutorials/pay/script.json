@@ -21,9 +21,9 @@
     {
       "id": "new",
       "who": "pat",
-      "text": "To record the gig's pay, tap New pay entry.",
+      "text": "To record the gig's pay, tap New transaction.",
       "taps": [
-        "New pay entry"
+        "New transaction"
       ],
       "menu": true
     },
@@ -119,12 +119,21 @@
     {
       "id": "log",
       "who": "pat",
-      "text": "Pay shows the band's total, your cut, who's owed, and the pay log."
+      "text": "Pay shows the band's pay this year, your own pay, and who's still owed."
     },
     {
       "id": "log2",
       "who": "pat",
-      "text": "To find the entry, tap Pay log."
+      "text": "To find the entry, tap the three dots.",
+      "menuAgain": true
+    },
+    {
+      "id": "log3",
+      "who": "pat",
+      "text": "Tap Pay log.",
+      "taps": [
+        "Pay log"
+      ]
     },
     {
       "id": "row",

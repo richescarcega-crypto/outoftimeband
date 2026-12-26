@@ -196,7 +196,7 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   // PAY-REWORK (Dec 26): the card counts this year's payouts, not "/ 5 members" (PAY-YOURCUT-LABEL).
   assert.match(flat(await p.innerText('#cs')), /^\d+ payouts?\b/);
   R.say(pat, 'new');
-  await P.tap(pat, '#sc-pay button.ab');   // PAY-REWORK: "+ New transaction"; the line still says New pay entry (to re-film)
+  await P.tap(pat, '#sc-pay button.ab', 'New transaction');   // PAY-REWORK: "+ New transaction" opens "What kind of transaction?"
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   const entries = p.locator('#pay-more button');
@@ -386,17 +386,22 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   // Take-11 review: fixed 1 s holds moved off Band total before "total" ended; each ring now moves as the next is named.
   if (RECORD) {
     await R.spot(pat, p.locator('#bt').locator('xpath=..'));
-    await untilWord(L, R, 'log', ' your cut');
+    await untilWord(L, R, 'log', ' your own pay');
     await R.spot(pat, p.locator('#mc2').locator('xpath=..'));
-    await untilWord(L, R, 'log', " who's owed");
+    await untilWord(L, R, 'log', " and who's");
     await R.spot(pat, p.locator('#pay-balances .pb-owed'));
-    await untilWord(L, R, 'log', ' the pay log');
-    await R.spot(pat, logPill);
     await R.untilWords(0.3);
+    await R.unspot(pat);
   }
+  // PAY-REWORK (Dec 26): the Pay log is in Pay ⋮. The menu line was said when New transaction opened its sheet, so this
+  // menu is "menuAgain" (request 345): seen a moment, then Pay log is tapped on its own line.
   R.say(pat, 'log2');
-  await R.closeTap(pat, logPill);   // PAY-REWORK: opening Pay ⋮ isn't the line's tap (to re-film: CHECKLIST PAY-REWORK-REFILM)
-  await P.quick(pat, p.locator('#pay-action-sheet .pay-menu-log'));
+  const logItem = p.locator('#pay-action-sheet .pay-menu-log');
+  if (RECORD) R.afterNextTap(async () => { await logItem.waitFor({ state: 'visible' }); await p.waitForTimeout(600); });
+  await P.quick(pat, logPill);
+  await logItem.waitFor({ state: 'visible' });
+  R.say(pat, 'log3');
+  await P.tap(pat, logItem, 'Pay log', logItem.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pay-log #pl .pay-log-row');
   R.say(pat, 'row');
   await P.quick(pat, p.locator('#oot-pay-log #pl .pay-log-row', { hasText: VENUE }).first());

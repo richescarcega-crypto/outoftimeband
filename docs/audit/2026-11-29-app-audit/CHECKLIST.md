@@ -6085,7 +6085,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   the venue's keyboard is told words, notes sentences, the fee off; "the juniper lodge" stays as typed while focused and is
   "The Juniper Lodge" on leaving; "port FICTION" is left alone). **Not provable here:** a real phone keyboard honouring the
   attribute (see ASSIST-REAL-ANDROID).
-- [ ] **GIG-OFFER-LESSON-REFILM** (also ASSIST-FIELDS-C, Dec 26: any take that shows an Assistant-filled form must show the
+- [x] **GIG-OFFER-LESSON-REFILM** (also ASSIST-FIELDS-C, Dec 26: any take that shows an Assistant-filled form must show the
   one line "Tap any field to edit." (no links, ASSIST-FIELDS-C2) and the gold glowing empty fields; the Assistant's button now says
   "Prepare gig offer". Re-film at the next lesson pass, not now.) The Gig offer lesson's video still says and shows "Send to band" (line "send": "To ask
   the band, tap Send to band.", its caption in gig-offer.vtt, and the tap on camera). Its script.json now says "Post to
@@ -6095,6 +6095,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   **Also (Dec 26, DELETE-CENTRED):** the offer's sheet the lesson shows changed: Book it · Decline (grey) as an equal
   centred pair, "Change" beside "Your answer:", no "All gig offers", the trash can last and centred. Re-film both in
   the same take. tutorial-gigoffer still passes (it taps Book it by name).
+  - [x] Re-filmed Dec 26 (1:50, rev 33735d29, 11.6 MB): Post to the band, the centred Book it · Decline pair (a new line
+    says what each does), Change beside Your answer, the trash can last. Kit checks, TS-QUIET and tutorial-gigoffer
+    pass; frames watched. No Assistant-filled form in this lesson.
 - [x] **GOF-PLACEHOLDER-LOOKS-FILLED** (item 3, what the form "looked like" after Fill form) With the venue missed, the empty
   Venue field showed its example "Elks Lodge" as brightly as a typed value, beside "Needs you", so the form looked filled
   with the wrong club; "Optional" looked like typed text too. **Fixed (Gig offer form only):** examples are dimmer and
@@ -6459,6 +6462,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   taps Pay log"), **pay-me** (Pat's part: "Pat taps Who's owed"), **overview** (Pay: "New pay entry", "Request
   reimbursement", "Tap Pay log"). **Who gets stuck:** anyone following a lesson whose button is gone. **Proof:** the
   four lessons re-recorded; their TRUTH checks name the new labels.
+  - [x] pay re-filmed Dec 26 (2:04, rev 78e07286): New transaction → Split gig pay, the year's totals and 4 bandmates to
+    pay, then Pay ⋮ → Pay log. Kit checks, TS-QUIET and tutorial-pay pass; frames watched.
 - [ ] **PAY-ASSIST-MUSICIAN** The Assistant's Split gig pay is already leaders-only (js/oot-assist-schema.js
   `roles: LEADERS`); not changed in this slice (another agent owns js/oot-assist*). No gap found; listed so it is checked
   when that work lands.
