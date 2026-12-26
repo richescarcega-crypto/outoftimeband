@@ -1475,3 +1475,16 @@ it in other places too: sentence structure and word choice.
   booked with a tap, not posted automatically; offline "once you've opened tonight's setlist").
 - **Proof:** TW1 and TW2 (tutwelcome.browser.test.mjs). CHECKLIST WELCOME-HIGHLIGHTS (the overview doesn't yet show
   items 1, 2, 4 and 6: OVERVIEW-ASSISTANT). Waiting on his review of the wording. Nothing is live until the next publish.
+## 457 — Dec 26: the bandleader on the welcome card's paragraphs: "sounds like elementary school… clear, polished, showing the benefits" (WELCOME-COPY-V3)
+- His words: "I don't like the sentence skip most of the typing… you need to use the phrase manual entry… a time-saving
+  feature"; "have some experts look at it… clear polished showing the benefits of the program". Three writers each wrote
+  all nine. He chose writer 1 for the Assistant and writer 3 for the rest, with: "Don't use the word busy days use the
+  word blackout days or personal days or both. And don't say nothing reaches the band until you check it and tap or say
+  it better something like tap the ploy to send to band" (heard as "tap Post to send to band"), and "keep the new
+  guidelines… make any necessary changes in any of the other line items".
+- **Built:** the nine paragraphs in `HIGHLIGHTS` (js/oot-welcome-tutorials.js); titles unchanged. The Assistant ends
+  "Look it over, then one tap sends it to the band." (his meaning; the button's label differs by form, so no one label
+  is named). "Blackout days" in the Assistant row; the calendar and bands rows say bandmates see only that you're
+  "unavailable" (the app's own word for that status), so "busy" is gone from the card.
+- **Proof:** TW1 and TW2 (tutwelcome.browser.test.mjs, now checking the new wording and no "busy days", "!" or em
+  dash). Picture: welcome-pictures/v3/assistant-open-dark.png. Nothing is live until the next publish.

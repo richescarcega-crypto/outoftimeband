@@ -218,14 +218,21 @@ test('TW2 the highlights on a 360×640 phone: nine one-line rows, the buttons al
   await btn(0).click();
   assert.equal(await btn(0).getAttribute('aria-expanded'), 'true');
   assert.ok(await nar(0).isVisible());
-  assert.match(await nar(0).innerText(), /^Skip most of the typing\. Tell the Assistant what you need/);
+  assert.match(await nar(0).innerText(), /^A time-saving way to cut down on manual entry\. In the Home ⋮ menu, describe what you need/);
+  assert.match(await nar(0).innerText(), /blackout days/);
+  assert.match(await nar(0).innerText(), /Look it over, then one tap sends it to the band\.$/);
+  // WELCOME-COPY-V3 (Dec 26, the bandleader): "blackout days or personal days", never "busy days"; plain adult wording
+  // (no exclamation marks, no em dashes) in all nine paragraphs.
+  for (const t of await p.locator('#oot-tutwelcome .tw-nar').allTextContents()) {
+    assert.doesNotMatch(t, /busy days|[!\u2014]/, 'no "busy days", exclamation marks or em dashes: ' + t);
+  }
   assert.ok(parseFloat(await nar(0).locator('p').evaluate((e) => getComputedStyle(e).fontSize)) >= 13, 'paragraph text 13 px or more');
   await buttonsOnScreen('with the Assistant open');
   await btn(1).click();
   assert.equal(await btn(0).getAttribute('aria-expanded'), 'false', 'the first closes');
   assert.ok(!(await nar(0).isVisible()));
   assert.equal(await btn(1).getAttribute('aria-expanded'), 'true');
-  assert.match(await nar(1).innerText(), /^Send the band a gig offer or a rehearsal proposal/);
+  assert.match(await nar(1).innerText(), /^Settle the date without chasing a group text\. Send a gig offer or rehearsal proposal/);
   assert.equal(await p.locator('#oot-tutwelcome .tw-nar:visible').count(), 1, 'one open at a time');
   // The last row, scrolled to, opens too, and the buttons still stay put.
   await btn(8).scrollIntoViewIfNeeded(); await btn(8).click();
@@ -247,7 +254,7 @@ test('TW2 the highlights on a 360×640 phone: nine one-line rows, the buttons al
     await captioned(p, 'welcome-v2-collapsed-390-light.png', 'Collapsed card, light mode (390 wide): the card stays dark');
     await light(p, false);
     await btn(0).click(); await p.waitForTimeout(250);
-    await captioned(p, 'welcome-v2-assistant-open-390.png', 'The Assistant row tapped open (390 wide)');
+    await captioned(p, 'welcome-v2-assistant-open-390.png', 'The Assistant row tapped open, dark (390 wide): the final wording');
     await btn(0).click();
   }
 
