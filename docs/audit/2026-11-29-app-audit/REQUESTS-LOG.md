@@ -1386,3 +1386,26 @@ it in other places too: sentence structure and word choice.
   pointed to is still in its topic in All lessons, and the overview still stands alone at the top.
 - **Proof:** help.browser HELP3 and help.unit HELP-U-PATHS. CHECKLIST HELP-SHELF-REVIEW (closed). Nothing is live
   until the next publish.
+
+## 450 — Dec 26: Rich: "The calendar key is sitting on the logo; it moved. Fix it, move it back." and "the American flag represents holidays but that's not in the key" (CAL-KEY-OVER-LOGO, CAL-KEY-HOLIDAY)
+- **What he saw (reproduced on the live build, efd982b, with a fictional band that has an uploaded logo):** the key sat
+  on the band's logo in the Calendar header in two cases. (1) No next gig or rehearsal (the two pills hidden), upright,
+  at every phone width: since Dec 10 (a81d55c, "Calendar key: the key drawing again, on the left under the logo") the
+  rule `body.oot-band-mode #sc-cal #calendar-hero .oot-hero-actions{left:12px;right:auto}` in js/oot-event-cancel.js
+  moved the key left for every band, but only the pill rule in css/oot-accounts.css drops it below the logo, so with no
+  pills it stayed at the top, on the logo. (2) Held sideways (Dec 25, 4d23943), even with the pills: the header is one
+  72 px band with no room under the logo, so the key (still left:12px, bottom:3px) sat on it. The return-to-this-month
+  button also sat on the Next rehearsal pill sideways.
+- **Built:** the left placement applies only while the pills show (upright: under the logo, Rich's Dec 10 spot,
+  unchanged). With no pills the key is top right again, where it sat before Dec 10, and the return button sits just
+  under it. Sideways the key sits just left of the pills (with no pills, top right) and the return button left of the
+  key. No other tab changes; colours unchanged.
+- **The key and Holiday:** the key's sheet already lists Holiday (the same US flag the month marks the day with) and
+  Birthday, on live and on the branch. Held sideways, though, the sheet is taller than the screen: Holiday (844 x 390)
+  and Birthday sat below the bottom edge, reachable only by a scroll. Sideways the sheet now shows two columns, all
+  seven rows at once. If he saw it upright on his phone with Holiday missing, that is not reproduced here (CHECKLIST
+  CAL-KEY-HOLIDAY asks which).
+- **Proof:** browser CKS1 (calkeyspot.browser.test.mjs): 360 and 412 upright and 800 sideways, no pills and with pills,
+  this month and another, the key clear of the logo, the pills and the return button; the key lists Holiday with the
+  month's flag and Birthday, all rows in view sideways; a bandmate who joins sees the same. CKS1 fails on the live
+  build. Nothing is live until the next publish.

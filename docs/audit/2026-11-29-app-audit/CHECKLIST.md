@@ -6111,3 +6111,20 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **LESSON-SWITCH-NAME** (Dec 26, bandleader watching the overview): the top-right band button is "Bands" in the app, but three lessons still show and say "Switch": overview (0:35 "Tap Switch to choose a band"), second-band (3:13, 4:12, 4:17), remove-member (0:35). Hard rule "say it = show it": re-film all three. Batched with the re-films the in-flight Pay tab, Assistant, rehearsal vote card, Contacts and Calendar menu changes need, so the overview is filmed once on the build that will ship. Proof: kit checks + no "Switch" in the three .vtt files; frames show "Bands".
 
 - [ ] **OVERVIEW-ASSISTANT** (Dec 26, bandleader: "you need to add the Assistant and it needs to be a highlight"). The overview re-film (batched with LESSON-SWITCH-NAME, after the Assistant redesign, Pay tab, rehearsal vote card, Contacts and Calendar menu land) gets a featured Assistant section: pick a task, say the details, the form fills itself, post. Also short beats for gig offers and rehearsal votes, which the overview never shows today. A standalone "Ask the Assistant" lesson is filmed at the same time. Follow TUTORIAL-STYLE HARD RULES (say it = show it; nothing sent until the form's own button). Proof: kit checks; the Assistant section is in the overview's chapter list.
+- [x] **CAL-KEY-OVER-LOGO** (Dec 26, bandleader on his Android phone: "The calendar key is sitting on the logo; it
+  moved. Fix it, move it back."). Cause: a81d55c (Dec 10) set `.oot-hero-actions{left:12px}` for every band
+  (js/oot-event-cancel.js) but only the pill rule (css/oot-accounts.css) moves the key below the logo, so with no next
+  gig or rehearsal the key sat on the logo; 4d23943 (Dec 25, sideways) left no room under the logo, so held sideways it
+  sat on it even with the pills. Fixed: left and under the logo only while the pills show; otherwise top right (its
+  spot before Dec 10) with the return button under it; sideways just left of the pills, return button left of the key.
+  **Who got stuck:** every bandleader and bandmate with an uploaded logo and no next gig or rehearsal, and anyone holding
+  the phone sideways. **Proof:** browser CKS1 (360, 412 upright, 800 sideways; with and without pills; another month;
+  a bandmate's phone), which fails on the live build.
+- [ ] **CAL-KEY-HOLIDAY** (Dec 26, bandleader: "the American flag represents holidays but that's not in the key").
+  The key's sheet lists Holiday (the same flag as the month cell, .icon-usflag) and Birthday on live and on the branch;
+  held sideways the sheet ran past the screen's bottom edge and Holiday (844 x 390) and Birthday were cut off. Fixed
+  sideways: two columns, all seven rows in view (CKS1). Open: ask the bandleader whether he was holding the phone
+  sideways; if Holiday was missing upright, a screenshot from his phone is needed (not reproduced at 360/412 upright).
+  **Who gets stuck:** a musician who sees the flag on a date and can't find what it means. **Proof:** CKS1 reads every
+  row in view upright and sideways and compares the key's flag picture with the month's.
+

@@ -216,6 +216,13 @@
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item:last-child{ border-bottom: 0 !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item > :is(svg, img, span:first-child){ flex: 0 0 auto !important; }
+/* CAL-KEY-HOLIDAY (Dec 26): on a phone held sideways the sheet is taller than the screen and Holiday and Birthday sat
+   below the bottom edge (reachable only by a scroll nobody knew about): two columns there, so all seven show at once.
+   (The panel's display and direction are set inline when it opens, so the columns come from wrapping the column.) */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px){
+  :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet #cal-legend-panel{ flex-wrap: wrap !important; justify-content: flex-start !important; align-content: stretch !important; max-height: 212px !important; column-gap: 0 !important; }
+  :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-key-sheet .cal-legend-item{ width: 50% !important; }
+}
 
 /* ── 8. Pages: only what the bandleader kept (PAGES-BACK-TO-LIVE, Dec 11): the gold divider, the header sub-title,
          the Contact list title. Every other page rule is gone; the pages look as in the live app. ────────────── */
