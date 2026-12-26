@@ -105,8 +105,10 @@
     { id: 'proposals', name: 'Rehearsal proposals and votes', where: 'Calendar → ⋮ → Rehearsal proposals', tab: 'cal', who: 'can:proposal.read', hideIfNot: true,
       words: 'proposals votes vote history confirm rehearsal', go: { menu: 'cal', item: 'Rehearsal proposals' } },
     // GIG-OFFER-ANY-MEMBER (Dec 25): any bandmate but a sub sends one (the leaders book it).
-    { id: 'gig-offer', name: 'Ask the band about a gig offer', where: 'Calendar → ⋮ → Gig offer', tab: 'cal', who: 'member', lesson: 'gig-offer',
-      words: 'offer gig offer venue ask hold in maybe out available', go: { menu: 'cal', item: 'Gig offer' } },
+    { id: 'gig-offer', name: 'Ask the band about a gig offer', where: 'Calendar → ⋮ → New gig offer', tab: 'cal', who: 'member', lesson: 'gig-offer',
+      words: 'offer gig offer venue ask hold in maybe out available', go: { menu: 'cal', item: 'New gig offer' } },
+    { id: 'gig-offers', name: 'Gig offers: who\'s in, open offers and history', where: 'Calendar → ⋮ → Gig offers', tab: 'cal', who: 'member', lesson: 'answer-offer',
+      words: 'gig offers offered list history answers in maybe out booked declined', go: { menu: 'cal', item: 'Gig offers' } },
     { id: 'share-schedule', name: 'Share the band schedule', where: 'Calendar → ⋮ → Share band schedule', tab: 'cal', lesson: 'share-rehearsal',
       words: 'share schedule send dates list calendar text upcoming', go: { menu: 'cal', item: 'Share band schedule' } },
     { id: 'phone-calendar', name: 'Put a gig in your phone\u2019s calendar', where: 'Calendar → a gig → ⋮ → Download calendar file', tab: 'cal', lesson: 'phone-calendar',
