@@ -9,6 +9,7 @@
  *   jsonSchema(action)       → a JSON schema (for the model's JSON mode)
  *   allowedFor(role, band)   → the actions this role may use (band.setlistEdit 'everyone' lets musicians draft setlists)
  *   fallback(action, role)   → what a role that can't do `action` is offered instead ('suggestGig' for a musician's gig)
+ *   forRole(action, f, role) → takes out what the role can't fill (a musician's offer has no fee); returns the keys
  *
  * Never in any schema: phone numbers, emails, birthdays, payment handles (the phone strips them before sending), and no
  * field that sends, saves, invites or deletes. The person's own tap on the form's button does that.
@@ -66,6 +67,16 @@
     if (action === 'gig' && role === 'member') return 'suggestGig';
     if (action === 'addSongs' && role === 'guest') return '';
     return '';
+  }
+  /**
+   * ASSIST-P4 (set D, D18): what a role may see filled in a form, after the action is settled. A musician's gig offer
+   * carries no fee (the fee is owners' and admins' only, GIG-OFFER-ANY-MEMBER), whoever read it: the AI, or the
+   * phone's rules. Changes fields in place and returns the keys taken out.
+   */
+  function forRole(action, fields, role) {
+    var out = [];
+    if (action === 'gigOffer' && LEADERS.indexOf(role) < 0 && fields && fields.terms) { delete fields.terms; out.push('terms'); }
+    return out;
   }
 
   function check(spec, v) {
@@ -136,7 +147,7 @@
       cannot: { type: 'string', maxLength: 160 } } };
   }
 
-  var api = { ACTIONS: ACTIONS, ORDER: ORDER, LEADERS: LEADERS, MEMBERS: MEMBERS, EVERYONE: EVERYONE, allowedFor: allowedFor, allowed: allowed, fallback: fallback,
+  var api = { ACTIONS: ACTIONS, ORDER: ORDER, LEADERS: LEADERS, MEMBERS: MEMBERS, EVERYONE: EVERYONE, allowedFor: allowedFor, allowed: allowed, fallback: fallback, forRole: forRole,
     validate: validate, jsonSchema: jsonSchema, answerSchema: answerSchema, check: check, KINDS: { DAY: DAY, TIME: TIME, CENTS: CENTS } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.OOT_ASSIST_SCHEMA = api;

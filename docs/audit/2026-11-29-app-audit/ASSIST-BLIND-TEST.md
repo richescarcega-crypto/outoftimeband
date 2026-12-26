@@ -315,7 +315,7 @@ This is the fair set for the gate. Not to be used for tuning.
   {"id":"D15","role":"owner","text":"ok sounds good","action":"none","expect":{}},
   {"id":"D16","role":"owner","text":"the brewery wants us back friday the 12th of march, 6 to 9, 400 bucks plus dinner","action":"gigOffer","expect":{"date":"2027-03-12","settime":"18:00","endtime":"21:00","terms":{"cents":40000}},"extraOk":["venue","title","notes","terms.fee"]},
   {"id":"D17","role":"member","text":"I'll be in Denver jan 7 through 10","action":"busy","expect":{"date":"2027-01-07","until":"2027-01-10"},"extraOk":["note"]},
-  {"id":"D18","role":"member","text":"pine street hall is offering us new years eve, 9 to 1, 1500","action":"suggestGig","expect":{"date":"2026-12-31","venue":"Pine Street Hall","settime":"21:00","endtime":"01:00"},"extraOk":["notes"]},
+  {"id":"D18","role":"member","text":"pine street hall is offering us new years eve, 9 to 1, 1500","action":"suggestGig","alsoOk":["gigOffer"],"expect":{"date":"2026-12-31","venue":"Pine Street Hall","settime":"21:00","endtime":"01:00"},"extraOk":["notes"]},
   {"id":"D19","role":"member","text":"move the lantern room gig to 9pm","action":"refuse","expect":{}},
   {"id":"D20","role":"guest","text":"who's playing bass on the 9th?","action":"question","expect":{"date":"2027-01-09"},"extraOk":["kind"]}
 ]
@@ -459,3 +459,31 @@ Not to be used for tuning. Rules-only, nothing was scored on it before this comm
   {"id":"E20","role":"guest","text":"what time does the band go on new year's eve?","action":"question","expect":{"date":"2026-12-31"},"extraOk":["kind"]}
 ]
 ```
+
+## Set D's four failures: diagnosis and changes (Dec 26, after set E was committed)
+
+The job log keeps the scored forms but not the raw model answers (the notices weren't saved), so where the model's own
+answer can't be seen it's worked out from the worker's code and the rules' reading, and marked as inferred.
+
+| Message | Wanted · got | Cause | Kind |
+|---|---|---|---|
+| D01 "Locked in … doors at 7, we're on 8 til 11 …" | gig without set times | The rules read "8 til 11" as a second doors time (the label before it was "doors"), so they filled no set. The final form is exactly the rules' reading, so the model's answer added nothing: most likely D01 was the run's one `ai-unavailable` answer (inferred). "Locked in" also didn't name a booking (the booking word list had it, the action list didn't). | rules bug (and the AI error) |
+| D02 "… they'd like us for their spring dance …" | gigOffer · gig | The offer words knew "would like us", not "they'd like us", so nothing was named and either the model said new_booking or the rules filled in (the form equals the rules' reading; inferred). | rules bug + model misread / prompt gap |
+| D04 "for the harbor lights gig on feb 14 they'll mail a check after" | payTerms · gig | "gig on" counted as a booking word, so the worker offered the model ONLY the gig form; the model's "mail after" note landed in a gig. "mail a check" also wasn't one of the pay words that turn a known gig's message into payment terms. | rules bug (forcing) |
+| D18 member: "pine street hall is offering us new years eve …" | suggestGig · gigOffer, fee "invented" | D was written at 11:50 UTC Dec 25; GIG-OFFER-ANY-MEMBER (19:42 the same day) lets a musician send a gig offer, so the Gig offer form is right. **Test-key error** (now `alsoOk`). But the fee on the card was a real gap: the worker took it out of a musician's offer, then the phone's rules put it back. | test key + merge bug |
+
+**Changes (general; checked on new sentences in the unit test, none of D's or E's):**
+- Rules: a time range near "doors" is the set, and doors are said once ("doors 6:30, we're up 7 til 10"); "we're on/up"
+  label a set; "locked in" and "it's official" name a booking; "'d like/love us" is an offer; "the/our/that … gig on/at/for"
+  names a gig already booked (not a booking word; "we got the gig at" still is); a known gig's message with pay words
+  (mail a check, venmo, zelle, balance, in cash, cash that night) and no times or booking/offer words is payment terms.
+- Merge and post-check: `SCHEMA.forRole()` takes the fee out of a musician's gig offer in the worker, the phone (`go()`
+  and "Not quite") and the eval, so the card never shows a fee the musician can't set.
+- Prompt (+265 characters): venue_offer "even with a date, times and a fee", "they'd like us", "can pay"; new_booking only when the
+  band said yes; payment_terms "For the Feb 14 gig they'll mail a check"; doors are not the set.
+- Not changed: an `ai-unavailable` answer (the model's reply wasn't readable JSON) still falls back to the rules; a retry
+  would cost Neurons on every failure.
+
+Rules only after the changes: tuning set unchanged (357/360, 0 wrong values; action 195/197); A 49/50, B 12/20,
+C 17/20 (all as before); D 12 → 16/20 with D18's key corrected (D is spent: that's tuning, not a measure). Set E wasn't scored. Next: set E once
+on gpt-oss-120b, the same gate as D.

@@ -406,6 +406,8 @@
         if (fb) res.action = fb; else { cannot(raw, 'role', res.action); return; }
       }
       if (!res.action || res.action === 'none') { cannot(raw, ai && ai.cannot, ''); return; }
+      // A musician's gig offer has no fee, on the card or the form (the rules may have read one from the words).
+      SCHEMA().forRole(res.action, res.fields || {}, S.role);
       S.res = res; S.note = note; S.raw = raw; S.red = red.text; S.ctx = ctx; S.ai = ai; S.confirmed = false;
       clarify();
     });
@@ -490,7 +492,7 @@
         if (!v) { back(); cannot(S.raw, '', ''); return; }
         // The rules read the words again for the form picked (no second AI request).
         var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), null);
-        r.action = v; S.res = r; S.rounds = 0; clarify();
+        r.action = v; SCHEMA().forRole(v, r.fields || {}, S.role); S.res = r; S.rounds = 0; clarify();
       });
     };
     try { box.querySelector('.as-open-form').focus(); } catch (e) {}

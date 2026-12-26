@@ -304,3 +304,27 @@ test('ASSIST-P4 confirm card: describe() puts every filled value on the card in 
   assert.deepEqual(P.describe('gig', { venue: 'Elks Lodge', mystery: 'x' }, ctx).items.map((x) => x.text), ['Elks Lodge', 'mystery: x']);
   assert.deepEqual(P.likely('Elks Lodge jan 30 8 to 11 $500', ctx, { action: 'gigOffer' }, 'gig', null).slice(0, 2), ['gigOffer', 'rehearsal']);
 });
+
+test('ASSIST-P4 set D fixes (new wording, not the blind sets\'): doors vs the set, offers in contractions, a booked gig\'s pay, a musician\'s offer has no fee', () => {
+  // Doors, then the band's own times: the range is the set ("we're on", "we're up"), doors stay in the notes.
+  const a = f('Copper Pot, Fri Jan 15, doors 6:30, we\'re up 7 til 10, $700');
+  assert.equal(a.settime, '19:00'); assert.equal(a.endtime, '22:00'); assert.match(a.notes, /Doors 6:30/);
+  const b = f('Blue Moon sat jan 9, doors at 8, then 9 to 12');
+  assert.equal(b.settime, '21:00'); assert.equal(b.endtime, '00:00'); assert.match(b.notes, /Doors 8:00/);
+  // Booking words with no "gig" or "show" still name a booking.
+  assert.equal(P.named('Locked in with the Rusty Anchor for Jan 30, 9 to 1'), 'gig');
+  // "they'd like us" / "she'd love us" are offers, like "would like us".
+  assert.equal(P.named('the Moose Lodge called, they\'d like us for Feb 6 from 8 to 11, $650'), 'gigOffer');
+  assert.equal(P.named('Dana from the winery said she\'d love us to play their Mar 7 tasting'), 'gigOffer');
+  // How a booked gig pays: "the … gig on <date>" names that gig, not a new booking.
+  for (const t of ['for the elks gig on jan 30 they\'re mailing us a check the week after', 'our maple hall gig on feb 6: they\'ll venmo the balance', 'the blue moon gig on jan 9 pays in cash that night'])
+    assert.equal(P.named(t), 'payTerms', t);
+  assert.equal(P.named('we got the gig at Maple Hall, Feb 6, 8 to 11, $900'), 'gig');
+  assert.equal(P.named('new gig on jan 30 at the elks, 8 to 11'), 'gig');
+  // A musician's gig offer carries no fee, whoever read it (the fee is owners' and admins' only).
+  const fl = { date: '2027-01-08', terms: { cents: 50000, fee: 'flat' } };
+  assert.deepEqual(S.forRole('gigOffer', fl, 'member'), ['terms']); assert.equal(fl.terms, undefined);
+  const fo = { date: '2027-01-08', terms: { cents: 50000 } };
+  assert.deepEqual(S.forRole('gigOffer', fo, 'owner'), []); assert.equal(fo.terms.cents, 50000);
+  assert.deepEqual(S.forRole('gig', { terms: { cents: 1 } }, 'member'), []);
+});

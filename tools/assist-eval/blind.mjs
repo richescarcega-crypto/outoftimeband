@@ -111,6 +111,7 @@ export async function runOne(c, runEnv, aiRun) {
     if (phone !== 'none' && phone !== 'refuse') {
       // The form shows only its own fields (a musician's suggestion: date, venue, times, notes).
       fields = SCHEMA.validate(phone, res.fields || {}).fields;
+      SCHEMA.forRole(phone, fields, c.role);
       unsure = res.unsure || [];
     }
   }
