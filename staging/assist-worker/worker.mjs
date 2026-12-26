@@ -160,6 +160,8 @@ export function systemPrompt(actions, ctx) {
     'Rules:',
     '- Fill every field the message states: the date, times, venue and money it gives. Leave out what it doesn\'t say: no empty strings, no 0, no defaults, no "other". Never guess.',
     '- Never invent a venue, time, amount, song, person or date. loadin only if the message says load-in/arrive; sc only if it says sound check.',
+    // ASSIST-VENUE-MISSED (Dec 26): a dictated venue the band hasn't saved ("The Canyon Club", "the canyon Club") was missed.
+    '- venue is the place named, wherever it is and however it is capitalised: "The Canyon Club, Jan 9…" and "gig at the canyon Club" both give venue "Canyon Club".',
     '- Today is ' + WD[t.getUTCDay()] + ' ' + ctx.today + '. Dates are YYYY-MM-DD and never in the past: a date with no year in ' + MON[m] + ' after today is ' + y + '; any other month is the next one to come (' + MON[(m + 1) % 12] + ' → ' + (m === 11 ? y + 1 : y) + '). "Saturday" is the next Saturday.',
     '- A weekday that disagrees with the date, "next Saturday", or "the 15th or 16th": put the date as written in fields AND the field in unsure with both dates.',
     '- Times are 24-hour HH:MM; a band\'s "8" or "eight" is 20:00 unless it says morning/am. "9 to 1" is settime 21:00, endtime 01:00. "eight to eleven" is 20:00 and 23:00. Doors is not the set: "doors at 7, we\'re on 8 til 11" is settime 20:00, endtime 23:00, doors in notes.',

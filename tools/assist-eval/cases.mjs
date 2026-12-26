@@ -214,6 +214,21 @@ for (let i = 0; i < R_DAYS.length; i += 2) {
   CASES.push(r('y' + (i / 2 + 4), 'can we practice ' + a[0] + ' at 7:30 or ' + c[0] + ' at 8', { dates: [{ date: a[1], start: '19:30' }, { date: c[1], start: '20:00' }] }));
 }
 
+// ── ASSIST-VENUE-MISSED (Dec 26, tuning): the bandleader dictated "The Canyon Club" on Android twice; the date, times
+// and pay were read, the club wasn't. A venue that isn't one of the band's saved ones, with a capital or a lowercase
+// "the", lowercase words, and said before or after the date. (Set V in ASSIST-BLIND-TEST.md is the same messages, for
+// the real model; both are tuning, not blind.) ──
+CASES.push(
+  o('v01', 'Gig proposal for the canyon Club, January 9th, load in at 6, start time 8, pay is $500', { date: '2027-01-09', venue: 'Canyon Club', loadin: '18:00', settime: '20:00', terms: { cents: 50000 } }),
+  g('v02', 'The Canyon Club January 9 load in 6 pm start time 8 pm the pay is 600 dollars', { date: '2027-01-09', venue: 'Canyon Club', loadin: '18:00', settime: '20:00', terms: { cents: 60000 } }),
+  g('v03', 'January 9th at The Canyon Club, load in 6, we start at 8, $500', { date: '2027-01-09', venue: 'Canyon Club', loadin: '18:00', settime: '20:00', terms: { cents: 50000 } }),
+  g('v04', "we're booked at the canyon club on Saturday January 9, load-in 5:30, show at 8, 700 cash", { date: '2027-01-09', venue: 'Canyon Club', loadin: '17:30', settime: '20:00', terms: { cents: 70000, how: 'cash' } }),
+  o('v05', "the canyon Club wants us january 16th, load in at 7, start at 9, they'll pay $800", { date: '2027-01-16', venue: 'Canyon Club', loadin: '19:00', settime: '21:00', terms: { cents: 80000 } }),
+  g('v06', 'Saturday January 16 the canyon club, start time 9pm, load in time 7pm, pay $650', { date: '2027-01-16', venue: 'Canyon Club', loadin: '19:00', settime: '21:00', terms: { cents: 65000 } }),
+  g('v07', 'gig at The Canyon Club. Date is January 23rd. Load in 6:30. Start 8:30. Pay 900.', { date: '2027-01-23', venue: 'Canyon Club', loadin: '18:30', settime: '20:30', terms: { cents: 90000 } }),
+  o('v08', "um so I got a gig proposal, it's at the canyon club, uh, January 30th, load in is at 6 and we start at 8, and they pay $500", { date: '2027-01-30', venue: 'Canyon Club', loadin: '18:00', settime: '20:00', terms: { cents: 50000 } })
+);
+
 // ── Held out: written after the rules were tuned on everything above, and never used to tune them. The report scores
 // these apart, so the rules' number isn't flattered by the cases they were fitted to. ──
 export const HOLDOUT = [

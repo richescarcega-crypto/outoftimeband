@@ -149,7 +149,7 @@ Each lesson has a title, heading, slot (after) and tag, then an outline.
 
 1. **Send a gig offer, then book it** (Gigs, before Book a gig, Bandleader). The draft script is in samples/tutorials/gig-offer.
    - Hook: "Ask the band who's free before you say yes to a gig."
-   - Calendar ⋮ (the menu line), then Gig offer: date, venue, fee hidden from bandmates; Send to band.
+   - Calendar ⋮ (the menu line), then Gig offer: date, venue, fee hidden from bandmates; Send to band. **Re-film (SEND-TO-BAND-LABEL, Dec 26):** the button is now Post to the band; the "send" line, its caption and the tap are stale in the video (script.json already updated).
    - On Sam's phone, the offer and In; back on Pat's, the answers.
    - Book it fills the new gig; Delete for an offer that fell through, with its confirm.
    - Next: Answer a gig offer.

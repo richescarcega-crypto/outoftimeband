@@ -4,7 +4,7 @@
  *
  *   Leader   Calendar + → Gig offer (the day picked), or Calendar ⋮ → Gig offer: venue, address, date (up to three
  *            options), load-in / sound check / set time, "answer by", the offered fee (leaders only) and notes.
- *            Send to band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
+ *            Post to the band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
  *            date, the next automatic reminder, Nudge, Book it and Decline; below them, Delete gig offer (any status).
  *   Member   Home: "Gig offer — are you in?" with In · Maybe · Out (one date), or Answer for each date (two or three).
  *            Calendar: a dashed "?" marker on the date (never a gig's marker); tapping the day shows the offer.
@@ -23,7 +23,7 @@
  *
  * Book it opens the normal New gig form, filled in from the offer (OOT_ASSIST 'gig'), so its own Add gig sends the
  * usual New gig alert; once that gig is saved on one of the offer's dates the offer closes (Booked). The assistant's
- * "Gig offer" opens this form, filled in (OOT_ASSIST 'gigOffer'); nothing is sent before Send to band.
+ * "Gig offer" opens this form, filled in (OOT_ASSIST 'gigOffer'); nothing is sent before Post to the band.
  */
 (function (W) {
   'use strict';
@@ -110,7 +110,14 @@
     // GIG-OFFER-DELETE: a quieter danger button under the decision row (red text, thin red edge, a bin).
     X + '#reh-sheet button.gof-delete{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;min-height:44px;border-radius:12px;background:transparent !important;border:1px solid rgba(255,71,87,.5) !important;color:#ff6b78 !important;-webkit-text-fill-color:#ff6b78 !important;font:600 14px/1 "Exo 2",sans-serif;cursor:pointer;}',
     X + 'body.light #reh-sheet button.gof-delete{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:rgba(200,16,46,.55) !important;}',
-    X + '#reh-sheet .gof-decline-note{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:4px;}'
+    X + '#reh-sheet .gof-decline-note{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:4px;}',
+    // SEND-TO-BAND-LABEL (Dec 26): under Post to the band, what it does, in the form's help line's colour.
+    X + '#reh-sheet .gof-send-help{font-size:13px;line-height:1.4;margin:8px 2px 0;color:#c5cee0;text-align:center;}',
+    X + 'body.light #reh-sheet .gof-send-help{color:#4a5a78;}',
+    // GOF-PLACEHOLDER-LOOKS-FILLED (Dec 26): an empty field's example ("e.g. Elks Lodge") was as bright as a value, so an
+    // empty Venue read as filled with "Elks Lodge". In this form an example is dimmer and slanted, unlike any value.
+    X + '#reh-sheet .gof-form .fi2::placeholder{color:rgba(216,228,248,.5) !important;-webkit-text-fill-color:rgba(216,228,248,.5) !important;font-style:italic;opacity:1 !important;}',
+    X + 'body.light #reh-sheet .gof-form .fi2::placeholder{color:#8792a6 !important;-webkit-text-fill-color:#8792a6 !important;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-gof-style')) return;
@@ -358,7 +365,7 @@
         w.appendChild(i); box.appendChild(w);
         return i;
       }
-      field('Venue', 'venue', { ph: 'Elks Lodge' });
+      field('Venue', 'venue', { ph: 'e.g. Elks Lodge' });
       field('Street address', 'street', { ph: 'Optional' });
       field('City', 'city', { ph: 'Optional' });
       var dl = doc.createElement('div'); dl.className = 'oot-form-label';
@@ -401,10 +408,15 @@
       var warn = doc.createElement('div'); warn.className = 'reh-sheet-warn gof-warn';
       warn.style.cssText = 'font-size:13px;color:#ffb4bd;min-height:16px;margin:4px 0;';
       box.appendChild(warn);
-      var send = doc.createElement('button'); send.type = 'button'; send.className = 'sb reh-sheet-submit gof-send'; send.textContent = 'Send to band';
+      // SEND-TO-BAND-LABEL (Dec 26, the bandleader: "Send to the band sounds like do you want to text it or email it"):
+      // the button says what it does, posting the offer to the band in the app, and one line says where it shows.
+      var send = doc.createElement('button'); send.type = 'button'; send.className = 'sb reh-sheet-submit gof-send'; send.textContent = 'Post to the band';
       send.style.cssText = 'width:100%;margin-top:8px;';
       send.onclick = function () { submit(send, warn); };
       box.appendChild(send);
+      var sh = doc.createElement('div'); sh.className = 'gof-send-help';
+      sh.textContent = 'Your bandmates see it on Home and answer In, Maybe or Out.';
+      box.appendChild(sh);
     });
   }
   function submit(btn, warn) {
@@ -776,7 +788,7 @@
     var A = W.OOT_ASSIST; if (!A || A.get('gigOffer')) return;
     var isDay = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); };
     A.register('gigOffer', {
-      label: 'Gig offer', button: 'Send to band', roles: ['owner', 'admin', 'member'], deny: DENY,
+      label: 'Gig offer', button: 'Post to the band', roles: ['owner', 'admin', 'member'], deny: DENY,
       sends: 'Sends the offer to the band: each bandmate answers In, Maybe or Out, reminders follow, then the bandleader books it or declines.',
       clean: function (o) {
         var p = A.pick(o, ['date', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'notes', 'answerBy'], 1000);

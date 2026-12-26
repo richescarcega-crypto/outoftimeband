@@ -227,6 +227,24 @@
     X + '#oot-assist .as-q{font:700 15px/1.35 "Exo 2",sans-serif;color:var(--sh-value,#fff);margin:0 0 10px;}',
     X + 'body.light #oot-assist .as-q,' + X + 'body.light #oot-assist .as-msg{color:#1c2f52;}',
     X + '#oot-assist .as-opts{display:flex;flex-wrap:wrap;gap:8px;}',
+    // ASSIST-CHOICE-OUT-OF-VIEW (Dec 26): what to do with a question, in one line between it and its buttons.
+    X + '#oot-assist .as-hint{margin:-4px 0 10px;font:500 13px/1.35 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-hint{color:#4a5a78;}',
+    X + '#oot-assist .as-ask{scroll-margin-top:10px;}',
+    X + '#oot-assist .as-ask.as-in{animation:as-in .18s ease-out 1;}',
+    // The fade-in must not cancel the gold ring that points the eye at a question (both run together).
+    X + '#oot-assist .as-ask.as-in.as-ring{animation:as-in .18s ease-out 1,as-ring 1.6s ease-out 1;}',
+    '@keyframes as-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    // ASSIST-TAP-FEEDBACK (Dec 26): the tapped answer stays pressed and says it's working; the others wait.
+    X + '#oot-assist .as-opt.as-picked{border-color:var(--sh-title,#f5c518) !important;box-shadow:inset 0 0 0 1px var(--sh-title,#f5c518) !important;}',
+    X + 'body.light #oot-assist .as-opt.as-picked{border-color:#b8860b !important;box-shadow:inset 0 0 0 1px #b8860b !important;}',
+    X + '#oot-assist .as-opt:disabled:not(.as-picked){opacity:.55;}',
+    X + '#oot-assist .as-spin{display:inline-block;width:13px;height:13px;margin:0 7px -2px 0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:as-spin .7s linear infinite;}',
+    '@keyframes as-spin{to{transform:rotate(360deg)}}',
+    X + '#oot-assist .as-working{display:flex;align-items:center;margin:10px 0 0;font:600 13.5px/1.3 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
+    X + 'body.light #oot-assist .as-working{color:#1c2f52;}',
+    X + '#oot-assist :is(.as-open-form,.as-go)[aria-busy="true"]{opacity:1 !important;filter:none !important;}',
+    '@media (prefers-reduced-motion: reduce){' + X + '#oot-assist .as-ask.as-in,' + X + '#oot-assist .as-ask.as-in.as-ring{animation:none;}' + X + '#oot-assist .as-spin{animation:none;border-right-color:currentColor;}}',
     X + '#oot-assist .as-preview{margin:10px 0 0;padding:0;list-style:none;max-height:220px;overflow:auto;font:500 14px/1.5 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
     X + 'body.light #oot-assist .as-preview{color:#1c2f52;}',
     X + '#oot-assist .as-preview li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--sh-line,rgba(255,255,255,.17));}',
@@ -257,6 +275,9 @@
   var S = null;   // the open sheet: { band, role, seq, ov, chip, rounds, pending }
   var seq = 0;
 
+  /** AUTO-CAPS (Dec 26): names in Title Case and sentences with a capital first letter, by field, before the card shows
+   *  them or any form gets them (js/oot-text-case.js; emails, web addresses, times and dates untouched). */
+  function cased(f) { var C = W.OOT_TEXT_CASE; return C && C.caseFields && f ? C.caseFields(f) : f; }
   function labelOf(a) { var x = SCHEMA().ACTIONS[a]; return x ? x.label : a; }
   /** The venue names the band has used (saved venues and past gigs): read on the phone, sent only as names. */
   function venues() {
@@ -335,17 +356,36 @@
     S = null;
   }
   function say(t, html) { if (!S) return; var m = S.ov.querySelector('.as-msg'); if (html) m.innerHTML = t; else m.textContent = t; if (t) reveal(m); }
-  /** Bring what the assistant just said or asked into view (the box and chips can fill a small phone's sheet). */
+  /** Bring what the assistant just said or asked into view (the box and chips can fill a small phone's sheet).
+   *  ASSIST-CHOICE-OUT-OF-VIEW (Dec 26, the bandleader on Android: "I had to scroll to see it… I need to be able to see
+   *  it"): a question or card goes to the top of the sheet's view, below its header, unless it's already wholly in
+   *  view above the pinned footer ("nearest" counted the part behind the footer as seen). The words box stays above
+   *  it, a swipe away, and the phone's keyboard goes down so the answers have the screen. */
   function reveal(el, where) {
     if (!el) return;
+    var sh = el.closest('.oot-action-sheet');
+    if (where === 'top') { var ta = S && S.ov.querySelector('.as-text'); if (ta && doc.activeElement === ta) try { ta.blur(); } catch (e) {} }
     try { setTimeout(function () {
-      if (where === 'end') { var sh = el.closest('.oot-action-sheet'); if (sh) { sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }); return; } }
-      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (!sh) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (where === 'end') { sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }); return; }
+      var r = sh.getBoundingClientRect(), b = el.getBoundingClientRect();
+      var foot = sh.querySelector('.as-foot'), fr = foot && foot.style.display !== 'none' && foot.offsetParent ? foot.getBoundingClientRect() : null;
+      var head = sh.firstElementChild ? sh.firstElementChild.getBoundingClientRect() : null;
+      var topOk = r.top + (head ? head.height : 0), bottom = fr ? Math.min(r.bottom, fr.top + 14) : r.bottom;
+      if (b.top >= topOk && b.bottom <= bottom) return;
+      var to = sh.scrollTop + (b.top - r.top) - (where === 'top' && head ? head.height + 14 : 10);
+      sh.scrollTo({ top: Math.max(0, to), behavior: W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }, 30); } catch (e) {}
   }
+  /** The ask box, shown fresh: a short fade so a new question reads as new (not the old one still there). */
+  function showAsk(box) { box.hidden = false; box.classList.remove('as-in'); void box.offsetWidth; box.classList.add('as-in'); reveal(box, 'top'); }
   /** A brief gold ring on what needs an answer, so the eye finds it. */
   function ring(el) { if (!el) return; el.classList.remove('as-ring'); void el.offsetWidth; el.classList.add('as-ring'); setTimeout(function () { el.classList.remove('as-ring'); }, 1700); }
-  function busy(b) { if (!S) return; var go = S.ov.querySelector('.as-go'); go.disabled = !!b; go.textContent = b ? 'Reading\u2026' : (S.chip === 'question' ? 'Answer' : 'Fill the form'); }
+  function busy(b) {
+    if (!S) return; var go = S.ov.querySelector('.as-go'); go.disabled = !!b;
+    if (b) { go.setAttribute('aria-busy', 'true'); go.innerHTML = '<span class="as-spin" aria-hidden="true"></span>Reading\u2026'; }
+    else { go.removeAttribute('aria-busy'); go.textContent = S.chip === 'question' ? 'Answer' : 'Fill the form'; }
+  }
   function alive(s) { return !!S && S.seq === s && bandId() === S.band; }
 
   /** POST to the assistant worker with the person's sign-in. → { ok, …answer } or { ok:false, why: 'quota'|'offline'|'role'|'off'|… } */
@@ -408,6 +448,7 @@
       if (!res.action || res.action === 'none') { cannot(raw, ai && ai.cannot, ''); return; }
       // A musician's gig offer has no fee, on the card or the form (the rules may have read one from the words).
       SCHEMA().forRole(res.action, res.fields || {}, S.role);
+      res.fields = cased(res.fields);
       S.res = res; S.note = note; S.raw = raw; S.red = red.text; S.ctx = ctx; S.ai = ai; S.confirmed = false;
       clarify();
     });
@@ -426,22 +467,36 @@
     var res = S.res;
     if (res.action === 'suggestGig') return suggestGigOffer();
     if (res.action === 'flyerWording' && res.fields.catchOptions && res.fields.catchOptions.length && !res.catchPicked) {
-      return choose('Pick the flyer\u2019s catchphrase', res.fields.catchOptions.map(function (c) { return { label: c, value: c }; }).concat([{ label: 'None', value: '' }]), function (v) { res.catchPicked = true; res.fields['catch'] = v; clarify(); });
+      return choose('Pick the flyer\u2019s catchphrase', res.fields.catchOptions.map(function (c) { return { label: c, value: c }; }).concat([{ label: 'None', value: '' }]), function (v) { res.catchPicked = true; res.fields['catch'] = v; clarify(); }, 'Tap one to put it on the flyer:');
     }
     var u = (res.unsure || []).shift();
     if (u && S.rounds < 2) {
       S.rounds++;
-      return choose(u.question, u.options, function (v) { PARSE().setPath(res.fields, u.key, v); clarify(); });
+      return choose(u.question, u.options, function (v) { PARSE().setPath(res.fields, u.key, v); clarify(); }, 'Your words could mean either. Tap the right one:');
     }
     finish();
   }
-  function choose(q, options, then) {
+  /** One question with its answers as buttons. hint: one line on what to do ("Pick one to fill in:").
+   *  ASSIST-TAP-FEEDBACK (Dec 26: "it didn't provide any kind of visual cue that it got it"): the tapped answer stays
+   *  pressed with a "Filling in…" line, the others wait (disabled), and the next step comes a beat later, faded in. */
+  function choose(q, options, then, hint) {
     var box = S.ov.querySelector('.as-ask');
-    box.innerHTML = '<div class="as-q">' + esc(q) + '</div><div class="as-opts">' + options.map(function (o, i) { return '<button type="button" class="as-chip as-opt" data-i="' + i + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
-    box.hidden = false; reveal(box); ring(box);
+    box.innerHTML = '<div class="as-q">' + esc(q) + '</div><div class="as-hint">' + esc(hint || 'Tap one:') + '</div><div class="as-opts" role="group" aria-label="' + esc(q) + '">' +
+      options.map(function (o, i) { return '<button type="button" class="as-chip as-opt" data-i="' + i + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
+    showAsk(box); ring(box);
     var s = S.seq;
-    box.querySelectorAll('.as-opt').forEach(function (b) { b.onclick = function () { if (!alive(s)) return; box.hidden = true; then(options[+b.getAttribute('data-i')].value); }; });
-    var first = box.querySelector('.as-opt'); if (first) try { first.focus(); } catch (e) {}
+    box.querySelectorAll('.as-opt').forEach(function (b) {
+      b.onclick = function () {
+        if (!alive(s) || b.disabled) return;
+        box.querySelectorAll('.as-opt').forEach(function (x) { x.disabled = true; });
+        b.classList.add('as-picked'); b.setAttribute('aria-pressed', 'true');
+        var w = doc.createElement('div'); w.className = 'as-working'; w.setAttribute('role', 'status');
+        w.innerHTML = '<span class="as-spin" aria-hidden="true"></span>' + (options[+b.getAttribute('data-i')].value === '' ? 'One moment\u2026' : 'Filling in\u2026');
+        box.appendChild(w);
+        setTimeout(function () { if (!alive(s)) return; box.hidden = true; then(options[+b.getAttribute('data-i')].value); }, 260);
+      };
+    });
+    var first = box.querySelector('.as-opt'); if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
   }
   function suggestGigOffer() {
     var f = S.res.fields;
@@ -462,6 +517,9 @@
     if (!S.confirmed && W.OOT_ASSIST_CONFIRM === true && S.red != null) return confirmCard();   // a build switch until chosen
     // Done reading: these words are used, so the draft goes.
     delete drafts[b];
+    // ASSIST-TAP-FEEDBACK (Dec 26): the form opens in the same moment the Assistant closes (no blank or frozen gap
+    // between them), and its fill says it was the Assistant's (js/oot-assist.js: "The Assistant filled in …").
+    var O = A(); if (O && O.fromAssistant) O.fromAssistant();
     close();
     if (note) toast(note, 'info');
     openAction(res.action, res.fields, b);
@@ -475,25 +533,34 @@
       '<div class="as-card-title">' + esc(d.title) + '</div>' +
       (d.items.length ? '<ul class="as-card-items">' + d.items.map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('') + '</ul>'
         : '<div class="as-note">Nothing to fill in from your words; the form opens empty.</div>') +
+      '<div class="as-hint">Check it, then tap Open the form. You can change anything there.</div>' +
       '<div class="as-opts"><button type="button" class="onb-primary as-open-form">Open the form</button>' +
       '<button type="button" class="as-chip as-notquite">Not quite: change type</button></div></div>';
-    box.hidden = false; reveal(box);
+    showAsk(box);
     // One main button at a time: the card's "Open the form" stands in for "Fill the form" until the words change.
     var foot = S.ov.querySelector('.as-foot'), back = function () { foot.style.display = ''; };
     foot.style.display = 'none';
     var ta = S.ov.querySelector('.as-text');
     ta.addEventListener('input', function once() { ta.removeEventListener('input', once); box.hidden = true; back(); });
     var s0 = S.seq;
-    box.querySelector('.as-open-form').onclick = function () { if (!alive(s0)) return; S.confirmed = true; box.hidden = true; finish(); };
+    box.querySelector('.as-open-form').onclick = function () {
+      var bt = this;
+      if (!alive(s0) || bt.disabled) return;
+      // ASSIST-TAP-FEEDBACK: the tap shows at once ("Opening the form…"), then the form takes over a beat later.
+      bt.disabled = true; bt.setAttribute('aria-busy', 'true'); bt.innerHTML = '<span class="as-spin" aria-hidden="true"></span>Opening the form\u2026';
+      var nq = box.querySelector('.as-notquite'); if (nq) nq.disabled = true;
+      setTimeout(function () { if (!alive(s0)) return; S.confirmed = true; finish(); }, 180);
+    };
     box.querySelector('.as-notquite').onclick = function () {
       if (!alive(s0)) return;
       var opts = P.likely(S.red, S.ctx, S.ai, res.action, S.allowed).map(function (a) { return { label: labelOf(a), value: a }; });
       choose('Which form is it?', opts.concat([{ label: 'None of these', value: '' }]), function (v) {
         if (!v) { back(); cannot(S.raw, '', ''); return; }
-        // The rules read the words again for the form picked (no second AI request).
-        var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), null);
-        r.action = v; SCHEMA().forRole(v, r.fields || {}, S.role); S.res = r; S.rounds = 0; clarify();
-      });
+        // The rules read the words again for the form picked (no second AI request). ASSIST-VENUE-MISSED (Dec 26): the
+        // AI's answer goes with them, so a gig's venue, times and pay it read carry over to a Gig offer (PARSE.combine).
+        var r = P.combine(S.red, Object.assign({}, S.ctx, { action: v }), S.ai);
+        r.action = v; SCHEMA().forRole(v, r.fields || {}, S.role); r.fields = cased(r.fields); S.res = r; S.rounds = 0; clarify();
+      }, 'Pick one to fill in:');
     };
     try { box.querySelector('.as-open-form').focus(); } catch (e) {}
   }
@@ -565,7 +632,7 @@
     switch (action) {
       case 'gig': return O.open('gig', gigP());
       case 'gigOffer': {
-        // GIG-OFFER (request 426): the offer form (js/oot-gig-offer-ui.js), filled in; its Send to band asks the band
+        // GIG-OFFER (request 426): the offer form (js/oot-gig-offer-ui.js), filled in; its Post to the band asks the band
         // In / Maybe / Out. Nothing is sent before that tap. (A build without it: a gig On hold, as before.)
         var p = gigP(); delete p.booking;
         if (O.get('gigOffer')) return O.open('gigOffer', p);

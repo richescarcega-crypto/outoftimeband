@@ -6,7 +6,7 @@
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
   "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
-  "note": "GIG-OFFER lesson (live since b3833e6; TUTORIALS-REORG queue P2-1). Pat: Calendar → Sat Dec 26 → Gig offer → Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, fee for leaders only → Send to band. Sam: Home → In. Pat: Home → the offer → Book it → New gig, filled in → Add gig. Wording from js/oot-gig-offer-ui.js; steps from gigoffer.browser.test.mjs GO1. Draft: the lines name screens to be checked against frames when filmed.",
+  "note": "GIG-OFFER lesson (live since b3833e6; TUTORIALS-REORG queue P2-1). Pat: Calendar → Sat Dec 26 → Gig offer → Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, fee for leaders only → Post to the band. Sam: Home → In. Pat: Home → the offer → Book it → New gig, filled in → Add gig. Wording from js/oot-gig-offer-ui.js; steps from gigoffer.browser.test.mjs GO1. Draft: the lines name screens to be checked against frames when filmed.",
   "lines": [
     {
       "id": "hook",
@@ -57,9 +57,9 @@
     {
       "id": "send",
       "who": "pat",
-      "text": "To ask the band, tap Send to band.",
+      "text": "To ask the band, tap Post to the band.",
       "taps": [
-        "Send to band"
+        "Post to the band"
       ]
     },
     {

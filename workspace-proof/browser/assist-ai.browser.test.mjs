@@ -135,7 +135,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('AI1 the bandleader tells the Assistant about a gig offer (two possible nights, a phone number and email in it): one question, the Gig offer form filled, nothing sent before Send to band; Send to band asks Sam and Eli on their phones; no phone or email reached the worker', { timeout: 300000 }, async () => {
+test('AI1 the bandleader tells the Assistant about a gig offer (two possible nights, a phone number and email in it): one question, the Gig offer form filled, nothing sent before Post to the band; Post to the band asks Sam and Eli on their phones; no phone or email reached the worker', { timeout: 300000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0;
   const D = dates();
   const rich = await phone('AI1-rich');
@@ -183,17 +183,17 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   await waitNote(p);
   const m = await marks(p);
   console.log('[AI1 marks]', JSON.stringify(m));
-  // GIG-OFFER (request 426): the Gig offer form, filled in and marked; its Send to band asks the band In / Maybe / Out.
+  // GIG-OFFER (request 426): the Gig offer form, filled in and marked; its Post to the band asks the band In / Maybe / Out.
   assert.equal(m.date0, D.fri); assert.equal(m.venue, 'Maple Hall Social Club'); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '21:00');
-  assert.equal(await p.textContent('#reh-sheet .gof-send'), 'Send to band', 'it ends on Send to band');
+  assert.equal(await p.textContent('#reh-sheet .gof-send'), 'Post to the band', 'it ends on Post to the band (SEND-TO-BAND-LABEL)');
   assert.doesNotMatch(JSON.stringify(m), /555|maplehall\.example/, 'the phone number and email weren\'t put in the form by the worker');
   await shoot(p, 'assistant-gig-offer-form', '#reh-sheet .reh-sheet-box');
-  assert.equal(await bandData(B), data0, 'nothing saved before Send to band');
-  assert.equal(Object.keys(await listDocs(testEnv, 'bands/' + B + '/gigOffers')).length, 0, 'no offer before Send to band');
+  assert.equal(await bandData(B), data0, 'nothing saved before Post to the band');
+  assert.equal(Object.keys(await listDocs(testEnv, 'bands/' + B + '/gigOffers')).length, 0, 'no offer before Post to the band');
   noPersonalData(['555-201-3344', 'pat@maplehall']);
   assert.ok(worker.got.length >= 1 && worker.got[0].reply.status === 200, 'the worker answered');
   assert.equal(worker.got[0].body.bandId, B);
-  // The leader taps Send to band: Sam's and Eli's Home ask "are you in?".
+  // The leader taps Post to the band: Sam's and Eli's Home ask "are you in?".
   await p.click('#reh-sheet .gof-send');
   let sent = null;
   for (let i = 0; i < 40 && !sent; i++) { sent = Object.values(await listDocs(testEnv, 'bands/' + B + '/gigOffers'))[0]; if (!sent) await p.waitForTimeout(250); }
@@ -534,5 +534,206 @@ test('AI6 with the confirm card on: the Assistant shows the form it read and eve
   assert.match(m.venue || '', /Rusty Anchor/);
   assert.equal(await bandData(B), data0, 'the form is filled; nothing sent before its own button');
   await closeEditorDiscarding(p).catch(() => {});
+  assert.deepEqual(pageErrors, []);
+});
+
+/** The ask box (a question, its choices, or the confirm card) wholly in view: inside the sheet's visible part, below
+ *  its header, above the pinned footer when that shows, and inside the phone's screen. */
+async function askInView(page) {
+  await page.waitForTimeout(450);   // the smooth scroll
+  return page.evaluate(() => {
+    const sh = document.querySelector('#oot-assist .oot-action-sheet'), box = document.querySelector('#oot-assist .as-ask');
+    const r = sh.getBoundingClientRect(), b = box.getBoundingClientRect(), head = sh.firstElementChild.getBoundingClientRect();
+    const foot = document.querySelector('#oot-assist .as-foot'), fr = foot && foot.style.display !== 'none' ? foot.getBoundingClientRect() : null;
+    const bottom = Math.min(r.bottom, innerHeight, fr ? fr.top + 14 : Infinity);
+    const btns = Array.from(box.querySelectorAll('button')).map((x) => x.getBoundingClientRect());
+    return { box: b.top >= head.bottom - 1 && b.bottom <= bottom + 1, buttons: btns.length > 0 && btns.every((q) => q.top >= r.top && q.bottom <= bottom + 1) };
+  });
+}
+
+// ASSIST-VENUE-MISSED, ASSIST-CHOICE-OUT-OF-VIEW, ASSIST-TAP-FEEDBACK, ASSIST-FILL-GUIDE, SEND-TO-BAND-LABEL and
+// GOF-PLACEHOLDER-LOOKS-FILLED (the bandleader on Android, Dec 26): his own path, on a 390 × 844 phone, a 360 × 740
+// Android and a short 360 × 560 screen. He dictates a gig at "the canyon Club" (a venue the band hasn't saved), the card
+// shows it, he taps "Not quite: change type", picks Gig offer, then Open the form, and Posts it to the band; Sam sees it.
+// Extra shortcut named: window.OOT_ASSIST_CONFIRM = true is injected (addInitScript), as in AI6, standing in for the
+// live build's switch.
+test('AI7 the Canyon Club: the venue is read however it is dictated and survives "Not quite"; each question and its buttons show without scrolling on a 390 x 844 phone, a 360-wide Android and a short screen, with a line saying what to do; every tap answers at once; the form says what the Assistant filled and what is missing; Post to the band says where it goes', { timeout: 420000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
+  const D = dates();
+  const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const sat = new Date(D.sat + 'T12:00:00'), saySat = MONTH[sat.getMonth()] + ' ' + sat.getDate();
+  const init = staging(worker.url) + ' window.OOT_ASSIST_CONFIRM = true;';
+  const rich = await J.phone('AI7-rich', [], init, { viewport: { width: 390, height: 844 } });
+  await J.startBand(rich, 'Rich Rivers', 'rich@canyon.example.test', 'Canyon Test Combo');
+  const sam = await phone('AI7-sam'); await J.join(sam, await J.inviteLink(rich.page), 'Sam Okafor', 'sam@canyon.example.test', 'Canyon Test Combo');
+  const B = await bandId('Canyon Test Combo'), p = rich.page;
+  await p.reload(); await J.homeShows(p, 'Canyon Test Combo');
+  const data0 = await bandData(B);
+
+  // Each way the venue might be dictated is read (the stub worker answers with the app's own rules here).
+  for (const words of [`The Canyon Club ${saySat}, load in 6 pm, start time 8 pm, the pay is $500`, `${saySat} at The Canyon Club, load in at 6, we start at 8, $500`]) {
+    await openAssistant(p);
+    await tell(p, words);
+    await p.waitForSelector('#oot-assist .as-confirm', { timeout: 15000 });
+    assert.match(flat(await p.innerText('#oot-assist .as-confirm')), /Canyon Club/, words);
+    await p.click('#oot-assist .as-close');
+  }
+
+  for (const vp of [{ width: 360, height: 740 }, { width: 360, height: 560 }, { width: 390, height: 844 }]) {
+    await p.setViewportSize(vp);
+    await openAssistant(p);
+    await tell(p, `Gig at the canyon Club on ${saySat}, load in at 6, start time 8, pay is $500`);
+    await p.waitForSelector('#oot-assist .as-confirm', { timeout: 15000 });
+    const card = flat(await p.innerText('#oot-assist .as-confirm'));
+    assert.match(card, /New gig.*Canyon Club.*Load-in 6:00 PM.*Start 8:00 PM.*\$500/, 'the card has the club, both times and the pay: ' + card);
+    assert.match(card, /Check it, then tap Open the form/, 'a line says what to do');
+    assert.deepEqual(await askInView(p), { box: true, buttons: true }, vp.width + 'x' + vp.height + ': the card and its buttons in view');
+    // Not quite: change type → the choice of forms, in view, with its one-line hint.
+    await p.click('#oot-assist .as-notquite');
+    await p.waitForFunction(() => /Which form is it\?/.test((document.querySelector('#oot-assist .as-ask:not([hidden])') || {}).innerText || ''));
+    assert.equal(flat(await p.innerText('#oot-assist .as-hint')), 'Pick one to fill in:');
+    assert.deepEqual(await askInView(p), { box: true, buttons: true }, vp.width + 'x' + vp.height + ': "Which form is it?" and its choices in view without scrolling');
+    // The tap shows at once: the choice stays pressed, the others wait, "Filling in…".
+    // (A watcher records what the screen showed the moment the tap landed: a read, never an action.)
+    await p.evaluate(() => { const box = document.querySelector('#oot-assist .as-ask'); window.__tapSeen = null;
+      const mo = new MutationObserver(() => { const w = box.querySelector('.as-working'); if (!w || window.__tapSeen) return; mo.disconnect();
+        window.__tapSeen = { picked: (box.querySelector('.as-opt.as-picked') || {}).textContent || '', allOff: Array.from(box.querySelectorAll('.as-opt')).every((b) => b.disabled), working: w.textContent, shown: !box.hidden }; });
+      mo.observe(box, { childList: true, subtree: true }); });
+    await p.locator('#oot-assist .as-opt', { hasText: 'Gig offer' }).click();
+    await p.waitForFunction(() => !!window.__tapSeen);
+    assert.deepEqual(await p.evaluate(() => window.__tapSeen), { picked: 'Gig offer', allOff: true, working: 'Filling in…', shown: true });
+    await p.waitForFunction(() => /Gig offer/.test((document.querySelector('#oot-assist .as-confirm .as-card-title') || {}).textContent || ''), null, { timeout: 10000 });
+    assert.match(flat(await p.innerText('#oot-assist .as-confirm')), /Canyon Club/, 'the venue survives "Not quite"');
+    assert.deepEqual(await askInView(p), { box: true, buttons: true }, vp.width + 'x' + vp.height + ': the new card in view');
+    if (vp.height !== 844) { await p.click('#oot-assist .as-close'); continue; }
+    // Open the form: it says it's working at once, then the form is there with the fills glowing.
+    await p.evaluate(() => { const b = document.querySelector('#oot-assist .as-open-form'); window.__openSeen = null;
+      const mo = new MutationObserver(() => { if (window.__openSeen) return; mo.disconnect(); window.__openSeen = { text: b.textContent, disabled: b.disabled }; });
+      mo.observe(b, { childList: true, subtree: true, characterData: true }); });
+    await p.click('#oot-assist .as-open-form');
+    await p.waitForFunction(() => !!window.__openSeen);
+    assert.deepEqual(await p.evaluate(() => window.__openSeen), { text: 'Opening the form…', disabled: true }, 'Open the form answers the tap at once');
+    await waitNote(p);
+    assert.equal(await p.evaluate(() => !!document.getElementById('oot-assist')), false, 'the Assistant has handed over to the form');
+    assert.ok(await p.evaluate(() => document.querySelectorAll('#reh-sheet .oot-af-flash').length >= 4), 'the filled fields glow for a moment');
+  }
+  const m = await marks(p);
+  assert.equal(m.venue, 'Canyon Club'); assert.equal(m.date0, D.sat); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '20:00'); assert.equal(m.fee, '500');
+  const nt = flat(await p.innerText('.oot-af-note'));
+  assert.equal(nt, 'The Assistant filled in 5 things, marked in gold. Check them and add anything missing. Clear fills');
+  // An empty required field is called out in the same line, and marked.
+  await p.fill('#reh-sheet .gof-f-venue', '');
+  await p.waitForFunction(() => /add anything missing: the field marked Needs you is still empty\./.test((document.querySelector('.oot-af-note') || {}).innerText || ''));
+  assert.match(flat(await p.innerText("#reh-sheet .reh-sheet-box")), /Venue ?Needs you/);
+  // An empty field's example doesn't look like a value.
+  const ph = await p.evaluate(() => { const i = document.querySelector('#reh-sheet .gof-f-venue'); const c = getComputedStyle(i, '::placeholder'); return { text: i.placeholder, style: c.fontStyle, color: c.color, value: getComputedStyle(i).color }; });
+  assert.equal(ph.text, 'e.g. Elks Lodge'); assert.equal(ph.style, 'italic'); assert.notEqual(ph.color, ph.value);
+  await p.fill('#reh-sheet .gof-f-venue', 'Canyon Club');
+  // Post to the band, and what it does.
+  assert.equal(await p.textContent('#reh-sheet .gof-send'), 'Post to the band');
+  assert.equal(await p.textContent('#reh-sheet .gof-send-help'), 'Your bandmates see it on Home and answer In, Maybe or Out.');
+  assert.equal(await bandData(B), data0, 'nothing written before Post to the band');
+  await shoot(p, 'assistant-canyon-form-bottom', '#reh-sheet .gof-send-help');
+  await p.click('#reh-sheet .gof-send');
+  await waitForToast(p, (t) => /^Gig offer sent to 1 bandmate\./.test(t.text));
+  await J.openTab(sam.page, 'home', '#home-menu-btn');
+  await sam.page.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden])', { timeout: 15000 });
+  assert.match(flat(await sam.page.innerText('#home-gigoffer')), /^Gig offer — are you in\? Canyon Club/);
+  assert.deepEqual(pageErrors, []);
+});
+
+// The same fixes on every form the Assistant fills, not only the gig path (the bandleader, Dec 26: a blackout date
+// "worked pretty well except for the same clunky interface"). Rich, the owner, on a 360 × 740 Android, says a day he
+// can't make with the weekday off by one: the question and the card come into view with their hint lines, each tap
+// answers at once, the blackout form opens filled with "The Assistant filled in …", and Mark unavailable (a label that
+// says what it does) puts it on Sam's calendar. Extra shortcut named: window.OOT_ASSIST_CONFIRM = true (as AI6).
+test('AI8 a blackout date by talking, on a 360-wide Android: the question and the card in view with what to do, every tap answers at once, the form says what the Assistant filled, Mark unavailable shows on a bandmate\'s calendar', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
+  const D = dates();
+  const rich = await J.phone('AI8-rich', [], staging(worker.url) + ' window.OOT_ASSIST_CONFIRM = true;', { viewport: { width: 360, height: 740 } });
+  await J.startBand(rich, 'Rich Rivers', 'rich@blackout.example.test', 'Blackout Test Combo');
+  const sam = await phone('AI8-sam'); await J.join(sam, await J.inviteLink(rich.page), 'Sam Okafor', 'sam@blackout.example.test', 'Blackout Test Combo');
+  const B = await bandId('Blackout Test Combo'), p = rich.page;
+  await p.reload(); await J.homeShows(p, 'Blackout Test Combo');
+  const data0 = await bandData(B);
+  await openAssistant(p);
+  // "Saturday" with Friday's date: the Assistant asks which.
+  await tell(p, `I can't make it Saturday ${D.sayFri}, family thing`);
+  const q = await asked(p);
+  assert.match(q, /\?$/);
+  assert.equal(flat(await p.innerText('#oot-assist .as-hint')), 'Your words could mean either. Tap the right one:');
+  assert.deepEqual(await askInView(p), { box: true, buttons: true }, 'the question and its answers in view');
+  await p.evaluate(() => { const box = document.querySelector('#oot-assist .as-ask'); window.__tapSeen = null;
+    const mo = new MutationObserver(() => { const w = box.querySelector('.as-working'); if (!w || window.__tapSeen) return; mo.disconnect();
+      window.__tapSeen = { picked: !!box.querySelector('.as-opt.as-picked'), allOff: Array.from(box.querySelectorAll('.as-opt')).every((b) => b.disabled), working: w.textContent }; });
+    mo.observe(box, { childList: true, subtree: true }); });
+  await p.locator('#oot-assist .as-opt').first().click();
+  await p.waitForFunction(() => !!window.__tapSeen);
+  assert.deepEqual(await p.evaluate(() => window.__tapSeen), { picked: true, allOff: true, working: 'Filling in…' });
+  await p.waitForSelector('#oot-assist .as-confirm', { timeout: 15000 });
+  const card = flat(await p.innerText('#oot-assist .as-confirm'));
+  assert.match(card, /I’m busy/); assert.match(card, /Check it, then tap Open the form/);
+  assert.deepEqual(await askInView(p), { box: true, buttons: true }, 'the card and its buttons in view');
+  await p.evaluate(() => { const b = document.querySelector('#oot-assist .as-open-form'); window.__openSeen = null;
+    const mo = new MutationObserver(() => { if (window.__openSeen) return; mo.disconnect(); window.__openSeen = { text: b.textContent, disabled: b.disabled }; });
+    mo.observe(b, { childList: true, subtree: true, characterData: true }); });
+  await p.click('#oot-assist .as-open-form');
+  await p.waitForFunction(() => !!window.__openSeen);
+  assert.deepEqual(await p.evaluate(() => window.__openSeen), { text: 'Opening the form…', disabled: true });
+  await waitNote(p);
+  assert.equal(await p.evaluate(() => !!document.getElementById('oot-assist')), false, 'handed over to the form');
+  assert.ok(await p.evaluate(() => document.querySelectorAll('#gd-body .oot-af-flash').length >= 1), 'the filled date glows for a moment');
+  const m = await marks(p);
+  assert.ok(m.date === D.fri || m.date === D.sat, JSON.stringify(m));
+  assert.match(flat(await p.innerText('.oot-af-note')), /^The Assistant filled in \d+ things?, marked in gold\. Check (it|them) and add anything missing\. Clear fills$/);
+  assert.equal(flat(await p.textContent('#gd-body .av-save')), 'Mark unavailable', 'the button says what it does');
+  assert.equal(await bandData(B), data0, 'nothing written before Mark unavailable');
+  await shoot(p, 'assistant-blackout-form', '#gd-body');
+  await p.click('#gd-body .av-save');
+  await waitForToast(p, (t) => /marked unavailable/.test(t.text) && isSuccess(t));
+  const s = sam.page;
+  await J.openTab(s, 'cal', '#sc-cal .dc');
+  await J.toMonth(s, monthsTo(m.date));
+  await s.waitForFunction((d) => Array.from(document.querySelectorAll('#sc-cal .dc.has-blackout .dn')).some((n) => n.textContent.trim() === String(d)), dayNum(m.date), { timeout: 15000 });
+  assert.deepEqual(pageErrors, []);
+});
+
+// AUTO-CAPS (the bandleader, Dec 26: dictated fields kept landing in lower case: "cables that I bought", "The canyon
+// Club"). An Assistant fill lands cased by field; and typing in a form, the keyboard is told to capitalise (words for a
+// name, sentences for a note, none for a fee), and a name left all in lower case is title-cased when the field is left.
+test('AI9 AUTO-CAPS: a Pay me back said in lower case lands as "Cables that I bought"; a gig offer typed in lower case gets the keyboard\'s capitals and "The Juniper Lodge" on leaving the field', { timeout: 300000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers(); worker.got.length = 0; delete worker.env.STUB_FAIL;
+  const rich = await phone('AI9-rich');
+  await J.startBand(rich, 'Rich Rivers', 'rich@caps.example.test', 'Caps Test Combo');
+  const p = rich.page;
+  await p.reload(); await J.homeShows(p, 'Caps Test Combo');
+  await openAssistant(p);
+  await tell(p, 'pay me back $35 for cables that I bought');
+  await p.waitForSelector('#oot-pay-ask .rq-label', { timeout: 15000 });
+  await waitNote(p);
+  assert.equal(await p.inputValue('#oot-pay-ask .rq-label'), 'Cables that I bought');
+  assert.equal(await p.inputValue('#oot-pay-ask .rq-amt'), '35');
+  await p.locator('#oot-pay-ask .rq-label').focus();
+  assert.equal(await p.getAttribute('#oot-pay-ask .rq-label', 'autocapitalize'), 'sentences');
+  await J.closeOverlays(p);
+  await p.evaluate(() => { const x = document.querySelector('#oot-pay-ask .ps-close, #oot-pay-ask [aria-label^="Close"]'); if (x) x.click(); });
+  // The Gig offer form, empty (the Assistant's Gig offer chip with no words), typed in lower case.
+  await openAssistant(p);
+  await p.locator('#oot-assist .as-chips .as-chip', { hasText: 'Gig offer' }).click();
+  await p.click('#oot-assist .as-go');
+  await p.waitForSelector('#reh-sheet .gof-f-venue');
+  await p.click('#reh-sheet .gof-f-venue');
+  assert.equal(await p.getAttribute('#reh-sheet .gof-f-venue', 'autocapitalize'), 'words');
+  await p.keyboard.type('the juniper lodge');
+  assert.equal(await p.inputValue('#reh-sheet .gof-f-venue'), 'the juniper lodge', 'never rewritten while it has focus (dictation)');
+  await p.click('#reh-sheet .gof-f-notes');
+  await p.waitForFunction(() => document.querySelector('#reh-sheet .gof-f-venue').value === 'The Juniper Lodge', null, { timeout: 3000 });
+  assert.equal(await p.getAttribute('#reh-sheet .gof-f-notes', 'autocapitalize'), 'sentences');
+  await p.click('#reh-sheet .gof-f-fee');
+  assert.equal(await p.getAttribute('#reh-sheet .gof-f-fee', 'autocapitalize'), 'off');
+  // Capitals typed on purpose stay.
+  await p.fill('#reh-sheet .gof-f-city', ''); await p.click('#reh-sheet .gof-f-city'); await p.keyboard.type('port FICTION');
+  await p.click('#reh-sheet .gof-f-notes'); await p.waitForTimeout(600);
+  assert.equal(await p.inputValue('#reh-sheet .gof-f-city'), 'port FICTION');
   assert.deepEqual(pageErrors, []);
 });

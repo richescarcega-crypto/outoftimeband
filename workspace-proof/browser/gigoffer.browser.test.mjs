@@ -2,13 +2,13 @@
 // Pat the bandleader; Sam, Eli, Jo and Dana). A venue calls Pat with a date; Pat sends it to the band as a gig offer;
 // each bandmate answers In, Maybe or Out on their own phone; Pat sees who's in and books it, and every phone has the gig.
 //
-//   GO1 Pat: Calendar → Jan 15 → Gig offer → the form (Elks Lodge, times, answer by, the offered fee) → Send to band.
+//   GO1 Pat: Calendar → Jan 15 → Gig offer → the form (Elks Lodge, times, answer by, the offered fee) → Post to the band.
 //       Sam (Home: "Gig offer — are you in?") taps In; Eli taps Out; Jo's Calendar shows the dashed "?" on Jan 15 (not
 //       a gig) and the day's note. Jo doesn't answer: the next morning an automatic reminder reaches her phone, once.
 //       Pat: Home → See who's in → Book it → New gig, filled in from the offer → Add gig: the offer closes (Booked) and
 //       Sam's, Eli's and Jo's phones show the booked gig. Members never see the fee; the reminder isn't repeated.
 //   GO2 The assistant path: "Gig offer" opens this form filled in, marked "From your message"; nothing is written before
-//       Send to band. Two dates; Sam gets "Answer for each date"; Pat declines (a question in the sheet with an optional
+//       Post to the band. Two dates; Sam gets "Answer for each date"; Pat declines (a question in the sheet with an optional
 //       note); Pat's sheet says Declined at once and Sam's phone shows a banner; neither Home keeps the offer.
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
@@ -173,7 +173,7 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   await p.fill('#reh-sheet .gof-f-notes', 'Members’ winter dance. Two sets.');
   assert.deepEqual(await smallText(p, '#reh-sheet .reh-sheet-box'), [], 'no text under 13 px on the form');
   await shoot(p, 'offer-form');
-  assert.equal(JSON.stringify(await bandDocs(B, 'gigOffers')), data0, 'nothing sent before Send to band');
+  assert.equal(JSON.stringify(await bandDocs(B, 'gigOffers')), data0, 'nothing sent before Post to the band');
   await p.click('#reh-sheet .gof-send');
   const sentToast = await toastSays(p, /Gig offer sent/);
   assert.match(sentToast, /Gig offer sent to 4 bandmates/);
@@ -337,9 +337,9 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   assert.equal(filled.set, '21:00');
   assert.match(filled.note, /From your message/);
   assert.ok(filled.marked >= 4, 'the filled fields are marked');
-  assert.equal(filled.button, 'Send to band', 'it ends on Send to band');
+  assert.equal(filled.button, 'Post to the band', 'it ends on Post to the band (SEND-TO-BAND-LABEL)');
   await shoot(p, 'assistant-offer-form');
-  assert.equal(JSON.stringify(await bandDocs(B, 'gigOffers')), before, 'nothing sent before Send to band');
+  assert.equal(JSON.stringify(await bandDocs(B, 'gigOffers')), before, 'nothing sent before Post to the band');
   await p.click('#reh-sheet .gof-send');
   await toastSays(p, /Gig offer sent/);
   const oid = await waitFor(async () => Object.entries(await bandDocs(B, 'gigOffers')).find(([, o]) => o.venue === 'Moose Hall')?.[0], 'the second offer');

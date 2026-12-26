@@ -290,3 +290,10 @@ test('ASSIST-P4: a daily Neuron cap, counted from each answer\'s tokens at the m
   assert.deepEqual(d2.seen.ai[0].input.reasoning, { effort: 'low' });
   assert.ok(d2.seen.ai[0].input.max_tokens >= 1000);
 });
+
+// ASSIST-VENUE-MISSED (Dec 26): the prompt says a venue is the place named however it is written or capitalised.
+test('ASSIST-VENUE-MISSED: the model is told a dictated venue ("the canyon Club") is still the venue', () => {
+  const s = systemPrompt(['gig', 'gigOffer'], { today: '2026-12-26', venues: [], action: '' });
+  assert.match(s, /venue is the place named, wherever it is and however it is capitalised/);
+  assert.match(s, /"Canyon Club"/);
+});

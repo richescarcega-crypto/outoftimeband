@@ -1,1 +1,1 @@
-{ "sets": ["D"], "maxNeurons": 2400, "model": "@cf/openai/gpt-oss-120b", "note": "set D once on gpt-oss-120b (best of run 5)" }
+{ "sets": ["V"], "maxNeurons": 1200, "model": "@cf/openai/gpt-oss-120b", "note": "set V (tuning): the Canyon Club venue regression, ASSIST-VENUE-MISSED; capped at 1,200 Neurons so the 00:10 UTC set-E run keeps its share" }

@@ -1,6 +1,6 @@
 // Browser story TUT-OFFER (Dec 24, the coordinator's lesson list; TUTORIALS-REORG queue P2-1): "Send a gig offer, then
 // book it", in template 2, paced by tutorial-paced.mjs. GIG-OFFER is live. Pat (the bandleader): Calendar → Sat Dec 26 → Gig offer (any active bandmate may send one since GIG-OFFER-ANY-MEMBER, Dec 25, said so; Book it stays with owners and admins) →
-// Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, a fee for leaders only → Send to band ("Gig offer
+// Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, a fee for leaders only → Post to the band ("Gig offer
 // sent to 4 bandmates…") → the offer's own sheet (who has answered) → X. Sam: Home ("Gig offer — are you in?") → In
 // ("Answer sent: In. It isn't booked until Pat books it."). Pat: Home → the offer → Book it → New gig, filled in from
 // the offer → Add gig ("Booked. The gig offer is closed; the band has the new gig."). Wording from
@@ -114,10 +114,10 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   const feeIn = p.locator('#reh-sheet .gof-f-fee');
   await RR.along(pat, 'fee', [[p.locator('#reh-sheet .gof-fee-label'), 'Offered fee', async () => p.fill('#reh-sheet .gof-f-fee', '450')]]);
   assert.equal(await feeIn.inputValue(), '450');
-  assert.equal(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigOffers`)), sent0, 'nothing sent before Send to band');
+  assert.equal(JSON.stringify(await listDocs(testEnv, `bands/${B}/gigOffers`)), sent0, 'nothing sent before Post to the band');
   R.say(pat, 'send');
   // TOAST LINE: said while it is up, ringed, checked still up at the line's end.
-  await toastTap(R, P, pat, p.locator('#reh-sheet .gof-send'), 'Send to band', 'sent', /^Gig offer sent to 4 bandmates\. Each answers In, Maybe or Out on their phone\.$/);
+  await toastTap(R, P, pat, p.locator('#reh-sheet .gof-send'), 'Post to the band', 'sent', /^Gig offer sent to 4 bandmates\. Each answers In, Maybe or Out on their phone\.$/);
   await p.waitForSelector('#reh-sheet .gof-status .gof-card');
   const offers = await listDocs(testEnv, `bands/${B}/gigOffers`);
   const [OID, O] = Object.entries(offers)[0];

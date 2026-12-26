@@ -103,7 +103,8 @@ test('AP1 a rehearsal proposed through the Assistant alerts each bandmate who ow
     const [alert] = await waitAlerts(sender, /proposed a rehearsal$/, 1);
     assert.deepEqual(alert.to.slice().sort(), others, 'Sam and Eli, never Rich');
     assert.equal(alert.title, 'Fictional Fridays: Rich proposed a rehearsal');
-    assert.match(alert.message, /^Rehearsal · 2 dates · Rich.s garage\nTap to vote\.$/);
+    // AUTO-CAPS: the Assistant puts a place in Title Case ("Rich's garage" said → "Rich's Garage").
+    assert.match(alert.message, /^Rehearsal · 2 dates · Rich.s Garage\nTap to vote\.$/);
     assert.match(alert.url, new RegExp('open=proposal&band=' + B + '&proposal=' + prop[0]));
 
     // Nudge: the sheet tells Rich a phone alert goes with it; each of the two gets "please answer".

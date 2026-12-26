@@ -5918,3 +5918,108 @@ already use the whole screen (Play along puts the player beside the words when s
   order. **Fixed:** the sheet says a phone alert goes with it (only when the sender is set up), and the names read A to Z.
   **Proof:** browser/assistpush.browser.test.mjs (AP1) captures the app's POST and the alerts. Who got stuck: a leader
   told nudges don't reach phones. Goes live with the next publish.
+## ASSIST-ON-ANDROID: the bandleader's first real gig through the Assistant (Dec 26)
+He dictated a gig at "The Canyon Club" on his Android phone (live build efd982b, gpt-oss-120b, confirm card on), tapped
+"Not quite: change type", picked Gig offer ("gig proposal"), then Open the form, then the form's send button. Walked
+again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fictional band, the worker in stub mode):
+`workspace-proof/browser/assist-ai.browser.test.mjs` AI7. Before and after pictures, dark and light:
+`samples/assistant-layout/`. None of this is live until the next publish (the bandleader's yes).
+- [x] **ASSIST-VENUE-MISSED** The date, load-in, start and pay were read; the club wasn't, twice. **Causes (four):**
+  (1) the rules' venue reader (js/oot-assist-parse.js `venueFromWords`) took "at The Canyon Club" as starting with the
+  word "The" and threw it away (its not-a-venue list has "the"; only a lowercase "the" was skipped); (2) it reads only
+  Capitalised Words after "at", so a keyboard mic's "the canyon Club" or a venue said first ("The Canyon Club, January
+  9…") was never read; (3) "Not quite: change type" read the words again with the rules ONLY, throwing away everything
+  the AI had read (its venue included), so whatever the rules missed vanished from the Gig offer; (4) `PARSE.combine`
+  dropped the AI's fields whenever its form and the chosen form differed, even gig ↔ gig offer. Also found on the way:
+  "start time 8" (a bare number after "start time" or "load in time") wasn't a time, and "gig proposal" didn't name the
+  Gig offer. **Fixed:** a venue is also read from a name before club, hall, lodge, saloon, bar, tavern, room, barn… in any
+  capitals and anywhere (title-cased, no leading The: "Canyon Club"); a capital The is skipped; a full stop ends a name
+  ("…Club. Date is…"); a gig, a gig offer and a musician's gig idea share the AI's venue, times and pay when the form
+  changes (only the chosen form's own keys); "Not quite" passes the AI's answer along (no second AI request); "start
+  time 8" is 8 PM; "gig proposal" / "propose a gig" is the Gig offer. The worker's prompt says a dictated venue is the
+  venue (+159 characters, about 40 tokens a request). **Who got stuck:** anyone dictating a venue the band hasn't saved. **Proof:** tuning cases
+  v01–v08 (`tools/assist-eval/cases.mjs`) 32/32 gig fields, nothing else in the tuning or blind sets moved (rules-only:
+  tuning 389/392, A 49/50, B 12/20, C 17/20, D 16/20, E 17/20, as before; 25 more venues read across all 355 messages,
+  none wrong); unit test "ASSIST-VENUE-MISSED" in assist-parse and worker tests; AI7 (three dictations, the club on the
+  card, through "Not quite", in the form, on Sam's Home). Real model: set V (tuning, ASSIST-BLIND-TEST.md) sent once on
+  gpt-oss-120b through assist-eval.yml, capped at 1,200 Neurons; result below.
+- [x] **ASSIST-CHOICE-OUT-OF-VIEW** "Which form is it?" and its buttons were under the words box and, on his phone, below
+  the fold (with the keyboard up, the sheet's visible part is little more than the box); he had to scroll and nothing
+  said what to do. **Cause:** the question was scrolled only "nearest" (counted the part behind the pinned footer as
+  seen) and the keyboard stayed up. **Fixed (Assistant screen only, its own colours):** a question, the choice of forms
+  and the confirm card scroll to the top of the sheet's view, under its header, unless already wholly in view above the
+  footer; the words box loses focus so the keyboard goes down; each has a one-line hint ("Pick one to fill in:", "Your
+  words could mean either. Tap the right one:", "Check it, then tap Open the form. You can change anything there."); a new
+  question fades in so it reads as new. **Proof:** AI7 checks the box and every button inside the visible sheet at
+  360 × 740, 360 × 560 and 390 × 844. **Not provable here:** a real Android keyboard (Chromium has none); see
+  ASSIST-REAL-ANDROID below.
+- [x] **ASSIST-TAP-FEEDBACK** No visual cue that a tap registered ("not smooth, not polished, clunky"). **Cause:** the tapped
+  choice hid the whole box at once and the next card was drawn in the same place, looking unchanged; Open the form gave no
+  pressed state. **Fixed:** the tapped choice stays pressed (gold edge), the others dim and disable, a spinner says
+  "Filling in…", and the next step fades in a quarter-second later; Open the form turns into "Opening the form…" with a
+  spinner, then the form replaces the Assistant in one frame (no blank gap); Fill the form shows a spinner with
+  "Reading…"; each field the Assistant filled glows gold for a moment as the form opens (none with reduced motion).
+  **Proof:** AI7 records the screen at the moment of each tap (pressed, others disabled, "Filling in…"; "Opening the
+  form…", disabled) and the glow on the filled fields.
+- [x] **ASSIST-FILL-GUIDE** The form didn't say what the Assistant did or what was left. **Fixed:** the note at the top of
+  a form the Assistant filled reads "The Assistant filled in 5 things, marked in gold. Check them and add anything
+  missing." and, while a required field is empty, ": the field marked Needs you is still empty." (Needs you already
+  marks it). Fills that don't come from the Assistant (an offer's Book it) keep "From your message". **Proof:** AI7.
+- [x] **SEND-TO-BAND-LABEL** "Send to band" on the Gig offer form sounded like texting or emailing; it posts the offer to the
+  band in the app (Home, plus a phone alert). **Fixed:** the button is **Post to the band** (as Announcements' button
+  already is), with one line under it: "Your bandmates see it on Home and answer In, Maybe or Out." The form is the same
+  from Calendar, Calendar ⋮ and the Assistant, so all three read the same; the Assistant's registry says the same.
+  Checked and left: Flyer's "Send to band chat" (names the chat it posts to), Pay me back's "Send request" (a request the
+  owners and admins approve), the rehearsal's "Post proposal". **Proof:** AI1, AI7, GO2, the tutorial-gigoffer story.
+- [x] **ASSIST-EVERY-FORM** (Dec 26, a blackout date: "worked pretty well except for the same clunky interface") The fixes
+  above are in the Assistant's shared steps, not the gig path: the hint lines, the question in view, the tap feedback,
+  "Opening the form…", the glow and "The Assistant filled in N things…" apply to every form it fills (gig, gig offer,
+  change a gig, payment terms, rehearsal, I'm busy, announcement, song suggestion, add songs, setlist, split pay, pay me
+  back, flyer words). Save buttons checked: I'm busy's is **Mark unavailable** (says what it does), the rehearsal's **Post
+  proposal**, Announcement's **Post to the band**, Pay me back's **Send request** (the owners and admins approve it); none changed. **Proof:** AI8
+  (Rich on a 360 × 740 Android says a day he can't make with the weekday off by one: the question and the card in view
+  with their hints, each tap answers at once, the form opens with the glow and "The Assistant filled in…", nothing written
+  before Mark unavailable, the day busy on Sam's calendar); AI2 (rehearsal) and AI9 (pay me back) see the same note;
+  blackout pictures in `samples/assistant-layout/`.
+- [x] **AUTO-CAPS** (Dec 26) Dictated fields landed in lower case: a Pay me back's "cables that I bought", "bought for our
+  last gig", a venue "The canyon Club"; fixing each first letter by hand "takes too much time". **Cause:** the app's one
+  capitals rule (js/oot-text-case.js, CAPS-APOS, r750) was wired only to the song editor and Suggest a Song; the
+  Assistant put its words in as said, and almost no field told the phone's keyboard to capitalise. **Fixed, folded into
+  that same module (one system):** `caseFor` / `caseFields` case the Assistant's answer by field before the card or any
+  form gets it: names (venue, title, song, artist, person, city, street) in Title Case, small words lower mid-title, capitals
+  already there kept (AC/DC, VFW), "ac/dc" and "r&b" said in lower case made capitals; sentences (notes, what it was for,
+  announcements) a capital first letter only; emails, web addresses, numbers, times and dates never touched. Every
+  free-text field gets `autocapitalize` when first focused (words for names, sentences for notes, off for emails, links,
+  handles, fees, phones and searches; a field that already says keeps its own), so Gboard and iOS dictation capitalise
+  as you go; a name field left all in lower case is title-cased when you leave it (never while it has focus, never if you
+  typed capitals). **Proof:** text-case unit tests (the four AUTO-CAPS tests: "the canyon club" → "The Canyon Club",
+  "cables that I bought" → "Cables that I bought", "ac/dc tribute" → "AC/DC Tribute", "joe's bar & grill" → "Joe's Bar &
+  Grill", an email untouched); AI9 (a Pay me back said in lower case lands "Cables that I bought"; on the Gig offer form
+  the venue's keyboard is told words, notes sentences, the fee off; "the juniper lodge" stays as typed while focused and is
+  "The Juniper Lodge" on leaving; "port FICTION" is left alone). **Not provable here:** a real phone keyboard honouring the
+  attribute (see ASSIST-REAL-ANDROID).
+- [ ] **GIG-OFFER-LESSON-REFILM** The Gig offer lesson's video still says and shows "Send to band" (line "send": "To ask
+  the band, tap Send to band.", its caption in gig-offer.vtt, and the tap on camera). Its script.json now says "Post to
+  the band" (the kit checks a quoted tap against the screen). **Who gets stuck:** a musician following the video looks
+  for a button that's been renamed. **Proof:** the lesson re-filmed with the kit; its caption reads "Post to the band".
+  No other lesson says "Send to band" (Flyer's "Send to band chat" is a different, unchanged button).
+- [x] **GOF-PLACEHOLDER-LOOKS-FILLED** (item 3, what the form "looked like" after Fill form) With the venue missed, the empty
+  Venue field showed its example "Elks Lodge" as brightly as a typed value, beside "Needs you", so the form looked filled
+  with the wrong club; "Optional" looked like typed text too. **Fixed (Gig offer form only):** examples are dimmer and
+  slanted, and the venue's says "e.g. Elks Lodge". **Proof:** AI7 (italic, a different colour from a value) and the
+  pictures. The Back/close stack was checked on the same path: × on the filled form returns to Home, no Assistant left
+  behind; the form keeps every filled field (venue, date, load-in, set time, fee).
+- [ ] **REH-PLACEHOLDER-LOOKS-FILLED** The Propose rehearsal sheet shares the bright examples (css/oot-menu-consistency.css
+  `#reh-sheet .fi2::placeholder` uses --sh-muted, near the value colour in dark). Outside the asked area: a proposal, with
+  pictures, for the bandleader's yes. **Who gets stuck:** someone reading an empty Location as filled. **Proof:** the same
+  check as AI7's placeholder assertion on the rehearsal form.
+- [ ] **GOF-CLOSE-DISCARDS-SILENTLY** × on a Gig offer form the Assistant just filled closes it without "Discard changes?",
+  and the fill is gone (the Assistant's words were already used). **Who gets stuck:** someone who taps × by mistake has
+  to dictate again. **Proof:** a browser test: × on a filled offer asks first; Keep editing keeps every field.
+- [ ] **ASSIST-BUSY-REASON** On the blackout walk, "I can't make it Saturday January 2, family thing" filled the date but the
+  rules left the Note empty ("family thing" is the reason a bandmate sees on the Calendar); only the AI may read it.
+  **Who gets stuck:** someone dictating why types it again. **Proof:** a tuning case (rules and real model) where a
+  reason after a comma lands in the blackout's Note, nothing else in the tuning or blind sets moving.
+- [ ] **ASSIST-REAL-ANDROID** The keyboard going down and the question at the top are proven in desktop Chromium at
+  phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
+  and sees the card and its buttons without scrolling; then Not quite → the choices in view.

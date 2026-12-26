@@ -328,3 +328,33 @@ test('ASSIST-P4 set D fixes (new wording, not the blind sets\'): doors vs the se
   assert.deepEqual(S.forRole('gigOffer', fo, 'owner'), []); assert.equal(fo.terms.cents, 50000);
   assert.deepEqual(S.forRole('gig', { terms: { cents: 1 } }, 'member'), []);
 });
+
+// ASSIST-VENUE-MISSED (Dec 26): the bandleader dictated "The Canyon Club" on Android; the date, times and pay were read,
+// the club wasn't. New sentences (not the tuning cases v01–v08): a venue the band hasn't saved, with a capital or a
+// lowercase "the", lowercase words, before or after the date, and "gig proposal" naming the gig offer.
+test('ASSIST-VENUE-MISSED: an unsaved venue is read however it is dictated, and an AI venue survives a change of form', () => {
+  const T = '2026-12-26';
+  const v = (t) => P.parse(t, { today: T }).fields.venue;
+  assert.equal(v('Gig at The Juniper Lodge on February 6, load in 5, start 7, $400'), 'Juniper Lodge');
+  assert.equal(v('gig at the juniper Lodge february 6 load in 5 pm start time 7 pm'), 'Juniper Lodge');
+  assert.equal(v('The Juniper Lodge February 6, load in 5, start 7, pay $400'), 'Juniper Lodge');
+  assert.equal(v('February 6 the juniper lodge, start time 7pm'), 'Juniper Lodge');
+  assert.equal(v('Booked us at the red fox tavern feb 6 at 8'), 'Red Fox Tavern');
+  assert.equal(v('the juniper lodge wants us feb 6, 7 to 10'), 'Juniper Lodge');
+  // Not a name: "the club", "my house", a month or a number before the word.
+  for (const t of ['load in at the club at 6 on feb 6', 'rehearsal feb 6 at 7 at my house', 'feb 6 club gig at 8, $300'])
+    assert.equal(P.venueByKind(t), '', t);
+  // "start time 8" and "load in time 6" are times (a bare number after the label, as dictated).
+  const f2 = P.parse('gig february 6, load in time 5, start time 7, pay $400', { today: T }).fields;
+  assert.equal(f2.loadin, '17:00'); assert.equal(f2.settime, '19:00');
+  // "gig proposal" is the gig offer.
+  assert.equal(P.named('Gig proposal for the juniper lodge, February 6, start 7'), 'gigOffer');
+  assert.equal(P.named('I want to propose a gig at the juniper lodge on February 6'), 'gigOffer');
+  assert.equal(P.named('propose a rehearsal tuesday at 7'), 'rehearsal');
+  // The AI read a gig; the person picked Gig offer ("Not quite: change type"): its venue, times and pay carry over.
+  const ai = { ok: true, action: 'gig', fields: { venue: 'The Zephyr', date: '2027-02-06', settime: '19:00', booking: 'confirmed' }, unsure: [] };
+  const m = P.combine('gig at the zephyr feb 6, start 7', { today: T, action: 'gigOffer' }, ai);
+  assert.equal(m.action, 'gigOffer'); assert.equal(m.fields.venue, 'The Zephyr'); assert.equal(m.fields.booking, undefined, 'only the offer form\'s own keys');
+  // Not across unrelated forms: an "I'm busy" doesn't take a gig's venue.
+  assert.equal(P.combine('gig at the zephyr feb 6, start 7', { today: T, action: 'busy' }, ai).fields.venue, undefined);
+});

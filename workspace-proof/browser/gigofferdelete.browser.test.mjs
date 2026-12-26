@@ -163,7 +163,7 @@ async function phones() {
   ph.pat.page.on('dialog', (d) => d.dismiss().catch(() => {}));
   return { ph, B: bands.harbor, uid, NAME: 'Harbor Street Band' };
 }
-/** Pat: Calendar → the day → Gig offer → the form → Send to band. Returns the offer's id (the sheet is closed). */
+/** Pat: Calendar → the day → Gig offer → the form → Post to the band. Returns the offer's id (the sheet is closed). */
 async function sendOffer(p, day, venue) {
   const before = Object.keys(await bandDocs(S.B, 'gigOffers'));
   await tapDay(p, day);

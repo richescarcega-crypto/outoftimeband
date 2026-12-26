@@ -132,7 +132,13 @@
     X + '.oot-af-note .oot-af-from{flex:1;min-width:0;}',
     X + '.oot-af-note .oot-af-clear{background:none !important;border:0 !important;box-shadow:none !important;margin:0 !important;padding:6px 0 !important;min-height:36px !important;height:auto !important;width:auto !important;align-self:center;border-radius:0 !important;color:inherit !important;-webkit-text-fill-color:currentColor !important;font:600 13px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     X + '.oot-af-need{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #f5c518;border-radius:999px;font:600 10px/16px "Exo 2",sans-serif;letter-spacing:.2px;text-transform:none;color:#ffd84d;vertical-align:1px;}',
-    X + 'body.light .oot-af-need{border-color:#b8860b;color:#7a5600;}'
+    X + 'body.light .oot-af-need{border-color:#b8860b;color:#7a5600;}',
+    // ASSIST-TAP-FEEDBACK (Dec 26): what the Assistant just filled glows gold for a moment as the form opens.
+    X + '.oot-af-flash:is(input,textarea,select){animation:oot-af-flash 1.6s ease-out 1;}',
+    X + '.oot-af-flash:not(input):not(textarea):not(select){animation:oot-af-flash 1.6s ease-out 1;}',
+    '@keyframes oot-af-flash{0%,35%{outline:2px solid rgba(245,197,24,.95);outline-offset:1px;background-color:rgba(245,197,24,.16)}100%{outline:2px solid rgba(245,197,24,0);outline-offset:1px}}',
+    '@media (prefers-reduced-motion: reduce){' + X + '.oot-af-flash:is(input,textarea,select),' + X + '.oot-af-flash:not(input):not(textarea):not(select){animation:none;}}',
+    X + '.oot-af-note .oot-af-from b{font-weight:700;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-af-style')) return;
@@ -152,6 +158,10 @@
    * Fields whose value is blank are skipped. Returns the session (tests read .fields).
    */
   var active = null;
+  // ASSIST-FILL-GUIDE (Dec 26): the next fill comes from the Assistant (js/oot-assist-ui.js sets this just before it
+  // opens the form), so the form's note says what the Assistant did and what's left. Any other fill keeps
+  // "From your message". Used once.
+  var nextFromAssistant = false;
   function valueOf(f) {
     if (f.get) return f.get();
     var el = f.find();
@@ -169,7 +179,8 @@
   function fill(spec) {
     inject();
     end();
-    var s = { spec: spec, fields: [], ended: false };
+    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant };
+    nextFromAssistant = false;
     (spec.fields || []).forEach(function (f) {
       if (f.value == null || str(f.value) === '') return;
       var prev = valueOf(f);
@@ -181,6 +192,7 @@
       s.fields.push({ f: f, key: f.key, prev: prev, value: now === undefined ? want : now, edited: false });
     });
     active = s;
+    s.count = s.fields.filter(function (r) { return !r.f.quiet; }).length;
     s.refresh = function () { refresh(s); };
     s.obs = new MutationObserver(function () { refresh(s); });
     s.obs.observe(doc.body, { childList: true, subtree: true });
@@ -189,6 +201,12 @@
     doc.addEventListener('change', s.onInput, true);
     doc.addEventListener('click', s.onInputLater = function () { setTimeout(function () { refresh(s); }, 0); }, true);
     refresh(s);
+    // A brief gold glow on each field just filled, so it's clear what the Assistant did (the bar stays after).
+    if (s.assistant) {
+      var lit = [];
+      s.fields.forEach(function (r) { var el = markOf(r.f); if (el && lit.indexOf(el) < 0) { lit.push(el); el.classList.add('oot-af-flash'); } });
+      setTimeout(function () { lit.forEach(function (el) { el.classList.remove('oot-af-flash'); }); }, 1700);
+    }
     return s;
   }
   function refresh(s) {
@@ -210,13 +228,14 @@
           if (on) el.setAttribute('data-af', r.key); else el.removeAttribute('data-af');
         }
       });
-      placeNote(s, left > 0);
+      var needed = 0;
       (s.spec.required || []).forEach(function (q) {
         var el = q.find(); if (!el) return;
         var host = q.label ? q.label() : (el.closest('label') || (el.parentNode && el.parentNode.querySelector('label')));
         if (!host) return;
         var tag = host.querySelector(':scope > .oot-af-need');
         var empty = !str(el.value).trim();
+        if (empty) needed++;
         if (empty && !tag) {
           tag = doc.createElement('span'); tag.className = 'oot-af-need'; tag.textContent = 'Needs you';
           if (q.text) { tag.title = q.text; tag.setAttribute('aria-label', 'Needs you: ' + q.text); }
@@ -224,18 +243,32 @@
           if (host.contains(el)) host.insertBefore(tag, el); else host.appendChild(tag);
         } else if (!empty && tag) tag.remove();
       });
+      placeNote(s, left > 0, needed);
     } finally { s.busy = false; s.obs && s.obs.takeRecords(); }
   }
-  function placeNote(s, want) {
+  /** The note's words. The Assistant's fill: how many things it filled and what's left to do; any other: as before. */
+  function noteText(s, needed) {
+    if (!s.assistant || !s.count) return 'From your message';
+    var n = s.count, what = n === 1 ? '1 thing' : n + ' things';
+    return 'The Assistant filled in <b>' + what + '</b>, marked in gold. Check ' + (n === 1 ? 'it' : 'them') + ' and add anything missing' +
+      (needed ? (needed === 1 ? ': the field marked Needs you is still empty.' : ': the fields marked Needs you are still empty.') : '.');
+  }
+  function placeNote(s, want, needed) {
     var cur = doc.querySelector('.oot-af-note');
     var where = want && s.spec.note ? s.spec.note() : null;
     if (where && where.nodeType === 1) where = { parent: where, before: where.firstChild };
     if (!where || !where.parent) { if (cur) cur.remove(); return; }
-    if (cur && cur.parentNode === where.parent && (cur === where.before || cur.nextSibling === where.before)) return;
+    var words = noteText(s, needed || 0);
+    if (cur && cur.parentNode === where.parent && (cur === where.before || cur.nextSibling === where.before)) {
+      // Only the Assistant's note changes as fields fill in (another fill's note may carry its form's own words:
+      // "From the gig offer").
+      var fr = cur.querySelector('.oot-af-from'); if (s.assistant && fr && fr.innerHTML !== words) fr.innerHTML = words;
+      return;
+    }
     if (!cur) {
       cur = doc.createElement('div'); cur.className = 'oot-af-note'; cur.setAttribute('role', 'status');
-      cur.innerHTML = '<span class="oot-af-from">From your message</span><button type="button" class="oot-af-clear">Clear fills</button>';
-    }
+      cur.innerHTML = '<span class="oot-af-from">' + words + '</span><button type="button" class="oot-af-clear">Clear fills</button>';
+    } else if (s.assistant) { var f0 = cur.querySelector('.oot-af-from'); if (f0 && f0.innerHTML !== words) f0.innerHTML = words; }
     cur.querySelector('.oot-af-clear').onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
     where.parent.insertBefore(cur, where.before && where.before.parentNode === where.parent ? where.before : where.parent.firstChild);
   }
@@ -567,6 +600,8 @@
     gigPrefill: gigPrefill, isPrefill: isPrefill,
     // For the forms' own open functions and tests: fill a drawn form, read or clear the current fills.
     fill: fill, clear: function () { clear(active); }, end: function () { end(active); }, session: function () { return active; },
+    /** The next fill is the Assistant's (its note counts what it filled). js/oot-assist-ui.js calls this before it opens a form. */
+    fromAssistant: function () { nextFromAssistant = true; setTimeout(function () { nextFromAssistant = false; }, 10000); },
     fillGig: fillGig, fillRehearsal: fillRehearsal, fillSuggestion: fillSuggestion, fillAnnouncement: fillAnnouncement,
     time24: time24, pick: pick
   };

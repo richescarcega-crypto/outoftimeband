@@ -19,7 +19,7 @@ zone, never after the "answer by" day or once the dates have passed).
 
 - **Calendar → tap a day → Gig offer** ("A venue offered this date: ask the band first"), or **Calendar ⋮ → Gig offer**.
 - The form (same sheet as a rehearsal proposal): Venue, Street address, City, Date (up to three, "+ Add another date
-  option"), Load-in, Sound check, Set time, Answer by (optional), **Offered fee · leaders only**, Notes, **Send to band**.
+  option"), Load-in, Sound check, Set time, Answer by (optional), **Offered fee · leaders only**, Notes, **Post to the band** (with the line "Your bandmates see it on Home and answer In, Maybe or Out."; SEND-TO-BAND-LABEL, Dec 26).
 - After sending: "Gig offer sent to 4 bandmates. Each answers In, Maybe or Out on their phone." The offer's sheet opens:
   "N of M answered", "Still to answer: …", per date "2 in · 0 maybe · 1 out · 2 no answer" with each name, "Busy that
   day: …" from the band's availability, the next automatic reminder, **Nudge**, **Book it** and **Decline**. Nudge asks
@@ -56,7 +56,7 @@ zone, never after the "answer by" day or once the dates have passed).
   sender can't be forged (create requires `createdBy` to be your own memberId) or changed (no update may touch it), and a
   former member keeps no right.
 - **Assistant → Gig offer** opens this form filled in from the message (marked, "From your message · Clear fills");
-  nothing is sent before Send to band.
+  nothing is sent before Post to the band.
 
 ## 1b. A musician sends one (GIG-OFFER-ANY-MEMBER)
 
@@ -66,7 +66,7 @@ zone, never after the "answer by" day or once the dates have passed).
   offers "Suggest it to the band" (CHECKLIST GIG-OFFER-ASSIST-SUGGEST).
 - The form is the leader's without **Offered fee · leaders only** (the fee is owners' and admins' only; a musician
   couldn't read it back). Its help line ends "nothing is booked until the bandleader books it."
-- After Send to band: the same toast and the offer's sheet: their own answer (In) with **Change my answer**, and
+- After Post to the band: the same toast and the offer's sheet: their own answer (In) with **Change my answer**, and
   **Delete gig offer**; no Book it, Decline or Nudge.
 - Home follows their own offer: "Gig offer · 2 of 5 answered", "Still to answer: …", and once everyone has answered
   "Everyone has answered. The bandleader books it or declines." (a leader's card says "book it or decline").

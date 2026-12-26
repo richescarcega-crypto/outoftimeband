@@ -231,7 +231,7 @@ test('DUP1 Kit starts a band from nothing: invites, songs with lyrics, a gig wit
   await k.click('#oot-pub .pub-save');
   await waitForToast(k, (t) => /^Published revision 1/.test(t.text));
 
-  // A gig offer for the Saturday after the gig: Calendar → the day → Gig offer → Send to band.
+  // A gig offer for the Saturday after the gig: Calendar → the day → Gig offer → Post to the band.
   await J.openTab(k, 'cal', '#sc-cal .dc');
   await J.toMonth(k, F.months);
   await k.locator('#sc-cal .dc', { has: k.locator('.dn', { hasText: new RegExp('^' + (F.day + 1) + '$') }) }).first().click();

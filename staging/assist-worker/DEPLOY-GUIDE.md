@@ -69,7 +69,7 @@ without sending unless you want to. Use the keyboard's mic for at least two of t
 
 1. **A venue's offer:** "Maple Hall wants us the 15th, load in at 6, play 9 to midnight, 900 dollars."
    Expect the **Gig offer** form ("wants us" is an offer, not yet a booking): Fri Jan 15, Maple Hall, load-in 6:00 PM,
-   9:00 PM to midnight, $900, all in gold. It ends on **Send to band**, which asks everyone if they're in.
+   9:00 PM to midnight, $900, all in gold. It ends on **Post to the band**, which asks everyone if they're in.
 2. **Something it should ask about:** "Friday January 16 at the Elks, 8 to 11." Jan 16 is a Saturday, so it should ask
    "Sat Jan 16 or Fri Jan 15?" before opening New gig.
 3. **Said loosely, by voice:** "split the nine hundred from the fifteenth, minus sixty for gas." Expect **Split gig

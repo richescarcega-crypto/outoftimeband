@@ -487,3 +487,24 @@ answer can't be seen it's worked out from the worker's code and the rules' readi
 Rules only after the changes: tuning set unchanged (357/360, 0 wrong values; action 195/197); A 49/50, B 12/20,
 C 17/20 (all as before); D 12 → 16/20 with D18's key corrected (D is spent: that's tuning, not a measure). Set E wasn't scored. Next: set E once
 on gpt-oss-120b, the same gate as D.
+
+## Set V: the Canyon Club regression (TUNING, not blind; Dec 26)
+
+The bandleader dictated a gig on Android with "The Canyon Club" as the venue, twice: the date, start time, load-in
+and pay were read, the club wasn't (ASSIST-VENUE-MISSED). These are the same eight messages as the tuning cases
+v01–v08 in `tools/assist-eval/cases.mjs`, kept here only so the CI blind runner (`assist-eval.yml`) can send them to
+the real model. They were written knowing the fix, so they measure the regression, not the model's general skill. A
+venue the band hasn't saved; a capital or lowercase "the"; lowercase words; before or after the date.
+
+```json set=V
+[
+  {"id":"V01","role":"owner","text":"Gig proposal for the canyon Club, January 9th, load in at 6, start time 8, pay is $500","action":"gigOffer","expect":{"date":"2027-01-09","venue":"Canyon Club","loadin":"18:00","settime":"20:00","terms":{"cents":50000}},"extraOk":["title","notes","terms.fee"]},
+  {"id":"V02","role":"owner","text":"The Canyon Club January 9 load in 6 pm start time 8 pm the pay is 600 dollars","action":"gig","alsoOk":["gigOffer"],"expect":{"date":"2027-01-09","venue":"Canyon Club","loadin":"18:00","settime":"20:00","terms":{"cents":60000}},"extraOk":["title","notes","booking","terms.fee"]},
+  {"id":"V03","role":"owner","text":"January 9th at The Canyon Club, load in 6, we start at 8, $500","action":"gig","alsoOk":["gigOffer"],"expect":{"date":"2027-01-09","venue":"Canyon Club","loadin":"18:00","settime":"20:00","terms":{"cents":50000}},"extraOk":["title","notes","booking","terms.fee"]},
+  {"id":"V04","role":"owner","text":"we're booked at the canyon club on Saturday January 9, load-in 5:30, show at 8, 700 cash","action":"gig","expect":{"date":"2027-01-09","venue":"Canyon Club","loadin":"17:30","settime":"20:00","terms":{"cents":70000,"how":"cash"}},"extraOk":["title","notes","booking","terms.fee"]},
+  {"id":"V05","role":"owner","text":"the canyon Club wants us january 16th, load in at 7, start at 9, they'll pay $800","action":"gigOffer","expect":{"date":"2027-01-16","venue":"Canyon Club","loadin":"19:00","settime":"21:00","terms":{"cents":80000}},"extraOk":["title","notes","terms.fee"]},
+  {"id":"V06","role":"owner","text":"Saturday January 16 the canyon club, start time 9pm, load in time 7pm, pay $650","action":"gig","alsoOk":["gigOffer"],"expect":{"date":"2027-01-16","venue":"Canyon Club","loadin":"19:00","settime":"21:00","terms":{"cents":65000}},"extraOk":["title","notes","booking","terms.fee"]},
+  {"id":"V07","role":"owner","text":"gig at The Canyon Club. Date is January 23rd. Load in 6:30. Start 8:30. Pay 900.","action":"gig","alsoOk":["gigOffer"],"expect":{"date":"2027-01-23","venue":"Canyon Club","loadin":"18:30","settime":"20:30","terms":{"cents":90000}},"extraOk":["title","notes","booking","terms.fee"]},
+  {"id":"V08","role":"owner","text":"um so I got a gig proposal, it's at the canyon club, uh, January 30th, load in is at 6 and we start at 8, and they pay $500","action":"gigOffer","expect":{"date":"2027-01-30","venue":"Canyon Club","loadin":"18:00","settime":"20:00","terms":{"cents":50000}},"extraOk":["title","notes","terms.fee"]}
+]
+```
