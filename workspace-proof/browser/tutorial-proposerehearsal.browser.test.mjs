@@ -3,9 +3,10 @@
 // Street Band with its history and Pier Street Social on Saturday Dec 19, with no rehearsal booked before it (the
 // Run-through for Pier Street is left out: this lesson makes it).
 // Pat: Calendar ⋮ → New rehearsal proposal → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post
-// proposal. Sam: Home → 1 rehearsal response needed → Vote → Monday Can't, Tuesday Yes → Save vote. Eli, Jo and Dana
-// vote off camera (Monday: Eli Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal pill (REHEARSAL VOTE,
-// All in · pick the date) → the proposal → Monday's and Tuesday's answers, each rung → Confirm rehearsal → Tuesday →
+// proposal. Sam: Home's blue rehearsal vote card → Choose dates → Monday Can't, Tuesday Yes → Save vote; back on Home the
+// card shows his answer (REH-VOTE-HOME-CARD, Dec 26; the take on file shows the older red pill: re-film). Eli, Jo and Dana
+// vote off camera (Monday: Eli Yes, Jo Maybe, Dana Can't; Tuesday: all Yes). Pat: Home's rehearsal card (Everyone has
+// answered) → See who's in → Monday's and Tuesday's answers, each rung → Confirm rehearsal → Tuesday →
 // Confirm rehearsal, back on Home. Sam: Home shows NEXT REHEARSAL with Tuesday's date and 7:00 PM.
 // Ends: "Next: Share a rehearsal."
 //
@@ -99,20 +100,19 @@ async function signInOff(J, page, email) {
   try { await J.homeShows(page, BAND); } catch { await J.switchBand(page, BAND); }
 }
 
-// HOME-VOTE-TWICE (audit Dec 25): Home asks for a vote once, on the REHEARSAL VOTE pill ("Your vote needed"); the older
-// "1 rehearsal response needed" cue steps aside while the pill asks. The lesson taps the pill (re-film: LESSONS-STATUS).
-const VOTE_PILL = '#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"]';
-/** Off camera, on a bandmate's own phone: Home → the REHEARSAL VOTE pill → Vote → an answer for each date → Save vote. */
+// REH-VOTE-HOME-CARD (Dec 26): Home asks for a vote once, on the blue rehearsal vote card; two dates, so its button is
+// "Choose dates", which opens the vote sheet. (Re-film: the take on file taps the older red REHEARSAL VOTE pill.)
+const CARD = '#home-rehvote';
+/** Off camera, on a bandmate's own phone: Home → the rehearsal card's Choose dates → an answer for each date → Save vote. */
 async function voteOff(page, answers) {
   await J.openTab(page, 'home', '#home-menu-btn');
-  const ask = page.locator(VOTE_PILL);
+  const ask = page.locator(CARD + '[data-mode="owe"] .rvc-choose');
   await ask.waitFor({ state: 'visible', timeout: 20000 });
   await ask.click();
-  await page.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
   await page.waitForSelector('#reh-sheet .reh-vote-row');
   for (const [i, a] of answers.entries()) await page.locator('#reh-sheet .reh-vote-row').nth(i).locator(`.reh-answer[data-answer="${a}"]`).click();
   await page.click('#reh-sheet .reh-save-vote');
-  await page.waitForFunction(() => /responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
+  await page.waitForSelector(CARD + '[data-mode="voted"]', { timeout: 15000 });
 }
 
 test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, Pat confirms the one that works, Sam\'s Home shows it at 7:00 PM', { timeout: 480000 }, async () => {
@@ -217,28 +217,22 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.seg.end(g, pat);
   if (await p.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await p.click('#proposals-list .r828-proposal-close-btn');
 
-  // ── Sam votes, from Home: the rehearsal pill asks for his vote (HOME-VOTE-TWICE: the only ask on Home). ──
-  const ask = sp.locator(VOTE_PILL);
-  await ask.waitFor({ state: 'visible', timeout: 15000 });
+  // ── Sam votes, from Home: the blue rehearsal card asks for his vote (REH-VOTE-HOME-CARD: the only ask on Home). ──
+  const card = sp.locator(CARD + '[data-mode="owe"]');
+  await card.waitFor({ state: 'visible', timeout: 15000 });
   await artShows(sp);   // rule 7
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);
   R.say(sam, 'vote');
-  assert.equal(flat(await ask.innerText()), 'REHEARSAL VOTE 2 dates to choose from Your vote needed');
+  assert.equal(flat(await card.innerText()), 'Rehearsal vote — can you make it? Vote needed 2 dates to choose from · The Garage, 12 Elm Street From Pat · 1 of 5 answered Choose dates ›');
   assert.equal(await sp.locator('#home-proposal-micro-cue').isVisible(), false, 'one ask on Home, not two');
-  // The pill is a thumb-sized target, and a tap on it reaches it.
-  const box = await ask.boundingBox();
-  assert.ok(box.height >= 36, 'the pill is ' + box.height + 'px tall');
-  assert.equal(await sp.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#oot-twin .oot-pill-reh'), { x: box.x + box.width / 2, y: box.y + box.height / 2 }), true, 'a tap on it reaches it');   // read-only probe
-  // The ring goes round the red words that name the tap; the tap lands on them, inside the pill.
-  const askWords = ask.locator('.op-need');
-  assert.equal(flat(await askWords.innerText()), 'Your vote needed');
-  await P.tap(sam, askWords, 'Your vote needed');
-  await sp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
-  assert.match(flat(await sp.innerText('#reh-sheet')), new RegExp(TITLE + ' NEEDS YOUR VOTE The Garage, 12 Elm Street · Proposed by Pat Rivera'));
-  const vote = sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first();
-  R.say(sam, 'vote2');
-  await P.tap(sam, vote, 'Vote');
+  assert.equal(await sp.locator('#oot-twin .oot-pill-vote').count(), 0, 'no red REHEARSAL VOTE tile while the card asks');
+  // The button is a thumb-sized target, and a tap on it reaches it.
+  const choose = card.locator('.rvc-choose');
+  const box = await choose.boundingBox();
+  assert.ok(box.height >= 44, 'Choose dates is ' + box.height + 'px tall');
+  assert.equal(await sp.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#home-rehvote .rvc-choose'), { x: box.x + box.width / 2, y: box.y + box.height / 2 }), true, 'a tap on it reaches it');   // read-only probe
+  await P.tap(sam, choose, 'Choose dates');
   await sp.waitForSelector('#reh-sheet .reh-vote-row');
   const vr = sp.locator('#reh-sheet .reh-vote-row');
   assert.match(flat(await vr.nth(0).innerText()), new RegExp('^' + MON.pretty + ' · 7:00 PM–9:00 PM'));
@@ -268,25 +262,18 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   R.say(sam, 'tapsave');
   // TOAST LINE (Rich, Dec 13): "Vote saved" is said while it's up, ringed (toastTap).
   await toastTap(R, P, sam, '#reh-sheet .reh-save-vote', 'Save vote', 'saved', /^Vote saved$/);
-  await sp.waitForFunction(() => /2 of 5 responded/.test((document.getElementById('reh-sheet') || {}).innerText || ''), null, { timeout: 15000 });
-  // NO DEAD AIR (lead, Dec 13: nothing silent over 3.5 s): the count, then who still has to answer, each rung.
-  // The three who haven't answered, A to Z by name (they followed the members' ids, so the order was random).
-  assert.match(await sp.innerText('#reh-sheet'), /Still to respond: Dana Reyes, Eli Brooks, Jo Marsh(?:\n|$)/);
+  // Saved, the sheet closes onto Home: the same card shows Sam's answer and the count (REH-VOTE-HOME-CARD).
+  const voted = sp.locator(CARD + '[data-mode="voted"]');
+  await voted.waitFor({ state: 'visible', timeout: 15000 });
+  await sp.waitForFunction(() => /2 of 5 have answered/.test((document.getElementById('home-rehvote') || {}).innerText || ''), null, { timeout: 15000 });
+  assert.equal(flat(await voted.innerText()), 'Rehearsal vote — can you make it? 2 dates to choose from · The Garage, 12 Elm Street From Pat ✓ You answered both dates · 2 of 5 have answered Change my answer');
   R.say(sam, 'count');
-  await RR.along(sam, 'count', [[sp.locator('#reh-sheet').getByText(/2 of 5 responded/).first(), '2 of 5']]);
-  R.say(sam, 'answers');
-  await RR.along(sam, 'answers', [[sp.locator('#reh-sheet').getByText(/Still to respond/).first(), 'Still to respond']]);
-  // REQUEST 225 (Rich, Dec 14): the open vote stays in view on everyone's Home, with who the band is waiting on.
-  R.say(sam, 'closex');
-  await P.quick(sam, sp.locator('#reh-sheet button[aria-label^="Close"]').first());
-  const samPill = sp.locator('#oot-twin .oot-pill-reh[data-state="vote"]');
-  await samPill.waitFor({ state: 'visible', timeout: 10000 }).catch(async (e) => { console.log('# TWIN', JSON.stringify(await sp.evaluate(() => [location.hash, document.querySelector('.scr.on, .screen.on') && (document.querySelector('.scr.on, .screen.on').id), (document.getElementById('oot-twin') || {}).outerHTML, (document.getElementById('oot-vote-strip') || {}).outerHTML]))); throw e; });
-  assert.equal(flat(await samPill.innerText()), 'REHEARSAL VOTE 2 dates to choose from Waiting on Dana, Eli and Jo');
+  await RR.along(sam, 'count', [[voted.locator('.rvc-done'), '2 of 5']]);
+  // REQUEST 225 (Rich, Dec 14): the open vote stays in view on everyone's Home.
   R.say(sam, 'stays');
-  await RR.along(sam, 'stays', [[samPill, 'vote']]);
+  await RR.along(sam, 'stays', [[voted, 'vote']]);
   R.say(sam, 'stays2');
-  // Review r2 (Dec 18): a ring round the "Waiting on" line alone covered the line above it; the whole tile is ringed.
-  await RR.along(sam, 'stays2', [[samPill, 'waiting']], 200);   // NO DEAD AIR: Pat's footage follows straight on
+  await RR.along(sam, 'stays2', [[voted.locator('.rvc-change'), 'Change my answer']], 200);   // NO DEAD AIR: Pat's footage follows straight on
   R.seg.end(g, sam);
 
   // Off camera: Eli, Jo and Dana answer on their own phones; Tuesday works for everyone. Each phone (no video) is
@@ -302,17 +289,17 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   // Off camera, before Pat's footage starts: Pat is on Home, and the votes have reached Pat's phone (no dead air waiting).
   await J.closeOverlays(p).catch(() => {});
   await J.openTab(p, 'home', '#oot-twin .oot-pill-reh');
-  const patPill = p.locator('#oot-twin .oot-pill-reh[data-state="vote"]');
-  await p.waitForFunction(() => { const b = document.querySelector('#oot-twin .oot-pill-reh[data-state="vote"]'); return !!b && b.getAttribute('data-kind') === 'ready'; }, null, { timeout: 15000 });
-  assert.equal(flat(await patPill.innerText()), 'REHEARSAL VOTE 2 dates to choose from All in · pick the date');
+  const patCard = p.locator(CARD + '[data-mode="lead"]');
+  await p.waitForFunction(() => /5 of 5 answered/.test((document.getElementById('home-rehvote') || {}).innerText || ''), null, { timeout: 15000 });
+  assert.equal(flat(await patCard.innerText()), 'Rehearsal vote · 5 of 5 answered 2 dates to choose from · The Garage, 12 Elm Street Everyone has answered: confirm a date. See who’s in ›');
   if (RECORD) await p.waitForTimeout(1500);
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal pill; one tap opens the answers.
+  // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal card; See who's in opens the answers.
   R.say(pat, 'ready');
-  await RR.along(pat, 'ready', [[patPill, 'pick the date']]);
+  await RR.along(pat, 'ready', [[patCard.locator('.rvc-sub'), 'Everyone has answered']]);
   R.say(pat, 'dots2');
-  await P.quick(pat, patPill);
+  await P.quick(pat, patCard.locator('.rvc-see'));
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   const optRows = p.locator('#reh-sheet .reh-card .reh-opt');
   const grp = (i, k) => optRows.nth(i).locator(`.reh-opt-group[data-answer="${k}"]`);

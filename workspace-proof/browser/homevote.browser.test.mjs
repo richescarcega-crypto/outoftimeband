@@ -1,13 +1,15 @@
 // Browser story test: REHEARSAL-VOTE-HOME (request 225, Rich, Dec 14). An open rehearsal vote stays in view on every
-// bandmate's Home, not only in Calendar ⋮: who still owes a vote is prompted, a bandmate who already voted sees who the
-// band is waiting on, and once everyone has answered the proposer is told to pick the date. With a rehearsal already
-// booked, the vote shows as a strip under the pills.
+// bandmate's Home, not only in Calendar ⋮. Since REH-VOTE-HOME-CARD (Dec 26) the ask itself is Home's blue rehearsal
+// vote card (rehvotecard.browser.test.mjs walks it); this file proves what the small tile and the strip still show:
+// a bandmate a day after voting reads their own answer in the tile; once everyone has answered the others are told
+// the proposer picks the date; with a rehearsal already booked, the vote shows as a strip under the pills.
 // Fictional band "Fictional Fridays": Pat (owner, proposes), Dana and Sam (members). Galaxy width (412 × 770).
 //
-// Each person does what they would on their own phone: Calendar ⋮ → New rehearsal proposal; Home's rehearsal pill
-// or strip → the proposal's status → Vote; Confirm.
+// Each person does what they would on their own phone: Calendar ⋮ → New rehearsal proposal; Home's rehearsal card
+// (Yes / Maybe, See who's in); the tile or strip → the proposal's status → Vote; Confirm.
 // Shortcuts a customer can't take (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones are emulated with Playwright, each its own browser context;
+//   - "a day later" sets Dana's phone clock ahead (Playwright's clock) and reopens the app;
 //   - the light-theme pictures flip body.light with page.evaluate (screenshots only; nothing is asserted from them).
 //   - HOME-VOTE-TWICE's checks read the page with page.evaluate (body class, NEEDS YOU's list): read-only probes that
 //     change nothing; every action is still a tap.
@@ -82,15 +84,18 @@ async function oneAsk(page, where) {
   if (await needs.count()) assert.doesNotMatch(flat(await needs.innerText()), /rehearsal/i, where + ': NEEDS YOU doesn\'t count the vote a second time');
   const shown = await page.evaluate(() => (window._ootHomeNeeds ? window._ootHomeNeeds.shown().map((x) => x.src.id) : []));   // read-only probe
   assert.equal(shown.includes('home-proposal-micro-cue'), false, where + ': not counted in NEEDS YOU');
-  assert.match(flat(await page.locator(where === 'pill' ? '#oot-twin .oot-pill-reh' : '#oot-vote-strip').innerText()), /Your vote needed/);
+  assert.match(flat(await page.locator('#home-rehvote').innerText()), /^Rehearsal vote — can you make it\? Vote needed/, where + ': the card asks');
+  assert.equal(await page.locator('#oot-twin .oot-pill-vote').count() + await page.locator('#oot-vote-strip').count(), 0, where + ': no REHEARSAL VOTE tile or strip while the card asks');
 }
-async function vote(page, answer) {
-  await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
-  await page.locator('#reh-sheet .reh-card [data-reh-action="vote"]').click();
-  await page.waitForSelector('#reh-sheet .reh-vote-row');
-  await page.locator('#reh-sheet .reh-vote-row').first().locator(`.reh-answer[data-answer="${answer}"]`).click();
-  await page.click('#reh-sheet .reh-save-vote');
-  await page.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
+/** Home's rehearsal card in `mode`. */
+async function cardIs(page, mode) {
+  await home(page);
+  await page.waitForSelector(`#home-rehvote[data-mode="${mode}"]:not([hidden])`, { timeout: 15000 });
+}
+/** Reopen the app with the phone's clock `hours` ahead of the real one (SHORTCUT: time passing). */
+async function later(s, hours) {
+  await s.ctx.clock.setSystemTime(new Date(Date.now() + hours * 3600e3));
+  await s.page.reload(); await J.homeShows(s.page, 'Fictional Fridays');
 }
 async function propose(page, title, date) {
   await J.openTab(page, 'cal', '#calendar-hero');
@@ -107,7 +112,7 @@ async function propose(page, title, date) {
   if (await page.locator('#proposals-list .r828-proposal-close-btn').isVisible()) await page.click('#proposals-list .r828-proposal-close-btn');
 }
 
-test('HV1 an open rehearsal vote on every Home: Dana is asked for her vote from the pill; after voting she sees who the band is waiting on; once all have answered Pat is told to pick the date and the others that Pat picks it; with a rehearsal booked a second vote shows as a strip under the pills, both themes', async () => {
+test('HV1 an open rehearsal vote on every Home: the card asks Dana and Sam; a day after voting Dana\'s tile reads her answer, then that Pat picks the date; with a rehearsal booked a second vote shows as a strip under the pills, both themes', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const pat = await J.phone('HV1-pat', [], null, CTX);
   await J.startBand(pat, 'Pat', 'pat@example.test', 'Fictional Fridays');
@@ -126,38 +131,41 @@ test('HV1 an open rehearsal vote on every Home: Dana is asked for her vote from 
   // 1. Pat proposes one date (Calendar ⋮ → New rehearsal proposal).
   await propose(p, 'Winter Set Run-through', A);
 
-  // 2. Dana's Home: the rehearsal pill is now the vote, and it asks for hers (red: it needs her).
-  assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} Your vote needed`, 'dana owes'), `REHEARSAL VOTE ${whenA} Your vote needed`);
-  assert.equal(await pill(dp).getAttribute('data-kind'), 'owe');
-  assert.equal(await dp.locator('#oot-vote-strip').count(), 0, 'no strip: the pill itself carries the vote');
-  await oneAsk(dp, 'pill');
-  const hh = await dp.evaluate(() => ['.oot-pill-reh', '.oot-pill-gig'].map((c) => Math.round(document.querySelector('#oot-twin ' + c).getBoundingClientRect().height)));
-  assert.ok(hh[0] <= hh[1] + 2, 'the vote pill is no taller than the gig pill: ' + hh);
+  // 2. Dana's Home: the card asks for her vote; the pill points up to it (no red tile, no strip).
+  await cardIs(dp, 'owe');
+  assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', 'NO REHEARSAL Vote open above + Plan a rehearsal', 'dana owes'), 'NO REHEARSAL Vote open above + Plan a rehearsal');
+  await oneAsk(dp, 'card');
   await shots(dp, 'hv1-a-dana-vote-needed');
-  // Pat (proposer, already in with his own Yes) sees who the band is waiting on.
-  assert.equal(await homeSays(p, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} Waiting on Dana and Sam`, 'pat waits'), `REHEARSAL VOTE ${whenA} Waiting on Dana and Sam`);
+  // Pat (proposer, already in with his own Yes) sees who the band is waiting on, on his card.
+  await cardIs(p, 'lead');
+  assert.match(flat(await p.locator('#home-rehvote').innerText()), /^Rehearsal vote · 1 of 3 answered .* Still to answer: Dana and Sam See who’s in › Nudge Dana and Sam$/);
   // HOME-VOTE-TWICE: the leader's Home is as before: nothing asks him to vote, and nothing is hidden from him.
   assert.equal(await p.evaluate(() => document.body.classList.contains('oot-vote-cue-aside')), false, 'Pat owes no vote: the cue isn\'t set aside on his phone');   // read-only probe
   assert.equal(await p.locator('#home-proposal-micro-cue').isVisible(), false);
 
-  // 3. Dana taps the pill: the proposal's status opens; she votes Yes.
-  await pill(dp).click();
-  await vote(dp, 'yes');
-  assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} Waiting on Sam`, 'dana voted'), `REHEARSAL VOTE ${whenA} Waiting on Sam`);
+  // 3. Dana votes Yes on her card. A day later the card has folded into the tile, which reads her answer.
+  await dp.click('#home-rehvote .rvc-ans[data-answer="yes"]');
+  await cardIs(dp, 'voted');
+  await later(dana, 25);
+  await home(dp);
+  assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} You said Yes · 2 of 3 answered`, 'dana voted'), `REHEARSAL VOTE ${whenA} You said Yes · 2 of 3 answered`);
   assert.equal(await pill(dp).getAttribute('data-kind'), 'wait');
-  await shots(dp, 'hv1-b-dana-waiting-on-sam');
+  const hh = await dp.evaluate(() => ['.oot-pill-reh', '.oot-pill-gig'].map((c) => Math.round(document.querySelector('#oot-twin ' + c).getBoundingClientRect().height)));
+  assert.ok(hh[0] <= hh[1] + 2, 'the vote tile is no taller than the gig pill: ' + hh);
+  await shots(dp, 'hv1-b-dana-said-yes');
 
-  // 4. Sam votes from his Home too. Everyone has answered: Pat picks the date; Dana and Sam are told so.
-  await homeSays(sp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} Your vote needed`, 'sam owes');
-  await pill(sp).click();
-  await vote(sp, 'maybe');
-  assert.equal(await homeSays(p, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} All in · pick the date`, 'pat ready'), `REHEARSAL VOTE ${whenA} All in · pick the date`);
-  assert.equal(await pill(p).getAttribute('data-kind'), 'ready');
+  // 4. Sam votes from his card too. Everyone has answered: Pat's card says so; Dana's tile says Pat picks.
+  await cardIs(sp, 'owe');
+  await sp.click('#home-rehvote .rvc-ans[data-answer="maybe"]');
+  await cardIs(sp, 'voted');
+  await cardIs(p, 'lead');
+  await p.waitForFunction(() => /Everyone has answered: confirm a date\./.test(document.getElementById('home-rehvote').innerText), null, { timeout: 15000 });
+  assert.equal(await p.locator('#home-rehvote .rvc-nudge').count(), 0, 'nobody left to nudge');
   await shots(p, 'hv1-c-pat-pick-the-date');
   assert.equal(await homeSays(dp, '#oot-twin .oot-pill-reh', `REHEARSAL VOTE ${whenA} All in · Pat picks`, 'dana done'), `REHEARSAL VOTE ${whenA} All in · Pat picks`);
 
-  // 5. Pat taps the pill and confirms the date: it's booked, and Home shows the rehearsal (no vote).
-  await pill(p).click();
+  // 5. Pat taps See who's in and confirms the date: it's booked, and Home shows the rehearsal (no vote).
+  await p.click('#home-rehvote .rvc-see');
   await p.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   await p.locator('#reh-sheet .reh-card [data-reh-action="confirm"]').click();
   await p.waitForSelector('#reh-sheet .reh-confirm-option');
@@ -167,21 +175,27 @@ test('HV1 an open rehearsal vote on every Home: Dana is asked for her vote from 
   const booked = await homeSays(dp, '#oot-twin .oot-pill-reh', `NEXT REHEARSAL Winter Set Run-through ${dayShort(A)} · 7:00 PM`, 'booked');
   assert.match(booked, /^NEXT REHEARSAL Winter Set Run-through /);
   assert.equal(await dp.locator('#oot-vote-strip').count(), 0, 'nothing open: no strip');
+  assert.equal(await dp.locator('#home-rehvote:not([hidden])').count(), 0, 'nothing open: no card');
 
-  // 6. A second proposal while that one is booked: the pill keeps the booked rehearsal; the vote is a strip under it.
+  // 6. A second proposal while that one is booked: the pill keeps the booked rehearsal; the card asks Dana.
   await propose(p, 'Spring Set Run-through', B);
-  assert.equal(await homeSays(dp, '#oot-vote-strip', `🗳 REHEARSAL VOTE ${whenB} Your vote needed · 1 of 3 answered`, 'strip'), `🗳 REHEARSAL VOTE ${whenB} Your vote needed · 1 of 3 answered`);
-  assert.equal(await dp.locator('#oot-vote-strip').getAttribute('data-kind'), 'owe');
-  await oneAsk(dp, 'strip');
+  await cardIs(dp, 'owe');
+  await oneAsk(dp, 'card, booked');
   assert.match(flat(await pill(dp).innerText()), /^NEXT REHEARSAL Winter Set Run-through/);
+  await dp.click('#home-rehvote .rvc-ans[data-answer="yes"]');
+  await cardIs(dp, 'voted');
+  // A day after that vote (her clock is already a day on: two days on now), the vote shows as a strip under the pills.
+  await later(dana, 50);
+  await home(dp);
+  await dp.waitForFunction(() => !document.body.classList.contains('oot-vote-cue-aside'), null, { timeout: 15000 });   // read-only probe: she has voted, so nothing is set aside
+  assert.equal(await homeSays(dp, '#oot-vote-strip', `🗳 REHEARSAL VOTE ${whenB} You said Yes · 2 of 3 answered · waiting on Sam`, 'strip voted'), `🗳 REHEARSAL VOTE ${whenB} You said Yes · 2 of 3 answered · waiting on Sam`);
+  assert.equal(await dp.locator('#oot-vote-strip').getAttribute('data-kind'), 'wait');
   const box = await dp.evaluate(() => { const t = document.getElementById('oot-twin').getBoundingClientRect(), s = document.getElementById('oot-vote-strip').getBoundingClientRect(); return { gap: Math.round(s.top - t.bottom), w: Math.round(s.width), tw: Math.round(t.width) }; });
   assert.ok(box.gap >= 0 && box.gap <= 8 && Math.abs(box.w - box.tw) <= 1, 'the strip sits right under the pills, as wide: ' + JSON.stringify(box));
   await shots(dp, 'hv1-d-dana-strip-under-booked');
+  // The strip opens the proposal's status, as before.
   await dp.click('#oot-vote-strip');
-  await vote(dp, 'yes');
-  await home(dp);
-  await dp.waitForFunction(() => !document.body.classList.contains('oot-vote-cue-aside'), null, { timeout: 15000 });   // read-only probe: she has voted, so nothing is set aside
-  assert.equal(await homeSays(dp, '#oot-vote-strip', `🗳 REHEARSAL VOTE ${whenB} 2 of 3 answered · waiting on Sam`, 'strip voted'), `🗳 REHEARSAL VOTE ${whenB} 2 of 3 answered · waiting on Sam`);
+  await dp.waitForSelector('#reh-sheet[data-status-sheet="1"] .reh-card');
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
   for (const ph of [pat, dana, sam]) await ph.ctx.close();
 });

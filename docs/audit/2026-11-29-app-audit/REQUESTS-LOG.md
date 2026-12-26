@@ -1357,3 +1357,15 @@ it in other places too: sentence structure and word choice.
 - **Proof:** unit LEGAL1, LEGAL5 (legal.unit.test.mjs), ASSIST-P4 and ASSIST-LIVE-SOAK (switchover-tools.unit.test.mjs),
   the worker's own tests, and the assistant browser stories (AI6 is the confirm card).
 - **Watching:** CHECKLIST ASSIST-LIVE-SOAK.
+
+## 447 — Dec 26: Rich: "Yes build the rehearsal card like the pictures" (REH-VOTE-HOME-CARD)
+- Approved the design team's Home rehearsal vote card (design-reh A2: Sam before voting, Sam after voting, the "a day
+  later" variant, and Pat), the recommended variant: the card shrinks to the small tile a day after voting.
+- **Built:** a blue card under the gig offer card, in its shape. A bandmate who owes a vote votes Yes, Maybe or Can't
+  from Home (Choose dates opens the vote sheet when there are several); after voting the same card shows their answer
+  and Change my answer, and folds into the small tile 24 hours later. The proposer, owner or admin sees the count,
+  "Still to answer", See who's in and a Nudge link. The card goes when the proposal is confirmed, canceled or past; the
+  old red REHEARSAL VOTE tile steps aside while it shows. The picture's "Needs you" tag reads "Vote needed" (Rich said
+  on Dec 26 he doesn't like "needs you"). No "vote by" date: proposals don't have one (CHECKLIST REH-VOTE-BY).
+- **Proof:** browser RVC1 and RVC2 (rehvotecard.browser.test.mjs), HV1 updated. CHECKLIST REH-VOTE-HOME-CARD; two
+  lessons to re-film (REH-VOTE-CARD-REFILM). Nothing is live until the next publish.

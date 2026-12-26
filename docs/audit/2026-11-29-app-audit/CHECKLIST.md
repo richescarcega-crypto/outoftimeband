@@ -6025,3 +6025,50 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   and sees the card and its buttons without scrolling; then Not quite → the choices in view.
 
 - [x] **CAL-MENU-OFFER-NAMES** (Dec 26, bandleader on his phone): Calendar ⋮ listed "Gig offer" and "Gig offers" one above the other, nearly the same word. Now "New gig offer" (+ icon, "A venue offered a date? Ask the band first") and "Gig offers" ("Who's in · open offers and history"), the same pattern as "New rehearsal proposal" / "Rehearsal proposals" above them. Who gets stuck: anyone reading the menu fast. Proof: guestui GU musician Calendar ⋮ list; CI.
+
+## REH-VOTE-HOME-CARD: the rehearsal vote card on Home (the bandleader, Dec 26: "Yes build the rehearsal card like the pictures")
+- [x] **REH-VOTE-HOME-CARD** A bandmate who owes a vote on an open rehearsal proposal had only a small red REHEARSAL VOTE
+  tile on Home ("Your vote needed"), which opened the proposal's status, then Vote, then a sheet. **Built** as in the
+  approved pictures (design-reh A2: Sam before voting, Sam after, Sam a day later, Pat): a blue card under the gig offer
+  card, in its shape (js/oot-rehvote-card.js, loaded from index.html).
+  - Owes a vote: "Rehearsal vote — can you make it?", the date, start time and place, "From Pat · N of M answered", a red
+    left edge and a small red **Vote needed** tag, and Yes · Maybe · Can't that vote from Home through the vote sheet's
+    own call (`_ootRehCastVote`, now shared by both). Several dates: **Choose dates ›** opens the existing vote sheet.
+  - After voting: the same card shows "✓ You said Yes · N of M have answered" and **Change my answer** (the vote sheet,
+    the answer chosen). No red, and not a toast-only state. 24 hours after the vote it folds into the small tile, which
+    reads "You said Yes · N of M answered" (or the strip under the pills when a rehearsal is already booked).
+  - The proposer, an owner or an admin: "Rehearsal vote · N of M answered", "Still to answer: Jo and Sam" (A to Z),
+    **See who's in ›** (the proposal's status) and a small **Nudge Jo and Sam** link (the existing Nudge sheet; only for
+    them, as before). Everyone answered: "Everyone has answered: confirm a date."
+  - One card, as the gig offer card shows one offer: the proposal that asks me (soonest date first), else one I manage,
+    else one I voted on in the last day; any other open proposals show as "N more open ›" (Rehearsal proposals).
+  - It leaves Home when the proposal is confirmed, canceled or past (only open, live proposals are read). While it shows,
+    the old red REHEARSAL VOTE tile state and the strip step aside (the empty rehearsal tile reads "Vote open above"), and
+    the older "1 rehearsal response needed" cue stays aside while the card asks (HOME-VOTE-TWICE). Guests see no card.
+  - Wording: the picture's tag said "Needs you"; the bandleader said on Dec 26 he doesn't like that word, so the tag
+    reads **Vote needed** (the Calendar's own words for the same thing). Phone alerts are unchanged (774e4cf).
+  - **Proof:** browser/rehvotecard.browser.test.mjs RVC1 (a fictional band built through the screens: Pat sends a gig
+    offer and proposes one date; Sam's card under the gig offer card, Yes from Home, the answer line, Change my answer →
+    Maybe; Pat's count, Still to answer, See who's in, Nudge; Sam's card folds 25 hours later (the phone's clock moved:
+    named shortcut); confirmed, the card leaves Jo's and Pat's Home) and RVC2 (two dates: Choose dates → the sheet →
+    "You answered both dates"). Updated for the card: homevote (HV1: the tile a day after voting, "All in · Pat picks",
+    the strip with a rehearsal booked), proposal-ink, guide-propose-rehearsal, tutorial-proposerehearsal,
+    tutorial-notifications. Pictures (not committed): the real app at 390 and 360 px, dark and light, before and after.
+- [ ] **REH-VOTE-CARD-REFILM** Two filmed lessons show the old red REHEARSAL VOTE tile: **propose-rehearsal** (Find a
+  rehearsal date everyone can make: Sam taps "Your vote needed", then Vote; Pat taps the pill's "All in · pick the date")
+  and **notifications** (Read reminders and choose your alerts: the "reh" line rings the red REHEARSAL VOTE strip).
+  propose-rehearsal's script is rewritten for the card (Choose dates; back on Home the card shows Sam's answer; Pat taps
+  See who's in) and its test walks the new screens; the lines vote, count, stays2, ready and dots2 need new narration,
+  and vote2, answers and closex are gone. notifications' line still fits the card (only the ringed thing changed).
+  **Who gets stuck:** a musician watching either lesson looks for a red tile Home no longer shows. **Proof:**
+  both re-filmed (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, and TS-QUIET passes for them.
+- [ ] **REH-VOTE-BY** The approved picture says "From Pat · vote by Fri, Jan 1", but a rehearsal proposal has no
+  answer-by date (js/oot-rehearsal.js: only the dates themselves), so the card says "From Pat · N of M answered". **Who
+  gets stuck:** a bandleader who wants answers before a set day has to say so in a Nudge note. **Proof of a fix:** an
+  optional "Answer by" in New rehearsal proposal (as the gig offer has), stored on the proposal (a rules check that the
+  field is allowed), shown on the card and the status, with reminders unchanged; a browser test that sets it and reads
+  it on a bandmate's Home. Needs the bandleader's yes (a new field and the database rules).
+- [ ] **GOF-NAMES-AND** Side by side on Pat's Home, the gig offer card lists "Still to answer: Jo, Sam" while the
+  rehearsal card (as in the pictures) says "Jo and Sam". **Who gets stuck:** nobody; the two cards read differently.
+  **Proof of a fix:** the gig offer card's list ends "and Sam" too (gigoffer.browser.test.mjs reads it). Not changed
+  here: it's the gig offer card, outside this slice.

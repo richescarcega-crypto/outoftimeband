@@ -121,14 +121,12 @@ for (const mode of ['dark', 'light']) {
     await row.locator('.reh-endTime').fill('21:00');
     await p.click('#reh-sheet .reh-save-proposal');
     await p.waitForFunction(() => !document.querySelector('#reh-sheet .reh-save-proposal'), null, { timeout: 15000 });
-    // Sam votes from Home: the REHEARSAL VOTE pill (Your vote needed; HOME-VOTE-TWICE) → Vote → Yes → Save vote.
+    // Sam votes from Home: the blue rehearsal vote card's Yes (REH-VOTE-HOME-CARD: one date, so it votes right there).
     await J.openTab(sp, 'home', '#home-menu-btn');
-    const voteRow = sp.locator('#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"], #oot-vote-strip[data-kind="owe"]');
-    await voteRow.waitFor({ state: 'visible', timeout: 20000 });
-    await voteRow.click();
-    await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();
-    await sp.locator('#reh-sheet .reh-vote-row').first().locator('.reh-answer[data-answer="yes"]').click();
-    await sp.click('#reh-sheet .reh-save-vote');
+    const yes = sp.locator('#home-rehvote[data-mode="owe"] .rvc-ans[data-answer="yes"]');
+    await yes.waitFor({ state: 'visible', timeout: 20000 });
+    await yes.click();
+    await sp.waitForSelector('#home-rehvote[data-mode="voted"]', { timeout: 15000 });
     // Pat: the ⋮ dot, then the menu with its "Rehearsal proposals" row.
     await J.closeOverlays(p);
     await J.openTab(p, 'cal', '#cal-viewbar .cal-more');
@@ -260,11 +258,12 @@ for (const mode of ['dark', 'light']) {
       all[tag] = await sheetInk(p, mode + '-' + tag);
     };
     await patStatus('pat-status');
-    // Sam: Home's REHEARSAL VOTE pill → Proposal status; Vote → the Vote sheet with Maybe chosen; Save → Change vote on the status.
+    // Sam: Calendar ⋮ → Rehearsal proposals → the proposal's status (Home's rehearsal card votes in place, so the status
+    // sheet is reached the Calendar way); Vote → the Vote sheet with Maybe chosen; Save → Change vote on the status.
     await J.openTab(sp, 'home', '#home-menu-btn');
-    const voteRow = sp.locator('#oot-twin .oot-pill-reh[data-state="vote"][data-kind="owe"], #oot-vote-strip[data-kind="owe"]');
-    await voteRow.waitFor({ state: 'visible', timeout: 20000 });
-    await voteRow.click();
+    await sp.locator('#home-rehvote[data-mode="owe"]').waitFor({ state: 'visible', timeout: 20000 });
+    await J.openTab(sp, 'cal', '#cal-viewbar .cal-more');
+    await sp.click('#cal-viewbar .cal-action');
     await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().waitFor();
     all['sam-status'] = await sheetInk(sp, mode + '-sam-status');
     await sp.locator('#reh-sheet .reh-card button', { hasText: /Vote$/ }).first().click();

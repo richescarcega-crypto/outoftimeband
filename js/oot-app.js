@@ -6040,12 +6040,22 @@ function _ootVoteHome(){
     var names = _ootSortNames(s.owed.map(first));
     var wait = 'waiting on ' + (names.length <= 3 ? (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) : names.length + ' people');
     v.kind = 'wait'; v.status = count + ' · ' + wait; v.short = wait.charAt(0).toUpperCase() + wait.slice(1);
+    // REH-VOTE-HOME-CARD: a day after voting, Home's card folds into this tile, which leads with my own answer.
+    if(R.hasResponded(r.p, me) && !r.mgr){ var mine = _ootMyRehAnswer(r.p, s); v.mine = mine; v.short = mine + ' · ' + count; v.status = mine + ' · ' + count + ' · ' + wait; }
   } else {
     v.kind = r.mgr ? 'ready' : 'done';
     v.status = 'Everyone answered · ' + (r.mgr ? 'pick the date' : first(r.p.proposedBy) + ' picks the date');
     v.short = r.mgr ? 'All in · pick the date' : 'All in · ' + first(r.p.proposedBy) + ' picks';
   }
   return v;
+}
+/** My answer on a proposal, in the words of Home's rehearsal card: "You said Yes" (one date), "You can't make any of
+ *  these dates", "You answered both dates" / "all 3 dates". */
+function _ootMyRehAnswer(p, s){
+  var a = window.OOT_REHEARSAL.answersFor(p, ME), opts = (s && s.options) || p.options || [];
+  if(opts.length === 1) return 'You said ' + ({ yes: 'Yes', maybe: 'Maybe', no: 'Can\u2019t' }[a[opts[0].id]] || 'Yes');
+  if(((p.responses || {})[String(ME)]) === 'cant') return 'You can\u2019t make any of these dates';
+  return opts.length === 2 ? 'You answered both dates' : 'You answered all ' + opts.length + ' dates';
 }
 function _ootVoteStatusHtml(v, short){
   if(short) return v.need ? '<b class="op-need">' + _ootE(v.need) + '</b>' : _ootE(v.short);
@@ -6080,6 +6090,11 @@ function _ootRenderTwin(){
   var anchor = document.getElementById('next-gig-countdown') || row;
   if(el.parentNode !== anchor.parentNode || el.nextSibling !== anchor) anchor.parentNode.insertBefore(el, anchor);
   var vote = null; try { vote = _ootVoteHome(); } catch(e){}
+  // REH-VOTE-HOME-CARD: Home's blue rehearsal vote card (js/oot-rehvote-card.js), under the gig offer card. While it
+  // shows, the pill's REHEARSAL VOTE state and the strip step aside (one vote on Home, never two); the empty pill
+  // points up to it ("Vote open above").
+  var card = null; try { card = window.OOT_REH_VOTE_CARD ? OOT_REH_VOTE_CARD.render() : null; } catch(e){}
+  if(card) vote = null;
   var pill = function(type){
     var g = _ootTwinGroup(type), gig = type === 'gig';
     var cls = 'oot-pill ' + (gig ? 'oot-pill-gig' : 'oot-pill-reh');
@@ -6087,7 +6102,7 @@ function _ootRenderTwin(){
     if(!g && !_eventsHasInit) return '<button type="button" disabled class="' + cls + ' oot-pill-loading" data-type="' + type + '" data-state="loading" aria-busy="true" aria-label="Loading"><span class="op-k">&nbsp;</span><span class="op-m">&nbsp;</span><span class="op-s">&nbsp;</span></button>';
     if(!g && window.OOT_EVENT_CANCEL){ var cxp = OOT_EVENT_CANCEL.twinPill(type); if(cxp) return cxp; }   // just canceled: say so until its date passes
     if(!g && !gig && vote){
-      return '<button type="button" class="' + cls + ' oot-pill-vote" data-type="rehearsal" data-state="vote" data-kind="' + vote.kind + '" data-proposal="' + _ootE(vote.id) + '">' +
+      return '<button type="button" class="' + cls + ' oot-pill-vote" data-type="rehearsal" data-state="vote" data-kind="' + vote.kind + '"' + (vote.mine ? ' data-mine="1"' : '') + ' data-proposal="' + _ootE(vote.id) + '">' +
         '<span class="op-k">REHEARSAL VOTE</span><span class="op-m">' + _ootE(vote.when) + '</span>' +
         '<span class="op-s">' + _ootVoteStatusHtml(vote, true) + '</span>' + (vote.more ? '<span class="op-x op-more">' + vote.more + ' more open</span>' : '') + '</button>';
     }
@@ -6096,7 +6111,7 @@ function _ootRenderTwin(){
         // HOME-NOGIG-PAST (pay review, Dec 23; request 413): "NO GIG YET" read wrong days after a gig the band played; a
         // band with a past gig sees "NO GIG BOOKED". A new band still sees "NO GIG YET".
         '<span class="op-k">' + (gig ? (_ootHasPastGig() ? 'NO GIG BOOKED' : 'NO GIG YET') : 'NO REHEARSAL') + '</span>' +
-        '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : 'Nothing booked') + '</span>' +
+        '<span class="op-m"' + (gig ? ' data-line="' + OOT_NO_GIG_LINES.indexOf(_ootNoGigLine()) + '"' : '') + '>' + _ootE(gig ? _ootNoGigLine() : (card ? 'Vote open above' : 'Nothing booked')) + '</span>' +
         // BOOK-PILL-ROLE (lesson review, Dec 23): only owners and admins can book a gig (firestore.rules), and guests
         // can't propose rehearsals, so the others are told where the band's dates are instead of offered a dead end.
         '<span class="op-s">' + (gig ? (_ootCanBookGig() ? '+ Book a gig' : 'See the Calendar') : (_ootCanProposeRehearsal() ? '+ Plan a rehearsal' : 'See the Calendar')) + '</span></button>';
@@ -6133,7 +6148,7 @@ function _ootRenderTwin(){
   // the older "N rehearsal response needed" cue over the logo steps aside: one ask, in the rehearsal's own place, with
   // its date. It stays out of NEEDS YOU's count too (oot-home-needs.js), and comes back whenever the row isn't asking.
   try {
-    var rowAsks = !!(vote && vote.kind === 'owe' && (el.querySelector('.oot-pill-reh[data-state="vote"]') || document.getElementById('oot-vote-strip')));
+    var rowAsks = card === 'owe' || !!(vote && vote.kind === 'owe' && (el.querySelector('.oot-pill-reh[data-state="vote"]') || document.getElementById('oot-vote-strip')));
     document.body.classList.toggle('oot-vote-cue-aside', rowAsks);
   } catch(e){}
   el.querySelectorAll('.oot-pill').forEach(function(b){ b.onclick = function(evt){ evt.stopPropagation(); _ootTwinTap(b); }; });
@@ -11283,15 +11298,19 @@ function _ootRehOpenVote(id){
   }, p.id);
   _ootRehRefreshOpenSheet();
 }
+/** One rehearsal vote, from the vote sheet or Home's rehearsal card (REH-VOTE-HOME-CARD): the store's vote (all dates,
+ *  or 'cant'), then the activity count. Both places vote through here, so the rules live in one place. */
+function _ootRehCastVote(id, answers, optionIds){
+  return _ootRehStore().vote(id, answers, optionIds).then(function(kind){ try { _trackActivity('vote_proposal', String(id)); } catch(e){} return kind; });
+}
 function _ootRehSubmitVote(mode, btn){
   var d = _ootRehVoteDraft;
   if(!d) return;
   if(mode !== 'cant' && d.optionIds.some(function(oid){ return !d.answers[oid]; })){ toast('Answer every date, or choose "I can\'t make any of these dates".', {tone:'error'}); return; }
   btn.setAttribute('data-busy', '1'); btn.disabled = true;
-  _ootRehStore().vote(d.id, mode === 'cant' ? 'cant' : d.answers, d.optionIds).then(function(kind){
+  _ootRehCastVote(d.id, mode === 'cant' ? 'cant' : d.answers, d.optionIds).then(function(kind){
     _ootRehCloseSheet();
     toast(kind === 'cant' ? 'Saved — you can\'t make any of these dates' : 'Vote saved', {tone:'success'});
-    try { _trackActivity('vote_proposal', String(d.id)); } catch(e){}
   }, function(err){
     btn.removeAttribute('data-busy'); btn.disabled = false;
     _ootRehFail('Vote not saved', err);

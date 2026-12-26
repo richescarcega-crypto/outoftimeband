@@ -5,7 +5,7 @@
   "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
   "leader": "Pat Rivera (fictional bandleader)",
   "musician": "Sam Okafor (fictional bass player)",
-  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home → the rehearsal pill's Your vote needed (HOME-VOTE-TWICE, Dec 25: the old cue steps aside) → Vote → Monday Can't, Tuesday Yes → Save vote. (Ed, Jo and Dana vote off camera.) Sam: closes it; Home's rehearsal pill keeps the vote (request 225). Pat: Home's rehearsal pill (All in · pick the date) → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
+  "note": "Pat: Home → Plan a rehearsal → Calendar ⋮ → New rehearsal proposal (only that item rung: Your band's calendar tours the menu) → name, place, Monday Dec 14 → Add another date → Tuesday Dec 15 → Post proposal. Sam: Home's blue rehearsal vote card → Choose dates (REH-VOTE-HOME-CARD, Dec 26) → Monday Can't, Tuesday Yes → Save vote; back on Home the card shows the answer and the count (request 225: the vote stays on Home). (Eli, Jo and Dana vote off camera.) Pat: Home's card (Everyone has answered) → See who's in → the proposal → Confirm rehearsal → Tuesday → Confirm. Sam: Home shows NEXT REHEARSAL. TUT-RECUT row 16. Starts on Home (TUT-RECUT rule 10). Dec 14 re-take (calsongs review): statement opener, the menu tour cut, each tap on its own line with its ring, every named note rung; the full date and time fields (appfix-g). Dec 18 (review r3-2): the dates moved to Mon Dec 14 and Tue Dec 15, before the Pier Street Social gig (Sat Dec 19); Tuesday wins, as share-rehearsal shows.",
   "rules": "TUT-RECUT (Dec 12): one job, taught once, ends with Next. One tap per line, each said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). No closing card: the last line plays over the app.",
   "lines": [
     {
@@ -71,12 +71,7 @@
     {
       "id": "vote",
       "who": "sam",
-      "text": "Everyone is asked to vote. On Sam's phone, Sam taps Your vote needed."
-    },
-    {
-      "id": "vote2",
-      "who": "sam",
-      "text": "Pat's proposal needs Sam's vote, so Sam taps Vote."
+      "text": "Everyone is asked to vote. On Sam's phone, Sam taps Choose dates."
     },
     {
       "id": "cant",
@@ -111,17 +106,7 @@
     {
       "id": "count",
       "who": "sam",
-      "text": "Now 2 of 5 have responded."
-    },
-    {
-      "id": "answers",
-      "who": "sam",
-      "text": "Still to respond shows who hasn't answered yet."
-    },
-    {
-      "id": "closex",
-      "who": "sam",
-      "text": "To go back to Home, Sam taps the X."
+      "text": "Back on Home, Sam's answer shows. Now 2 of 5 have answered."
     },
     {
       "id": "stays",
@@ -131,17 +116,17 @@
     {
       "id": "stays2",
       "who": "sam",
-      "text": "Sam sees who the band is still waiting on."
+      "text": "Sam can still change it with Change my answer."
     },
     {
       "id": "ready",
       "who": "pat",
-      "text": "Back on your phone: Eli, Jo and Dana have voted. All in, pick the date."
+      "text": "Back on your phone: Eli, Jo and Dana have voted. Everyone has answered."
     },
     {
       "id": "dots2",
       "who": "pat",
-      "text": "To see everyone's answers, tap Rehearsal vote."
+      "text": "To see everyone's answers, tap See who's in."
     },
     {
       "id": "thu",

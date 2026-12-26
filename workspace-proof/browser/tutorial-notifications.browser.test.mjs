@@ -177,10 +177,11 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   // ── The rehearsal reminder: two days on, the app's reminder check runs (on Pat's phone, off camera). ──
   // Take-1 frame review: this line rang nothing over a still Home. The REHEARSAL VOTE tile is ringed on its words.
   // Lesson band (Dec 24): the Run-through for Pier Street (Dec 15) is booked, so the top tile shows it; the vote has its
-  // own REHEARSAL VOTE card below, which is what's ringed.
-  const voteTile = sp.locator('#sc-home :is(button, div)').filter({ hasText: 'REHEARSAL VOTE' }).filter({ hasText: 'Your vote needed' }).last();
+  // own card, which is what's ringed: since REH-VOTE-HOME-CARD (Dec 26) the blue rehearsal vote card (re-film: the take
+  // on file shows the older red REHEARSAL VOTE strip).
+  const voteTile = sp.locator('#home-rehvote[data-mode="owe"]');
   await voteTile.waitFor({ state: 'visible', timeout: 15000 });
-  assert.match(flat(await voteTile.innerText()), /REHEARSAL VOTE .*2 dates to choose from .*Your vote needed/);
+  assert.match(flat(await voteTile.innerText()), /^Rehearsal vote — can you make it\? Vote needed 2 dates to choose from .*Choose dates ›$/);
   R.say(sam, 'reh');
   await RR.along(sam, 'reh', [[voteTile, 'proposed a rehearsal']]);
   await p.evaluate(clockScript(THU1));   // SHORTCUT: time passes on Pat's phone

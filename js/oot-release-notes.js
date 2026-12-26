@@ -18,6 +18,10 @@
   'use strict';
 
   var RELEASES = [
+    { date: 'unreleased', notes: [
+      'Rehearsal votes are on Home now, in a blue card under any gig offer. Tap Yes, Maybe or Can\'t right there, or Choose dates when there are several. The card then shows your answer, with Change my answer.',
+      'Whoever proposed a rehearsal, and the band\'s owner and admins, see on Home who\'s still to answer, with See who\'s in and a link to nudge them.'
+    ] },
     { date: '2026-12-26', notes: [
       'Anyone in the band can now send a gig offer: Calendar, tap the date, Gig offer. The band answers In, Maybe or Out, and the bandleader books it. Only owners and admins see the offered fee.',
       'New: the Assistant. Home ⋮ → Assistant. Type what you want, like "a venue offered us Feb 14", and it fills in the form for you. It always shows you what it will save first, and nothing is saved until you tap to confirm.',
