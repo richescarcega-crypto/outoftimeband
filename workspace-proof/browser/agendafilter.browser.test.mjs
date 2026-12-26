@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, seed } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
-import { journeys, agendaFilter, agendaFilterState, shareSchedule } from './journeys.mjs';
+import { journeys, agendaFilter, agendaFilterState, shareSchedule, menuCameBack } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -155,6 +155,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   assert.ok(!rows.some((r) => /Dentist|Band photo shoot|Blackout|Unavailable/.test(r)), 'only the selected band events; no personal appointment');
   await shot(page, 'ag1-e-share-filtered');
   await page.click('#oot-schedshare .ss-close');
+  await menuCameBack(page);   // CLOSE-BACK-ALL: Calendar ⋮ is back at once (MENU-RETURN-FLASH): its ×
 
   // 5. Three types → "3 event types"; Show all types resets.
   await agendaFilter(page, ['gig', 'rehearsal', 'custom']);
@@ -183,6 +184,7 @@ test('AG1 Agenda: one Filter button above the list (Filter / Rehearsals / Gigs +
   assert.ok(!mRows.some((r) => /Dentist/.test(r)), 'never a personal appointment');
   await shot(page, 'ag1-f0-share-month');
   await page.click('#oot-schedshare .ss-close');
+  await menuCameBack(page);   // CLOSE-BACK-ALL: Calendar ⋮ is back at once (MENU-RETURN-FLASH): its ×
   const cell = (d) => page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first();
   assert.equal(await cell(g0).locator('.cal-marker use').first().getAttribute('href'), '#oot-evt-gig', 'Month: a gig');
   if (r0.getMonth() === g0.getMonth()) assert.equal(await cell(r0).locator('.cal-marker use').first().getAttribute('href'), '#oot-evt-rehearsal', 'Month: a rehearsal');

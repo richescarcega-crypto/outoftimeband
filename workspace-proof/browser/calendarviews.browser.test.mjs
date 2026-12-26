@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, shareSchedule } from './journeys.mjs';
+import { journeys, shareSchedule, menuCameBack } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -199,6 +199,7 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await shareSchedule(page);
   await page.waitForSelector('#oot-schedshare .ss-ics');
   await page.click('#oot-schedshare .ss-close');
+  await menuCameBack(page);   // CLOSE-BACK-ALL: Calendar ⋮ is back at once (MENU-RETURN-FLASH): its ×
 
   // Larger text: Upcoming and Past, the final row still in view and tappable.
   await page.setViewportSize(BIG); await page.waitForTimeout(800);

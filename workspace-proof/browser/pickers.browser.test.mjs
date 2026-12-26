@@ -31,7 +31,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, listDocs, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
-import { journeys, homeMenuItem } from './journeys.mjs';
+import { journeys, homeMenuItem, menuCameBack } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -124,13 +124,14 @@ test('PK1 Who needs to know: a new band\'s leader sees "No bandmates to tell yet
   assert.equal(await lp.innerText('#oot-gc .gc-save'), 'Cancel gig', 'no "(no one notified)" when there is nobody to tell');
   assert.match(flat(await lp.innerText('#oot-gc .gc-preview')), /No bandmates to notify yet/);
   await lp.click('#oot-gc .gc-close');
-  // Change the gig.
-  await lp.click('#oot-show .sv-kebab');
+  // Change the gig. (CLOSE-BACK-ALL: closing Cancel gig brought back the gig's ⋮, at once since MENU-RETURN-FLASH.)
+  await lp.waitForSelector('.oot-action-backdrop[data-oot-returned] .cal-ev-menu .sv-m-change');
   await lp.click('.cal-ev-menu .sv-m-change');
   await lp.waitForSelector('#oot-gc .ow-empty');
   assert.equal(await lp.innerText('#oot-gc .gc-save'), 'Save change');
   await shot(lp, 'pk1-change-gig-no-bandmates-dark');
   await lp.click('#oot-gc .gc-close');
+  await menuCameBack(lp);   // the gig's ⋮ came back: its ×
   await lp.click('#oot-show .sv-close');
   // Cancel rehearsal.
   await cancelRehearsal(lp);

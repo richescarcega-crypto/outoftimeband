@@ -107,6 +107,8 @@ export function journeys(getServer) {
     // stays open behind the posted proposal: its ×, as a person would (only when no sheet is open over it).
     const px = page.locator('#proposals-list .r828-proposal-close-btn');
     if (!(await page.locator('#reh-sheet').count()) && await px.isVisible().catch(() => false)) await px.click().catch(() => {});
+    // A screen closed here that was opened from a ⋮ brings that ⋮ back at once (MENU-RETURN-FLASH): its ×.
+    for (let i = 0; i < 3 && await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').count(); i++) { await page.locator('.oot-action-backdrop[data-oot-returned] .songs-sheet-x').last().click().catch(() => {}); await page.waitForTimeout(150); }
   }
   // Band Pay tab: the log is in Pay ⋮ → Pay log (PAY-REWORK, Dec 26); a person taps it to see the payouts (a sheet).
   async function openPayLog(page) {
@@ -429,6 +431,7 @@ export async function agendaFilterState(page) {
 }
 /** Calendar ⋮ → Share band schedule. */
 export async function shareSchedule(page) {
-  await page.click('#cal-viewbar .cal-more');
+  // Calendar ⋮ (or the one already back on screen after closing a screen opened from it: MENU-RETURN-FLASH).
+  if (!(await page.locator('#cal-more-menu[data-oot-returned]').count())) await page.click('#cal-viewbar .cal-more');
   await page.click('#cal-more-menu [data-k="share"]');
 }

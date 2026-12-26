@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, openProposalsMenu, agendaFilter, shareSchedule } from './journeys.mjs';
+import { journeys, openProposalsMenu, agendaFilter, shareSchedule, menuCameBack } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const BRAND = require('../../js/oot-brand.js');   // the product's name (PRODUCT-NAME): tests read it, never type it
@@ -193,6 +193,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await shot(page, 'sh1-e-preview-full');
   // Back out: × → Agenda exactly as it was (filters, list).
   await page.click('#oot-schedshare .ss-close');
+  await menuCameBack(page);   // CLOSE-BACK-ALL: Calendar ⋮ is back at once (MENU-RETURN-FLASH): its ×
   const after1 = await page.evaluate(() => ({ rows: Array.from(document.querySelectorAll('#cal-agenda .ag-row')).map((r) => r.innerText.replace(/\s+/g, ' ').trim()), filters: document.querySelector('#cal-agenda .ag-filter').getAttribute('data-full') }));
   assert.deepEqual(after1, before, 'closing the preview: same list, same filters');
   // Back out of the phone's share sheet: still the same, with a calm note.
@@ -206,6 +207,7 @@ test('SH1 Calendar ⋮ and the open-proposals circle (one open → its status); 
   await page.waitForTimeout(400);
   assert.ok(await page.isVisible('#oot-schedshare .ss-text'), 'backing out of the share menu returns quietly to the preview');
   await page.click('#oot-schedshare .ss-close');
+  await menuCameBack(page);   // CLOSE-BACK-ALL: Calendar ⋮ is back at once (MENU-RETURN-FLASH): its ×
   assert.equal(await page.locator('#cal-agenda .ag-list').evaluate((el) => el.scrollTop), pos, 'same Agenda position after backing out of sharing');
 
   // 4. Each way of sending, and what arrives.
