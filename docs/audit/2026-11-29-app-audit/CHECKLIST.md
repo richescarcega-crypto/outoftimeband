@@ -6086,7 +6086,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   "The Juniper Lodge" on leaving; "port FICTION" is left alone). **Not provable here:** a real phone keyboard honouring the
   attribute (see ASSIST-REAL-ANDROID).
 - [ ] **GIG-OFFER-LESSON-REFILM** (also ASSIST-FIELDS-C, Dec 26: any take that shows an Assistant-filled form must show the
-  one line "Tap any filled-in field to edit.", the gold glowing empty fields and Clear all; the Assistant's button now says
+  one line "Tap any field to edit." (no links, ASSIST-FIELDS-C2) and the gold glowing empty fields; the Assistant's button now says
   "Prepare gig offer". Re-film at the next lesson pass, not now.) The Gig offer lesson's video still says and shows "Send to band" (line "send": "To ask
   the band, tap Send to band.", its caption in gig-offer.vtt, and the tap on camera). Its script.json now says "Post to
   the band" (the kit checks a quoted tap against the screen). **Who gets stuck:** a musician following the video looks
@@ -6140,10 +6140,10 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **ASSIST-LESSON-REFILM** (re-film batch, with GIG-OFFER-LESSON-REFILM and OVERVIEW-ASSISTANT) Any lesson or
   overview take that shows the Assistant shows the old "What are you looking to do?" list, "Done — fill it in" and the
   old note. Re-film on the search bar: say it into the mic, Best match, Open <form>, the gold "+ Add …" fields, "Tap any
-  filled-in field to edit.". **Proof:** the re-filmed takes' contact sheets show the bar and the Best match card.
+  field to edit.". **Proof:** the re-filmed takes' contact sheets show the bar and the Best match card.
 - [ ] **ASSIST-LESSON-SCRIPT** No lesson films the Assistant yet (LESSONS-STATUS 20, "Ask the Assistant", is out of the
   catalogue until it's live); its script must use the new screen (the list, "Prepare <form>", the gold "+ Add …"
-  fields, "Tap any filled-in field to edit.", Leave them blank, Clear all; ASSIST-FIELDS-C, Dec 26).
+  fields, "Tap any field to edit."; ASSIST-FIELDS-C and C2, Dec 26).
   **Proof:** the lesson's script.json taps checked by the kit against the screen.
 - [ ] **ASSIST-REAL-ANDROID** The keyboard going down and the question at the top are proven in desktop Chromium at
   phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
@@ -6449,18 +6449,29 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   couldn't fill gets a 1.5px gold edge with a soft gold glow (4px halo and blur), a gold "+ Add <field>" prompt inside
   ("+ Add city", "+ Add street address"; a time or date box, which can't show a placeholder, gets a "+ Add time" /
   "+ Add date" label over it) and a small grey "optional" by its label (a truly required field keeps "Required"). No red.
-  Light mode uses the deeper gold (edge #b88a00, words #7a5800). A value, a tap into the field, or Leave them blank
+  Light mode uses the deeper gold (edge #b88a00, words #7a5800). A value or a tap into the field
   takes it all off and puts the form's own placeholder back. The fields it filled are plain now (no gold stripe; a fill
   that isn't the Assistant's, such as a past gig or a booked offer, keeps its stripe). **Who'd get stuck:** someone
   scanning the form for what's missing. **Proof:** AI7 in `workspace-proof/browser/assist-ai.browser.test.mjs` (the
-  edge, glow, prompt, time label, "optional", plain filled venue, no red; cleared by a value and by Leave them blank).
+  edge, glow, prompt, time label, "optional", plain filled venue, no red; cleared by a value).
   Pictures: `assistant-pictures/fieldsC/` (before/after, dark and light, 390 wide).
+  **Follow-up ASSIST-FIELDS-C2 (Dec 26, the bandleader: "Remove the clear all and the other little sentence … staying
+  with the brighter gold color … just say tap any field to edit"):** the line is now "Tap any field to edit." and
+  nothing else (Leave them blank and Clear all are gone from the Assistant's line; a fill that isn't the Assistant's
+  keeps its "From your message · Clear all", and `OOT_ASSIST.clear()` still works). Every "+ Add …" prompt is the same
+  gold: text fields' placeholders were a pale #ffe08a (they read as white) while the "+ Add time" / "+ Add date" labels
+  showed the bright #f5c518; all are #f5c518 in dark and #7a5800 in light, set through `::placeholder` and
+  `::-webkit-input-placeholder` with `-webkit-text-fill-color` and opacity 1 (iOS Safari, Android Chrome). The
+  Assistant's grey "optional" is 13 px (was 12), the same as `OOT_ASSIST.optionalTag()`, so every form meets GO1's
+  13 px minimum. **Proof:** AI7 reads every "+ Add" prompt's computed colour and fill colour in dark and light (all
+  equal, opacity 1) and every "optional" at 13 px; AI7, AI8 and SB1 read the line as exactly "Tap any field to edit.".
+  Pictures: `assistant-pictures/fieldsC2/` (before/after, dark and light, 390 wide). Not yet seen on a real iPhone or
+  Android phone (headless Chromium only).
 - [x] **ASSIST-ONE-LINE** (Dec 26, the bandleader: "way too much narrative… you don't need to tell me how many pieces
-  of information you captured… be very concise"; final wording "Tap any filled-in field to edit."). When the Assistant
-  opened the form, its intro paragraph and the "Filled in N things…" note are replaced by one line, "Tap any filled-in
-  field to edit.", with two small links under it: Leave them blank (only while fields glow) and **Clear all** (it was
-  "Undo"; the older "Clear fills" on other fills is "Clear all" too, same job: takes off what was filled, keeps what
-  the person changed). Opened any other way, the form keeps its own intro. Forms with an intro paragraph that steps
+  of information you captured… be very concise"; final wording "Tap any field to edit.", ASSIST-FIELDS-C2). When the
+  Assistant opened the form, its intro paragraph and the "Filled in N things…" note are replaced by one line, "Tap any
+  field to edit.", with no links under it (Leave them blank and Clear all were removed, ASSIST-FIELDS-C2; the older
+  "Clear fills" on other fills is "Clear all", same job: takes off what was filled, keeps what the person changed). Opened any other way, the form keeps its own intro. Forms with an intro paragraph that steps
   aside: Gig offer, Pay me back. **Proof:** AI7 and AI8 (assist-ai), ASSIST-P0 (assist).
 - [x] **ASSIST-PREPARE-BUTTON** (Dec 26, the bandleader on "Done — fill it in": "I don't like that… prepare…
   generate form, something like that"). The Assistant's button says what it will make: Prepare gig offer, Prepare gig,
@@ -6473,7 +6484,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   fills the bar). The phone's rules rank what the words could mean (`OOT_ASSIST_PARSE.rank`, top 3 with scores;
   `intent()` unchanged for its callers). A clear ask shows **Best match** ("New gig · Blue Note · Fri Jan 8", one line
   on what it does, tags for what it understood) and one gold "Open New gig" that fills that form from the same words
-  (said once; the Prepare / glow / "Tap any filled-in field to edit." flow carries on), with up to two quiet "Or did
+  (said once; the Prepare / glow / "Tap any field to edit." flow carries on), with up to two quiet "Or did
   you mean" cards. Vague words ("share with the band") show equal choices with no primary. Nothing matching (after
   Search, and after asking the assistant worker once when there is one) says "I can't help with that one yet." with
   "Show everything I can do ›", today's full list, which is always under the bar too. Only real actions are offered

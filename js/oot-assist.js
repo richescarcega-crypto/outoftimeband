@@ -143,24 +143,26 @@
     X + '.oot-af-note .oot-af-from b{font-weight:700;}',
     // ASSIST-FIELDS-C (Dec 26, the bandleader picked option C): what the Assistant couldn't fill gets a 1.5px gold edge
     // with a soft gold glow, a gold "+ Add city" prompt inside it, and a grey "optional" by its label. A hint, never a
-    // blocker, and never red: a value, a tap into the field, or "Leave them blank" takes it off. Light mode: deeper gold.
+    // blocker, and never red: a value or a tap into the field takes it off. Light mode: deeper gold.
+    // ASSIST-FIELDS-C2 (Dec 26, the bandleader: "staying with the brighter gold color"): every "+ Add …" prompt, a text
+    // field's placeholder and the label over a time or date box alike, is the same bright gold as the edge (#f5c518);
+    // light mode: the deeper #7a5800 for contrast. ::placeholder plus -webkit-text-fill-color for iOS Safari, opacity 1
+    // because Firefox and older Android Chrome fade placeholders.
     X + '.oot-af-gap:is(input,textarea,select){border:1.5px solid #f5c518 !important;box-shadow:0 0 0 4px rgba(245,197,24,.32),0 0 14px 2px rgba(245,197,24,.32) !important;}',
     X + 'body.light .oot-af-gap:is(input,textarea,select){border-color:#b88a00 !important;box-shadow:0 0 0 4px rgba(245,197,24,.45),0 0 14px 2px rgba(245,197,24,.45) !important;}',
-    X + '.oot-af-gap:is(input,textarea)::placeholder{color:#ffe08a !important;-webkit-text-fill-color:#ffe08a !important;opacity:1 !important;font-style:normal !important;font-weight:600 !important;}',
+    X + '.oot-af-gap:is(input,textarea)::placeholder{color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;opacity:1 !important;font-style:normal !important;font-weight:600 !important;}',
+    X + '.oot-af-gap:is(input,textarea)::-webkit-input-placeholder{color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;opacity:1 !important;font-style:normal !important;font-weight:600 !important;}',
     X + 'body.light .oot-af-gap:is(input,textarea)::placeholder{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
+    X + 'body.light .oot-af-gap:is(input,textarea)::-webkit-input-placeholder{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
     // A time or date box can't show a placeholder: its empty "--:--" is hidden and a label sits over it instead.
     X + '.oot-af-gap.oot-af-native::-webkit-datetime-edit{opacity:0;}',
-    X + '.oot-af-ph{position:absolute;z-index:1;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#ffe08a;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
-    X + 'body.light .oot-af-ph{color:#7a5800;}',
-    X + '.oot-af-opt{display:inline;margin-left:6px;font:600 12px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
+    X + '.oot-af-ph{position:absolute;z-index:1;pointer-events:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden;color:#f5c518 !important;-webkit-text-fill-color:#f5c518 !important;font:600 16px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;}',
+    X + 'body.light .oot-af-ph{color:#7a5800 !important;-webkit-text-fill-color:#7a5800 !important;}',
+    X + '.oot-af-opt{display:inline;margin-left:6px;font:600 13px/1 "Exo 2",sans-serif;letter-spacing:0;text-transform:none;color:#a9b8d2;-webkit-text-fill-color:currentColor;}',
     X + 'body.light .oot-af-opt{color:#5b6b88;}',
-    // A form's own kept tag: 13 px, the gig offer form's smallest text (GO1 checks nothing on it is under 13 px).
-    X + '.oot-af-opt.oot-af-opt-keep{font-size:13px;}',
-    // The Assistant's one line at the top (it stands in for the form's own intro), with Leave them blank and Clear all under it.
+    // The Assistant's one line at the top (it stands in for the form's own intro): "Tap any field to edit." and nothing else.
     X + '.oot-af-note.oot-af-one{display:block;padding:0 !important;border:0;background:none;font:600 15px/1.35 "Exo 2",sans-serif;color:#e8f0ff;}',
-    X + 'body.light .oot-af-note.oot-af-one{background:none;color:#0b1830;}',
-    X + '.oot-af-note .oot-af-acts{display:flex;flex-basis:100%;justify-content:flex-end;gap:18px;align-items:center;}',
-    X + '.oot-af-note.oot-af-one .oot-af-acts{justify-content:flex-start;gap:20px;margin-top:2px;}'
+    X + 'body.light .oot-af-note.oot-af-one{background:none;color:#0b1830;}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-af-style')) return;
@@ -210,7 +212,7 @@
   function fill(spec) {
     inject();
     end();
-    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [], skip: false };
+    var s = { spec: spec, fields: [], ended: false, assistant: nextFromAssistant, blank: [], seen: [] };
     nextFromAssistant = false;
     (spec.fields || []).forEach(function (f) {
       if (f.value == null || str(f.value) === '') { if (!f.quiet) s.blank.push(f); return; }
@@ -269,7 +271,7 @@
       var needed = 0, gaps = 0;
       var reqEls = (s.spec.required || []).map(function (q) { return q.find(); }).filter(Boolean);
       var lit = function (el) {
-        var want = s.assistant && !s.skip && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
+        var want = s.assistant && el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'hidden' && el.type !== 'checkbox' &&
           !el.disabled && el.offsetParent !== null && !str(el.value).trim() && s.seen.indexOf(el) < 0 && doc.activeElement !== el;
         if (want) { glow(el, reqEls.indexOf(el) < 0); gaps++; } else unlit(el);
       };
@@ -308,15 +310,17 @@
    *  Assistant's fill gets one short line saying the filled fields can be changed; any other fill: as before. */
   function noteText(s) {
     if (!s.assistant || !s.count) return 'From your message';
-    // The glowing fields say "+ Add city" themselves, so the line speaks only of the filled ones (final wording, Dec 26).
-    return 'Tap any filled-in field to edit.';
+    // ASSIST-FIELDS-C2 (Dec 26, the bandleader: "just say tap any field to edit because that covers blank fields and
+    // populated fields"): one line for the filled fields and the glowing "+ Add …" ones alike.
+    return 'Tap any field to edit.';
   }
-  /** Clear all (the bandleader, Dec 26; it was "Undo" and "Clear fills"): takes off what was filled in, keeping anything
-   *  the person changed themselves. Leave them blank takes every glow off. */
+  /** The note's link. A fill that isn't the Assistant's (a past gig, a booked gig offer: "From your message") keeps its
+   *  Clear all, which puts the form back. The Assistant's line has none (ASSIST-FIELDS-C2, Dec 26, the bandleader:
+   *  "Remove the clear all"; Leave them blank went with it): each field is edited or emptied on its own, and closing
+   *  the form discards it, since nothing is sent before the form's own button. OOT_ASSIST.clear() still does the same. */
   function noteActs(s) {
     if (!s.assistant || !s.count) return '<button type="button" class="oot-af-clear">Clear all</button>';
-    return '<span class="oot-af-acts">' + (s.gaps ? '<button type="button" class="oot-af-clear oot-af-skip">Leave them blank</button>' : '') +
-      '<button type="button" class="oot-af-clear oot-af-undo">Clear all</button></span>';
+    return '';
   }
   function placeNote(s, want, needed) {
     var cur = doc.querySelector('.oot-af-note');
@@ -327,7 +331,6 @@
     if (cur && cur.parentNode === where.parent && (cur === where.before || cur.nextSibling === where.before)) {
       // Only the Assistant's note changes as fields fill in (another fill's note may carry its form's own words:
       // "From the gig offer").
-      // The line itself no longer changes, but its links do (Leave them blank goes once nothing glows).
       var fr = cur.querySelector('.oot-af-from'); if (s.assistant && fr) { if (fr.innerHTML !== words) fr.innerHTML = words; actsOf(s, cur); }
       return;
     }
@@ -339,16 +342,14 @@
     actsOf(s, cur);
     where.parent.insertBefore(cur, where.before && where.before.parentNode === where.parent ? where.before : where.parent.firstChild);
   }
-  /** The note's buttons: Clear all puts the form back; Leave them blank takes every glow off. */
+  /** The note's link, if it has one: Clear all puts the form back. */
   function actsOf(s, cur) {
-    var want = noteActs(s), have = cur.querySelector('.oot-af-acts, .oot-af-clear');
-    var box = cur.querySelector('.oot-af-acts') || cur.querySelector('.oot-af-clear');
-    if (box && box.outerHTML !== want) { var t = doc.createElement('div'); t.innerHTML = want; box.replaceWith(t.firstChild); }
-    var u = cur.querySelector('.oot-af-undo') || cur.querySelector('.oot-af-clear:not(.oot-af-skip)');
+    var want = noteActs(s), box = cur.querySelector('.oot-af-clear');
+    if (box && box.outerHTML !== want) {
+      if (want) { var t = doc.createElement('div'); t.innerHTML = want; box.replaceWith(t.firstChild); } else box.remove();
+    }
+    var u = cur.querySelector('.oot-af-clear');
     if (u) u.onclick = function (e) { e.preventDefault(); e.stopPropagation(); clear(s); };
-    var k = cur.querySelector('.oot-af-skip');
-    if (k) k.onclick = function (e) { e.preventDefault(); e.stopPropagation(); s.skip = true; refresh(s); };
-    return have;
   }
   /** Clear all: what the form held before, for every field the person hasn't changed since. */
   function clear(s) {

@@ -143,7 +143,7 @@ test('SB1-SB3 one bar and a big mic: a clear ask opens its form filled from the 
   assert.equal(await p.inputValue('#gd-venue'), 'Blue Note', 'filled from the same words, said once');
   assert.equal(await p.inputValue('#gd-date'), F.iso);
   assert.equal(await p.inputValue('#gd-loadin'), '6:00 PM');
-  assert.match(flat(await p.innerText('.oot-af-note')), /^Tap any filled-in field to edit\./);
+  assert.match(flat(await p.innerText('.oot-af-note')), /^Tap any field to edit\.$/);
   assert.equal(await bandData(B), data0, 'nothing written before the form\'s own Add gig');
   await closeForm(p);
 

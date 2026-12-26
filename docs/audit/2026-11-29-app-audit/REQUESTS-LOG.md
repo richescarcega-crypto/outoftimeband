@@ -1581,3 +1581,15 @@ it in other places too: sentence structure and word choice.
 - **Proof:** findreturn.browser.test.mjs (leader and musician, "flyer", "gig offer", "setlist", "pay", "rehearsal").
   Pictures: find-pictures/. Open: FIND-SETTINGS-DONE (Stage settings has only Done). Nothing is live until the next
   publish.
+## 465 — Dec 26: the bandleader on the Assistant's form line and its colours (ASSIST-FIELDS-C2)
+- His words: "Remove the clear all and the other little sentence whatever it was I forget the colors make sure you're
+  staying with the brighter gold color the highlight fields that don't have anything in them and instead of having a
+  field tap any filled in field to edit just say tap any field to edit because that covers building fields and
+  populated fields" ("building" is "blank" misheard by dictation).
+- **Built:** the Assistant's line reads "Tap any field to edit." with nothing under it (Leave them blank and Clear all
+  removed; other fills keep their Clear all). Every empty field's "+ Add …" prompt is the same bright gold #f5c518 as its
+  edge (text fields' placeholders were a pale #ffe08a that read as white); #7a5800 in light mode. The Assistant's grey
+  "optional" is 13 px, like the forms' own.
+- **Proof:** assist-ai AI7 (every "+ Add" prompt computes to the same colour in dark and light; "optional" 13 px; the
+  line exactly "Tap any field to edit."), AI8, assist-search SB1. Pictures: `assistant-pictures/fieldsC2/`. CHECKLIST
+  ASSIST-FIELDS-C (follow-up C2). Nothing is live until the next publish.

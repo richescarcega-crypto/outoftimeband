@@ -649,8 +649,10 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   const m = await marks(p);
   assert.equal(m.venue, 'Canyon Club'); assert.equal(m.date0, D.sat); assert.equal(m.loadin, '18:00'); assert.equal(m.settime, '20:00'); assert.equal(m.fee, '500');
   const nt = flat(await p.innerText('.oot-af-note'));
-  // ASSIST-ONE-LINE: one short line in place of the form's intro and the old count; Leave them blank and Clear all under it.
-  assert.equal(nt, 'Tap any filled-in field to edit. Leave them blank Clear all');
+  // ASSIST-ONE-LINE / ASSIST-FIELDS-C2: one short line in place of the form's intro and the old count, and nothing else
+  // (no Leave them blank, no Clear all).
+  assert.equal(nt, 'Tap any field to edit.');
+  assert.equal(await p.locator('.oot-af-note button').count(), 0, 'no links under the line');
   assert.equal(await p.isVisible('#reh-sheet .gof-form > .gof-help'), false, 'the form\'s own intro steps aside for the one line');
   const gaps = () => p.$$eval('#reh-sheet .oot-af-gap', (x) => x.map((e) => e.className.match(/gof-f-[a-z0-9]+/) ? e.className.match(/gof-f-[a-z0-9]+/)[0] : e.tagName));
   const g0 = await gaps();
@@ -668,18 +670,45 @@ test('AI7 the Canyon Club: the venue is read however it is dictated and survives
   assert.equal(look.cityPh, '+ Add city'); assert.match(look.cityEdge, /^1(\.5)?px rgb\(245, 197, 24\)$/, 'a 1.5px gold edge (Chrome snaps it to whole pixels at 1x)'); assert.ok(look.cityGlow, 'a soft gold glow');
   assert.match(look.cityLabel, /^City ?optional/); assert.equal(look.scOver, '+ Add time');
   assert.equal(look.venueShadow, 'none', 'the filled venue is plain: no gold stripe'); assert.equal(look.red, false, 'no red anywhere');
+  // ASSIST-FIELDS-C2: every "+ Add …" prompt is the same gold, a text field's placeholder ("+ Add city") and the label
+  // over a time or date box ("+ Add time", "+ Add date") alike: the bright #f5c518 of the edge in dark, #7a5800 in light.
+  // The "optional" tags are 13 px, the forms' smallest text (as OOT_ASSIST.optionalTag()). (A read of computed styles;
+  // the light theme is switched with body.classList, as the pictures are.)
+  const prompts = async (theme) => p.evaluate((t) => {
+    document.body.classList.toggle('light', t === 'light');
+    const cs = (el, pe) => getComputedStyle(el, pe);
+    const out = [];
+    document.querySelectorAll('#reh-sheet .oot-af-gap').forEach((el) => {
+      if (el.tagName === 'SELECT') return;
+      if (el._afPh || el.classList.contains('oot-af-native')) { const ph = el.parentNode.querySelector('.oot-af-ph'); if (ph) out.push([ph.textContent, cs(ph).color, cs(ph).webkitTextFillColor]); }
+      else if (/^\+ Add /.test(el.placeholder)) out.push([el.placeholder, cs(el, '::placeholder').color, cs(el, '::placeholder').webkitTextFillColor, cs(el, '::placeholder').opacity]);
+    });
+    const opts = Array.from(document.querySelectorAll('#reh-sheet .oot-af-opt')).map((o) => cs(o).fontSize);
+    document.body.classList.remove('light');
+    return { out, opts };
+  }, theme);
+  for (const [theme, want] of [['dark', 'rgb(245, 197, 24)'], ['light', 'rgb(122, 88, 0)']]) {
+    const { out, opts } = await prompts(theme);
+    const names = out.map((x) => x[0]);
+    for (const n of ['+ Add street address', '+ Add city', '+ Add time', '+ Add date']) assert.ok(names.includes(n), theme + ': ' + n + ' shows: ' + JSON.stringify(names));
+    for (const x of out) {
+      assert.equal(x[1], want, theme + ': ' + x[0] + ' is the same gold as every other prompt');
+      assert.equal(x[2], want, theme + ': ' + x[0] + ' fill colour (iOS Safari) is that gold too');
+      if (x.length > 3) assert.equal(x[3], '1', theme + ': ' + x[0] + ' is not faded');
+    }
+    assert.ok(opts.length >= 1 && opts.every((f) => f === '13px'), theme + ': every "optional" is 13 px: ' + JSON.stringify(opts));
+  }
+  // Pictures: wait for the brief "just filled" flash to finish, so the filled fields look as they stay.
+  if (process.env.OOT_ASSIST_SHOTS) await p.waitForTimeout(1800);
   await shoot(p, 'assistant-canyon-form-fieldsC');
   await p.locator('#reh-sheet .oot-af-gap').first().click();
   assert.equal((await gaps()).length, g0.length - 1, 'tapping into a lit field takes its glow off, typed in or not');
   // A value takes the glow, the prompt and "optional" off.
   await p.fill('#reh-sheet .gof-f-city', 'Port Fiction');
   await p.waitForFunction(() => { const c = document.querySelector('#reh-sheet .gof-f-city'); return !c.classList.contains('oot-af-gap') && !c.closest('label').querySelector('.oot-af-opt'); });
-  await p.fill('#reh-sheet .gof-f-city', '');
-  await p.click('.oot-af-note .oot-af-skip');
-  await p.waitForFunction(() => !document.querySelector('#reh-sheet .oot-af-gap'));
-  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any filled-in field to edit. Clear all', 'Leave them blank: every glow off');
-  assert.equal(await p.evaluate(() => document.querySelectorAll('#reh-sheet .oot-af-opt, #reh-sheet .oot-af-ph').length), 0, 'and every prompt and tag with it');
   assert.equal(await p.getAttribute('#reh-sheet .gof-f-city', 'placeholder'), 'Optional', 'the form\'s own placeholder is back');
+  await p.fill('#reh-sheet .gof-f-city', '');
+  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any field to edit.', 'the line stays the same as fields change');
   // An empty required field says "Required" in plain words.
   await p.fill('#reh-sheet .gof-f-venue', '');
   await p.waitForFunction(() => /Venue ?Required/.test((document.querySelector('#reh-sheet .reh-sheet-box') || {}).innerText || ''));
@@ -745,7 +774,7 @@ test('AI8 a blackout date by talking, on a 360-wide Android: the question and th
   assert.ok(await p.evaluate(() => document.querySelectorAll('#gd-body .oot-af-flash').length >= 1), 'the filled date glows for a moment');
   const m = await marks(p);
   assert.ok(m.date === D.fri || m.date === D.sat, JSON.stringify(m));
-  assert.match(flat(await p.innerText('.oot-af-note')), /^Tap any filled-in field to edit\.( Leave them blank)? Clear all$/);
+  assert.equal(flat(await p.innerText('.oot-af-note')), 'Tap any field to edit.');
   assert.equal(flat(await p.textContent('#gd-body .av-save')), 'Mark unavailable', 'the button says what it does');
   assert.equal(await bandData(B), data0, 'nothing written before Mark unavailable');
   await shoot(p, 'assistant-blackout-form', '#gd-body');
