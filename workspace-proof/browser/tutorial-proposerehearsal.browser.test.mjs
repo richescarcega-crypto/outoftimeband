@@ -45,6 +45,7 @@ const BAND = BANDS.harbor.name;
 import { bandArt, artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { toastTap, keepCut } from './tutorial-recut.mjs';
+import { stillFor } from './tutorial-holddim.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -108,6 +109,11 @@ async function voteOff(page, answers) {
   await J.openTab(page, 'home', '#home-menu-btn');
   const ask = page.locator(CARD + '[data-mode="owe"] .rvc-choose');
   await ask.waitFor({ state: 'visible', timeout: 20000 });
+  // REHVOTE-TAP-MISSED (CI shard 5, Dec 26): the tap waits for Home to finish loading, as a person's eye would. The band
+  // photo arrives a moment after the card shows, and the logo panel gives it room (oot-home-fit.js), moving the card
+  // about 20 px up; a tap aimed before that landed under Choose dates and opened nothing.
+  await page.waitForFunction(() => { const s = document.getElementById('oot-home-photo'); const i = s && s.querySelector('.oot-home-photo-img'); return !!s && s.getAttribute('data-state') !== 'loading' && (!i || (i.complete && i.naturalWidth > 0)); }, null, { timeout: 15000 });
+  await stillFor(page, ask, 600, 15000);
   await ask.click();
   await page.waitForSelector('#reh-sheet .reh-vote-row');
   for (const [i, a] of answers.entries()) await page.locator('#reh-sheet .reh-vote-row').nth(i).locator(`.reh-answer[data-answer="${a}"]`).click();
