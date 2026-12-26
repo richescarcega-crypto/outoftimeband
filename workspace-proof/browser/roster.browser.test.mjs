@@ -153,8 +153,9 @@ async function rm1(sender) {
   await page.click('#oot-invite .inv-create');
   await page.waitForSelector('#oot-invite .inv-link');
   await page.click('#oot-invite .inv-close');
-  // Mates ⋮ says the invitations are under Invite a musician.
-  await page.click('#band-roster-menu-btn');
+  // Mates ⋮ says the invitations are under Invite a musician. (CLOSE-BACK-ALL: closing Invite brings back the ⋮ it was
+  // opened from, at once since MENU-RETURN-FLASH; a quick tap on ⋮ used to land in the 200 ms before it came back.)
+  await page.locator('#band-roster-action-backdrop[data-oot-returned] #band-roster-action-sheet').waitFor({ state: 'visible', timeout: 4000 });
   assert.match(await page.innerText('#band-roster-action-sheet .rm-invite'), /or see pending invitations/);
   await page.locator('#band-roster-action-sheet .rm-invite').click();
   await page.locator('#oot-invite .inv-row[data-status="pending"]', { hasText: 'Wrong person' }).locator('.inv-revoke').click();

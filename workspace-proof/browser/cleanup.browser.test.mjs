@@ -232,6 +232,9 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.waitForSelector('#contact-modal.on #ct-name');
   assert.equal(await page.innerText('#contact-save-btn'), 'Save changes');
   await page.locator('#contact-modal.on [onclick*="clM"]').first().click().catch(() => phoneBack(page));
+  // CLOSE-BACK-ALL: closing it brings back the contact's ⋮ it was opened from, at once since MENU-RETURN-FLASH (a tap
+  // made in the 200 ms before it came back used to go to the page under it): its ×, as a person would.
+  await J.closeOverlays(page);
   // Mates ⋮: Invite a musician (always there for leaders; the big panel is only a first-time setup aid), no Add member.
   await page.click('#band-roster-menu-btn');
   const matesItems = await page.$$eval('.songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
