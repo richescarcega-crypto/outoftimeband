@@ -6298,6 +6298,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 
 - [ ] **LESSON-SWITCH-NAME** (Dec 26, bandleader watching the overview): the top-right band button is "Bands" in the app, but three lessons still show and say "Switch": overview (0:35 "Tap Switch to choose a band"), second-band (3:13, 4:12, 4:17), remove-member (0:35). Hard rule "say it = show it": re-film all three. Batched with the re-films the in-flight Pay tab, Assistant, rehearsal vote card, Contacts and Calendar menu changes need, so the overview is filmed once on the build that will ship. Proof: kit checks + no "Switch" in the three .vtt files; frames show "Bands".
   - [x] second-band re-filmed Dec 26 (rev b650d25b): no "Switch" in its .vtt; the bar reads Bands in every frame.
+  - [x] remove-member re-filmed Dec 26 (2:20, rev 6a3c1f63): "The Bands button at the top switches between them", Bands
+    ringed on both phones; no "Switch" button named in its .vtt. Kit checks, TS-QUIET and tutorial-removemember pass;
+    frames watched.
 
 - [ ] **OVERVIEW-ASSISTANT** (Dec 26, bandleader: "you need to add the Assistant and it needs to be a highlight"). The overview re-film (batched with LESSON-SWITCH-NAME, after the Assistant redesign, Pay tab, rehearsal vote card, Contacts and Calendar menu land) gets a featured Assistant section: pick a task, say the details, the form fills itself, post. Also short beats for gig offers and rehearsal votes, which the overview never shows today. A standalone "Ask the Assistant" lesson is filmed at the same time. Follow TUTORIAL-STYLE HARD RULES (say it = show it; nothing sent until the form's own button). Proof: kit checks; the Assistant section is in the overview's chapter list.
 - [x] **CAL-KEY-OVER-LOGO** (Dec 26, bandleader on his Android phone: "The calendar key is sitting on the logo; it
