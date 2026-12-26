@@ -895,12 +895,8 @@ body.light #oot-flyer .fly-start span, body.light #oot-flyer .fly-edit-status{co
 .fly-fmt-note{font-size:13px;margin-top:4px;text-align:center;}
 #oot-flyer .fly-status{margin:2px 0 8px;}
 .fly-saved-note{margin-top:8px;font-size:13.5px;}
-/* Request 155: Send to band chat, offered on the saved view right after a save. */
-#oot-flyer .fly-send-offer{display:grid;gap:6px;margin:0 0 10px;}
-#oot-flyer .fly-send-offer .onb-primary{width:100%;margin:0;}
-#oot-flyer .fly-send-offer .onb-muted{font-size:13.5px;text-align:center;}
-#oot-flyer .fly-send-done{padding:8px 10px;border-radius:8px;background:rgba(6,214,160,.10);border:1px solid rgba(6,214,160,.4);color:#c9f5e8;font-size:13.5px;font-weight:700;}
-body.light #oot-flyer .fly-send-done{background:#e3f7f0;color:#0b5e48;border-color:#5cc7a6;}
+/* FLYER-ONE-SHARE (Dec 26): the saved notice's second line points to Share (the one way to send it). */
+#oot-flyer .fly-status-hint{margin-top:3px;font-weight:400;opacity:.92;}
 #oot-flyer .fly-orig-actions{margin-top:8px;}
 #oot-flyer-import .fim-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;}
 #oot-flyer-import .fim-types{margin-top:6px;font-size:13.5px;}
@@ -1975,6 +1971,9 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-posted{ color: #9b1c2c; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-carry-row{ color: #2f2400; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-status{ background: #e3f7f0; border-color: #5cc7a6; color: #0b5e48; }
+/* FLYER-ONE-SHARE (Dec 26): the saved flyer's notice (Saved · version · by, and Tap Share…) read pale mint on mint in light;
+   it takes the same light green as the editor's notes. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer[data-view="saved"] .fly-card > .fly-status:not(.fly-status-old){ background: #e3f7f0; border-color: #5cc7a6; color: #0b5e48; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-warning{ color: #7a4b00; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .fly-private{ color: #a3202f; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11):not(#_12) body.light #oot-flyer .fly-notes .onb-muted{ color: #4b5f84; }
@@ -2002,8 +2001,6 @@ body.light .songs-sheet-btn-val{ color: #1f6fd6; }
 /* FLYER-SAVED-HEAD (Dec 23 review): the gig name and date under "Flyer" wrap to a second line instead of being cut
    off by Share. */
 #oot-flyer .fly-head .fly-head-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
-/* FLYER-SAVED-HEAD: "Sent to band chat" takes the Send button's place at its height, so the image below doesn't jump. */
-#oot-flyer .fly-send-offer .fly-send-done{ box-sizing:border-box; min-height:var(--fly-send-h, 48px); display:flex; align-items:center; justify-content:center; }
 
 /* SETLIST-SUB-CUT (Dec 24): the open setlist's gig line ("Pier Street Social · Pier Street Hall · Har…") may take two
    lines, split evenly, instead of being cut. Closed cards keep one line. */

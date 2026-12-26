@@ -1504,3 +1504,15 @@ it in other places too: sentence structure and word choice.
   sheet); IDATE-ACTION-ROW-SPACE (found, not changed).
 - **Proof:** unit delete-controls DEL1–DEL5; browser gigofferdelete, availability, calendarviews, gigoffer,
   tutorial-gigoffer, busymark. Pictures in the bandleader's delete-pictures/v3. Nothing is live until the next publish.
+
+## 459 — Dec 26: the bandleader on the saved flyer: "There's a share button and a send to band button that seems a bit duplicative" (FLYER-ONE-SHARE)
+- His words: "There's a share button and a send to band button that seems a bit duplicative"; on the proposal picture
+  (yellow button gone, flyer moves up, the Saved notice points to Share): "Yes make the change".
+- **Built:** the saved flyer's yellow "💬 Send to band chat" button and the line under it are gone. The green notice
+  gets a second line: "Tap Share to send it to the band chat or other apps." Share → Band chat (first in the sheet)
+  asks "Send flyer to <band>?" and posts it; a version 2 or later says "This replaces the earlier flyer" and bandmates'
+  chat marks the earlier flyer "Older flyer — replaced by version N below" (the same post the old button made).
+  The Assistant's flyer note and the flyer lesson's script now say Share → Band chat → Send.
+- **Proof:** FS1 (flyerstory: version 2 saved, the notice checked, Share → Band chat → Send, Dana sees v1 replaced),
+  FQ1, TUT-FLY, TUT-Y. Pictures: `flyer-pictures/share-one/`. CHECKLIST FLYER-ONE-SHARE; the two flyer lessons that
+  show the old button are on FLYER-ONE-SHARE-REFILM. Nothing is live until the next publish.

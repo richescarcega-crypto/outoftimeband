@@ -120,12 +120,15 @@ test('FQ1 a ticket link becomes a QR code on the flyer, can be turned off, and s
   const doc = Object.entries(await listDocs(testEnv, `bands/${B}/flyers`)).find(([id]) => !id.includes('__v'))[1];
   assert.equal(doc.qrOff, false);
   assert.equal(doc.extras.tickets, LINK);
-  // FLYER-SAVED-HEAD: tapping Send to band chat doesn't move the saved image (the button row turns into a "Sent" line).
+  // FLYER-SAVED-HEAD / FLYER-ONE-SHARE (Dec 26): sending it (Share → Band chat → Send) doesn't move the saved image.
   const imgTop = () => page.$eval('#oot-flyer .fly-saved-img', (e) => Math.round(e.getBoundingClientRect().top));
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-saved-img').complete);
   const top0 = await imgTop();
-  await page.click('#oot-flyer .fly-send-now');
-  await page.waitForSelector('#oot-flyer .fly-send-done');
+  assert.equal(await page.locator('#oot-flyer .fly-send-now').count(), 0, 'one way to send it: Share');
+  await page.click('#oot-flyer .fly-share');
+  await page.click('#oot-flyer-share .fsh-chat');
+  await page.click('#app-confirm-ok');
+  await waitForToast(page, (t) => t.text === 'Flyer posted to band chat');
   await page.waitForFunction(() => document.querySelector('#oot-flyer .fly-saved-img')?.complete);
   await shot(page, 'fq1-e-sent');
   { const top1 = await imgTop(); assert.ok(Math.abs(top1 - top0) <= 4, `the saved image stays put after Send: ${top0} → ${top1}`); }

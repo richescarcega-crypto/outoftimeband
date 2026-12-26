@@ -617,7 +617,7 @@
   }
 
   R.register('flyer', {
-    label: 'Flyer words', button: 'Save flyer', sends: 'Saves the flyer; Send to band chat then posts it for everyone.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can make the gig\u2019s flyer.',
+    label: 'Flyer words', button: 'Save flyer', sends: 'Saves the flyer; Share → Band chat then posts it for everyone.', roles: LEADERS, deny: 'Only the bandleader (owner or admin) can make the gig\u2019s flyer.',
     // Only the wording: date, time, venue and address always come from the gig itself; the picture and layout stay
     // with the person.
     clean: function (o) { return pick(o, ['gigId', 'date', 'catch', 'message', 'doors', 'cover', 'tickets'], 300); },

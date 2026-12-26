@@ -9,7 +9,7 @@
 // flyer only (a sample background, then an upload) — Home and the first flyer stay as they were. He changes the
 // band photo from Home (WebP). Then he moves the first gig: the saved flyer keeps the old date, the gig card says
 // "Update flyer", Dana's copy in chat says the gig moved; he makes a revised copy, saves version 2 and sends it;
-// Dana sees which is current and the earlier one marked as replaced.
+// Dana sees which is current and the earlier one marked as replaced. Every send is Share → Band chat → Send (FLYER-ONE-SHARE).
 //
 // Shortcuts that remain (named, per CLAUDE.md):
 //   - `?accounts=1` and the emulator test build; phones emulated with Playwright (Galaxy-sized, 412×770);
@@ -304,7 +304,7 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   await page.click('#oot-flyer .fly-close');
   await pause(page, 600);
   await openFlyer(page, { months: 1, day: 12 }, 500);
-  assert.match(await page.innerText('#oot-flyer .fly-status'), /^✓ Saved · by Rich$/, 'the saved confirmation sits by the header');
+  assert.match((await page.innerText('#oot-flyer .fly-status')).replace(/\s+/g, ' '), /^✓ Saved · by Rich Tap Share to send it to the band chat or other apps\.$/, 'the saved confirmation sits by the header, and points to Share (FLYER-ONE-SHARE)');
   assert.match(await page.innerText('#oot-flyer .fly-saved-note'), /Changing the band photo later won't change it\./);
   assert.equal(await page.evaluate(() => _ootFly.design), 'venue-art');
   await pause(page, 600);
@@ -462,6 +462,10 @@ test('FS1 practice band artwork with one action (and again, adding nothing); por
   assert.deepEqual(lay.overflow, []);
   await page.locator('#oot-flyer .fly-canvas').screenshot({ path: path.join(OUT, 'fs1-preview-v2.png') });
   await saveFlyer(page, 'Revised flyer saved — version 2 (version 1 is kept)');
+  // FLYER-ONE-SHARE (Dec 26): the saved notice points to Share, the one way to send it; no second Send button.
+  assert.match((await page.innerText('#oot-flyer .fly-status')).replace(/\s+/g, ' '), /^✓ Saved · version 2 · by .+ Tap Share to send it to the band chat or other apps\.$/);
+  assert.equal(await page.locator('#oot-flyer .fly-send-now, #oot-flyer .fly-send-offer').count(), 0);
+  await shot(page, 'fs1-m2-saved-v2-share');
   const confirm2 = await sendFlyer(page);
   assert.match(confirm2, /This posts the saved flyer/);
   flyers = await listDocs(testEnv, `bands/${B}/flyers`);

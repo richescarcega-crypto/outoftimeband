@@ -6346,3 +6346,24 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 
 - [x] **REHVOTE-TAP-MISSED** (Dec 26, CI shard 5 at 2223d00): TUT-R tapped the Home rehearsal card's Choose dates on a bandmate's freshly signed-in phone and the vote sheet never opened. Not a broken button: the card and `_ootRehOpenVote` work (15+ local passes; 3 earlier CI passes with the same card). Measured on Dana's phone: the card first showed at y 347, then about 0.8 s later moved to y 325 when the band photo arrived and the logo panel gave it room (oot-home-fit.js: hero 305 → 283 px, photo 235 → 257 px). A tap aimed before the move lands under the button. The test now waits, as a person's eye would, for Home's photo to finish loading and the card to hold still for 0.6 s, then taps for real (no page.evaluate shortcut). Proof: tutorial-proposerehearsal and rehvotecard pass locally (emulators, private ports).
 - [ ] **HOME-PHOTO-SHIFT** (found with REHVOTE-TAP-MISSED): on a phone that has just signed in, Home's cards (the rehearsal vote card, gig offer card, twin pills) move about 20 px up a moment after Home shows, once the band photo loads and the logo panel shrinks. Who gets stuck: a musician who taps Choose dates, Yes or a pill in that moment taps the wrong spot or nothing. A fix changes Home's layout (keep the logo panel's height until the photo is known, or size it before the photo arrives), so it needs the bandleader's yes and a dark/light side-by-side. Proof would be: the card's position sampled every frame from sign-in holds still after it first shows, on a one-band and a two-band account.
+- [x] **FLYER-ONE-SHARE** (No accidental duplicates rule, Dec 25; the bandleader, Dec 26: "There's a share button and a
+  send to band button that seems a bit duplicative", then "Yes make the change"). The saved flyer showed the header's
+  ⇧ Share (whose sheet offers Band chat first) and, under the Saved notice, a big yellow "💬 Send to band chat" with
+  "Posts it to <band>'s chat for everyone." / "Everyone gets the new one; the earlier one in chat shows as replaced."
+  The yellow button and its line are gone, so the flyer moves up; the Saved notice's second line reads "Tap Share to
+  send it to the band chat or other apps." (leaders, who can save; bandmates viewing see no hint). Share → Band chat
+  was already the same post (`_ootFlyerSend`: shareType `flyer:<gig>:<version>:<date>`, "This replaces the earlier
+  flyer." on version 2+), so chat still marks the earlier flyer "Older flyer — replaced by version N below"; it asks
+  first ("Send flyer to <band>?"), as it always did. Also updated: the Assistant's flyer note (js/oot-assist.js "Share
+  → Band chat then posts it"), the flyer lesson script (send, send2, send3: Share, Band chat, Send). The Find index and
+  Help text didn't name the button. In light mode the notice was pale mint text on mint (hard to read, live today); it now
+  takes the editor notes' light green (#0b5e48 on #e3f7f0). **Who got stuck:** a leader wondering which of two send buttons to use.
+  **Proof:** FS1 (flyerstory.browser.test.mjs: a leader saves version 2, the notice and no second button are checked,
+  Share → Band chat → Send, the bandmate sees the new flyer current and version 1 replaced), FQ1 (flyerqr: sending
+  through Share doesn't move the image), TUT-FLY, TUT-Y, FI (flyerimport) and BF1 (brand-flyer) (the saved notice). Pictures:
+  `flyer-pictures/share-one/` (before and after, 390 wide, dark and light).
+- [ ] **FLYER-ONE-SHARE-REFILM** (batched re-film; don't film alone) The filmed **flyer** lesson (samples/tutorials/flyer:
+  "To post the flyer for the whole band, tap Send to band chat") taps the removed yellow button; its script now says
+  Share → Band chat → Send. The filmed **gig-flyer** lesson shows the yellow button under the Saved notice (it already
+  sends with Share). **Who gets stuck:** a viewer looking for a button that's gone. **Proof:** both re-filmed
+  (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, TS-QUIET passes.

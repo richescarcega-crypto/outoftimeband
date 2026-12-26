@@ -5,7 +5,7 @@
  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes; Rosa Diaz subs",
  "leader": "Pat Rivera (fictional bandleader)",
  "musician": "Sam Okafor (fictional bass player)",
- "note": "Re-scripted Dec 23 after the independent frame review: every piece named is ringed as it's said; the logo is really moved and resized on camera; Share and the update-later line are left to their own lessons; the save note is said while it's up.",
+ "note": "Dec 26 (FLYER-ONE-SHARE): the saved view's Send to band chat button is gone; the lesson sends with Share, Band chat, Send (the Share sheet's own path, which asks first). Re-scripted Dec 23 after the independent frame review: every piece named is ringed as it's said; the logo is really moved and resized on camera; Share and the update-later line are left to their own lessons; the save note is said while it's up.",
  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last line names the next lesson in Help (TUT-RECUT rule 3), said over the app, not a card.",
  "lines": [
   {
@@ -224,9 +224,22 @@
   {
    "id": "send",
    "who": "pat",
-   "text": "To post the flyer for the whole band, tap Send to band chat.",
+   "text": "To post the flyer for the whole band, tap Share.",
    "taps": [
-    "Send to band chat"
+    "Share"
+   ]
+  },
+  {
+   "id": "send2",
+   "who": "pat",
+   "text": "Tap Band chat."
+  },
+  {
+   "id": "send3",
+   "who": "pat",
+   "text": "Tap Send.",
+   "taps": [
+    "Send"
    ]
   },
   {

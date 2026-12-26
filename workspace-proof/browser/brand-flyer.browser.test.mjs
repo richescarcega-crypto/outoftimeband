@@ -496,7 +496,7 @@ test('BF1 two bands brand their app and make flyers for gigs at the same venue; 
   const branding = (await listDocs(testEnv, `bands/${ALPHA}/branding`)).current;
   assert.notEqual(branding.homePhoto.assetId, alphaFlyer.backgroundAssetId, 'Home now shows a different photo');
   await makeFlyer(avery.page, { months: 2, day: 16 });
-  assert.match(await avery.page.innerText('#oot-flyer .fly-status'), /^✓ Saved · by Avery Alpha$/);
+  assert.match((await avery.page.innerText('#oot-flyer .fly-status')).replace(/\s+/g, ' '), /^✓ Saved · by Avery Alpha Tap Share to send it to the band chat or other apps\.$/);
   assert.match(await avery.page.innerText('#oot-flyer .fly-saved-note'), /Changing the band photo later won't change it\./);
   assert.equal(await avery.page.getAttribute('#oot-flyer .fly-saved-img', 'src'), alphaFlyer.export, 'the saved poster opens first');
   assert.equal(await avery.page.evaluate(() => _ootFly.bg), alphaFlyer.backgroundAssetId, 'editor reopens with the approved image');

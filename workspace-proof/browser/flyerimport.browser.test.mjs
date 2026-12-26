@@ -144,7 +144,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   await page.click('#oot-flyer .fly-save');
   await waitForToast(page, (t) => t.text === 'Flyer saved');
   await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-saved-img');
-  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rich · your finished poster');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rich · your finished poster Tap Share to send it to the band chat or other apps.');
   const head = await page.$eval('#oot-flyer .fly-head', (h) => h.getBoundingClientRect().bottom);
   const status = await page.$eval('#oot-flyer .fly-status', (h) => h.getBoundingClientRect());
   const art = await page.$eval('#oot-flyer .fly-saved-img', (h) => h.getBoundingClientRect().top);
@@ -209,7 +209,7 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   assert.equal((await flyerDoc()).version, 1);
   await J.closeOverlays(page);
   await openFlyer(page, g);
-  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rich · your finished poster', 'the saved poster is what opens');
+  assert.equal(flat(await page.innerText('#oot-flyer .fly-status')), '✓ Saved · by Rich · your finished poster Tap Share to send it to the band chat or other apps.', 'the saved poster is what opens');
   assert.deepEqual(errors, []);
   await rich.ctx.close();
 });

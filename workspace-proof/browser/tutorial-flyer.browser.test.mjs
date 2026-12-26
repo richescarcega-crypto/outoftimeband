@@ -3,7 +3,7 @@
 // and Pier Street Social on Saturday Dec 19 at Pier Street Hall, Harbor City, with no flyer yet.
 // Trimmed for request 269 (Dec 15, the bandleader's outline). Pat: Calendar → Dec 19 → the card's Make flyer (ringed)
 // → the gig's details → Make flyer → Use a photo → Choose a photo → a busy photo, swapped with Choose a different photo
-// → Fill & reposition → Zoom → Use this image → Save flyer → Share (its sizes described) → Send to band chat; one line on
+// → Fill & reposition → Zoom → Use this image → Save flyer → Share → Band chat → Send (FLYER-ONE-SHARE, Dec 26); one line on
 // Update flyer when the gig changes. Sam: Chat → Band Chat → the flyer, marked Current flyer; then the next lesson.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/flyer/ and tutorials/.
@@ -366,22 +366,32 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await tapToast(R, pat, '#oot-flyer .fly-save', 'Save', 'saved', /^Flyer saved$/, P);
   await p.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
   await flyShot(p, '3-saved');
-  assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera 💬 Send to band chat Posts it to Harbor Street Band's chat for everyone\. This is the image bandmates get\./);
+  // FLYER-ONE-SHARE (Dec 26): one way to send it, the header's Share; the notice says so and no second Send button is shown.
+  assert.match(flat(await p.innerText('#oot-flyer')), /✓ Saved · by Pat Rivera Tap Share to send it to the band chat or other apps\. This is the image bandmates get\./);
+  assert.equal(await p.locator('#oot-flyer .fly-send-now, #oot-flyer .fly-send-offer').count(), 0, 'no Send to band chat button beside Share');
   // Review r1-D: the "Flyer saved" toast covered the date line; the status is said once it has faded (it comes after
   // the save's write, so it is waited for first).
   await toastFaded(p);
   R.say(pat, 'status');
   if (RECORD) { await R.spot(pat, p.locator('#oot-flyer .fly-status')); await R.untilPause(1, 0.55); await R.spot(pat, p.locator('#oot-flyer .fly-saved-img')); await R.until(1, 0.3); await R.unspot(pat); }   // review r11: "by Pat Rivera" ringed to its end
-  // Share is described (its sizes); Send to band chat is tapped, and the flyer is followed to Sam's phone (review r1-D:
-  // the title promises sharing, CLAUDE.md: finish at what bandmates see).
+  // Share → Band chat → Send, and the flyer is followed to Sam's phone (review r1-D: the title promises sharing,
+  // CLAUDE.md: finish at what bandmates see). The Share sheet's Band chat asks first (Send flyer to …?).
   const shareBtn = p.locator('#oot-flyer .fly-share');
   assert.match(flat(await shareBtn.innerText()), /Share/);
-  const sendNow = p.locator('#oot-flyer .fly-send-now');
-  assert.match(flat(await sendNow.innerText()), /^💬 Send to band chat/);
   R.say(pat, 'send');
-  await tapToast(R, pat, sendNow, 'Send to band chat', 'sent', /^Flyer posted to band chat$/, P);
-  await p.locator('#oot-flyer .fly-send-done').waitFor({ state: 'visible', timeout: 10000 });
-  if (!RECORD) await Pend.settle(pat);   // review r9: the toast line's own hold already shows Sent; a second hold was dead air
+  await R.tap(pat, shareBtn, 'Share', 0.3);
+  const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
+  await chatBtn.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to Harbor Street Band');
+  await P.settle(pat);
+  R.say(pat, 'send2');
+  await R.tap(pat, chatBtn, null, 0.6);
+  await p.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.match(flat(await p.innerText('#app-confirm')), /^Send flyer to Harbor Street Band\? This posts the saved flyer/);
+  await P.settle(pat);
+  R.say(pat, 'send3');
+  await tapToast(R, pat, '#app-confirm-ok', 'Send', 'sent', /^Flyer posted to band chat$/, P);
+  if (!RECORD) await Pend.settle(pat);   // review r9: the toast line's own hold is enough
   R.seg.end(g, pat);
 
   // ── Sam: the flyer in Band Chat. ──

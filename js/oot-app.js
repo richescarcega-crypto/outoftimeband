@@ -17245,27 +17245,19 @@ function _ootFlyerDraw(){
   if(F.view === 'saved'){
     var share = '<button type="button" class="oot-view-action fly-share" aria-label="Share flyer">⇧ Share</button>';
     // The saved version's confirmation sits with the header (never over the art); what it means goes under the art.
-    // FLYER-SAVED-HEAD: when Send turns into "Sent", that block keeps its height so the image below doesn't jump.
-    var offerWas = ov.querySelector('.fly-send-offer'), offerH = offerWas ? offerWas.getBoundingClientRect().height : 0;
+    // FLYER-ONE-SHARE (Dec 26): the header's Share is the one way to send it (its sheet offers Band chat first), so the
+    // notice says so instead of a second "Send to band chat" button. A new version sent from there replaces the earlier one in chat.
     ov.innerHTML = '<div class="onb-card oot-sheet-card fly-card">' + _ootFlyerHead('Flyer', sub, 'fly-close', share) +
-      '<div class="fly-status" role="status">✓ Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + (F.saved.design === 'finished' ? ' · your finished poster' : '') + (_ootFlyerIsOriginal(F.saved) ? ' · original artwork' : '') + '</div>' +
+      '<div class="fly-status" role="status">✓ Saved' + (F.saved.version > 1 ? ' · version ' + F.saved.version : '') + (F.saved.approvedBy ? ' · by ' + _ootE(_ootRehName(F.saved.approvedBy)) : '') + (F.saved.design === 'finished' ? ' · your finished poster' : '') + (_ootFlyerIsOriginal(F.saved) ? ' · original artwork' : '') +
+        (!F.viewOnly ? '<div class="fly-status-hint">Tap Share to send it to the band chat or other apps.</div>' : '') + '</div>' +
       (F.viewOnly && F.review && F.review.length ? '<div class="fly-status fly-status-old">The gig has changed since this flyer was made (' + _ootE(_ootFlyerWhat(F.review)) + '). A bandleader can update it.</div>' : '') +
       (!F.viewOnly && _ootFlyerIsOriginal(F.saved) && F.review && F.review.length ? '<div class="fly-status fly-status-old fly-orig-changed">The gig has changed since this poster was made:' + F.review.map(function(r){ return '<div class="fly-review-line">' + _ootE(String(r).replace(/ changed from /, ': ').replace(/ to /, ' → ')) + '</div>'; }).join('') + 'The original artwork stays until you choose to replace it.' +
         '<div class="fly-orig-actions">' + _ootBtn('secondary', 'Make a new design…', 'fly-orig-replace') + '</div></div>' : '') +
-      // Request 155: right after a save (first or revised), one tap sends it to band chat. Nothing is sent until tapped.
-      (!F.viewOnly && F.justSaved === (F.saved.version || 1) ? (F.postedVersion === (F.saved.version || 1)
-        ? '<div class="fly-send-offer"><div class="fly-send-done" role="status">✓ Sent to band chat</div><div class="onb-muted">Everyone in the band can open it from the chat.</div></div>'
-        : '<div class="fly-send-offer">' + _ootBtn('primary', '💬 Send to band chat', 'fly-send-now') + '<div class="onb-muted">' + ((F.saved.version || 1) > 1 ? 'Everyone gets the new one; the earlier one in chat shows as replaced.' : 'Posts it to ' + _ootE(_ootBandName()) + '\'s chat for everyone.') + '</div></div>') : '') +
       '<button type="button" class="fly-saved-tap" aria-label="Open the saved flyer full screen"><img class="fly-saved-img" alt="Saved flyer" src="' + F.saved.export + '"></button>' +
       '<div class="onb-muted fly-saved-note">This is the image bandmates get. Changing the band photo later won\'t change it.</div></div>';
     ov.querySelector('.fly-close').onclick = _ootFlyerClose;
     ov.querySelector('.fly-saved-tap').onclick = _ootFlyerOpenExport;
     ov.querySelector('.fly-share').onclick = _ootFlyerShareSheet;
-    var offerNow = ov.querySelector('.fly-send-offer');
-    if(offerNow && offerH && offerNow.querySelector('.fly-send-done')) offerNow.style.minHeight = Math.round(offerH) + 'px';
-    var sendNow = ov.querySelector('.fly-send-now');
-    // Lesson review r11 (Dec 23): the button answers the tap at once ("Sending…"); it looked untouched until the post landed.
-    if(sendNow) sendNow.onclick = function(){ var was = sendNow.innerHTML; sendNow.disabled = true; sendNow.textContent = 'Sending…'; setTimeout(function(){ if(document.body.contains(sendNow)){ sendNow.disabled = false; sendNow.innerHTML = was; } }, 8000); _ootFlyerSend(null, { confirmed: true }); };
     var rep = ov.querySelector('.fly-orig-replace'); if(rep) rep.onclick = _ootFlyerReplaceOriginal;
     if(!F.viewOnly){
       var more = _ootPopKebab('Flyer options', function(btn){
@@ -17933,7 +17925,6 @@ function _ootFlyerSave(){
       var wasRevision = !!(prev && F.revising);
       _ootBeta('flyer.saved');
       F.saved = doc; F.touched = false; F.review = []; F.revising = null; F.reuse = null; F.carry = null; F.view = 'saved'; F.sel = null; F.undo = []; _ootFlyerCache[String(F.ev.id)] = doc;
-      F.justSaved = doc.version || 1;   // offers Send to band chat on the saved view (never sends by itself)
       try { _ootRefreshFlyerLabels(); } catch(e){}
       toast(prev ? (wasRevision ? 'Revised flyer saved — version ' + doc.version + ' (version ' + (prev.version || 1) + ' is kept)' : 'New flyer version saved — version ' + (prev.version || 1) + ' is kept') : 'Flyer saved', {tone:'success', duration: 4500});
       _ootFlyerDraw();
@@ -18205,15 +18196,15 @@ function _ootFlyerDownload(){
   });
 }
 /** Post the saved flyer to band chat, or (with a member from the picker) to your chat with that one bandmate.
- *  opts.confirmed: the saved view's "Send to band chat" button is itself the explicit choice, so it doesn't ask again. */
-function _ootFlyerSend(toMember, opts){
+ *  Both ask first. A version above 1 says it replaces the earlier flyer; chat marks the older post "replaced" (_ootFlyerMsgState). */
+function _ootFlyerSend(toMember){
   var F = _ootFly; if(!F || !F.saved) return;
   var destBand = _ootBandIdNow(), destName = _ootBandName();
   var mate = toMember && toMember.id != null ? toMember : null, mateName = mate ? (mate.name || 'this bandmate') : '';
-  // The saved view's "Send to band chat" button is itself the explicit choice; the Share sheet's Band chat and a member pick ask first.
-  ((!mate && opts && opts.confirmed) ? Promise.resolve(true) : appConfirm(mate
+  // Share sheet → Band chat and a member pick both ask first (FLYER-ONE-SHARE: no one-tap send on the saved view).
+  appConfirm(mate
     ? { title: 'Send flyer to ' + mateName + '?', message: 'This sends the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + mateName + ' only, in your chat with them.', okLabel: 'Send', destructive: false }
-    : { title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false })).then(function(ok){
+    : { title: 'Send flyer to ' + destName + '?', message: 'This posts the saved flyer (' + (F.text.venue || 'this gig') + ') to ' + destName + '\'s band chat.', okLabel: 'Send', destructive: false }).then(function(ok){
     if(!ok) return;
     var now = new Date();
     var ver = F.saved.version || 1;
@@ -18231,7 +18222,7 @@ function _ootFlyerSend(toMember, opts){
       return;
     }
     var p = saveMsg(msg);
-    _ootAfterWrite(p, function(){ _ootBeta('flyer.posted_to_chat'); toast('Flyer posted to band chat', {tone:'success'}); if(_ootFly === F){ F.postedVersion = ver; if(F.view === 'saved') _ootFlyerDraw(); } });
+    _ootAfterWrite(p, function(){ _ootBeta('flyer.posted_to_chat'); toast('Flyer posted to band chat', {tone:'success'}); });
   });
 }
 
