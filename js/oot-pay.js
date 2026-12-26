@@ -217,6 +217,7 @@
     '#oot-pay-kind .pk-row small{display:block;font-size:13.5px;line-height:1.35;color:var(--sh-muted,#c3d3ec);margin-top:3px;}',
     '.oot-pay-sheet #pf .pay-income-note{margin:0 0 4px;font-size:14px;line-height:1.45;}',
     '#pf[data-kind="income"] .psx-costs{display:none !important;}',
+    '.oot-pay-sheet .ps-del-row{display:flex;justify-content:center;margin-top:14px;}',
     '#oot-pay-kind .pk-chev{color:var(--sh-muted,#c3d3ec);font-size:22px;flex:0 0 auto;}'
   ].join('\n');
   function injectCss() {
@@ -1103,8 +1104,11 @@
     // trash icon, beside ×, asks first, then removes the request. Owners and admins may delete any request (the rules
     // let only them delete pay entries; a musician deleting their own waiting request needs a rules change: CHECKLIST).
     if (admin()) {
-      // The app's one delete control (js/oot-close.js): the round red trash in the header, just left of ×.
-      _ootTrashInHeader(ov.querySelector('.oot-sheet-card'), _ootTrashBtn('Delete reimbursement request', function () {
+      // The app's delete control (js/oot-close.js), at the bottom of the sheet below the actions (the bandleader,
+      // Dec 26: "the delete button needs to be down at the bottom, not by the close × at the top"). Final look: his pick.
+      var delRow = document.createElement('div'); delRow.className = 'ps-del-row';
+      ov.querySelector('.oot-sheet-card').appendChild(delRow);
+      delRow.appendChild(_ootTrashBtn('Delete reimbursement request', function () {
         var paidOut = st.state === 'paid' || r.inPay;
         appConfirm({ title: 'Delete this reimbursement request?', message: who + (String(r.to) === me() ? ' (you)' : '') + ' · ' + r.label + ' · ' + fmt(r.cents) +
           (paidOut ? ' (any payment already recorded for it stays in the Pay log)' : '') + '. This can’t be undone.', okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function (ok) {

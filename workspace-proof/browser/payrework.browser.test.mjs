@@ -250,7 +250,9 @@ test('Pay rework: one button, a calm summary, the owed notice, the log in ⋮, t
   await p.locator('#pay-balances .pb-requests .pb-row', { hasText: 'Strings' }).click();
   await p.waitForSelector('#oot-pay-req .rq-delete');
   assert.equal(await p.getAttribute('#oot-pay-req .rq-delete', 'aria-label'), 'Delete reimbursement request');
-  assert.ok(await p.locator('#oot-pay-req .rq-delete.oot-trash + .ps-close').count(), 'in the header, just left of ×');
+  assert.equal(await p.locator('#oot-pay-req .ps-del-row .rq-delete.oot-trash').count(), 1, 'at the bottom of the sheet');
+  const pos = await p.evaluate(() => { const t = document.querySelector('#oot-pay-req .rq-delete').getBoundingClientRect(), a = [...document.querySelectorAll('#oot-pay-req .ps-actions button')].pop().getBoundingClientRect(); return t.top >= a.bottom; });
+  assert.ok(pos, 'below the actions, not by the ×');
   const trash = await p.locator('#oot-pay-req .rq-delete').evaluate((el) => { const c = getComputedStyle(el), r = el.getBoundingClientRect(); return [c.borderTopColor, Math.round(r.width), Math.round(r.height), !!el.querySelector('svg path')]; });
   assert.deepEqual(trash, ['rgb(255, 71, 87)', 40, 40, true], 'the app’s red trash icon, 40 px');
   await shot(p, 'request');

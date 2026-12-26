@@ -6269,8 +6269,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   would expect closed. **Fix:** drop the `musicianPayout` branch from the create rule (requests stay allowed).
   **Proof:** a rules unit test where a musician's payout is refused and their paid-back request is allowed.
 - [x] **PAY-REQ-DELETE** (the bandleader, Dec 26: "I set up a reimbursement… and now I want to delete it but there's no
-  way… there should always be… a trash can"). A paid-back request's sheet now has the app's round red trash icon beside
-  × for owners and admins (any request, theirs or a bandmate's), per the delete standard (class `oot-trash`, 40 px,
+  way… there should always be… a trash can"). A paid-back request's sheet now has the app's round red trash icon at
+  the bottom, below the actions (he moved delete out of the header, Dec 26; the final look follows his pick of the
+  designers' options), for owners and admins (any request, theirs or a bandmate's), per the delete standard (class `oot-trash`, 40 px,
   "Delete reimbursement request"). It asks first ("Delete this reimbursement request? … This can't be undone." Delete /
   Keep it), then removes it: "Reimbursement request deleted". Payouts already had "Remove this payout…" (left as is; the app-wide delete audit decides whether it
   becomes the icon). **Proof:** payrework (Pat deletes his Strings request after Keep; Sam's own request has no trash).
