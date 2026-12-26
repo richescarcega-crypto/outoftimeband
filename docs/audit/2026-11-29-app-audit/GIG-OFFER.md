@@ -42,8 +42,8 @@ zone, never after the "answer by" day or once the dates have passed).
 - **Delete gig offer** (GIG-OFFER-DELETE, request 441, Dec 25), for owners and admins, and for whoever sent the offer
   while they're still in the band, whatever their role now (GIG-OFFER-DELETE-SENDER, Dec 25: "whoever submitted, should
   be able to delete. the admin always have full access"; a guest never). Since GIG-OFFER-ANY-MEMBER the sender may be a
-  musician as well as a leader who was later made a musician. Under the Book it / Decline row
-  (not beside Decline, so the two red choices aren't a thumb apart), for open, declined, expired and booked offers:
+  musician as well as a leader who was later made a musician. The round red trash can in the sheet's header, left of
+  the × (DELETE-CONSISTENCY, Dec 26; it was a pill under Book it / Decline), for open, declined, expired and booked offers:
   "Delete this gig offer?", the offer, "It disappears for everyone in the band, with its answers. This can't be
   undone.", for an open offer "2 bandmates have answered it.", for a booked one "The gig on Fri, Jan 15 stays on the
   Calendar. Only this offer is deleted." **Delete** / **Keep it**. The sheet closes ("Gig offer deleted · it's gone for
@@ -67,7 +67,7 @@ zone, never after the "answer by" day or once the dates have passed).
 - The form is the leader's without **Offered fee · leaders only** (the fee is owners' and admins' only; a musician
   couldn't read it back). Its help line ends "nothing is booked until the bandleader books it."
 - After Post to the band: the same toast and the offer's sheet: their own answer (In) with **Change my answer**, and
-  **Delete gig offer**; no Book it, Decline or Nudge.
+  the trash can in the header (Delete gig offer); no Book it, Decline or Nudge.
 - Home follows their own offer: "Gig offer · 2 of 5 answered", "Still to answer: …", and once everyone has answered
   "Everyone has answered. The bandleader books it or declines." (a leader's card says "book it or decline").
 - Bandmates see "From Eli" on Home, in the banner and in the phone alert; the answer sheet and the answer toast say

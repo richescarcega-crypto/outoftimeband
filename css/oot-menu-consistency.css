@@ -71,7 +71,7 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #cal-drawer .cal-drawer-title{ display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; }
 /* The round, quiet ×. */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #oot-help .hlp-close, #oot-whatsnew .wn-close, #oot-beta-notice .bn-x, #r636-create-x, #reh-sheet .reh-sheet-box > div:first-child > button, #sc-cal #proposals-list .r828-proposal-close-btn, #cal-drawer .cal-drawer-back, #share-chooser-overlay .oot-close, #version-modal .oot-close, #import-songs-modal .oot-close, #delete-songs-modal .oot-close){
+  #oot-help .hlp-close, #oot-whatsnew .wn-close, #oot-beta-notice .bn-x, #r636-create-x, #reh-sheet .reh-sheet-box > div:first-child > button:not(.oot-trash), #sc-cal #proposals-list .r828-proposal-close-btn, #cal-drawer .cal-drawer-back, #share-chooser-overlay .oot-close, #version-modal .oot-close, #import-songs-modal .oot-close, #delete-songs-modal .oot-close){
   background: var(--sh-quiet-bg) !important; background-image: none !important; border: 0 !important; box-shadow: none !important;
   color: var(--sh-quiet-ink) !important; -webkit-text-fill-color: var(--sh-quiet-ink) !important;
   width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 50% !important; padding: 0 !important; font-size: 18px !important; line-height: 40px !important;
@@ -142,7 +142,7 @@
 /* Secondary: outlined (Cancel, + Add another date, + New proposal, Copy, Copy running version, the drawer's + Add event,
    Make flyer and Add setlist, New announcement, Restore all, the band rows of Choose a band). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #r636-create-cancel, #reh-sheet .reh-add-date, #reh-sheet .reh-sheet-box button:not(.sb):not(.oot-close):not([aria-label="Close"]):not(.reh-date-x):not(.reh-answer), #sc-cal #proposals-list .r828-proposal-add-btn, #oot-beta-notice .bn-copy, #oot-beta-notice .bn-btns > button:not(.bn-primary),
+  #r636-create-cancel, #reh-sheet .reh-add-date, #reh-sheet .reh-sheet-box button:not(.sb):not(.oot-close):not([aria-label="Close"]):not(.reh-date-x):not(.reh-answer):not(.oot-trash), #sc-cal #proposals-list .r828-proposal-add-btn, #oot-beta-notice .bn-copy, #oot-beta-notice .bn-btns > button:not(.bn-primary),
   #version-modal-body > button:first-of-type, #cal-drawer .cal-drawer-add-btn, #cal-drawer .r633-gig-action-pill, #oot-ann .ann-composer > summary, #privacy-modal .mo button:not(.oot-close),
   #import-songs-modal .cb, #delete-songs-modal .cb, #oot-onboard .onb-band, #oot-onboard .onb-secondary){
   background: var(--sh-secondary-bg) !important; background-image: none !important; border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 12px !important; box-shadow: none !important;

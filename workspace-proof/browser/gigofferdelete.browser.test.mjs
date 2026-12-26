@@ -4,7 +4,8 @@
 //
 //   GOD1 Pat sends an offer; every bandmate's phone gets the alert. Sam answers In and Eli Out; Jo taps her alert and
 //        the answer sheet opens. The next morning the automatic reminder reaches Dana's phone. Sam opens the offer: no
-//        Delete for a musician. Pat: Home → See who's in → Delete gig offer → "2 bandmates have answered it" → Keep it
+//        Delete for a musician. Pat: Home → See who's in → the header's trash can (DELETE-CONSISTENCY: the round red
+//        trash can left of the ×; Book it the one solid button) → "2 bandmates have answered it" → Keep it
 //        (nothing changes) → Delete again → Delete. Pat's sheet closes; the offer leaves Pat's, Sam's and Eli's Home,
 //        Jo's open sheet closes with "This gig offer was deleted.", and Eli's open Calendar day and month drop it, all
 //        without a reload. The activity log says "deleted the gig offer …"; no alert goes out for it, and no more
@@ -114,6 +115,19 @@ const redOutsideDecline = (page, sel) => page.evaluate((s) => {
   });
   return out;
 }, sel);
+/** DELETE-CONSISTENCY: the sheet's Delete is the round red trash can in the header, just left of the ×; and
+ *  GIGOFFER-SHEET-ACTIONS: the only solid (filled) buttons in the body. */
+const trashSpot = (page) => page.evaluate(() => {
+  const box = document.querySelector('#reh-sheet .reh-sheet-box'), d = box && box.querySelector('.gof-delete');
+  const head = box && box.firstElementChild;
+  const solid = [...box.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.closest('.gof-card') && b.parentElement !== head &&
+    !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(b).backgroundColor)).map((b) => b.innerText.trim());
+  // Drawn as the component (round, 40 px, red edge), not by a sheet's own button look.
+  const cs = d && getComputedStyle(d), r = d && d.getBoundingClientRect(), m = cs && cs.borderTopColor.match(/rgba?\((\d+), (\d+), (\d+)/);
+  const looks = !!d && Math.round(r.width) === 40 && Math.round(r.height) === 40 && /50%|^2\dpx$/.test(cs.borderTopLeftRadius) && !!m && +m[1] > 180 && +m[2] < 110;
+  return { trash: !!d && d.classList.contains('oot-trash'), label: d && d.getAttribute('aria-label'), inHead: !!d && d.parentElement === head,
+    beforeClose: !!d && !!d.nextElementSibling && d.nextElementSibling.classList.contains('oot-close'), looks, solid };
+});
 async function bandDocs(b, coll) { return listDocs(testEnv, 'bands/' + b + '/' + coll); }
 async function waitFor(fn, what, ms = 15000) {
   const t0 = Date.now();
@@ -259,7 +273,10 @@ test('GOD1 Pat sends a gig offer (phone alerts to the band; Jo\'s opens it; the 
   await p.click('#home-gigoffer .gof-open');
   await p.waitForSelector('#reh-sheet .gof-delete');
   const sheet = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
-  assert.match(sheet, /Book it\s*Decline .* Delete gig offer\s*All gig offers$/);
+  // GIGOFFER-SHEET-ACTIONS: Book it, then the quiet row, the help line and All gig offers; no Delete word or pill.
+  assert.match(sheet, /Book it\s*Decline\s*Change my answer\s*Book it opens New gig .* All gig offers$/);
+  assert.doesNotMatch(sheet, /Delete/);
+  assert.deepEqual(await trashSpot(p), { trash: true, label: 'Delete gig offer', inHead: true, beforeClose: true, looks: true, solid: ['Book it'] });
   assert.deepEqual(await smallText(p, '#reh-sheet .reh-sheet-box'), [], 'no text under 13 px');
   assert.deepEqual(await redOutsideDecline(p, '#reh-sheet .reh-sheet-box'), [], 'red only on Decline and Delete');
   await shoot(p, 'leader-sheet-with-delete');
@@ -478,6 +495,8 @@ test('GOD4 whoever sent an offer may delete it, whatever their role now (GIG-OFF
   await openFromList(sp, OID);
   assert.equal(await sp.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline').count(), 0, 'no Book it or Decline for a musician');
   await sp.waitForSelector('#reh-sheet .gof-delete');
+  const spot = await trashSpot(sp);
+  assert.deepEqual([spot.trash, spot.label, spot.inHead, spot.beforeClose, spot.looks], [true, 'Delete gig offer', true, true, true], 'the sender gets the same trash can, in the header');
   await shoot(sp, 'sender-musician-sheet-with-delete');
   await sp.click('#reh-sheet .gof-delete');
   await sp.waitForSelector('#app-confirm[style*="flex"]');

@@ -1409,3 +1409,16 @@ it in other places too: sentence structure and word choice.
   this month and another, the key clear of the logo, the pills and the return button; the key lists Holiday with the
   month's flag and Birthday, all rows in view sideways; a bandmate who joins sees the same. CKS1 fails on the live
   build. Nothing is live until the next publish.
+
+## 451 — Dec 26: Rich: "There should always be a delete button: a trash can" (DELETE-CONSISTENCY, GIGOFFER-SHEET-ACTIONS)
+- "I have a feeling we're getting away from consistency. Sometimes it says Delete, sometimes it's a red trash can,
+  sometimes both. You added the delete button to the gig offer, but it looks terrible: a pill in between two other big
+  pills, it doesn't stand out. It needs to be a delete icon like we have in the rest of the app. The pills above and
+  below it, the whole thing just looks bad."
+- **He was right:** 29 delete/remove controls in six looks (DELETE-CONTROLS.md). **Standard:** the round red trash can
+  in a sheet's header left of the ×; the red Delete row last in ⋮ menus; "Delete <name>?" … Delete / Keep it.
+- **Built:** the gig offer sheet (trash can in the header for leaders and the sender; Book it the one solid button;
+  Decline and Change my answer quiet; All gig offers quiet); Personal event Delete asks first. Reimbursement requests
+  (Pay) get the same can.
+- **Proposals (pictures, need his yes):** Personal, Unavailable and Important date sheets to the header can; payout;
+  row cans and glyphs; chat message picker; the question's picture. Nothing is live until the next publish.

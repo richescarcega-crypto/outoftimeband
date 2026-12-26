@@ -5,7 +5,8 @@
  *   Leader   Calendar + → Gig offer (the day picked), or Calendar ⋮ → Gig offer: venue, address, date (up to three
  *            options), load-in / sound check / set time, "answer by", the offered fee (leaders only) and notes.
  *            Post to the band. Then the offer's sheet: who's In, Maybe, Out and who hasn't answered, busy bandmates per
- *            date, the next automatic reminder, Nudge, Book it and Decline; below them, Delete gig offer (any status).
+ *            date, the next automatic reminder, Nudge, Book it (the one solid button) and Decline; the round red
+ *            trash can in the sheet's header deletes it (any status; DELETE-CONSISTENCY).
  *   Member   Home: "Gig offer — are you in?" with In · Maybe · Out (one date), or Answer for each date (two or three).
  *            Calendar: a dashed "?" marker on the date (never a gig's marker); tapping the day shows the offer.
  *            A musician sends an offer too (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band member can send a gig proposal or
@@ -98,18 +99,23 @@
     X + '#reh-sheet .gof-fee{color:#ffe08a;font-size:13px;border:1px dashed rgba(245,197,24,.55);border-radius:10px;padding:6px 9px;margin-top:8px;}',
     X + '#reh-sheet .gof-help{font-size:13px;line-height:1.4;margin:0 0 10px;color:#c5cee0;}',
     X + 'body.light #reh-sheet .gof-help{color:#4a5a78;}',
-    X + '#reh-sheet .gof-acts{display:flex;gap:8px;margin-top:12px;}',
-    X + '#reh-sheet .gof-acts button{flex:1;min-height:46px;border-radius:12px;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;}',
-    X + '#reh-sheet button.gof-book{background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
-    X + '#reh-sheet button.gof-decline{background:transparent !important;border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
-    X + 'body.light #reh-sheet button.gof-decline{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:#c8102e !important;}',
+    // GIGOFFER-SHEET-ACTIONS: Book it is the one solid button; the rest are quiet outlines of one size.
+    X + '#reh-sheet button.gof-book{display:block;width:100%;margin-top:12px;min-height:48px;border-radius:12px;font:700 16px/1 "Exo 2",sans-serif;cursor:pointer;background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
+    X + '#reh-sheet .gof-acts{display:flex;gap:8px;margin-top:8px;}',
+    X + '#reh-sheet .gof-acts button{flex:1;min-height:44px;border-radius:12px;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    X + '#reh-sheet button.gof-quiet{display:block;width:100%;margin-top:0;min-height:44px;border-radius:12px;background:transparent !important;border:1px solid rgba(138,168,214,.45) !important;color:#dbe9ff !important;-webkit-text-fill-color:#dbe9ff !important;font:600 14px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    X + '#reh-sheet button.gof-all{margin-top:8px;}',
+    X + 'body.light #reh-sheet button.gof-quiet{border-color:#9fb0cc !important;color:#1a2a4a !important;-webkit-text-fill-color:#1a2a4a !important;}',
+    X + '#reh-sheet button.gof-decline{background:transparent !important;border:1px solid rgba(255,71,87,.55) !important;color:#ff6b78 !important;-webkit-text-fill-color:#ff6b78 !important;}',
+    X + 'body.light #reh-sheet button.gof-decline{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:rgba(200,16,46,.55) !important;}',
+    // In "Decline this gig offer?" Decline offer is the decision, so it keeps the full red edge.
+    X + '#reh-sheet button.gof-decline-ok{border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
+    X + 'body.light #reh-sheet button.gof-decline-ok{border-color:#c8102e !important;color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;}',
+    X + '#reh-sheet .gof-tip{margin:8px 2px 0;}',
     X + '#reh-sheet .reh-answer{font-size:15px !important;}',
     // DECLINE-FEEDBACK: what just happened, where the buttons were (green, like the app's success notes).
     X + '#reh-sheet .gof-done{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid #06d6a0;background:rgba(6,214,160,.12);color:#8ff5d6;font:600 15px/1.3 "Exo 2",sans-serif;}',
     X + 'body.light #reh-sheet .gof-done{color:#047a5a;background:#e6fbf4;border-color:#06a57c;}',
-    // GIG-OFFER-DELETE: a quieter danger button under the decision row (red text, thin red edge, a bin).
-    X + '#reh-sheet button.gof-delete{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;min-height:44px;border-radius:12px;background:transparent !important;border:1px solid rgba(255,71,87,.5) !important;color:#ff6b78 !important;-webkit-text-fill-color:#ff6b78 !important;font:600 14px/1 "Exo 2",sans-serif;cursor:pointer;}',
-    X + 'body.light #reh-sheet button.gof-delete{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:rgba(200,16,46,.55) !important;}',
     X + '#reh-sheet .gof-decline-note{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:4px;}',
     // SEND-TO-BAND-LABEL (Dec 26): under Post to the band, what it does, in the form's help line's colour.
     X + '#reh-sheet .gof-send-help{font-size:13px;line-height:1.4;margin:8px 2px 0;color:#c5cee0;text-align:center;}',
@@ -565,29 +571,30 @@
         ch.onclick = function () { openAnswer(o.id); };
         if (!leader()) box.appendChild(ch);
       }
+      // GIGOFFER-SHEET-ACTIONS (the bandleader, Dec 26: "a pill in between two other big pills… the whole thing just
+      // looks bad"): one clear primary (Book it, full width), then the quiet choices in one row (Decline, and Change my
+      // answer when the leader has answered), the one-line help, and All gig offers, like Proposal status.
       if (isOpen && leader()) {
-        var acts = doc.createElement('div'); acts.className = 'gof-acts';
         var bk = doc.createElement('button'); bk.type = 'button'; bk.className = 'gof-book'; bk.textContent = 'Book it';
         bk.onclick = function () { bookIt(o.id); };
-        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline'; dc.textContent = 'Decline';
+        box.appendChild(bk);
+        var acts = doc.createElement('div'); acts.className = 'gof-acts';
+        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline gof-quiet'; dc.textContent = 'Decline';
         dc.onclick = function () { declineIt(o.id); };
-        acts.appendChild(bk); acts.appendChild(dc); box.appendChild(acts);
-        var tip = doc.createElement('div'); tip.className = 'gof-help'; tip.style.marginTop = '8px';
+        acts.appendChild(dc);
+        if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'gof-mychange gof-quiet'; mc.textContent = 'Change my answer'; mc.onclick = function () { openAnswer(o.id); }; acts.appendChild(mc); }
+        box.appendChild(acts);
+        var tip = doc.createElement('div'); tip.className = 'gof-help gof-tip';
         tip.textContent = 'Book it opens New gig filled in from this offer; Add gig puts it on the Calendar and alerts the band. Decline tells the band it isn\u2019t happening.';
         box.appendChild(tip);
-        if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'reh-status-all gof-mychange'; mc.textContent = 'Change my answer'; mc.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;'; mc.onclick = function () { openAnswer(o.id); }; box.appendChild(mc); }
       }
-      // GIG-OFFER-DELETE: leaders and the offer's sender, for an open, declined, expired or booked offer. Under the
-      // decision row, not
-      // beside Decline, so the two red choices aren't a thumb apart.
+      // GIG-OFFER-DELETE (leaders and the offer's sender, any status), drawn the app's one way (DELETE-CONSISTENCY,
+      // Dec 26): the round red trash can in the sheet's header, left of the ×, never among the decision buttons.
       if (leader() || (store && store.canDelete && store.canDelete(o))) {   // GIG-OFFER-DELETE-SENDER: its sender too
-        var del = doc.createElement('button'); del.type = 'button'; del.className = 'gof-delete';
-        del.innerHTML = '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z"/></svg><span>Delete gig offer</span>';
-        del.onclick = function () { deleteIt(o.id, del); };
-        box.appendChild(del);
+        var del = call('_ootTrashBtn', 'Delete gig offer', function () { deleteIt(o.id, del); }, 'gof-delete');
+        if (del) call('_ootTrashInHeader', box, del);
       }
-      var all = doc.createElement('button'); all.type = 'button'; all.className = 'reh-status-all gof-all'; all.textContent = 'All gig offers';
-      all.style.cssText = 'display:block;width:100%;margin-top:6px;min-height:42px;border-radius:12px;border:1px solid rgba(138,168,214,.45);background:none;color:#dbe9ff;font-size:14px;';
+      var all = doc.createElement('button'); all.type = 'button'; all.className = 'reh-status-all gof-all gof-quiet'; all.textContent = 'All gig offers';
       all.onclick = openList;
       box.appendChild(all);
     });

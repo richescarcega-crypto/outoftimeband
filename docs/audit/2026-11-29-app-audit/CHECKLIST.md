@@ -6128,3 +6128,27 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   **Who gets stuck:** a musician who sees the flag on a date and can't find what it means. **Proof:** CKS1 reads every
   row in view upright and sideways and compares the key's flag picture with the month's.
 
+
+- [x] **DELETE-CONSISTENCY** (Dec 26, bandleader: "There should always be a delete button: a trash can… sometimes it says
+  Delete, sometimes it's a red trash can, sometimes both"). Inventory of all 29 delete/remove controls and the one
+  standard: [DELETE-CONTROLS.md](DELETE-CONTROLS.md). **Standard:** on a sheet or detail screen, the round red trash can
+  (`oot-trash`, js/oot-close.js `_ootTrashBtn` / `_ootTrashInHeader`: 40 px like the ×, red edge and filled glyph in
+  `--oot-danger`, aria-label "Delete <thing>") in the header just left of the ×; in ⋮ menus the red Delete row, last
+  (unchanged); the question "Delete <name>?" · what goes, for whom · "This can't be undone." · Delete / Keep it.
+  **Shipped:** the component, the gig offer sheet (below), and Personal event Delete now asks first (it deleted at a
+  tap). **Who got stuck:** a bandleader hunting for Delete because every screen draws it differently; a member who
+  lost a personal entry to one tap. **Proof:** unit delete-controls DEL1–DEL4; browser gigofferdelete GOD1/GOD4 (the
+  drawn can in the header before the ×, leader and sender), calendarviews (personal asks, Keep it). Shortcuts in those
+  files are named there. **Still open (proposals with pictures, need a yes):** P1 Personal, P2 Unavailable, P3
+  Important date (header can); P4 payout (with the Pay work); P5–P9 (row cans, glyphs, chat picker, old details modal, the
+  question's picture). Each, when done, adds its sheet to DEL3's SHEETS list.
+- [x] **GIGOFFER-SHEET-ACTIONS** (Dec 26, bandleader: "a pill in between two other big pills, it doesn't stand out…
+  the whole thing just looks bad"). The gig offer sheet's body had five full-width buttons of three looks (Book it and
+  Decline side by side, Change my answer, the red "Delete gig offer" pill, All gig offers). Now, like Proposal status:
+  the trash can in the header; **Book it** the one solid button (full width); **Decline** and **Change my answer** one
+  quiet row of equal outlined buttons (Decline in red words); the one help line; **All gig offers** quiet. "Decline
+  this gig offer?" keeps its red-edged Decline offer. **Who got stuck:** a leader reading five buttons to find the one
+  that books the gig, and Delete reading as one more choice. **Proof:** GOD1 reads the sheet's order and that Book it
+  is the only filled button; GOD4 the sender's sheet; pictures in the bandleader's delete-pictures folder (before/after,
+  dark and light, leader and sender). **Follow-up:** the gig offer lesson (tutorial-gigoffer) films this sheet: re-film
+  it with the next lesson batch (its test still passes; only the look changed).

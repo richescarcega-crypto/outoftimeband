@@ -25,6 +25,18 @@
  *
  * Danger rows in the ⋮ menus (_ootDangerRow): Cancel… and Delete… are drawn red, Cancel with a ⊘, Delete with a
  * trash can and a divider above it.
+ *
+ * DELETE-CONSISTENCY (the bandleader, Dec 26: "There should always be a delete button: a trash can… sometimes it says
+ * Delete, sometimes it's a red trash can, sometimes both"). One delete control on a sheet or detail screen: a round red
+ * trash can, no word, in the sheet's header just left of the × (title … 🗑 ×). Same 40 px circle and 44 px tap ring as
+ * the ×, red edge and glyph (--oot-danger), the trash glyph the ⋮ danger rows and the Important date sheet already use.
+ * It always asks first (appConfirm: "Delete <name>?" · what goes, for whom · Delete / Keep it).
+ *
+ *   _ootTrashBtn(label, onClick, cls) → a new <button class="oot-trash [cls]" aria-label="Delete …" title="Delete …">
+ *   _ootTrashify(button, label)       → turns an existing button into the component (keeps its classes and handler)
+ *   _ootTrashInHeader(box, button)    → puts it in box's header, just before the ×
+ *   _ootTrashSvg                      → the glyph alone
+ * Full inventory and the standard: docs/audit/2026-11-29-app-audit/DELETE-CONTROLS.md.
  */
 (function () {
   if (window._ootCloseify) return;
@@ -78,8 +90,39 @@
     return b;
   }
 
+  /** DELETE-CONSISTENCY: the round red trash can (see the header). */
+  var TRASH = '<svg class="oot-trash-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>';
+  function trashify(b, label) {
+    if (!b) return b;
+    b.innerHTML = TRASH;
+    b.classList.add('oot-trash');
+    if (!b.getAttribute('type')) b.setAttribute('type', 'button');
+    var l = label || b.getAttribute('aria-label') || 'Delete';
+    b.setAttribute('aria-label', l); b.setAttribute('title', l);
+    return b;
+  }
+  function trashBtn(label, onClick, cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (cls) b.className = cls;
+    trashify(b, label);
+    if (onClick) b.onclick = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } onClick(e); };
+    return b;
+  }
+  /** The header row of a sheet box: the row that holds its × (a direct child of box). */
+  function trashInHeader(box, b) {
+    if (!box || !b) return b;
+    var x = box.querySelector('.oot-close, button[aria-label^="Close"]');
+    var head = x && x.parentElement;
+    while (head && head.parentElement && head.parentElement !== box) head = head.parentElement;
+    if (!x || !head || head.parentElement !== box) { box.insertBefore(b, box.firstChild); return b; }
+    if (x.parentElement === head) head.insertBefore(b, x); else head.appendChild(b);
+    return b;
+  }
+
   // Eight IDs: wins over css/oot-sheets.css (four, and seven for its exceptions) and index.html's per-sheet rules.
   var R = ':root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) ';
+  var T = ':root' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(function (n) { return ':not(#_' + n + ')'; }).join('') + ' ';
   var css = [
     // The component. No position here (some closes sit absolutely on a menu or over a photo); a static one becomes
     // relative below so its tap ring has a box to sit in.
@@ -122,7 +165,28 @@
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-label{color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger .songs-sheet-btn-icon{color:#fff !important;-webkit-text-fill-color:#fff !important;background:var(--oot-danger-bg) !important;}',
     R + '.oot-action-sheet .songs-sheet-btn.oot-danger-delete{border-top:1px solid var(--oot-danger-line) !important;margin-top:8px !important;}',
-    R + '.oot-action-sheet .songs-sheet-btn:has(+ .oot-danger-delete){border-bottom:0 !important;}'
+    R + '.oot-action-sheet .songs-sheet-btn:has(+ .oot-danger-delete){border-bottom:0 !important;}',
+
+    // DELETE-CONSISTENCY: the round red trash can, the ×'s size, left of it in the header. Thirteen IDs (T): it wins over
+    // the sheets' generic button looks (css/oot-menu-consistency.css uses up to twelve), so it reads the same everywhere.
+    '.oot-trash{position:relative;}',
+    T + 'button.oot-trash{box-sizing:border-box !important;width:40px !important;height:40px !important;min-width:40px !important;min-height:40px !important;max-width:40px !important;max-height:40px !important;' +
+      'flex:0 0 40px !important;padding:0 !important;margin:0 !important;border:1.5px solid var(--oot-danger) !important;border-radius:50% !important;' +
+      'background:rgba(255,71,87,.12) !important;background-image:none !important;box-shadow:none !important;text-shadow:none !important;outline-offset:2px;' +
+      'color:var(--oot-danger) !important;-webkit-text-fill-color:var(--oot-danger) !important;' +
+      'display:inline-flex !important;align-items:center !important;justify-content:center !important;align-self:center !important;font-size:0 !important;line-height:0 !important;letter-spacing:0 !important;' +
+      'transform:none;opacity:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:visible !important;}',
+    T + 'body.light button.oot-trash{background:rgba(200,16,46,.08) !important;}',
+    T + 'button.oot-trash::before{content:"" !important;display:block !important;position:absolute !important;inset:-3px !important;border-radius:50% !important;background:none !important;border:0 !important;}',
+    T + 'button.oot-trash::after{content:none !important;display:none !important;}',
+    T + 'button.oot-trash > svg{display:block !important;width:18px !important;height:18px !important;flex:0 0 18px !important;pointer-events:none !important;}',
+    T + 'button.oot-trash > svg path{fill:currentColor !important;stroke:none !important;}',
+    T + 'button.oot-trash:focus-visible{outline:2px solid var(--sh-focus, #f5c518) !important;}',
+    T + 'button.oot-trash:active{filter:brightness(1.25);transform:scale(.96);}',
+    T + 'button.oot-trash:disabled{opacity:.5;cursor:default;}',
+    T + 'button.oot-trash[hidden]{display:none !important;}',
+    // Beside the × in a header: a small gap, the × stays last on the row.
+    T + 'button.oot-trash + button.oot-close{margin-left:0 !important;}'
   ].join('\n');
 
   function injectCss() {
@@ -150,6 +214,10 @@
   window._ootCloseify = closeify;
   window._ootIsCloseBtn = isClose;
   window._ootDangerRow = dangerRow;
+  window._ootTrashSvg = TRASH;
+  window._ootTrashify = trashify;
+  window._ootTrashBtn = trashBtn;
+  window._ootTrashInHeader = trashInHeader;
 
   injectCss();
   function start() {

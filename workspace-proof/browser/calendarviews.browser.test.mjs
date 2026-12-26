@@ -235,6 +235,11 @@ test('CV1 Rich’s walkthrough: a private noon–2 PM appointment on a rehearsal
   await page.locator('#cal-agenda .ag-list').evaluate((el) => { el.scrollTop = 0; });
   await page.locator('#cal-agenda .ag-row', { hasText: 'Dentist' }).click();
   await page.click('#oot-personal .ps-delete');
+  // DELETE-CONSISTENCY: it asks first, in the app's one wording (Delete / Keep it).
+  await page.waitForSelector('#app-confirm[style*="flex"]');
+  assert.match((await page.innerText('#app-confirm-card')).replace(/\s+/g, ' '), /^Delete Dentist \(fictional\)\? \w{3}, \w{3} \d+\. (.+\. )?This can’t be undone\./);
+  assert.equal((await page.innerText('#app-confirm-cancel')).trim(), 'Keep it');
+  await page.click('#app-confirm-ok');
   await waitForToast(page, (t) => t.text === 'Deleted');
   await page.waitForTimeout(800);
   assert.equal(await page.locator('#cal-agenda .ag-row', { hasText: 'Dentist' }).count(), 0);

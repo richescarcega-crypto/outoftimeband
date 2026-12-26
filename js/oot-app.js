@@ -22900,8 +22900,13 @@ function _ootOpenPersonalSheet(dateStr, existing){
       toast(doc.shareWith.length ? 'Saved — only you see it. ' + doc.shareWith.map(_ootBandLabel).join(' and ') + (doc.shareWith.length === 1 ? ' sees' : ' see') + ' only that you\'re busy.' : 'Saved — only you see it', {tone:'success', duration:4500});
     }, function(err){ q('.ps-save').disabled = false; toast('Not saved: ' + (err && err.message || err), {tone:'error'}); });
   };
+  // DELETE-CONSISTENCY (Dec 26): Delete always asks first, in the app's one wording.
   if(q('.ps-delete')) q('.ps-delete').onclick = function(){
-    _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
+    var shared = (existing.shareWith || []).length;
+    appConfirm({ title: 'Delete ' + (existing.title || 'this personal event') + '?', message: [_ootNoticeDate(existing.date), shared ? 'Your bands stop seeing you as busy then' : '', 'This can\u2019t be undone.'].filter(Boolean).join('. ').replace('..', '.'), okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+      if(!ok) return;
+      _ootPersonalCol().doc(existing.id).delete().then(function(){ return _ootSyncBusy(existing.id, null, existing.shareWith || []); }).then(function(){ ov.remove(); toast('Deleted', {tone:'success'}); });
+    });
   };
   if(existing && window._ootSaveWatch) _ootSaveWatch(ov, { save: '.ps-save', close: '.ps-close' });   // editing: Save dims until something changes
 }
