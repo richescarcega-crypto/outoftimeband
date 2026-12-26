@@ -1,6 +1,5 @@
-// Browser story TUT-OFFER (Dec 24, the coordinator's lesson list): "Ask the band about a gig offer", live in template 2,
-// paced by tutorial-paced.mjs. HELD: it shows GIG-OFFER, which goes live only with the gig-offer build and its rules
-// (the bandleader's yes). Pat (the bandleader): Calendar → Sat Dec 26 → Gig offer (owners and admins only, said so) →
+// Browser story TUT-OFFER (Dec 24, the coordinator's lesson list; TUTORIALS-REORG queue P2-1): "Send a gig offer, then
+// book it", in template 2, paced by tutorial-paced.mjs. GIG-OFFER is live. Pat (the bandleader): Calendar → Sat Dec 26 → Gig offer (any active bandmate may send one since GIG-OFFER-ANY-MEMBER, Dec 25, said so; Book it stays with owners and admins) →
 // Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, a fee for leaders only → Send to band ("Gig offer
 // sent to 4 bandmates…") → the offer's own sheet (who has answered) → X. Sam: Home ("Gig offer — are you in?") → In
 // ("Answer sent: In. It isn't booked until Pat books it."). Pat: Home → the offer → Book it → New gig, filled in from
@@ -53,7 +52,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-OFFER Ask the band about a gig offer: Pat sends it, Sam answers In, Pat books it', { timeout: 480000 }, async () => {
+test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pat books it', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const pat = await J.phone('TUTOFF-pat', [], L.INIT, L.VCTX);
@@ -85,11 +84,17 @@ test('TUT-OFFER Ask the band about a gig offer: Pat sends it, Sam answers In, Pa
   if (await p.locator('#cal-drawer').isVisible()) await J.closeOverlays(p);
   R.say(pat, 'day');
   await RR.along(pat, 'day', [[cell, 'Saturday, December 26']]);
-  await P.quick(pat, cell);
+  // Take-70 (Dec 25): the paced tap's 2 s hold on the new screen made 3.6 s without words before "Tap Gig offer"; the
+  // day was already ringed through its line, so a plain press, and the next line starts as the sheet opens.
+  await R.quick(pat, cell);
+  // Take-71/72: the line's voice waited for its tap's ring (after the sheet had settled), 3.6 s without words. It now
+  // starts as the sheet opens (commit): its first half ("Anyone in the band can send a gig offer.") doesn't need the
+  // sheet, and the press still lands on its last words.
+  R.say(pat, 'offer');
+  R.commit();
   await p.waitForSelector('#evm.on');
   const offerBtn = p.locator('#evm button[data-type="gigoffer"]');
   assert.match(flat(await offerBtn.innerText()), /^(?:\? )?Gig offer A venue offered this date: ask the band first$/);
-  R.say(pat, 'offer');
   await P.tap(pat, offerBtn, 'Gig offer', offerBtn.locator('xpath=.//*[normalize-space(text())="Gig offer"]'));
   await p.waitForSelector('#reh-sheet .gof-form');
   const box = p.locator('#reh-sheet .reh-sheet-box');
@@ -141,6 +146,8 @@ test('TUT-OFFER Ask the band about a gig offer: Pat sends it, Sam answers In, Pa
   R.say(sam, 'sam');
   await RR.along(sam, 'sam', [[sp.locator('#home-gigoffer'), 'Gig offer']]);
   R.say(sam, 'in');
+  // Take-68/69 (Dec 25): "Sam taps In." was on screen 1.4 s before the toast's line replaced it (template 2: 1.5 s at
+  // least); the line now says why he taps In, which is also longer.
   await toastTap(R, P, sam, sp.locator('#home-gigoffer .gof-ans[data-answer="in"]'), 'In', 'ans', /^Answer sent: In\. It isn’t booked until Pat books it\.$/);
   R.seg.end(g, sam);
 

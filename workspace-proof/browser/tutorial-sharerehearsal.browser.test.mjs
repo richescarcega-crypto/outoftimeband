@@ -4,7 +4,7 @@
 // rehearsal Run-through for Pier Street on Tuesday Dec 15 (7:00–9:00 PM, The Garage, 12 Elm Street), as "Find a rehearsal
 // date everyone can make" confirmed it. Sam: Home → Calendar → Dec 15 → the rehearsal's ⋮ → Share rehearsal →
 // what gets sent (ringed) → band chat, a bandmate, text or email (ringed) → Harbor Street Band chat → the green note.
-// Pat: the rehearsal in the band chat. Ends: "Next: Book a gig." The two calendar-file buttons are named and ringed, not
+// Pat: the rehearsal in the band chat. Ends: "Next: Send a gig offer, then book it." The two calendar-file buttons are named and ringed, not
 // tapped (every option is named, Dec 13; no native-calendar demo).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
