@@ -18095,92 +18095,223 @@ function _ootFlyerExportBlob(fmt){
     return new Promise(function(res){ c.toBlob(res, fmt === 'print' ? 'image/png' : 'image/jpeg', 0.9); });
   });
 }
-/** Share flyer: Band chat · Other apps · Download · Copy caption, with Story / Feed / Print each previewed. */
+/** FLYER-SHARE-SHEET (Dec 26, the bandleader approved option B v3): Share flyer. One top card (the flyer as it will be
+ *  sent, tap for full size; "Made for" picks a place people know, each drawn to its size), then SEND (Band chat, One
+ *  bandmate, Other apps, Post to Instagram or Facebook) and KEEP (Print it for a paper flyer, Save to phone, Caption ›).
+ *  Each format is drawn once and kept while the sheet is open; the last pick always wins (an earlier, slower picture is
+ *  dropped), a brief loading state shows while one is drawn, and a failed drawing says so with Try again. */
+var OOT_FLYER_DESTS = [
+  { key: 'ig', name: 'Instagram post', fmt: 'feed', glyph: 'igpost' },
+  { key: 'fb', name: 'Facebook post', fmt: 'feed', glyph: 'fbpost' },
+  { key: 'story', name: 'Instagram or Facebook story', fmt: 'phone', glyph: 'story' },
+  { key: 'text', name: 'Text or WhatsApp', fmt: 'phone', glyph: 'text' },
+  { key: 'paper', name: 'Paper flyer to print', short: 'Paper flyer', sub: '8½ × 11', fmt: 'print', glyph: 'paper' }
+];
+var OOT_FSH_SVG = (function(){
+  var s = function(body, w){ return '<svg viewBox="0 0 24 24" width="' + (w || 22) + '" height="' + (w || 22) + '" aria-hidden="true" focusable="false">' + body + '</svg>'; };
+  var st = 'fill="none" stroke="currentColor" stroke-width="2"', rl = ' stroke-linecap="round" stroke-linejoin="round"';
+  return {
+    chev: s('<path d="M9 5l7 7-7 7" ' + st + ' stroke-width="2.2"' + rl + '/>', 18),
+    down: s('<path d="M6 9l6 6 6-6" ' + st + ' stroke-width="2.4"' + rl + '/>', 16),
+    chat: s('<path d="M4 5h16v11H9l-5 4z" ' + st + ' stroke-linejoin="round"/>'),
+    person: s('<circle cx="12" cy="8" r="4" ' + st + '/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" ' + st + ' stroke-linecap="round"/>'),
+    share: s('<path d="M12 3v12M7 8l5-5 5 5" ' + st + rl + '/><path d="M5 12v8h14v-8" ' + st + ' stroke-linejoin="round"/>'),
+    save: s('<path d="M12 4v11M7 10l5 5 5-5" ' + st + rl + '/><path d="M5 20h14" ' + st + ' stroke-linecap="round"/>'),
+    print: s('<path d="M7 9V4h10v5" ' + st + ' stroke-linejoin="round"/><rect x="3" y="9" width="18" height="8" rx="2" ' + st + '/><path d="M7 14h10v6H7z" ' + st + ' stroke-linejoin="round"/>'),
+    social: s('<rect x="4" y="4" width="16" height="16" rx="5" ' + st + '/><circle cx="12" cy="12" r="3.6" ' + st + '/><circle cx="16.8" cy="7.2" r="1.2" fill="currentColor"/>'),
+    pen: s('<path d="M5 19l1-4L16 5l3 3L9 18z" ' + st + ' stroke-linejoin="round"/>'),
+    mail: s('<rect x="3" y="6" width="18" height="13" rx="2" ' + st + '/><path d="M4 7l8 6 8-6" ' + st + ' stroke-linejoin="round"/>'),
+    check: s('<path d="M5 12l5 5 9-10" ' + st + ' stroke-width="3.2"' + rl + '/>', 18),
+    igpost: s('<rect x="4" y="3" width="16" height="18" rx="2.5" ' + st + '/><path d="M6 17l4-5 3 3 2-2 3 4" ' + st + ' stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="8" r="1.5" fill="currentColor"/>'),
+    fbpost: s('<rect x="3" y="4" width="18" height="16" rx="2.5" ' + st + '/><path d="M7 9h10M7 13h10M7 17h6" ' + st + ' stroke-linecap="round"/>'),
+    story: s('<rect x="7" y="2.5" width="10" height="19" rx="2.5" ' + st + '/><circle cx="12" cy="12" r="3.2" ' + st + ' stroke-width="1.8" stroke-dasharray="3 2"/>'),
+    text: s('<path d="M4 5h16v11H9l-5 4z" ' + st + ' stroke-linejoin="round"/><path d="M8 9h8M8 12h5" ' + st + ' stroke-width="1.8" stroke-linecap="round"/>'),
+    paper: s('<path d="M6 3h9l4 4v14H6z" ' + st + ' stroke-linejoin="round"/><path d="M15 3v4h4M9 12h7M9 16h7" ' + st + ' stroke-width="1.8" stroke-linecap="round"/>')
+  };
+})();
+function _ootFlyerDest(key){ return OOT_FLYER_DESTS.filter(function(d){ return d.key === key; })[0] || OOT_FLYER_DESTS[0]; }
 function _ootFlyerShareSheet(){
   var F = _ootFly; if(!F || !F.saved) return;
-  var st = { fmt: 'phone' };
+  var orig = _ootFlyerIsOriginal(F.saved);
+  var saved = ''; try { saved = localStorage.getItem('oot.flyer.madeFor') || ''; } catch(e){}
+  var caption = window.OOT_BAND_FLYER.caption(F.text, F.extras);
+  var st = { dest: _ootFlyerDest(saved).key, caption: caption };
+  var fmtNow = function(){ return orig ? 'phone' : _ootFlyerDest(st.dest).fmt; };
   var ov = document.getElementById('oot-flyer-share'); if(ov) ov.remove();
   ov = document.createElement('div'); ov.id = 'oot-flyer-share'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov);
-  var FM = window.OOT_BAND_FLYER.FORMATS;
-  var caption = window.OOT_BAND_FLYER.caption(F.text, F.extras);
   var canShareFiles = false;
   try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' })] })); } catch(e){}
-  ov.innerHTML = '<div class="onb-card oot-sheet-card fsh-card">' + _ootFlyerHead('Share flyer', (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date), 'fsh-close') +
-    (_ootFlyerIsOriginal(F.saved) ? '<div class="onb-muted fsh-original">Original artwork — shared exactly as it was made.</div>' : _ootFlyerFormatSeg('fsh-formats', 'fsh-format', 'phone')) +
-    '<div class="fsh-stage"><img class="fsh-preview" alt="The image that will be shared"></div>' +
-    '<div class="fsh-dims onb-muted"></div>' +
-    '<div class="fsh-actions">' +
-      _ootBtn('secondary', '💬 Band chat — send to ' + _ootE(_ootBandName()), 'fsh-chat fly-send') +
-      _ootBtn('secondary', '👤 Send to a member…', 'fsh-dm') +
-      _ootBtn('secondary', '⇧ Other apps — Messages, WhatsApp, Instagram…', 'fsh-apps') +
-      _ootBtn('secondary', '⬇ Download', 'fsh-download fly-download') +
-      _ootBtn('secondary', '⧉ Copy caption', 'fsh-caption') +
-      _ootBtn('secondary', 'Instagram or Facebook draft… (then mark it posted)', 'fly-social') +
-    '</div>' +
-    '<div class="onb-label">Send as a message</div><div class="fsh-msg">' + _ootBtn('secondary', '💬 Text', 'fsh-sms') + _ootBtn('secondary', 'WhatsApp', 'fsh-wa') + _ootBtn('secondary', '✉ Email', 'fsh-email') + '</div>' +
-    '<div class="onb-muted fsh-msg-note">These save the image to your phone first, then open the message with the caption — attach the image from your gallery.</div>' +
-    _ootBtn('secondary', '🖨 Print a poster (8½ × 11)', 'fsh-print') +
-    '<label class="onb-label">Caption (edit before you copy or share)<textarea class="onb-input fsh-caption-text" rows="5" aria-label="Caption">' + _ootE(caption) + '</textarea></label>' +
-    '<div class="fsh-log" role="status"></div>' +
-    '<div class="onb-muted">An image someone downloads or forwards is a copy: it won\'t change if the gig does. Send a revised flyer instead.</div></div>';
-  var q = function(s){ return ov.querySelector(s); };
-  var capNow = function(){ var t = q('.fsh-caption-text'); return t ? t.value : caption; };
-  var logLine = function(t){ var l = q('.fsh-log'); if(l) l.insertAdjacentHTML('beforeend', '<div>✓ ' + _ootE(t) + '</div>'); };
-  q('.fsh-close').onclick = function(){ ov.remove(); };
-  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
-  var show = function(){
-    var img = q('.fsh-preview');
-    _ootFlyerExportBlob(st.fmt).then(function(b){ var u = URL.createObjectURL(b); img.onload = function(){ q('.fsh-dims').textContent = (_ootFlyerIsOriginal(F.saved) ? 'Original' : FM[st.fmt].label + ' · ' + FM[st.fmt].shape) + ' · ' + img.naturalWidth + '×' + img.naturalHeight; }; img.src = u; img.setAttribute('data-format', st.fmt); });
+  var I = OOT_FSH_SVG;
+  var row = function(icon, title, sub, cls, chev){
+    return '<button type="button" class="fsh-row ' + cls + '"><span class="fsh-ic">' + I[icon] + '</span><span class="fsh-tx"><b>' + _ootE(title) + '</b>' + (sub != null ? '<span class="fsh-sub">' + _ootE(sub) + '</span>' : '') + '</span>' + (chev ? '<span class="fsh-ch">' + I.chev + '</span>' : '') + '</button>';
   };
-  ov.querySelectorAll('.fsh-format').forEach(function(b){ b.onclick = function(){ st.fmt = b.getAttribute('data-format'); ov.querySelectorAll('.fsh-format').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); show(); }; });
-  q('.fsh-chat').onclick = function(){ ov.remove(); _ootFlyerSend(); };
-  // SHARE-ONE-MATE (Dec 13): one bandmate, into your chat with them; the same picker as the setlist share sheet.
-  q('.fsh-dm').onclick = function(){ ov.remove(); _showShareMemberPicker('flyer', function(m){ _ootFlyerSend(m); }); };
-  q('.fsh-apps').onclick = function(){
-    _ootFlyerExportBlob(st.fmt).then(function(b){
-      var name = _ootFlyerFileName(st.fmt);
-      var file = new File([b], name, { type: b.type });
-      if(canShareFiles && navigator.canShare({ files: [file] })){
-        _ootShareSheetOpen();
-        navigator.share({ files: [file], text: capNow(), title: name }).then(function(){ _ootShareSheetClosed(); logLine('Share opened — the app can\'t see whether it was posted. Mark it posted under Instagram or Facebook draft.'); }, function(err){ _ootShareSheetClosed(); if(!err || err.name !== 'AbortError') { _flyerDownloadBlob(b, name); toast('This phone couldn\'t hand the image to another app, so it was downloaded instead.', {tone:'info', duration:5000}); } });
-      } else { _flyerDownloadBlob(b, name); toast('Downloaded — this browser can\'t share images directly. Post it from your gallery.', {tone:'info', duration:5000}); }
+  var capLine = function(){ return String(st.caption || '').split('\n').filter(Boolean)[0] || 'Add words to go with it'; };
+  ov.innerHTML = '<div class="onb-card oot-sheet-card fsh-card">' + _ootFlyerHead('Share flyer', (F.ev.title || 'Gig') + ' · ' + _ootFlyerShortDate(F.ev.date), 'fsh-close') +
+    '<div class="fsh-top">' +
+      '<button type="button" class="fsh-stage is-loading" aria-label="See the flyer full size" aria-busy="true"><img class="fsh-preview" alt="The image that will be shared"><span class="fsh-wait" aria-hidden="true"></span></button>' +
+      '<div class="fsh-side">' +
+        (orig ? '<div class="fsh-original">Original artwork: shared exactly as it was made.</div>'
+          : '<div class="fsh-mf-lbl" id="fsh-mf-lbl">Made for</div><button type="button" class="fsh-madefor" aria-haspopup="menu" aria-describedby="fsh-mf-lbl"><span class="fsh-mf-ic"></span><span class="fsh-mf-name"></span><span class="fsh-mf-dn">' + I.down + '</span></button>') +
+        '<div class="fsh-tapfull">Tap the flyer to see it full size</div>' +
+        '<div class="fsh-err" role="alert" hidden><span class="fsh-err-t"></span> <button type="button" class="fsh-retry">Try again</button></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="fsh-lbl">Send</div>' +
+    '<div class="fsh-list fsh-send">' +
+      row('chat', 'Band chat', 'Everyone in ' + _ootBandName() + ' sees it', 'fsh-chat fly-send', true) +
+      row('person', 'One bandmate', 'Into your chat with them', 'fsh-dm', true) +
+      row('share', 'Other apps', 'Messages, WhatsApp, email, Instagram…', 'fsh-apps', true) +
+      row('social', 'Post to Instagram or Facebook', 'Draft it, then mark it posted', 'fly-social', true) +
+    '</div>' +
+    '<div class="fsh-lbl">Keep</div>' +
+    '<div class="fsh-list fsh-keep">' +
+      row('print', 'Print it', '8½ × 11 paper', 'fsh-print', false) +
+      row('save', 'Save to phone', null, 'fsh-download fly-download', false) +
+      row('pen', 'Caption', capLine(), 'fsh-caption-open', true) +
+    '</div>' +
+    '<div class="onb-muted fsh-note">Shared images are copies: they won\'t change if the gig does.</div></div>';
+  var q = function(s){ return ov.querySelector(s); };
+  var img = q('.fsh-preview'), stage = q('.fsh-stage'), err = q('.fsh-err');
+  // Each format is drawn once while the sheet is open (Instagram and Facebook posts share one; so do story and text).
+  var blobs = {}, urls = {}, seq = 0;
+  var blobFor = function(fmt){
+    if(!blobs[fmt]){
+      blobs[fmt] = Promise.race([_ootFlyerExportBlob(fmt), new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 25000); })])
+        .then(function(b){ if(!b || !b.size) throw new Error('empty'); return b; });
+      blobs[fmt].catch(function(){ delete blobs[fmt]; });
+    }
+    return blobs[fmt];
+  };
+  var close = function(){ ov.remove(); var c = document.getElementById('oot-flyer-caption'); if(c) c.remove(); Object.keys(urls).forEach(function(k){ try { URL.revokeObjectURL(urls[k]); } catch(e){} }); };
+  var label = function(){ var d = _ootFlyerDest(st.dest); return orig ? 'Original artwork' : (d.short || d.name); };
+  var paint = function(){
+    if(orig) return;
+    var d = _ootFlyerDest(st.dest);
+    q('.fsh-mf-ic').innerHTML = I[d.glyph]; q('.fsh-mf-name').textContent = d.short || d.name;
+    q('.fsh-madefor').setAttribute('aria-label', 'Made for: ' + d.name + '. Change');
+    q('.fsh-print').hidden = d.fmt !== 'print';
+    ov.querySelector('.fsh-card').setAttribute('data-dest', d.key);
+  };
+  var show = function(){
+    var my = ++seq, fmt = fmtNow();
+    stage.classList.add('is-loading'); stage.setAttribute('aria-busy', 'true'); stage.setAttribute('data-want', fmt); err.hidden = true;
+    var fail = function(){
+      if(my !== seq) return;
+      stage.classList.remove('is-loading'); stage.removeAttribute('aria-busy'); stage.classList.add('is-failed');
+      q('.fsh-err-t').textContent = 'The ' + label() + ' version couldn\'t be made just now.'; err.hidden = false;
+    };
+    blobFor(fmt).then(function(b){
+      if(my !== seq) return;   // a later pick is on its way: this picture is no longer wanted
+      var u = urls[fmt] || (urls[fmt] = URL.createObjectURL(b));
+      var done = function(){
+        if(my !== seq) return;
+        stage.classList.remove('is-loading', 'is-failed'); stage.removeAttribute('aria-busy');
+        img.setAttribute('data-format', fmt); img.setAttribute('data-dest', orig ? 'original' : st.dest);
+      };
+      img.onload = done; img.onerror = fail;
+      if(img.getAttribute('src') === u && img.complete && img.naturalWidth) done(); else img.src = u;
+    }, fail);
+  };
+  var pick = function(key){
+    st.dest = key; try { localStorage.setItem('oot.flyer.madeFor', key); } catch(e){}
+    paint(); show();
+  };
+  if(!orig) q('.fsh-madefor').onclick = function(){
+    var btn = this;
+    _ootPopMenu(btn, 'flyer-made-for', OOT_FLYER_DESTS.map(function(d){
+      return { label: d.name, sub: d.sub || '', cls: 'fsh-dest', attrs: { 'data-dest': d.key, 'aria-current': String(d.key === st.dest) }, value: ' ', fn: function(){ pick(d.key); } };
+    }), { title: 'Made for', cls: 'fsh-madefor-menu' });
+    var FM = window.OOT_BAND_FLYER.FORMATS;
+    document.querySelectorAll('.cal-ev-menu[data-for="flyer-made-for"] .fsh-dest').forEach(function(b){
+      var d = _ootFlyerDest(b.getAttribute('data-dest')), f = FM[d.fmt], h = 24, w = Math.max(8, Math.round(h * f.w / f.h));
+      var ic = b.querySelector('.songs-sheet-btn-icon'); if(ic) ic.innerHTML = I[d.glyph];
+      var v = b.querySelector('.songs-sheet-btn-val');
+      if(v) v.innerHTML = '<span class="fsh-shape" style="width:' + w + 'px;height:' + h + 'px" aria-hidden="true"></span><span class="fsh-tick">' + (d.key === st.dest ? I.check : '') + '</span>';
+      if(d.key === st.dest) b.setAttribute('aria-label', d.name + ', chosen');
     });
   };
-  q('.fsh-download').onclick = function(){ _ootFlyerExportBlob(st.fmt).then(function(b){ _flyerDownloadBlob(b, _ootFlyerFileName(st.fmt)); toast('Flyer downloaded', {tone:'success'}); }); };
-  q('.fsh-caption').onclick = function(){
-    var txt = capNow();
-    var ok = function(){ toast('Caption copied — paste it with the image', {tone:'success'}); logLine('Caption copied'); };
-    try { navigator.clipboard.writeText(txt).then(ok, function(){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }); } catch(e){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }
+  q('.fsh-retry').onclick = function(e){ e.stopPropagation(); delete blobs[fmtNow()]; show(); };
+  stage.onclick = function(){
+    if(stage.classList.contains('is-loading') || stage.classList.contains('is-failed')) return;
+    _ootFlyerOpenExport(orig ? F.saved.export : (urls[fmtNow()] || F.saved.export), 'Made for ' + label());
   };
-  // Text, WhatsApp and Email: a link can carry words but not a picture, so the image is saved first to attach.
+  q('.fsh-close').onclick = close;
+  ov.onclick = function(e){ if(e.target === ov) close(); };
+  q('.fsh-chat').onclick = function(){ close(); _ootFlyerSend(); };
+  // SHARE-ONE-MATE (Dec 13): one bandmate, into your chat with them; the same picker as the setlist share sheet.
+  q('.fsh-dm').onclick = function(){ close(); _showShareMemberPicker('flyer', function(m){ _ootFlyerSend(m); }); };
+  var fileName = function(){ return _ootFlyerFileName(fmtNow()); };
+  // Text, WhatsApp and Email (only when this phone can't hand an image to other apps): a link carries the words but not
+  // the picture, so the image is saved first to attach.
   var openMsg = function(app, url){
-    _ootFlyerExportBlob(st.fmt).then(function(b){
-      _flyerDownloadBlob(b, _ootFlyerFileName(st.fmt));
+    blobFor(fmtNow()).then(function(b){
+      _flyerDownloadBlob(b, fileName());
       var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a);
       try { a.click(); } catch(e){} a.remove();
-      logLine(app + ' opened with the caption · image saved to attach. The app can\'t see whether it was sent.');
-    });
+      toast(app + ' opened with the caption. The image is saved to your phone: attach it from your gallery.', {tone:'info', duration:5000});
+    }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
   };
   var subject = function(){ return [_ootBandName(), F.text.venue, F.text.date].filter(Boolean).join(' · '); };
-  q('.fsh-sms').onclick = function(){ openMsg('Text', 'sms:?&body=' + encodeURIComponent(capNow())); };
-  q('.fsh-wa').onclick = function(){ openMsg('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(capNow())); };
-  q('.fsh-email').onclick = function(){ openMsg('Email', 'mailto:?subject=' + encodeURIComponent(subject()) + '&body=' + encodeURIComponent(capNow())); };
+  var msgSheet = function(btn){
+    _ootPopMenu(btn, 'flyer-send-message', [
+      { label: '💬 Text', cls: 'fsh-sms', fn: function(){ openMsg('Text', 'sms:?&body=' + encodeURIComponent(st.caption)); } },
+      { label: 'WhatsApp', cls: 'fsh-wa', fn: function(){ openMsg('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(st.caption)); } },
+      { label: '✉ Email', cls: 'fsh-email', fn: function(){ openMsg('Email', 'mailto:?subject=' + encodeURIComponent(subject()) + '&body=' + encodeURIComponent(st.caption)); } }
+    ], { title: 'Send it in a message', sub: 'The image is saved to your phone first; attach it from your gallery.' });
+  };
+  q('.fsh-apps').onclick = function(){
+    var btn = this;
+    if(!canShareFiles){ msgSheet(btn); return; }
+    blobFor(fmtNow()).then(function(b){
+      var name = fileName();
+      var file = new File([b], name, { type: b.type });
+      if(navigator.canShare({ files: [file] })){
+        _ootShareSheetOpen();
+        navigator.share({ files: [file], text: st.caption, title: name }).then(function(){ _ootShareSheetClosed(); toast('Shared. If you posted it, mark it posted under Post to Instagram or Facebook.', {tone:'success', duration:5000}); }, function(err){ _ootShareSheetClosed(); if(!err || err.name !== 'AbortError') msgSheet(btn); });
+      } else msgSheet(btn);
+    }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
+  };
+  q('.fsh-download').onclick = function(){ blobFor(fmtNow()).then(function(b){ _flyerDownloadBlob(b, fileName()); toast('Flyer downloaded', {tone:'success'}); }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); }); };
   // Print: the US Letter export in the phone's print dialog; if printing isn't offered, the file is saved instead.
+  // Original artwork prints as it was made.
   q('.fsh-print').onclick = function(){
-    _ootFlyerExportBlob('print').then(function(b){
-      var url = URL.createObjectURL(b);
+    var pf = orig ? 'phone' : 'print';
+    blobFor(pf).then(function(b){
+      var url = urls[pf] || (urls[pf] = URL.createObjectURL(b));
       var fr = document.getElementById('oot-flyer-print'); if(fr) fr.remove();
       fr = document.createElement('iframe'); fr.id = 'oot-flyer-print'; fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px;';
       document.body.appendChild(fr);
       var d = fr.contentWindow.document;
       d.open(); d.write('<!doctype html><title>' + _ootE(_ootFlyerFileName('print')) + '</title><style>@page{size:letter;margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="' + url + '">'); d.close();
-      var img = d.querySelector('img');
-      var go = function(){ try { fr.contentWindow.focus(); fr.contentWindow.print(); logLine('Print opened — choose your printer and 8½ × 11 paper'); } catch(e){ _flyerDownloadBlob(b, _ootFlyerFileName('print')); logLine('This phone couldn\'t open printing, so the print file was saved instead'); } };
-      if(img.complete) go(); else img.onload = go;
-    });
+      var pimg = d.querySelector('img');
+      var go = function(){ try { fr.contentWindow.focus(); fr.contentWindow.print(); toast('Print opened: choose your printer and 8½ × 11 paper', {tone:'info'}); } catch(e){ _flyerDownloadBlob(b, _ootFlyerFileName('print')); toast('This phone couldn\'t open printing, so the print file was saved instead', {tone:'info'}); } };
+      if(pimg.complete) go(); else pimg.onload = go;
+    }, function(){ toast('The paper flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
   };
-  q('.fly-social').onclick = function(){ ov.remove(); _ootOpenSocial(); };
-  show();
+  q('.fly-social').onclick = function(){ close(); _ootOpenSocial(); };
+  // Caption ›: its own small sheet with the words, Reset and Copy caption. The edit is used for every share from here.
+  q('.fsh-caption-open').onclick = function(){
+    var cv = document.getElementById('oot-flyer-caption'); if(cv) cv.remove();
+    cv = document.createElement('div'); cv.id = 'oot-flyer-caption'; cv.className = 'oot-sheet-ov'; document.body.appendChild(cv);
+    cv.innerHTML = '<div class="onb-card oot-sheet-card fsh-cap-card">' + _ootFlyerHead('Caption', 'Goes with the flyer when you post or share', 'fsh-cap-close') +
+      '<textarea class="onb-input fsh-caption-text" rows="6" aria-label="Caption">' + _ootE(st.caption) + '</textarea>' +
+      '<div class="fsh-cap-under"><span class="onb-muted">Your edits are used for every share.</span><button type="button" class="onb-link fsh-caption-reset">Reset</button></div>' +
+      '<div class="fsh-cap-btns">' + _ootBtn('secondary', 'Done', 'fsh-caption-done') + _ootBtn('primary', '⧉ Copy caption', 'fsh-caption') + '</div></div>';
+    var ta = cv.querySelector('.fsh-caption-text');
+    var keep = function(){ st.caption = ta.value; var s = q('.fsh-caption-open .fsh-sub'); if(s) s.textContent = capLine(); };
+    var shut = function(){ keep(); cv.remove(); };
+    ta.oninput = keep;
+    cv.querySelector('.fsh-cap-close').onclick = shut;
+    cv.querySelector('.fsh-caption-done').onclick = shut;
+    cv.onclick = function(e){ if(e.target === cv) shut(); };
+    cv.querySelector('.fsh-caption-reset').onclick = function(){ ta.value = caption; keep(); };
+    cv.querySelector('.fsh-caption').onclick = function(){
+      keep(); var txt = st.caption;
+      var ok = function(){ toast('Caption copied: paste it with the image', {tone:'success'}); };
+      try { navigator.clipboard.writeText(txt).then(ok, function(){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }); } catch(e){ appPrompt({ title: 'Copy caption', message: 'Select and copy:', defaultValue: txt }); }
+    };
+  };
+  paint(); show();
 }
 function _ootFlyerFileName(fmt){
   var F = _ootFly;

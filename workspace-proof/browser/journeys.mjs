@@ -406,6 +406,24 @@ export async function flyerShare(page) {
   await page.click('#oot-flyer .fly-share');
   await page.waitForSelector('#oot-flyer-share .fsh-chat');
 }
+/** FLYER-SHARE-SHEET: the format each Made-for place makes (feed 4:5, phone 9:16, print 8½ × 11). */
+export const FLYER_DEST_FORMAT = { ig: 'feed', fb: 'feed', story: 'phone', text: 'phone', paper: 'print' };
+/** Share flyer → Made for ▾ → a place (ig, fb, story, text, paper; or a format: feed, phone, print), then wait until the
+ *  preview shows that format's picture. Returns its natural size. */
+export async function flyerMadeFor(page, dest) {
+  const key = ({ feed: 'ig', phone: 'story', print: 'paper' })[dest] || dest, fmt = FLYER_DEST_FORMAT[key];
+  await page.click('#oot-flyer-share .fsh-madefor');
+  await page.click(`.cal-ev-menu[data-for="flyer-made-for"] .fsh-dest[data-dest="${key}"]`);
+  return flyerPreviewReady(page, fmt, key);
+}
+/** Wait until the Share flyer preview has finished drawing `fmt` (and `dest`, when given); its natural size. */
+export async function flyerPreviewReady(page, fmt, dest) {
+  await page.waitForFunction(([f, d]) => {
+    const st = document.querySelector('#oot-flyer-share .fsh-stage'), i = document.querySelector('#oot-flyer-share .fsh-preview');
+    return st && i && !st.classList.contains('is-loading') && i.getAttribute('data-format') === f && (!d || i.getAttribute('data-dest') === d) && i.complete && i.naturalWidth > 0;
+  }, [fmt, dest || ''], { timeout: 30000 });
+  return page.$eval('#oot-flyer-share .fsh-preview', (i) => i.naturalWidth + '×' + i.naturalHeight);
+}
 /** Share flyer → Band chat → confirm. */
 export async function flyerSendToChat(page) {
   await flyerShare(page);

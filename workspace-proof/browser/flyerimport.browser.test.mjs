@@ -24,7 +24,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, flyerOption } from './journeys.mjs';
+import { journeys, flyerOption, flyerMadeFor } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -154,34 +154,42 @@ test('FI1 flyer starting points: design, photo or a finished poster; fitting, pr
   assert.equal((await flyerDoc()).design, 'finished');
   assert.ok((await flyerDoc()).backgroundAssetId, 'the poster image is kept');
 
-  // All three formats export at the usual sizes from the saved poster.
+  // All three formats export at the usual sizes from the saved poster (FLYER-SHARE-SHEET: Made for ▾ names places).
   await page.click('#oot-flyer .fly-share');
   await page.waitForSelector('#oot-flyer-share .fsh-preview');
-  assert.deepEqual(await page.$$eval('#oot-flyer-share .fsh-format .fly-flabel', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['Social post', 'Full-screen story', 'Print poster 8½ × 11']);
+  await page.click('#oot-flyer-share .fsh-madefor');
+  assert.deepEqual(await page.$$eval('.cal-ev-menu[data-for="flyer-made-for"] .fsh-dest', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim())), ['Instagram post', 'Facebook post', 'Instagram or Facebook story', 'Text or WhatsApp', 'Paper flyer to print 8½ × 11']);
+  await page.click('.cal-ev-menu[data-for="flyer-made-for"] .songs-sheet-x');
   const dims = {};
-  for (const f of ['feed', 'phone', 'print']) {
-    await page.click(`#oot-flyer-share .fsh-format[data-format="${f}"]`);
-    await page.waitForFunction((x) => { const i = document.querySelector('#oot-flyer-share .fsh-preview'); const d = document.querySelector('#oot-flyer-share .fsh-dims'); return i.getAttribute('data-format') === x && i.complete && i.naturalWidth > 0 && d && /\d+×\d+$/.test(d.textContent) && d.textContent.indexOf(({ feed: 'Social', phone: 'Full-screen', print: 'Print' })[x]) === 0; }, f, { timeout: 15000 });
-    dims[f] = flat(await page.innerText('#oot-flyer-share .fsh-dims')).replace(/^.* · /, '');
-  }
+  for (const f of ['feed', 'phone', 'print']) dims[f] = await flyerMadeFor(page, f);
   assert.deepEqual(dims, { feed: '1080×1350', phone: '1080×1920', print: '2550×3300' });
 
-  // Sharing: edit the caption, copy it; WhatsApp gets the caption and the image is saved to attach; Print opens.
-  await page.click('#oot-flyer-share .fsh-format[data-format="phone"]');
-  const cap = await page.inputValue('#oot-flyer-share .fsh-caption-text');
+  // Sharing: edit the caption, copy it; Other apps (this browser can't hand files over) offers WhatsApp, which gets the
+  // caption with the image saved to attach; Print it opens (Paper flyer chosen).
+  const capOpen = page.locator('#oot-flyer-share .fsh-caption-open');
+  assert.match(flat(await capOpen.innerText()), /^Caption Fictional Harbor Five at The Test Venue/);
+  await capOpen.click();
+  const cap = await page.inputValue('#oot-flyer-caption .fsh-caption-text');
   assert.match(cap, /^Fictional Harbor Five at The Test Venue/);
-  await page.fill('#oot-flyer-share .fsh-caption-text', cap + '\nNo cover before 9');
-  await page.click('#oot-flyer-share .fsh-caption');
-  await waitForToast(page, (t) => t.text === 'Caption copied — paste it with the image');
+  await page.fill('#oot-flyer-caption .fsh-caption-text', cap + '\nNo cover before 9');
+  await page.click('#oot-flyer-caption .fsh-caption');
+  await waitForToast(page, (t) => t.text === 'Caption copied: paste it with the image');
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), cap + '\nNo cover before 9', 'the edited caption is what is copied');
+  await page.click('#oot-flyer-caption .fsh-caption-done');
+  await page.waitForSelector('#oot-flyer-caption', { state: 'detached' });
+  await flyerMadeFor(page, 'text');
   await rich.ctx.route('https://wa.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>WhatsApp (stand-in)</title>' }));
-  const [dl, pop] = await Promise.all([page.waitForEvent('download'), rich.ctx.waitForEvent('page'), page.click('#oot-flyer-share .fsh-wa')]);
+  await page.click('#oot-flyer-share .fsh-apps');
+  await page.waitForSelector('.cal-ev-menu[data-for="flyer-send-message"] .fsh-wa');
+  const [dl, pop] = await Promise.all([page.waitForEvent('download'), rich.ctx.waitForEvent('page'), page.click('.cal-ev-menu[data-for="flyer-send-message"] .fsh-wa')]);
   assert.match(dl.suggestedFilename(), /^Fictional-Harbor-Five-The-Test-Venue-.*-phone\.jpg$/);
   assert.equal(decodeURIComponent(pop.url().replace(/^https:\/\/wa\.me\/\?text=/, '')), cap + '\nNo cover before 9');
   await pop.close();
-  await page.waitForFunction(() => /WhatsApp opened with the caption · image saved to attach\. The app can't see whether it was sent\./.test(document.querySelector('#oot-flyer-share .fsh-log').innerText));
+  await waitForToast(page, (t) => /^WhatsApp opened with the caption\. The image is saved to your phone/.test(t.text));
+  assert.ok(await page.locator('#oot-flyer-share .fsh-print').isHidden(), 'Print it shows only for a paper flyer');
+  await flyerMadeFor(page, 'paper');
   await page.click('#oot-flyer-share .fsh-print');
-  await page.waitForFunction(() => /Print opened|print file was saved/.test(document.querySelector('#oot-flyer-share .fsh-log').innerText), null, { timeout: 15000 });
+  await waitForToast(page, (t) => /^Print opened|print file was saved/.test(t.text), 15000);
   await shot(page, 'fi1-e-share');
   await page.click('#oot-flyer-share .fsh-close');
 

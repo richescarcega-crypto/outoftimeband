@@ -1552,3 +1552,17 @@ it in other places too: sentence structure and word choice.
   for gig offers either).
 - **Proof:** browser RVC3, rules R10.1b, unit RH-BY1; pictures in voteby-pictures/. CHECKLIST REH-VOTE-BY. The rules
   change (one optional `answerBy` key on proposal create) goes live only with his approval at the next publish.
+## 463 — Dec 26: the bandleader on the Share flyer sheet: "too busy… unclear setup" (FLYER-SHARE-SHEET)
+- His words: "I still don't like this page it's too busy big buttons at the top I don't like I don't like the bottom
+  this is a unclear setup we need to make this better I need some options"; on the options: "get rid of that yellow
+  button and just put that option in the send menu"; on the size names: "should just be Facebook Instagram paper flyer
+  etc."; on v3: "I like that better that's good but I don't like the phrase shape to fit the flyer shaped to fit we
+  don't need that in there do we?" (also his report: tapping Letter didn't change the picture).
+- **Built:** option B v3 without "The flyer is shaped to fit." (sheet and menu). One top card: a larger preview (tap
+  for full size) and "Made for ▾" (Instagram post, Facebook post, Instagram or Facebook story, Text or WhatsApp, Paper
+  flyer to print 8½ × 11; remembered on the phone, Instagram post first). SEND: Band chat, One bandmate, Other apps,
+  Post to Instagram or Facebook. KEEP: Print it (paper flyer only), Save to phone, Caption ›. Gone: the format pills,
+  the six big buttons, "Send as a message", the separate Print button, the always-open caption box and the log line
+  (toasts instead). The picture race is fixed: the last pick always wins, with a loading state and Try again.
+- **Proof:** FSS1 (flyershare.browser.test.mjs, also 4× CPU throttle) and the updated flyer stories. Pictures:
+  `flyer-pictures/share-sheet/`. CHECKLIST FLYER-SHARE-SHEET. Nothing is live until the next publish.

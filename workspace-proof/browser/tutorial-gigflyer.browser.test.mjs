@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
-import { journeys } from './journeys.mjs';
+import { journeys, flyerPreviewReady } from './journeys.mjs';
 import { RECORD, lesson, recorder, bandArt, FOOTAGE, cut, flat } from './tutorial-kit.mjs';
 
 const require = createRequire(import.meta.url);
@@ -125,11 +125,11 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   R.say(pat, 'share');
   await R.tap(pat, '#oot-flyer .fly-share', 'Share', 0.3);
   await p.waitForSelector('#oot-flyer-share .fsh-chat');
-  // FLY-DIMS: the size once, after the shape.
-  await p.waitForFunction(() => /×/.test((document.querySelector('#oot-flyer-share .fsh-dims') || {}).textContent || ''), null, { timeout: 15000 });
-  assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-dims')), 'Full-screen story · 9:16 · 1080×1920');
+  // FLYER-SHARE-SHEET: a new phone starts on Made for Instagram post (4:5).
+  assert.equal(await flyerPreviewReady(p, 'feed', 'ig'), '1080×1350');
+  assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-madefor')), 'Instagram post');
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
-  assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to ' + BAND);
+  assert.equal(flat(await chatBtn.innerText()), 'Band chat Everyone in ' + BAND + ' sees it');
   await R.settle();
   R.say(pat, 'share2');
   await R.tap(pat, chatBtn, null, 0.6);

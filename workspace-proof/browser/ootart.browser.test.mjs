@@ -25,7 +25,7 @@ import { standInImagesDir, isPrivateBandImage } from '../migration/band-images.m
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
-import { journeys, flyerPanel, flyerDone, flyerSize } from './journeys.mjs';
+import { journeys, flyerPanel, flyerDone, flyerSize, flyerMadeFor } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -211,11 +211,8 @@ test('OA1 Out of Time\'s Flyer 05 in the editor: choose it for November Party, e
   // ── Share: each format at its full size; Post to social has Download image and Copy caption ──
   await page.click('#oot-flyer .fly-share');
   await page.waitForSelector('#oot-flyer-share .fsh-preview');
-  for (const [f, dims] of [['phone', '1080×1920'], ['feed', '1080×1350'], ['print', '2550×3300']]) {
-    await page.click(`#oot-flyer-share .fsh-format[data-format="${f}"]`);
-    await page.waitForFunction((d) => (document.querySelector('#oot-flyer-share .fsh-dims') || {}).textContent && document.querySelector('#oot-flyer-share .fsh-dims').textContent.includes(d), dims, { timeout: 20000 });
-  }
-  await page.click('#oot-flyer-share .fsh-format[data-format="feed"]');
+  for (const [f, dims] of [['phone', '1080×1920'], ['feed', '1080×1350'], ['print', '2550×3300']]) assert.equal(await flyerMadeFor(page, f), dims, f + ' at its full size');
+  await flyerMadeFor(page, 'ig');
   const dl = page.waitForEvent('download');
   await page.click('#oot-flyer-share .fsh-download');
   const file = await dl;

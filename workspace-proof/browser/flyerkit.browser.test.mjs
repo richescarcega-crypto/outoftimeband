@@ -31,7 +31,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, isSuccess } from './app-page.mjs';
-import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerSize } from './journeys.mjs';
+import { homeMenuItem, journeys, editFromCard, flyerPanel, flyerDone, flyerShare, flyerSize, flyerMadeFor } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -321,22 +321,22 @@ test('FK1 portraits on Mates and in Chat; a flyer sent in under a minute without
   m0 = await mark(page); await page.click('#oot-flyer .fly-save');
   await nextToast(page, m0, (t) => t.text.startsWith('New flyer version saved'));
   assert.equal((await listDocs(testEnv, `bands/${B}/branding`)).current.tagline, 'Where the Practice Pays Off', 'the catchphrase is remembered');
-  // Share: Story / Feed / Print previews at their sizes; Copy caption (public only); Download.
+  // Share: Made for (story, post, paper) previews at their sizes; Caption › → Copy caption (public only); Save to phone.
   await flyerShare(page);
   const dims = {};
-  for (const f of ['phone', 'feed', 'print']) {
-    await page.click(`#oot-flyer-share .fsh-format[data-format="${f}"]`);
-    await page.waitForFunction((x) => { const i = document.querySelector('#oot-flyer-share .fsh-preview'); return i.getAttribute('data-format') === x && i.complete && i.naturalWidth > 0 && /×/.test(document.querySelector('#oot-flyer-share .fsh-dims').textContent); }, f, { timeout: 15000 });
-    dims[f] = (await page.innerText('#oot-flyer-share .fsh-dims')).trim();
+  for (const [f, d] of [['phone', 'story'], ['feed', 'ig'], ['print', 'paper']]) {
+    dims[f] = await flyerMadeFor(page, d);
     await page.locator('#oot-flyer-share .fsh-preview').screenshot({ path: path.join(OUT, 'fk1-j-share-' + f + '.png') });
   }
-  assert.deepEqual(dims, { phone: 'Full-screen story · 9:16 · 1080×1920', feed: 'Social post · 4:5 · 1080×1350', print: 'Print poster · 8½ × 11 in · 2550×3300' });
-  await page.click('#oot-flyer-share .fsh-caption');
-  await nextToast(page, 0, (t) => t.text === 'Caption copied — paste it with the image');
+  assert.deepEqual(dims, { phone: '1080×1920', feed: '1080×1350', print: '2550×3300' });
+  await page.click('#oot-flyer-share .fsh-caption-open');
+  await page.click('#oot-flyer-caption .fsh-caption');
+  await nextToast(page, 0, (t) => t.text === 'Caption copied: paste it with the image');
   const caption = await page.evaluate(() => navigator.clipboard.readText());
   assert.equal(caption, BAND + ' at ' + VENUE + ' — Where the Practice Pays Off\n' + longDate(1, 12) + ' · Show 8:00 PM\n418 Marigold Street, Fairview\nDoors 7 PM · Free admission\nNew Year\'s Eve');
   fs.writeFileSync(path.join(OUT, 'fk1-caption.txt'), caption);
-  await page.click('#oot-flyer-share .fsh-format[data-format="feed"]');
+  await page.click('#oot-flyer-caption .fsh-caption-done');
+  await flyerMadeFor(page, 'fb');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#oot-flyer-share .fsh-download')]);
   await dl.saveAs(path.join(OUT, 'fk1-export-feed.jpg'));
   assert.match(dl.suggestedFilename(), /-feed\.jpg$/);

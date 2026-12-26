@@ -553,10 +553,10 @@ test('FS2 Share flyer → Send to a member…: Pat sends the flyer to Sam alone;
   await openFlyer(page, { months: 1, day: 14 });
   await saveFlyer(page);
 
-  // Share flyer: Band chat, then the new Send to a member… right under it, in the same button style.
+  // Share flyer: Band chat, then One bandmate right under it, in the same row style (FLYER-SHARE-SHEET).
   await flyerShare(page);
-  const acts = await page.$$eval('#oot-flyer-share .fsh-actions button', (bs) => bs.map((b) => [b.textContent, b.className.split(' ')[0]]));
-  assert.deepEqual(acts.slice(0, 2), [['💬 Band chat — send to ' + BAND2, 'oot-btn-secondary'], ['👤 Send to a member…', 'oot-btn-secondary']]);
+  const acts = await page.$$eval('#oot-flyer-share .fsh-send .fsh-row', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+  assert.deepEqual(acts.slice(0, 2), ['Band chat Everyone in ' + BAND2 + ' sees it', 'One bandmate Into your chat with them']);
   await page.locator('#oot-flyer-share .fsh-dm').scrollIntoViewIfNeeded();
   await themeShots3(page, 'flyer-send-to-member');
   await page.click('#oot-flyer-share .fsh-dm');

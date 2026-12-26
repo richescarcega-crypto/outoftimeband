@@ -382,7 +382,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.tap(pat, shareBtn, 'Share', 0.3);
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
   await chatBtn.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(flat(await chatBtn.innerText()), '💬 Band chat — send to Harbor Street Band');
+  assert.equal(flat(await chatBtn.innerText()), 'Band chat Everyone in Harbor Street Band sees it');
   await P.settle(pat);
   R.say(pat, 'send2');
   await R.tap(pat, chatBtn, null, 0.6);

@@ -56,14 +56,14 @@
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
   #oot-help .hlp-head > b, #wn-title, #oot-beta-t, #oot-invite .inv-card > div:first-child > .onb-brand, #r636-setlist-create-backdrop > div > div:first-child > div > div:first-child,
-  #reh-sheet .reh-sheet-title, #sc-cal #proposals-list .r828-proposal-head-title, #cal-drawer .cal-drawer-title, #share-chooser-overlay > div > div:first-child > div:first-child, #oot-flyer .fly-head .onb-brand, #cal-key-sheet .songs-sheet-title){
+  #reh-sheet .reh-sheet-title, #sc-cal #proposals-list .r828-proposal-head-title, #cal-drawer .cal-drawer-title, #share-chooser-overlay > div > div:first-child > div:first-child, #oot-flyer .fly-head .onb-brand, #oot-flyer-share .fly-head .onb-brand, #oot-flyer-caption .fly-head .onb-brand, #cal-key-sheet .songs-sheet-title){
   color: var(--sh-title) !important; -webkit-text-fill-color: var(--sh-title) !important; background: none !important; text-shadow: none !important; filter: none !important;
   font-family: 'Russo One', 'Exo 2', sans-serif !important; font-size: 18px !important; font-weight: 400 !important; letter-spacing: .03em !important;
   line-height: 1.2 !important; text-align: left !important; text-transform: none !important; margin: 0 !important; padding: 0 !important; flex: 1 1 auto !important; min-width: 0 !important;
 }
 /* The line under a title (New setlist's "Optional: connect it…", the drawer's "Event details", the flyer's gig). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(
-  #r636-setlist-create-backdrop > div > div:first-child > div > div + div, #sc-cal #proposals-list .r828-proposal-head-sub, #cal-drawer .cal-drawer-kicker, #oot-flyer .fly-head-sub){
+  #r636-setlist-create-backdrop > div > div:first-child > div > div + div, #sc-cal #proposals-list .r828-proposal-head-sub, #cal-drawer .cal-drawer-kicker, #oot-flyer .fly-head-sub, #oot-flyer-share .fly-head-sub, #oot-flyer-caption .fly-head-sub){
   color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; background: none !important; font-family: 'Exo 2', sans-serif !important;
   font-size: 13px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; margin-top: 3px !important; display: block !important;
 }
@@ -190,7 +190,7 @@
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-onboard#oot-onboard .onb-brand{ margin-bottom: 6px !important; color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 
 /* ── 5. The flyer editor's header (its title was a small light-blue caption) ─────────────────────────────────── */
-:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-flyer .fly-head{ display: flex !important; align-items: center !important; gap: 8px !important; border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#oot-flyer, #oot-flyer-share, #oot-flyer-caption) .fly-head{ display: flex !important; align-items: center !important; gap: 8px !important; border-bottom: 1px solid var(--sh-line) !important; padding-bottom: 12px !important; margin-bottom: 12px !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-flyer .fly-edit-status{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #oot-flyer .oot-editor-foot{ background: var(--sh-bg) !important; background-image: none !important; }
 

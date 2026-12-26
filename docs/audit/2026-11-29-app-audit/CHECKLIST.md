@@ -6437,3 +6437,28 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   for its fallback in headless Chromium. **Proof:** the bandleader (or a beta tester) taps the mic on Android Chrome,
   says "gig at the Blue Note Friday the 15th", and sees Best match without typing.
 
+- [x] **FLYER-SHARE-SHEET** (the bandleader, Dec 26: "too busy… unclear setup", "get rid of that yellow button and just
+  put that option in the send menu", "should just be Facebook Instagram paper flyer etc.", "I don't like the phrase …
+  shaped to fit"; approved option B v3: "I like that better that's good"). Share flyer is rebuilt (js/oot-app.js
+  `_ootFlyerShareSheet`): one top card with a larger preview (tap for full size; "Tap the flyer to see it full size")
+  and **Made for ▾**, a ⋮-style menu of five places, each with a glyph, its true-proportion outline and a gold tick on
+  the chosen one: Instagram post and Facebook post (4:5), Instagram or Facebook story and Text or WhatsApp (9:16),
+  Paper flyer to print (8½ × 11). The choice is remembered on the phone (Instagram post first). **SEND:** Band chat
+  ("Everyone in <band> sees it"; asks first; a new version replaces the earlier one in chat), One bandmate (the same
+  picker), Other apps (the phone's share sheet with the image; Text, WhatsApp and Email appear only when the phone
+  can't hand an image over), Post to Instagram or Facebook ("Draft it, then mark it posted", as in the approved
+  picture). **KEEP:** Print it (only for a paper flyer; original artwork prints as made), Save to phone, Caption › (its
+  own sheet: the words, Reset, Copy caption, Done). The note: "Shared images are copies: they won't change if the gig
+  does." Gone: format pills, the six big buttons, Send as a message and its note, the separate Print button, the open
+  caption box, the log line (toasts instead). **Format race fixed** (his Letter report): each pick draws once and is
+  kept while the sheet is open; an earlier, slower picture is dropped when a later pick is on its way; a spinner shows
+  while it draws; a failed drawing says "The <place> version couldn't be made just now." with Try again. Original
+  artwork: no Made for; the original is shown, saved and printed. Light mode: white rows, navy words, darker gold labels.
+  **Who got stuck:** a leader facing six big buttons and size names like "Full-screen story", and a Letter tap that
+  didn't change the picture. **Proof:** FSS1 (flyershare.browser.test.mjs: every place at its natural size; quick taps
+  across all five and again under a 4× CPU throttle end on the last pick and stay; remembered choice; full size; Print it
+  only for paper; Caption copy and Reset; Band chat asks and Sam sees it), plus FI1, FK1, FO, OA1, FS1/FS2, BF1,
+  TUT-FLY, TUT-Y updated. Pictures: `flyer-pictures/share-sheet/` (before and after, dark and light, menu and paper).
+- [ ] **FLYER-SHARE-SHEET-REFILM** (batched with FLYER-ONE-SHARE-REFILM; don't film alone) The filmed **gig-flyer**
+  lesson ("Tap Share." "Tap Band chat.") and the **flyer** lesson show the old Share sheet (format pills, big buttons);
+  their lines still hold. **Proof:** both re-filmed on the new sheet, frame-reviewed under the HARD RULES, TS-QUIET passes.

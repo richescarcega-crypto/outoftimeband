@@ -35,7 +35,7 @@ import {
 import {
   configureHarness, waitForToast, isSuccess, shot, startWatchedPage, forbiddenSeen, newMusicianPage, openApp
 } from './app-page.mjs';
-import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerSendToChat, flyerText as J_flyerText, openInvite, flyerSize } from './journeys.mjs';
+import { homeMenuImage, closeSheet, flyerPanel, flyerDone, flyerFill, flyerShare, flyerMadeFor, flyerSendToChat, flyerText as J_flyerText, openInvite, flyerSize } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -239,11 +239,10 @@ async function saveFlyer(page) {
   await waitForToast(page, (t) => t.text === 'Flyer saved' && isSuccess(t));
   await page.waitForSelector('#oot-flyer[data-view="saved"] .fly-share');
 }
-/** Share flyer → a format → Download (the real buttons); returns the saved file path. */
+/** Share flyer → Made for (the place that makes this format) → Save to phone (the real buttons); returns the saved file path. */
 async function download(page, format, outName) {
   await flyerShare(page);
-  await page.click(`#oot-flyer-share .fsh-format[data-format="${format}"]`);
-  await page.waitForTimeout(700);
+  await flyerMadeFor(page, format);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#oot-flyer-share .fsh-download')]);
   await page.click('#oot-flyer-share .fsh-close');
   const out = path.join(SAMPLES, outName || dl.suggestedFilename());

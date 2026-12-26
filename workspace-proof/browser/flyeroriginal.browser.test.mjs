@@ -25,7 +25,7 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, readDoc, seed } from './emulator-helpers.mjs';
 import { configureHarness } from './app-page.mjs';
-import { journeys, editFromCard } from './journeys.mjs';
+import { journeys, editFromCard, flyerPreviewReady } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -88,8 +88,9 @@ async function provesOriginal(page, who) {
   assert.match(await page.innerText('#oot-flyer .fly-status'), /original artwork/, who + ': labelled as the original');
   await page.click('#oot-flyer .fly-share');
   await page.waitForSelector('#oot-flyer-share .fsh-original');
-  assert.equal(await page.locator('#oot-flyer-share .fsh-format').count(), 0, who + ': no redrawn formats to choose from');
-  await page.waitForFunction(() => /^Original · 540×960$/.test((document.querySelector('#oot-flyer-share .fsh-dims') || {}).textContent || ''), null, { timeout: 10000 });
+  assert.equal(await page.locator('#oot-flyer-share .fsh-madefor').count(), 0, who + ': no Made for: nothing is redrawn');
+  assert.equal(await flyerPreviewReady(page, 'phone', 'original'), '540×960', who + ': the preview is the original');
+  assert.ok(await page.locator('#oot-flyer-share .fsh-print').isVisible(), who + ': Print it prints the original');
   assert.equal(sha(await downloadBytes(page)), sha(POSTER), who + ': Download is the original file, byte for byte');
   await page.click('#oot-flyer-share .fsh-print');
   const printed = page.frameLocator('#oot-flyer-print').locator('img');
