@@ -217,8 +217,9 @@ test('HM1–HM4 Home ⋮ → Change logo / Change band photo for the leader only
   await shots(p, 'hm4-help-lesson');
   await p.click('#oot-help .hlp-close');
   await p.click('#oot-help .hlp-close');
-  // The places the lesson names, on the leader's phone (tutorial-bandlook.browser.test.mjs names each one).
-  await p.click('#home-menu-btn');
+  // The places the lesson names, on the leader's phone (tutorial-bandlook.browser.test.mjs names each one): Home ⋮ is
+  // back after Help's × (CLOSE-BACK-ALL; at once since MENU-RETURN-FLASH).
+  await p.waitForSelector('#home-menu-popup[data-oot-returned]');
   assert.equal(await p.locator('#home-menu-popup .hm-change-logo .songs-sheet-btn-label').innerText(), 'Change logo');
   assert.equal(await p.locator('#home-menu-popup .hm-change-photo .songs-sheet-btn-label').innerText(), 'Change band photo');
   await closeMenu(p);
