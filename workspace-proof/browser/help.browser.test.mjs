@@ -342,9 +342,14 @@ test('HELP3 no role section; the overview hero (Watch first, then one row); Band
   await J.openTab(page, 'home', '#home-menu-btn');
   await openHelp(page);
   assert.equal(await page.locator('#oot-help .hlp-path, #oot-help .hlp-segb, #oot-help .hlp-upnext').count(), 0, 'no role section for a musician');
-  // The overview is the first thing in the list, big, with Watch first; Start here follows it.
-  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-feats)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
-  assert.deepEqual(order.slice(0, 2), ['hlp-item', 'hlp-topic:start'], 'the overview, then Start here: ' + order.join(' '));
+  // The overview stands alone at the top, with Watch first (HELP-OVERVIEW-ALONE, Dec 26); then All lessons, whose first
+  // row is Start here, right above Your band & members.
+  const order = await page.$$eval('#oot-help .hlp-list > :not([hidden]):not(.hlp-feats):not(.hlp-nofind)', (els) => els.map((e) => e.className.split(' ')[0] + (e.getAttribute('data-t') ? ':' + e.getAttribute('data-t') : '')));
+  assert.deepEqual(order.slice(0, 3), ['hlp-item', 'hlp-allbar', 'hlp-topics'], 'the overview alone, then All lessons: ' + order.join(' '));
+  const topics = await page.$$eval('#oot-help .hlp-topics > .hlp-topic', (els) => els.map((e) => e.getAttribute('data-t')));
+  assert.equal(topics[0], 'start', 'Start here is the first row of All lessons: ' + topics.join(' '));
+  const sx = await page.evaluate(() => { const a = document.querySelector('#hlp-t-start').getBoundingClientRect(), b = document.querySelector('#oot-help .hlp-topics > .hlp-topic:nth-child(2) .hlp-tbtn').getBoundingClientRect(); return [Math.round(a.left), Math.round(b.left), Math.round(a.right), Math.round(b.right)]; });
+  assert.ok(Math.abs(sx[0] - sx[1]) <= 1 && Math.abs(sx[2] - sx[3]) <= 1, 'Start here lines up with the rows under it: ' + sx);
   const hero = page.locator('#oot-help .hlp-overview');
   assert.ok(await hero.evaluate((e) => e.classList.contains('hlp-hero') && !e.classList.contains('hlp-hero-done')));
   assert.equal(await hero.locator('.hlp-first').innerText().then((t) => t.toUpperCase()), 'WATCH FIRST');

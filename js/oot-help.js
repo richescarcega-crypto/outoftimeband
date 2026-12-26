@@ -517,7 +517,7 @@
     '#oot-help .hlp-overview .hlp-play{width:42px;height:42px;flex:0 0 42px;font-size:16px;}',
     '#oot-help .hlp-list .hlp-topics{border:0;border-radius:0;background:none;overflow:visible;}',
     '#oot-help .hlp-list .hlp-topic,#oot-help .hlp-list .hlp-topic+.hlp-topic,#oot-help .hlp-list .hlp-topic:last-child{border:0;margin:0 0 8px 16px;}',
-    '#oot-help .hlp-list .hlp-topic.hlp-feat{margin:12px 0 4px;}',
+    '#oot-help .hlp-list .hlp-topic.hlp-feat{margin:0 0 8px 16px;}',
     '#oot-help .hlp-list .hlp-tbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:14px;color:#fff;background:linear-gradient(100deg,var(--c),var(--d));box-shadow:0 3px 10px rgba(0,0,0,.22);font-size:15px;}',
     '#oot-help .hlp-list .hlp-feat .hlp-tbtn{min-height:60px;padding:10px 14px;border-radius:16px;}',
     '#oot-help .hlp-list .hlp-ttl{flex:1;font:400 15px/1.2 \'Russo One\',system-ui,sans-serif;letter-spacing:.2px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);}',
@@ -667,8 +667,9 @@
         hero() +
         '<div class="hlp-feats" hidden></div>' +
         '<p class="hlp-nofind" role="status" hidden></p>' +
-        feat +
-        mid + '<div class="hlp-topics">' + tabs + '</div>' + shelf +
+        // HELP-OVERVIEW-ALONE (the bandleader, Dec 26): the overview stands alone at the top; Start here is the first
+        // row of All lessons, right above Your band & members.
+        mid + '<div class="hlp-topics">' + feat + tabs + '</div>' + shelf +
       '</div>' +
       '<div class="hlp-player" hidden>' +
         '<div class="hlp-pbar"><button type="button" class="hlp-back">‹ Tutorials</button><button type="button" class="hlp-cc" aria-pressed="false" aria-label="Captions">CC</button></div>' +
