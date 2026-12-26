@@ -1531,4 +1531,15 @@ it in other places too: sentence structure and word choice.
 - **Proof:** assist-ai AI1, AI7, AI8; assist ASSIST-P0; pictures in `assistant-pictures/fieldsC/`. The Assistant and
   gig-offer lessons need re-filming at the next pass (GIG-OFFER-LESSON-REFILM, ASSIST-LESSON-SCRIPT). Nothing is live
   until the next publish.
+## 461 — Dec 26: the bandleader: "Yes let's build it" (the Assistant's search bar, ASSIST-SEARCH-BAR)
+- His ask (request 460): "we should do a search pill or bar there rather than have that list… some kind of icon that I
+  tap and speak to you and say something like I want to create a gig or I want to add a song… and then you can provide
+  one or more options… to tap". He saw four mock-ups (opened, a clear gig, a vague ask, no match): "I like what I see…
+  Yes let's build it".
+- **Built:** one bar and a big gold mic with "Try saying" lines; Best match with what it understood and "Open <form>"
+  (said once, the form filled from the same words); "Or did you mean"; equal choices for vague words; "I can't help
+  with that one yet." with the full list; the mic falls back to the keyboard's mic with a clear line where speech
+  recognition isn't available.
+- **Proof:** assist-search SB1–SB4, assist-ai, assistpush, the rank() unit test; pictures in
+  `assistant-pictures/searchbar/`. ASSIST-LESSON-REFILM added to the re-film batch. Nothing is live until the next publish.
 

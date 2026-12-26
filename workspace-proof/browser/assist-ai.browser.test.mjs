@@ -75,14 +75,22 @@ async function openAssistant(page) {
   await J.openTab(page, 'home', '#home-menu-btn');
   await page.click('#home-menu-btn');
   await (await homeMenuItem(page, 'Assistant')).click();
-  // ASSIST-REDESIGN: it opens on "What are you looking to do?" and the list (or on the words, with a draft).
-  await page.waitForSelector('#oot-assist .as-step-pick:not([hidden]) .as-task, #oot-assist .as-step-say:not([hidden]) .as-text');
+  // ASSIST-SEARCH-BAR: it opens on the bar and the mic (or on the words, when opened for a form).
+  await page.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find, #oot-assist .as-step-say:not([hidden]) .as-text');
 }
-/** Step 2 with no task picked ("Or just tell me"), unless the words already show. */
-async function toWords(page) { if (!(await page.isVisible('#oot-assist .as-text'))) await page.click('#oot-assist .as-free'); await page.waitForSelector('#oot-assist .as-text'); }
-/** Pick a task from the list (from the words: Change, then the list). */
-async function pick(page, label) {
+/** The full list ("Show everything I can do ›" under the bar; from the words: Change, then the list). */
+async function toList(page) {
   if (await page.isVisible('#oot-assist .as-task-chip')) await page.click('#oot-assist .as-task-chip');
+  // A best match from an unsent draft stands where the link was: clear the bar first, as a person would.
+  if (await page.isVisible('#oot-assist .as-find') && !(await page.isVisible('#oot-assist .as-all'))) { await page.fill('#oot-assist .as-find', ''); await page.waitForSelector('#oot-assist .as-all', { state: 'visible' }); }
+  if (await page.isVisible('#oot-assist .as-all')) await page.click('#oot-assist .as-all');
+  await page.waitForSelector('#oot-assist .as-step-pick:not([hidden]) .as-task');
+}
+/** Step 2 with no task picked (the list's "Or just tell me"), unless the words already show. */
+async function toWords(page) { if (!(await page.isVisible('#oot-assist .as-text'))) { await toList(page); await page.click('#oot-assist .as-free'); } await page.waitForSelector('#oot-assist .as-text'); }
+/** Pick a task from the full list. */
+async function pick(page, label) {
+  await toList(page);
   await page.locator('#oot-assist .as-task', { hasText: label }).click();
   await page.waitForSelector('#oot-assist .as-text');
 }
@@ -162,8 +170,10 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   assert.ok((await homeMenuLabels(p)).includes('Assistant'));
   await J.closeSheet(p);
   await openAssistant(p);
-  // ASSIST-REDESIGN: "What are you looking to do?" and the list, most-used first; Gig offer picked; then what to say.
-  assert.equal(flat(await p.innerText('#oot-assist .as-title')), 'What are you looking to do?');
+  // ASSIST-SEARCH-BAR: the bar first; "Show everything I can do ›" is the list, most-used first; Gig offer picked; then what to say.
+  assert.equal(await p.getAttribute('#oot-assist .as-find', 'placeholder'), 'What do you want to do?');
+  await toList(p);
+  assert.equal(flat(await p.innerText('#oot-assist .as-title')), 'Everything I can do');
   assert.deepEqual(await chips(p), ['Gig offer', 'Book a gig', 'Propose a rehearsal', 'I’m busy (a day I can’t make)', 'Make an announcement', 'Change a gig', 'Add songs', 'Suggest a song', 'Get paid back', 'Split gig pay', 'Draft a setlist', 'Write flyer words', 'Payment terms', 'Ask about the band']);
   assert.equal(await p.isVisible('#oot-assist .as-text'), false, 'the words come after the pick');
   await shoot(p, 'assistant-pick');
@@ -312,12 +322,13 @@ test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the 
   await openAssistant(p);
   assert.ok((await chips(p)).includes('Book a gig'), 'his own band: the leader\'s actions');
   const draft = `Copper Pot Brewery wants us ${D.sayFri}, 8 to 11`;
-  await toWords(p);
-  await p.fill('#oot-assist .as-text', draft);
+  await p.click('#oot-assist .as-close');
+  await openAssistant(p);
+  await p.fill('#oot-assist .as-find', draft);
   await p.click('#oot-assist .as-close');
   await J.switchBand(p, 'Second Set');
   await openAssistant(p);
-  assert.equal(await p.inputValue('#oot-assist .as-text'), '', 'Fictional Fridays\' draft is not in Second Set');
+  assert.equal(await p.inputValue('#oot-assist .as-find'), '', 'Fictional Fridays\' draft is not in Second Set');
   const ss0 = await bandData(SS), ff0 = await bandData(FF);
   await tell(p, `Book the Elks Lodge on ${D.saySat} 8 to 11`);
   await said(p, /Suggest it to the band/);
@@ -329,10 +340,11 @@ test('AI3 Rich is in two bands: an unsent draft stays with its own band; in the 
   // Back in Fictional Fridays, his draft is waiting.
   await J.switchBand(p, 'Fictional Fridays');
   await openAssistant(p);
-  assert.equal(await p.inputValue('#oot-assist .as-text'), draft);
+  assert.equal(await p.inputValue('#oot-assist .as-find'), draft);
   // A slow answer: he closes the box before it arrives, and nothing opens.
+  await p.waitForSelector('#oot-assist .as-best[data-a="gigOffer"]');
   worker.set({ delayMs: 2500 });
-  await p.click('#oot-assist .as-go');
+  await p.click('#oot-assist .as-open');
   await p.waitForTimeout(300);
   await p.click('#oot-assist .as-close');
   await p.waitForTimeout(3500);

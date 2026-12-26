@@ -6090,6 +6090,10 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **ASSIST-POST-LINE-OTHER-FORMS** Only the Gig offer's button has the line saying who gets a phone alert; the
   rehearsal's Post proposal, an announcement's Post to the band and I'm busy's Mark unavailable don't say it yet.
   **Who gets stuck:** someone unsure whether bandmates are told. **Proof:** each form's line checked in its browser story.
+- [ ] **ASSIST-LESSON-REFILM** (re-film batch, with GIG-OFFER-LESSON-REFILM and OVERVIEW-ASSISTANT) Any lesson or
+  overview take that shows the Assistant shows the old "What are you looking to do?" list, "Done — fill it in" and the
+  old note. Re-film on the search bar: say it into the mic, Best match, Open <form>, the gold "+ Add …" fields, "Tap any
+  filled-in field to edit.". **Proof:** the re-filmed takes' contact sheets show the bar and the Best match card.
 - [ ] **ASSIST-LESSON-SCRIPT** No lesson films the Assistant yet (LESSONS-STATUS 20, "Ask the Assistant", is out of the
   catalogue until it's live); its script must use the new screen (the list, "Prepare <form>", the gold "+ Add …"
   fields, "Tap any filled-in field to edit.", Leave them blank, Clear all; ASSIST-FIELDS-C, Dec 26).
@@ -6394,9 +6398,23 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   Prepare pay-back request, Prepare pay split, Prepare setlist, Prepare flyer words, Prepare payment terms; "Prepare
   form" when no task is picked; Ask for a question. While it works: "Preparing…". **Proof:** AI1 (assist-ai) reads
   "Prepare gig offer".
-- [ ] **ASSIST-SEARCH-BAR** *(pending a mock-up for the bandleader)* Screen 1, "What are you looking to do?" and its
-  list, becomes one search/speak bar: tap it, say or type "I want to create a gig", "add a song", "the gig was proposed,
-  I need to share it with the band", and the Assistant offers one to three actions to tap. **Who gets stuck:** someone
-  scrolling a long list for the right task. **Proof:** the mock-up approved first, then a browser test that says
-  three phrases and taps the offered action on each.
+- [x] **ASSIST-SEARCH-BAR** (Dec 26; mock-ups approved: "Yes let's build it"). The Assistant opens on one bar, "What do
+  you want to do?", and a big gold mic, with "Tap the mic and say it, or type it." and a few "Try saying" lines (a tap
+  fills the bar). The phone's rules rank what the words could mean (`OOT_ASSIST_PARSE.rank`, top 3 with scores;
+  `intent()` unchanged for its callers). A clear ask shows **Best match** ("New gig · Blue Note · Fri Jan 8", one line
+  on what it does, tags for what it understood) and one gold "Open New gig" that fills that form from the same words
+  (said once; the Prepare / glow / "Tap any filled-in field to edit." flow carries on), with up to two quiet "Or did
+  you mean" cards. Vague words ("share with the band") show equal choices with no primary. Nothing matching (after
+  Search, and after asking the assistant worker once when there is one) says "I can't help with that one yet." with
+  "Show everything I can do ›", today's full list, which is always under the bar too. Only real actions are offered
+  (a musician's "gig" is a Gig offer). The mic uses the browser's speech recognition; with none, in an iPhone
+  home-screen app, or when it fails, it puts the cursor in the bar and says "Tap the mic on your keyboard". No red;
+  light and dark. Nothing reaches the band before the form's own button. **Who'd get stuck:** someone scrolling a
+  long list for the right task. **Proof:** `workspace-proof/browser/assist-search.browser.test.mjs` SB1–SB3 (clear ask
+  → prefilled New gig; vague → each choice opens its form; no match → the full list), SB4 (mic fallback, no speech API
+  and an iPhone home-screen app); assist-ai and assistpush follow the new first screen; rank() unit test. Pictures:
+  `assistant-pictures/searchbar/`.
+- [ ] **ASSIST-SEARCH-SPEECH-REAL** The live speech path (Chrome on Android saying a gig into the big mic) is proven only
+  for its fallback in headless Chromium. **Proof:** the bandleader (or a beta tester) taps the mic on Android Chrome,
+  says "gig at the Blue Note Friday the 15th", and sees Best match without typing.
 

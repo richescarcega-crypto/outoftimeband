@@ -1,6 +1,6 @@
 // Browser story AP1 (local emulators, a fictional band): a rehearsal proposed through the Assistant alerts bandmates'
 // phones exactly as one proposed from Calendar → Rehearsal proposals does. Rich (bandleader) opens Home ⋮ → Assistant,
-// says when and where, taps Prepare rehearsal proposal and then the form's own Post proposal. The app POSTs 'proposal-posted' to the
+// says when and where, types it in the Assistant's bar, taps Open Rehearsal proposal and then the form's own Post proposal. The app POSTs 'proposal-posted' to the
 // alert sender; Sam and Eli (who owe a vote) each get "<band>: Rich proposed a rehearsal", Rich's own phone gets nothing.
 // Then Rich nudges the two from the proposal: the Nudge sheet says a phone alert goes with it, and each gets
 // "<band>: please answer · <title>".
@@ -78,18 +78,19 @@ test('AP1 a rehearsal proposed through the Assistant alerts each bandmate who ow
     const uid = (name) => roster.find((m) => m.name === name).uid;
     const others = [uid('Sam Okafor'), uid('Eli Park')].sort();
 
-    // Home ⋮ → Assistant → Propose a rehearsal → words → Prepare rehearsal proposal → the proposal form, filled → Post proposal.
+    // Home ⋮ → Assistant → the words in the bar → Open Rehearsal proposal → the proposal form, filled → Post proposal.
     const N = nights();
     await p.waitForFunction(() => !document.getElementById('oot-splash'), null, { timeout: 15000 });
     await J.closeOverlays(p);
     await J.openTab(p, 'home', '#home-menu-btn');
     await p.click('#home-menu-btn');
     await (await homeMenuItem(p, 'Assistant')).click();
-    // ASSIST-REDESIGN: "What are you looking to do?" → Propose a rehearsal → the words → Prepare rehearsal proposal.
-    await p.locator('#oot-assist .as-task', { hasText: 'Propose a rehearsal' }).click();
-    await p.waitForSelector('#oot-assist .as-text');
-    await p.fill('#oot-assist .as-text', `can we rehearse ${N.sayTue} or ${N.sayWed} 7 to 10 at Rich's garage`);
-    await p.click('#oot-assist .as-go');
+    // ASSIST-SEARCH-BAR: the words in the bar → Best match, Rehearsal proposal → Open → the form, filled from the same words.
+    await p.waitForSelector('#oot-assist .as-find');
+    await p.fill('#oot-assist .as-find', `can we rehearse ${N.sayTue} or ${N.sayWed} 7 to 10 at Rich's garage`);
+    await p.press('#oot-assist .as-find', 'Enter');
+    await p.waitForSelector('#oot-assist .as-best[data-a="rehearsal"]');
+    await p.click('#oot-assist .as-open');
     await p.waitForSelector('#reh-sheet .reh-save-proposal', { timeout: 20000 });
     await p.waitForFunction((d) => document.querySelector('#reh-sheet .reh-date-row .reh-date').value === d, N.tue, { timeout: 15000 });
     assert.equal(sender.got.length, 0, 'nothing is announced before Post proposal');

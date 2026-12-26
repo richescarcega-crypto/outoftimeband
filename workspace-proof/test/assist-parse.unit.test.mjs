@@ -358,3 +358,17 @@ test('ASSIST-VENUE-MISSED: an unsaved venue is read however it is dictated, and 
   // Not across unrelated forms: an "I'm busy" doesn't take a gig's venue.
   assert.equal(P.combine('gig at the zephyr feb 6, start 7', { today: T, action: 'busy' }, ai).fields.venue, undefined);
 });
+
+test('ASSIST-SEARCH-BAR rank(): every action the words could mean, best first; intent() still names the single best', () => {
+  const r = (t) => P.rank(t, { today: '2026-12-26' }).map((x) => x.action + ':' + x.score);
+  assert.deepEqual(r('gig at the Blue Note Friday the 15th load in 6'), ['gig:1', 'gigOffer:0.45', 'gigChange:0.45']);
+  assert.equal(P.intent('gig at the blue note friday the 15th load in 6'), 'gig');
+  assert.deepEqual(r('share with the band'), ['gigOffer:0.35', 'announcement:0.35'], 'vague: equal choices');
+  assert.deepEqual(r('banana bread recipe'), [], 'nothing heard');
+  assert.deepEqual(r("I can't make the 22nd"), ['busy:1']);
+  assert.equal(P.rank('Add Valerie and Superstition to our songs')[0].action, 'addSongs');
+  assert.equal(P.rank('A venue offered us March 3rd. Ask the band')[0].action, 'gigOffer');
+  assert.ok(P.rank('pay').length === 3 && P.rank('pay').every((x) => x.score < 0.9), 'one word: choices, no best match');
+  assert.equal(P.rank('gig show song pay', {}, 5).length, 5, 'max');
+});
+

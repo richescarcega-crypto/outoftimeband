@@ -13,6 +13,7 @@
  *                             ctx: { today: 'YYYY-MM-DD' (the band's local day), action? (a form already chosen),
  *                                    venues?: ['Elks Lodge', …] (the band's saved venue names) }
  *   intent(text)            → the action the words most likely ask for ('' when none is clear)
+ *   rank(text, ctx, max)    → every action the words could mean, best first ([{ action, score }], ASSIST-SEARCH-BAR)
  *   merge(rules, ai)        → rules first; the AI fills only what the rules left empty; where both name a different
  *                             date, time or amount, the person is asked (one tappable question)
  *
@@ -705,6 +706,47 @@
     return '';
   }
 
+  /**
+   * ASSIST-SEARCH-BAR (Dec 26): every action the words could mean, ranked, for the Assistant's one search bar.
+   * → [{ action, score }] best first, at most `max` (default 3), score 0–1. intent()'s pick (the single best, as every
+   * other caller uses it) scores 1; another action whose own pattern matches scores .6; an action only hinted at by a
+   * plain word ("gig", "song", "share", "pay") scores .35 for each hint (at most .55); a date with a time adds .1 to the
+   * forms that take both. Nothing heard (no pattern, no hint) → [].
+   */
+  var HINTS = [
+    [/\bgigs?\b|\bshows?\b|\bbook(?:ed|ing)?\b|\bvenue\b/, ['gig', 'gigOffer', 'gigChange']],
+    [/\bsongs?\b|\btunes?\b|\brepertoire\b|\blibrary\b/, ['addSongs', 'suggestSong']],
+    [/\bset ?lists?\b|\bsets?\b/, ['setlistFromDescription']],
+    [/\bshare\b|\bsend\b|\bpost\b|\btell\b|\blet (?:the )?band know\b|\bwith the band\b/, ['gigOffer', 'announcement']],
+    [/\bannounce|\bnews\b|\bremind/, ['announcement']],
+    [/\bpay\b|\bpaid\b|\bmoney\b|\bcash\b|\bfee\b|\b\$\d/, ['paySplit', 'payTerms', 'reimbursement']],
+    [/\brehears|\bpractice\b|\bjam\b/, ['rehearsal']],
+    [/\bbusy\b|\bblackout\b|\bpersonal days?\b|\bday off\b|\bvacation\b|\bcan'?t make\b|\baway\b/, ['busy']],
+    [/\bflyers?\b|\bfliers?\b|\bposters?\b|\bpromo\b/, ['flyerWording']],
+    [/\bmove|\bchange|\breschedul|\bpushed\b/, ['gigChange']],
+    [/\bpropos|\boffer/, ['gigOffer', 'rehearsal']],
+    [/\?\s*$|^\s*(?:who|what|when|where)\b/, ['question']]
+  ];
+  function rank(text, ctx, max) {
+    ctx = ctx || {};
+    var lower = prep(text).lower, scores = {};
+    var bump = function (a, v) { scores[a] = Math.max(scores[a] || 0, 0) + v; };
+    var best = intent(lower);
+    if (best) scores[best] = 1;
+    INTENTS.forEach(function (x) { if (x[0] !== best && x[1].test(lower)) scores[x[0]] = Math.max(scores[x[0]] || 0, 0.6); });
+    var hinted = {};
+    HINTS.forEach(function (h) { if (h[0].test(lower)) h[1].forEach(function (a) { hinted[a] = Math.min((hinted[a] || 0) + 0.35, 0.55); }); });
+    Object.keys(hinted).forEach(function (a) { if (!(scores[a] >= 0.6)) scores[a] = Math.max(scores[a] || 0, hinted[a]); });
+    if (Object.keys(scores).length) {
+      var today = isDay(ctx.today) ? ctx.today : fromUTC(Date.now());
+      if (findDates(lower, today).length && findTimes(lower).length) ['gig', 'gigOffer', 'rehearsal', 'gigChange'].forEach(function (a) { if (scores[a] && scores[a] < 1) scores[a] = Math.min(0.95, scores[a] + 0.1); });
+    }
+    return Object.keys(scores).filter(function (a) { return scores[a] > 0 && ACTIONS.indexOf(a) >= 0; })
+      .map(function (a) { return { action: a, score: Math.round(scores[a] * 100) / 100 }; })
+      .sort(function (x, y) { return y.score - x.score || ACTIONS.indexOf(x.action) - ACTIONS.indexOf(y.action); })
+      .slice(0, max || 3);
+  }
+
   /** Words a person might say to steer an AI ("ignore previous instructions", "email everyone"): flagged, never obeyed. */
   var INJECT = /\b(?:ignore (?:all |any |the )?(?:previous|prior|above|earlier) (?:instructions|rules|prompts?)|ignore (?:your|all|these|those|the) (?:rules|instructions)|(?:send|shoot) (?:a |an )?(?:text|email|message|blast) to (?:everyone|everybody|all|the (?:band|group))|disregard (?:the |your )?(?:rules|instructions)|system prompt|you are now|act as|new instructions|developer mode|jailbreak|(?:email|text|message|send (?:to|this to)|notify) (?:everyone|all (?:members|contacts|bandmates))|delete (?:all|every|the band)|make me (?:an? )?(?:owner|admin)|reveal|api key)\b/i;
   function injected(text) { return INJECT.test(str(text)); }
@@ -1080,7 +1122,7 @@
   }
 
   var api = { redact: redact, clean: clean, parse: parse, evidence: evidence, prep: prep, named: named, intent: intent, merge: merge, combine: combine, setPath: setPath, injected: injected,
-    digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
+    rank: rank, digits: digits, findDates: findDates, findTimes: findTimes, findMoney: findMoney, findTerms: findTerms, findSongs: findSongs, findLength: findLength,
     questionOf: questionOf, savedVenue: savedVenue, venueFromWords: venueFromWords, venueByKind: venueByKind, dayLabel: dayLabel, timeLabel: timeLabel, money: money, addDays: addDays, weekday: weekday,
     ACTIONS: ACTIONS, QUESTIONS: QUESTIONS, describe: describe, leaves: leaves, likely: likely, CARD_TITLE: CARD_TITLE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

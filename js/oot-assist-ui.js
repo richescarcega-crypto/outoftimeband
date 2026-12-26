@@ -2,9 +2,11 @@
  * ASSIST-P2 (request 432, Dec 24): the band assistant's screens. Staging builds (window.OOT_STAGING === true), and the
  * live app only once its build names the live assistant worker (ASSIST-P4, production/LIVE-ASSIST-SETUP.md).
  *
- *   Home ⋮ → Assistant: "What are you looking to do?" and a list of the actions this person's role allows, most-used
- *   first (ASSIST-REDESIGN, Dec 26; "Or just tell me" skips the pick). Then the task as a chip, what to say with an
- *   example, one big box, and "Prepare <form>" (Prepare gig offer, Prepare blackout, …), which reads the words and opens that feature's own form filled in
+ *   Home ⋮ → Assistant: one bar, "What do you want to do?", and a big mic (ASSIST-SEARCH-BAR, Dec 26). The words are
+ *   ranked (Best match with "Open <form>", "Or did you mean", equal choices when vague, or "I can't help with that one
+ *   yet."); "Show everything I can do ›" is the full list, which leads to the task as a chip, what to say with an
+ *   example, one big box, and "Prepare <form>" (Prepare gig offer, Prepare blackout, …). Either way the words open
+ *   that feature's own form filled in
  *   (js/oot-assist.js marks each filled field and lights up the empty ones). Nothing reaches the band until the person taps that form's
  *   own button (Add gig, Post proposal, Suggest song, Send, …), which also starts the band's answers and reminders.
  *   "Fill from a message" at the top of New gig, Propose rehearsal and Quick Paste songs opens the same box.
@@ -296,6 +298,61 @@
     X + '#oot-assist .as-foot{position:sticky;bottom:-12px;z-index:5;margin:10px -12px -12px;padding:18px 12px 12px;background:linear-gradient(180deg,transparent,var(--sh-bg,#17439a) 30%);border-radius:0 0 20px 20px;}',
     X + 'body.light #oot-assist .as-foot{background:linear-gradient(180deg,rgba(241,244,249,0),var(--sh-bg,#f1f4f9) 30%);}',
     X + '#oot-assist .oot-action-sheet.oot-more-below::after{display:none !important;}',
+    // ASSIST-SEARCH-BAR (Dec 26, the bandleader: "a search pill or bar… tap and speak… then you can provide one or more
+    // options"): one bar and a big gold mic; what it heard as a best match (gold edge) with its details, quiet near
+    // matches, equal choices when the words are vague, a plain line when nothing fits. No red anywhere.
+    X + '#oot-assist .as-bar{display:flex;align-items:center;gap:10px;margin:0;}',
+    X + '#oot-assist .as-field{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 16px;border-radius:29px;background:var(--sh-input,#2658b6);border:1.5px solid rgba(206,226,255,.62);box-sizing:border-box;transition:border-color .15s,box-shadow .15s;}',
+    X + 'body.light #oot-assist .as-field{background:#fff;border-color:#9db4d8;}',
+    X + '#oot-assist .as-field.as-on{border-color:#f5c518;box-shadow:0 0 0 3px rgba(245,197,24,.22);}',
+    X + 'body.light #oot-assist .as-field.as-on{border-color:#b88a00;box-shadow:0 0 0 3px rgba(245,197,24,.3);}',
+    X + '#oot-assist .as-s-ic{display:flex;flex:0 0 auto;color:#b3d0f7;}',
+    X + 'body.light #oot-assist .as-s-ic{color:#4a5a78;}',
+    X + '#oot-assist .as-find{flex:1;min-width:0;width:100% !important;height:auto;min-height:24px !important;max-height:120px;margin:0 !important;padding:0 !important;border:0 !important;outline:0 !important;box-shadow:none !important;background:transparent !important;resize:none;overflow:hidden;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;font:500 17px/1.35 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;}',
+    X + '#oot-assist .as-find::placeholder{color:rgba(216,228,248,.75);-webkit-text-fill-color:rgba(216,228,248,.75);opacity:1;}',
+    X + 'body.light #oot-assist .as-find{color:#0b1830 !important;}',
+    X + 'body.light #oot-assist .as-find::placeholder{color:#6a7a96;-webkit-text-fill-color:#6a7a96;}',
+    X + '#oot-assist .as-mic{flex:0 0 58px !important;width:58px !important;height:58px !important;min-height:58px !important;margin:0 !important;padding:0 !important;display:flex !important;align-items:center;justify-content:center;border:0 !important;border-radius:50% !important;background:#f5c518 !important;color:#0b1a36 !important;-webkit-text-fill-color:currentColor !important;box-shadow:0 6px 18px rgba(245,197,24,.28) !important;cursor:pointer;}',
+    X + '#oot-assist .as-mic.as-quiet{background:rgba(255,255,255,.13) !important;color:#e6effc !important;box-shadow:none !important;}',
+    X + 'body.light #oot-assist .as-mic.as-quiet{background:#dce7f6 !important;color:#1e3f74 !important;}',
+    X + '#oot-assist .as-mic.as-listening{animation:as-listen 1.2s ease-in-out infinite;background:#f5c518 !important;color:#0b1a36 !important;}',
+    '@keyframes as-listen{50%{box-shadow:0 0 0 10px rgba(245,197,24,.18)}}',
+    '@media (prefers-reduced-motion: reduce){' + X + '#oot-assist .as-mic.as-listening{animation:none;box-shadow:0 0 0 6px rgba(245,197,24,.25) !important;}}',
+    X + '#oot-assist .as-mic-hint{margin:8px 4px 0;text-align:center;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + '#oot-assist .as-mic-hint.as-tip{color:var(--sh-value,#fff);font-weight:700;}',
+    X + 'body.light #oot-assist .as-mic-hint{color:#4a5a78;}',
+    X + 'body.light #oot-assist .as-mic-hint.as-tip{color:#1c2f52;}',
+    X + '#oot-assist .as-lbl{margin:18px 2px 8px;font:700 12.5px/1.2 "Exo 2",sans-serif;letter-spacing:.8px;text-transform:uppercase;color:var(--sh-title,#f5c518);}',
+    X + 'body.light #oot-assist .as-lbl{color:#7a5800;}',
+    X + '#oot-assist .as-ex{display:block;width:100% !important;margin:0 0 8px !important;padding:11px 14px !important;min-height:44px;border-radius:14px !important;border:1px dashed rgba(206,226,255,.35) !important;background:transparent !important;box-shadow:none !important;text-align:left;color:rgba(230,240,255,.78) !important;-webkit-text-fill-color:currentColor !important;font:italic 500 15px/1.3 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-ex{border-color:#9db4d8 !important;color:#3a4a66 !important;}',
+    X + '#oot-assist .as-rcard{display:flex !important;gap:12px;align-items:flex-start;width:100% !important;margin:0 0 8px !important;padding:14px !important;border-radius:14px !important;border:0 !important;background:var(--sh-card,#1f51ab) !important;box-shadow:none !important;text-align:left;color:var(--sh-value,#fff) !important;-webkit-text-fill-color:currentColor !important;letter-spacing:0 !important;text-transform:none !important;height:auto !important;min-height:0 !important;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-rcard{background:#fff !important;color:#1c2f52 !important;border:1px solid #d5deec !important;}',
+    X + '#oot-assist .as-rcard.as-best{border:1.5px solid #f5c518 !important;padding:16px 14px !important;cursor:default;}',
+    X + 'body.light #oot-assist .as-rcard.as-best{border-color:#b88a00 !important;}',
+    X + '#oot-assist .as-ric{width:38px;height:38px;flex:0 0 38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);color:#b3d0f7;}',
+    X + 'body.light #oot-assist .as-ric{background:#e8eef8;color:#1e3f74;}',
+    X + '#oot-assist .as-best .as-ric,' + X + 'body.light #oot-assist .as-best .as-ric{background:#f5c518;color:#0b1a36;}',
+    X + '#oot-assist .as-rb{flex:1;min-width:0;}',
+    X + '#oot-assist .as-rn{display:block;font:700 16px/1.25 "Exo 2",sans-serif;}',
+    X + '#oot-assist .as-rd{display:block;margin-top:3px;font:500 13px/1.4 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-rd{color:#4a5a78;}',
+    X + '#oot-assist .as-rgo{align-self:center;font:400 22px/1 "Exo 2",sans-serif;color:#b3d0f7;}',
+    X + 'body.light #oot-assist .as-rgo{color:#6a7a96;}',
+    X + '#oot-assist .as-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}',
+    X + '#oot-assist .as-tag{display:inline-flex;gap:4px;padding:4px 10px;border-radius:999px;background:rgba(6,214,160,.14);border:1px solid rgba(6,214,160,.55);color:#8ff5d6;font:600 12.5px/1.3 "Exo 2",sans-serif;}',
+    X + '#oot-assist .as-tag i{font-style:normal;font-weight:500;color:#d8e4f8;}',
+    X + 'body.light #oot-assist .as-tag{background:#e3f8f1;border-color:#5fbfa0;color:#0b5e47;}',
+    X + 'body.light #oot-assist .as-tag i{color:#3a4a66;}',
+    X + '#oot-assist .as-prim{display:flex;justify-content:center;margin:4px 0 0;}',
+    X + '#oot-assist .as-open{display:inline-flex !important;align-items:center;justify-content:center;width:auto !important;height:44px !important;min-height:44px !important;margin:0 !important;padding:0 22px !important;border:0 !important;border-radius:12px !important;background:#f5c518 !important;color:#0b1a36 !important;-webkit-text-fill-color:currentColor !important;box-shadow:none !important;font:700 15px/1 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer;}',
+    X + '#oot-assist .as-none{text-align:center;padding:22px 10px 6px;}',
+    X + '#oot-assist .as-none-big{font:700 18px/1.35 "Exo 2",sans-serif;color:var(--sh-value,#fff);}',
+    X + '#oot-assist .as-none-sm{margin-top:8px;font:500 14px/1.45 "Exo 2",sans-serif;color:var(--sh-muted,#d8e4f8);}',
+    X + 'body.light #oot-assist .as-none-big{color:#1c2f52;}',
+    X + 'body.light #oot-assist .as-none-sm{color:#4a5a78;}',
+    X + '#oot-assist .as-all{display:block;width:auto !important;margin:16px auto 0 !important;padding:8px 4px !important;min-height:44px;background:none !important;border:0 !important;box-shadow:none !important;color:#b3d0f7 !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
+    X + 'body.light #oot-assist .as-all{color:#143c84 !important;}',
     // "Fill from a message": a quiet line at the top of a form, in the sheet's own link style.
     X + '.as-fill-line{display:flex;align-items:center;gap:6px;width:auto !important;margin:0 0 10px !important;padding:6px 0 !important;min-height:36px;background:none !important;border:0 !important;border-radius:0 !important;outline:0;box-shadow:none !important;height:auto !important;color:var(--sh-title,#f5c518) !important;-webkit-text-fill-color:currentColor !important;font:600 14px/1.2 "Exo 2",sans-serif !important;letter-spacing:0 !important;text-transform:none !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
     X + 'body.light .as-fill-line{color:#8a6100 !important;}'
@@ -351,6 +408,59 @@
     '': '\u201cCanyon Club offered us Fri Jan 8, $400\u201d or \u201cI can\u2019t make Saturday\u201d'
   };
   function taskLabel(a) { return TASK[a] || labelOf(a); }
+  /** ASSIST-SEARCH-BAR: each action as a card names it, says what it does in one line, and the form it opens. */
+  var FORM = { gig: 'New gig', gigOffer: 'Gig offer', gigChange: 'Change a gig', rehearsal: 'Rehearsal proposal', busy: 'Blackout days',
+    announcement: 'Announcement', addSongs: 'Add songs', suggestSong: 'Song suggestion', reimbursement: 'Pay me back', paySplit: 'Split gig pay',
+    setlistFromDescription: 'Draft setlist', flyerWording: 'Flyer words', payTerms: 'Payment terms', question: 'Ask about the band' };
+  var DESC = {
+    gig: 'Puts it on the Calendar and alerts the band.',
+    gigOffer: 'Ask the band In, Maybe or Out first. Nothing is booked yet.',
+    gigChange: 'Edit a gig that\u2019s already on the Calendar and tell the band.',
+    rehearsal: 'The band votes on the dates you offer.',
+    busy: 'Marks the days you can\u2019t play, so nobody books you then.',
+    announcement: 'Goes on every bandmate\u2019s Home and alerts their phones.',
+    addSongs: 'Adds them to the band\u2019s Songs after a preview.',
+    suggestSong: 'The band listens and votes; a leader adds it to Songs.',
+    reimbursement: 'Asks the owners and admins to pay you back.',
+    paySplit: 'Logs the payout; each musician sees only their own pay.',
+    setlistFromDescription: 'I pick from your songs and save a draft. Nothing is published.',
+    flyerWording: 'Words for the gig\u2019s flyer; Send to band chat posts it.',
+    payTerms: 'What the venue pays and when, for owners and admins.',
+    question: 'I answer from the band\u2019s own calendar and records.'
+  };
+  var IC = {
+    cal: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z" fill="currentColor"/></svg>',
+    ask: '<span style="display:inline-flex;width:20px;height:20px;border:2px dashed currentColor;border-radius:50%;align-items:center;justify-content:center;font:800 11px/1 \'Exo 2\',sans-serif">?</span>',
+    mega: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 10v4h3l5 4V6L6 10H3zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" fill="currentColor"/></svg>',
+    list: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 5h2v2H4zm4 0h12v2H8z" fill="currentColor"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor"/></svg>',
+    note: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" fill="currentColor"/></svg>',
+    money: '<span style="font:800 17px/1 \'Exo 2\',sans-serif">$</span>'
+  };
+  var ICON_OF = { gig: 'cal', gigOffer: 'ask', gigChange: 'edit', rehearsal: 'cal', busy: 'cal', announcement: 'mega', addSongs: 'note', suggestSong: 'note',
+    reimbursement: 'money', paySplit: 'money', payTerms: 'money', setlistFromDescription: 'list', flyerWording: 'mega', question: 'ask' };
+  var MIC_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" fill="currentColor"/></svg>';
+  var SRCH_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  /** "Try saying": a few things to say, only for actions this person may use. */
+  var TRY = [
+    ['gig', '\u201cGig at the Blue Note Friday the 15th, load-in 6\u201d'],
+    ['addSongs', '\u201cAdd Valerie and Superstition to our songs\u201d'],
+    ['busy', '\u201cI can\u2019t make the 22nd\u201d'],
+    ['gigOffer', '\u201cA venue offered us March 3rd. Ask the band\u201d'],
+    ['rehearsal', '\u201cRehearse Tuesday or Wednesday next week, 7 to 10\u201d']
+  ];
+  /** A ranked list from the rules, kept to what this person may open (a musician's "gig" is a Gig offer). */
+  function ranked(text) {
+    var out = [];
+    PARSE().rank(text, { today: today() }, 5).forEach(function (r) {
+      var a = r.action;
+      if (S.allowed.indexOf(a) < 0) a = a === 'gig' && S.allowed.indexOf('gigOffer') >= 0 ? 'gigOffer' : '';
+      if (!a || !FORM[a]) return;
+      var have = out.filter(function (x) { return x.action === a; })[0];
+      if (have) have.score = Math.max(have.score, r.score); else out.push({ action: a, score: r.score });
+    });
+    return out.sort(function (x, y) { return y.score - x.score; }).slice(0, 3);
+  }
   function tasksFor(allowed) { return ORDER.filter(function (a) { return allowed.indexOf(a) >= 0; }).concat(allowed.filter(function (a) { return ORDER.indexOf(a) < 0; })); }
   /** ASSIST-PREPARE-BUTTON (Dec 26, the bandleader: "I don't like that [Done — fill it in]… prepare… generate form"):
    *  the button says what it will make, by each form's own name. */
@@ -375,9 +485,20 @@
     ov.innerHTML = '<div class="onb-card oot-sheet-card oot-action-sheet as-card" role="dialog" aria-modal="true" aria-label="Assistant">' +
       '<div style="display:flex;align-items:center;gap:8px"><div class="onb-brand" style="flex:1;margin:0">Assistant</div>' + closeBtn + '</div>' +
       '<div class="as-sub">For <b>' + esc(call('_ootBandName') || 'your band') + '</b></div>' +
-      // Step 1: what to do.
-      '<div class="as-step-pick">' +
-        '<h2 class="as-title" id="as-pick-title">What are you looking to do?</h2>' +
+      // Step 1 (ASSIST-SEARCH-BAR): one bar, a big mic, things to try; what it heard shows under the bar.
+      '<div class="as-step-find">' +
+        '<div class="as-bar"><label class="as-field"><span class="as-s-ic">' + SRCH_SVG + '</span>' +
+          '<textarea class="as-find" rows="1" maxlength="4000" enterkeyhint="search" autocomplete="off" aria-label="What do you want to do?" placeholder="What do you want to do?"></textarea></label>' +
+          '<button type="button" class="as-mic" aria-label="Say it">' + MIC_SVG + '</button></div>' +
+        '<div class="as-mic-hint" role="status" aria-live="polite">Tap the mic and say it, or type it.</div>' +
+        '<div class="as-results" aria-live="polite"></div>' +
+        '<div class="as-try"><div class="as-lbl">Try saying</div>' + TRY.filter(function (t) { return allowed.indexOf(t[0]) >= 0; }).slice(0, 4).map(function (t) {
+          return '<button type="button" class="as-ex">' + esc(t[1].replace(/^\u201c|\u201d$/g, '')) + '</button>'; }).join('') + '</div>' +
+        '<button type="button" class="as-all">Show everything I can do \u203a</button>' +
+      '</div>' +
+      // The fallback: everything it can do, as a list (today's screen 1).
+      '<div class="as-step-pick" hidden>' +
+        '<h2 class="as-title" id="as-pick-title">Everything I can do</h2>' +
         '<div class="as-chips as-tasks" role="list" aria-labelledby="as-pick-title">' + tasksFor(allowed).map(function (a) {
           return '<button type="button" class="as-chip as-task" role="listitem" data-a="' + a + '" aria-pressed="' + (a === chip) + '"><span>' + esc(taskLabel(a)) + '</span><span class="as-task-go" aria-hidden="true">\u203a</span></button>'; }).join('') + '</div>' +
         '<button type="button" class="as-free">Or just tell me what\u2019s happening</button>' +
@@ -404,6 +525,7 @@
     /** Step 2 for this task ('' = just tell me). */
     var sayStep = function (focus) {
       ov.querySelector('.as-step-pick').hidden = true;
+      ov.querySelector('.as-step-find').hidden = true;
       ov.querySelector('.as-step-say').hidden = false;
       ov.querySelector('.as-task-name').textContent = S.chip ? taskLabel(S.chip) : 'Just tell me';
       ov.querySelector('.as-example').textContent = 'For example: ' + (EXAMPLE[S.chip] || EXAMPLE['']);
@@ -412,6 +534,7 @@
     };
     var pickStep = function () {
       ov.querySelector('.as-step-say').hidden = true;
+      ov.querySelector('.as-step-find').hidden = true;
       ov.querySelector('.as-step-pick').hidden = false;
       ov.querySelector('.as-ask').hidden = true; say('');
       ov.querySelectorAll('.as-task').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-a') === S.chip)); });
@@ -419,6 +542,7 @@
       try { cur.focus({ preventScroll: true }); } catch (e) {}
     };
     S.pickStep = pickStep; S.sayStep = sayStep;
+    find(ov, b, ta, sayStep, pickStep);
     ov.querySelectorAll('.as-task').forEach(function (c) {
       c.onclick = function () {
         S.chip = c.getAttribute('data-a');
@@ -429,18 +553,155 @@
       };
     });
     ov.querySelector('.as-free').onclick = function () { S.chip = ''; drafts[b] = { text: ta.value, chip: '' }; sayStep(true); };
-    ov.querySelector('.as-task-chip').onclick = function () { pickStep(); };
+    ov.querySelector('.as-task-chip').onclick = function () { if (S.fromFind) S.findStep(ta.value); else pickStep(); };
     ov.querySelector('.as-close').onclick = function () { close(); };
     ov.onclick = function (e) { if (e.target === ov) close(); };
     goBtn.onclick = function () { go(); };
     if (opts.text != null) ta.value = opts.text;
     // Opened for a form ("Fill from a message"), with words, or with a draft: straight to the words.
-    if (chip || opts.text != null || (d.text && d.text.trim())) sayStep(true); else { count(); pickStep(); }
+    // Otherwise the bar (with an unsent draft's words back in it).
+    if (chip || opts.text != null) sayStep(true); else { count(); S.findStep(d.text || ''); }
     // A band switch while the sheet is open (another tab, a link): close it; this band's words stay with this band.
     S.watch = setInterval(function () { if (!S) return; if (bandId() !== S.band || !doc.getElementById('oot-assist')) close(true); }, 400);
   }
+  /**
+   * ASSIST-SEARCH-BAR: the bar. Typing (or the mic, or a "Try saying" line) ranks what the words could mean with the
+   * phone's rules (no AI, nothing sent); Search or the end of speech settles it, asking the assistant worker only when
+   * the rules find nothing. A clear ask shows one best match with what it understood and "Open <form>", which fills
+   * that form from the same words (spoken once); vague words show equal choices; nothing shows a plain line and the
+   * full list. Nothing reaches the band until that form's own button.
+   */
+  function find(ov, b, ta, sayStep, pickStep) {
+    var step = ov.querySelector('.as-step-find'), bar = ov.querySelector('.as-find'), field = ov.querySelector('.as-field');
+    var out = ov.querySelector('.as-results'), tryBox = ov.querySelector('.as-try'), mic = ov.querySelector('.as-mic'), hint = ov.querySelector('.as-mic-hint');
+    var timer = null, s0 = S.seq;
+    var grow = function () { bar.style.height = 'auto'; bar.style.height = Math.min(120, bar.scrollHeight) + 'px'; };
+    var HINT = 'Tap the mic and say it, or type it.';
+    var setHint = function (t, tip) { hint.textContent = t; hint.classList.toggle('as-tip', !!tip); };
+    var state = function () {
+      var has = !!bar.value.trim();
+      field.classList.toggle('as-on', has);
+      mic.classList.toggle('as-quiet', has && !mic.classList.contains('as-listening'));
+      tryBox.hidden = has;
+      hint.hidden = has && !hint.classList.contains('as-tip') && !mic.classList.contains('as-listening');
+      ov.querySelector('.as-all').hidden = has && !!out.querySelector('.as-best');
+    };
+    var card = function (a, best, ctx) {
+      var name = FORM[a], extra = [];
+      var tags = '';
+      if (best && ctx) {
+        var f = ctx.fields || {};
+        if (f.venue) extra.push(f.venue);
+        var d0 = f.date || (f.dates && f.dates[0] && f.dates[0].date) || f.gigDate;
+        if (d0) extra.push(day(d0));
+        var items = PARSE().describe(a, f, { today: today() }).items.filter(function (x) { return x.keys.indexOf('venue') < 0 || a === 'gigChange'; }).slice(0, 4);
+        var lab = function (x) { var k = x.keys[0]; return k === 'date' ? 'Date' : k === 'gigDate' ? '' : ''; };
+        tags = items.length ? '<span class="as-tags">' + (f.venue ? '<span class="as-tag"><i>Venue</i> ' + esc(f.venue) + '</span>' : '') +
+          items.map(function (x) { var l = lab(x); return '<span class="as-tag">' + (l ? '<i>' + l + '</i> ' : '') + esc(x.text) + '</span>'; }).join('') + '</span>' : '';
+      }
+      var title = esc(name + (extra.length ? ' \u00b7 ' + extra.join(' \u00b7 ') : ''));
+      var body = '<span class="as-ric" aria-hidden="true">' + IC[ICON_OF[a] || 'cal'] + '</span><span class="as-rb"><span class="as-rn">' + title + '</span><span class="as-rd">' + esc(DESC[a] || '') + '</span>' + tags + '</span>';
+      return best ? '<div class="as-rcard as-best" data-a="' + a + '">' + body + '</div>'
+        : '<button type="button" class="as-rcard" data-a="' + a + '">' + body + '<span class="as-rgo" aria-hidden="true">\u203a</span></button>';
+    };
+    /** What the rules (or the assistant) read for one action, for the best match's details. */
+    var read = function (a, words, ai) {
+      var red = PARSE().redact(words.slice(0, 4000)).text;
+      var r = PARSE().combine(red, { today: today(), venues: venues(), action: a }, ai && ai.action === a ? ai : null);
+      r.fields = r.fields || {}; SCHEMA().forRole(a, r.fields, S.role); r.fields = cased(r.fields);
+      return r;
+    };
+    var show = function (list, settled, ai) {
+      var words = bar.value;
+      if (!words.trim()) { out.innerHTML = ''; state(); return; }
+      var best = list[0], clear = best && best.score >= 0.9 && (!list[1] || list[1].score <= best.score - 0.3);
+      var h = '';
+      if (clear) {
+        S.findRead = { a: best.action, words: words, ai: ai };
+        h = '<div class="as-lbl">Best match</div>' + card(best.action, true, read(best.action, words, ai)) +
+          '<div class="as-prim"><button type="button" class="as-open" data-a="' + best.action + '">' + esc(best.action === 'question' ? 'Ask' : 'Open ' + FORM[best.action]) + '</button></div>';
+        var near = list.slice(1).filter(function (x) { return x.score >= 0.3; }).slice(0, 2);
+        if (near.length) h += '<div class="as-lbl">Or did you mean</div>' + near.map(function (x) { return card(x.action, false); }).join('');
+      } else if (list.length) {
+        h = '<div class="as-lbl">Which one?</div>' + list.slice(0, 3).map(function (x) { return card(x.action, false); }).join('');
+      } else if (settled) {
+        h = '<div class="as-none"><div class="as-none-big">I can\u2019t help with that one yet.</div><div class="as-none-sm">I can set up gigs, rehearsals, songs, setlists, flyers, pay and announcements. Try saying it another way.</div></div>';
+      }
+      out.innerHTML = h;
+      out.querySelectorAll('.as-rcard[data-a]:not(.as-best), .as-open').forEach(function (x) { x.onclick = function () { go2(x.getAttribute('data-a'), x); }; });
+      state();
+    };
+    /** Open: the chosen form, filled from the same words (the Prepare flow carries on from there). */
+    var go2 = function (a, btn) {
+      if (!S || S.seq !== s0) return;
+      if (btn) { btn.classList.add('as-picked'); }
+      S.chip = a; S.fromFind = true;
+      ta.value = bar.value; drafts[b] = { text: bar.value, chip: a };
+      sayStep(false);
+      var r = S.findRead;
+      S.cachedAi = r && r.ai && r.words === bar.value ? r.ai : null;
+      go();
+    };
+    var search = function (settled) {
+      if (!S || S.seq !== s0) return;
+      var words = bar.value; drafts[b] = { text: words, chip: '' };
+      var list = words.trim() ? ranked(words) : [];
+      if (list.length || !settled || !words.trim() || !str(W.OOT_ASSIST_URL)) { show(list, settled); return; }
+      // Nothing the rules know: the assistant reads it once (the same request Prepare would make; kept for it).
+      out.innerHTML = '<div class="as-working" role="status"><span class="as-spin" aria-hidden="true"></span>Thinking\u2026</div>';
+      var red = PARSE().redact(words.slice(0, 4000)).text;
+      ask(red, '').then(function (ai) {
+        if (!S || S.seq !== s0 || bar.value !== words) return;
+        var a = ai && ai.ok && ai.action && ai.action !== 'none' ? ai.action : '';
+        if (a && S.allowed.indexOf(a) < 0) a = a === 'gig' && S.allowed.indexOf('gigOffer') >= 0 ? 'gigOffer' : '';
+        show(a && FORM[a] ? [{ action: a, score: 1 }] : [], true, ai && ai.ok ? ai : null);
+      });
+    };
+    bar.addEventListener('input', function () { drafts[b] = { text: bar.value, chip: '' }; grow(); state(); clearTimeout(timer); timer = setTimeout(function () { search(false); }, 220); });
+    bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(timer); search(true); } });
+    ov.querySelectorAll('.as-ex').forEach(function (x) { x.onclick = function () { bar.value = x.textContent; grow(); clearTimeout(timer); search(true); }; });
+    ov.querySelector('.as-all').onclick = function () { S.fromFind = false; pickStep(); };
+    // The mic: the browser's own speech recognition where it works; elsewhere (an iPhone home-screen app, where it's
+    // unreliable, or no speech API at all) it puts the cursor in the bar and says to use the keyboard's mic. Never
+    // silently nothing.
+    var SR = W.SpeechRecognition || W.webkitSpeechRecognition;
+    var iosApp = /iPad|iPhone|iPod/.test(str(W.navigator && W.navigator.userAgent)) && (W.navigator.standalone === true || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches));
+    var rec = null;
+    var keyboardMic = function () {
+      try { bar.focus(); } catch (e) {}
+      setHint('Tap the mic on your keyboard', true);
+    };
+    var stop = function () { mic.classList.remove('as-listening'); mic.setAttribute('aria-label', 'Say it'); state(); };
+    mic.onclick = function () {
+      if (rec) { try { rec.stop(); } catch (e) {} return; }
+      if (!SR || iosApp) { keyboardMic(); return; }
+      var heard = false, base = bar.value.trim() ? bar.value.trim() + ' ' : '';
+      try {
+        rec = new SR(); rec.lang = (W.navigator && W.navigator.language) || 'en-US'; rec.interimResults = true; rec.continuous = false;
+        rec.onresult = function (e) {
+          var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+          heard = true; bar.value = base + t; grow(); state();
+        };
+        rec.onerror = function () { rec = null; stop(); if (!heard) keyboardMic(); };
+        rec.onend = function () { rec = null; stop(); if (heard) { setHint(HINT); search(true); } else if (hint.textContent === 'Listening\u2026') keyboardMic(); };
+        rec.start();
+        mic.classList.add('as-listening'); mic.setAttribute('aria-label', 'Stop listening'); setHint('Listening\u2026');
+      } catch (e) { rec = null; stop(); keyboardMic(); }
+    };
+    S.stopMic = function () { if (rec) try { rec.abort(); } catch (e) {} rec = null; };
+    S.findStep = function (words) {
+      ov.querySelector('.as-step-say').hidden = true;
+      ov.querySelector('.as-step-pick').hidden = true;
+      step.hidden = false;
+      ov.querySelector('.as-ask').hidden = true; say('');
+      if (words != null) bar.value = words;
+      grow(); setHint(HINT); search(false);
+      setTimeout(function () { try { bar.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    };
+  }
   function close(quiet) {
     if (S && S.watch) clearInterval(S.watch);
+    if (S && S.stopMic) S.stopMic();
     var ov = doc.getElementById('oot-assist'); if (ov) ov.remove();
     if (S) seq++;   // any reply still on its way is for a sheet that's gone
     S = null;
@@ -518,7 +779,8 @@
     var red = PARSE().redact(raw.slice(0, 4000));
     var ctx = { today: today(), venues: venues(), action: S.chip || '' };
     busy(true); say('');
-    ask(red.text, S.chip).then(function (ai) {
+    var cached = S.cachedAi; S.cachedAi = null;
+    (cached ? Promise.resolve(cached) : ask(red.text, S.chip)).then(function (ai) {
       if (!alive(s)) return;   // closed, or the band changed: nothing is filled in any band
       busy(false);
       var note = '';
