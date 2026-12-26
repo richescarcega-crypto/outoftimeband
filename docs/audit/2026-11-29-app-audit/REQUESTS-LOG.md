@@ -1561,7 +1561,7 @@ it in other places too: sentence structure and word choice.
 - **Built:** option B v3 without "The flyer is shaped to fit." (sheet and menu). One top card: a larger preview (tap
   for full size) and "Made for ▾" (Instagram post, Facebook post, Instagram or Facebook story, Text or WhatsApp, Paper
   flyer to print 8½ × 11; remembered on the phone, Instagram post first). SEND: Band chat, One bandmate, Other apps,
-  Post to Instagram or Facebook. KEEP: Print it (paper flyer only), Save to phone, Caption ›. Gone: the format pills,
+  Post it, then mark it posted (Instagram or Facebook). KEEP: Print it (paper flyer only), Save to phone, Caption ›. Gone: the format pills,
   the six big buttons, "Send as a message", the separate Print button, the always-open caption box and the log line
   (toasts instead). The picture race is fixed: the last pick always wins, with a loading state and Try again.
 - **Proof:** FSS1 (flyershare.browser.test.mjs, also 4× CPU throttle) and the updated flyer stories. Pictures:

@@ -6493,8 +6493,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   Paper flyer to print (8½ × 11). The choice is remembered on the phone (Instagram post first). **SEND:** Band chat
   ("Everyone in <band> sees it"; asks first; a new version replaces the earlier one in chat), One bandmate (the same
   picker), Other apps (the phone's share sheet with the image; Text, WhatsApp and Email appear only when the phone
-  can't hand an image over), Post to Instagram or Facebook ("Draft it, then mark it posted", as in the approved
-  picture). **KEEP:** Print it (only for a paper flyer; original artwork prints as made), Save to phone, Caption › (its
+  can't hand an image over), "Post it, then mark it posted" (subtitle "Instagram or Facebook", the wording the bandleader
+  was given). **KEEP:** Print it (only for a paper flyer; original artwork prints as made), Save to phone, Caption › (its
   own sheet: the words, Reset, Copy caption, Done). The note: "Shared images are copies: they won't change if the gig
   does." Gone: format pills, the six big buttons, Send as a message and its note, the separate Print button, the open
   caption box, the log line (toasts instead). **Format race fixed** (his Letter report): each pick draws once and is

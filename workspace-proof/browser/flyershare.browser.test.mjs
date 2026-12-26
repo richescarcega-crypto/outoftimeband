@@ -2,7 +2,7 @@
 //
 // Jordan leads "The Velvet Lanterns" (fictional, made from the sign-up screen) and invites Sam. Jordan books "Harvest
 // Night", makes and saves its flyer, then taps Share. The sheet shows the flyer in one top card with "Made for ▾"
-// (a new phone starts on Instagram post), then SEND (Band chat, One bandmate, Other apps, Post to Instagram or Facebook)
+// (a new phone starts on Instagram post), then SEND (Band chat, One bandmate, Other apps, Post it, then mark it posted)
 // and KEEP (Save to phone, Caption ›; Print it only for a paper flyer). Each of the five places draws the preview at
 // its real size. Jordan taps quickly across all five, as a customer would, then again with the phone's processor slowed
 // 4×: the preview always ends on the last place tapped (an earlier, slower picture never replaces it). The choice is
@@ -88,7 +88,7 @@ test('FSS1 Share flyer: Made for draws each place at its size, the last quick ta
   assert.equal(flat(await page.innerText('#oot-flyer-share .fsh-top')), 'Made for Instagram post Tap the flyer to see it full size');
   assert.deepEqual(await page.$$eval('#oot-flyer-share .fsh-lbl', (l) => l.map((x) => x.textContent)), ['Send', 'Keep']);
   assert.deepEqual(await page.$$eval('#oot-flyer-share .fsh-send .fsh-row', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ').trim())),
-    ['Band chat Everyone in ' + BAND + ' sees it', 'One bandmate Into your chat with them', 'Other apps Messages, WhatsApp, email, Instagram…', 'Post to Instagram or Facebook Draft it, then mark it posted']);
+    ['Band chat Everyone in ' + BAND + ' sees it', 'One bandmate Into your chat with them', 'Other apps Messages, WhatsApp, email, Instagram…', 'Post it, then mark it posted Instagram or Facebook']);
   assert.deepEqual(await page.$$eval('#oot-flyer-share .fsh-keep .fsh-row:not([hidden])', (r) => r.map((x) => x.querySelector('b').textContent)), ['Save to phone', 'Caption']);
   assert.equal(flat(await page.innerText('#oot-flyer-share .fsh-note')), 'Shared images are copies: they won\'t change if the gig does.');
   assert.doesNotMatch(await page.innerText('#oot-flyer-share'), /shaped to fit|Send as a message|Full-screen story/);

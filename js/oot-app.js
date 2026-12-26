@@ -18097,7 +18097,7 @@ function _ootFlyerExportBlob(fmt){
 }
 /** FLYER-SHARE-SHEET (Dec 26, the bandleader approved option B v3): Share flyer. One top card (the flyer as it will be
  *  sent, tap for full size; "Made for" picks a place people know, each drawn to its size), then SEND (Band chat, One
- *  bandmate, Other apps, Post to Instagram or Facebook) and KEEP (Print it for a paper flyer, Save to phone, Caption ›).
+ *  bandmate, Other apps, Post it, then mark it posted) and KEEP (Print it for a paper flyer, Save to phone, Caption ›).
  *  Each format is drawn once and kept while the sheet is open; the last pick always wins (an earlier, slower picture is
  *  dropped), a brief loading state shows while one is drawn, and a failed drawing says so with Try again. */
 var OOT_FLYER_DESTS = [
@@ -18161,7 +18161,7 @@ function _ootFlyerShareSheet(){
       row('chat', 'Band chat', 'Everyone in ' + _ootBandName() + ' sees it', 'fsh-chat fly-send', true) +
       row('person', 'One bandmate', 'Into your chat with them', 'fsh-dm', true) +
       row('share', 'Other apps', 'Messages, WhatsApp, email, Instagram…', 'fsh-apps', true) +
-      row('social', 'Post to Instagram or Facebook', 'Draft it, then mark it posted', 'fly-social', true) +
+      row('social', 'Post it, then mark it posted', 'Instagram or Facebook', 'fly-social', true) +
     '</div>' +
     '<div class="fsh-lbl">Keep</div>' +
     '<div class="fsh-list fsh-keep">' +
@@ -18267,7 +18267,7 @@ function _ootFlyerShareSheet(){
       var file = new File([b], name, { type: b.type });
       if(navigator.canShare({ files: [file] })){
         _ootShareSheetOpen();
-        navigator.share({ files: [file], text: st.caption, title: name }).then(function(){ _ootShareSheetClosed(); toast('Shared. If you posted it, mark it posted under Post to Instagram or Facebook.', {tone:'success', duration:5000}); }, function(err){ _ootShareSheetClosed(); if(!err || err.name !== 'AbortError') msgSheet(btn); });
+        navigator.share({ files: [file], text: st.caption, title: name }).then(function(){ _ootShareSheetClosed(); toast('Shared. Once it\'s up, tap Post it, then mark it posted to record it.', {tone:'success', duration:5000}); }, function(err){ _ootShareSheetClosed(); if(!err || err.name !== 'AbortError') msgSheet(btn); });
       } else msgSheet(btn);
     }, function(){ toast('The flyer couldn\'t be made just now. Try again.', {tone:'error'}); });
   };
