@@ -18,6 +18,14 @@
  *   Not now               → a second card: "Open the ⋮ menu at the top of Home and tap Help & tutorials." → Got it.
  * Either way it is done for good on this phone (localStorage oot_tut_welcome = '1'), and the smaller "New here?" line
  * on the Home photo is switched off too, so the same message isn't shown twice.
+ *
+ * SHOW-3-TIMES (Dec 26, the bandleader: "open up when the members of my band open their app… allow them to close it…
+ * show it for the next three times they open it and when they try to close it you can say it's going to open two more
+ * times because Rich really wants you to look at it and if they click through it you don't have to show it again"):
+ *   - It opens on up to 3 app opens (a fresh start, or coming back after 30 minutes or more away), once per open.
+ *   - ▶ Watch the overview (on either card) ends it for good. Not now says how many more times it will open and that the bandleader
+ *     (first name, from the roster) wants them to look; after the third Not now it says where the tutorials live.
+ *   - VERSION 2 so members who closed the old one-time card see this again (the count is per version).
  * The beta administrator can see it again any time: Home ⋮ → Admin → Preview tutorials welcome (nothing is saved).
  * Stored on the phone, not the account: saving it to the account would need a database-rules change (Rich approves
  * those). Someone who uses two phones sees it once on each.
@@ -28,7 +36,29 @@
   // TUT-RENOTIFY (Dec 12, the bandleader: "any band member that already… seen the splash screen… sees it again and is told
   // hey I redid these"): the card carries the tutorials' version. Raise VERSION (and REDONE's words) when the tutorials
   // are redone: everyone who saw an older one gets the card once more, worded as an update; new members get the welcome.
-  var VERSION = 1;
+  var VERSION = 2;
+  var TIMES = 3;                          // how many app opens it shows on before it stops by itself
+  var SHOWS = 'oot_tut_welcome_shows';    // "<version>:<count>" — how many opens it has shown on for this version
+  var AWAY_MS = 30 * 60 * 1000;           // back after this long away counts as opening the app again
+  var shownThisOpen = false, hiddenAt = 0;
+  function shows() { var m = String(get(SHOWS) || '').split(':'); return Number(m[0]) === VERSION ? (Number(m[1]) || 0) : 0; }
+  function countShow() { set(SHOWS, VERSION + ':' + (shows() + 1)); }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt >= AWAY_MS) shownThisOpen = false;
+    hiddenAt = 0;
+  });
+  /** The bandleader's first name (the band's owner on the roster), or '' if it isn't known or it's me. */
+  function leaderFirst() {
+    try {
+      var list = (typeof members !== 'undefined' && members) || [];
+      var me = typeof ME !== 'undefined' ? String(ME) : '';
+      var o = list.find(function (m) { return m && m.role === 'owner'; });
+      if (!o || String(o.id) === me) return '';
+      return String(o.name || '').trim().split(/\s+/)[0] || '';
+    } catch (e) { return ''; }
+  }
+  function iAmLeader() { try { var r = typeof _ootMyBandRole === 'function' ? _ootMyBandRole() : ''; return r === 'owner' || r === 'admin'; } catch (e) { return false; } }
   var REDONE = { brand: 'THE TUTORIALS ARE NEW', title: 'We redid the tutorials', lead: 'They’re easier to follow now. Take a look.' };
   function seenVersion() { var v = Number(get(KEY)); return isFinite(v) ? v : 0; }
   var NEWHERE_OFF = 'oot_newhere_off';
@@ -53,6 +83,7 @@
   /** Should the card open now? */
   function due() {
     if (seenVersion() >= VERSION) return false;
+    if (shownThisOpen || shows() >= TIMES) return false;
     if (typeof window._ootIsBandMode !== 'function' || !window._ootIsBandMode()) return false;
     return homeOn() && !blocked();
   }
@@ -135,7 +166,9 @@
   function open(opts) {
     var preview = !!(opts && opts.preview);
     var bn = bandName();
-    var redone = (opts && opts.redone != null) ? !!opts.redone : (seenVersion() > 0 && seenVersion() < VERSION);
+    // Version 2 is the same welcome shown again (not "we redid the tutorials"): only the admin preview asks for that one.
+    var redone = !!(opts && opts.redone);
+    if (!preview) { shownThisOpen = true; countShow(); }
     var ov = card(redone
       ? '<div class="tw-art" aria-hidden="true"><span class="tw-play">▶</span></div>' +
         '<div class="onb-brand">' + esc(REDONE.brand) + '</div><h1 class="onb-title">' + esc(REDONE.title) + '</h1><p class="onb-muted tw-lead">' + esc(REDONE.lead) + '</p>' +
@@ -149,7 +182,26 @@
         '<button type="button" class="onb-secondary tw-later">Not now</button></div>');
     if (!redone) { ov.querySelector('.tw-card').classList.add('tw-welcome'); wireRows(ov); }
     ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp(); } catch (e) {} };
-    ov.querySelector('.tw-later').onclick = function () { if (!preview) done(); later(); };
+    ov.querySelector('.tw-later').onclick = function () {
+      var left = preview ? TIMES - 1 : TIMES - shows();
+      if (left > 0) return again(left, preview);
+      if (!preview) done();
+      later();
+    };
+  }
+  /** Not now, with more opens to go: say how many, and who wants them to look. Got it lands on Home. */
+  function again(left, preview) {
+    var who = leaderFirst();
+    var times = left === 1 ? 'one more time' : (left === 2 ? 'two more times' : left + ' more times');
+    var title = who ? esc(who) + ' really wants you to see these' : (iAmLeader() ? 'Worth a few minutes' : 'Your bandleader really wants you to see these');
+    var ov = card(
+      '<div class="onb-brand">OKAY, NOT NOW</div>' +
+      '<h1 class="onb-title">' + title + '</h1>' +
+      '<p class="onb-muted tw-lead">So this will open ' + times + ' when you open the app. Watch the overview and it won’t show again.</p>' +
+      '<button type="button" class="onb-primary tw-ok">Got it</button>' +
+      '<button type="button" class="onb-secondary tw-go">▶ Watch the overview</button>');
+    ov.querySelector('.tw-ok').onclick = close;
+    ov.querySelector('.tw-go').onclick = function () { if (!preview) done(); close(); try { window._ootOpenHelp(); } catch (e) {} };
   }
   function later() {
     var ov = card(
@@ -199,5 +251,5 @@
     '#oot-tutwelcome .tw-dots{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(74,158,255,.55);font-weight:800;color:#fff;vertical-align:middle;}';
   document.head.appendChild(css);
   setInterval(function () { try { tick(); } catch (e) {} }, 800);
-  window._ootWelcomeTut = { due: due, open: open, HIGHLIGHTS: HIGHLIGHTS, preview: function () { open({ preview: true }); }, KEY: KEY, VERSION: VERSION };
+  window._ootWelcomeTut = { due: due, open: open, HIGHLIGHTS: HIGHLIGHTS, preview: function () { open({ preview: true }); }, KEY: KEY, VERSION: VERSION, SHOWS: SHOWS, TIMES: TIMES };
 })();

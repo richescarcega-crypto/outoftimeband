@@ -6790,3 +6790,12 @@ real worker code in stub mode on localhost, and type the words instead of saying
   picture step). The kit now has one more step for long lessons only: the narration re-encoded mono at 48 kb/s (the
   picture copied), which brings it under 20 MB (HARD RULE 10). Lessons under 19.5 MB are untouched. **Proof:** the
   overview take's [SIZE] lines; a listen on a phone speaker (the bandleader).
+
+## WELCOME-3-OPENS: the welcome card shows on three app opens (the bandleader, Dec 26)
+- [x] Shows on up to 3 opens; Not now names the bandleader and says how many times are left; watching ends it.
+  Proof: browser/tutwelcome TW1–TW3.
+- [ ] Open: "back after 30 minutes away" counts as an open (visibilitychange); not exercised by a browser test.
+  Who gets stuck: nobody is blocked; a member who leaves the app open for days may see it less often. Proof would be a
+  test with a controlled clock.
+- [ ] Open: stored per phone, not per account (an account flag needs a rules change); someone with two phones sees it
+  up to 3 times on each.

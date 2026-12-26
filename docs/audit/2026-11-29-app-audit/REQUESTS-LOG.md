@@ -1670,3 +1670,17 @@ it in other places too: sentence structure and word choice.
 - **Proof:** browser/rehdelete (RDL1, RDL2), rules R10.10; CHECKLIST REH-DELETE. Pictures:
   `rehearsal-card-pictures/delete/compare.jpg`. **The live rules change waits for his live-rules approval at the next
   publish**, and must ship with the app change. Nothing is live until the next publish.
+
+## 471 — Dec 26: the bandleader on the welcome card with the app's features: show it to members three times (WELCOME-3-OPENS)
+- **Asked:** "I want that card of features… to open up when the members of my band open their app… allow them to close
+  it without going in and then they should be on the homepage… show it for the next three times they open it and when
+  they try to close it you can say it's going to open two more times because Rich really wants you to look at it and if
+  they click through it you don't have to show it again."
+- **Built:** js/oot-welcome-tutorials.js. The card shows on up to 3 app opens (a fresh start, or back after 30 minutes
+  away), once per open. Not now → "<bandleader's first name> really wants you to see these · So this will open two more
+  times… Watch the overview and it won't show again." with Got it (back to Home) and ▶ Watch the overview. The third Not
+  now says where the tutorials are, for good. ▶ Watch the overview on either card ends it. VERSION 2, so members who
+  closed the old one-time card get it again. The bandleader himself sees "Worth a few minutes" (no name).
+- **Proof:** browser/tutwelcome TW3 (Sam: three opens then gone; Lee: watching ends it), TW1/TW2 updated. The test's
+  start-up script now keeps what the app saved across reloads, so the "never again" checks are real. CHECKLIST
+  WELCOME-3-OPENS.

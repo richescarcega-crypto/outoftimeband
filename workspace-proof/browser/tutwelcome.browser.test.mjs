@@ -41,8 +41,13 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SHOTS = process.env.OOT_TW_SHOTS || '';
-/** SHORTCUT: undo the harness's "already seen" mark, once per tab (a reload keeps what the app saved). */
-const FRESH = () => { try { if (!sessionStorage.getItem('tw_fresh')) { localStorage.removeItem('oot_tut_welcome'); sessionStorage.setItem('tw_fresh', '1'); } } catch (e) {} };
+/** SHORTCUT: undo the harness's "already seen" mark. The harness writes it on every page load, so this keeps what the
+ *  app itself saved across a reload (copied aside as the page goes away) and clears the harness's mark on a fresh tab. */
+const FRESH = () => { try {
+  const K = 'oot_tut_welcome', kept = sessionStorage.getItem('tw_keep');
+  if (kept) localStorage.setItem(K, kept); else localStorage.removeItem(K);
+  addEventListener('pagehide', () => { try { sessionStorage.setItem('tw_keep', localStorage.getItem(K) || ''); } catch (e) {} });
+} catch (e) {} };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -64,6 +69,8 @@ const TITLES = ['The Assistant types for you', 'Propose gigs and rehearsals', 'B
 const LEAD = 'WELCOME TO GIGLINE Welcome to Harbor Street Band’s app Gigs, rehearsals, songs and pay for the whole band, on everyone’s phone. Tap any item to read more.';
 const rowTitles = (page) => page.locator('#oot-tutwelcome .tw-hl .tw-ht').allInnerTexts();
 const head = async (page) => (await page.locator('#oot-tutwelcome .tw-head').innerText()).replace(/\s+/g, ' ').trim();
+/** The card after Not now while more opens are to go (SHOW-3-TIMES). */
+const AGAIN = (title, times) => 'OKAY, NOT NOW ' + title + ' So this will open ' + times + ' when you open the app. Watch the overview and it won’t show again. Got it ▶ Watch the overview';
 const text = async (page) => (await card(page).innerText()).replace(/\s+/g, ' ').trim();
 async function shots(page, name) {
   if (!SHOTS) return;
@@ -96,13 +103,23 @@ test('TW1 a one-time tutorials welcome on Home: the leader after starting a band
   assert.equal(await pat.page.locator('#oot-tutwelcome .tw-go').innerText(), '▶ Watch the overview');
   await shots(pat.page, 'tw-1-welcome');
 
-  // Not now → where to find them → Got it.
+  // Not now → it says it will open two more times (SHOW-3-TIMES); Got it lands on Home. Pat started the band, so
+  // the card names no bandleader to him. He closes it on the next two opens too; then it says where Help is, for good.
   await pat.page.click('#oot-tutwelcome .tw-later');
-  assert.equal(await text(pat.page), 'ANY TIME YOU LIKE The tutorials are in Help Tap ⋮ at the top of Home, then Help & tutorials. Got it');
+  assert.equal(await text(pat.page), AGAIN('Worth a few minutes', 'two more times'));
   await shots(pat.page, 'tw-2-not-now');
   await pat.page.click('#oot-tutwelcome .tw-ok');
   await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
-  await staysAway(pat.page, 'closed for good');
+  await staysAway(pat.page, 'once per open');
+  for (const left of ['one more time', null]) {
+    await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
+    await card(pat.page).waitFor({ timeout: 15000 });
+    await pat.page.click('#oot-tutwelcome .tw-later');
+    assert.equal(await text(pat.page), left ? AGAIN('Worth a few minutes', left) : 'ANY TIME YOU LIKE The tutorials are in Help Tap ⋮ at the top of Home, then Help & tutorials. Got it');
+    await pat.page.click('#oot-tutwelcome .tw-ok');
+    await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+  }
+  await staysAway(pat.page, 'closed for good after three opens');
   await pat.page.reload(); await J.homeShows(pat.page, 'Harbor Street Band');
   await staysAway(pat.page, 'not after reopening the app');
   assert.equal(await pat.page.locator('#oot-newhere').count(), 0, 'the smaller "New here?" line is off too');
@@ -154,7 +171,7 @@ test('TW1 a one-time tutorials welcome on Home: the leader after starting a band
     await card(pat.page).waitFor({ timeout: 5000 });
     assert.equal(await head(pat.page), LEAD);
     await pat.page.click('#oot-tutwelcome .tw-later');
-    assert.match(await text(pat.page), /The tutorials are in Help/);
+    assert.match(await text(pat.page), /will open two more times/);
     await pat.page.click('#oot-tutwelcome .tw-ok');
     await pat.page.waitForSelector('#oot-tutwelcome', { state: 'detached' });
   }
@@ -258,10 +275,62 @@ test('TW2 the highlights on a 360×640 phone: nine one-line rows, the buttons al
     await btn(0).click();
   }
 
-  // Not now → the second card, where to find the tutorials.
+  // Not now → the second card: it will open two more times.
   await p.click('#oot-tutwelcome .tw-later');
-  assert.equal(await text(p), 'ANY TIME YOU LIKE The tutorials are in Help Tap ⋮ at the top of Home, then Help & tutorials. Got it');
+  assert.equal(await text(p), AGAIN('Worth a few minutes', 'two more times'));
   await p.click('#oot-tutwelcome .tw-ok');
   await p.waitForSelector('#oot-tutwelcome', { state: 'detached' });
-  await staysAway(p, 'closed for good');
+  await staysAway(p, 'once per open');
+});
+
+// Browser story TW3 (Dec 26, SHOW-3-TIMES, the bandleader: "show it for the next three times they open it and when they
+// try to close it you can say it's going to open two more times because Rich really wants you to look at it and if they
+// click through it you don't have to show it again"). Pat starts Harbor Street Band and invites Sam and Lee.
+//   Sam: the card opens on Home; Not now → "Pat really wants you to see these · So this will open two more times…";
+//   Got it lands on Home with nothing over it; nothing more in this open. Opens the app again: the card; Not now →
+//   "one more time". Third open: the card; Not now → where Help is (the old second card); Got it. Fourth open: nothing.
+//   Lee: the card on the first open; Not now, then ▶ Watch the overview on the second card → Help with the overview;
+//   it never opens again.
+// Each bandmate gets their own invitation (links work once).
+// Shortcuts a customer can't take: the harness marks the card as already seen on every phone; Sam's and Lee's phones
+// clear that mark once (FRESH, as in TW1), Pat's keeps it. "Opening the app again" is a page reload; coming back
+// after 30 minutes away (the other way an open is counted) is not exercised here.
+test('TW3 a bandmate sees the card on three opens: Not now says Pat wants them to look and how many times are left; watching ends it', { timeout: 240000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const pat = await J.phone('TW3-pat', [], null, CTX);
+  await J.startBand(pat, 'Pat Rivera', 'pat@example.test', 'Harbor Street Band');
+  const link = await J.inviteLink(pat.page);
+
+  const sam = await J.phone('TW3-sam', [], FRESH, CTX);
+  await J.join(sam, link, 'Sam Rivers', 'sam@example.test', 'Harbor Street Band');
+  const s = sam.page;
+  const expect = [AGAIN('Pat really wants you to see these', 'two more times'), AGAIN('Pat really wants you to see these', 'one more time'),
+    'ANY TIME YOU LIKE The tutorials are in Help Tap ⋮ at the top of Home, then Help & tutorials. Got it'];
+  for (let open = 0; open < 3; open++) {
+    if (open) { await s.reload(); await J.homeShows(s, 'Harbor Street Band'); }
+    await card(s).waitFor({ timeout: 15000 });
+    assert.equal(await head(s), LEAD, 'open ' + (open + 1) + ': the welcome with the features');
+    await s.click('#oot-tutwelcome .tw-later');
+    assert.equal(await text(s), expect[open], 'open ' + (open + 1) + ': Not now');
+    if (open === 0) await shots(s, 'tw-3-not-now-member');
+    await s.click('#oot-tutwelcome .tw-ok');
+    await s.waitForSelector('#oot-tutwelcome', { state: 'detached' });
+    assert.ok(await s.locator('#sc-home').isVisible(), 'back on Home');
+    if (open === 0) await staysAway(s, 'only once per open');
+  }
+  await s.reload(); await J.homeShows(s, 'Harbor Street Band');
+  await staysAway(s, 'done after three opens');
+
+  const lee = await J.phone('TW3-lee', [], FRESH, CTX);
+  await J.join(lee, await J.inviteLink(pat.page), 'Lee Park', 'lee@example.test', 'Harbor Street Band');
+  const l = lee.page;
+  await card(l).waitFor({ timeout: 15000 });
+  await l.click('#oot-tutwelcome .tw-later');
+  assert.equal(await text(l), AGAIN('Pat really wants you to see these', 'two more times'));
+  await l.click('#oot-tutwelcome .tw-go');
+  await l.waitForSelector('#oot-help .hlp-overview');
+  assert.equal(await l.locator('#oot-tutwelcome').count(), 0);
+  await l.click('#oot-help .hlp-close'); await l.waitForSelector('#oot-help', { state: 'detached' }).catch(() => {});
+  await l.reload(); await J.homeShows(l, 'Harbor Street Band');
+  await staysAway(l, 'watching ends it for good');
 });
