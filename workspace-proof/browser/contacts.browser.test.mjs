@@ -6,7 +6,7 @@
 //     a phone, an email, prefers a text, a website, notes;
 //   - adds a lighting tech with a role in his own words ("Lighting, rigging", as every role was typed before the chips),
 //     then edits him: the role box still says "Lighting, rigging", Other is chosen, and the role survives the save;
-//   - filters the list by role;
+//   - sees the list A to Z by first name, with no role picker (MATES-CONTACTS-COMPACT);
 //   - edits the gig and picks the booking contact from Contacts; the gig's details show it.
 // The bandmate, on her own phone, sees the promoter with Text first (his preferred way), then Call and Email, as real
 // sms: / tel: / mailto: links, and the number, address and website as text when she opens the row.
@@ -128,17 +128,10 @@ test('CT1 add a contact with a role chip, a venue suggestion and a website; a ba
   await page.waitForFunction(() => /555-0142/.test(document.getElementById('contacts-list').innerText), null, { timeout: 15000 });
   assert.match(await row(page, LEE).innerText(), /Lighting, rigging/);
 
-  // ── Filter by role ──
-  // Dec 10 (Rich): one "Show" picker, not a row of pills.
-  const pick = page.locator('#contacts-list .ct-filter-pick');
-  assert.deepEqual(await pick.locator('option').allInnerTexts(), ['All (2)', 'Promoter (1)', 'Lighting (1)']);
-  assert.equal(await page.locator('#contacts-list .ct-filter button').count(), 0);
-  await pick.selectOption({ label: 'Lighting (1)' });
-  await page.waitForFunction(() => document.querySelectorAll('#contacts-list [data-contact-id]').length === 1);
-  assert.match(await page.innerText('#contacts-list [data-contact-id]'), /Lee Lights/);
-  assert.equal(await page.inputValue('#contacts-list .ct-filter-pick'), 'lighting');
-  await page.locator('#contacts-list .ct-filter-pick').selectOption({ label: 'All (2)' });
-  await page.waitForFunction(() => document.querySelectorAll('#contacts-list [data-contact-id]').length === 2);
+  // ── No role picker; A to Z by first name (MATES-CONTACTS-COMPACT, Dec 26: the "Show" picker went) ──
+  assert.equal(await page.locator('#contacts-list .ct-filter, #contacts-list select').count(), 0, 'no "Show" role picker');
+  assert.deepEqual(await page.locator('#contacts-list [data-contact-id] .ct-name').allInnerTexts(), [LEE, PAT], 'A to Z by first name, not the order they were added');
+  assert.equal(await page.locator('#contacts-list .ct-search').count(), 0, 'two contacts: no search box');
   await shot(page, 'after-dark-contacts-list');
 
   // ── The bandmate's own phone: Text first (preferred), then Call and Email; the details as text ──
@@ -350,10 +343,12 @@ async function swipe(page, cdp, box, dy) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   return settled(page);
 }
-// The part of the list a person can actually see: below the sticky pill, above the sticky + Add contact bar.
+// The part of the list a person can actually see: below the sticky pill (and the search box that sticks under it from
+// 8 contacts, MATES-CONTACTS-COMPACT), above the sticky + Add contact bar.
 async function visibleBand(page) {
   const b = await bandBody(page).boundingBox(), pill = await page.locator('#contacts-pill').boundingBox(), add = await page.locator('#contacts-add-btn').boundingBox();
-  return { top: Math.max(b.y, pill.y + pill.height), bottom: Math.min(b.y + b.height, add.y) };
+  const search = await page.locator('#contacts-list .ct-search').boundingBox().catch(() => null);
+  return { top: Math.max(b.y, pill.y + pill.height, search ? search.y + search.height : 0), bottom: Math.min(b.y + b.height, add.y) };
 }
 const inside = (box, v) => !!box && box.y >= v.top - 0.5 && box.y + box.height <= v.bottom + 0.5;
 async function addContact(page, c) {
@@ -361,7 +356,8 @@ async function addContact(page, c) {
   await page.waitForSelector('#contact-modal.on #ct-name');
   await page.fill('#ct-name', c.name);
   if (c.role) await sheet(page).getByRole('button', { name: c.role, exact: true }).click();
-  await page.fill('#ct-ph', c.ph);
+  if (c.ownRole) await page.fill('#ct-role', c.ownRole);
+  if (c.ph) await page.fill('#ct-ph', c.ph);
   if (c.em) await page.fill('#ct-em', c.em);
   if (c.pref) await page.selectOption('#ct-pref', c.pref);
   if (c.note) await page.fill('#ct-note', c.note);
@@ -448,4 +444,204 @@ test('CT5 a long contact list scrolls with the tab: swipe on a card, open the la
   await ct5(rich, '412');
   await ct5(dana, '360');
   for (const s of [rich, dana]) await s.ctx.close();
+});
+
+// CT6 MATES-CONTACTS-COMPACT (the bandleader, Dec 26: "Yes build the contacts, great design, let's go with the compact
+// design": option A of design review C2). His asks: no role pills and no count on the Contacts strip, a sleeker strip
+// with the arrow placed properly, no "Show" role picker, A to Z by first name with letter headers, a search box for a
+// long list and an A–Z jump for 200 contacts. The designers' numbers: a 64px strip, the chevron in a 40px round button
+// like the roster's ⋮, the search box from 8 contacts, letter headers and the A–Z index from 15. From sign-up:
+//   - the leader (390 × 844, dark) starts a band; three bandmates join from the invitation link on their own phones
+//     (360 light, 360 dark, 390 light);
+//   - the leader adds 18 contacts through + Add contact, in no particular order: no search box at 7, a search box from
+//     the 8th, no letters or A–Z at 14, letters and the A–Z from the 15th;
+//   - on every phone: the closed strip is 64px tall with CONTACTS and a 40px round chevron button, no chips and no count;
+//     the opened list is A to Z by first name under letter headers; typing "ra" narrows it to the four names with a
+//     word starting "ra" and then the one whose role does ("Radio DJ"), highlighted, with "5 contacts match “ra”";
+//     tapping a row keeps the search; × brings the whole list back; a phone number finds its contact and Escape clears;
+//     tapping R on the A–Z puts the R contacts just under the search box, and sliding a thumb from A to K follows it;
+//     letters with no contact are dimmed and can't be tapped;
+//   - a bandmate's ⋮ has Edit but no Delete; the leader deletes the only K contact and K goes from the list and the A–Z.
+// Shortcuts a customer can't take: accounts are made in the emulator with the test build's `?accounts=1`; the phones are
+// Playwright's emulated touch phones; light mode is the app's saved preference (localStorage darkMode=0); the thumb held
+// and slid down the A–Z is touches sent straight to Chrome (CDP Input.dispatchTouchEvent); sizes, positions, styles and
+// scrollTop are read from the page (boundingBox, evaluate on an element). Nothing is seeded and no app function is called
+// through page.evaluate.
+const F6 = (n) => n + ' (fictional)';
+const CT6_ADDS = [
+  ['Zoe Hart', 'Promoter'], ['Marco Diaz', 'Sound engineer'], ['Ana Ruiz', 'Booker / agent'], ['Riley Shaw', 'Venue / talent buyer'],
+  ['Chris Lane', 'Promoter'], ['Rafael Ortega', 'Sound engineer'], ['Dana Price', 'Venue / talent buyer'], ['Ben Ashby', 'Lighting'],
+  ['Raina Ng', 'Booker / agent'], ['Ivy Chen', 'Photo / video'], ['Ramon Cruz', 'Promoter'], ['Elena Ruiz', 'Stage manager'],
+  ['Quinn Avery', null, 'Radio DJ'], ['Uma Rao', 'Promoter'], ['Gabe Torres', 'Sound engineer'], ['Rosa Lind', 'Photo / video'],
+  ['Theo Banks', 'Lighting'], ['Kai Morgan', 'Stage manager']
+].map(([n, role, ownRole], i) => ({ name: F6(n), role, ownRole, ph: '555-01' + String(10 + i), pref: i === 3 ? 'text' : '' }));
+const CT6_SORTED = CT6_ADDS.map((c) => c.name).sort((a, b) => a.localeCompare(b));
+const CT6_LETTERS = [...new Set(CT6_SORTED.map((n) => n[0]))];
+const CT6_RA = ['Rafael Ortega', 'Raina Ng', 'Ramon Cruz', 'Uma Rao', 'Quinn Avery'].map(F6);
+const shownNames = (page) => page.locator('#contacts-list [data-contact-id]:not([hidden]) .ct-name').allInnerTexts();
+const has = async (page, sel) => (await page.locator(sel).count()) > 0 && page.locator(sel).first().isVisible();
+
+async function ct6Strip(page, label) {
+  // Closed: the strip at the bottom of Mates, as a bandmate first sees it.
+  await J.openTab(page, 'band', '#band-roster-menu-btn');
+  const pill = page.locator('#contacts-pill');
+  if (await pill.getAttribute('aria-expanded') === 'true') await pill.click();
+  await pill.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  const box = await pill.boundingBox(), chev = await pill.locator('.cd-chev').boundingBox();
+  assert.ok(Math.abs(box.height - 64) <= 2, label + ': the strip is 64px tall (' + box.height + ')');
+  assert.equal((await pill.innerText()).trim().toLowerCase(), 'contacts', label + ': CONTACTS only, no count');
+  assert.equal(await pill.locator('.cd-chips').count(), 0, label + ': no role chips');
+  assert.ok(Math.abs(chev.width - 40) <= 1 && Math.abs(chev.height - 40) <= 1, label + ': a 40px chevron button');
+  assert.ok(chev.x + chev.width <= box.x + box.width - 8 && Math.abs((chev.y + chev.height / 2) - (box.y + box.height / 2)) <= 2, label + ': the chevron sits at the right, centred');
+  assert.equal(await pill.locator('.cd-chev').evaluate((el) => getComputedStyle(el).borderTopLeftRadius), '50%');
+  await shot(page, 'after-ct6-' + label + '-closed');
+  await pill.click();
+  await page.waitForSelector('#contacts-add-btn button', { state: 'visible' });
+  assert.equal(await pill.getAttribute('aria-expanded'), 'true');
+}
+
+async function ct6List(s, label) {
+  const page = s.page, cdp = await s.ctx.newCDPSession(page);
+  await ct6Strip(page, label);
+  await page.waitForFunction((n) => document.querySelectorAll('#contacts-list [data-contact-id]').length === n, CT6_SORTED.length, { timeout: 15000 });
+  // A to Z by first name, under letter headers; the A–Z index with the empty letters dimmed.
+  assert.deepEqual(await shownNames(page), CT6_SORTED, label + ': A to Z by first name');
+  assert.deepEqual(await page.locator('#contacts-list .ct-letter').allInnerTexts(), CT6_LETTERS, label + ': a header for each letter');
+  assert.equal(await page.locator('#contacts-list .ct-filter, #contacts-list select').count(), 0, label + ': no "Show" role picker');
+  assert.equal(await page.locator('#ct-az button').count(), 27);
+  const enabled = await page.locator('#ct-az button:not([disabled])').allInnerTexts();
+  assert.deepEqual(enabled, CT6_LETTERS, label + ': only letters with contacts can be tapped');
+  const pillBox = await page.locator('#contacts-pill').boundingBox();
+  const body = bandBody(page);
+  await body.evaluate((el, y) => { el.scrollTop += y; }, pillBox.y - (await body.boundingBox()).y);   // the strip at the top, as opening it leaves it
+  await page.waitForTimeout(200);
+  const az = await page.locator('#ct-az').boundingBox(), vw = page.viewportSize().width;
+  assert.ok(az.x + az.width <= vw && az.x > vw - 40, label + ': the A–Z runs down the right edge');
+  const firstCard = await page.locator('#contacts-list [data-contact-id]').first().boundingBox();
+  assert.ok(firstCard.x + firstCard.width <= az.x + 2, label + ': the cards stop before the A–Z');
+  await shot(page, 'after-ct6-' + label + '-opened');
+
+  // Search: "ra" narrows it; name matches first, then the role match; highlighted; the count says so.
+  const input = page.locator('#ct-search-input');
+  await input.click();
+  await input.pressSequentially('ra');
+  await page.waitForFunction(() => /match/.test((document.querySelector('#contacts-list .ct-found') || {}).textContent || ''));
+  assert.deepEqual(await shownNames(page), CT6_RA, label + ': "ra" finds four names and a Radio DJ, names first');
+  assert.equal(await page.innerText('#contacts-list .ct-found'), '5 contacts match \u201cra\u201d');
+  assert.equal(await page.locator('#contacts-list [data-contact-id]:not([hidden]) mark.ct-hit').count(), 5, label + ': what matched is highlighted');
+  assert.equal(await has(page, '#ct-az'), false, label + ': no A–Z while searching');
+  assert.equal(await has(page, '#contacts-list .ct-letter'), false, label + ': no letter headers while searching');
+  await shot(page, 'after-ct6-' + label + '-search-ra');
+  // Opening a result keeps the search (the list draws again when a row opens).
+  await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Uma Rao') }).locator('.ct-id').tap();
+  await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Uma Rao') }).locator('.oot-pop-kebab').waitFor();
+  assert.equal(await input.inputValue(), 'ra');
+  assert.deepEqual(await shownNames(page), CT6_RA, label + ': still searching after opening a row');
+  await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Uma Rao') }).locator('[data-cid2]').tap();   // close it again
+  // × clears it: the whole list, the letters and the A–Z come back.
+  await page.locator('#contacts-list .ct-search-x').click();
+  assert.equal(await input.inputValue(), '');
+  assert.deepEqual(await shownNames(page), CT6_SORTED, label + ': × brings everyone back, A to Z');
+  assert.equal(await has(page, '#ct-az'), true);
+  assert.equal(await page.locator('#contacts-list .ct-letter:not([hidden])').count(), CT6_LETTERS.length);
+  assert.equal(await has(page, '#contacts-list .ct-search-x'), false, label + ': no × with nothing typed');
+  // A phone number finds its contact; Escape clears.
+  await input.fill('555-0113');
+  assert.deepEqual(await shownNames(page), [F6('Riley Shaw')], label + ': a phone number finds its contact');
+  await input.press('Escape');
+  assert.equal(await input.inputValue(), '');
+  assert.equal((await shownNames(page)).length, CT6_SORTED.length);
+  await input.blur();
+  await body.evaluate((el, y) => { el.scrollTop += y; }, (await page.locator('#contacts-pill').boundingBox()).y - (await body.boundingBox()).y);
+  await page.waitForTimeout(200);
+
+  // A–Z: tap R and the R contacts sit just under the search box.
+  const t0 = await scrollTopOf(page);
+  await page.locator('#ct-az button[data-l="R"]').tap();
+  await page.waitForTimeout(250);
+  const search = await page.locator('#contacts-list .ct-search').boundingBox();
+  const rafael = await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Rafael Ortega') }).boundingBox();
+  const rHead = await page.locator('#ct-L-R').boundingBox();
+  assert.ok(await scrollTopOf(page) > t0 + 100, label + ': tapping R scrolled the list');
+  assert.ok(rafael.y >= search.y + search.height && rafael.y <= search.y + search.height + 60, label + ': the first R contact is just under the search box ' + JSON.stringify({ rafael, search }));
+  assert.ok(rHead.y >= search.y + search.height - 1 && rHead.y < rafael.y, label + ': the R header is above it, below the search');
+  // Held: the big letter beside the thumb.
+  const zBox = await page.locator('#ct-az button[data-l="Z"]').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(zBox.x + zBox.width / 2), y: Math.round(zBox.y + zBox.height / 2) }] });
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#ct-az-bubble').isVisible(), true, label + ': the letter shows beside the thumb');
+  assert.equal(await page.innerText('#ct-az-bubble'), 'Z');
+  await shot(page, 'after-ct6-' + label + '-jump-held');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.locator('#ct-az button[data-l="R"]').tap();
+  await page.waitForTimeout(300);
+  await shot(page, 'after-ct6-' + label + '-jump-R');
+  // A dimmed letter does nothing.
+  assert.equal(await page.locator('#ct-az button[data-l="X"]').isDisabled(), true);
+  // Slide a thumb from A down to K: the list follows the letter under it.
+  const a = await page.locator('#ct-az button[data-l="A"]').boundingBox(), k = await page.locator('#ct-az button[data-l="K"]').boundingBox();
+  const x = Math.round(a.x + a.width / 2);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: Math.round(a.y + a.height / 2) }] });
+  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: Math.round(a.y + a.height / 2 + (k.y - a.y) * i / 8) }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(250);
+  const kai = await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Kai Morgan') }).boundingBox();
+  const search2 = await page.locator('#contacts-list .ct-search').boundingBox();
+  assert.ok(kai.y >= search2.y + search2.height && kai.y <= search2.y + search2.height + 60, label + ': sliding to K brings the K contact under the search box');
+  // Calling still works from the list.
+  assert.equal(await page.locator('#contacts-list [data-contact-id]', { hasText: F6('Kai Morgan') }).locator('a.ct-act-call').getAttribute('href'), 'tel:5550127');
+}
+
+test('CT6 the compact Contacts: a 64px strip, A to Z with letters, search from 8, the A–Z from 15 (390 and 360, dark and light)', { timeout: 900000 }, async () => {
+  await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
+  const SMALL = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const light = (s) => s.ctx.addInitScript(() => { try { localStorage.setItem('darkMode', '0'); } catch (e) {} });
+  const rich = await J.phone('CT6-rich', [], null, CTX);
+  const dana = await J.phone('CT6-dana', [], null, SMALL); await light(dana);
+  const eli = await J.phone('CT6-eli', [], null, SMALL);
+  const fay = await J.phone('CT6-fay', [], null, CTX); await light(fay);
+  await J.startBand(rich, 'Rich', 'rich.ct6@example.test', BAND);
+  const link = await J.inviteLink(rich.page);
+  await J.join(dana, link, 'Dana', 'dana.ct6@example.test', BAND);
+  await J.join(eli, await J.inviteLink(rich.page), 'Eli', 'eli.ct6@example.test', BAND);
+  await J.join(fay, await J.inviteLink(rich.page), 'Fay', 'fay.ct6@example.test', BAND);
+  const page = rich.page;
+
+  // The leader adds them one by one: the search box arrives with the 8th, letters and the A–Z with the 15th.
+  await openContacts(page);
+  for (const [i, c] of CT6_ADDS.entries()) {
+    await addContact(page, c);
+    const n = i + 1;
+    assert.equal(await page.locator('#contacts-list .ct-search').count(), n >= 8 ? 1 : 0, n + ' contacts: ' + (n >= 8 ? 'a search box' : 'no search box'));
+    assert.equal(await page.locator('#ct-az').count(), n >= 15 ? 1 : 0, n + ' contacts: ' + (n >= 15 ? 'the A–Z' : 'no A–Z'));
+    assert.equal(await page.locator('#contacts-list .ct-letter').count() > 0, n >= 15, n + ' contacts: ' + (n >= 15 ? 'letter headers' : 'no letter headers'));
+    assert.deepEqual(await shownNames(page), CT6_ADDS.slice(0, n).map((x) => x.name).sort((p, q) => p.localeCompare(q)), n + ' contacts: A to Z');
+    if (n === 7) { await page.locator('#contacts-list [data-contact-id]').last().scrollIntoViewIfNeeded(); await shot(page, 'after-ct6-rich-seven'); }
+  }
+  await J.openTab(page, 'home', '#home-menu-btn');   // leaving Mates closes the list, as it does for him
+
+  await ct6List(rich, 'rich-390-dark');
+  await ct6List(dana, 'dana-360-light');
+  await ct6List(eli, 'eli-360-dark');
+  await ct6List(fay, 'fay-390-light');
+
+  // Rights: a bandmate's ⋮ has Edit but no Delete; the leader deletes the only K contact and K goes.
+  const kaiRow = (p) => p.locator('#contacts-list [data-contact-id]', { hasText: F6('Kai Morgan') });
+  await kaiRow(dana.page).locator('.ct-id').tap();
+  await kaiRow(dana.page).locator('.oot-pop-kebab').tap();
+  await dana.page.waitForSelector('.cal-ev-menu .oot-contact-edit', { state: 'visible' });
+  assert.equal(await dana.page.locator('.cal-ev-menu .oot-contact-delete').count(), 0, 'a bandmate can\'t delete a contact');
+  await dana.page.keyboard.press('Escape');
+  await kaiRow(page).locator('.ct-id').tap();
+  await kaiRow(page).locator('.oot-pop-kebab').tap();
+  await page.click('.cal-ev-menu .oot-contact-delete');
+  await page.waitForSelector('#app-confirm', { state: 'visible' });
+  await page.click('#app-confirm-ok');
+  for (const p of [page, dana.page]) {
+    await p.waitForFunction(() => !document.getElementById('ct-L-K'), null, { timeout: 15000 });
+    assert.equal(await p.locator('#ct-az button[data-l="K"]').isDisabled(), true, 'K is dimmed once nobody files under it');
+    assert.equal((await shownNames(p)).length, CT6_SORTED.length - 1);
+  }
+  for (const s of [rich, dana, eli, fay]) await s.ctx.close();
 });

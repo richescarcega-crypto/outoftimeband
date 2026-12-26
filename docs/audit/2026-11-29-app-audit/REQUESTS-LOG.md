@@ -1430,3 +1430,14 @@ it in other places too: sentence structure and word choice.
 - **Done:** the menu is put back in the same moment the screen closes (no frame of the bare tab), for the × and for the
   phone's Back. Before: about 200 ms of bare tab here, up to 330 ms with the CPU slowed 4×; after: none.
 - **Proof:** CHECKLIST MENU-RETURN-FLASH; menuflash.browser.test.mjs. Goes live with the next publish.
+
+## 453 — Dec 26: Rich: "Yes build the contacts, great design, let's go with the compact design" (MATES-CONTACTS-COMPACT)
+- His asks (Dec 26): take the role pills and the count off the Contacts strip, make it sleeker and fix the badly
+  placed arrow; take the "Show" role picker out of the opened list; sort A to Z by first name with letter headers; a
+  search box for long lists and an A–Z jump for 200 contacts. He approved option A of design review C2 (03-A-closed,
+  04-A-opened, 10-A-search-ra, 11-A-jump-R).
+- **Built:** a 64px strip with CONTACTS and a 40px round chevron button like the roster's ⋮; the opened list A to Z by
+  first name with no role picker; a search box from 8 contacts (name, role, venue, email or phone, highlighted, names
+  first); letter headers and an A–Z index (tap or slide) from 15. Everything else about Contacts is unchanged.
+- **Proof:** browser CT6 (contacts.browser.test.mjs), CT1 and CT5 updated, unit CT-U6. CHECKLIST MATES-CONTACTS-COMPACT;
+  two lessons to re-film (CONTACTS-COMPACT-REFILM). Nothing is live until the next publish.

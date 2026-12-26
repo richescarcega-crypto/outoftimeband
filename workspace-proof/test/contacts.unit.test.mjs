@@ -43,3 +43,24 @@ test('CT-U4 venue suggestions and the Pick from Contacts line', () => {
   assert.equal(C.pickLine({ name: 'Pat', ph: '555-0100', em: 'pat@example.test' }), 'Pat · 555-0100 · pat@example.test');
   assert.equal(C.pickLine({ name: 'Lee' }), 'Lee');
 });
+
+test('CT-U6 MATES-CONTACTS-COMPACT: A to Z by first name, letters, search and the thresholds', () => {
+  assert.equal(C.SEARCH_FROM, 8); assert.equal(C.AZ_FROM, 15);
+  const list = [{ id: 3, name: 'Zoe Hart' }, { id: 1, name: 'the Velvet Room' }, { id: 2, name: 'ana Ruiz' }, { id: 4, name: 'Émile Ford' }, { id: 5, name: '3 Doors Sound' }, { id: 6, name: 'Ana Ruiz' }];
+  assert.deepEqual(C.sorted(list).map((c) => c.id), [5, 2, 6, 4, 1, 3], 'first name A to Z, case and accents ignored, "The" skipped, ties by id');
+  assert.deepEqual(list.map((c) => c.id), [3, 1, 2, 4, 5, 6], 'the band\'s own array is not reordered');
+  assert.deepEqual(['Zoe', 'the Velvet Room', 'Émile', '3 Doors', '', null].map(C.letterOf), ['Z', 'V', 'E', '#', '#', '#']);
+  // Words that start a word, in any order; highlights merge.
+  assert.deepEqual(C.hits('Rafael Ortega', 'ort raf'), [[0, 3], [7, 10]]);
+  assert.equal(C.hits('Sara Lee', 'ra'), null, 'not the middle of a word');
+  assert.deepEqual(C.hits('Uma Rao', 'ra'), [[4, 6]]);
+  const q = { name: 'Quinn Avery', role: 'Radio DJ', org: 'KXRT 98.1', ph: '(555) 010-4000', em: 'quinn@example.test' };
+  assert.equal(C.matchKind(q, 'qui'), 'name');
+  assert.equal(C.matchKind(q, 'ra'), 'other', 'the role');
+  assert.equal(C.matchKind(q, 'kxrt'), 'other', 'the venue or company');
+  assert.equal(C.matchKind(q, 'example'), 'other', 'the email');
+  assert.equal(C.matchKind(q, '010-40'), 'other', 'the phone, typed with a dash');
+  assert.equal(C.matchKind(q, '01'), '', 'two digits are not enough for a phone');
+  assert.equal(C.matchKind(q, 'zed'), '');
+  assert.equal(C.matchKind(q, '  '), 'name', 'an empty search shows everyone');
+});

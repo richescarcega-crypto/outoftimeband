@@ -21396,7 +21396,8 @@ function _scrollBandContactDetailIntoView(contactId){
       var pill = document.getElementById('contacts-pill');
       var addBtn = document.getElementById('contacts-add-btn');
       var b = body.getBoundingClientRect(), c = card.getBoundingClientRect(), pad = 8;
-      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + pad;
+      var search = list.querySelector('.ct-search');   // MATES-CONTACTS-COMPACT: the search box sticks under the pill
+      var top = b.top + (pill && pill.offsetParent ? pill.offsetHeight : 0) + (search && search.offsetParent ? search.offsetHeight + 10 : 0) + pad;
       var bottom = b.bottom - (addBtn && addBtn.offsetParent ? addBtn.offsetHeight : 0) - pad;
       var delta = 0;
       if(c.bottom - c.top > bottom - top || c.top < top) delta = c.top - top;

@@ -6171,3 +6171,32 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   is the only filled button; GOD4 the sender's sheet; pictures in the bandleader's delete-pictures folder (before/after,
   dark and light, leader and sender). **Follow-up:** the gig offer lesson (tutorial-gigoffer) films this sheet: re-film
   it with the next lesson batch (its test still passes; only the look changed).
+
+## MATES-CONTACTS-COMPACT: the Contacts strip and list on Mates (the bandleader, Dec 26: "Yes build the contacts, great design, let's go with the compact design")
+- [x] **MATES-CONTACTS-COMPACT** Option A of design review C2, as approved in the pictures 03-A-closed, 04-A-opened,
+  10-A-search-ra and 11-A-jump-R. **Strip:** 64px, CONTACTS and the chevron in a 40px round button styled like the
+  roster's ⋮ (gold while open); no role chips and no count; a band with no contacts yet keeps the one line "Venues,
+  sound, booking: the people you call". **Opened list:** the "Show" role picker is gone; contacts are A to Z by first
+  name ("The" skipped, accents ignored, anything not a letter under #); from 8 contacts a search box sticks under the
+  strip (name, role, venue, email, or three or more digits of a phone number; words match where a word starts; name
+  matches first, then the rest; matches highlighted; "N contacts match"; × and Escape clear it; the search survives a
+  row opening or a contact arriving); from 15, letter headers that stick under the search and an A–Z index down the
+  right edge (letters with nobody dimmed; tap a letter, or slide a thumb down it, with the letter shown big beside the
+  thumb). Adding, opening a contact, call / text / email, Edit for everyone and Delete for the owner and admins, and
+  the empty state are unchanged. js/oot-contacts.js, css/oot-contacts-card.css; js/oot-app.js keeps an opened contact
+  clear of the stuck search box. **Proof:** browser CT6 (contacts.browser.test.mjs: the leader adds 18 contacts
+  through + Add contact and the thresholds are checked after each; three bandmates at 360 light, 360 dark and 390
+  light and the leader at 390 dark check the strip, the order, the letters, search narrowing and clearing, a phone
+  search, Escape, tap-to-jump and the thumb slide, and Delete rights), CT1 and CT5 updated, unit CT-U6. Shortcuts:
+  accounts from the test build's `?accounts=1`, emulated phones, light mode through the saved preference, CDP touches
+  for the held and sliding thumb; nothing seeded, no app function called through page.evaluate.
+- [ ] **CONTACTS-COMPACT-REFILM** The filmed **contacts** lesson (Band contacts: Pat adds the sound engineer) and the
+  **overview** show the old strip ("6 contacts" and role chips, the arrow at the far right). **Who gets stuck:** a
+  musician watching either lesson sees a strip Mates no longer shows. **Proof:** both re-filmed
+  (OOT_RECORD_TUTORIAL=1) and frame-reviewed under the HARD RULES; the overview belongs in the batched re-film
+  (OVERVIEW-ASSISTANT, LESSON-SWITCH-NAME). The lesson band has six contacts, so neither lesson shows the search box.
+- [ ] **CONTACTS-200-SPEED** The list draws every card again when a row opens or a contact arrives. The tests go to
+  18 contacts and the design pictures to 33; 200 on an older phone hasn't been measured. **Who gets stuck:** a band with a very long address book on
+  a slow phone, tapping a contact. **Proof of a fix:** a browser test that adds 200 contacts (the leader through + Add
+  contact, or a named seeding shortcut) and times opening a row under CPU throttling (CDP Emulation.setCPUThrottlingRate
+  4), under 100 ms; if it isn't, open and close rows in place instead of redrawing the list.
