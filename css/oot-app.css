@@ -5634,30 +5634,12 @@ body.light .r366-gig-hero{background:linear-gradient(135deg,#173b8c,#245ecf 58%,
   box-shadow:0 0 14px rgba(6,214,160,.22) !important;
   cursor:pointer !important;
 }
-#idate-modal.r453-idate-visual #idate-delete-btn{
-  display:none;
-  align-items:center !important;
-  justify-content:center !important;
-  width:38px !important;
-  min-width:38px !important;
-  height:38px !important;
-  min-height:38px !important;
-  margin:0 !important;
-  padding:0 !important;
-  border-radius:999px !important;
-  background:rgba(255,71,87,.12) !important;
-  border:1px solid rgba(255,71,87,.82) !important;
-  color:#ff3348 !important;
-  -webkit-text-fill-color:#ff3348 !important;
-  box-shadow:0 0 14px rgba(255,71,87,.18) !important;
-  cursor:pointer !important;
-}
-#idate-modal.r453-idate-visual #idate-delete-btn svg,
-#idate-modal.r453-idate-visual #idate-delete-btn path{
-  color:#ff3348 !important;
-  fill:#ff3348 !important;
-  stroke:#ff3348 !important;
-}
+/* DELETE-CENTRED (P3): a saved date's delete is the round red trash can (js/oot-close.js), the last thing on the
+   sheet, centred, on its own. Here it sits in the sticky action row, which becomes one centred column: the Save icon,
+   then the can. (Two IDs more than the r453/r455 action-row rules below, which push the Save icon right.) */
+:root:not(#_1):not(#_2) #idate-modal #idate-action-row.r453-idate-actions{flex-direction:column !important;flex-wrap:nowrap !important;align-items:center !important;justify-content:flex-start !important;}
+:root:not(#_1):not(#_2) #idate-modal #idate-action-row.r453-idate-actions > .oot-sheet-foot{flex:0 0 auto !important;margin:14px auto 0 !important;}
+:root:not(#_1):not(#_2) #idate-modal #idate-action-row.r453-idate-actions > #idate-save-btn{margin:0 auto !important;align-self:center !important;}
 
 /* r368: Static full-viewport fit for Gig + Rehearsal detail/edit pages only.
    Scope: #gig-detail-modal when opened by Gig or Rehearsal flows. Blackout is

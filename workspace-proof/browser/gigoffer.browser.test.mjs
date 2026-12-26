@@ -387,7 +387,7 @@ test('GO2 the assistant opens the Gig offer form filled in (nothing sent before 
   console.log('[GO2 Pat after decline]', after);
   assert.match(after, /Declined/);
   assert.match(after, /✓ Gig offer declined · the band was told/);
-  assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline').count(), 0, 'no Book it or Decline');
+  assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-status-acts .gof-decline').count(), 0, 'no Book it or Decline');
   const d = (await bandDocs(B, 'gigOffers'))[oid];
   assert.deepEqual([d.status, d.declineNote], ['declined', 'They booked a DJ']);
   await shoot(p, 'leader-declined');

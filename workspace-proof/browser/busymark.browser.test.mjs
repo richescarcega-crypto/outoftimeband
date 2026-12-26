@@ -49,7 +49,7 @@ const monthsFrom = (d) => { const n = new Date(); return (d.getFullYear() - n.ge
 const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const dayTile = (page, d) => page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + d.getDate() + '$') }) }).first();
 const SECRET = /Dentist|Dr\. Fiction|Suite 4|Errand|Car shop/;
-const BIN = 'M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z';
+const BIN = 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';   // the app's trash can (DELETE-CONSISTENCY P9)
 
 /** Open the app in the given band. */
 async function openIn(page, band) {

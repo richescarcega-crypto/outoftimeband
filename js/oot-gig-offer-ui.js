@@ -99,15 +99,13 @@
     X + '#reh-sheet .gof-fee{color:#ffe08a;font-size:13px;border:1px dashed rgba(245,197,24,.55);border-radius:10px;padding:6px 9px;margin-top:8px;}',
     X + '#reh-sheet .gof-help{font-size:13px;line-height:1.4;margin:0 0 10px;color:#c5cee0;}',
     X + 'body.light #reh-sheet .gof-help{color:#4a5a78;}',
-    // GIGOFFER-SHEET-ACTIONS: Book it is the one solid button; the rest are quiet outlines of one size.
-    X + '#reh-sheet button.gof-book{display:block;width:100%;margin-top:12px;min-height:48px;border-radius:12px;font:700 16px/1 "Exo 2",sans-serif;cursor:pointer;background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
+    // GIGOFFER-SHEET-ACTIONS (DELETE-CENTRED, Dec 26): a centred pair of equal buttons (js/oot-close.js .oot-acts):
+    // Book it solid green, Decline solid grey (red is only for delete); the help line centred; the can centred below.
+    X + '#reh-sheet button.gof-book{cursor:pointer;background:#06d6a0 !important;border:1px solid #06d6a0 !important;color:#061018 !important;-webkit-text-fill-color:#061018 !important;}',
     X + '#reh-sheet .gof-acts{display:flex;gap:8px;margin-top:8px;}',
     X + '#reh-sheet .gof-acts button{flex:1;min-height:44px;border-radius:12px;font:600 15px/1 "Exo 2",sans-serif;cursor:pointer;}',
-    X + '#reh-sheet button.gof-quiet{display:block;width:100%;margin-top:0;min-height:44px;border-radius:12px;background:transparent !important;border:1px solid rgba(138,168,214,.45) !important;color:#dbe9ff !important;-webkit-text-fill-color:#dbe9ff !important;font:600 14px/1 "Exo 2",sans-serif;cursor:pointer;}',
-    X + '#reh-sheet button.gof-all{margin-top:8px;}',
-    X + 'body.light #reh-sheet button.gof-quiet{border-color:#9fb0cc !important;color:#1a2a4a !important;-webkit-text-fill-color:#1a2a4a !important;}',
-    X + '#reh-sheet button.gof-decline{background:transparent !important;border:1px solid rgba(255,71,87,.55) !important;color:#ff6b78 !important;-webkit-text-fill-color:#ff6b78 !important;}',
-    X + 'body.light #reh-sheet button.gof-decline{color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;border-color:rgba(200,16,46,.55) !important;}',
+    X + '#reh-sheet .gof-tip{text-align:center;font-size:13px;}',
+    X + '#reh-sheet .gof-mine{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
     // In "Decline this gig offer?" Decline offer is the decision, so it keeps the full red edge.
     X + '#reh-sheet button.gof-decline-ok{border:1.5px solid #ff4757 !important;color:#ff4757 !important;-webkit-text-fill-color:#ff4757 !important;}',
     X + 'body.light #reh-sheet button.gof-decline-ok{border-color:#c8102e !important;color:#c8102e !important;-webkit-text-fill-color:#c8102e !important;}',
@@ -513,7 +511,16 @@
     if (s.expected.indexOf(me()) >= 0) {
       var mine = G.answersFor(o, me()), my = doc.createElement('div'); my.className = 'reh-mine gof-mine';
       my.style.cssText = 'margin-top:8px;font-size:13px;color:#dbe9ff;';
-      my.textContent = G.hasAnswered(o, me()) ? 'Your answer: ' + s.options.map(function (x) { return (s.options.length > 1 ? x.label + ' ' : '') + G.LABEL[mine[x.id]]; }).join(' · ') : 'You haven\u2019t answered yet.';
+      var myText = doc.createElement('span'); myText.className = 'gof-mine-text';
+      myText.textContent = G.hasAnswered(o, me()) ? 'Your answer: ' + s.options.map(function (x) { return (s.options.length > 1 ? x.label + ' ' : '') + G.LABEL[mine[x.id]]; }).join(' · ') : 'You haven\u2019t answered yet.';
+      my.appendChild(myText);
+      // A leader changes their own answer here (Option B): a small "Change" link beside it, not a third big button.
+      if (lead && isOpen && !inList && G.hasAnswered(o, me())) {
+        var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'gof-mychange oot-link'; mc.textContent = 'Change';
+        mc.setAttribute('aria-label', 'Change my answer');
+        mc.onclick = function () { openAnswer(o.id); };
+        my.appendChild(mc);
+      }
       c.appendChild(my);
     }
     if (isOpen && lead) {
@@ -564,39 +571,36 @@
         box.appendChild(dl);
       }
       var isOpen = GO().displayStatus(o, Date.now()) === 'open';
-      if (isOpen && owesMeOrAnswered(o)) {
-        var ch = doc.createElement('button'); ch.type = 'button'; ch.className = 'sb gof-answer-btn';
-        ch.textContent = GO().hasAnswered(o, me()) ? 'Change my answer' : 'Answer In, Maybe or Out';
-        ch.style.cssText = 'width:100%;margin-top:10px;';
-        ch.onclick = function () { openAnswer(o.id); };
-        if (!leader()) box.appendChild(ch);
-      }
-      // GIGOFFER-SHEET-ACTIONS (the bandleader, Dec 26: "a pill in between two other big pills… the whole thing just
-      // looks bad"): one clear primary (Book it, full width), then the quiet choices in one row (Decline, and Change my
-      // answer when the leader has answered), the one-line help, and All gig offers, like Proposal status.
+      // GIGOFFER-SHEET-ACTIONS (the bandleader, Dec 26: "book it should be before decline… on the left, decline on the
+      // right… I don't want the decline button to be solid red, cuz then it'll look like delete"): a leader's Book it ·
+      // Decline, an equal centred pair, Decline solid grey; their own answer changes from "Change" in the card. A
+      // musician's gold Change my answer / Answer, centred. Then the help line, and the can, centred, on its own.
+      var acts = doc.createElement('div'); acts.className = 'oot-acts gof-status-acts';
       if (isOpen && leader()) {
         var bk = doc.createElement('button'); bk.type = 'button'; bk.className = 'gof-book'; bk.textContent = 'Book it';
         bk.onclick = function () { bookIt(o.id); };
-        box.appendChild(bk);
-        var acts = doc.createElement('div'); acts.className = 'gof-acts';
-        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline gof-quiet'; dc.textContent = 'Decline';
+        var dc = doc.createElement('button'); dc.type = 'button'; dc.className = 'gof-decline oot-btn-grey'; dc.textContent = 'Decline';
         dc.onclick = function () { declineIt(o.id); };
-        acts.appendChild(dc);
-        if (GO().hasAnswered(o, me())) { var mc = doc.createElement('button'); mc.type = 'button'; mc.className = 'gof-mychange gof-quiet'; mc.textContent = 'Change my answer'; mc.onclick = function () { openAnswer(o.id); }; acts.appendChild(mc); }
-        box.appendChild(acts);
+        acts.appendChild(bk); acts.appendChild(dc);
+      } else if (isOpen && owesMeOrAnswered(o)) {
+        var ch = doc.createElement('button'); ch.type = 'button'; ch.className = 'sb gof-answer-btn';
+        ch.textContent = GO().hasAnswered(o, me()) ? 'Change my answer' : 'Answer In, Maybe or Out';
+        ch.onclick = function () { openAnswer(o.id); };
+        acts.appendChild(ch);
+      }
+      if (acts.children.length) box.appendChild(acts);
+      if (isOpen && leader()) {
         var tip = doc.createElement('div'); tip.className = 'gof-help gof-tip';
         tip.textContent = 'Book it opens New gig filled in from this offer; Add gig puts it on the Calendar and alerts the band. Decline tells the band it isn\u2019t happening.';
         box.appendChild(tip);
       }
-      // GIG-OFFER-DELETE (leaders and the offer's sender, any status), drawn the app's one way (DELETE-CONSISTENCY,
-      // Dec 26): the round red trash can in the sheet's header, left of the ×, never among the decision buttons.
+      // GIG-OFFER-DELETE (leaders and the offer's sender, any status), drawn the app's one way (DELETE-CENTRED): the
+      // round red trash can, the last thing on the sheet, centred. (GIG-OFFER-ALL-LINK-REMOVED: the list of offers is
+      // Calendar ⋮ → Gig offers; the sheet no longer repeats it.)
       if (leader() || (store && store.canDelete && store.canDelete(o))) {   // GIG-OFFER-DELETE-SENDER: its sender too
         var del = call('_ootTrashBtn', 'Delete gig offer', function () { deleteIt(o.id, del); }, 'gof-delete');
-        if (del) call('_ootTrashInHeader', box, del);
+        if (del) call('_ootTrashInFoot', box, del);
       }
-      var all = doc.createElement('button'); all.type = 'button'; all.className = 'reh-status-all gof-all gof-quiet'; all.textContent = 'All gig offers';
-      all.onclick = openList;
-      box.appendChild(all);
     });
     if (done) { flash = null; var dn = doc.querySelector('#reh-sheet .gof-done'); if (dn && dn.scrollIntoView) try { dn.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   }

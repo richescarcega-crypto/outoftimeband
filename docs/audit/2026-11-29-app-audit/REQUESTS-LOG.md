@@ -1488,3 +1488,19 @@ it in other places too: sentence structure and word choice.
   "unavailable" (the app's own word for that status), so "busy" is gone from the card.
 - **Proof:** TW1 and TW2 (tutwelcome.browser.test.mjs, now checking the new wording and no "busy days", "!" or em
   dash). Picture: welcome-pictures/v3/assistant-open-dark.png. Nothing is live until the next publish.
+
+## 458 — Dec 26: the bandleader: "Go with center… where the delete button is the lowest on the screen by itself, it should also be centred, on every other screen" (DELETE-CENTRED)
+- His words, in order: "The delete button needs to be down at the bottom, not by the close X on the top right. The
+  other buttons are too big; none of them need to be that big"; "I like number one, but make the delete button small
+  at the bottom; it doesn't have to be the whole row"; "balance them, and make the delete button smaller again"; "book
+  it should be before decline… on the left, decline on the right… I don't want the decline button to be solid red cuz
+  then it'll look like delete"; "what is the little white drop down on the bottom right hand side… that should be in the
+  menu"; "make sure that the delete button is the same size as it is on other screens"; "Go with center, and in other
+  instances within the app where the delete button is the lowest on the screen by itself, it should also be centred, on
+  every other screen."
+- **Built:** CHECKLIST DELETE-CENTRED and GIG-OFFER-ALL-LINK-REMOVED (the gig offer sheet; Personal event,
+  Unavailable, Important date, the r968 blackout; row cans, the chat picker and the question's glyph), the standard in
+  DELETE-CONTROLS.md. Pay sheets: with the Pay work. **To do:** GIG-OFFER-LESSON-REFILM (the lesson shows the old
+  sheet); IDATE-ACTION-ROW-SPACE (found, not changed).
+- **Proof:** unit delete-controls DEL1–DEL5; browser gigofferdelete, availability, calendarviews, gigoffer,
+  tutorial-gigoffer, busymark. Pictures in the bandleader's delete-pictures/v3. Nothing is live until the next publish.

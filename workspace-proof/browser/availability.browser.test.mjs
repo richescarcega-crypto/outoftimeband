@@ -136,7 +136,7 @@ async function editorState(page) {
     const b = document.getElementById('gd-body');
     const n = b.querySelector('.av-notice');
     const save = b.querySelector('.av-save');
-    return { notice: n && n.style.display !== 'none' ? n.innerText.trim() : '', save: save.innerText.trim(), saveDisabled: save.disabled, del: !!b.querySelector('.av-delete'), who: b.querySelector('.av-who').value, whoDisabled: b.querySelector('.av-who').disabled };
+    return { notice: n && n.style.display !== 'none' ? n.innerText.trim() : '', save: save.innerText.trim(), saveDisabled: save.disabled, del: (() => { const t = b.querySelector(':scope > .oot-sheet-foot > button.oot-trash.av-delete'); if (!t) return false; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(), sv = b.querySelector('.av-save').getBoundingClientRect(); return b.lastElementChild === t.parentElement && Math.abs((r.left + r.right) / 2 - (br.left + br.right) / 2) <= 2 && Math.round(r.width) === 40 && r.top >= sv.bottom && sv.width < br.width && /^Delete .*unavailability$/.test(t.getAttribute('aria-label')); })(), who: b.querySelector('.av-who').value, whoDisabled: b.querySelector('.av-who').disabled };
   });
 }
 async function openProposals(page) {
@@ -253,6 +253,19 @@ test('AB1 Dana marks an evening unavailable in ALPHA; the leader sees it beside 
   // Dana's Calendar shows the corrected entry.
   await dana.page.waitForFunction((id) => (events.find((e) => String(e.id) === id) || {}).endTime === '19:00', danaEntryId, { timeout: 10000 });
   for (const s of [dana, avery, emery]) { await noSharedAvailability(s.page, 'AB1'); assert.deepEqual(await forbiddenSeen(s.page), []); }
+  // DELETE-CENTRED (P2): Dana deletes her entry with the trash can at the bottom, centred; it asks first.
+  await openEntry(dana.page, danaEntryId);
+  assert.equal((await editorState(dana.page)).del, true, 'the round red can, last and centred, under a Save that isn\'t full width');
+  await dana.page.click('#gd-body .oot-sheet-foot button.oot-trash.av-delete');
+  await dana.page.waitForSelector('#app-confirm', { state: 'visible' });
+  assert.deepEqual([await dana.page.innerText('#app-confirm-title'), await dana.page.innerText('#app-confirm-ok'), await dana.page.innerText('#app-confirm-cancel')],
+    ['Delete this unavailability?', 'Delete', 'Keep it']);
+  await dana.page.click('#app-confirm-ok');
+  await waitForToast(dana.page, (t) => t.text === 'Unavailability deleted' && isSuccess(t));
+  await waitForDoc(testEnv, `bands/${ALPHA}/events/${danaEntryId}`, (d) => d === null);
+  // The shared modal's next screen (a new entry) has no can left over.
+  await openUnavailableFor(dana.page, D3);
+  assert.equal(await dana.page.locator('#gig-detail-modal .oot-trash').count(), 0, 'a new entry has nothing to delete');
   await sharedUntouched();
   for (const s of [dana, avery, emery]) await s.ctx.close();
 });

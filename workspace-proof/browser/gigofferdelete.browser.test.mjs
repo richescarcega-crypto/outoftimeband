@@ -4,8 +4,8 @@
 //
 //   GOD1 Pat sends an offer; every bandmate's phone gets the alert. Sam answers In and Eli Out; Jo taps her alert and
 //        the answer sheet opens. The next morning the automatic reminder reaches Dana's phone. Sam opens the offer: no
-//        Delete for a musician. Pat: Home → See who's in → the header's trash can (DELETE-CONSISTENCY: the round red
-//        trash can left of the ×; Book it the one solid button) → "2 bandmates have answered it" → Keep it
+//        Delete for a musician. Pat: Home → See who's in → the trash can (DELETE-CENTRED: the round red can, the
+//        sheet's last thing, centred; Book it · Decline an equal pair) → "2 bandmates have answered it" → Keep it
 //        (nothing changes) → Delete again → Delete. Pat's sheet closes; the offer leaves Pat's, Sam's and Eli's Home,
 //        Jo's open sheet closes with "This gig offer was deleted.", and Eli's open Calendar day and month drop it, all
 //        without a reload. The activity log says "deleted the gig offer …"; no alert goes out for it, and no more
@@ -101,11 +101,11 @@ const smallText = (page, sel) => page.evaluate((s) => {
   });
   return out;
 }, sel);
-/** Red (decline and danger) anywhere but the Decline and Delete buttons: the offenders. */
+/** Red anywhere but the Delete trash can (DELETE-CENTRED: "red is only for delete"; Decline is grey): the offenders. */
 const redOutsideDecline = (page, sel) => page.evaluate((s) => {
   const out = [];
   document.querySelectorAll(s + ' *').forEach((el) => {
-    if (!el.getClientRects().length || el.closest('.gof-decline') || el.closest('.gof-delete')) return;
+    if (!el.getClientRects().length || el.closest('.gof-delete')) return;
     const cs = getComputedStyle(el);
     for (const c of [cs.color, cs.borderLeftColor, cs.backgroundColor]) {
       const m = c.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.2)) continue;
@@ -115,18 +115,29 @@ const redOutsideDecline = (page, sel) => page.evaluate((s) => {
   });
   return out;
 }, sel);
-/** DELETE-CONSISTENCY: the sheet's Delete is the round red trash can in the header, just left of the ×; and
- *  GIGOFFER-SHEET-ACTIONS: the only solid (filled) buttons in the body. */
+/** DELETE-CENTRED (the bandleader, Dec 26: "Go with center"): the sheet's Delete is the standard round red trash can
+ *  (40 px, the ×'s size, a 44 px tap ring), the sheet's last thing, on its own, centred, no divider; and
+ *  GIGOFFER-SHEET-ACTIONS: the solid buttons in the body, and the action buttons' widths (an equal centred pair). */
 const trashSpot = (page) => page.evaluate(() => {
   const box = document.querySelector('#reh-sheet .reh-sheet-box'), d = box && box.querySelector('.gof-delete');
-  const head = box && box.firstElementChild;
-  const solid = [...box.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.closest('.gof-card') && b.parentElement !== head &&
+  const foot = d && d.parentElement, head = box && box.firstElementChild;
+  const shown = (b) => b.getClientRects().length;
+  const solid = [...box.querySelectorAll('button')].filter((b) => shown(b) && !b.closest('.gof-card') && b.parentElement !== head && !b.closest('.oot-sheet-foot') &&
     !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(b).backgroundColor)).map((b) => b.innerText.trim());
-  // Drawn as the component (round, 40 px, red edge), not by a sheet's own button look.
-  const cs = d && getComputedStyle(d), r = d && d.getBoundingClientRect(), m = cs && cs.borderTopColor.match(/rgba?\((\d+), (\d+), (\d+)/);
+  const cs = d && getComputedStyle(d), r = d && d.getBoundingClientRect(), br = box.getBoundingClientRect(), m = cs && cs.borderTopColor.match(/rgba?\((\d+), (\d+), (\d+)/);
+  const ring = d && getComputedStyle(d, '::before');
   const looks = !!d && Math.round(r.width) === 40 && Math.round(r.height) === 40 && /50%|^2\dpx$/.test(cs.borderTopLeftRadius) && !!m && +m[1] > 180 && +m[2] < 110;
-  return { trash: !!d && d.classList.contains('oot-trash'), label: d && d.getAttribute('aria-label'), inHead: !!d && d.parentElement === head,
-    beforeClose: !!d && !!d.nextElementSibling && d.nextElementSibling.classList.contains('oot-close'), looks, solid };
+  const tap = !!d && parseFloat(ring.width) >= 44 && parseFloat(ring.height) >= 44;
+  const acts = [...box.querySelectorAll('.oot-acts > button')].filter(shown);
+  const above = [...box.children].filter((c) => c !== foot && shown(c)).every((c) => c.getBoundingClientRect().bottom <= r.top + 1);
+  const mid = (q) => (q.left + q.right) / 2;
+  const fcs = foot && getComputedStyle(foot);
+  return { trash: !!d && d.classList.contains('oot-trash'), label: d && d.getAttribute('aria-label'),
+    last: !!foot && box.lastElementChild === foot && foot.children.length === 1 && above, centred: !!d && Math.abs(mid(r) - mid(br)) <= 2,
+    noLine: !!fcs && parseFloat(fcs.borderTopWidth) === 0, notByClose: !!d && !head.contains(d), looks, tap, solid,
+    acts: acts.map((b) => { const q = b.getBoundingClientRect(); return b.innerText.trim() + ' ' + Math.round(q.width) + 'x' + Math.round(q.height); }),
+    actsCentred: !acts.length || Math.abs((acts[0].getBoundingClientRect().left + acts[acts.length - 1].getBoundingClientRect().right) / 2 - mid(br)) <= 2,
+    declineGrey: acts.filter((b) => b.classList.contains('gof-decline')).map((b) => getComputedStyle(b).backgroundColor) };
 });
 async function bandDocs(b, coll) { return listDocs(testEnv, 'bands/' + b + '/' + coll); }
 async function waitFor(fn, what, ms = 15000) {
@@ -273,12 +284,15 @@ test('GOD1 Pat sends a gig offer (phone alerts to the band; Jo\'s opens it; the 
   await p.click('#home-gigoffer .gof-open');
   await p.waitForSelector('#reh-sheet .gof-delete');
   const sheet = flat(await p.innerText('#reh-sheet .reh-sheet-box'));
-  // GIGOFFER-SHEET-ACTIONS: Book it, then the quiet row, the help line and All gig offers; no Delete word or pill.
-  assert.match(sheet, /Book it\s*Decline\s*Change my answer\s*Book it opens New gig .* All gig offers$/);
-  assert.doesNotMatch(sheet, /Delete/);
-  assert.deepEqual(await trashSpot(p), { trash: true, label: 'Delete gig offer', inHead: true, beforeClose: true, looks: true, solid: ['Book it'] });
+  // GIGOFFER-SHEET-ACTIONS (DELETE-CENTRED): Pat's own answer changes from "Change" in the card; Book it · Decline,
+  // an equal centred pair, Decline solid grey; the help line; the trash can last, centred. No Delete word or pill, and
+  // no "All gig offers" (GIG-OFFER-ALL-LINK-REMOVED: Calendar ⋮ → Gig offers).
+  assert.match(sheet, /Your answer: In Change .*Book it Decline Book it opens New gig .* isn’t happening\.$/);
+  assert.doesNotMatch(sheet, /Delete|Change my answer|All gig offers/);
+  assert.deepEqual(await trashSpot(p), { trash: true, label: 'Delete gig offer', last: true, centred: true, noLine: true, notByClose: true, looks: true, tap: true,
+    solid: ['Book it', 'Decline'], acts: ['Book it 140x44', 'Decline 140x44'], actsCentred: true, declineGrey: ['rgb(79, 102, 136)'] });
   assert.deepEqual(await smallText(p, '#reh-sheet .reh-sheet-box'), [], 'no text under 13 px');
-  assert.deepEqual(await redOutsideDecline(p, '#reh-sheet .reh-sheet-box'), [], 'red only on Decline and Delete');
+  assert.deepEqual(await redOutsideDecline(p, '#reh-sheet .reh-sheet-box'), [], 'red only on Delete');
   await shoot(p, 'leader-sheet-with-delete');
   await p.click('#reh-sheet .gof-delete');
   await p.waitForSelector('#app-confirm[style*="flex"]');
@@ -376,7 +390,7 @@ test('GOD2 Decline, the bandleader\'s exact path: Home → the offer → Decline
   console.log('[GOD2 Pat after decline]', after);
   assert.match(after, /Declined/);
   assert.match(after, /✓ Gig offer declined · the band was told/);
-  assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline').count(), 0, 'no more Book it or Decline');
+  assert.equal(await p.locator('#reh-sheet .gof-book, #reh-sheet .gof-status-acts .gof-decline').count(), 0, 'no more Book it or Decline');
   // The green line sits where the buttons were, inside the screen.
   const box = await p.locator('#reh-sheet .gof-done').boundingBox();
   assert.ok(box && box.y > 0 && box.y + box.height < 850, 'the line is on screen: ' + JSON.stringify(box));
@@ -493,10 +507,13 @@ test('GOD4 whoever sent an offer may delete it, whatever their role now (GIG-OFF
   await p.click('#reh-sheet [aria-label="Close"]');
   // Sam, the sender (a musician now): Delete, the same question, and it's gone for everyone.
   await openFromList(sp, OID);
-  assert.equal(await sp.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline').count(), 0, 'no Book it or Decline for a musician');
+  assert.equal(await sp.locator('#reh-sheet .gof-book, #reh-sheet .gof-status-acts .gof-decline').count(), 0, 'no Book it or Decline for a musician');
   await sp.waitForSelector('#reh-sheet .gof-delete');
   const spot = await trashSpot(sp);
-  assert.deepEqual([spot.trash, spot.label, spot.inHead, spot.beforeClose, spot.looks], [true, 'Delete gig offer', true, true, true], 'the sender gets the same trash can, in the header');
+  assert.deepEqual([spot.trash, spot.label, spot.last, spot.centred, spot.noLine, spot.notByClose, spot.looks, spot.tap], [true, 'Delete gig offer', true, true, true, true, true, true], 'the sender gets the same trash can, last and centred');
+  assert.equal(spot.acts.length, 1, 'one primary for the sender: ' + spot.acts.join(', '));
+  assert.match(spot.acts[0], /^(Change my answer|Answer In, Maybe or Out) 290x44$/, 'centred at the pair\'s width');
+  assert.ok(spot.actsCentred, 'centred');
   await shoot(sp, 'sender-musician-sheet-with-delete');
   await sp.click('#reh-sheet .gof-delete');
   await sp.waitForSelector('#app-confirm[style*="flex"]');
@@ -614,7 +631,7 @@ test('GOD6 a musician sends a gig offer (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band
   // His own sheet: his answer and Delete; Book it, Decline and Nudge stay with the leaders.
   await ep.waitForSelector('#reh-sheet .gof-status .gof-card');
   await ep.waitForSelector('#reh-sheet .gof-delete');
-  assert.equal(await ep.locator('#reh-sheet .gof-book, #reh-sheet .gof-acts .gof-decline, #reh-sheet .gof-nudge').count(), 0, 'no Book it, Decline or Nudge');
+  assert.equal(await ep.locator('#reh-sheet .gof-book, #reh-sheet .gof-status-acts .gof-decline, #reh-sheet .gof-nudge').count(), 0, 'no Book it, Decline or Nudge');
   assert.match(flat(await ep.innerText('#reh-sheet .gof-card')), /From Eli Brooks/);
   await shoot(ep, 'musician-own-offer');
   await ep.click('#reh-sheet [aria-label="Close"]');
@@ -645,7 +662,7 @@ test('GOD6 a musician sends a gig offer (GIG-OFFER-ANY-MEMBER, Dec 25: "Any band
   await p.waitForTimeout(800);
   await openFromList(p, OID);
   await p.waitForSelector('#reh-sheet .gof-book');
-  assert.equal(await p.locator('#reh-sheet .gof-acts .gof-decline').count(), 1);
+  assert.equal(await p.locator('#reh-sheet .gof-status-acts .gof-decline').count(), 1);
   assert.equal(await p.locator('#reh-sheet .gof-delete').count(), 1, 'the owner may delete it too');
   await J.closeOverlays(p);
   // Eli's Home follows his offer once he owes no other answer (an earlier offer may still ask him).

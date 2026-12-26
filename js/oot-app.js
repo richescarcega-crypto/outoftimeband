@@ -36,7 +36,7 @@ function appConfirm(opts){
       cancelBtn.style.color = '#8aa8d6';
       cancelBtn.style.boxShadow = 'none';
       iconWrap.style.background = 'rgba(255,71,87,.12)';
-      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.removeAttribute('fill-rule'); _ip.setAttribute('d', 'M3 6h18v2H3V6zm3 3h12l-1 12H7L6 9zm3-6h6v2H9V3z'); }   // a bin: this removes something
+      var _ip = iconWrap.firstElementChild && iconWrap.firstElementChild.querySelector('path'); if(_ip){ _ip.setAttribute('fill', '#ff4757'); _ip.removeAttribute('fill-rule'); _ip.setAttribute('d', 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'); }   // the app's trash can (DELETE-CONSISTENCY P9): this removes something
     } else {
       okBtn.style.background = '#4a9eff';
       okBtn.style.borderColor = '#4a9eff';
@@ -7913,9 +7913,9 @@ function openImportantDateModal(idateOrId){
   _applyIDateAllDayState();
   _r876RepairIDateControls();
   setTimeout(_r876RepairIDateControls, 80);
-  // Show/hide delete based on edit vs create
+  // DELETE-CENTRED (P3): a saved date's delete is the round red trash can, last, centred (hidden for a new one).
   var delBtn = document.getElementById('idate-delete-btn');
-  if(delBtn) delBtn.style.display = existing ? 'inline-flex' : 'none';
+  if(delBtn){ delBtn.hidden = !existing; if(window._ootTrashify) _ootTrashify(delBtn, 'Delete custom date'); }
   opM('idate-modal');
 }
 
@@ -8844,9 +8844,11 @@ function showEmojiPicker(msgId){
   picker.appendChild(sep);
   if(canDelete){
     // Own message → DELETE (for everyone)
-    var del = document.createElement('button');
+    // DELETE-CONSISTENCY (P7): a picker row of actions, not a sheet, so no header can. Like the ⋮ menu's Delete row:
+    // the app's trash glyph and the word, both red (Hide beside it is the amber eye and its word).
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'chat-msg-delete';
     del.style.cssText = 'background:none;border:none;color:#ff4757;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:2px 4px;';
-    del.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete</span>';
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg><span>Delete</span>';
     del.setAttribute('title','Delete for everyone');
     del.onclick = function(){
       picker.remove();
@@ -9087,7 +9089,7 @@ function _renderChatSelectionHeader(){
         '<span id="chat-sel-count" style="flex:1;font-family:\'Russo One\',sans-serif;font-size:12px;color:#fff;letter-spacing:1px;text-align:center;min-width:80px;">0 selected</span>'+
         '<button id="chat-sel-all" title="Select every message" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">All</button>'+
         '<button id="chat-sel-mine" title="Select your messages" style="background:transparent;border:1px solid #4a9eff;border-radius:14px;padding:5px 9px;color:#4a9eff;font-family:\'Russo One\',sans-serif;font-size:9px;letter-spacing:1px;cursor:pointer;touch-action:manipulation;">Mine</button>'+
-        '<button id="chat-sel-delete" title="Delete or hide selected" style="background:rgba(255,71,87,.18);border:1.5px solid #ff4757;border-radius:50%;width:32px;height:32px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff4757" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path></svg></button>'+
+        '<button id="chat-sel-delete" type="button" class="oot-trash-sm" title="Delete or hide selected" aria-label="Delete or hide selected" style="flex-shrink:0;touch-action:manipulation;"></button>'+
         '<div id="chat-sel-helper" style="width:100%;font-size:11px;color:#e8f0ff;text-align:center;opacity:1;transition:opacity .5s;font-style:italic;">Tap a message to select · tap its check to deselect</div>';
       // Insert as first child of threadScreen
       threadScreen.insertBefore(selHdr, threadScreen.firstChild);
@@ -9120,14 +9122,19 @@ function _renderChatSelectionHeader(){
         fg = '#ff4757'; bg = 'rgba(255,71,87,.18)'; bd = '#ff4757'; iconStroke = '#ff4757';
         tooltip = 'Delete mine + hide others';
       }
-      dBtn.style.background = bg;
-      dBtn.style.borderColor = bd;
-      dBtn.style.color = fg;
-      dBtn.setAttribute('title', tooltip);
-      var iconSvg = (!hasMine && hasOthers)
-        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="'+iconStroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
-        : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="'+iconStroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path></svg>';
-      dBtn.innerHTML = iconSvg;
+      // DELETE-CONSISTENCY (P6): anything of yours selected → the app's round red trash can (32 px, list-row size);
+      // only others' → Hide, an amber eye in the same circle (nothing is deleted).
+      dBtn.setAttribute('aria-label', tooltip);
+      if(!(!hasMine && hasOthers) && window._ootTrashify){
+        dBtn.removeAttribute('style'); dBtn.style.flexShrink = '0';
+        _ootTrashify(dBtn, tooltip);
+      } else {
+        var iconSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="'+iconStroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+        dBtn.classList.remove('oot-trash');
+        dBtn.style.cssText = 'background:' + bg + ';border:1.5px solid ' + bd + ';border-radius:50%;width:32px;height:32px;color:' + fg + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;';
+        dBtn.setAttribute('title', tooltip);
+        dBtn.innerHTML = iconSvg;
+      }
     }
   } else {
     if(normalHdr) normalHdr.style.display = 'flex';
@@ -11840,6 +11847,13 @@ function _ootOpenAvailabilitySheet(ev){
   if(!isNew && window._ootSaveWatch) _ootSaveWatch(document.getElementById('gig-detail-modal'), { save: '.av-save', what: 'entry',
     snap: function(){ return JSON.stringify(st0.draft); }, alive: function(){ return _ootAvEditor === st0; } });
 }
+/** DELETE-CENTRED: the trash can at the foot of #gig-detail-modal's body (#gd-body), centred. The body is redrawn for
+ *  every screen the shared modal shows, so the can never outlives its screen. */
+function _ootGdTrash(label, onClick, cls){
+  var body = document.getElementById('gd-body');
+  if(!body || !label || !window._ootTrashBtn) return null;
+  return _ootTrashInFoot(body, _ootTrashBtn(label, onClick, cls));
+}
 /** Draws (or redraws after a role change) the editor from the current draft. */
 function _ootAvRender(){
   var st = _ootAvEditor;
@@ -11901,20 +11915,17 @@ function _ootAvRender(){
   b.appendChild(row2);
   var help = document.createElement('div'); help.style.cssText = 'font-size:10px;color:#6f86ab;margin:-4px 0 8px;'; help.textContent = 'Leave the times blank for all day. Times apply to each day.'; b.appendChild(help);
   b.appendChild(field('NOTE (shown on the Calendar)', 'note', 'text', 'Work, travel…'));
-  if(st.ev && canThis){
-    var del = document.createElement('button'); del.type = 'button'; del.className = 'av-delete';
-    del.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:6px;';
-    del.textContent = d.who !== me && d.who !== 'band' ? 'Remove ' + _ootRehName(d.who) + '\'s entry' : 'Remove this entry';
-    del.onclick = _ootAvRemove;
-    b.appendChild(del);
-  }
   var save = document.createElement('button'); save.type = 'button'; save.className = 'sb av-save';
   save.style.cssText = 'width:100%;';   // UNAV-SAVE-RED: the app's gold go-ahead (red is only for delete)
   save.textContent = !canThis ? 'Can\'t save' : (d.who !== me && d.who !== 'band' ? 'Save for ' + _ootRehName(d.who) : (st.ev ? 'Save changes' : 'Mark unavailable'));
   save.disabled = !canThis;
   if(!canThis){ save.style.setProperty('background', '#2a3346', 'important'); save.style.setProperty('color', '#8a93a6', 'important'); save.style.setProperty('border-color', '#3a4458', 'important'); save.style.setProperty('cursor', 'not-allowed', 'important'); }
   save.onclick = _ootAvSave;
-  b.appendChild(save);
+  // DELETE-CENTRED (P2): Save centred (never full width); a saved entry's delete is the round red trash can, last, centred.
+  save.style.cssText = save.style.cssText.replace(/width:100%;?/, '');
+  var acts = document.createElement('div'); acts.className = 'oot-acts av-acts'; acts.appendChild(save);
+  b.appendChild(acts);
+  if(st.ev && canThis) _ootGdTrash(d.who !== me && d.who !== 'band' ? 'Delete ' + _ootRehName(d.who) + '\'s unavailability' : 'Delete unavailability', _ootAvRemove, 'av-delete');
 }
 /** Called when the roster (roles) changes: redraw an open editor so its controls match. */
 function _ootAvRefreshEditor(){
@@ -11966,7 +11977,7 @@ function _ootAvRemove(){
   if(!_ootAvCheck(st.ev)) return;
   var ev = st.ev;
   var onBehalf = window.OOT_AVAILABILITY.isOnBehalf(ev, ME);
-  appConfirm({ title: 'Remove unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band activity.' : ''), okLabel: 'Remove', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
+  appConfirm({ title: 'Delete ' + (onBehalf ? (ev.memberName || 'this bandmate') + '\u2019s' : 'this') + ' unavailability?', message: (onBehalf ? (ev.memberName || 'This bandmate') + ' will show as available on ' : 'You\'ll show as available on ') + window.OOT_REHEARSAL.prettyDate(ev.date) + ' (' + window.OOT_AVAILABILITY.timeLabel(ev.startTime, ev.endTime) + ').' + (onBehalf ? ' Your name is recorded in Band activity.' : ''), okLabel: 'Delete', cancelLabel: 'Keep it', destructive: true }).then(function(ok){
     if(!ok) return;
     if(!_ootAvCheck(ev)) return;   // re-check: the role may have changed while the dialog was open
     var p = deleteEvent(ev.id);
@@ -11974,7 +11985,7 @@ function _ootAvRemove(){
       if(onBehalf) _ootRehStore().logActivity('availability.remove', ev.id, 'removed ' + (ev.memberName || 'a bandmate') + '\'s unavailability on ' + window.OOT_REHEARSAL.prettyDate(ev.date)).catch(function(){});
       _ootAvEditor = null;
       clM('gig-detail-modal');
-      toast('Unavailability removed', {tone:'success'});
+      toast('Unavailability deleted', {tone:'success'});
     });
   });
 }
@@ -22878,9 +22889,11 @@ function _ootOpenPersonalSheet(dateStr, existing){
     '<div class="onb-label ps-share-head">' + _ootE(OOT_BUSY_MARK.SHARE_HEADING) + '</div>' +
     bands.map(function(b){ return '<label class="med-check"><input type="checkbox" class="ps-band" value="' + _ootE(b.bandId) + '"' + ((p.shareWith || []).indexOf(b.bandId) >= 0 ? ' checked' : '') + '> ' + _ootE(b.name || 'Band') + '</label>'; }).join('') +
     '<div class="onb-muted ps-share-line">' + _ootE(OOT_BUSY_MARK.SHARE_LINE) + '</div>' +
-    '<button type="button" class="onb-primary ps-save">Save</button>' + (existing ? '<button type="button" class="onb-secondary ps-delete">Delete</button>' : '') + '</div>';
+    '<div class="oot-acts ps-acts"><button type="button" class="onb-primary ps-save">Save</button></div></div>';
   ov.style.display = 'flex';
   var q = function(s){ return ov.querySelector(s); };
+  // DELETE-CENTRED (P1): a saved entry's delete is the round red trash can, the sheet's last thing, centred; Save centred above.
+  if(existing && window._ootTrashBtn) _ootTrashInFoot(q('.oot-sheet-card'), _ootTrashBtn('Delete personal event', null, 'ps-delete'));
   q('.ps-close').onclick = function(){ ov.remove(); };
   // The same time entry as the gig and rehearsal forms: "12" → 12:00 PM, "2" → 2:00 PM, "12 AM" stays midnight.
   attachTimeMask(q('.ps-start')); attachTimeMask(q('.ps-end'));
@@ -23337,11 +23350,11 @@ function openDayDrawer(day, de, opts){
       openThisEventForEdit(evt);
     });
 
+    // DELETE-CONSISTENCY (P5): the round red trash can at its list-row size (32 px), like every delete in the app.
     var delBtn = document.createElement('button');
-    delBtn.style.cssText = 'background:rgba(255,71,87,.10);border:1px solid rgba(255,71,87,.62);border-radius:8px;width:30px;height:30px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation;';
-    delBtn.title = 'Delete event';
-    delBtn.setAttribute('aria-label', 'Delete event');
-    delBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" fill="currentColor"/></svg>';
+    delBtn.className = 'cal-ev-trash oot-trash-sm';
+    if(window._ootTrashify) _ootTrashify(delBtn, 'Delete event');
+    else { delBtn.title = 'Delete event'; delBtn.setAttribute('aria-label', 'Delete event'); delBtn.textContent = '\ud83d\uddd1'; }
     delBtn.onclick = (function(ev){ return function(evt){
       if(evt){
         evt.preventDefault();
@@ -24309,13 +24322,7 @@ function openGigSheet(ev, opts){
       b.appendChild(flyerBtn);
     }
 
-    var delBtn = document.createElement('button');
-    delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-top:4px;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
-    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete event</span>';
-    delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
-    }; })(ev.id, ev.title || 'this event');
-    b.appendChild(delBtn);
+    // DELETE-CONSISTENCY (P8): a saved gig opens its read-only view (above), whose ⋮ holds Delete; this form is for new gigs.
   }
 
   var saveBtn = document.createElement('button');
@@ -24873,15 +24880,6 @@ function openBlackoutSheet(ev){
 
   b.appendChild(makeField('NOTE','bo-note', ev ? ev.note : '','Reason (vacation, work, etc.)','text'));
 
-  if(!isNew){
-    var delBtn = document.createElement('button');
-    delBtn.style.cssText = 'background:#0a1628;border:1px solid #ff4757;border-radius:8px;padding:8px 12px;color:#ff4757;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;cursor:pointer;width:100%;margin-bottom:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
-    delBtn.innerHTML = '<span style="font-size:13px;line-height:1;">&#128465;</span><span>Delete blackout</span>';
-    delBtn.onclick = (function(eid, title){ return function(){
-      appConfirm({title:'Delete event?', message:'Delete "' + title + '"? This cannot be undone.'}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Event deleted', {tone:'success'}); }); } });
-    }; })(ev.id, ev.title || 'this blackout');
-    b.appendChild(delBtn);
-  }
 
   var saveBtn = document.createElement('button');
   saveBtn.className = 'sb';
@@ -24892,6 +24890,13 @@ function openBlackoutSheet(ev){
   saveBtn.onclick = function(){ if(canEditThisBlackout) saveBlackoutSheet(ev ? ev.id : null, isNew); };
   if(canEditThisBlackout){ _r455ApplySaveIconButton(saveBtn, isNew ? 'Add blackout' : 'Save blackout'); saveBtn.classList.add('oot-save-icon-btn','oot-calendar-save-green'); }
   b.appendChild(saveBtn);
+  // DELETE-CENTRED (P8, r968 blackout): a saved blackout's delete is the round red trash can, last, centred
+  // (the Save icon above is already compact).
+  if(!isNew){
+    _ootGdTrash('Delete blackout', (function(eid, title){ return function(){
+      appConfirm({title:'Delete ' + title + '?', message:'This can\u2019t be undone.', okLabel:'Delete', cancelLabel:'Keep it', destructive:true}).then(function(ok){ if(ok){ var pDel = dEv(eid); clM('gig-detail-modal'); _ootAfterWrite(pDel, function(){ toast('Blackout deleted', {tone:'success'}); }); } });
+    }; })(ev.id, ev.title || 'this blackout'), 'bo-delete');
+  }
 
   opM('gig-detail-modal');
 }
@@ -31091,9 +31096,10 @@ function rBand() {
       // Hidden trash icon (revealed when kebab is tapped)
       var trashBtn = document.createElement('button');
       trashBtn.type = 'button';
-      trashBtn.title = 'Remove from band';
-      trashBtn.style.cssText = 'display:none;background:rgba(255,71,87,.15);border:1.5px solid #ff4757;border-radius:50%;width:30px;height:30px;color:#ff4757;cursor:pointer;align-items:center;justify-content:center;padding:0;flex-shrink:0;touch-action:manipulation;';
-      trashBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff4757" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+      // DELETE-CONSISTENCY (P6): the app's round red trash can at its list-row size (32 px); shown with hidden, not display.
+      trashBtn.className = 'mbr-trash oot-trash-sm'; trashBtn.hidden = true;
+      if(window._ootTrashify) _ootTrashify(trashBtn, 'Remove from band');
+      else { trashBtn.title = 'Remove from band'; trashBtn.textContent = '\ud83d\uddd1'; }
       trashBtn.onclick = (function(mem){ return function(ev){
         ev.stopPropagation();
         if(mem.id===ME){
@@ -31120,16 +31126,16 @@ function rBand() {
         ev.stopPropagation();
         // Hide any other revealed trash buttons across the roster
         document.querySelectorAll('[data-mbr-trash="1"]').forEach(function(el){
-          if(el !== tBtn) el.style.display = 'none';
+          if(el !== tBtn) el.hidden = true;
         });
-        var isShown = tBtn.style.display === 'inline-flex';
-        tBtn.style.display = isShown ? 'none' : 'inline-flex';
+        var isShown = !tBtn.hidden;
+        tBtn.hidden = isShown;
         if(!isShown){
           // Click-away to hide
           setTimeout(function(){
             var dismiss = function(e){
               if(e.target === tBtn || tBtn.contains(e.target) || e.target === kebab) return;   // the same ⋮ toggles it closed itself
-              tBtn.style.display = 'none';
+              tBtn.hidden = true;
               document.removeEventListener('click', dismiss, true);
               document.removeEventListener('touchstart', dismiss, true);
             };
@@ -31515,11 +31521,11 @@ function renderAnnouncementsList(){
       // not for hidden-by-me which has its own restore-only flow.
       var canDelDismissed = pendingMine && ((a.who === ME) || isMeAdmin());
       if(canDelDismissed){
-        var del = document.createElement('button');
-        del.style.cssText = 'background:transparent;border:1px solid #ff4757;border-radius:50%;width:28px;height:28px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;';
-        del.setAttribute('title', a.who === ME ? 'Delete for everyone' : 'Delete for everyone (admin)');
+        // DELETE-CONSISTENCY (P6): the app's round red trash can at its list-row size (32 px).
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'ann-delete oot-trash-sm';
         del.setAttribute('aria-label','Delete for everyone');
-        del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#ff4757" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></svg>';
+        if(window._ootTrashify) _ootTrashify(del, del.getAttribute('aria-label'));
+        del.setAttribute('title', a.who === ME ? 'Delete for everyone' : 'Delete for everyone (admin)');
         del.setAttribute('data-aid', a.id);
         del.setAttribute('data-author', a.who);
         del.setAttribute('data-when', a.t || '');
@@ -31552,11 +31558,11 @@ function renderAnnouncementsList(){
       // Active view — author OR admin can soft-delete (24h grace, recoverable)
       var canDelActive = (a.who === ME) || isMeAdmin();
       if(canDelActive){
-        var del = document.createElement('button');
-        del.style.cssText = 'background:transparent;border:1px solid #ff4757;border-radius:50%;width:28px;height:28px;color:#ff4757;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;';
-        del.setAttribute('title', a.who === ME ? 'Delete (everyone)' : 'Delete (admin · everyone)');
+        // DELETE-CONSISTENCY (P6): the app's round red trash can at its list-row size (32 px).
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'ann-delete oot-trash-sm';
         del.setAttribute('aria-label','Delete announcement for everyone');
-        del.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#ff4757" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></svg>';
+        if(window._ootTrashify) _ootTrashify(del, del.getAttribute('aria-label'));
+        del.setAttribute('title', a.who === ME ? 'Delete (everyone)' : 'Delete (admin · everyone)');
         del.setAttribute('data-aid', a.id);
         del.setAttribute('data-author', a.who);
         del.setAttribute('data-when', a.t || '');

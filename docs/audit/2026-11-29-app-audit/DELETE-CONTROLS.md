@@ -11,35 +11,53 @@ trash can** (Important dates, Song suggestions, Calendar day cards). The standar
 
 ## The standard
 
-### 1. On a sheet or detail screen: the round red trash can in the header, left of the ×
+How it got here (Dec 26): the first version put the can in the sheet's header, left of the ×. The bandleader turned
+that down ("The delete button needs to be down at the bottom, not by the close X"), then shaped the bottom layout over
+three rounds of mock-ups ("make it small at the bottom; it doesn't have to be the whole row", "balance them", "Book it
+should be before Decline… I don't want the Decline button to be solid red, cuz then it'll look like delete"), and
+approved the centred can: **"Go with center, and in other instances within the app where the delete button is the
+lowest on the screen by itself, it should also be centred, on every other screen."** (DELETE-CENTRED)
+
+### 1. On a sheet or detail screen: the round red trash can, last, on its own, centred
 
 ```
- GIG OFFER                        (🗑) (×)
+ GIG OFFER                                   (×)
+ …the card…
+        [  Book it  ]  [  Decline  ]
+     Book it opens New gig … (help line, centred)
+                    (🗑)
 ```
 
-- **Look:** a 40 px circle, the ×'s size (44 px tap ring), 1.5 px red edge, faint red fill, the filled trash glyph
-  (`M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z`, the ⋮ Delete row's and the
-  Important date sheet's) at 18 px, all in `--oot-danger` (#ff4757 dark, #c8102e light). No word, no pill.
-- **Place:** the sheet's header row, immediately left of the ×, the same on every sheet, whatever buttons the sheet
-  has. Never in the action row (beside Decline, Save or Approve), so a red choice and Delete are never a thumb apart.
-  Google Calendar's event sheet does the same (the bin in the header).
-- **Name:** `aria-label` and `title` "Delete <thing>" ("Delete gig offer", "Delete reimbursement request").
+- **Look:** the app's standard can, unchanged: a 40 px circle (the ×'s size), 44 px tap ring, 1.5 px red edge, faint
+  red fill, the filled trash glyph (`M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z`, the
+  ⋮ Delete row's) at 18 px, all in `--oot-danger` (#ff4757 dark, #c8102e light). No word, no pill.
+- **Place:** the sheet's last thing, on its own, centred. No divider, no strip across the sheet, never by the ×, never
+  in the action row.
+- **The buttons above it are balanced** (`.oot-acts`): a centred pair of equal 140 px × 44 px buttons 10 px apart, or
+  one centred 290 px primary; never full width. A decline-type choice is solid grey (`.oot-btn-grey`: #4f6688 with white
+  text; light #bfcbde with #0b1830 text). **Red is only for delete.**
+- **Name:** `aria-label` and `title` "Delete <thing>" ("Delete gig offer", "Delete personal event").
 - **Who:** only people who may delete see it (the rules decide; the button follows them).
 - **Code:** `js/oot-close.js` (with the × and the ⋮ danger rows):
   - `_ootTrashBtn(label, onClick, cls)` → `<button type="button" class="oot-trash <cls>" aria-label="Delete …">`
-  - `_ootTrashInHeader(sheetBox, button)` → puts it just before the header's ×
-  - `_ootTrashify(existingButton, label)` → for a button already in the HTML
-  - class **`oot-trash`**; the look is injected once by oot-close.js; a screen adds no styling of its own.
+  - `_ootTrashInFoot(sheetBox, button)` → the sheet's footer (`.oot-sheet-foot`, also `.oot-trash-foot` as
+    js/oot-pay.js names it; kept last), the can centred in it
+  - `_ootTrashify(existingButton, label)` → for a button already in the HTML (the Important date sheet)
+  - `_ootGdTrash(label, onClick, cls)` (js/oot-app.js) → the same at the foot of `#gig-detail-modal`'s body, which
+    every screen of that shared modal redraws, so a can never outlives its screen
+  - classes `oot-trash`, `oot-acts`, `oot-btn-grey`; the look is injected once by oot-close.js; a screen adds none.
+  - Show or hide a can with the `hidden` attribute, never `style.display` (the look's display wins).
 
 ### 2. In a ⋮ menu: the red Delete row, last (already the standard; unchanged)
 
 `_ootPopMenu(btn, key, [ …, { label: '🗑 Delete <thing>…', danger: true, fn } ])` → `_ootDangerRow`: bold red words,
 the trash can on a red disc, a divider above, always the last row. Cancel… rows are red with ⊘ and no divider.
 
-### 3. In a list row or card (proposal, not shipped): the same can, 32 px
+### 3. In a list row or card: the same can, 32 px, at the row's edge
 
-A row that deletes itself in place (a song suggestion, an announcement) uses the same component at 32 px
-(`oot-trash oot-trash-sm`, to add), at the row's right edge. Until then those rows keep what they have (below).
+A row or card that deletes itself in place (a Calendar day card, the chat selection bar, an announcement) uses the
+same component at 32 px (`oot-trash oot-trash-sm`, 44 px tap ring kept), at the row's edge. Not centred: it belongs to
+its row, not to the sheet.
 
 ### 4. The question: one wording everywhere
 
@@ -53,14 +71,14 @@ appConfirm({ title: 'Delete <name, or "this <thing>">?',
 Red **Delete**, quiet **Keep it**. Removing a person or a payout keeps the verb **Remove** ("Remove Sam from Harbor
 Street Band?" / Remove / Keep it): nothing is destroyed. Delete never skips the question.
 
-## Inventory (Dec 26, branch claude/peaceful-maxwell-hw7kjr at b7dbc8d)
+## Inventory (Dec 26, branch claude/peaceful-maxwell-hw7kjr at b7dbc8d; "Standard?" as found then, see What shipped)
 
 Looks: **can** = round red trash can · **row** = ⋮ red Delete row (the standard) · **pill** = full-width outlined
 button with a word · **word** = a word or word+emoji button · **sq** = rounded-square trash · **×** = a small × on a chip.
 
 | # | Thing | Where (file:line) | Look today | Who sees it | Asks first? | Standard? |
 |---|---|---|---|---|---|---|
-| 1 | **Gig offer** | Gig offer sheet, `js/oot-gig-offer-ui.js` ~590 | was: red pill "🗑 Delete gig offer" between Change my answer and All gig offers. **Now: can in the header** | leaders; the offer's sender | yes: "Delete this gig offer?" Delete / Keep it | **fixed** |
+| 1 | **Gig offer** | Gig offer sheet, `js/oot-gig-offer-ui.js` ~590 | was: red pill "🗑 Delete gig offer" between Change my answer and All gig offers. **Now: the can last, centred** (DELETE-CENTRED) | leaders; the offer's sender | yes: "Delete this gig offer?" Delete / Keep it | **fixed** |
 | 2 | Setlist | Setlists → a setlist → ⋮, `js/oot-app.js` 25801 | row | `setlist.delete` (leaders; sender with "Everyone") | yes: "Delete setlist?" | yes |
 | 3 | Song | Song details ⋮ → Delete song…, `js/oot-app.js` 34131 | row | owners, admins | yes: "Delete from library?" (Cancel) | yes (cancel label "Cancel") |
 | 4 | Songs, several | Songs ⋮ → Delete songs, `js/oot-app.js` 26049; the picker's "Delete selected" 26745 | row → solid red pill in its picker | owners, admins | yes: "Delete selected songs?" | yes (the picker's pill is the action itself) |
@@ -92,42 +110,45 @@ button with a word · **word** = a word or word+emoji button · **sq** = rounded
 
 Counts: the ⋮ row (the standard) 10 · round can 6 (three sizes, two glyphs) · pill 5 · word 4 · square 1 · × 2.
 
-## What shipped in this change
+## What shipped
 
-- **The component** `oot-trash` in js/oot-close.js (no screen used it before; it is the app's existing can, unified).
-- **Gig offer sheet** (GIGOFFER-SHEET-ACTIONS): the Delete pill is gone; the can is in the header left of the × for
-  leaders and for the offer's sender (open, declined, booked or expired). The actions were rebuilt like Proposal status:
-  **Book it** is the one solid button (full width, green); **Decline** and **Change my answer** are one quiet row of
-  equal outlined buttons (Decline in red words, the only red in the body); the help line; **All gig offers** quiet.
-  A musician's sheet: their answer button, All gig offers, and (if they sent it) the can in the header.
-- **Personal event delete asks first** (it deleted at a tap): "Delete Dentist? · Tue, Jan 12. Your bands stop seeing
-  you as busy then. This can't be undone." Delete / Keep it. The Delete button itself is unchanged (proposal P1).
+**First change (6c5050a):** the component; the gig offer's Delete pill became a can (then in the header); personal
+event Delete asks first.
 
-## Proposals (pictures first; not shipped)
+**DELETE-CENTRED (this change, Dec 26):**
 
-| P | Screen | Today | Proposed |
-|---|---|---|---|
-| P1 | Personal event sheet | "Delete" secondary button under Save | the header can; Save alone at the bottom |
-| P2 | Unavailable sheet | "REMOVE THIS ENTRY" red pill above Save | the header can ("Delete unavailability"); Save alone |
-| P3 | Important date sheet | 38 px can beside the Save icon in the action row | the header can; the Save icon alone |
-| P4 | Payout sheet (Pay work) | "Remove this payout…" red pill | the header can ("Remove payout"), Remove / Keep it question kept |
-| P5 | Calendar day cards (custom date, blackout) | 30 px rounded square | the 32 px round can (`oot-trash-sm`) |
-| P6 | Announcements, chat selection, old roster | outline (stroke) glyph, 28–32 px | the filled glyph, 32 px (`oot-trash-sm`) |
-| P7 | Chat message picker | "🗑 Delete" word | the can glyph with its word under it, like the picker's other actions |
-| P8 | Old gig details modal (personal mode) | "🗑 DELETE EVENT" pill | the header can |
-| P9 | Confirm dialog's picture | a blocky bin (`M3 6h18…`) | the same filled glyph as the can |
+| Screen | Before | Now |
+|---|---|---|
+| Gig offer, leader | can in the header; Book it full width; Decline (red outline) and Change my answer in a row; All gig offers | **Book it · Decline**, an equal centred pair (Decline solid grey); "Change" a link beside "Your answer:" in the card; help line centred; the can last, centred. "All gig offers" removed (GIG-OFFER-ALL-LINK-REMOVED: it is Calendar ⋮ → Gig offers) |
+| Gig offer, sender / musician | can in the header; full-width gold Change my answer | one centred 290 px gold button; the can last, centred |
+| P1 Personal event | full-width Save, full-width "Delete" | centred Save; the can last, centred |
+| P2 Unavailable | full-width "Remove this entry" and Save | centred Save; the can last, centred; the question "Delete this unavailability?" Delete / Keep it |
+| P3 Important date | can beside the Save icon | Save icon centred; the can under it, centred |
+| P5 Calendar day card | 30 px rounded square | the 32 px round can at the card's edge |
+| P6 Chat selection bar, announcements (r968), old roster (r968) | outline glyph, 28–32 px | the 32 px round can; chat's others-only selection keeps the amber Hide eye |
+| P7 Chat message picker | "🗑 Delete" emoji and word | the trash glyph and the word, red (a picker row, not a sheet: like the ⋮ Delete row) |
+| P8 Old gig form "Delete event" | pill (unreachable: a saved gig opens its read-only view) | removed |
+| P8 Blackout sheet (r968) | "🗑 DELETE BLACKOUT" pill | the can last, centred, under the Save icon |
+| P9 The question's picture | a blocky bin | the same glyph as the can |
 
-Pictures: `delete-pictures/` in the bandleader's checkout (not committed), one phone each, dark and light:
-01–02 the gig offer sheet before/after (leader), 03–04 (sender, a musician), 05 a booked offer, 06 the question;
-07–12 the proposals P1–P3 today/proposed (opened with a made-up record and redrawn in the test browser; nothing saved).
-The committed samples in `samples/gig-offer-delete/` (the sheet pictures) show the new sheet.
+Left alone: ⋮ menus (the red Delete row, last), the question's wording, Pay sheets (the Pay work, same spec), the
+announcements' amber "Hide for me" (not a delete), song suggestion rows (already a round can at the row's edge), and the
+Important date sheet's empty space under the can (the sticky action row's existing bottom padding; CHECKLIST).
+
+Pictures: `delete-pictures/v3/` in the bandleader's checkout (not committed), one phone each, captioned, dark and light:
+01–04 the gig offer (leader, sender) before/after, 05–10 personal event, unavailable, important date before/after. The
+committed samples in `samples/gig-offer-delete/` and `samples/gig-offer/leader-status-*` show the new sheet.
 
 Why 13 IDs: the sheets' generic button looks (css/oot-menu-consistency.css) use up to twelve, and repainted the first
 attempt as a white square; the component's rules carry thirteen so it reads the same on every sheet, and the
 menu-consistency × and secondary-button rules skip `.oot-trash`.
 
-Proof: unit `test/delete-controls.unit.test.mjs` (DEL1 the component, DEL2 header placement, DEL3 every sheet on the
-standard uses it and has no Delete word/pill, DEL4 the gig offer's one solid button); browser
-`gigofferdelete.browser.test.mjs` GOD1 and GOD4 (the drawn sheet: can in the header just before the ×, "Delete gig
-offer", Book it the only solid button; the leader and the sender), `calendarviews.browser.test.mjs` (personal delete
-asks). Add a sheet to DEL3's `SHEETS` when it moves to the standard.
+Proof: unit `test/delete-controls.unit.test.mjs` (DEL1 the component; DEL2 the can last, alone, centred, no divider;
+DEL3 every sheet on the standard (SHEETS: gig offer, P1, P2, P3, P8) draws it with the component, never a word, pill or
+header can; DEL4 the gig offer's pair, grey Decline, Change link, no All gig offers, the 140/290 px sizes; DEL5 list-row
+cans, the chat picker, the question's glyph). Browser `gigofferdelete.browser.test.mjs` GOD1 and GOD4 (the drawn
+sheet: the can 40 px with a 44 px tap ring, the last thing, centred within 2 px, no divider line; Book it 140×44 ·
+Decline 140×44 grey, centred; the sender's one 290 px button), `availability.browser.test.mjs` AB1 (Dana deletes her
+entry with the centred can under a Save that isn't full width; the question; the toast; the record gone; no can left on
+the next screen), `calendarviews` (personal delete asks), `gigoffer`, `tutorial-gigoffer`, `busymark`. Add a sheet to
+DEL3's `SHEETS` when it moves to the standard.

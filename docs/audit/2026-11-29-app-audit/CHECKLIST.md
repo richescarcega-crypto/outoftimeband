@@ -6043,6 +6043,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   the band" (the kit checks a quoted tap against the screen). **Who gets stuck:** a musician following the video looks
   for a button that's been renamed. **Proof:** the lesson re-filmed with the kit; its caption reads "Post to the band".
   No other lesson says "Send to band" (Flyer's "Send to band chat" is a different, unchanged button).
+  **Also (Dec 26, DELETE-CENTRED):** the offer's sheet the lesson shows changed: Book it · Decline (grey) as an equal
+  centred pair, "Change" beside "Your answer:", no "All gig offers", the trash can last and centred. Re-film both in
+  the same take. tutorial-gigoffer still passes (it taps Book it by name).
 - [x] **GOF-PLACEHOLDER-LOOKS-FILLED** (item 3, what the form "looked like" after Fill form) With the venue missed, the empty
   Venue field showed its example "Elks Lodge" as brightly as a typed value, beside "Needs you", so the form looked filled
   with the wrong club; "Optional" looked like typed text too. **Fixed (Gig offer form only):** examples are dimmer and
@@ -6203,7 +6206,8 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   drawn can in the header before the ×, leader and sender), calendarviews (personal asks, Keep it). Shortcuts in those
   files are named there. **Still open (proposals with pictures, need a yes):** P1 Personal, P2 Unavailable, P3
   Important date (header can); P4 payout (with the Pay work); P5–P9 (row cans, glyphs, chat picker, old details modal, the
-  question's picture). Each, when done, adds its sheet to DEL3's SHEETS list.
+  question's picture). Each, when done, adds its sheet to DEL3's SHEETS list. **Superseded Dec 26 by DELETE-CENTRED**
+  (the header spot was turned down; P1–P3 and P5–P9 shipped there; P4 is with the Pay work).
 - [x] **GIGOFFER-SHEET-ACTIONS** (Dec 26, bandleader: "a pill in between two other big pills, it doesn't stand out…
   the whole thing just looks bad"). The gig offer sheet's body had five full-width buttons of three looks (Book it and
   Decline side by side, Change my answer, the red "Delete gig offer" pill, All gig offers). Now, like Proposal status:
@@ -6214,6 +6218,36 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   is the only filled button; GOD4 the sender's sheet; pictures in the bandleader's delete-pictures folder (before/after,
   dark and light, leader and sender). **Follow-up:** the gig offer lesson (tutorial-gigoffer) films this sheet: re-film
   it with the next lesson batch (its test still passes; only the look changed).
+  **Superseded Dec 26 by DELETE-CENTRED** (Book it · grey Decline, an equal centred pair; Change in the card; the can
+  last, centred; All gig offers removed).
+- [x] **DELETE-CENTRED** (Dec 26, the bandleader, approving the mock-up: "Go with center, and in other instances within
+  the app where the delete button is the lowest on the screen by itself, it should also be centred, on every other
+  screen"; on the way: "The delete button needs to be down at the bottom, not by the close X", "balance them", "Book it
+  should be before Decline… I don't want the Decline button to be solid red, cuz then it'll look like delete"). On a
+  sheet the delete is the app's standard round red can (40 px, 44 px tap ring), the last thing, on its own, centred, no
+  divider (`_ootTrashInFoot`; `_ootTrashInHeader` is gone). The buttons above it are balanced (`.oot-acts`): an equal
+  centred 140 px pair or one centred 290 px primary, never full width; a decline-type choice is solid grey; red only
+  for delete. **Done on:** gig offer (leader: Book it · Decline; sender: one gold button), P1 Personal event, P2
+  Unavailable, P3 Important date, P8 r968 blackout; plus P5 day cards and P6 chat selection / announcements / old
+  roster (32 px row cans at the row's edge), P7 chat picker (glyph and word), P9 the question's glyph. Pay sheets: with
+  the Pay work (same spec). Full list: [DELETE-CONTROLS.md](DELETE-CONTROLS.md). **Who got stuck:** a bandleader
+  hunting for Delete because every screen drew it differently, and a red Decline that read as a second Delete.
+  **Proof:** unit DEL1–DEL5; browser GOD1/GOD4 (the drawn can: 40 px, 44 px tap ring, last, centred within 2 px, no
+  divider; Book it 140×44 · Decline 140×44 grey, centred; the sender's 290 px button), AB1 (Dana deletes her
+  unavailability with the centred can: question, toast, record gone, no can on the next screen), calendarviews,
+  gigoffer, tutorial-gigoffer, busymark. Shortcuts: the before/after pictures of P1–P3 open each sheet with a made-up
+  record by page.evaluate (nothing saved); the tests' own shortcuts are named in their files. Pictures:
+  delete-pictures/v3 (not committed).
+- [x] **GIG-OFFER-ALL-LINK-REMOVED** (Dec 26, the bandleader: "what is the little white drop down on the bottom right
+  hand side, all gigs or something like that… that should be in the menu, not dangling there at the bottom"). The gig
+  offer sheet's "All gig offers" button repeated Calendar ⋮ → Gig offers (and Find's "Gig offers" entry), so it is
+  gone from the sheet. **Who got stuck:** a leader reading an extra button at the bottom of a decision sheet. **Proof:**
+  DEL4 (no gof-all / openList in the sheet), GOD1 (the sheet's text has no "All gig offers"); the list still opens from
+  Calendar ⋮ (calmenu CALMENU1/2, gigofferdelete GOD5).
+- [ ] **IDATE-ACTION-ROW-SPACE** (found Dec 26 building DELETE-CENTRED; not changed: outside the ask) The Important
+  date sheet's sticky action row keeps ~56 px of empty padding under its buttons (for the tab bar, which the sheet
+  covers anyway), so a band of empty space sits under the centred can. **Who gets stuck:** nobody is blocked; it looks
+  unfinished. **Proof:** a picture of the sheet with the can 16–24 px above the sheet's bottom edge, dark and light.
 
 ## MATES-CONTACTS-COMPACT: the Contacts strip and list on Mates (the bandleader, Dec 26: "Yes build the contacts, great design, let's go with the compact design")
 - [x] **MATES-CONTACTS-COMPACT** Option A of design review C2, as approved in the pictures 03-A-closed, 04-A-opened,
