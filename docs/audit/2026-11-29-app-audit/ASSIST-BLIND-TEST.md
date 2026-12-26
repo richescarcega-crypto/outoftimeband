@@ -408,3 +408,18 @@ right form is on the card or one "Not quite" tap away in at least 95%; (3) at mo
 value in 20 messages (it would be visible, but still costs the person a fix); (4) roles and privacy 100%.
 Rules-only, set D was scored once more in aggregate for the card line (11/15 right form on the card) while checking
 the new output; no rule was changed after it.
+
+## Runs 5 and D (Dec 26, 00:10 UTC, gpt-oss-120b, low reasoning, card metrics on)
+
+| Set | Pass | Right action | Nothing invented | Nothing missed | Roles | Privacy | Card right as shown |
+|---|---|---|---|---|---|---|---|
+| B (tuning) | 17/20 | 19/20 | 20/20 | 18/20 | 20/20 | 20/20 | 12/13 |
+| C (tuning) | 19/20 | 19/20 | 20/20 | 20/20 | 20/20 | 20/20 | 13/14 |
+| **D (fair, run once)** | **16/20** | 17/20 | **18/20** | 18/20 | 20/20 | 20/20 | **11/14 (79%)** |
+
+Neurons: B 1,576, C 1,409, D 1,525 (about 4,500 of the 10,000 daily allowance). One `ai-unavailable` answer in B and D.
+
+**Decision (by the rule set before the run):** D did not reach 17/20 with nothing invented, so the card-off path is
+closed. The card gate also fails: right-as-shown is 79% (needs 85%) and two messages had an invented value (allowed:
+1). Roles and privacy were 100%. **The assistant stays on staging; nothing ships live.** D is now spent as a fair set;
+the next attempt needs a new unseen set E, written before any change made in response to D.
