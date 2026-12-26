@@ -5741,6 +5741,25 @@ navigated from." Audit and table: [CLOSE-BACK-AUDIT.md](CLOSE-BACK-AUDIT.md).
   *Who got stuck:* anyone reading in sunlight or with low vision. *Fixed:* #cdd8ea (5.2:1) and #c4ddff (5.4:1).
   *Proof:* DA1, PA1.
 
+- [x] **MENU-RETURN-FLASH** *(the bandleader, Dec 26, on his Android phone, live app)* "Open the ⋮ menu, select a menu
+  item; when I close that item, it first flashes the tab I'm on (the page of the tab shows for about half a second) and
+  then the menu comes up. It almost has a glitch." *Who got stuck:* everyone closing a screen opened from a ⋮ menu (Home,
+  Calendar, Songs, Setlists, Pay; seen on 3 tabs and 5 rows, every time).
+  - *Cause:* the return to the menu (CLOSE-BACK-ALL) waited before putting the menu back: the screen's going was noticed
+    by a timer (up to 60 ms after it went), then looked at again 200 ms later in case it was only redrawing. For that
+    time the bare tab showed. *Fix (js/oot-back.js):* when the person closed the screen themselves (its ×, Cancel, a tap
+    outside, Escape or Back, after the row was tapped), the menu is put back in the same moment the screen goes, before
+    the next frame is drawn; the page observer looks at once instead of on the next timer. Closes that weren't the
+    person's (a Save, a Send, a redraw) keep the second look. The menus have no open animation, so none replays.
+  - *Measured* (frames sampled from the × tap until the menu is back, 412 × 860 with touch, two rows each on Home,
+    Calendar, Songs, Setlists and Pay ⋮): before, 12–13 frames (200–216 ms) of bare tab on every row, 9–16 frames
+    (233–332 ms) with the CPU slowed 4×, and 1–13 frames (up to 299 ms) closing with the phone's Back; after, 0 frames on
+    every row in all three (menu back 1–31 ms after the tap).
+  - *Unchanged:* Done, Save and Send don't bring the menu back; a tab tap or another band cancels it; Stage mode closes
+    onto its setlist; Find and Help's search returns.
+  - *Proof:* menuflash.browser.test.mjs (fails on the old code: 13 bare frames), plus closeback, menureopen, backnav,
+    closebuttons, find, help, sheetfade, interaction and the other close-back tests.
+
 ### Dec 25 audit (independent auditor; ledger in [DEC25-LEDGER.md](DEC25-LEDGER.md))
 
 - [x] **OFFLINE-LIVE-STAMP** *(found Dec 25 by the audit; a fix to a published feature, OFFLINE-SHOW)* The live build

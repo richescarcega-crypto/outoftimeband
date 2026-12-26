@@ -209,9 +209,16 @@
       if (now() - lastIntent > 1200 || lastIntent < r.at) r.done = true;   // …after a Save or Send (a "Tell the band?" that follows): the job is done
       r.child = top; r.goneAt = 0; if (STAGE(top)) r.done = true; return;
     }
-    // Gone for a moment only? (Help redraws itself when a lesson closes.) Look again before calling it closed.
-    if (!r.goneAt) { r.goneAt = now(); setTimeout(watchReturn, 200); return; }
-    if (now() - r.goneAt < 180) return;
+    // MENU-RETURN-FLASH (Dec 26: "it first flashes the tab I'm on … then the menu comes up"): a screen the person
+    // closed themselves (its ×, Cancel, a tap outside, Escape or Back, made after the row was tapped) puts its menu
+    // back in the same moment it goes, before the next frame is drawn: the menu is simply there, as if the screen was
+    // lifted off it. Anything else that took a screen away (a Save, a Send, a redraw) is looked at again a moment later
+    // before it is called closed: it may be gone for a moment only.
+    var meant = !r.done && top === r.under && intentOn === r.child && lastIntent >= r.at && now() - lastIntent <= 1200;
+    if (!meant) {
+      if (!r.goneAt) { r.goneAt = now(); setTimeout(watchReturn, 200); return; }
+      if (now() - r.goneAt < 180) return;
+    }
     rets.pop();
     if (bandNow() !== r.band) { rets = []; return; }   // another band
     // Finished (saved, sent) or went elsewhere. The close must be one made after the row was tapped: a × tapped on the
@@ -254,7 +261,9 @@
       root.addEventListener(t, function () { sync(true); setTimeout(function () { sync(true); }, 0); setTimeout(function () { sync(false); }, 350); }, false);
     });
     // A level opened or closed without a tap (a notice, a deep link, a timer, a Save that closes its sheet).
-    var mo = new MutationObserver(function () { later(60); });
+    // MENU-RETURN-FLASH: a screen opened from a menu that has just been taken away is looked at in the same moment
+    // (the observer runs before the next frame is drawn), not on the next count a moment later.
+    var mo = new MutationObserver(function () { var r = rets[rets.length - 1]; if (r && r.child && !reopening && !shown(r.child)) watchReturn(); later(60); });
     var start = function () { mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); later(60); };
     if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
   }

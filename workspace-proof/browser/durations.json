@@ -94,5 +94,6 @@
  "browser/menuconsistency.browser.test.mjs": 85,
  "browser/redbuttons.browser.test.mjs": 164,
  "browser/r968dupes.browser.test.mjs": 110,
- "browser/invitefollowup.browser.test.mjs": 120
+ "browser/invitefollowup.browser.test.mjs": 120,
+ "browser/menuflash.browser.test.mjs": 95
 }

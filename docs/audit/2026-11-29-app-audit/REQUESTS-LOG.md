@@ -1422,3 +1422,11 @@ it in other places too: sentence structure and word choice.
   (Pay) get the same can.
 - **Proposals (pictures, need his yes):** Personal, Unavailable and Important date sheets to the header can; payout;
   row cans and glyphs; chat message picker; the question's picture. Nothing is live until the next publish.
+
+## 452 — Dec 26: Rich: closing a screen opened from a ⋮ menu flashes the tab first (MENU-RETURN-FLASH)
+- "Every time I navigated, let's say open the menu and then I selected a menu item within that menu, when I close that
+  menu item it first flashes the tab that I'm on. You see the page of the tab for about a full half second and then the
+  menu comes up, so it almost has like a glitch." Seen on about three tabs and five items, every time.
+- **Done:** the menu is put back in the same moment the screen closes (no frame of the bare tab), for the × and for the
+  phone's Back. Before: about 200 ms of bare tab here, up to 330 ms with the CPU slowed 4×; after: none.
+- **Proof:** CHECKLIST MENU-RETURN-FLASH; menuflash.browser.test.mjs. Goes live with the next publish.
