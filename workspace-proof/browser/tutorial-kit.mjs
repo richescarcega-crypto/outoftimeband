@@ -562,7 +562,7 @@ export const MENU_INTRO = 'You can explore the other options any time, or find l
 /** Lessons whose video still says the retired menu line until they are re-filmed (request 477). Each re-film removes the
  *  line from its script and its id from here; unit test TK-MENU-PENDING fails on an id whose script no longer says it. */
 export const MENU_LINE_PENDING = new Set([
-  'beta-invite', 'build-setlist', 'change-gig',
+  'beta-invite', 'build-setlist', 
   'publish-setlist', 'remove-member', 'republish-setlist', 'stage-setlist'
 ]);
 const MENU_LINE_RE = /\bexplore the other options\b/i;

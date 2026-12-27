@@ -146,8 +146,7 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // What the gig ⋮ holds (checked, not read out: MENU-RULE). The closing names Cancel gig, so it must be here.
   const ALL = ['Edit gig', 'Share gig', 'Open show view', 'Print gig sheet', 'Note for next time here', 'Download calendar file', 'Send a gig change…', 'Cancel gig…', 'Delete gig…'];
   assert.deepEqual(labels, ALL, 'the gig ⋮ options, in this order');
-  R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
-  await R.settle();
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'change4');
   // Take-40 review: one bright frame of Gig details between the menu and Change the gig (52.4 s). A plain dim is held
   // from the tap until the next line's ring (footage only: tutorial-holddim).
