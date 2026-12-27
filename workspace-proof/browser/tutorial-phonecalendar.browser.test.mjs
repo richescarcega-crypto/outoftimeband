@@ -32,7 +32,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CTX2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2, returnedMenu } from './tutorial-kit.mjs';
 import { lessonBand, BUSY, PIER, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
 import { keepCut } from './tutorial-recut.mjs';
@@ -238,6 +238,12 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   R.say(sam, 'nclose');
   await P.quick(sam, sheet.locator('.ss-close'));
   await sp.waitForFunction(() => !document.getElementById('oot-schedshare'), null, { timeout: 10000 });
+  // Request 480: closing the sheet put "Calendar options" back, and the lesson ended on it under the Up next card
+  // (the contacts lesson's R2 finding, the same here). It is closed on its own line, so it ends on the Calendar.
+  { const rm = await returnedMenu(sp);
+    R.say(sam, 'menuclose');
+    await P.quick(sam, rm.x);
+    await rm.gone(); }
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

@@ -177,20 +177,20 @@
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
-        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:24', rev: '1536d1ce', burned: false },
+        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:25', rev: '1536d1ce', burned: false },
         { id: 'band-pictures', title: 'Pick the Home photo from band pictures', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:49', rev: '5bee95f2', burned: false },
         { id: 'invite-again', title: 'Send an invitation again', aud: LEADER },   // INVITE-FOLLOWUP
         // Dec 14: photos and mates retired, Dec 13: roles became three lessons (their old ids open these: ALIASES).
-        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:34', rev: 'a9955bf3', burned: false },
-        { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:13', rev: 'c9c7a878', burned: false },
+        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:35', rev: 'a9955bf3', burned: false },
+        { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:12', rev: 'a7b78941', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:18', rev: '67373f1a', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
         { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:11', rev: '24e2301f', burned: false }
       ] },
       { id: 'cal', title: 'Calendar & rehearsals', lessons: [
-        { id: 'phone-calendar', title: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:22', rev: 'e17bba48', burned: false },
+        { id: 'phone-calendar', title: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:22', rev: '1a61a044', burned: false },
         { id: 'personal-event', title: 'Add a personal event only you see', aud: ALL },
         // TUT-BUSY (Dec 24): BUSY-MARK, the silver mark, the day's busy card, the note before booking, Agenda's Busy row.
         { id: 'bandmate-busy', title: 'See when a bandmate is busy', aud: ALL, file: 'tutorials/bandmate-busy', len: '1:17', rev: '1591aea8', burned: false },
@@ -203,14 +203,14 @@
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
         { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:10', rev: 'e9728325', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
-        { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:14', rev: 'e3e46fe1', burned: false },
+        { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:15', rev: 'e3e46fe1', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:23', rev: '31c09f44', burned: false },
         { id: 'flyer', title: 'Make and share a gig flyer', aud: ALL, file: 'tutorials/flyer', len: '3:33', rev: 'fb3889c8', burned: false }
       ] },
       { id: 'songs', title: 'Songs', lessons: [
         { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:16', rev: '55ee1539', burned: false },
-        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:44', rev: '3f810a64', burned: false },
-        { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:34', rev: '2d72b2f6', burned: false },
+        { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:45', rev: '6fb3aab6', burned: false },
+        { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:34', rev: 'd66aef03', burned: false },
         { id: 'lyrics-import', title: 'Import a folder of lyrics files', aud: ALL },   // LYR-FOLDER
         { id: 'lyrics-timing', title: 'Set the timing for scrolling lyrics', aud: ALL },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
@@ -249,7 +249,7 @@
         // rows, it shortcuts forms taught earlier, and its closing line ("That's the last lesson") stays true only as the
         // last video. Bandleader pill: the film books a gig. Listed only where the Assistant is offered (the same switch
         // as Home ⋮ → Assistant), so no one is taught a feature their app doesn't have.
-        { id: 'assistant', title: 'Ask the Assistant to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:35', rev: '1074806f', burned: false,
+        { id: 'assistant', title: 'Ask the Assistant to fill in a form', aud: LEADER, file: 'tutorials/assistant', len: '1:36', rev: '1074806f', burned: false,
           when: function () { return !!(typeof window !== 'undefined' && window.OOT_ASSIST_UI && window.OOT_ASSIST_UI.offered()); } },
         { id: 'leave-band', title: 'Leave a band or delete your account', aud: ALL },
         { id: 'feedback', title: 'Send feedback', aud: ALL }

@@ -158,10 +158,9 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
     }
     await R.unspot(jo);
   }
-  await P.settle(jo);
+  // Request 480 (take of Dec 27): 3.7 s without words at this phone switch (audio check); the settle and the extra
+  // 0.6 s before Pat's phone are gone (the ring's own 0.4 s hold stays).
   R.seg.end(gj, jo);
-  // Back on Pat's phone.
-  if (RECORD) await p.waitForTimeout(600);
   const g3 = R.seg.start(pat, 'pat');
   await P.hold(pat, 300);
   R.say(pat, 'back');
@@ -275,8 +274,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.show(pat, msg);
   await P.settle(pat);
   R.say(pat, 'next');
-  await P.settle(pat);
-  await P.hold(pat, 1500);
+  await R.until(1, 0);
+  await P.hold(pat, 900);   // request 480: the tail was 3.6 s without words (audio check)
   R.seg.end(g3, pat);
   R.allQuotedChecked();
   console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));
