@@ -10,7 +10,7 @@
 // PAYS3 (PAY-NOTICE-DIRECT, Dec 10) A new band: Sam asks to be paid back $18.50 for guitar strings. Pat taps the Home
 //   notice and lands on Pay with that request's sheet open (no list in between) → Approve and pay now: with no
 //   payment details from Sam, the sheet says no money moves here and that Sam hasn't added any. Sam saves Venmo; the
-//   same tap now offers "Pay $18.50 with Venmo" (venmo.com, amount filled in). Pat approves (cash); Sam sees
+//   same tap now offers "Open Venmo to pay $18.50" (venmo.com, amount filled in). Pat approves (cash); Sam sees
 //   "Approved · paid back".
 // PAYS2 Sam asks to be paid back for a PA cable on his phone (with a receipt photo) → Waiting for approval. Pat sees
 //   "Paid-back requests (1)" and it in Needs my attention → Approve, add to the next gig pay. Sam gets a notice. Pat logs
@@ -286,8 +286,8 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await p.waitForFunction(() => /Paid · Cash/.test((document.querySelector('#oot-pay-split') || {}).innerText || ''), null, { timeout: 10000 });
   await splitLine(p, 'Sam Okafor').locator('.ps-mark').click();
   await p.waitForSelector('#oot-pay-mark .pm-link');
-  // Sam saved Venmo: Pay with a tap is offered, and Venmo is the chosen way.
-  assert.deepEqual(await p.$$eval('#oot-pay-mark .pm-link', (b) => b.map((x) => x.textContent)), ['Pay $275.71 with Venmo']);
+  // Sam saved Venmo: Open Venmo is offered (the money moves in Venmo, PAY-NOT-IN-APP), and Venmo is the chosen way.
+  assert.deepEqual(await p.$$eval('#oot-pay-mark .pm-link', (b) => b.map((x) => x.textContent)), ['Open Venmo to pay $275.71']);
   assert.match(flat(await p.innerText('#oot-pay-mark .pm-zelle')), /Zelle: 555-0142 Copy/);
   assert.match(flat(await p.innerText('#oot-pay-mark .pm-never')), /never moves money and can’t see whether it went through/);
   assert.equal(await p.getAttribute('#oot-pay-mark .pm-how button[data-m="venmo"]', 'aria-pressed'), 'true');
@@ -653,7 +653,7 @@ test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready 
   await waitForToast(sp, (t) => /Saved: how to pay you/.test(t.text));
   await J.openTab(sp, 'home', '#home-menu-btn');
 
-  // Pat taps the same notice again: Pay with a tap, Venmo with the amount.
+  // Pat taps the same notice again: Pay in your own app, Venmo with the amount.
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.click('#oot-home-notices');
   await p.waitForSelector('#oot-pay-req .rq-paynow');
@@ -661,8 +661,8 @@ test('PAYS3 a paid-back request notice on Home opens that request on Pay, ready 
   await p.waitForSelector('#oot-pay-mark .pm-link[data-m="venmo"]');
   const url = await p.getAttribute('#oot-pay-mark .pm-link[data-m="venmo"]', 'data-url');
   assert.match(url, /^https:\/\/venmo\.com\/sam-strings-fictional\?txn=pay&amount=18\.50&note=Guitar%20strings$/);
-  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link[data-m="venmo"]')), 'Pay $18.50 with Venmo');
-  assert.match(flat(await p.innerText('#oot-pay-mark')), RXB('Pay with a tap .* @BRAND@ never moves money'));
+  assert.equal(flat(await p.innerText('#oot-pay-mark .pm-link[data-m="venmo"]')), 'Open Venmo to pay $18.50');
+  assert.match(flat(await p.innerText('#oot-pay-mark')), RXB('Pay in your own app .* @BRAND@ never moves money'));
   assert.equal(await p.locator('#oot-pay-mark .pm-how-why, #oot-pay-mark .pm-no-handles').count(), 0);
   await pic(p, '3-approve-sheet-with-venmo');
   await p.click('#oot-pay-mark .pm-how button[data-m="cash"]');

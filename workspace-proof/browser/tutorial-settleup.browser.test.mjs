@@ -4,7 +4,7 @@
 // its history (every earlier gig paid out), Rosa (the sub drummer, a guest), and Saturday's Pier Street Social at Pier
 // Street Hall, split as "Split the gig pay" shows ($1,200 less $150 expenses; Eli sat out;
 // Sam 1.5 shares, $300; Rosa $150 flat; $1,050 owed to five), and Sam's Venmo saved as "How to pay me" shows.
-// Pat: Pay → Who’s owed → Sam → Settle up → Pay $300.00 with Venmo (ringed, not tapped: it opens Venmo) → How: Venmo →
+// Pat: Pay → Who’s owed → Sam → Settle up → Open Venmo to pay $300.00 (ringed, not tapped: it opens Venmo) → How: Venmo →
 // Mark paid. Sam: the "Pat marked you paid" banner and the red dot on Pay (request 167) → Pay log → the gig: Sam's line
 // says Paid → Something’s wrong with this payout? → Sam's reason → Send to the bandleader. Pat: the bell →
 // Review it → Not a mistake (said) → Edit payout → Sam's shares 2 → What changed → Save changes. Sam: the report says
@@ -22,7 +22,7 @@
 //   - the gig's pay is logged through Split gig pay, and Sam's Venmo saved through Pay ⋮ →
 //     How to pay me, off camera (the lessons "Split the gig pay" and "How to pay me" show those);
 //     the reasons are picked with selectOption (a phone shows its own list);
-//   - Pay $300.00 with Venmo is ringed, not tapped (it opens the Venmo app, which a test browser doesn't have);
+//   - Open Venmo to pay $300.00 is ringed, not tapped (it opens the Venmo app, which a test browser doesn't have);
 //   - the phones' clock is set to Monday Dec 21, 7:00 PM by an init script (template 2's Thursday, moved on), in the
 //     plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
@@ -179,7 +179,7 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await p.waitForSelector('#oot-pay-mark .pm-go');
   // Review (Dec 14): Sam saved Venmo, so the sheet offers one-tap pay (js/oot-pay.js). Ringed and said, not tapped.
   const link = p.locator('#oot-pay-mark .pm-link[data-m="venmo"]');
-  assert.equal(flat(await link.innerText()), 'Pay $300.00 with Venmo');
+  assert.equal(flat(await link.innerText()), 'Open Venmo to pay $300.00');
   R.say(pat, 'venmo');
   await R.showEach(pat, [link], 1500);
   await R.settle();
@@ -231,8 +231,8 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   if (RECORD) R.afterNextTap(async () => { await samLogItem.waitFor({ state: 'visible' }); await sp.waitForTimeout(400); });
   await P.quick(sam, sp.locator('#pay-menu-btn'));
   await samLogItem.waitFor({ state: 'visible' });
-  R.say(sam, 'samlogmenu');
-  await P.settle(sam);
+  // MENU LINE DROPPED (the bandleader, Dec 27): no menu line; the open menu is seen during the tap's own hold, then the
+  // item is tapped (no extra wait: rule 14, no silence over 3.5 s).
   R.say(sam, 'samlog3');
   await P.tap(sam, samLogItem, 'Pay log', samLogItem.locator('.songs-sheet-btn-label'));
   R.say(sam, 'sam');

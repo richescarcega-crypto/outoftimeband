@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 /** The walkthrough's steps as the app registers them (js/oot-guide.js + js/guides/<id>.js), read in Node. */
 export function guideSteps(id) {
   globalThis.window = globalThis.window || globalThis;
+  globalThis.window.OOT_BRAND = globalThis.window.OOT_BRAND || require('../../js/oot-brand.js');   // the app's name, as index.html loads it first
   const G = require('../../js/oot-guide.js');
   if (!G.has(id)) require('../../js/guides/' + id + '.js');
   return G.GUIDES[id];

@@ -95,11 +95,6 @@
    "text": "Say a venue offers you a date. From Home, tap the three dots."
   },
   {
-   "id": "as3",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "as4",
    "who": "pat",
    "text": "In this example, tap Assistant.",
@@ -228,12 +223,12 @@
   {
    "id": "cal2",
    "who": "pat",
-   "text": "Notice December 19 shows a yellow ticket."
+   "text": "Notice December 19 shows a gold ticket."
   },
   {
    "id": "cal3",
    "who": "pat",
-   "text": "As the key showed, a yellow ticket means a gig."
+   "text": "As the key showed, a gold ticket means a gig."
   },
   {
    "id": "shared",
@@ -582,6 +577,11 @@
    "text": "This notice shows who the band still has to pay. Tap it."
   },
   {
+   "id": "paymoney",
+   "who": "pat",
+   "text": "You pay bandmates in Venmo, Cash App or cash; GigLine keeps track."
+  },
+  {
    "id": "payowedtip",
    "who": "pat",
    "text": "See the Getting paid lessons to record a payment and clear what's owed."
@@ -599,7 +599,7 @@
   },
   {
    "id": "paynew3",
-   "text": "Reimbursement pays back someone who bought something for the band.",
+   "text": "Reimbursement records paying back someone who bought something for the band.",
    "who": "pat"
   },
   {

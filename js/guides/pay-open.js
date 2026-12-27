@@ -9,7 +9,7 @@
     steps: [
       { tab: 'pay', target: '#pay-menu-btn', text: 'Tap ⋮ for the pay options.', say: 'Tap the three dots for the pay options.' },
       { target: '#pay-action-sheet .pay-menu-payopen', text: 'Tap Who sees the band’s money.' },
-      { target: '#oot-pay-open .slp-list', text: 'Pick one: each person sees their own pay, or bandmates see the band’s money. You can change it any time.', final: true }
+      { target: '#oot-pay-open .slp-list', text: 'Pick one: each person sees only their own pay, or everyone sees all the band’s pay. You can change it any time.', final: true }
     ]
   });
 })();

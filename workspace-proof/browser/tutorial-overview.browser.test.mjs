@@ -2,7 +2,7 @@
 // Dec 17 (request 291): it sets the stage first (two phones, whose phone, the band's name, the role pill, the bell and
 // Bands), keeps announcements to one line, and follows the tabs in order (Chat after Setlists).
 // Re-made Dec 15 from the bandleader's line-by-line notes: each Home shortcut ringed while its own words are said;
-// Chat shown as a tab with its red mark (messaging has its own lesson); Calendar's key, Dec 19's yellow ticket and
+// Chat shown as a tab with its red mark (messaging has its own lesson); Calendar's key, Dec 19's gold ticket and
 // shared events, then Sam's phone with the same gig; the gig's details (load-in, then show time) and what the flyer
 // maker does, without its options; Songs (two ways to fill it); Setlists (the tab, the setlist lessons go deeper);
 // Mates (profiles, the Contact list, Marco held two seconds); Pay through the Pay log; Help & tutorials with every group
@@ -293,8 +293,8 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await asItem.waitFor({ state: 'visible' }); await clearTapRing(p); await p.waitForTimeout(300); });
   await P.quick(pat, p.locator('#home-menu-btn'));
   await asItem.waitFor({ state: 'visible' });
-  R.say(pat, 'as3');   // HARD RULE 1: the first menu of the video; seen, its options neither listed nor ringed
-  await R.settle();
+  // MENU LINE DROPPED (the bandleader, Dec 27): no menu line; the open menu is seen during the tap's own hold, then the
+  // item is tapped (no extra wait: rule 14, no silence over 3.5 s).
   R.say(pat, 'as4');
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-assist .as-step-find:not([hidden]) .as-find'); await clearTapRing(p); await p.waitForTimeout(500); });
   await P.tap(pat, asItem, 'Assistant', asItem.getByText('Assistant', { exact: true }).first());
@@ -439,7 +439,7 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#cal-key-backdrop', { state: 'detached' }); await clearTapRing(p); await p.waitForTimeout(500); });
   await R.closeTap(pat, p.locator('#cal-key-sheet .songs-sheet-x'));
   await p.waitForSelector('#cal-key-backdrop', { state: 'detached' });
-  // Dec 15 review: December 19's yellow ticket, which the key named a gig; no rehearsal ring.
+  // Dec 15 review: December 19's gold ticket, which the key named a gig; no rehearsal ring.
   R.say(pat, 'cal2');
   await R.show(pat, dateCell(p, DAY));
   await R.settle();
@@ -805,6 +805,9 @@ test('TUT0 Watch the overview: Pat sets the stage (two phones, role, bell), then
   assert.equal(await p.locator('#oot-pay-owed .po-row').count(), 4, 'Who’s owed lists the four bandmates (not Pat)');
   if (RECORD) await p.waitForTimeout(700);   // the list is seen before the line (OV-QUIET)
   await ovShot(p, 'pay-owed');
+  // PAY-NOT-IN-APP (the bandleader, Dec 27): GigLine tracks pay; the money moves in Venmo, Cash App or cash.
+  R.say(pat, 'paymoney');
+  await R.settle();
   // Request 276: while the list is open, point to the Pay lessons for recording a payment and clearing what's owed.
   R.say(pat, 'payowedtip');
   await R.settle();

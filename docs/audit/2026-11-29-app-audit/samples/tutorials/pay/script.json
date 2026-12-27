@@ -11,7 +11,12 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Split gig pay with the band right in the app, including subs and extra shares."
+      "text": "Work out each person's share of the gig pay, including subs and extra shares."
+    },
+    {
+      "id": "hookmoney",
+      "who": "pat",
+      "text": "You pay people in Venmo or Cash App; GigLine keeps track."
     },
     {
       "id": "hook2",
@@ -26,11 +31,6 @@
         "New transaction"
       ],
       "menu": true
-    },
-    {
-      "id": "menu",
-      "who": "pat",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
     },
     {
       "id": "split",

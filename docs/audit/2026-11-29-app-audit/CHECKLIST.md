@@ -6984,3 +6984,24 @@ real worker code in stub mode on localhost, and type the words instead of saying
   band-pictures the re-film helper's. **Who gets stuck:** a viewer hearing a line that no longer matches the rules or
   the screen. **Proof:** each re-filmed with OOT_RECORD_TUTORIAL=1, kit checks, TS-QUIET, its id out of
   MENU_LINE_PENDING.
+- [x] **PAY-NOT-IN-APP** (Dec 27, request 475; the bandleader: the pay lessons and Show me make it sound like you pay
+  people inside the app) GigLine records and tracks pay; the money moves in Venmo, Cash App, PayPal, Zelle or cash.
+  **Who got misled:** a musician reading How to pay me ("so the bandleader can pay you with a tap") and a bandleader on
+  Settle up ("Pay with a tap", "Pay $300.00 with Venmo") could think GigLine sends the money. **Fix (words only, no
+  layout or colour change):** How to pay me: "So your bandleader knows where to send your pay. The money goes through
+  Venmo, Cash App, PayPal or Zelle; GigLine only keeps track."; Settle up / Mark paid: label "Pay in your own app",
+  buttons "Open Venmo to pay $300.00" (Cash App, PayPal the same), the many-people note "To open Venmo, Cash App or PayPal
+  for someone, use Mark paid on their own line." (the "GigLine never moves money" footnote stays); + New transaction →
+  Reimbursement: "Record paying them back."; What's new (Dec 10 note); Show me pay-me (intro "Let’s tell your bandleader
+  how you’d like to be paid.", last card "…The money moves in Venmo, not in GigLine…", the name from OOT_BRAND; guide kits
+  and narrate-guides.py now load js/oot-brand.js as index.html does) and pay-open (intro and option card, from the
+  language review), both re-voiced. Lessons re-filmed (also without the retired menu line, request 477): pay-me 1:16
+  (c5f28cf3; "Pat now sees Sam's Venmo here: Open Venmo to pay $300.00." then "Tapping it opens Venmo, where Pat sends the
+  money. GigLine just keeps track."), pay 1:59 (1a81c022; opener "Work out each person's share of the gig pay…" then "You
+  pay people in Venmo or Cash App; GigLine keeps track."), settle-up 3:12 (ad89a367; the Open Venmo button; "Not a mistake
+  lets you explain why the pay stands."), sub-gig 2:23 (31c09f44; "Rosa doesn't see Pay. To add Rosa's fee, watch Split
+  the gig pay."), overview 9:15 (7a1b0479; "You pay bandmates in Venmo, Cash App or cash; GigLine keeps track.",
+  "Reimbursement records paying back someone…", "gold ticket"). **Proof:** unit suite 515 pass (TS-QUIET, TS-NOMETA,
+  TK-MENU-PENDING, posters --check); browser payshares, payopen, findreturn, help, guide, guide-pay-me and the five
+  recorders (TAPS all narrated, NO-OVERLAP, ROLL); frames checked at each changed line. Shortcuts named in each recorder's
+  header (seeded lesson band, links handed by the test, footage-only page.evaluate rings).

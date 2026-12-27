@@ -14,6 +14,7 @@ export const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2
 /** The guide's step texts, as the browser loads them (js/oot-guide.js + js/guides/<id>.js). */
 export function guideSteps(id) {
   globalThis.window = globalThis.window || globalThis;
+  globalThis.window.OOT_BRAND = globalThis.window.OOT_BRAND || require('../../js/oot-brand.js');   // the app's name, as index.html loads it first
   const G = require('../../js/oot-guide.js');
   require('../../js/guides/' + id + '.js');
   return G.GUIDES[id];

@@ -162,7 +162,7 @@
   // (only a Show me walkthrough lists it), never shown as a dead "Coming soon" row. The filming queue is LESSONS-STATUS.md.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'An app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '9:23', rev: '85ec1887', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '9:15', rev: '7a1b0479', burned: false },   // narrated, no captions in the picture
     topics: [
       // START-HERE (the bandleader, Dec 25: "Go with your recommendation"; TUTORIALS-REORG.md): what a new member does
       // first, on their own phone. Owners and admins also see Set up your band at the top (JOB_GROUPS' leadOnly); it
@@ -173,7 +173,7 @@
         { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
         { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:15', rev: 'd7929f73', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
-        { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:15', rev: '05d542ce', burned: false }
+        { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: 'c5f28cf3', burned: false }
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
@@ -204,7 +204,7 @@
         { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:10', rev: 'e9728325', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
         { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:24', rev: '05dd175b', burned: false },
-        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:28', rev: '7e1c06d4', burned: false },
+        { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:23', rev: '31c09f44', burned: false },
         { id: 'flyer', title: 'Make and share a gig flyer', aud: ALL, file: 'tutorials/flyer', len: '3:40', rev: '94c616ab', burned: false }
       ] },
       { id: 'songs', title: 'Songs', lessons: [
@@ -236,8 +236,8 @@
       ] },
       { id: 'pay', title: 'Getting paid', lessons: [
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
-        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '2:04', rev: '78e07286', burned: false },
-        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '3:20', rev: '0b3fb258', burned: false },
+        { id: 'pay', title: 'Split the gig pay', aud: LEADER, file: 'tutorials/pay', len: '1:59', rev: '1a81c022', burned: false },
+        { id: 'settle-up', title: 'Mark people paid, or report a pay mistake', aud: ALL, file: 'tutorials/settle-up', len: '3:12', rev: 'ad89a367', burned: false },
         // PAY-OPEN-SETTING (request 433, Dec 24): a Show me walkthrough for now.
         { id: 'pay-open', title: 'Choose who sees the band\u2019s money', aud: LEADER }
       ] },

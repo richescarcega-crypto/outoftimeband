@@ -563,9 +563,7 @@ export const MENU_INTRO = 'You can explore the other options any time, or find l
  *  line from its script and its id from here; unit test TK-MENU-PENDING fails on an id whose script no longer says it. */
 export const MENU_LINE_PENDING = new Set([
   'announcement', 'assistant', 'band-look', 'beta-invite', 'build-setlist', 'cancel-invite', 'change-gig',
-  'flyer', 'overview', 'pay-me', 'pay', 
-  'publish-setlist', 'remove-member', 'republish-setlist', 'second-band',
-  'settle-up', 'stage-setlist', 'sub-gig'
+  'flyer', 'publish-setlist', 'remove-member', 'republish-setlist', 'second-band', 'stage-setlist'
 ]);
 const MENU_LINE_RE = /\bexplore the other options\b/i;
 export const MENU_LINE_RETIRED = 'the menu line is retired (request 477): leave the menu on screen and tap the item on the next line';

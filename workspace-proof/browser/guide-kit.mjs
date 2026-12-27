@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis.window || globalThis;
+globalThis.window.OOT_BRAND = globalThis.window.OOT_BRAND || require('../../js/oot-brand.js');   // the app's name, as index.html loads it first
 export const G = require('../../js/oot-guide.js');
 for (const f of fs.readdirSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../../js/guides')).sort()) if (f.endsWith('.js')) require('../../js/guides/' + f);
 export const CTX = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };

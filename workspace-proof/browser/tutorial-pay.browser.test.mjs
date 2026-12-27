@@ -181,6 +181,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);   // the screen is up before its line is said
   R.say(pat, 'hook');
+  await R.settle();
+  R.say(pat, 'hookmoney');   // PAY-NOT-IN-APP (Dec 27): the money moves in Venmo or Cash App; GigLine keeps track
   await R.until(1, 0.3);
   R.say(pat, 'hook2');   // section 7: the tab introduced from Home, ringed while what it's for is said, then tapped
   await P.quick(pat, p.locator('#tb-pay'));
@@ -198,11 +200,10 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   R.say(pat, 'new');
   await P.tap(pat, '#sc-pay button.ab', 'New transaction');   // PAY-REWORK: "+ New transaction" opens "What kind of transaction?"
   await p.waitForSelector('#pay-more .pay-new-split', { state: 'visible' });
-  // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
   const entries = p.locator('#pay-more button');
   assert.deepEqual(await entries.evaluateAll((bs) => bs.map((b) => b.querySelector('b').innerText.trim())), ['Split gig pay', 'Reimbursement', 'Other income']);
-  R.say(pat, 'menu');
-  await P.settle(pat);
+  // MENU LINE DROPPED (the bandleader, Dec 27): no menu line; the open menu is seen during the tap's own hold, then the
+  // item is tapped (no extra wait: rule 14, no silence over 3.5 s).
   R.say(pat, 'split');
   // DEAD-AIR (Dec 13 re-take, 4.0 s): the form's own arrival ends the hold, not 2 s.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#pf #pay-split .psx-change', { state: 'visible' }); await p.waitForTimeout(400); });

@@ -308,8 +308,8 @@
   "pay-me": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s set up how bandmates can pay you. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.47
+    "text": "Let\u2019s tell your bandleader how you\u2019d like to be paid. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 7.25
    },
    {
     "clip": "nav/pay.mp3",
@@ -353,8 +353,8 @@
    },
    {
     "clip": "8.mp3",
-    "text": "Done. Your bandleader can now pay you with a tap. Only you and the band\u2019s leaders see this.",
-    "seconds": 5.14
+    "text": "Done. Your bandleader now knows where to send your pay. The money moves in Venmo, not in GigLine. Only you and the band\u2019s leaders see this.",
+    "seconds": 8.77
    }
   ],
   "phone-calendar": [
@@ -617,13 +617,13 @@
   "pay-open": [
    {
     "clip": "intro.mp3",
-    "text": "Let\u2019s choose who in the band sees its money. This one\u2019s hands-on: you do each step yourself. Tap what\u2019s ringed in gold, and the next step appears.",
-    "seconds": 8.87
+    "text": "Let\u2019s choose who sees the band\u2019s pay. You do each step yourself. Tap Start, then tap what\u2019s circled in gold.",
+    "seconds": 6.66
    },
    {
     "clip": "nav/pay.mp3",
     "text": "Tap Pay at the bottom.",
-    "seconds": 1.32
+    "seconds": null
    },
    {
     "clip": "1.mp3",
@@ -637,8 +637,8 @@
    },
    {
     "clip": "3.mp3",
-    "text": "Pick one: each person sees their own pay, or bandmates see the band\u2019s money. You can change it any time.",
-    "seconds": 6.57
+    "text": "Pick one: each person sees only their own pay, or everyone sees all the band\u2019s pay. You can change it any time.",
+    "seconds": 7.3
    }
   ],
   "phone-setup": [

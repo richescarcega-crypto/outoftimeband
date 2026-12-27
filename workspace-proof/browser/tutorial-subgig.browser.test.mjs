@@ -101,10 +101,9 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   await p.waitForSelector('#band-roster-menu-btn', { state: 'visible' });
   R.say(pat, 'dots');   // request 103: the purpose first; review (Dec 14): one line for the one tap
   await P.quick(pat, p.locator('#band-roster-menu-btn'));
-  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
+  // MENU LINE DROPPED (the bandleader, Dec 27): no menu line; the open menu is seen during the tap's own hold, then the
+  // item is tapped (no extra wait: rule 14, no silence over 3.5 s).
   await p.locator('#band-roster-action-sheet .rm-invite').waitFor({ state: 'visible' });
-  R.say(pat, 'more');
-  await R.settle();
   R.say(pat, 'invite');
   await P.tap(pat, '#band-roster-action-sheet .rm-invite', 'Invite a musician', '#band-roster-action-sheet .rm-invite .songs-sheet-btn-label');
   await p.waitForSelector('#oot-invite .inv-create');

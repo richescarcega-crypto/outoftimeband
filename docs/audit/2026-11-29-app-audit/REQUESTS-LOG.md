@@ -1714,6 +1714,16 @@ it in other places too: sentence structure and word choice.
   either way. Proof: browser CKS1. CHECKLIST CAL-KEY-ONE-SPOT.
 
 
+## 475 — Dec 27: the bandleader: the pay lessons make it sound like you pay inside the app (PAY-NOT-IN-APP)
+
+- **Asked:** "you say you can settle up and pay via Venmo, tap the button… people will think you can actually pay through
+  the app. Payment happens through Venmo or Cash App; you track it in GigLine." Probably more than one place, in the
+  Show me and the pay lessons.
+- **Done:** every pay line on screen, in Show me and in the lessons now says GigLine keeps track and the money moves in
+  Venmo, Cash App, PayPal, Zelle or cash (How to pay me, Settle up's "Open Venmo to pay $300.00", Reimbursement, What's
+  new, Show me pay-me and pay-open). Re-filmed pay-me, pay, settle-up, sub-gig and the overview, with the language
+  reviewers' pay fixes and without the retired menu line (477). CHECKLIST PAY-NOT-IN-APP.
+
 ## 476 — Dec 27: the bandleader: the logo and band photo lessons mix old and current screens (TUT-BANDLOOK-STALE)
 
 - **Asked:** look at the change-your-logo / change-your-band-photo video; it mixes current screens with ones that no

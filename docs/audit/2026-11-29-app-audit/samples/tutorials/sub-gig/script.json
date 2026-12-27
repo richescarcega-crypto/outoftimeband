@@ -24,11 +24,6 @@
       "text": "To invite a sub, tap the three dots at the top."
     },
     {
-      "id": "more",
-      "who": "pat",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-    },
-    {
       "id": "invite",
       "who": "pat",
       "text": "Subs are invited here too. Tap Invite a musician."
@@ -145,7 +140,7 @@
     {
       "id": "pay",
       "who": "rosa",
-      "text": "Rosa doesn't see Pay, but you can pay Rosa: watch Split the gig pay."
+      "text": "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."
     },
     {
       "id": "next",

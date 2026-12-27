@@ -4,7 +4,7 @@
 // shows ($1,200 less $150 expenses; Eli sat out; Sam 1.5 shares, $300; Rosa $150 flat).
 // Sam: Home → Pay → ⋮ → How to pay me → their Venmo → Venmo, the way they like → Save. Only they and the band's owners
 // and admins can see it. Pat (review r2-C, Dec 18: "Pat can now see how to pay you" is shown, not only said): Pay → Who’s
-// owed → Sam → Settle up, where Sam's Venmo is the one-tap "Pay $300.00 with Venmo" (ringed, not tapped: the next lesson,
+// owed → Sam → Settle up, where Sam's Venmo is "Open Venmo to pay $300.00" (PAY-NOT-IN-APP: the money moves in Venmo; ringed, not tapped: the next lesson,
 // "Mark people paid, or report a pay mistake", goes on from here). The payout is the one "Split the gig pay" logs.
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/pay-me/ and tutorials/.
@@ -141,11 +141,8 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   const items = sp.locator('#pay-action-sheet .songs-sheet-btn');
   const labels = await items.evaluateAll((els) => els.map((e) => e.querySelector('.songs-sheet-btn-label').innerText.trim()));
   assert.deepEqual(labels.filter((x) => !/^Send feedback/.test(x)), ['Pay log', 'My pay report', 'My paid-back requests', 'How to pay me', 'Past gigs', 'Share Pay log', 'Lessons for this tab']);
-  // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
-  R.say(sam, 'more');
-  // Take-5 review: 4 s of still screen after the menu line (the clip's quiet tail plus the settle); now the words' end.
-  await R.untilWords();
-  if (RECORD) await sp.waitForTimeout(500);
+  // MENU LINE DROPPED (the bandleader, Dec 27): no menu line; the open menu is seen during the tap's own hold, then the
+  // item is tapped (no extra wait: rule 14, no silence over 3.5 s).
   R.say(sam, 'open');
   await P.quick(sam, hpItem);
   await sp.waitForSelector('#oot-pay-handles .hp-venmo');
@@ -209,9 +206,13 @@ test('TUT-PAYME How to pay me: Sam saves their Venmo as the way they like to be 
   await P.quick(pat, p.locator('#oot-pay-person .pp-settle'));
   const link = p.locator('#oot-pay-mark .pm-link[data-m="venmo"]');
   await link.waitFor({ state: 'visible', timeout: 15000 });
-  assert.equal(flat(await link.innerText()), 'Pay $300.00 with Venmo', 'Sam\'s Venmo, as Sam just saved it, offered to Pat');
+  assert.equal(flat(await link.innerText()), 'Open Venmo to pay $300.00', 'Sam\'s Venmo, as Sam just saved it, offered to Pat');
   R.say(pat, 'patvenmo');   // ringed, not tapped (it opens the Venmo app; the next lesson goes on from here)
   await R.showEach(pat, [link], 1500);
+  await R.settle();
+  // PAY-NOT-IN-APP (the bandleader, Dec 27): said plainly that the money moves in Venmo and GigLine only keeps track.
+  R.say(pat, 'patvenmo2');
+  await R.showEach(pat, [p.locator('#oot-pay-mark .pm-never')], 1500);
   await R.settle();
   await R.closing(pat, 'next');
   R.seg.end(g2, pat);
