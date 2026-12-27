@@ -42,6 +42,20 @@ test('SP-U3 stage pages: header and revision on every page, page breaks keep a s
   const mine = S.stage(long, { include: { myCues: true }, lookup }).flatMap((p) => p.rows);
   assert.equal(mine.filter((r) => r.kind === 'cue').length, 1);
 });
+test('SP-U3b STAGE-WRAP: a song whose title needs two lines takes two rows, and pages still hold 14 rows (phone)', () => {
+  const songs = [];
+  for (let i = 1; i <= 14; i++) songs.push(song(i, i === 12 ? "Don't Stop Believin'" : 'Song ' + i, 'E'));
+  const span = (r) => (r.text.length > 12 ? 2 : 1);   // the app measures the drawn title; a stand-in here
+  const one = S.stage(songs, { format: 'phone', include: { keys: true }, lookup: () => ({}) });
+  assert.equal(one.length, 1, 'without a long title, 14 songs fit one phone page');
+  const pages = S.stage(songs, { format: 'phone', include: { keys: true }, lookup: () => ({}), span });
+  const rows = pages.flatMap((p) => p.rows);
+  assert.equal(rows.find((r) => r.num === 12).span, 2, 'the long title spans two rows');
+  assert.equal(rows.filter((r) => r.span).length, 1, 'only the long title');
+  assert.equal(pages.length, 2, 'the extra row moves the last song to page 2');
+  pages.forEach((p) => assert.ok(p.rows.reduce((t, r) => t + (r.span || 1), 0) <= 14, 'no page holds more than 14 rows'));
+  assert.equal(rows.filter((r) => r.kind === 'song').length, 14, 'no song lost');
+});
 test('SP-U4 text and spreadsheet carry band, gig, date and version; formulas are neutralised', () => {
   const songs = [song(1, '=SUM(A1)', 'G'), div('e', 'Encore'), song(2, 'Goodnight', 'A')];
   const o = { band: 'ALPHA Crew', gig: 'Harbor Night', date: 'Fri, Dec 11', revLabel: 'Published rev 2', include: { keys: true }, lookup: () => ({}) };

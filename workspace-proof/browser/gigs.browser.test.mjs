@@ -177,7 +177,7 @@ async function linkAndVerify({ user, bandId, setName, show, ownMarkers, otherMar
   await openLinkGig(s.page, setName);
   const opts = await pickerOptions(s.page);
   const gigOpt = opts.find((o) => o.value === GIG);
-  assert.equal(gigOpt.text, `${words(SHOW_DATE)} · ${show.title} · ${show.venue}`);
+  assert.equal(gigOpt.text, `${show.title} · ${shortDate}`);   // LINKED-GIG-FIT (Dec 27): the name, then the short date
   assertNone(opts.map((o) => o.text).join('|'), [...otherMarkers, ...SHARED_MARKERS, 'Rehearsal'], 'picker');
   await s.page.selectOption('#sl-linked-gig', GIG);
   await waitForToast(s.page, (t) => isSuccess(t) && t.text === 'Setlist linked to gig');
@@ -202,7 +202,7 @@ async function linkAndVerify({ user, bandId, setName, show, ownMarkers, otherMar
   await openLinkGig(r.page, setName);
   const sel = (await pickerOptions(r.page)).find((o) => o.selected);
   assert.equal(sel.value, GIG);
-  assert.equal(sel.text, `${words(SHOW_DATE)} · ${show.title} · ${show.venue}`);
+  assert.equal(sel.text, `${show.title} · ${shortDate}`);
   assertNone(await screenText(r.page), [...otherMarkers, ...SHARED_MARKERS], 'reopened screen');
   await r.ctx.close();
   return expectedLabel;

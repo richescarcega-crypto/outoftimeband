@@ -417,9 +417,11 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await row(p, 'Pier Street Hall').click();
   await p.locator('.oot-action-backdrop#oot-pay-split > .oot-action-sheet').waitFor();
   await galaxyShot(p, 'payout-details');
-  await splitLine(p, 'Pat Rivera').locator('.ps-mark').click();
-  await p.click('#oot-pay-mark .pm-go');
-  await waitForToast(p, (t) => /Paid: Pat Rivera \$157\.15 · Cash/.test(t.text));
+  // PAY-SELF-SHARE (Dec 27): Pat pays everyone, so his own line is his share, not "Owed" with a Mark paid; Mark all
+  // paid (Ana is still to pay) would record it with the rest.
+  assert.match(flat(await splitLine(p, 'Pat Rivera').innerText()), /^Pat Rivera \(you\) 1 share \$157\.15 Your share$/);
+  assert.equal(await splitLine(p, 'Pat Rivera').locator('.ps-mark').count(), 0);
+  assert.equal(flat(await p.innerText('#oot-pay-split .ps-markall')), 'Mark all paid');
   await p.click('#oot-pay-split .ps-close');
   await closeLog(p);
   assert.match(flat(await p.innerText('#pay-balances .pb-owed')), /^💵 1 bandmate to pay \$157\.14 ›$/);
@@ -451,10 +453,10 @@ test('PAYS1 Pat logs a gig with 1.5 shares for the PA, a flat-fee sub and Sam\'s
   await payMenu(p, 'Pay report');
   await p.waitForSelector('#oot-pay-report .pr-table');
   assert.equal(await tableText(p, '#oot-pay-report .pr-table'),
-    'Person Pay Paid back Paid Pat Rivera $157.15 $0.00 $157.15 Sam Okafor $235.71 $40.00 $275.71 Ana Cruz $157.14 $0.00 $0.00 Dee Lane (sub) $150.00 $0.00 $150.00 Everyone $700.00 $40.00 $582.86');
+    'Person Pay Paid back Paid Pat Rivera $157.15 $0.00 $0.00 Sam Okafor $235.71 $40.00 $275.71 Ana Cruz $157.14 $0.00 $0.00 Dee Lane (sub) $150.00 $0.00 $150.00 Everyone $700.00 $40.00 $425.71');
   await shot(p, 'pay-report-leader');
   const all = await download(p, () => p.click('#oot-pay-report .pr-csv'));
-  assert.ok(all.text.includes(',Everyone,700.00,40.00,582.86,'));
+  assert.ok(all.text.includes(',Everyone,700.00,40.00,425.71,'));
   assert.ok(all.text.includes(',Ana Cruz,157.14,0.00,0.00,157.14'));
   assert.ok(all.text.includes(`${g},Dee Lane (sub),Pay,Pier Street Hall,Flat $150.00,150.00,`));
   await p.click('#oot-pay-report .ps-close');

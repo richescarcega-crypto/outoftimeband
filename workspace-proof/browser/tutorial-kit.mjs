@@ -977,7 +977,10 @@ export function cut2(L, src, cues, plan, zooms = []) {
   const poster = path.join(OUT, 'posters', slug + '.jpg');
   // The payoff screen just before the UP NEXT card fades in (a poster of the card would show the next lesson's title).
   makePoster(final, nextCue ? Math.max(0, nextCue.at - 0.3) : Math.max(0, last.off + last.len - 1), poster);
-  const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(Math.round(off) / 60) + ':' + String(Math.round(off) % 60).padStart(2, '0'),
+  // LEN-FLOOR (Dec 27): the length is the finished file's own duration, rounded down as a player shows it (it was the
+  // timeline's, rounded: 9:11 for a 9:10 video); js/oot-help.js copies it (HELP-U2 checks both against the file).
+  const fileSec = Math.floor(Number(p.format && p.format.duration) || off);
+  const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(fileSec / 60) + ':' + String(fileSec % 60).padStart(2, '0'),
     rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), logo: brandStamp(), photo: photoStamp(), cues: caps.length, zooms: zooms.length,
     segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })) };
   fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify(summary, null, 1));

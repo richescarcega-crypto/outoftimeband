@@ -136,7 +136,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   if (RECORD) await R.spot(pat, untilBox);
   await RR.untilWord(pat, 'until', ' choose');
   const gigOpt = await p.locator('#oot-ann .ann-until option').evaluateAll((os) => os.map((o) => o.textContent));
-  const want = gigOpt.find((t) => t.startsWith('The day of ' + PIER.name));
+  const want = gigOpt.find((t) => t.startsWith(PIER.name + ', '));   // ANN-UNTIL-FIT (Dec 27)
   assert.ok(want, 'the gig is offered: ' + gigOpt.join(' | '));
   assert.equal(gigOpt[0], gigOpt.find((t) => t.startsWith('A week, through')), 'a week is the default');
   assert.deepEqual(gigOpt.slice(-2), ['A date I pick', 'Until I take it down']);

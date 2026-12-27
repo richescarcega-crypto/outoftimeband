@@ -125,9 +125,9 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   R.say(pat, 'share');
   await R.tap(pat, '#oot-flyer .fly-share', 'Share', 0.3);
   await p.waitForSelector('#oot-flyer-share .fsh-chat');
-  // FLYER-SHARE-SHEET: a new phone starts on Made for Instagram post (4:5).
-  assert.equal(await flyerPreviewReady(p, 'feed', 'ig'), '1080×1350');
-  assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-madefor')), 'Instagram post');
+  // MADEFOR-FOLLOWS-SIZE (Dec 27): a new phone starts on the place for the flyer's size (a Full-screen story, 9:16).
+  assert.equal(await flyerPreviewReady(p, 'phone', 'story'), '1080×1920');
+  assert.equal(flat(await p.innerText('#oot-flyer-share .fsh-madefor')), 'Instagram or Facebook story');
   const chatBtn = p.locator('#oot-flyer-share .fsh-chat');
   assert.equal(flat(await chatBtn.innerText()), 'Band chat Everyone in ' + BAND + ' sees it');
   await R.settle();

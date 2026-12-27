@@ -173,7 +173,8 @@ test('AUDIT-FIX the screens a paying bandleader sees are true and finished', { t
   await p.locator('.songs-sheet-btn', { hasText: 'Add setlist' }).click();
   await p.waitForSelector('#r636-setlist-gig');
   const gigOpt = (await p.$$eval('#r636-setlist-gig option', (os) => os.map((o) => o.textContent))).find((t) => /Pier Street Social/.test(t));
-  assert.equal(gigOpt, words(gigDay) + ' · Pier Street Social · Pier Street Hall', 'the date in words: ' + gigOpt);
+  // LINKED-GIG-FIT (Dec 27): the gig's name then its short date, so the closed box fits a phone.
+  assert.equal(gigOpt, 'Pier Street Social · ' + gigDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'the date in words: ' + gigOpt);
   assert.doesNotMatch(gigOpt, /\d{4}-\d{2}-\d{2}/);
   await p.selectOption('#r636-setlist-gig', { label: gigOpt });
   await shots(p, '04-new-setlist-picker');
@@ -186,7 +187,7 @@ test('AUDIT-FIX the screens a paying bandleader sees are true and finished', { t
   await p.waitForSelector('#oot-ann');
   await p.click('#oot-ann .ann-composer summary');
   const picked = flat(await p.locator('#oot-ann .ann-until option:checked').textContent());
-  assert.equal(picked, 'The day of Pier Street Social, ' + words(gigDay), 'the default ends with the gig');
+  assert.equal(picked, 'Pier Street Social, ' + gigDay.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 'the default ends with the gig');   // ANN-UNTIL-FIT (Dec 27)
   await shots(p, '05-announcement-until');
   await p.click('#oot-ann .ann-close');
 

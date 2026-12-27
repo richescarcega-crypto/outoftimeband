@@ -146,7 +146,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   const foundNote = p.locator('#app-toast').filter({ hasText: /^Added 4 songs · found 4 recordings/ });
   R.afterNextTap(() => foundNote.waitFor({ state: 'visible', timeout: 30000 }));
   await P.tap(pat, '#import-songs-commit-btn', 'Add 4 songs');
-  assert.equal(flat(await foundNote.innerText()), 'Added 4 songs · found 4 recordings. Now their details…');
+  assert.equal(flat(await foundNote.innerText()), 'Added 4 songs · found 4 recordings. Now looking up their details.');
   await toastLine(R, P, pat, 'found', /^Added 4 songs · found 4 recordings/);
   // The details sheet opens on its own for the four songs just added, and checks each one.
   await p.waitForSelector('#oot-bulk .bk-prog', { state: 'visible' });

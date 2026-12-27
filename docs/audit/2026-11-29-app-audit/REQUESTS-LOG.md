@@ -1767,3 +1767,18 @@ it in other places too: sentence structure and word choice.
   tiles' order, labels and jobs, that the rest of a two-tile row does nothing, and the ✓ on the tile), the Show me
   stories (guide-*) now tap the ☝ SHOW ME tile. Before/after pictures in dark and light. CHECKLIST HELP-ROW-ONE-TAP;
   follow-up HELP-ROW-REFILM (the overview's Help ending shows the old rows).
+
+## 479 — Dec 27: Independent lesson review, Dec 27: app truth fixes (LESSON-REVIEW-DEC27)
+
+- **Asked:** fix what independent video reviewers found wrong in the app itself (not the films): the payer's own
+  payout line, "(guest)" for a sub, a pay receipt under the red count, a round logo too big for Home, the invite
+  example, cut-off text (stage setlist titles, Show until, the import box and toast, the reminder banner, Linked gig),
+  Made for on the flyer's Share sheet, Help lengths a second long, the pay "Counts…" line, and the stray "›" on Home.
+  Three larger changes as pictures only: where toasts sit, Start here ticking itself, and the tile under an open
+  rehearsal vote.
+- **Done:** the fixes listed in CHECKLIST LESSON-REVIEW-DEC27 (look unchanged apart from each fix); before/after phone
+  pictures (dark, and light for the payout and logo). Proposals A10 (TOAST-SPOT), A13 (STARTHERE-AUTOTICK) and A14
+  (VOTE-OPEN-TILE) wait for the bandleader's yes, with mockups. The round-logo fit (A4) is held for his choice: it
+  conflicts with the approved full-width round logo (homelogo LF1).
+- **Proof:** unit suite (HELP-U2 now checks lengths against the files; SP-U3b STAGE-WRAP); the browser tests named in
+  the checklist entries.

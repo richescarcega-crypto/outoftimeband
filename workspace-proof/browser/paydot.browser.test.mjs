@@ -119,7 +119,10 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
     await dot(sp).waitFor({ timeout: 15000 });
     const card = sp.locator('#oot-home-notices');
     await card.waitFor({ timeout: 10000 });
-    assert.match(flat(await card.innerText()), /^NEEDS MY ATTENTION 1 Fictional Fridays: Pat marked you paid \$100\.00 Settle up · Venmo · /);
+    // RECEIPT-NOT-RED (Dec 27): a receipt needs nothing from Sam: NEW ON PAY on the blue card, no red count, no bell number.
+    assert.match(flat(await card.innerText()), /^NEW ON PAY Fictional Fridays: Pat marked you paid \$100\.00 Settle up · Venmo · /);
+    assert.equal(await card.getAttribute('data-info'), '1');
+    assert.equal(await card.locator('.oot-count').count(), 0, 'no red count over a receipt');
     await shot(sp, 'after-home-sam-dot');
     const alert = await waitAlert(sender, /marked you paid/);
     assert.equal(alert.title, 'Fictional Fridays: Pat marked you paid $100');

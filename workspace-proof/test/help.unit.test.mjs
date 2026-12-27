@@ -50,6 +50,9 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.ok(fs.existsSync(mp4) && fs.existsSync(path.join(ROOT, l.file + '.vtt')), l.file + ' .mp4 and .vtt ship');
     const d = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4], { encoding: 'utf8' }).trim());
     assert.equal(l.len, H.fmtLen(d), l.id + ' length');
+    // LEN-FLOOR: the lesson's own record (tutorials/<id>.json, written by the kit from the same file) agrees.
+    const meta = path.join(ROOT, l.file + '.json');
+    if (fs.existsSync(meta)) assert.equal(JSON.parse(fs.readFileSync(meta, 'utf8')).len, H.fmtLen(d), l.id + '.json len is the file\'s length, rounded down');
     assert.equal(l.rev, crypto.createHash('sha1').update(fs.readFileSync(mp4)).digest('hex').slice(0, 8), l.id + ' rev is its video\'s (run tools/tutorials/posters.mjs after re-recording)');
     const poster = path.join(ROOT, H.posterOf(l));
     assert.ok(fs.existsSync(poster) && fs.statSync(poster).size <= 60 * 1024, H.posterOf(l) + ' exists, at most 60 KB');
@@ -114,7 +117,8 @@ test('HELP-U4 the caption strip reads the .vtt: the cue playing now, nothing bet
   assert.match(H.cueAt(cues, 1), /^Where/);
   assert.equal(H.cueAt(cues, 4.6), '');
   assert.equal(H.cueAt(cues, 62), 'Next line.');
-  assert.equal(H.fmtLen(41.7), '0:42');
+  assert.equal(H.fmtLen(41.7), '0:41', 'rounded down, as a player shows it (LEN-FLOOR)');
+  assert.equal(H.fmtLen(550.27), '9:10', 'the overview: 9:10, never 9:11');
   assert.equal(H.fmtLen(145), '2:25');
   // The overview's own captions (shown in the strip) fit: at most 2 lines of at most 42 characters.
   for (const c of H.parseVtt(fs.readFileSync(path.join(ROOT, 'tutorials/overview.vtt'), 'utf8'))) {

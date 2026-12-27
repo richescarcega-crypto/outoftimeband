@@ -7020,3 +7020,77 @@ real worker code in stub mode on localhost, and type the words instead of saying
   TK-MENU-PENDING, posters --check); browser payshares, payopen, findreturn, help, guide, guide-pay-me and the five
   recorders (TAPS all narrated, NO-OVERLAP, ROLL); frames checked at each changed line. Shortcuts named in each recorder's
   header (seeded lesson band, links handed by the test, footage-only page.evaluate rings).
+
+## LESSON-REVIEW-DEC27: app truth fixes from the independent lesson review (request 479, Dec 27)
+Independent reviewers watched every lesson on a phone and listed what the app itself got wrong. Fixed in the app (the
+look stays the same apart from each fix: same colours, cards and fonts). Before/after phone pictures (412 px, dark, and
+light for the payout and logo) in one labelled sheet. Shortcuts in the picture run: the seeded lesson band
+(Harbor Street Band, The Low Tide Trio), invite links handed between phones by the test, `page.evaluate` to switch light
+theme and to show the import toast, the reminder banner and the suggestion notice at once, and `setInputFiles` for the logo.
+- [x] **PAY-SELF-SHARE** (A1) A bandleader who played and pays everyone saw their own payout line as "Owed $200.00" with a
+  Mark paid button, so the gig never read All paid. **Who got stuck:** a bandleader settling up a gig they played. **Fix:**
+  the payer's own line (owner or admin looking) reads "Your share" in the muted colour, with no Mark paid; Mark all paid,
+  "N to pay" and the Pay log tag leave it out (PAY-OWED-SELF), so the log says All paid once everyone else is paid.
+  Mark all paid still records the payer's share with the rest (its sheet lists "Pat Rivera (you)"), so the Pay report
+  adds up; once everyone else is paid, the one button left reads "Mark your share paid".
+  **Proof:** browser payrework, payshares (Pat's line reads Your share; the report no longer counts a self-payment), payedit, paydot; pictures A1 (dark and light).
+- [x] **SUB-LABEL** (A2) A sub who joined through a sub invite read "(guest)" in Split gig pay and Edit payout. Now
+  "(sub)" everywhere, and an edit keeps them a sub (lineup `sub: true`), so no "Why" is asked for their flat fee.
+  **Proof:** browser subpay, payedit; picture A2.
+- [x] **RECEIPT-NOT-RED** (A3) "Pat marked you paid $300.00" sat under the red NEEDS MY ATTENTION count, though nothing
+  waits for the musician (ATTN-RED). A receipt is now an info notice: alone, the card is the blue NEW ON PAY card with no
+  red count; with real to-dos, they come first and only they are counted (the bell's label too). The NEEDS YOU fold
+  (HOME-CROWDED) no longer counts a news-only card either: before, a receipt plus one song suggestion read "NEEDS YOU 2".
+  **Proof:** browser paydot (header, data-info, no count), homevote, lesson-band; pictures A3 (dark and light), A17.
+- [ ] **ROUND-LOGO-FIT** (A4, needs the bandleader's choice; not shipped) A round logo saved at the sheet's own size
+  fills the Home panel edge to edge, and its top (the Low Tide Trio's ♪) runs under "You: Dana Reyes". A fix that caps
+  a round logo to the panel's height clears the name but makes the logo about 0.63 of the panel's width, against the
+  approved "round logo fills the Home panel like the original" (homelogo LF1/LF4, ~0.97). Choice for the bandleader:
+  keep the full-width logo and move "You: <name>" clear of it, or allow the smaller round logo. Before/after pictures
+  of the smaller logo were made (A4). **Proof once chosen:** homelogo LF1–LF4 updated to the choice.
+- [x] **INVITE-PLACEHOLDER** (A5) The invite's "Who is it for?" example now reads "e.g. The new drummer". Picture A5.
+- [x] **STAGE-WRAP** (A6) Long song titles on the stage setlist's phone page were cut with "…". A long title now wraps to
+  a little smaller on one line when that fits (down to 72 %, so a set doesn't spill onto another page), and otherwise
+  wraps to a second line (the row takes two lines' room and paging counts it); only a title too long for two lines is cut.
+  **Proof:** unit SP-U3b STAGE-WRAP; browser stagemode, setlist-publish; picture A6.
+- [x] **ANN-UNTIL-FIT** (A7) Announcement "Show until" read "The day of Pier Street Social, Sat, Dec…" cut in the box;
+  now "Pier Street Social, Dec 19" ("Rehearsal, <date>" for a rehearsal), short enough for the box on a phone. **Proof:** browser auditfix,
+  tutorial-announcement; picture A7.
+- [x] **IMPORT-BOX-FIT** (A8) The Import songs paste box had shrunk to two lines (the 44 px input floor); it is back to
+  a real box (min 150 px, never more than 30 % of the screen). The toast "Now their details…" was cut: now "Now looking
+  up their details." **Proof:** browser tutorial-importsongs; picture A8.
+- [x] **BANNER-TWO-LINES** (A9) The in-app reminder banner's title was cut to one line with "…"; it now wraps to two
+  lines. Picture A9.
+- [x] **LINKED-GIG-FIT** (A18) The Linked gig box (Add setlist, setlist gig picker) read "Sat, Dec 19 · Pier Street
+  Social · Pier Street Hall", cut on a phone. Now the gig's name then its short date, "Pier Street Social · Dec 19"
+  ("Gig at <venue>" when a gig has no title). The chosen gig's "has a setlist" note moves to a line under the box
+  ("New Year's Eve at The Anchor already has a setlist. Linking it here asks first."); the open list still marks every
+  gig that has one (SETLIST-ONE-PER-GIG). A very long gig name can still be cut in the closed box (a phone's own
+  select shows one line). **Proof:** browser auditfix, galaxyreview, gigs; picture A18.
+- [x] **MADEFOR-FOLLOWS-SIZE** (A11) The flyer's Share sheet said "Made for Instagram post" while the flyer was the
+  phone (story) size. With no remembered choice, Made for now follows the flyer's real size (Phone: Instagram or
+  Facebook story); a place you picked before still wins. **Proof:** browser flyershare, tutorial-gigflyer; picture A11.
+- [x] **LEN-FLOOR** (A12) A Help card said 1:28 for a lesson that ends at 1:27.6 (rounded up). Help now floors the
+  video's length (as players do) and the 19 changed lengths match their files; unit HELP-U2 now checks js/oot-help.js
+  and tutorials/<id>.json (and the samples copies) against ffprobe, and the kit writes the floored length. Picture A12
+  (Add your profile photo 1:15 → 1:14). **Follow-up (open):** the overview film (HELP-ROW-REFILM, 01d6e4b) shows Help
+  with an older length (Add your profile photo 1:15); re-film its Help ending.
+- [x] **PAY-COUNTS-WORDS** (A16) A person's pay sheet said "Counts pay logged with who played (from Dec 9, 2026)"
+  beside October gigs. Now "Counts payouts split by who played and payments recorded here." plus "Older payouts logged
+  without who played aren't counted." only when the band has such payouts. **Proof:** browser payshares; picture A16.
+- [x] **SUGG-NOTE-ICON** (A17) Reviewers read a stray "›" before "1 song suggested" on Home. There is no "›" in the
+  text: it was the 13 px ♪. The ♪ is now a 20 px icon in its own 22 px column. Picture A17 (Sam's Home with a pay
+  receipt and one suggestion: before, the two folded into "NEEDS YOU 2"; after, the blue NEW ON PAY card and the
+  suggestion notice each show on their own).
+- [ ] **TOAST-SPOT** (A10, proposal; needs the bandleader's yes, it changes where every toast sits) A toast sits on
+  the tab bar and, with a sheet open, over the sheet's buttons. Proposed: toasts sit just above the tab bar; with a sheet
+  open, in the strip above the sheet. Mockups A10-before / A10-after / A10-after-sheet-open. **Proof once built:** a
+  browser check that no toast overlaps the tab bar or an open sheet's buttons, on every tab.
+- [ ] **STARTHERE-AUTOTICK** (A13, proposal) Start here says "0 of 5 done" after a bandleader has made the band and
+  added a photo. Proposed: a step ticks itself when its result exists (band with a song, gig and invite; a profile
+  photo; pay details; a date marked unavailable; app installed). Mockup A13. **Proof once built:** a fresh bandleader
+  does each step without the lesson and sees the count rise.
+- [ ] **VOTE-OPEN-TILE** (A14, proposal) With a rehearsal vote open, the tile under it still says "NO REHEARSAL ·
+  + Plan a rehearsal", inviting a second plan. Proposed: "NO REHEARSAL YET · Voting on 2 dates · 2 of 5 answered · see
+  above" (option B: hide the tile and let Next gig take the row). Mockups A14-before / A14-after / A14-after-optionB.
+  **Proof once built:** browser homevote checks the tile while a vote is open and after a date is picked.

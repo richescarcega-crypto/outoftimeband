@@ -93,6 +93,8 @@
    *   include:{ keys, tempos, timings, bandNotes, myCues }, lookup(song) -> { key, bpm, dur, bandNote, myCue } }
    * Returns pages: [{ lines:[{kind:'header'|'section'|'song'|'note'|'cue', text, sub}] }], with a page break
    * before a section that wouldn't fit and every page carrying the header and "Page n of N".
+   * STAGE-WRAP (Dec 27): opts.span(row) → 2 for a song whose title needs two lines on the page (the drawing measures
+   * it); that song takes two rows ("span": 2), so a long title wraps instead of being cut ("Don't Stop Beli…").
    */
   function stage(songs, opts) {
     opts = opts || {};
@@ -109,22 +111,25 @@
         if (inc.keys && (s.k || l.key)) sub.push(s.k || l.key);
         if (inc.tempos && l.bpm) sub.push(l.bpm + ' bpm');
         if (inc.timings && (l.dur || s.d)) sub.push(l.dur || s.d);
-        rows.push({ kind: 'song', num: n, text: str(s.t), sub: sub.join(' · ') });
+        var row = { kind: 'song', num: n, text: str(s.t), sub: sub.join(' · ') };
+        if (opts.span && opts.span(row) > 1) row.span = 2;
+        rows.push(row);
         if (inc.bandNotes && l.bandNote) rows.push({ kind: 'note', text: str(l.bandNote) });
         if (inc.myCues && l.myCue) rows.push({ kind: 'cue', text: str(l.myCue) });
       });
     });
-    var pages = [], cur = [], section = '';
+    var pages = [], cur = [], used = 0, section = '';
+    var size = function (r) { return r && r.span > 1 ? r.span : 1; };
     rows.forEach(function (r, i) {
       // Keep a section title with its first song; keep notes with their song; a set that runs
       // onto the next page is labelled "(continued)" there.
-      var needs = r.kind === 'section' ? 2 : 1;
-      if (cur.length + needs > perPage && (r.kind === 'section' || r.kind === 'song')) {
-        pages.push(cur); cur = [];
-        if (r.kind === 'song' && section) cur.push({ kind: 'section', text: section + ' (CONTINUED)', continued: true });
+      var needs = r.kind === 'section' ? 1 + size(rows[i + 1]) : size(r);
+      if (used + needs > perPage && (r.kind === 'section' || r.kind === 'song')) {
+        pages.push(cur); cur = []; used = 0;
+        if (r.kind === 'song' && section) { cur.push({ kind: 'section', text: section + ' (CONTINUED)', continued: true }); used = 1; }
       }
       if (r.kind === 'section') section = r.text;
-      cur.push(r);
+      cur.push(r); used += size(r);
     });
     if (cur.length || !pages.length) pages.push(cur);
     var header = [str(opts.band), str(opts.gig), str(opts.date)].filter(Boolean).join(' · ');

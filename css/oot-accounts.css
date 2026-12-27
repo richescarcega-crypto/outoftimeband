@@ -534,6 +534,9 @@ body.oot-band-mode #oot-band-bar{display:flex;flex-shrink:0;align-items:center;g
 #oot-home-notices{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;box-sizing:border-box;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,77,109,.6);background:linear-gradient(135deg,rgba(255,77,109,.18),#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:'Exo 2',sans-serif;font-size:13px;}
 #oot-home-notices b{font-family:'Russo One',sans-serif;font-size:10.5px;letter-spacing:1px;color:#ffb3c0;}
 #oot-home-notices .hn-sub{font-size:11.5px;color:#b8c7e0;}
+/* RECEIPT-NOT-RED (Dec 27): only receipts (nothing needs me): the app's blue info card, not the red needs-you one. */
+#oot-home-notices[data-info]{border-color:rgba(74,158,255,.55);background:linear-gradient(135deg,rgba(74,158,255,.18),#0a1628);}
+#oot-home-notices[data-info] b{color:#9fc2ff;}
 /* Return trail: the drawer's own way out, and a Back-to chip on a screen reached from elsewhere. */
 #cal-drawer .cal-drawer-back{flex-shrink:0;min-width:44px;min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid rgba(245,197,24,.55);background:rgba(6,14,28,.85);color:#f5c518;font-family:'Russo One',sans-serif;font-size:12px;letter-spacing:.5px;cursor:pointer;touch-action:manipulation;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 body.light #cal-drawer .cal-drawer-back{background:#fff;color:#8a6200;border-color:#c99a00;}
@@ -554,6 +557,9 @@ body.light #oot-home-notices b{color:#b4123a !important;-webkit-text-fill-color:
 body.light #oot-home-notices span:not(.hn-sub){color:#3b0a16 !important;-webkit-text-fill-color:#3b0a16 !important;}
 body.light #oot-home-notices span.oot-count{color:#fff !important;-webkit-text-fill-color:#fff !important;}   /* the red count keeps its white figure */
 body.light #oot-home-notices .hn-sub{color:#4a5a78 !important;-webkit-text-fill-color:#4a5a78 !important;}
+body.light #oot-home-notices[data-info]{background:linear-gradient(135deg,#e3efff,#f7fbff) !important;color:#0b1830 !important;border-color:#2f6fd6 !important;}
+body.light #oot-home-notices[data-info] b{color:#1d4f9e !important;-webkit-text-fill-color:#1d4f9e !important;}
+body.light #oot-home-notices[data-info] span:not(.hn-sub){color:#0b1830 !important;-webkit-text-fill-color:#0b1830 !important;}
 body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-main{color:#fff !important;-webkit-text-fill-color:#fff !important;}
 body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-sub{color:#9fc2ff !important;-webkit-text-fill-color:#9fc2ff !important;}
 body.light.oot-band-mode #sc-home .home-alert-pill .home-alert-note{color:#b8c7e0 !important;-webkit-text-fill-color:#b8c7e0 !important;}
