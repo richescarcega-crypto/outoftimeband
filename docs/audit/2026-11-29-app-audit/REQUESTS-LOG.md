@@ -1713,3 +1713,15 @@ it in other places too: sentence structure and word choice.
 - **Done:** upright, the key is always bottom left, under the logo, matching the overview video; the header looks the same
   either way. Proof: browser CKS1. CHECKLIST CAL-KEY-ONE-SPOT.
 
+
+## 476 — Dec 27: the bandleader: the logo and band photo lessons mix old and current screens (TUT-BANDLOOK-STALE)
+
+- **Asked:** look at the change-your-logo / change-your-band-photo video; it mixes current screens with ones that no
+  longer exist.
+- **Found:** one lesson covers both (band-look; Find's Change logo and Change band photo open it). The live build
+  (edae6ac) has the new simple logo and photo sheets but still plays the Dec 25 take, filmed on the old sheets: Home and
+  the ⋮ menu are current, the sheets (0:12–1:07, 1:21–1:41, 2:13–2:24) are gone. The branch already has the re-filmed
+  take (a3fa0f9, 2:40, rev d0d657c7), checked frame by frame against today's app: all current, one take. It goes live
+  with the pending publish (93f9c5a).
+- **Proof:** browser TUT-LOOK, mediasheet MS1–MS6, help.browser; unit suite. CHECKLIST TUT-BANDLOOK-STALE; follow-up
+  TUT-BANDLOOK-UNDO-LINE (one line names a menu item that isn't shown).

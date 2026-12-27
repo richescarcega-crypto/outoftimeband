@@ -6938,3 +6938,28 @@ real worker code in stub mode on localhost, and type the words instead of saying
 - [x] **CAL-KEY-ONE-SPOT** (Dec 27, request 474; the bandleader: the key moved to the right, but the overview shows it on the left) Since CAL-KEY-OVER-LOGO (Dec 26) the Calendar key sat top right with no upcoming gig or rehearsal and jumped to the bottom left when the Next gig / Next rehearsal shortcuts showed. **Fix:** on a phone held upright it is always bottom left, under the logo; with nothing booked the logo takes the same size it has with the shortcuts, so the header looks the same either way and the key never sits on the logo. The return-to-this-month button takes the top right. Held sideways: unchanged. The shortcuts were not removed; they show only when a gig or rehearsal is ahead (by design, Dec 6). **Proof:** browser CKS1 at 360/412 upright and 800 sideways, with and without the shortcuts, plus a bandmate's phone. The overview video already shows the key on the left, so it needs no re-film.
 - [ ] **MIG3-FLYER-FLAKE** (found Dec 27, CI run on d6481c0, browser-6; passed on 93f9c5a the same morning) migration MIG3 read the familiar gig's flyer button as "Make flyer" though the copied flyer document exists (the test's own debug line: doc exists true). MIG5/5b/8 then fail because they build on MIG3; chatshare CS1 timed out on Mates in the same shard (CS1, cause still unknown). Likely a timing race: the day card's first server lookup answered "no flyer" before the copied flyer was readable. **Who gets stuck:** no customer (the r968 move runs once, by us); CI shows red and holds publishing. **Also:** the test's debug reads window._ootFlyerCache, which may not be on window, so "undef" proves nothing. **Fix proposal:** have the flyer button ask again (as it does for "loading") when a "none" answer comes within a few seconds of opening the band; read the cache through a helper in the debug line. **Proof:** MIG3 passes 10 runs in a row.
 
+
+## TUT-BANDLOOK-STALE: the logo and band photo lesson mixes old and current screens (the bandleader, Dec 27)
+- [x] **TUT-BANDLOOK-STALE** **Who got stuck:** a bandleader on the live app (edae6ac) who opens Change logo or Change
+  band photo, or the lesson "Add your band's logo and photo" from Help or Find. The live build has the simple Band logo
+  and Band photo sheets (MEDIA-SHEET-SIMPLE), but it still plays the Dec 25 take of band-look (2:34, rev 3dee3b12,
+  c705910), filmed on the old long sheets. Home, the ⋮ menu and Sam's phone in that take match today's app; the sheets
+  don't, so the video is part current, part gone. **Stale in the live take** (frames every 2 s and at each cue, compared
+  with today's app): 0:12–1:07 the old logo sheet (Choose a photo / Take a new photo / Recent photos list, "Cleaned up
+  for you" note, Framing for Home logo · Band bar icon, Original shape · Circle, the tagline field, Size on Home);
+  1:21–1:41 the old photo sheet (Choose a photo list, Fill the frame · Show the whole photo); 2:13–2:24 the old Change
+  logo sheet (Use a different image, Choose from band logos, Use this framing); the ⋮ menu's last row (Add social links,
+  now Words under the logo). **Found already fixed on the branch:** a3fa0f9 (Dec 27) re-filmed band-look end to end on
+  today's sheets (2:40, rev d0d657c7). Its frames were checked against today's app: one take, one build, no spliced
+  stills or older footage; every sheet, button and label is current. It reaches the band with the pending publish
+  (93f9c5a contains a3fa0f9). No other lesson films these sheets: band-pictures has no video; second-band was re-filmed
+  after MEDIA-SHEET-SIMPLE (LESSON-REFILM-MEDIA-SHEETS); the overview sets its art off camera, and its flyer photo
+  picker (3:57–4:16) is the flyer's own sheet, which is current. **Proof:** browser TUT-LOOK (the lesson's recorder, plain
+  run on today's app) and mediasheet MS1–MS6 pass; help.browser 4/4; unit suite (tutorial-scripts included) passes.
+  Before/after frames compared side by side (live take vs a3fa0f9 at 0:19/0:22, 0:43/0:47, 0:58/1:05, 1:34/1:44,
+  2:16/2:21). Not re-filmed again: nothing in a3fa0f9 is stale.
+- [ ] **TUT-BANDLOOK-UNDO-LINE** (found in the same review) band-look 0:51 says "Change picture has Undo round cut-out"
+  with Change picture ringed but its menu not opened, so Undo round cut-out is never on screen (HARD RULE 5). **Who
+  gets stuck:** a bandleader who wants the square logo back and has to find the item alone. **Fix:** at the next
+  re-film, open Change picture on that line with Undo round cut-out ringed (or drop the item's name from the line).
+  **Proof:** frame at the line shows the ringed item; TUT-LOOK asserts it.

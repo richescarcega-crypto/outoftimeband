@@ -2,7 +2,7 @@
 // your band: logo and band photo", on two phones, in template 2, paced by tutorial-paced.mjs. Harbor Street Band has its
 // five people and no logo or band photo yet, so Pat's Home shows "+ Add your logo" and "Add a band photo". It ends
 // "Next: Invite your musicians."
-// Pat (MEDIA-SHEET-SIMPLE, Dec 26; not yet re-filmed: CHECKLIST LESSON-REFILM-MEDIA-SHEETS): both Add buttons named and
+// Pat (MEDIA-SHEET-SIMPLE, Dec 26; re-filmed Dec 27, a3fa0f9: CHECKLIST LESSON-REFILM-MEDIA-SHEETS): both Add buttons named and
 // ringed → + Add your logo → Add picture → Choose from phone → an iPhone HEIC photo is turned away with the app's own
 // how-to → Add picture → Choose from phone → the PNG logo, cut out round by the app (Undo round cut-out is under Change
 // picture) → the preview is the Home logo → slide Zoom down → Save; the Add button is gone and the logo is in its place.
