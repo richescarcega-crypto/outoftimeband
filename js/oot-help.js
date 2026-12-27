@@ -175,7 +175,7 @@
       ] },
       { id: 'band', title: 'Your band & members', lessons: [
         { id: 'quick-start', title: 'Set up your band: songs, a gig, invites', aud: LEADER },
-        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:34', rev: '3dee3b12', burned: false },
+        { id: 'band-look', title: 'Add your band\'s logo and photo', aud: LEADER, file: 'tutorials/band-look', len: '2:40', rev: 'd0d657c7', burned: false },
         { id: 'band-pictures', title: 'Pick the Home photo from band pictures', aud: LEADER },
         // Dec 13: the first bandleader lesson. Includes the bandmate's side: the invite page, an account, Join band.
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:59', rev: '278960f0', burned: false },

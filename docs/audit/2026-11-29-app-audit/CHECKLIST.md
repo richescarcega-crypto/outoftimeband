@@ -6680,13 +6680,17 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   move and zoom. It stays hidden until its first picture shows (at most 0.4 s), so it no longer opens, jumps and
   scrolls. A late-arriving saved picture never replaces one just picked. **Proof:** MS5 (open to ready within 700 ms
   with the preview not moving), homegaps HG2 (a second photo picked straight after opening the sheet is the one saved).
-- [ ] **LESSON-REFILM-MEDIA-SHEETS** The lessons that film the old logo and photo sheets need re-filming (their scripts
+- [x] **LESSON-REFILM-MEDIA-SHEETS** The lessons that film the old logo and photo sheets need re-filming (their scripts
   and tests are updated where they're in the suite; the videos still show the old sheets): **band-look** (script
   rewritten: Add picture → Choose from phone, cut out round, Zoom, opens whole), **create-band** (script rewritten),
   **second-band** (script and test still name Choose a photo, Circle, Original shape and Show the whole photo; the test
   is not in the suite and was not changed), and **overview** (its art is set off camera, unchanged on screen). **Who
   gets stuck:** a bandleader following a lesson whose buttons are gone. **Proof:** the lessons re-recorded; their TRUTH
   checks name Change picture, Choose from phone and Zoom.
+  - [x] band-look re-filmed Dec 27 (2:40, rev d0d657c7): Add picture → Choose from phone (the HEIC photo turned away with
+    its how-to), the logo cut out round with Undo round cut-out under Change picture, Zoom, Save; the band photo opens
+    whole. Kit checks, TS-QUIET and tutorial-bandlook pass; frames watched. With second-band above, create-band retired
+    from Help and the overview's art set off camera, this item is done.
 
 ## CONTACTS-ADD-AT-TOP: + Add contact at the top of the opened Contacts list (the bandleader, Dec 26: "the add contacts button needs to be and remain at the top no matter how many contacts you have")
 - [x] **CONTACTS-ADD-AT-TOP** **Who got stuck:** a bandleader adding contacts on Mates. After each Save the list grew and

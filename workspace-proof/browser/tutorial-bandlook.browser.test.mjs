@@ -141,7 +141,9 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
     await P.tap(pat, addPic, 'Add picture');
     await choose.waitFor({ state: 'visible' });
     assert.match(flat(await choose.innerText()), /^🖼️ Choose from phone/);
-    await P.settle(pat);
+    // Re-film Dec 27 (TS-QUIET 3.55 s after "tap Add picture"): the kit's tap already holds the open menu 2 s; a
+    // settle on top doubled it, so the next line ("tap Choose from phone") now follows the tap's own hold.
+    await R.until(1, 0);
   };
   // Review Dec 14: every Choose from phone is tapped on its own line. The phone's own photo picker can't be filmed:
   // Playwright takes the chooser the tap opens (SHORTCUT: fileChooser.setFiles). A plain dim is held from the tap until
