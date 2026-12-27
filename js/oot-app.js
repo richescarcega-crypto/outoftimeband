@@ -15251,7 +15251,12 @@ function _ootFlyerReviewReasons(ev){
   var f = _ootFlyerCache[String(ev.id)];
   if(f === undefined){
     _ootFlyerCache[String(ev.id)] = null;
-    _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){ _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; _ootRefreshOpenGig(); }, function(){});
+    _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){
+      // MIG3-FLYER-FLAKE: "none" from the phone's own copy while online isn't known yet (a flyer saved elsewhere may not
+      // have arrived): leave it unknown so the button keeps asking, as _ootFlyerNeeds does, instead of saying "Make flyer".
+      if(!s.exists && s.metadata && s.metadata.fromCache && navigator.onLine !== false){ _ootFlyerCache[String(ev.id)] = undefined; return; }
+      _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; _ootRefreshOpenGig();
+    }, function(){ _ootFlyerCache[String(ev.id)] = undefined; });
     return null;
   }
   if(!f) return null;
@@ -27903,7 +27908,7 @@ function _r633CalendarGigActionRowHtml(ev){
   var setAccent = sl ? _slGradientForId(sl.id).stripe : '#4a9eff';
   return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">'+
     '<button type="button" class="r633-gig-action-pill r633-flyer-pill" data-flyer-gig="'+_escAttr(ev.id)+'" style="flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;">'+
-      '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>Make flyer</span></button>'+
+      '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>' + (_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'Make flyer') + '</span></button>'+
     '<button type="button" class="r633-gig-action-pill r633-setlist-pill"' + _ootSetlistPillAttrs(sl) + ' style="flex:1;min-width:0;background:rgba(74,158,255,.12);border:1px solid '+setAccent+';border-radius:8px;padding:8px 6px;color:'+setAccent+';font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;box-shadow:0 0 12px '+setAccent+'22;text-align:center;">'+
       '<span style="font-size:12px;line-height:1;" aria-hidden="true">&#9835;</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_r366Esc(setLabel)+'</span></button>'+
   '</div>';
