@@ -7182,6 +7182,8 @@ theme and to show the import toast, the reminder banner and the suggestion notic
 - [x] **HOW-LYRICS-WORK** (request 489): add, set to scroll, practice, Stage mode, in order, ticked for this song. Proof: songpage SPG1, lyricsstory LST2 (a guest's wording).
 - [x] **SETLIST-STAGE** (request 490): Stage mode on the open setlist, once, with the songs still to set. A leader had found out at the
   gig which songs don't scroll. No count while unknown or with no signal, and none for a guest. Proof: lyricsstory LST1 and LST2.
+- [x] **CAL-LOGO-SIZE** (request 491): the Calendar header's logo, and the initials of a band with none, are the size they are on the other
+  tabs, clear of the key with and without the Next gig pills. Proof: calkeyspot CKS1 at 360 and 412 px.
 - [ ] **LYRICS-LESSONS** Set lyrics to scroll, Practice this song and Stage mode have no filmed lesson, so How lyrics work shows no Watch
   button: a new musician has words only. **Proof once filmed:** the three buttons show and play (they follow each lesson's file).
 - [ ] **FILL-DETAILS-REFILM** the Find missing details lesson shows the old song page's buttons. A bandleader following it looks for

@@ -1816,7 +1816,7 @@ it in other places too: sentence structure and word choice.
   phone's own copy now shows at once; otherwise the space says "Checking for lyrics…". It is now in the song's ⋮ (487).
 - **486 (CONTACT-LETTERS)** Contacts with the A–Z index: no letter headings in the list, only the A–Z on the right. Built.
 
-## Requests 487 to 490 (Dec 27)
+## Requests 487 to 491 (Dec 27)
 
 - **487 (SONG-PAGE)** "The song detail should start with the name of the song ... then the artist then probably the time the
   beats per minute ... the notes can come below that and everything else should move to the menu"; "take add to setlist and add
@@ -1830,6 +1830,9 @@ it in other places too: sentence structure and word choice.
 - **490 (SETLIST-STAGE)** "you go to that setlist you bring it up and you select stage mode that's what makes sense to me and the
   tap along timing should have been something that you set up for each song". Stage mode is a button on the open setlist, with
   the number of songs whose lyrics still need setting. Built, not published.
+- **491 (CAL-LOGO-SIZE)** "the logo on the calendar app header is too small it's smaller than all the other ones". Two rules shrank it on
+  phones; it now matches the other tabs and the key stays under it. Built, not published.
+
 
 ## Request 492 (Dec 27)
 

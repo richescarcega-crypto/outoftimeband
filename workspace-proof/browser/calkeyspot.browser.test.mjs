@@ -86,6 +86,29 @@ async function eachSize(page, fn) {
   }
   await page.setViewportSize(PHONE.viewport);
 }
+/**
+ * CAL-LOGO-SIZE (the bandleader, Dec 27: "the logo on the calendar app header is too small it's smaller than all the other
+ * ones"): the logo, or the initials circle of a band with none, is the size it is on Setlists; upright it clears the key.
+ */
+async function sameLogo(page, part, label) {
+  const got = [];
+  for (const [w, hgt, size] of SIZES) {
+    await page.setViewportSize({ width: w, height: hgt });
+    await J.openTab(page, 'sets', '#setlists-menu-btn');
+    const sets = await box(page, '#sc-sets ' + part);
+    await J.openTab(page, 'cal', '#sc-cal .dc'); await page.waitForTimeout(400);
+    got.push({ w, size, sets, cal: await box(page, '#calendar-hero ' + part), key: await box(page, '#calendar-hero-menu-btn'), hero: await box(page, '#calendar-hero') });
+    if (process.env.OOT_VER_SHOTS) await page.screenshot({ path: `${process.env.OOT_VER_SHOTS}/callogo-${label.replace(/\W+/g, '-')}-${w}.png` });
+  }
+  await page.setViewportSize(PHONE.viewport);
+  console.log('[CAL-LOGO-SIZE]', label, JSON.stringify(got.map((g) => [g.size, g.sets && [g.sets.width, g.sets.height], g.cal])));
+  for (const g of got) {
+    assert.ok(g.cal && g.key && !meets(g.cal, g.key), label + ', ' + g.size + ': clear of the key ' + JSON.stringify(g));
+    if (g.w > 600) continue;   // sideways the Calendar has its own one-band header
+    assert.ok(Math.abs(g.cal.width - g.sets.width) < 1 && Math.abs(g.cal.height - g.sets.height) < 1, label + ', ' + g.size + ': the same size as on Setlists ' + JSON.stringify(g));
+    assert.ok(g.cal.y >= g.hero.y, label + ', ' + g.size + ': inside the header');
+  }
+}
 /** Opens the key; returns its rows (word, icon class, in view) and closes it with its ×. */
 async function keyRows(page) {
   await page.click('#calendar-hero-menu-btn');
@@ -111,6 +134,8 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
   const page = rich.page;
   await J.startBand(rich, 'Rich Ferreira', 'rich@lanterns.example.test', BAND);
 
+  await sameLogo(page, '.oot-hero-mark', 'initials, no pills');
+
   // The band's logo, added on Home as a bandleader does.
   await J.openTab(page, 'home', '#oot-home-logo');
   await page.click('#oot-home-logo .oot-logo-add, #oot-home-logo .oot-logo-edit, #oot-band-logo');
@@ -129,6 +154,7 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
     assert.equal(h.pills.length, 0, label + ': no pills yet');
     assertClear(h, label + ', no pills');
   });
+  await sameLogo(page, '.oot-hero-logo', 'logo, no pills');
   // …and on another month, with the return button showing.
   await J.toMonth(page, 1);
   await eachSize(page, async (h, label) => { assert.ok(h.today, label + ': the return button shows on another month'); assertClear(h, label + ', no pills, another month'); });
@@ -167,6 +193,7 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
     if (w < 600) assert.ok(h.key.y >= h.logo.y + h.logo.height && h.key.x < h.hero.x + h.hero.width / 2, label + ': the key is under the logo, on the left (Rich, Dec 10)');
     else assert.ok(h.key.x + h.key.width <= Math.min(...h.pills.map((p) => p.x)), label + ': the key is just left of the pills');
   });
+  await sameLogo(page, '.oot-hero-logo', 'logo, with pills');
   await J.toMonth(page, 1);
   await eachSize(page, async (h, label) => assertClear(h, label + ', pills, another month'));
   await J.toMonth(page, 0);
