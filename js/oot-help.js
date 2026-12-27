@@ -171,7 +171,7 @@
       { id: 'start', title: 'Start here', lessons: [
         // 'start-band' (Create your band) and 'invited' (Got an invite?) retired Dec 13 (second-band and invite teach them).
         { id: 'phone-setup', title: 'Get ' + NAME + ' on your phone', aud: ALL },   // Show me: Home Screen, then alerts ('install', 'alerts': ALIASES)
-        { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:14', rev: 'd7929f73', burned: false },
+        { id: 'profile-photo', title: 'Add your profile photo', aud: ALL, file: 'tutorials/profile-photo', len: '1:14', rev: 'fba13843', burned: false },
         { id: 'unavailable', title: 'Mark the dates you can\'t make', aud: ALL },
         { id: 'pay-me', title: 'Tell the band how to pay you', aud: ALL, file: 'tutorials/pay-me', len: '1:16', rev: 'c5f28cf3', burned: false }
       ] },
@@ -187,7 +187,7 @@
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:07', rev: '8af95446', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:18', rev: 'e5bf2016', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
-        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:10', rev: '24e2301f', burned: false }
+        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:17', rev: 'f6b2a1d4', burned: false }
       ] },
       { id: 'cal', title: 'Calendar & rehearsals', lessons: [
         { id: 'phone-calendar', title: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:22', rev: '1a61a044', burned: false },
@@ -199,9 +199,9 @@
       ] },
       { id: 'gigs', title: 'Gigs', lessons: [
         // TUT-OFFER (Dec 25): GIG-OFFER is live. Send the offer, read the answers, book it (or delete it).
-        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '1:49', rev: '33735d29', burned: false },
+        { id: 'gig-offer', title: 'Send a gig offer, then book it', aud: ALL, file: 'tutorials/gig-offer', len: '1:59', rev: '8ae36370', burned: false },
         { id: 'answer-offer', title: 'Answer a gig offer', aud: ALL },
-        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:10', rev: 'e9728325', burned: false },
+        { id: 'book-gig', title: 'Book a gig', aud: LEADER, file: 'tutorials/book-gig', len: '1:08', rev: '8223b5ac', burned: false },
         // Request 307 (tutorial proposal, approved Dec 17): the change-and-cancel video, filmed Dec 14.
         { id: 'change-gig', title: 'Change or cancel a gig', aud: LEADER, file: 'tutorials/change-gig', len: '2:14', rev: 'e3e46fe1', burned: false },
         { id: 'sub-gig', title: 'Bring in a sub for a gig', aud: LEADER, file: 'tutorials/sub-gig', len: '2:23', rev: '31c09f44', burned: false },

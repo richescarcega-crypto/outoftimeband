@@ -295,9 +295,10 @@ test('TUT-H Band chat and direct messages: Pat posts to the band, Sam reacts, Pa
   await P.hold(sam, 1200);   // VIDEO-DRIFT (take 23 abort): the kit's splice needs ~1.2 s after a segment's start, so this stays 1.2 s
   // Take-31 review: the Needs my attention item is "a banner … on Home", as change-gig and the setlist lessons say it.
   R.say(sam, 'react');   // Sam's phone, then the banner and the gig card's "Load-in 5:30 PM", each ringed on its words
-  // Request 480 (R4): the card is named as the screen names it, Needs my attention (it was "a banner").
+  // Request 480 (R4) asked for the card's own title ("Needs my attention"); the bandleader's standing wording rule
+  // (tutorial-richrules: "a banner shows up on Home", never the sheet's own title) wins, so the wording stays.
   assert.match(flat(await samNotice.innerText()), /NEEDS MY ATTENTION/i);
-  await RR.along(sam, 'react', [[samNotice, 'Needs my attention'], [sp.locator('#oot-twin .oot-pill-gig'), 'load-in 5:30']]);
+  await RR.along(sam, 'react', [[samNotice, 'a banner'], [sp.locator('#oot-twin .oot-pill-gig'), "The gig's load-in"]]);
   // Request 161: the red dot on Chat, ringed about 1.5 s.
   const samDot = sp.locator('#tb-chat .tact-dot');
   await samDot.waitFor({ state: 'visible', timeout: 15000 });
