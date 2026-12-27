@@ -398,6 +398,25 @@ test('AL1 legacy (r968): the shared availability list is still read and the blac
   await s.ctx.close();
 });
 
+// DATE-UTC-SLICE (Dec 27): a phone east of UTC (Berlin) marks a range on the r968 sheet; each day is saved on its own
+// date, not a day early. (Band mode was already right: js/oot-availability.js expandRange counts local days.)
+test('AL2 legacy (r968) in Berlin: a blackout range saves the days picked, not the day before each', async () => {
+  await resetData();
+  const s = await newMusicianPage('AL2-berlin', server.origin, { timezoneId: 'Europe/Berlin' });
+  await openApp(s.page, '', server.origin);
+  await s.page.click('#tb-cal');
+  await s.page.evaluate((d) => { CY = Number(d.slice(0, 4)); CM = Number(d.slice(5, 7)) - 1; rCal(); openNewEventModal(Number(d.slice(8, 10))); }, D4);
+  await s.page.locator('#eex button', { hasText: 'BLACKOUT' }).click();
+  await s.page.waitForSelector('#gd-body #bo-start');
+  await s.page.fill('#gd-body #bo-start', D4);
+  await s.page.fill('#gd-body #bo-end', dayKey(6));
+  await s.page.locator('#gd-body button.sb').last().click();
+  await s.page.waitForFunction(() => (events || []).filter((e) => e.type === 'blackout').length >= 3, null, { timeout: 10000 });
+  const days = await s.page.evaluate(() => events.filter((e) => e.type === 'blackout').map((e) => e.date).sort());
+  assert.deepEqual(days, [D4, dayKey(5), dayKey(6)], 'the days picked, in Berlin');
+  await s.ctx.close();
+});
+
 test('AB5 whole run: no production traffic, no unexpected hosts, no page errors', () => {
   assertCleanRun({ allowLegacyPush: ['AL1'] });
 });
