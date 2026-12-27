@@ -15,13 +15,13 @@
     { "id": "who", "who": "pat", "text": "At the top: Sam Okafor, on bass, is busy from 6:00 to 9:00 PM." },
     { "id": "only", "who": "pat", "text": "Only the time is shared. If you book this day, line up a sub." },
     { "id": "gig", "who": "pat", "text": "Owners and admins book gigs; anyone can send a Gig offer. Tap Gig.", "taps": ["Gig"] },
-    { "id": "warn", "who": "pat", "text": "Before the gig opens, a note says Sam is busy that day." },
+    { "id": "warn", "who": "pat", "text": "Before the gig opens, a note warns about that day." },
     { "id": "warn2", "who": "pat", "text": "Sam is busy 6 to 9 PM. Book anyway, or line up a sub." },
     { "id": "choose", "who": "pat", "text": "To pick another day instead, tap Choose different date.", "taps": ["Choose different date"] },
     { "id": "close", "who": "pat", "text": "Tap the X to close this screen." },
     { "id": "agenda", "who": "pat", "text": "The Agenda list shows busy time too. Tap Agenda.", "taps": ["Agenda"] },
     { "id": "row", "who": "pat", "text": "On December 18, Sam Okafor, on bass, from 6:00 to 9:00 PM." },
-    { "id": "chip", "who": "pat", "text": "The silver Busy chip marks a bandmate's busy time, never what it is." },
+    { "id": "chip", "who": "pat", "text": "The silver Busy chip shows when a bandmate is busy, never why." },
     { "id": "next", "who": "pat", "text": "Next: Find a rehearsal date everyone can make." }
   ]
 }
