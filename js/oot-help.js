@@ -162,7 +162,7 @@
   // (only a Show me walkthrough lists it), never shown as a dead "Coming soon" row. The filming queue is LESSONS-STATUS.md.
   var TUTORIALS = {
     overview: { id: 'overview', title: 'Watch the overview', sub: 'An app for the whole band: plan it once, everyone knows what\'s next.', aud: ALL,
-      file: 'tutorials/overview', len: '9:15', rev: '7a1b0479', burned: false },   // narrated, no captions in the picture
+      file: 'tutorials/overview', len: '9:10', rev: '5edb8405', burned: false },   // narrated, no captions in the picture
     topics: [
       // START-HERE (the bandleader, Dec 25: "Go with your recommendation"; TUTORIALS-REORG.md): what a new member does
       // first, on their own phone. Owners and admins also see Set up your band at the top (JOB_GROUPS' leadOnly); it
