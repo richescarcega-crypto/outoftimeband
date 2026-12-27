@@ -6169,13 +6169,15 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   proposal; the bandmate's Home asks for the vote), plus the updated rehearsalflow, galaxyreview, guestui, gigoffer,
   gigofferdelete, rehvotecard, menuconsistency and the proposal stories; unit FIND1/FIND2. Pictures (not committed):
   calmenu-pictures/, before and after, dark and light.
-- [ ] **CAL-MENU-REFILM** (batched re-film; don't film alone) **propose-rehearsal** (Find a rehearsal date everyone can
+- [x] **CAL-MENU-REFILM** (batched re-film; don't film alone) **propose-rehearsal** (Find a rehearsal date everyone can
   make) says and taps "New rehearsal proposal" in Calendar ⋮, which is gone. Its script now has "From the menu, tap
   Rehearsal proposals." and a new line "add": "At the top of the list, tap New proposal."; the test walks it. Needs new
   narration for "new" and "add". Re-film with REH-VOTE-CARD-REFILM (same lesson). The gig-offer lesson starts from
   Calendar → a day → Gig offer, so its words don't change. Lessons that open Calendar ⋮ only off camera
   (notifications) need nothing. **Who gets stuck:** a musician following the video looks for a menu row that isn't
   there. **Proof:** re-filmed (OOT_RECORD_TUTORIAL=1), frame-reviewed under the HARD RULES, TS-QUIET passes.
+  - [x] propose-rehearsal re-filmed Dec 27 (2:47, rev de9af917): Calendar ⋮ → Rehearsal proposals → + New proposal, the
+    Answer by field on the form. Kit checks, TS-QUIET and tutorial-proposerehearsal pass; frames watched.
 
 ## REH-VOTE-HOME-CARD: the rehearsal vote card on Home (the bandleader, Dec 26: "Yes build the rehearsal card like the pictures")
 - [x] **REH-VOTE-HOME-CARD** A bandmate who owes a vote on an open rehearsal proposal had only a small red REHEARSAL VOTE
@@ -6205,7 +6207,7 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
     "You answered both dates"). Updated for the card: homevote (HV1: the tile a day after voting, "All in · Pat picks",
     the strip with a rehearsal booked), proposal-ink, guide-propose-rehearsal, tutorial-proposerehearsal,
     tutorial-notifications. Pictures (not committed): the real app at 390 and 360 px, dark and light, before and after.
-- [ ] **REH-VOTE-CARD-REFILM** Two filmed lessons show the old red REHEARSAL VOTE tile: **propose-rehearsal** (Find a
+- [x] **REH-VOTE-CARD-REFILM** Two filmed lessons show the old red REHEARSAL VOTE tile: **propose-rehearsal** (Find a
   rehearsal date everyone can make: Sam taps "Your vote needed", then Vote; Pat taps the pill's "All in · pick the date")
   and **notifications** (Read reminders and choose your alerts: the "reh" line rings the red REHEARSAL VOTE strip).
   propose-rehearsal's script is rewritten for the card (Choose dates; back on Home the card shows Sam's answer; Pat taps
@@ -6218,6 +6220,10 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   - [x] notifications re-filmed Dec 27 (2:19, rev c936318d): the "reh" line rings Home's blue rehearsal vote card (Choose
     dates); the reminder banner opens the proposal's status sheet with Vote. Kit checks, TS-QUIET and tutorial-
     notifications pass; frames watched.
+  - [x] propose-rehearsal re-filmed Dec 27 (rev de9af917) on the branch build with REH-CARD-TAP and REH-DELETE: Sam votes
+    from Home's blue card (Choose dates); Pat taps the card itself (the See who's in row is gone; the line now says "tap
+    the card") and the Proposal status sheet shows the pinned red delete can. Its "confirmed" line is now "A green note
+    says Rehearsal confirmed." (the longer line outlasted the note: TOAST-HELD). Both lessons done.
 - [x] **REH-VOTE-BY** The approved picture says "From Pat · vote by Fri, Jan 1", but a rehearsal proposal had no
   answer-by date (js/oot-rehearsal.js: only the dates themselves), so the card said "From Pat · N of M answered". **Who
   got stuck:** a bandleader who wanted answers before a set day had to say so in a Nudge note. **Built (Dec 26, the

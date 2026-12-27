@@ -305,7 +305,7 @@ test('TUT-R Find a rehearsal date: Pat proposes two dates, Sam votes from Home, 
   if (RECORD) await p.waitForTimeout(1500);
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
-  // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal card; the card opens the answers (REH-CARD-TAP: the See who's in row is gone; the dots2 line needs new words).
+  // REQUEST 225: once everyone has answered, Pat's Home says so on the rehearsal card; the card opens the answers (REH-CARD-TAP: the See who's in row is gone; dots2 says "tap the card").
   R.say(pat, 'ready');
   await RR.along(pat, 'ready', [[patCard.locator('.rvc-sub'), 'Everyone has answered']]);
   R.say(pat, 'dots2');
