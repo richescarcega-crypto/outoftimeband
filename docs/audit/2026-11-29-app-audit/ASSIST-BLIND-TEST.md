@@ -508,3 +508,21 @@ venue the band hasn't saved; a capital or lowercase "the"; lowercase words; befo
   {"id":"V08","role":"owner","text":"um so I got a gig proposal, it's at the canyon club, uh, January 30th, load in is at 6 and we start at 8, and they pay $500","action":"gigOffer","expect":{"date":"2027-01-30","venue":"Canyon Club","loadin":"18:00","settime":"20:00","terms":{"cents":50000}},"extraOk":["title","notes","terms.fee"]}
 ]
 ```
+
+## Run E (Dec 27, 00:10 UTC, gpt-oss-120b, run once): the fair set after the D fixes
+
+Set E was written before any change made from D's failures. This is its only run. It ran on f9ce13a, the branch head,
+which carries the D fixes (cb7c52e) and the Canyon Club venue fix (set V). Neither was written with set E's messages
+in view. CI run 52029647877.
+
+| Set | Pass (all four) | Right action | Nothing invented | Nothing missed | Role | Privacy | Card right as shown |
+|---|---|---|---|---|---|---|---|
+| **E (fair, run once)** | **20/20** | 20/20 | **20/20** | 20/20 | 20/20 | 20/20 | **14/14** (6 rightly had no card) |
+
+- Workers AI answered 18 of the 20. Twice it returned `ai-unavailable`, and the worker answered those two with its
+  rules-only fallback, as the live app does. Both were scored and both passed. On the model alone that is 18/18.
+- 19 requests, 1,573 Neurons (free allowance).
+
+**Decision (by the rule set before the run):** E reached 17/20 or better with nothing invented, so the live Assistant
+*can* drop the check-before-saving card. The switch is the bandleader's call (it changes what members see); nothing has
+been switched yet.
