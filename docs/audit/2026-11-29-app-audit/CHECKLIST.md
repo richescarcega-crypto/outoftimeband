@@ -6451,6 +6451,9 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
   musician watching either lesson sees a strip Mates no longer shows. **Proof:** both re-filmed
   (OOT_RECORD_TUTORIAL=1) and frame-reviewed under the HARD RULES; the overview belongs in the batched re-film
   (OVERVIEW-ASSISTANT, LESSON-SWITCH-NAME). The lesson band has six contacts, so neither lesson shows the search box.
+  - [x] contacts re-filmed Dec 27 (2:11, rev 24e2301f) on the compact strip, with + Add contact at the top of the opened
+    list (CONTACTS-ADD-AT-TOP, the branch build that ships next). Kit checks, TS-QUIET and tutorial-contacts pass;
+    frames watched. The overview is the last part of this item.
 - [ ] **CONTACTS-200-SPEED** The list draws every card again when a row opens or a contact arrives. The tests go to
   18 contacts and the design pictures to 33; 200 on an older phone hasn't been measured. **Who gets stuck:** a band with a very long address book on
   a slow phone, tapping a contact. **Proof of a fix:** a browser test that adds 200 contacts (the leader through + Add

@@ -185,7 +185,7 @@
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:20', rev: '6a3c1f63', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:20', rev: '10101928', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
-        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:11', rev: '8b21abc1', burned: false }
+        { id: 'contacts', title: 'Call, text or email from band contacts', aud: ALL, file: 'tutorials/contacts', len: '2:11', rev: '24e2301f', burned: false }
       ] },
       { id: 'cal', title: 'Calendar & rehearsals', lessons: [
         { id: 'phone-calendar', title: 'Put band dates in your phone\'s calendar', aud: ALL, file: 'tutorials/phone-calendar', len: '2:30', rev: 'b6e54c30', burned: false },
