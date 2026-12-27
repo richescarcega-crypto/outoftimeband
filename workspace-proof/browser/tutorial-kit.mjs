@@ -330,7 +330,7 @@ export function recorder(L) {
   /** Request 322 (the bandleader, Dec 19): closing a screen needs no line of its own ("no need to tell the viewer to tap
    *  the X"). The tap is still shown (outline and ripple), but it doesn't count as the current line's tap. Use it only
    *  for closing (an X, a Back, the same pill again), never for a step the lesson teaches. */
-  const closeTap = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); if (RECORD) await pressed(s, loc); else await loc.click(); };
+  const closeTap = async (s, loc) => { await loc.waitFor({ state: 'visible', timeout: 15000 }); freeTap = true; if (RECORD) await pressed(s, loc); else await loc.click(); freeTap = false; };   // TAKE-QA F: a close with no line isn't timed to one
   /** Point at something the line talks about without tapping it. */
   /** Recording only: if a toast lies over what the line points at, wait for it to fade (Rich: never hide a toast). */
   const uncover = async (s, loc) => {
