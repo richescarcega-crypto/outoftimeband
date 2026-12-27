@@ -6825,7 +6825,7 @@ real worker code in stub mode on localhost, and type the words instead of saying
   gig); all three said not in Start here. It keeps the Bandleader pill (C proposed Everyone; the film books a gig, which
   musicians can't do). Listed only where the Assistant is offered (`when`, the same switch as Home ⋮ → Assistant), in
   Help and in Find. Proof: help.unit HELP-U1/U2/U3/U5, find.unit FIND1, browser/assist-ai AI1 (listed, 1:39, last
-  playable row under its heading), help.browser HELP1 (not listed where it's off). **Still open (ASSIST-LESSON-NEXT-LINE):**
+  playable row under its heading), help.browser HELP1 (not listed where it's off). **ASSIST-LESSON-NEXT-LINE, done Dec 27:** second-band now ends "That's it for this lesson. You'll find them all in Help & tutorials.", true whether the Assistant lesson follows or not (tools/tutorials/resay-next.mjs, the lesson's own voice; rev f7e43dad; TS1 passes). Was:
   second-band's closing line still says "That's the last lesson" where the Assistant lesson now follows it; one
   re-voiced line ("Next: Ask the Assistant."). **Who gets stuck:** no one is blocked; the line is just untrue where the
   Assistant is on. **Proof:** TS1 with the new line.) The new **Ask the Assistant** lesson

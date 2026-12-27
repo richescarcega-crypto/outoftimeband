@@ -243,7 +243,7 @@
       ] },
       { id: 'account', title: 'Your bands & account', lessons: [
         { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:19', rev: 'c936318d', burned: false },
-        { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '5:02', rev: 'b650d25b', burned: false },
+        { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '5:02', rev: 'f7e43dad', burned: false },
         // ASSIST-LESSON-HELP-ROW (Dec 27, the bandleader: of course it goes in Help; its place set by a three-designer
         // review). Last under Your bands & account, after second-band: it's opened from Home ⋮ like this heading's other
         // rows, it shortcuts forms taught earlier, and its closing line ("That's the last lesson") stays true only as the

@@ -1,355 +1,355 @@
 {
-  "title": "Start or join a second band, and switch between them",
-  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
-  "voice": "af_bella (voice two, TUT-RECUT rule 5)",
-  "band": "Harbor Street Band (fictional), and Dana's new band, The Low Tide Trio (fictional), with Pat Rivera and Maya Torres (fictional, new to the app)",
-  "note": "Request 140 (Dec 13), re-scripted Dec 24 for the lesson band: Dana Reyes, a musician (sax) in Harbor Street Band, starts The Low Tide Trio from Home ⋮ (any member can; Dana becomes its owner), gives it a logo and photo from the new Home's Add buttons, invites her bandleader Pat, already in the app (signed in, so the link asks Join The Low Tide Trio?), and someone new (Maya: Create an account and join), one link each because links work once, makes Pat an Admin of the trio, then switches between the two bands. Every other lesson shows the Trio already running, as this lesson leaves it. Checked against the rules: songs (library), gigs (events), chat (messages) and pay live under each band and are read only by that band's members, so nothing crosses between bands. Points to Make it your band and Invite your musicians for the details.",
-  "lines": [
-    {
-      "id": "hook",
-      "who": "dana",
-      "text": "Start a second band in the same app, and switch between your bands."
-    },
-    {
-      "id": "hook2",
-      "who": "dana",
-      "text": "Dana plays sax in Harbor Street Band, and is starting a trio."
-    },
-    {
-      "id": "anyone",
-      "who": "dana",
-      "text": "Musicians can start a band too, not just admins. Dana becomes its owner."
-    },
-    {
-      "id": "dots",
-      "who": "dana",
-      "text": "To start the new band, tap the three dots at the top."
-    },
-    {
-      "id": "more",
-      "who": "dana",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-    },
-    {
-      "id": "create",
-      "who": "dana",
-      "text": "Then tap Create another band.",
-      "taps": [
-        "Create another band"
-      ]
-    },
-    {
-      "id": "name",
-      "who": "dana",
-      "text": "Name it The Low Tide Trio, then tap Create my band.",
-      "taps": [
-        "Create my band"
-      ]
-    },
-    {
-      "id": "welcome",
-      "who": "dana",
-      "text": "A green note says Start with your logo and band photo."
-    },
-    {
-      "id": "addlogo",
-      "who": "dana",
-      "text": "To add a logo, tap Add your logo.",
-      "taps": [
-        "Add your logo"
-      ]
-    },
-    {
-      "id": "logoadd",
-      "who": "dana",
-      "text": "To pick a picture, tap Add picture.",
-      "taps": [
-        "Add picture"
-      ]
-    },
-    {
-      "id": "logopick",
-      "who": "dana",
-      "text": "Then tap Choose from phone, and pick the trio's logo.",
-      "taps": [
-        "Choose from phone"
-      ]
-    },
-    {
-      "id": "logocircle",
-      "who": "dana",
-      "text": "The app spots a round badge like this one and cuts it out round."
-    },
-    {
-      "id": "logoorig",
-      "who": "dana",
-      "text": "For the square back, Change picture has Undo round cut-out."
-    },
-    {
-      "id": "logosave",
-      "who": "dana",
-      "text": "To keep it, tap Save.",
-      "taps": [
-        "Save"
-      ]
-    },
-    {
-      "id": "logosaved",
-      "who": "dana",
-      "text": "A green note says Band logo saved. Its Add button is gone."
-    },
-    {
-      "id": "addphoto",
-      "who": "dana",
-      "text": "To add a photo, tap Add a band photo.",
-      "taps": [
-        "Add a band photo"
-      ]
-    },
-    {
-      "id": "photoadd",
-      "who": "dana",
-      "text": "Tap Add picture again.",
-      "taps": [
-        "Add picture"
-      ]
-    },
-    {
-      "id": "photopick",
-      "who": "dana",
-      "text": "Then tap Choose from phone, and pick a photo of the band.",
-      "taps": [
-        "Choose from phone"
-      ]
-    },
-    {
-      "id": "photowhole",
-      "who": "dana",
-      "text": "It opens showing the whole photo, so all three musicians are in it."
-    },
-    {
-      "id": "photowhole2",
-      "who": "dana",
-      "text": "To fill the frame instead, you'd slide Zoom up."
-    },
-    {
-      "id": "photosave",
-      "who": "dana",
-      "text": "To keep it, tap Save.",
-      "taps": [
-        "Save"
-      ]
-    },
-    {
-      "id": "photosaved",
-      "who": "dana",
-      "text": "A green note says Band photo saved. That button is gone too."
-    },
-    {
-      "id": "changefit",
-      "who": "dana",
-      "text": "To change the photo later, tap the three dots on Home.",
-      "menuAgain": true
-    },
-    {
-      "id": "changephoto",
-      "who": "dana",
-      "text": "To zoom it or pick another, tap Change band photo.",
-      "taps": [
-        "Change band photo"
-      ]
-    },
-    {
-      "id": "lookvideo",
-      "who": "dana",
-      "text": "For framing and size tips, watch Add your band's logo and photo."
-    },
-    {
-      "id": "menuclose",
-      "who": "dana",
-      "text": "Tap the X to close this screen."
-    },
-    {
-      "id": "menuclose2",
-      "who": "dana",
-      "text": "The menu is back. Tap the X to close it too."
-    },
-    {
-      "id": "invitehow",
-      "who": "dana",
-      "text": "Now invite people. Each link works once, so make one per person."
-    },
-    {
-      "id": "mates",
-      "who": "dana",
-      "text": "To invite, tap Mates.",
-      "taps": [
-        "Mates"
-      ]
-    },
-    {
-      "id": "jolink",
-      "who": "dana",
-      "text": "For your bandleader Pat, tap Invite a musician.",
-      "taps": [
-        "Invite a musician"
-      ]
-    },
-    {
-      "id": "jofor",
-      "who": "dana",
-      "text": "Type Pat's name, then tap Create invitation link.",
-      "taps": [
-        "Create invitation link"
-      ]
-    },
-    {
-      "id": "jocopy",
-      "who": "dana",
-      "text": "To send it to Pat, tap Text it.",
-      "taps": [
-        "Text it"
-      ]
-    },
-    {
-      "id": "jotext",
-      "who": "dana",
-      "text": "Text it opens your messages app with the link. Send it to Pat."
-    },
-    {
-      "id": "another",
-      "who": "dana",
-      "text": "For Maya's link, tap Invite another.",
-      "taps": [
-        "Invite another"
-      ]
-    },
-    {
-      "id": "mayalink",
-      "who": "dana",
-      "text": "Maya is new to the app. Make and text Maya's link the same way."
-    },
-    {
-      "id": "jophone",
-      "who": "pat",
-      "text": "On Pat's phone, Pat opens the link."
-    },
-    {
-      "id": "joscreen",
-      "who": "pat",
-      "text": "Pat is signed in already, so it asks: Join The Low Tide Trio?"
-    },
-    {
-      "id": "jojoin",
-      "who": "pat",
-      "text": "To say yes, Pat taps Join band.",
-      "taps": [
-        "Join band"
-      ]
-    },
-    {
-      "id": "jojoined",
-      "who": "pat",
-      "text": "A green note says You joined The Low Tide Trio."
-    },
-    {
-      "id": "joswitch",
-      "who": "pat",
-      "text": "To see both bands, Pat taps Bands.",
-      "taps": [
-        "Bands"
-      ]
-    },
-    {
-      "id": "jolist",
-      "who": "pat",
-      "text": "Pat's list now shows Harbor Street Band and The Low Tide Trio."
-    },
-    {
-      "id": "maya",
-      "who": "maya",
-      "text": "On Maya's phone, Maya opens the link and sees the invitation."
-    },
-    {
-      "id": "mayasteps",
-      "who": "maya",
-      "text": "Maya creates an account and joins. Invite your musicians shows each step."
-    },
-    {
-      "id": "closeback",
-      "who": "dana",
-      "text": "Back on Dana's phone, Pat and Maya now appear on Mates."
-    },
-    {
-      "id": "padmin",
-      "who": "dana",
-      "text": "Only owners and admins can change roles. Tap the three dots by Pat's name."
-    },
-    {
-      "id": "padmore",
-      "who": "dana",
-      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-    },
-    {
-      "id": "padmin2",
-      "who": "dana",
-      "text": "Tap Change role."
-    },
-    {
-      "id": "padmin3",
-      "who": "dana",
-      "text": "For Pat, pick Admin, so Pat can help run the trio."
-    },
-    {
-      "id": "padmin4",
-      "who": "dana",
-      "text": "Role updated: Pat is an Admin of the trio now."
-    },
-    {
-      "id": "twobands",
-      "who": "dana",
-      "text": "With two bands, you move between them with Bands."
-    },
-    {
-      "id": "switch",
-      "who": "dana",
-      "text": "To see both bands, tap Bands.",
-      "taps": [
-        "Bands"
-      ]
-    },
-    {
-      "id": "both",
-      "who": "dana",
-      "text": "One app and one sign-in for all your bands."
-    },
-    {
-      "id": "pick",
-      "who": "dana",
-      "text": "To go back, tap Harbor Street Band.",
-      "taps": [
-        "Harbor Street Band"
-      ]
-    },
-    {
-      "id": "own",
-      "who": "dana",
-      "text": "Each band's songs, calendar, chat and pay are kept separate."
-    },
-    {
-      "id": "nothing",
-      "who": "dana",
-      "text": "Nothing crosses between bands. Maya isn't on Harbor Street's Mates."
-    },
-    {
-      "id": "removed",
-      "who": "dana",
-      "text": "If you're removed from one band, your other bands stay just as they were."
-    },
-    {
-      "id": "next",
-      "who": "dana",
-      "text": "That's the last lesson. You'll find them all in Help & tutorials."
-    }
-  ]
+ "title": "Start or join a second band, and switch between them",
+ "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge, Thu 6:20 PM, Harbor Street Band)",
+ "voice": "af_bella (voice two, TUT-RECUT rule 5)",
+ "band": "Harbor Street Band (fictional), and Dana's new band, The Low Tide Trio (fictional), with Pat Rivera and Maya Torres (fictional, new to the app)",
+ "note": "Request 140 (Dec 13), re-scripted Dec 24 for the lesson band: Dana Reyes, a musician (sax) in Harbor Street Band, starts The Low Tide Trio from Home ⋮ (any member can; Dana becomes its owner), gives it a logo and photo from the new Home's Add buttons, invites her bandleader Pat, already in the app (signed in, so the link asks Join The Low Tide Trio?), and someone new (Maya: Create an account and join), one link each because links work once, makes Pat an Admin of the trio, then switches between the two bands. Every other lesson shows the Trio already running, as this lesson leaves it. Checked against the rules: songs (library), gigs (events), chat (messages) and pay live under each band and are read only by that band's members, so nothing crosses between bands. Points to Make it your band and Invite your musicians for the details.",
+ "lines": [
+  {
+   "id": "hook",
+   "who": "dana",
+   "text": "Start a second band in the same app, and switch between your bands."
+  },
+  {
+   "id": "hook2",
+   "who": "dana",
+   "text": "Dana plays sax in Harbor Street Band, and is starting a trio."
+  },
+  {
+   "id": "anyone",
+   "who": "dana",
+   "text": "Musicians can start a band too, not just admins. Dana becomes its owner."
+  },
+  {
+   "id": "dots",
+   "who": "dana",
+   "text": "To start the new band, tap the three dots at the top."
+  },
+  {
+   "id": "more",
+   "who": "dana",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
+   "id": "create",
+   "who": "dana",
+   "text": "Then tap Create another band.",
+   "taps": [
+    "Create another band"
+   ]
+  },
+  {
+   "id": "name",
+   "who": "dana",
+   "text": "Name it The Low Tide Trio, then tap Create my band.",
+   "taps": [
+    "Create my band"
+   ]
+  },
+  {
+   "id": "welcome",
+   "who": "dana",
+   "text": "A green note says Start with your logo and band photo."
+  },
+  {
+   "id": "addlogo",
+   "who": "dana",
+   "text": "To add a logo, tap Add your logo.",
+   "taps": [
+    "Add your logo"
+   ]
+  },
+  {
+   "id": "logoadd",
+   "who": "dana",
+   "text": "To pick a picture, tap Add picture.",
+   "taps": [
+    "Add picture"
+   ]
+  },
+  {
+   "id": "logopick",
+   "who": "dana",
+   "text": "Then tap Choose from phone, and pick the trio's logo.",
+   "taps": [
+    "Choose from phone"
+   ]
+  },
+  {
+   "id": "logocircle",
+   "who": "dana",
+   "text": "The app spots a round badge like this one and cuts it out round."
+  },
+  {
+   "id": "logoorig",
+   "who": "dana",
+   "text": "For the square back, Change picture has Undo round cut-out."
+  },
+  {
+   "id": "logosave",
+   "who": "dana",
+   "text": "To keep it, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "logosaved",
+   "who": "dana",
+   "text": "A green note says Band logo saved. Its Add button is gone."
+  },
+  {
+   "id": "addphoto",
+   "who": "dana",
+   "text": "To add a photo, tap Add a band photo.",
+   "taps": [
+    "Add a band photo"
+   ]
+  },
+  {
+   "id": "photoadd",
+   "who": "dana",
+   "text": "Tap Add picture again.",
+   "taps": [
+    "Add picture"
+   ]
+  },
+  {
+   "id": "photopick",
+   "who": "dana",
+   "text": "Then tap Choose from phone, and pick a photo of the band.",
+   "taps": [
+    "Choose from phone"
+   ]
+  },
+  {
+   "id": "photowhole",
+   "who": "dana",
+   "text": "It opens showing the whole photo, so all three musicians are in it."
+  },
+  {
+   "id": "photowhole2",
+   "who": "dana",
+   "text": "To fill the frame instead, you'd slide Zoom up."
+  },
+  {
+   "id": "photosave",
+   "who": "dana",
+   "text": "To keep it, tap Save.",
+   "taps": [
+    "Save"
+   ]
+  },
+  {
+   "id": "photosaved",
+   "who": "dana",
+   "text": "A green note says Band photo saved. That button is gone too."
+  },
+  {
+   "id": "changefit",
+   "who": "dana",
+   "text": "To change the photo later, tap the three dots on Home.",
+   "menuAgain": true
+  },
+  {
+   "id": "changephoto",
+   "who": "dana",
+   "text": "To zoom it or pick another, tap Change band photo.",
+   "taps": [
+    "Change band photo"
+   ]
+  },
+  {
+   "id": "lookvideo",
+   "who": "dana",
+   "text": "For framing and size tips, watch Add your band's logo and photo."
+  },
+  {
+   "id": "menuclose",
+   "who": "dana",
+   "text": "Tap the X to close this screen."
+  },
+  {
+   "id": "menuclose2",
+   "who": "dana",
+   "text": "The menu is back. Tap the X to close it too."
+  },
+  {
+   "id": "invitehow",
+   "who": "dana",
+   "text": "Now invite people. Each link works once, so make one per person."
+  },
+  {
+   "id": "mates",
+   "who": "dana",
+   "text": "To invite, tap Mates.",
+   "taps": [
+    "Mates"
+   ]
+  },
+  {
+   "id": "jolink",
+   "who": "dana",
+   "text": "For your bandleader Pat, tap Invite a musician.",
+   "taps": [
+    "Invite a musician"
+   ]
+  },
+  {
+   "id": "jofor",
+   "who": "dana",
+   "text": "Type Pat's name, then tap Create invitation link.",
+   "taps": [
+    "Create invitation link"
+   ]
+  },
+  {
+   "id": "jocopy",
+   "who": "dana",
+   "text": "To send it to Pat, tap Text it.",
+   "taps": [
+    "Text it"
+   ]
+  },
+  {
+   "id": "jotext",
+   "who": "dana",
+   "text": "Text it opens your messages app with the link. Send it to Pat."
+  },
+  {
+   "id": "another",
+   "who": "dana",
+   "text": "For Maya's link, tap Invite another.",
+   "taps": [
+    "Invite another"
+   ]
+  },
+  {
+   "id": "mayalink",
+   "who": "dana",
+   "text": "Maya is new to the app. Make and text Maya's link the same way."
+  },
+  {
+   "id": "jophone",
+   "who": "pat",
+   "text": "On Pat's phone, Pat opens the link."
+  },
+  {
+   "id": "joscreen",
+   "who": "pat",
+   "text": "Pat is signed in already, so it asks: Join The Low Tide Trio?"
+  },
+  {
+   "id": "jojoin",
+   "who": "pat",
+   "text": "To say yes, Pat taps Join band.",
+   "taps": [
+    "Join band"
+   ]
+  },
+  {
+   "id": "jojoined",
+   "who": "pat",
+   "text": "A green note says You joined The Low Tide Trio."
+  },
+  {
+   "id": "joswitch",
+   "who": "pat",
+   "text": "To see both bands, Pat taps Bands.",
+   "taps": [
+    "Bands"
+   ]
+  },
+  {
+   "id": "jolist",
+   "who": "pat",
+   "text": "Pat's list now shows Harbor Street Band and The Low Tide Trio."
+  },
+  {
+   "id": "maya",
+   "who": "maya",
+   "text": "On Maya's phone, Maya opens the link and sees the invitation."
+  },
+  {
+   "id": "mayasteps",
+   "who": "maya",
+   "text": "Maya creates an account and joins. Invite your musicians shows each step."
+  },
+  {
+   "id": "closeback",
+   "who": "dana",
+   "text": "Back on Dana's phone, Pat and Maya now appear on Mates."
+  },
+  {
+   "id": "padmin",
+   "who": "dana",
+   "text": "Only owners and admins can change roles. Tap the three dots by Pat's name."
+  },
+  {
+   "id": "padmore",
+   "who": "dana",
+   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+  },
+  {
+   "id": "padmin2",
+   "who": "dana",
+   "text": "Tap Change role."
+  },
+  {
+   "id": "padmin3",
+   "who": "dana",
+   "text": "For Pat, pick Admin, so Pat can help run the trio."
+  },
+  {
+   "id": "padmin4",
+   "who": "dana",
+   "text": "Role updated: Pat is an Admin of the trio now."
+  },
+  {
+   "id": "twobands",
+   "who": "dana",
+   "text": "With two bands, you move between them with Bands."
+  },
+  {
+   "id": "switch",
+   "who": "dana",
+   "text": "To see both bands, tap Bands.",
+   "taps": [
+    "Bands"
+   ]
+  },
+  {
+   "id": "both",
+   "who": "dana",
+   "text": "One app and one sign-in for all your bands."
+  },
+  {
+   "id": "pick",
+   "who": "dana",
+   "text": "To go back, tap Harbor Street Band.",
+   "taps": [
+    "Harbor Street Band"
+   ]
+  },
+  {
+   "id": "own",
+   "who": "dana",
+   "text": "Each band's songs, calendar, chat and pay are kept separate."
+  },
+  {
+   "id": "nothing",
+   "who": "dana",
+   "text": "Nothing crosses between bands. Maya isn't on Harbor Street's Mates."
+  },
+  {
+   "id": "removed",
+   "who": "dana",
+   "text": "If you're removed from one band, your other bands stay just as they were."
+  },
+  {
+   "id": "next",
+   "who": "dana",
+   "text": "That's it for this lesson. You'll find them all in Help & tutorials."
+  }
+ ]
 }
