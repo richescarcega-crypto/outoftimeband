@@ -24,11 +24,6 @@
    "text": "To suggest a song, tap the three dots."
   },
   {
-   "id": "menu",
-   "who": "sam",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "open",
    "who": "sam",
    "text": "From the menu, tap Suggest a song.",
@@ -75,7 +70,7 @@
   {
    "id": "more2",
    "who": "sam",
-   "text": "Three more versions, each with how long it runs."
+   "text": "Three more versions, each with its length."
   },
   {
    "id": "pick",
@@ -90,7 +85,7 @@
   {
    "id": "filled",
    "who": "sam",
-   "text": "The app fills in its length, beats per minute, lyrics page and album art."
+   "text": "It fills in the length, beats per minute, lyrics page and album art."
   },
   {
    "id": "later",

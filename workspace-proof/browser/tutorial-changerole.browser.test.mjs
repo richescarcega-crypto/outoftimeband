@@ -89,8 +89,7 @@ test('TUT-CHANGEROLE Pat makes Eli an admin (What can each role do? opened); Eli
   const chg = p.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
   assert.equal(flat(await chg.innerText()), '★ Change role… Now: Musician');
-  R.say(pat, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
-  await P.settle(pat);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   // Silence gate (Dec 14 take: 4.5 s here): role2 follows as soon as the menu is up; its tap ring holds the menu.
   R.say(pat, 'role2');
   await P.quick(pat, chg);

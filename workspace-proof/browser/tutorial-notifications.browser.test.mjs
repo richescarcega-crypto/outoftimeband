@@ -318,8 +318,7 @@ test('TUT-NOTIF Notifications and reminders: red marks, a rehearsal and a song-s
   R.say(sam, 'dots');
   await P.quick(sam, sp.locator('#home-menu-btn'));
   await sp.locator('#home-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible', timeout: 10000 });
-  R.say(sam, 'more');   // MENU-RULE (the bandleader, Dec 17): the open menu is seen, its options neither listed nor ringed
-  await P.settle(sam);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   const item = sp.locator('#home-menu-popup .hm-notif');
   const SCHED = '#oot-prefs .np-row[data-cat="schedule"]';
   R.say(sam, 'mine');

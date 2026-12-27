@@ -91,8 +91,7 @@ test('TUT-IMPORT Import or paste songs: four songs with their recordings; Sam ha
   await P.quick(pat, p.locator('#songs-menu-btn'));
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   await p.locator('#songs-action-sheet .songs-sheet-btn').first().waitFor({ state: 'visible' });
-  R.say(pat, 'more');
-  await R.settle();
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   const imp = p.locator('#songs-action-sheet .songs-sheet-btn', { hasText: 'Import or paste songs' }).first();
   assert.equal(flat(await imp.locator('.songs-sheet-btn-sub').innerText().catch(() => '')), 'Paste a list, or choose a spreadsheet file (.csv)');
   R.say(pat, 'paste');

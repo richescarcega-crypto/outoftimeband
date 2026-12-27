@@ -36,7 +36,7 @@
   {
    "id": "rehwhen",
    "who": "sam",
-   "text": "Reminders come 24 hours after proposing, then every 10 hours."
+   "text": "Reminders come 24 hours after the proposal is posted, then every 10 hours."
   },
   {
    "id": "rehstop",
@@ -81,7 +81,7 @@
   {
    "id": "lead",
    "who": "pat",
-   "text": "On Pat's phone, the same card shows when it's Pat's call: Wednesday, December 16."
+   "text": "On Pat's phone, the card shows when Pat decides: Wednesday, December 16."
   },
   {
    "id": "lead2",
@@ -97,11 +97,6 @@
    "id": "dots",
    "who": "sam",
    "text": "At the top left, tap the three dots."
-  },
-  {
-   "id": "more",
-   "who": "sam",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "mine",

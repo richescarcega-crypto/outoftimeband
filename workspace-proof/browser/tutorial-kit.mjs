@@ -563,8 +563,8 @@ export const MENU_INTRO = 'You can explore the other options any time, or find l
  *  line from its script and its id from here; unit test TK-MENU-PENDING fails on an id whose script no longer says it. */
 export const MENU_LINE_PENDING = new Set([
   'add-song', 'announcement', 'assistant', 'band-look', 'beta-invite', 'build-setlist', 'cancel-invite', 'change-gig',
-  'change-role', 'flyer', 'import-songs', 'notifications', 'overview', 'pay-me', 'pay', 'phone-calendar',
-  'propose-rehearsal', 'propose-song', 'publish-setlist', 'remove-member', 'republish-setlist', 'second-band',
+  'flyer', 'overview', 'pay-me', 'pay', 'phone-calendar',
+  'propose-rehearsal', 'publish-setlist', 'remove-member', 'republish-setlist', 'second-band',
   'settle-up', 'stage-setlist', 'sub-gig'
 ]);
 const MENU_LINE_RE = /\bexplore the other options\b/i;

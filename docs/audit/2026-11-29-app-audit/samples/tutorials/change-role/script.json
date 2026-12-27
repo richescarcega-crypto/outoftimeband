@@ -34,11 +34,6 @@
    "text": "Let's make Eli an admin. Tap the three dots next to Eli's name."
   },
   {
-   "id": "more",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "role2",
    "who": "pat",
    "text": "To give Eli a new role, tap Change role."
@@ -77,7 +72,7 @@
   {
    "id": "edmates",
    "who": "eli",
-   "text": "Admins can invite people now. To check, Eli taps Mates.",
+   "text": "As an admin, Eli can now invite people. To check, Eli taps Mates.",
    "taps": [
     "Mates"
    ]

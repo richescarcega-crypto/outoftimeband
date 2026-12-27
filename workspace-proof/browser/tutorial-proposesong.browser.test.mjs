@@ -183,7 +183,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   await P.quick(sam, sp.locator('#songs-menu-btn'));
   await sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest').waitFor({ state: 'visible', timeout: 10000 });
   // MENU-RULE (the bandleader's hard rule): the menu stays open while this line is said; nothing is ringed or listed.
-  R.say(sam, 'menu'); await R.until(1, 0); await P.hold(sam, 600);
+  await R.hold(sam, 1000);   // HARD RULE 1 (request 477): the open menu is seen a moment, nothing said; the next line taps the item
   R.say(sam, 'open');
   const sg = sp.locator('#songs-action-sheet .songs-sheet-btn.ss-suggest');
   // Take-21 review: one bright frame of the bare Songs page between the dimmed menu and the New suggestion sheet. A
@@ -298,7 +298,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   const artBox = sp.locator('#oot-sugg .sg-pv-art .song-cover-box.has-art');
   for (const l of [foundHead, ...filledRings.map((x) => x[0]), artBox]) await l.waitFor({ state: 'visible', timeout: 15000 });
   R.commit();   // Found it is ringed from the line before: the voice starts now
-  await untilWordAt(R, 'filled', ' its length', 0.02);
+  await untilWordAt(R, 'filled', ' the length', 0.02);
   let ringAt = Date.now();
   if (RECORD) await R.spot(sam, filledRings[0][0]);
   for (let k = 0; k < filledRings.length; k++) {

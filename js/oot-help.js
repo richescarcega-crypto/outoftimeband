@@ -183,7 +183,7 @@
         { id: 'invite', title: 'Invite your musicians', aud: LEADER, file: 'tutorials/invite', len: '2:59', rev: '278960f0', burned: false },
         { id: 'invite-again', title: 'Send an invitation again', aud: LEADER },   // INVITE-FOLLOWUP
         // Dec 14: photos and mates retired, Dec 13: roles became three lessons (their old ids open these: ALIASES).
-        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:35', rev: '38133654', burned: false },
+        { id: 'change-role', title: 'Make someone an admin', aud: LEADER, file: 'tutorials/change-role', len: '1:28', rev: 'bffc1f18', burned: false },
         { id: 'remove-member', title: 'Remove someone from the band', aud: LEADER, file: 'tutorials/remove-member', len: '2:20', rev: '6a3c1f63', burned: false },
         { id: 'cancel-invite', title: 'Cancel an invitation', aud: LEADER, file: 'tutorials/cancel-invite', len: '1:20', rev: '10101928', burned: false },
         { id: 'setlist-permission', title: 'Choose who can edit setlists', aud: LEADER },
@@ -208,13 +208,13 @@
         { id: 'flyer', title: 'Make and share a gig flyer', aud: ALL, file: 'tutorials/flyer', len: '3:40', rev: '94c616ab', burned: false }
       ] },
       { id: 'songs', title: 'Songs', lessons: [
-        { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:22', rev: '0f0786c2', burned: false },
+        { id: 'import-songs', title: 'Import or paste songs', aud: ALL, file: 'tutorials/import-songs', len: '2:16', rev: '55ee1539', burned: false },
         { id: 'add-song', title: 'Add a song with its recording and lyrics', aud: ALL, file: 'tutorials/add-song', len: '1:54', rev: 'd67ccb80', burned: false },
         { id: 'fill-details', title: 'Fill in missing song details', aud: ALL, file: 'tutorials/fill-details', len: '1:36', rev: 'fea621c0', burned: false },
         { id: 'lyrics-import', title: 'Import a folder of lyrics files', aud: ALL },   // LYR-FOLDER
         { id: 'lyrics-timing', title: 'Set the timing for scrolling lyrics', aud: ALL },
         // SUGGEST-SONG-TITLE: the Songs ⋮ menu's own label.
-        { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:30', rev: '9e5b28bb', burned: false },
+        { id: 'propose-song', title: 'Suggest a song', aud: ALL, file: 'tutorials/propose-song', len: '2:24', rev: '9cf0b6fc', burned: false },
         { id: 'vote-song', title: 'Vote on a suggested song', aud: ALL }
       ] },
       { id: 'sets', title: 'Setlists', lessons: [
@@ -242,7 +242,7 @@
         { id: 'pay-open', title: 'Choose who sees the band\u2019s money', aud: LEADER }
       ] },
       { id: 'account', title: 'Your bands & account', lessons: [
-        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:19', rev: 'c936318d', burned: false },
+        { id: 'notifications', title: 'Read reminders and choose your alerts', aud: ALL, file: 'tutorials/notifications', len: '2:08', rev: 'e940b85b', burned: false },
         { id: 'second-band', title: 'Start or join another band', aud: ALL, file: 'tutorials/second-band', len: '5:02', rev: 'f7e43dad', burned: false },
         // ASSIST-LESSON-HELP-ROW (Dec 27, the bandleader: of course it goes in Help; its place set by a three-designer
         // review). Last under Your bands & account, after second-band: it's opened from Home ⋮ like this heading's other

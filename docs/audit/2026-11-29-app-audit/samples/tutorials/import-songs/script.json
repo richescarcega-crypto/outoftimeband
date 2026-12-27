@@ -24,11 +24,6 @@
    "text": "To add songs this way, tap the three dots."
   },
   {
-   "id": "more",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "paste",
    "who": "pat",
    "text": "To add a whole list of songs, tap Import or paste songs."
@@ -56,7 +51,7 @@
   {
    "id": "recheck",
    "who": "pat",
-   "text": "The button now says Add 3 songs. To keep Harbor Lights, tap its check mark."
+   "text": "The button says Add 3 songs. To put Harbor Lights back, tap its check mark."
   },
   {
    "id": "yt",

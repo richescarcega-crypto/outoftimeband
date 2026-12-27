@@ -1726,6 +1726,21 @@ it in other places too: sentence structure and word choice.
 - **Proof:** browser TUT-LOOK, mediasheet MS1–MS6, help.browser; unit suite. CHECKLIST TUT-BANDLOOK-STALE; follow-up
   TUT-BANDLOOK-UNDO-LINE (one line names a menu item that isn't shown).
 
+## 477 — Dec 27: the bandleader: "It moves on by itself" and the lessons' wording; run it by language people (LANG-PASS)
+
+- **Asked:** the Show me opening card "It moves on by itself. Tap Pause any time." is "some of the worst use of the
+  English language I've ever seen… just play the thing"; check the wording of every walkthrough and lesson with
+  language people. Then, on the editors' findings: "For the menu line delete it. Go ahead with the calendar app
+  language change."
+- **Done:** three editors (a radio-script editor, a UX writer and a plain-language musician) reviewed every Show me
+  card and lesson line independently; a fix went in where two agreed or one found something plainly wrong. The tour
+  card says only what it shows; the hands-on card says "You do each step yourself. Tap Start, then tap what's circled
+  in gold."; Show me lines fixed and re-narrated. HARD RULE 1 changed: the menu line is retired (the menu stays on
+  screen, then the item is tapped). Calendar names: "GigLine's Calendar" and "your phone's calendar app", in lessons,
+  Show me and the app's calendar-file notes. New HARD RULE 15 (no talk about the walkthrough or the app's lessons).
+  Lessons re-filmed in batches (CHECKLIST LANG-PASS).
+- **Proof:** unit TS-NOMETA, TK-MENU, TK-MENU-PENDING, TK-ALL; guide browser tests; the re-filmed lessons' recorders.
+
 ## 478 — Dec 27: the bandleader: Show me finger tile and › button do the same thing; chose option A with a dark gold-bordered SHOW ME tile, same-size video tile, two tiles on rows with both (HELP-ROW-ONE-TAP)
 
 - **Asked:** a Help row with only a walkthrough had the ☝ tile on the left and a round pink › on the right, both

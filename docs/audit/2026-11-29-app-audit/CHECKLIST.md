@@ -6965,3 +6965,22 @@ real worker code in stub mode on localhost, and type the words instead of saying
   **Proof:** frame at the line shows the ringed item; TUT-LOOK asserts it.
 - [x] **HELP-ROW-ONE-TAP** (Dec 27, request 478; the bandleader: on a Show me row the ☝ tile and the round › on the right started the same thing; he chose option A, mockup A2, approved Dec 27) **Who got stuck:** anyone in Help & tutorials: two things on one row that looked like two different buttons, and on a row with a video and a Show me, a small "☝ Show me" pill inside a row that played the video. **Fix (js/oot-help.js, lesson rows only):** no round button on the right of any lesson row. Each way to learn is a 56 × 72 tile with a 2 px gold border: the video's poster with a white ▶ and its length in the corner, or a navy ☝ tile with SHOW ME in gold under the finger. One kind on a row: the whole row is the button. Both: two tile buttons side by side, ▶ then SHOW ME, labelled "Watch <title>, 1:15" and "Show me <title>"; the rest of the row is not a button. The meta line drops "▶ 1:15" and "☝ Show me" (the tile says it) and keeps Bandleader, the tab chip, New and ✓ Watched / Done; a watched or done lesson also gets a small green ✓ on its first tile. Light theme: the same navy tiles, a slightly deeper gold border. Overview card, headings, search and the player are unchanged. **Proof:** browser help HELP1–HELP4 (HELP4: every tile 56 × 72 with the gold border in dark and light, no round button, SHOW ME tile navy with gold words, a two-tile row's order, labels, sizes and jobs, its text taps do nothing, the ✓ on the tile after watching), guide.browser GD1 and guide-alerts GD-PHONE1 (the ☝ SHOW ME tile and the ✓ on it), every guide-* story through guide-kit / guide-lessons-kit / guide-walk now taps the SHOW ME tile as a person would; homemenu, closeback, payopen, assist-ai, find, findreturn re-run. Before/after (Start here open and Gigs open, dark and light, 412 wide) checked by eye. Unit suite 514 pass.
 - [ ] **HELP-ROW-REFILM** (follow-up of HELP-ROW-ONE-TAP, Dec 27) Footage that shows Help's lesson rows now shows the old rows (round › / ▶ on the right, the "☝ Show me" pill): the **overview** (its Help ending opens Start here for about two seconds, lines end5–end6). No other lesson films Help's lesson rows (checked: tutorial-*.browser tests; the Assistant lesson and second-band only show the Home ⋮ menu). **Proof when fixed:** re-film the overview with the next batch and check the Start here frames show the tiles. Not re-filmed in this change.
+## LANG-PASS: plain wording in Show me and the lessons, checked by language people (request 477, Dec 27)
+- [x] **LANG-PASS-SHOWME** Every Show me card reviewed by three editors (radio-script, UX writer, plain-language
+  musician). The tour's card no longer says "It moves on by itself. Tap Pause any time."; hands-on cards say "You do
+  each step yourself. Tap Start, then tap what's circled in gold."; "ringed" → "circled"; Bands (the real label) not
+  Switch; message not text; no spoken brackets; no doubled "It's optional"; no "run this Show me"; no promise a
+  suggested song is accepted; "your phone's calendar app". Every changed card re-narrated (narrate-guides.py,
+  af_bella). **Who gets stuck:** a member reading a card about the walkthrough instead of the task. **Proof:** unit
+  TS-NOMETA (every card as the member sees it, and every lesson line); the guide browser tests (all 18 Show me stories,
+  plus phonecal, help) pass; guide-lessons-kit checks a tour card has Pause and no Start.
+- [x] **LANG-PASS-RULES** HARD RULE 1 (menus): the menu line is retired (the bandleader: "For the menu line delete
+  it."); the menu stays on screen and the next line taps the item. Calendar naming: "GigLine's Calendar" / "your
+  phone's calendar app", never "native calendar", never the apps in brackets (style guide, kit lint, the app's own
+  calendar-file notes). New HARD RULE 15. **Proof:** unit TK-MENU, TK-MENU-PENDING (lessons still filmed with the old
+  line are listed in MENU_LINE_PENDING until re-filmed), TK-ALL, phonecal PC1–PC2.
+- [ ] **LANG-PASS-REFILM** Re-film every lesson whose script changed (the menu line deleted, the editors' fixes),
+  in batches, from the current app. Pay, pay-me, settle-up, overview and sub-gig are the pay helper's; band-look and
+  band-pictures the re-film helper's. **Who gets stuck:** a viewer hearing a line that no longer matches the rules or
+  the screen. **Proof:** each re-filmed with OOT_RECORD_TUTORIAL=1, kit checks, TS-QUIET, its id out of
+  MENU_LINE_PENDING.
