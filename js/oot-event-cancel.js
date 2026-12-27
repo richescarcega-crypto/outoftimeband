@@ -351,9 +351,12 @@
     // or rehearsal the key stays top right, where it sat before Dec 10: on the left at the top it covered the band's logo.
     HB + ':has(.cal-next-compact:not([hidden])) .oot-hero-actions{left:12px !important;right:auto !important}',
     // With the key top right, the return-to-this-month button (shown on other months) sits just under it, not under its corner.
-    HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:62px !important;transform:none !important}',
+    // CAL-KEY-ONE-SPOT (Dec 27, the bandleader: the key "moved", the overview shows it on the left): upright the key is
+    // always bottom left, under the logo, with or without the pills, so it never jumps. The return button takes the top right.
+    '@media (orientation:portrait){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) .oot-hero-actions{left:12px !important;right:auto !important;top:auto !important;bottom:3px !important}}',
+    '@media (orientation:portrait) and (max-width:480px){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) :is(.oot-hero-logo,.oot-hero-mark){width:clamp(44px,14vw,65px) !important;height:clamp(44px,14vw,65px) !important}}',
+    HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:6px !important;transform:none !important}',
     HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today:active{transform:scale(.96) !important}',
-    '@media (max-width:420px){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{top:60px !important}}',
     // …and on a phone held sideways (one 72 px band, no room under the logo) it sits just left of the two pills, centred.
     // With no pills there, the return button sits just left of the key (it sat under the key's top-right corner).
     '@media (orientation:landscape) and (max-height:500px) and (min-width:600px){' + HB + ':not(:has(.cal-next-compact:not([hidden]))) #calendar-hero-today{right:60px !important;top:12px !important}' +

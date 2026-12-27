@@ -117,12 +117,12 @@ test('CKS1 the calendar key stays off the band logo (no pills, with pills, uprig
   await J.openTab(page, 'cal', '#sc-cal .dc');
   assert.match(await page.getAttribute('#calendar-hero .oot-hero-logo', 'class'), /oot-band-logo-on/, 'the Calendar header shows the uploaded logo');
 
-  // 1. No next gig or rehearsal yet: the key was on the logo here. Now top right, at every size.
-  await eachSize(page, async (h, label) => {
+  // 1. No next gig or rehearsal yet: the key was on the logo here. Upright it is bottom left, under the logo, in the same
+  //    spot as with the pills (CAL-KEY-ONE-SPOT, Dec 27: it used to jump to the top right); sideways top right.
+  await eachSize(page, async (h, label, w) => {
+    if (w < 600) assert.ok(h.key.y >= h.logo.y + h.logo.height && h.key.x < h.hero.x + h.hero.width / 2, label + ', no pills: the key is under the logo, on the left, as with the pills');
     assert.equal(h.pills.length, 0, label + ': no pills yet');
     assertClear(h, label + ', no pills');
-    assert.ok(h.key.x + h.key.width / 2 > h.hero.x + h.hero.width / 2, label + ', no pills: the key is on the right, where it sat before Dec 10');
-    assert.ok(h.key.y + h.key.height / 2 < h.hero.y + h.hero.height / 2, label + ', no pills: …at the top');
   });
   // …and on another month, with the return button showing.
   await J.toMonth(page, 1);

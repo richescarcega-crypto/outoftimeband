@@ -1705,3 +1705,11 @@ it in other places too: sentence structure and word choice.
 - **Proof:** browser/gigoffer GO1–GO2, gigofferdelete GOD1–GOD6; unit suite. CHECKLIST GOF-CARD-TAP; follow-up: the
   gig offer lesson's filmed take still shows the old row (its narration already says "tap the card"); re-film with the
   next batch.
+
+## 474 — Dec 27: the bandleader: the Calendar key moved to the right, but the overview shows it on the left; are the Next gig / Next rehearsal shortcuts gone? (CAL-KEY-ONE-SPOT)
+
+- **Found:** the shortcuts show only when a gig or rehearsal is ahead (by design). The key jumped between top right
+  (nothing booked) and bottom left (shortcuts showing).
+- **Done:** upright, the key is always bottom left, under the logo, matching the overview video; the header looks the same
+  either way. Proof: browser CKS1. CHECKLIST CAL-KEY-ONE-SPOT.
+
