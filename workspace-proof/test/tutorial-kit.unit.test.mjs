@@ -155,14 +155,14 @@ test('TK-SPLASH a section may not start with the app\'s opening screen up, or wi
 });
 
 // TAKE-QA (request 480): the take checks' rules, on made-up logs (the page side runs only while filming).
-import { qaProblems, tapProblems, endHoldProblem } from '../browser/tutorial-qa.mjs';
+import { qaProblems, tapProblems, endHoldProblem, ringLateProblems } from '../browser/tutorial-qa.mjs';
 test('TK-QA a fault fails a take only where the kept footage shows it, past its limit', () => {
   const s = {}, qa = { items: new Map(), whoOf: new WeakMap([[s, 'pat']]) };
   const plan = [{ who: 'pat', s: 10, e: 20 }, { who: 'sam', s: 5, e: 9 }, { who: 'pat', s: 30, e: 40 }];
   qa.items.set('1', { k: 'ring', a: 21, b: 29, s, info: 'off camera, between segments' });
   qa.items.set('2', { k: 'ring', a: 12, b: 12.05, s, info: 'a flicker under the limit' });
   qa.items.set('3', { k: 'clip', a: 31, b: 32, s, info: 'clipped' });
-  qa.items.set('4', { k: 'dim', a: 33, b: 33.5, s, info: 'a short dim' });
+  qa.items.set('4', { k: 'dim', a: 33, b: 33.3, s, info: 'a short dim (a ring\'s own 0.26 s fade)' });
   qa.items.set('5', { k: 'swap', a: 19.9, b: 20.5, s, info: 'initials at the very end' });
   const got = qaProblems(qa, plan);
   assert.equal(got.length, 2, got.join('\n'));
@@ -178,4 +178,19 @@ test('TK-QA taps land within 0.15 s of the last word; the hold after the words i
   assert.match(endHoldProblem(0.93), /0\.93 s/);
   assert.match(endHoldProblem(3.2), /3\.20 s/);
   assert.match(endHoldProblem(null), /no speech/);
+});
+
+test('TK-QA G a line that rings something has its ring up by 0.5 s; S a stale frame after a save fails the take', () => {
+  const s = {}, qa = { items: new Map(), whoOf: new WeakMap([[s, 'sam']]) };
+  const dur = () => 3;
+  // Book-gig review (Dec 27): Sam's Next gig card was ringed 2.4 s into the line about it.
+  qa.items.set('1', { k: 'lit', a: 12.4, b: 16, s });
+  const late = ringLateProblems(qa, [{ id: 'sees', who: 'sam', t: 10 }], dur);
+  assert.equal(late.length, 1); assert.match(late[0], /G RING-LATE sees: .*2\.40 s into the line/);
+  // Ringed as it starts (or carried on from the line before): fine. A line with no ring at all: fine.
+  assert.deepEqual(ringLateProblems(qa, [{ id: 'a', who: 'sam', t: 12.2 }, { id: 'b', who: 'sam', t: 20 }], dur), []);
+  qa.items.set('2', { k: 'stale', a: 30.15, b: 30.4, s, info: 'the screen from before the save still shows' });
+  const st = qaProblems(qa, [{ who: 'sam', s: 25, e: 35 }]);
+  assert.equal(st.length, 1); assert.match(st[0], /^S STALE-AFTER-SAVE/);
+  assert.deepEqual(qaProblems(qa, [{ who: 'sam', s: 25, e: 30.12 }, { who: 'sam', s: 31, e: 35 }]), [], 'cut from the tap to the updated screen: nothing stale kept');
 });

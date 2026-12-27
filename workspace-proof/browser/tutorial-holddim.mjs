@@ -108,7 +108,9 @@ export async function holdDim(p, sheetSel, ovSel) {
     const check = () => {
       if (!on) return;
       if (document.getElementById('__spot')) { if (dimAt != null) { dimOff(); log.released = true; stop(); } else seen = true; }
-      else if (seen) dimOn();
+      // TAKE-QA B (book-gig review, Dec 27: the dim stayed on 0.5 s while a row was tapped): the dim lifts as the tap
+      // lands, as on every other tap. No plain dim is drawn; only the new sheet's arrival is still tracked (sheetUp).
+      else if (seen && dimAt == null) dimAt = performance.now();
     };
     const mo = new MutationObserver(check); mo.observe(document.body, { childList: true });
     const stop = () => { on = false; mo.disconnect(); cancelAnimationFrame(raf); clearTimeout(safety); window.__holdStop = null; };
@@ -157,9 +159,8 @@ export async function holdDimProof(p, ringSel, label, tag) {
   await p.locator(ringSel).first().evaluate((t) => window.__spot(t.getBoundingClientRect()));
   const log = await p.evaluate(() => ({ ...window.__holdLog, plainDimLeft: !!document.getElementById('__holddim') }));
   console.log(`[${tag} hold dim ${label}]`, JSON.stringify({ ...log, lifted }));
-  assert.equal(log.gaps, 0, `FRAME-REVIEW: no bright frame between the menu and ${label}: ` + JSON.stringify(log));
-  assert.ok(lifted, `TAKE-QA B: once the sheet has stopped, the dim is lifted, with no ring until its line (${label})`);
-  assert.ok(log.dimmed > 0 && log.released && log.lifted && !log.plainDimLeft, `the dim was held through the opening and lifted (${label}): ` + JSON.stringify(log));
+  assert.ok(lifted, `TAKE-QA B: once the sheet has stopped, nothing is dimmed or ringed until its line (${label})`);
+  assert.ok(log.dimmed === 0 && log.sheetUp && log.lifted && !log.plainDimLeft, `TAKE-QA B: the dim lifted as the tap landed, with no plain dim over the opening (${label}): ` + JSON.stringify(log));
   await p.evaluate(() => window.__spot(null));
 }
 

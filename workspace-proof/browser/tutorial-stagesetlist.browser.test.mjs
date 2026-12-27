@@ -189,7 +189,7 @@ async function holdDim(p, sheetSel) {
     const check = () => {
       if (!on) return;
       if (document.getElementById('__spot')) { if (dimAt != null) { dimOff(); log.released = true; stop(); } else seen = true; }
-      else if (seen) dimOn();
+      else if (seen && dimAt == null) dimAt = performance.now();   // TAKE-QA B (Dec 27): the dim lifts as the tap lands; only the sheet's arrival is tracked
     };
     const mo = new MutationObserver(check); mo.observe(document.body, { childList: true });
     const stop = () => { on = false; mo.disconnect(); cancelAnimationFrame(raf); clearTimeout(safety); window.__holdStop = null; };
@@ -236,11 +236,11 @@ async function holdDimProof(p, ringSel, label) {
   await p.locator(ringSel).first().evaluate((t) => window.__spot(t.getBoundingClientRect()));
   const log = await p.evaluate(() => ({ ...window.__holdLog, plainDimLeft: !!document.getElementById('__holddim') }));
   console.log('[TUT-STAGE hold dim ' + label + ']', JSON.stringify({ ...log, lifted }));
-  assert.equal(log.gaps, 0, `FRAME-REVIEW: no bright frame between the menu and ${label}: ` + JSON.stringify(log));
+  // TAKE-QA B (Dec 27): no plain dim over the opening now, so frames without a ring are expected.
   assert.equal(log.bare, 0, `TAKE-23 (MENU-SHEET-GAP): the menu stays up until ${label}'s sheet is in, no frame of the bare page: ` + JSON.stringify(log));
   assert.equal(log.menuBack, 0, `TAKE-23: the menu doesn't come back once it has gone (${label}): ` + JSON.stringify(log));
   assert.ok(lifted, `TAKE-QA B: once the sheet has stopped, the dim is lifted, with no ring until its line (${label})`);
-  assert.ok(log.dimmed > 0 && log.released && log.lifted && !log.plainDimLeft, `the dim was held through the opening and lifted (${label}): ` + JSON.stringify(log));
+  assert.ok(log.dimmed === 0 && log.sheetUp && log.lifted && !log.plainDimLeft, `the dim lifted as the tap landed (${label}): ` + JSON.stringify(log));
   await p.evaluate(() => window.__spot(null));
 }
 

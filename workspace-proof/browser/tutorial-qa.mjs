@@ -136,6 +136,19 @@ export const QA_PAGE = String.raw`
     var r = i.getBoundingClientRect(); if (r.width < 12 || r.height < 12 || !shown(i)) return;
     log.push({ id: ++seq, k: 'pop', a: b0, b: t, info: 'a picture loaded ' + Math.round(t - b0) + ' ms after it was put on screen (' + (i.className || i.alt || 'img') + ')' });
   }, true);
+  // S (book-gig review, Dec 27: after Add gig the Calendar showed a frame without the new gig): a save's tap, armed by
+  // the kit (window.__qaFreshFn, a page function true once the screen shows the change), logs the time from just after
+  // the press (its mark, 0.15 s) until the screen is up to date. The kit cuts that time; any of it left fails the take.
+  document.addEventListener('pointerdown', function () {
+    var f = window.__qaFreshFn, arg = window.__qaFreshArg; if (!f) return;
+    window.__qaFreshFn = null;
+    var a = now() + 150;
+    (function poll() {
+      var ok = false; try { ok = !!f(arg); } catch (e) {}
+      if (!ok) { requestAnimationFrame(poll); return; }
+      var b = now(); if (b > a) log.push({ id: ++seq, k: 'stale', a: a, b: b, info: 'the screen from before the save still shows ' + Math.round(b - a + 150) + ' ms after the tap' });
+    })();
+  }, true);
   var tick = 0;
   setInterval(function () {
     if (!document.body) return;
@@ -146,6 +159,7 @@ export const QA_PAGE = String.raw`
       var c = clipped(window.__ringR); if (c) begin('clip', 'clip', 'the ringed box is ' + c);
     }
     if ((document.getElementById('__holddim') && !s) || (s && !lit)) begin('dim', 'dim', 'dimmed with nothing lit');
+    if (lit) begin('lit', 'lit', '');   // G: when a ring is up (for the ring-at-line-start check)
     document.querySelectorAll(PH).forEach(function (e) { if (shown(e)) { var v = ph.get(e); if (!v) ph.set(e, v = { a: now() }); v.b = now(); } });
     {
       var x = document.evaluate('//text()[contains(., "Loading")]', document.body, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
@@ -156,8 +170,10 @@ export const QA_PAGE = String.raw`
 })();`;
 
 // How long a fault may show in the kept footage before the take fails (s).
-const LIMIT = { ring: 0.1, clip: 0.25, dim: 0.7, pop: 0.07, swap: 0.07, loading: 0.07 };
-const NAME = { ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED' };
+// B: a ring taken away keeps its dim 0.26 s (TUT-RING-FLICKER), so 0.35 s; the book-gig review (Dec 27) flagged 0.53 s.
+// S: none of a save's stale screen may stay (one frame at most).
+const LIMIT = { ring: 0.1, clip: 0.25, dim: 0.35, pop: 0.07, swap: 0.07, loading: 0.07, stale: 0.04 };
+const NAME = { ring: 'A RING-TEXT', clip: 'D RING-CLIPPED', dim: 'B DIM-UNLIT', pop: 'C NOT-LOADED', swap: 'C NOT-LOADED', loading: 'C NOT-LOADED', stale: 'S STALE-AFTER-SAVE' };
 
 /** The kit's side: read each phone's log as the lesson runs (fire and forget; `wait` to await it). */
 export function qaCollector() {
@@ -180,11 +196,32 @@ export function qaProblems(qa, plan) {
   const offs = plan.map((g) => { const o = off; off += g.e - g.s; return o; });
   for (const x of qa.items.values()) {
     const who = qa.whoOf.get(x.s);
+    if (!(x.k in LIMIT)) continue;
     plan.forEach((g, i) => {
       if (g.who !== who) return;
       const a = Math.max(x.a, g.s), b = Math.min(x.b, g.e);
       if (b - a > LIMIT[x.k]) out.push(`${NAME[x.k]} ${who} at film ${(offs[i] + a - g.s).toFixed(1)}–${(offs[i] + b - g.s).toFixed(1)} s (${(b - a).toFixed(2)} s): ${x.info}`);
     });
+  }
+  return out;
+}
+
+/** G (book-gig review, Dec 27: Sam's Next gig card had no ring for the first 2.4 s of the line about it): a line that
+ *  rings anything has a ring up by RING_START s after its voice starts. `cues` carry {id, who, t} (phone clock), `dur(id)`
+ *  the line's length; a ring counts once it has been up 0.1 s (the log's step). */
+export const RING_START = 0.5;
+export function ringLateProblems(qa, cues, dur) {
+  if (!qa) return [];
+  const lit = {};
+  for (const x of qa.items.values()) if (x.k === 'lit') { const who = qa.whoOf.get(x.s); (lit[who] = lit[who] || []).push(x); }
+  const out = [];
+  for (const c of cues) {
+    if (c.t == null) continue;
+    const xs = lit[c.who] || [], a = c.t + RING_START, e = c.t + dur(c.id);
+    if (!xs.some((x) => x.b > a && x.a < e - 0.2)) continue;   // nothing ringed during the line
+    if (xs.some((x) => x.a <= a + 0.1 && x.b >= a)) continue;
+    const first = Math.min(...xs.filter((x) => x.b > a && x.a < e).map((x) => x.a));
+    out.push(`G RING-LATE ${c.id}: its first ring goes up ${(first - c.t).toFixed(2)} s into the line (by ${RING_START} s: ring what it's about as it starts)`);
   }
   return out;
 }

@@ -69,11 +69,6 @@
    ]
   },
   {
-   "id": "shape",
-   "who": "pat",
-   "text": "Your round logo came on a background, so the app trimmed it to a circle."
-  },
-  {
    "id": "preview",
    "who": "pat",
    "text": "The preview is your logo on Home. Blurry here means blurry everywhere."
@@ -82,6 +77,11 @@
    "id": "size",
    "who": "pat",
    "text": "Your logo starts big, like a poster. To show more, slide Zoom down."
+  },
+  {
+   "id": "shape",
+   "who": "pat",
+   "text": "Your round logo came on a background, so the app trimmed it to a circle."
   },
   {
    "id": "save",
@@ -110,6 +110,11 @@
    ]
   },
   {
+   "id": "tip",
+   "who": "pat",
+   "text": "A sharp, well-lit photo of the band works best."
+  },
+  {
    "id": "addpic3",
    "who": "pat",
    "text": "To pick the photo, tap Add picture.",
@@ -120,7 +125,7 @@
   {
    "id": "choose3",
    "who": "pat",
-   "text": "A sharp, well-lit photo of the band works best. Tap Choose from phone.",
+   "text": "To pick it, tap Choose from phone.",
    "taps": [
     "Choose from phone"
    ]

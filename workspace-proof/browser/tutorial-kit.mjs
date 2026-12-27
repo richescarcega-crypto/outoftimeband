@@ -36,7 +36,7 @@
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
-import { QA_PAGE, qaCollector, qaProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
+import { QA_PAGE, qaCollector, qaProblems, ringLateProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
 import { glide } from './tutorial-holddim.mjs';
 export { imagesReady };
 import fs from 'node:fs';
@@ -208,11 +208,23 @@ export function trimNextTap(R, s, holder, ready) {
     const endAt = Date.now();
     await ready();
     // The end marker shows 0.3–0.7 s after the end, and a segment starts 0.5 s before seg.start: 1.25 s keeps it out.
-    const left = 1250 - (Date.now() - endAt);
-    if (left > 0) await s.page.waitForTimeout(left);
+    // A segment keeps 0.5 s from before its seg.start: 0.6 s at least after `ready`, or the cut screen shows again
+    // (book-gig review, Dec 27: a stale frame after a save).
+    const left = Math.max(600, 1250 - (Date.now() - endAt));
+    await s.page.waitForTimeout(left);
     holder.g = R.seg.start(s, holder.g.who);
     await s.page.waitForTimeout(300);
   });
+}
+/** TAKE-QA S (book-gig review, Dec 27: after Add gig, the Calendar showed a frame without the gig just saved): the next
+ *  tap is a save, cut to its updated screen. `fresh` is a page function (source text, or a function with no closure)
+ *  that is true once the screen shows the change, called with `arg`. The page logs any stale time after the tap (the
+ *  check), and the footage is trimmed until `fresh` holds (trimNextTap). A plain run just waits for it. */
+export function saveCut(R, s, holder, fresh, arg = null, then = null) {
+  const src = typeof fresh === 'function' ? fresh.toString() : fresh, expr = `(${src})(${JSON.stringify(arg)})`;
+  R.saveArmed();
+  if (RECORD) s.page.evaluate(`window.__qaFreshFn = (${src}); window.__qaFreshArg = ${JSON.stringify(arg)};`).catch(() => {});
+  trimNextTap(R, s, holder, async () => { await s.page.waitForFunction(expr, null, { timeout: 15000, polling: 'raf' }); if (then) await then(); });
 }
 export function recorder(L) {
   const { LINE, dur } = L; const spoken = L.spoken || dur;
@@ -317,7 +329,18 @@ export function recorder(L) {
   // Every tap on camera, by the line it was said under (one line, one tap: no tap happens in silence).
   const tapsBy = {};
   const count = () => { if (cur) tapsBy[cur.id] = (tapsBy[cur.id] || 0) + 1; };
+  // TAKE-QA S: a narrated save (Save, Add gig/contact/song…, Send, Publish, Update, Create, Confirm, Done) is cut to its updated screen
+  // (saveCut), or says why it needs no cut (R.noSaveCut(reason): e.g. its result is a toast over the same screen).
+  let saveOk = null; const unsaved = [];
+  const saveArmed = () => { saveOk = 'cut'; };
+  const noSaveCut = (why) => { saveOk = why; };
+  const SAVE_WORDS = /^(Save|Add (gig|contact|song|rehearsal|entry|it)\b|Send\b|Publish|Update|Create|Confirm|Book it|Done$)/i;
+  const saveCheck = (label) => {
+    if (RECORD && SAVE_WORDS.test(label)) { if (!saveOk) unsaved.push(`${cur && cur.id}: "${label}"`); else if (saveOk !== 'cut') console.log(`# SAVE-NO-CUT ${L.slug} ${cur && cur.id} "${label}": ${saveOk}`); }
+    saveOk = null;
+  };
   const tap = async (s, sel, label, frac = 0.85, labelSel) => {
+    if (label) saveCheck(label);
     count();
     const el = typeof sel === 'string' ? s.page.locator(sel).first() : sel;
     await el.waitFor({ state: 'visible', timeout: 15000 });
@@ -351,7 +374,12 @@ export function recorder(L) {
   const hold = (s, ms) => { commit(); return RECORD ? s.page.waitForTimeout(ms) : Promise.resolve(); };
   // ms: the per-key delay on camera (70 ms reads as typing; a form of several fields uses less, so each field is done
   // by the time its words end: Rich, request 88).
-  const type = (s, sel, text, ms = 70) => (commit(), typeof sel === 'string' ? s.page.locator(sel) : sel).pressSequentially(text, { delay: RECORD ? ms : 0 });
+  // Book-gig review (Dec 27): a box is ringed 0.5 s before its first key, and keys come at least 45 ms apart.
+  const type = async (s, sel, text, ms = 70) => {
+    commit(); const loc = typeof sel === 'string' ? s.page.locator(sel) : sel;
+    if (RECORD) { const age = await s.page.evaluate(() => (window.__ringT == null || !document.getElementById('__spot') ? null : performance.now() - window.__ringT)).catch(() => null); if (age != null && age < 500) await s.page.waitForTimeout(500 - age); }
+    return loc.pressSequentially(text, { delay: RECORD ? Math.max(45, ms) : 0 });
+  };
   for (const k of Object.keys(ANCHORS)) delete ANCHORS[k];
   // VIDEO-DRIFT anchor: right after a segment ends (off camera), flash the marker and log the phone-clock time it is
   // up. Not awaited, so callers stay unchanged; the marker is gone ANCHOR_MS later.
@@ -416,10 +444,11 @@ export function recorder(L) {
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
   const allQuotedChecked = () => { commit(); narratedTaps(); timing();
+    assert.deepEqual(unsaved, [], 'TAKE-QA S: each narrated save is cut to its updated screen (saveCut) or says why not (R.noSaveCut)');
     if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.free ? ' (free)' : ''}`); assert.deepEqual(tapProblems(tapTimes), [], 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
   /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
   const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain };
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain, saveArmed, noSaveCut, saveCheck };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -576,6 +605,7 @@ window.__spot = function (r) {
   // Lesson review r10: a ring on something as wide as the screen (the band photo) is pulled inside the screen, 6 px in,
   // so all four sides show (it hugged the edges and only its bottom line was seen).
   window.__ringR = { x: r.x, y: r.y, width: r.width, height: r.height };   // TAKE-QA D: the box as asked, before the pull-in
+  window.__ringT = performance.now();   // when this ring went up (typeInLine waits 0.5 s on it before typing)
   // TAKE-QA A (timing review, Dec 27): the 7 px padding covered the words above or below a one-line box (a label, a
   // time, "Sent Dec 10"). Each side now shrinks to the free gap to the nearest words outside the box (0–7 px).
   var pd = window.__ringPad ? window.__ringPad(r) : { l: 7, t: 7, r: 7, b: 7 };
@@ -887,6 +917,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   //   - a single marker: it must be within 1 s.
   // Then no marker may show inside the footage (0.3 s margin at each edge).
   cues = cues.map((c) => ({ ...c }));
+  // TAKE-QA G (book-gig review, Dec 27): a line that rings something has its ring up as it starts.
+  { const rl = ringLateProblems(L.__qaC, cues, L.dur); for (const x of rl) console.log('# ' + x); assert.deepEqual(rl, [], `TAKE-QA ${L.slug}: a line's ring comes late (tutorial-qa.mjs G)`); }
   for (const [who, f] of Object.entries(src)) {
     const mine = plan.filter((g) => g.who === who);
     if (!mine.length) continue;

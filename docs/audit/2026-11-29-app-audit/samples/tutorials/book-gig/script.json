@@ -39,7 +39,12 @@
   {
    "id": "details",
    "who": "pat",
-   "text": "Enter the gig's name, then the venue where you're playing."
+   "text": "Enter the gig's name."
+  },
+  {
+   "id": "venue",
+   "who": "pat",
+   "text": "Then the venue where you're playing."
   },
   {
    "id": "address",
@@ -49,7 +54,12 @@
   {
    "id": "times",
    "who": "pat",
-   "text": "Add the times: load-in is when the band arrives, then sound check and set time."
+   "text": "Add the times: load-in is when the band arrives."
+  },
+  {
+   "id": "times2",
+   "who": "pat",
+   "text": "Then the sound check and set time."
   },
   {
    "id": "add",
@@ -63,6 +73,11 @@
    "id": "mark",
    "who": "pat",
    "text": "A gold ticket on the date marks it as a gig."
+  },
+  {
+   "id": "alert",
+   "who": "pat",
+   "text": "Bandmates who turned on phone alerts also get an alert about it."
   },
   {
    "id": "more",
@@ -82,7 +97,7 @@
   {
    "id": "pillnow",
    "who": "sam",
-   "text": "Pier Street Social comes before New Year's Eve, so it's now the next gig."
+   "text": "It's now the band's next gig."
   },
   {
    "id": "next",
