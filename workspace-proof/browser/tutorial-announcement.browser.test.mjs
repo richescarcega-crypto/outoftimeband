@@ -100,8 +100,7 @@ test('TUT-ANN Post an announcement: Pat posts from Home ⋮ → Announcements, i
   const item = p.locator('#home-menu-popup .songs-sheet-btn', { hasText: 'Announcements' }).first();
   await item.waitFor({ state: 'visible' });
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
-  R.say(pat, 'opts');
-  await R.settle();
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(pat, 'menu');
   // Frame review pattern (stage-setlist, take 21): the dim is held from the tap, through the Announcements sheet's
   // opening, until the next line rings New announcement as it starts (no bright frame of Home, no ring before its line).

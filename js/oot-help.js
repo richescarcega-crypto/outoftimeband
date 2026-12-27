@@ -232,7 +232,7 @@
       ] },
       { id: 'talk', title: 'Chat & announcements', lessons: [
         { id: 'chat', title: 'Band chat and direct messages', newTitle: 'Message the band or one bandmate', aud: ALL, file: 'tutorials/chat', len: '2:47', rev: '85c17ea1', burned: false },
-        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '2:03', rev: '93c16102', burned: false }
+        { id: 'announcement', title: 'Post an announcement', aud: LEADER, file: 'tutorials/announcement', len: '1:55', rev: 'be7ce15f', burned: false }
       ] },
       { id: 'pay', title: 'Getting paid', lessons: [
         // Dec 12: "Gig pay and band contacts" became two lessons. Pay: shares, who played, why, How to pay me, settle up.
