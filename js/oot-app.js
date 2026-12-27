@@ -25166,7 +25166,7 @@ function saveBlackoutSheet(evId, isNew){
     // Range
     var cur=new Date(start+'T00:00:00'), endD=new Date(end+'T00:00:00'), day=0;
     while(cur<=endD && day<60){
-      var ds=cur.toISOString().slice(0,10);
+      var ds=_ootLocalDateKey(cur);
       saveEvent(blackoutPayload(Date.now()+day, ds));
       cur.setDate(cur.getDate()+1); day++;
     }
@@ -25205,7 +25205,7 @@ function adEv() {
       var end=new Date(endDate+'T00:00:00');
       var day=0;
       while(cur<=end && day<60){
-        var ds=cur.toISOString().slice(0,10);
+        var ds=_ootLocalDateKey(cur);
         saveEvent({id:Date.now()+day,date:ds,type:'blackout',title:t,note:note});
         cur.setDate(cur.getDate()+1);
         day++;
@@ -25261,7 +25261,7 @@ function addMyAvail() {
   document.getElementById('avail-form').style.display='flex';
   document.getElementById('avail-form').style.flexDirection='column';
   // Set default start date to today
-  document.getElementById('avail-start').value = new Date().toISOString().slice(0,10);
+  document.getElementById('avail-start').value = _ootLocalDateKey(new Date());
   document.getElementById('avail-end').value = '';
   document.getElementById('avail-note').value = '';
 }
@@ -25286,7 +25286,7 @@ function submitAvail(){
   var memberFirst = myName.split(' ')[0];
   var dayCount = 0;
   while(cur <= endD && dayCount < 60){
-    var dateStr = cur.toISOString().slice(0,10);
+    var dateStr = _ootLocalDateKey(cur);
     var ev = {
       id: Date.now() + dayCount,
       date: dateStr,

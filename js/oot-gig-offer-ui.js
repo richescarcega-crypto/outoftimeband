@@ -18,6 +18,13 @@
  *   Phones   A phone alert when an offer is sent and for each reminder (GIG-OFFER-PUSH: staging/push-worker kinds
  *            'offer-posted' and 'reminder'); Decline and Delete send none.
  *
+ * GOF-CARD-TAP (Dec 27, following the bandleader's REH-CARD-TAP request for the rehearsal vote card under it): Home's
+ * gig offer card opens the offer (its sheet: who's in, Book it · Decline and the trash can for leaders, Answer In, Maybe
+ * or Out for a bandmate) wherever it is tapped: the title, the date line, the names. A › in the card's top line says so
+ * (a real button, for keyboards and screen readers) and the card lightens a little while pressed. The leader's "See
+ * who's in ›" row opened the same sheet, so it is gone: one way in, as on the rehearsal card. In · Maybe · Out and
+ * Answer for each date keep their own jobs (their taps never also open the offer).
+ *
  * After Decline or Delete the page itself changes where the leader is looking (DECLINE-FEEDBACK, Dec 25): Decline
  * redraws the offer as Declined with a green "Gig offer declined · the band was told" line where its buttons were;
  * Delete closes the sheet. A bandmate whose sheet shows an offer that was deleted sees it close, with a short note.
@@ -64,7 +71,12 @@
   var css = [
     '#home-gigoffer{box-sizing:border-box;width:100%;margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(245,197,24,.55);border-left:3px solid #f5c518;background:linear-gradient(135deg,rgba(245,197,24,.14),rgba(6,14,28,.92));color:#fff;font:500 14px/1.35 "Exo 2",sans-serif;flex-shrink:0;}',
     '#home-gigoffer[hidden]{display:none!important;}',
-    '#home-gigoffer .gof-k{font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#f5c518;}',
+    '#home-gigoffer .gof-k{display:flex;justify-content:space-between;align-items:center;gap:8px;font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#f5c518;}',
+    '#home-gigoffer{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:filter .12s;}',
+    '#home-gigoffer:active:not(:has(button:active)){filter:brightness(1.18);}',
+    '#home-gigoffer .gof-k>span:first-child{flex:1;min-width:0;}',
+    '#home-gigoffer .gof-go{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px -2px;padding:0;border:0;border-radius:50%;background:none;color:inherit;font:400 24px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    '#home-gigoffer .gof-go::before{content:"\\203A";}',
     '#home-gigoffer .gof-what{margin-top:4px;font-weight:700;font-size:15px;color:#fff;}',
     '#home-gigoffer .gof-sub{margin-top:2px;font-size:13px;color:#c5cee0;}',
     '#home-gigoffer .gof-rem{margin-top:3px;font-size:13px;color:#f5c518;}',
@@ -76,6 +88,7 @@
     'body.light #home-gigoffer .gof-what{color:#1a2a4a;}',
     'body.light #home-gigoffer .gof-sub{color:#4a5a78;}',
     'body.light #home-gigoffer .gof-open{color:#6b4c00;background:#fff3c4;border-color:#c99a00;}',
+    'body.light #home-gigoffer:active:not(:has(button:active)){filter:brightness(.95);}',
     // Light: the answer colours darkened enough to read on cream (In green, Maybe gold, Out slate).
     'body.light #home-gigoffer .gof-ans[data-answer="in"],body.light #reh-sheet .gof-pick[data-answer="in"][aria-pressed="false"]{color:#047a5a!important;border-color:#06a57c!important;}',
     'body.light #home-gigoffer .gof-ans[data-answer="maybe"],body.light #reh-sheet .gof-pick[data-answer="maybe"][aria-pressed="false"]{color:#7a5600!important;border-color:#c99a00!important;}',
@@ -262,6 +275,8 @@
     return el;
   }
   var rosterWait = null;
+  /** GOF-CARD-TAP: the › in the card's top line (drawn by CSS, so the card's words stay its words). */
+  function go(o) { return '<button type="button" class="gof-go" aria-label="Open gig offer: ' + esc(GO().headline(o)) + '"></button>'; }
   function renderHome() {
     var el = homeHost(); if (!el) return;
     // Who owes an answer needs the roster: until it has loaded, wait (never "0 of 0 answered").
@@ -273,7 +288,7 @@
     if (mine) {
       mode = 'answer:' + mine.id;
       var rem = (store.reminders() || []).filter(function (r) { return String(r.offerId) === String(mine.id); });
-      html = '<div class="gof-k">Gig offer — are you in?</div><div class="gof-what">' + esc(GO().headline(mine)) + '</div>' +
+      html = '<div class="gof-k"><span>Gig offer — are you in?</span>' + go(mine) + '</div><div class="gof-what">' + esc(GO().headline(mine)) + '</div>' +
         '<div class="gof-sub">From ' + esc(first(mine.createdBy)) + (mine.answerBy ? ' · answer by ' + esc(GO().prettyDate(mine.answerBy)) : '') + ' · not booked yet</div>' +
         (rem.length ? '<div class="gof-rem">🔔 Reminder received ' + esc(when(rem[rem.length - 1].createdAt)) + '</div>' : '') +
         ((mine.options || []).length === 1
@@ -282,9 +297,8 @@
     } else if (lead) {
       mode = 'lead:' + lead.id;
       var s = GO().summarize(lead, members());
-      html = '<div class="gof-k">Gig offer · ' + esc(s.countText) + '</div><div class="gof-what">' + esc(GO().headline(lead)) + '</div>' +
-        '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : leader() ? 'Everyone has answered: book it or decline.' : 'Everyone has answered. The bandleader books it or declines.') + '</div>' +
-        '<button type="button" class="gof-open">See who’s in <span aria-hidden="true">›</span></button>';
+      html = '<div class="gof-k"><span>Gig offer · ' + esc(s.countText) + '</span>' + go(lead) + '</div><div class="gof-what">' + esc(GO().headline(lead)) + '</div>' +
+        '<div class="gof-sub">' + esc(s.owed.length ? 'Still to answer: ' + names(s.owed) : leader() ? 'Everyone has answered: book it or decline.' : 'Everyone has answered. The bandleader books it or declines.') + '</div>';
     }
     if (el.getAttribute('data-html') !== html) {
       el.innerHTML = html; el.setAttribute('data-html', html);
@@ -294,11 +308,13 @@
         b.onclick = function (e) { e.stopPropagation(); answerAll(mine.id, b.getAttribute('data-answer'), b); };
       });
       var op = el.querySelector('.gof-open');
-      if (op) op.onclick = function (e) {
-        e.stopPropagation();
-        if (mode.indexOf('answer:') === 0) openAnswer(mine.id); else openOffer(lead.id);
-      };
+      if (op) op.onclick = function (e) { e.stopPropagation(); openAnswer(mine.id); };   // Answer for each date
+      var gb = el.querySelector('.gof-go');
+      if (gb) gb.onclick = function (e) { e.stopPropagation(); openOffer(el.getAttribute('data-offer')); };
     }
+    // GOF-CARD-TAP: anywhere else on the card (the title, the date, the names) opens the same offer; the card's own
+    // buttons stop their taps, so an answer never also opens it.
+    el.onclick = function (e) { if (e.target && e.target.closest && e.target.closest('button')) return; var id = el.getAttribute('data-offer'); if (id) openOffer(id); };
     el.hidden = !mode;
   }
   function answerAll(id, a, btn) {
