@@ -104,11 +104,10 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   const ro = p.locator('button.songs-sheet-btn', { hasText: /Reorder songs/ }).first();
   await ro.waitFor({ state: 'visible', timeout: 10000 });
   // HARD RULE (the bandleader, request 317): the open menu is seen while the menu line is said; nothing is ringed.
-  R.say(pat, 'menu');
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   // MENU-SEEN (frame review, Dec 23): the sheet is taller than the phone; it's scrolled once so every option is seen.
-  await scrollMenuThrough(p, ro, null, RECORD);
-  await P.settle(pat);
-  R.say(pat, 'reorder');
+  await R.until(1, 0); R.say(pat, 'reorder'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
+  await scrollMenuThrough(p, ro, null, RECORD, { quick: true });
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
   await P.quick(pat, ro);
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });

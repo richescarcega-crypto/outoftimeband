@@ -161,15 +161,17 @@ export async function toastLine(R, P, s, id, re) {
 /** MENU-SEEN (frame review, Dec 23, HARD RULE 1): a sheet taller than the phone hides its last options. While the menu
  *  line is said, scroll it down once and back (as a finger would: SHORTCUT, the mouse wheel) so every option is seen;
  *  nothing is ringed. `anyItem` is a visible option to put the pointer on; `lastItem` must come into view. */
-export async function scrollMenuThrough(p, anyItem, lastItem, record) {
+/*  opts.quick (request 477): with the menu line gone, the scroll runs under a short tap line, so the pauses before and
+ *  at the bottom are shorter (0.2 s and 0.5 s, not 0.9 s and 1.6 s) and no gap passes 3.5 s (TS-QUIET). */
+export async function scrollMenuThrough(p, anyItem, lastItem, record, opts = {}) {
   lastItem = lastItem || anyItem.locator('xpath=../*[contains(@class,"songs-sheet-btn")][last()]');
   const vh0 = p.viewportSize().height, lb0 = await lastItem.boundingBox();
   if (lb0 && lb0.y + lb0.height <= vh0 + 1) { if (record) await p.waitForTimeout(400); return false; }   // it fits: nothing to do
   const bb = await anyItem.boundingBox();
   await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
-  if (record) await p.waitForTimeout(900);
+  if (record) await p.waitForTimeout(opts.quick ? 200 : 900);
   for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, 40); await p.waitForTimeout(record ? 60 : 10); }
-  if (record) await p.waitForTimeout(1600);
+  if (record) await p.waitForTimeout(opts.quick ? 500 : 1600);
   const lb = await lastItem.boundingBox(), vh = p.viewportSize().height;
   if (!(lb && lb.y + lb.height <= vh + 1)) throw new Error('the menu\'s last option did not come into view');
   for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, -40); await p.waitForTimeout(record ? 60 : 10); }

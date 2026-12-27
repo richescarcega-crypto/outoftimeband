@@ -221,13 +221,13 @@
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:30', rev: '3919c519', burned: false },
         // Dec 14: the old "Share your setlist" became three lessons (TUT-RECUT). 'share-setlist' opens the first (ALIASES).
         { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:28', rev: '75aa0f74', burned: false },
-        { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:36', rev: '1f751bd2', burned: false }
+        { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:29', rev: 'c9465ebc', burned: false }
       ] },
       { id: 'night', title: 'Gig night', lessons: [
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:52', rev: 'a3869344', burned: false },
         { id: 'stage-mode', title: 'Use Stage mode: count-in and stomp box', aud: ALL },
         { id: 'play-along', title: 'Play along with scrolling lyrics', aud: ALL },
-        { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:41', rev: '9977694d', burned: false },
+        { id: 'stage-setlist', title: 'Print or share a setlist', aud: ALL, file: 'tutorials/stage-setlist', len: '1:34', rev: '8c6a076f', burned: false },
         { id: 'offline-show', title: 'Play the show with no signal', aud: ALL }
       ] },
       { id: 'talk', title: 'Chat & announcements', lessons: [

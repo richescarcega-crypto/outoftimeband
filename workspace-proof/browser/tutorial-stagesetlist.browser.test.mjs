@@ -322,10 +322,9 @@ test('TUT-STAGE Print or share a setlist: Pat opens the stage setlist of revisio
   const stage = sp.locator('button.songs-sheet-btn', { hasText: 'Printable setlist' }).first();
   await stage.waitFor({ state: 'visible', timeout: 10000 });
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
-  R.say(pat, 'more');
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
+  await R.until(1, 0); R.say(pat, 'stage'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
   await glideMenuThrough(sp, stage, RECORD);   // MENU-SEEN (Dec 23), glided (frame review)
-  await R.settle();
-  R.say(pat, 'stage');
   // Frame review: the dim is held from the tap through the Printable setlist sheet's opening until the next line rings
   // Published revision 2 as it starts (take 21). The plain run puts the kit's ring up itself (FOOTAGE2) to prove it.
   if (!RECORD) { await sp.addScriptTag({ content: FOOTAGE2 }); await stage.scrollIntoViewIfNeeded(); await stage.evaluate((e) => window.__spot(e.getBoundingClientRect())); }
