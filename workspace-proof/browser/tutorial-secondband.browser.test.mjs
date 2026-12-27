@@ -120,14 +120,14 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   // MENU RULE (bandleader, Dec 17): the menu stays open and is seen; no option is listed or rung.
   // Take-8 review: the swipe jumped to the bottom before this line, hiding Help & tutorials as it was named. The menu
   // now sits at the top while the line is said; the thumb swipe (stepped, not one jump) comes with "Create another band".
-  R.say(dana, 'more');
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   await R.untilWords();
   // Take-10 review: the swipe inside "create" put the ring up late (tap 0.69 s after its words), and the lower half of
   // the menu showed only 0.8 s. The thumb swipe now comes in a quiet beat after the menu line, the whole menu is seen,
   // then "create" is said with the ring up from its start.
   // Take-40 review: the stepped wheel swipe still moved the menu 180-300 px a frame on film (a snap); it glides to
   // the menu's end instead (eased, ~2 ms a px), as a thumb would. SHORTCUT: a finger swipe.
-  if (RECORD) { await glide(dp, mk, { to: 1e6, ms: 900 }); await dp.waitForTimeout(1200); }
+  if (RECORD) { await glide(dp, mk, { to: 1e6, ms: 900 }); await dp.waitForTimeout(300); }   // TS-QUIET: with the menu line gone, a short beat after the glide
   else await mk.evaluate((e) => e.scrollIntoView({ block: 'end' }));
   R.say(dana, 'create');
   await P.tap(dana, mk, 'Create another band', mk.locator('.songs-sheet-btn-label'));
@@ -178,8 +178,18 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   R.say(dana, 'logocircle');
   await P.show(dana, frame);
   await P.settle(dana);
+  // TUT-BANDLOOK-UNDO-LINE (say it = show it): the Change picture menu is opened on camera so Undo round cut-out is seen and
+  // ringed as it is named; a tap on the dimmed top of the sheet closes the menu again (no line of its own, as an X).
   R.say(dana, 'logoorig');
-  await RR.along(dana, 'logoorig', [[change, 'Change picture']]);
+  await P.tap(dana, change, 'Change picture');
+  const uncut = dp.locator('#oot-media .med2-m-uncut');
+  await uncut.waitFor({ state: 'visible', timeout: 10000 });
+  assert.match(flat(await uncut.innerText()), /Undo round cut-out$/);
+  R.say(dana, 'logouncut');
+  await P.show(dana, uncut);
+  { const sb = await dp.locator('#oot-media .med2-scrim').boundingBox(); await dp.mouse.click(sb.x + sb.width / 2, sb.y + 30); }
+  await dp.locator('#oot-media .med2-menu').waitFor({ state: 'hidden', timeout: 5000 });
+  await P.settle(dana);
   R.say(dana, 'logosave');
   await toastTap(R, P, dana, '#oot-media .med-save', 'Save', 'logosaved', /^Band logo saved$/);
   await dp.waitForSelector('#oot-media', { state: 'detached' });
@@ -361,8 +371,7 @@ test('TUT-2BAND A second band: Dana starts The Low Tide Trio, gives it a look, i
   const chg = dp.locator('.cal-ev-menu .mbr-role-item');
   await chg.waitFor({ state: 'visible' });
   assert.match(flat(await chg.innerText()), /Change role… Now: Musician$/);
-  R.say(dana, 'padmore');   // MENU-RULE: the open menu is seen, its options neither listed nor ringed
-  await P.settle(dana);
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   R.say(dana, 'padmin2');
   await P.quick(dana, chg);
   await dp.waitForSelector('#oot-roles .roles-row');

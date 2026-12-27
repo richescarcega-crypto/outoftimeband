@@ -26,11 +26,6 @@
    "text": "To start the new band, tap the three dots at the top."
   },
   {
-   "id": "more",
-   "who": "dana",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "create",
    "who": "dana",
    "text": "Then tap Create another band.",
@@ -78,12 +73,20 @@
   {
    "id": "logocircle",
    "who": "dana",
-   "text": "The app spots a round badge like this one and cuts it out round."
+   "text": "The app spots a round badge like this one and trims it to a circle."
   },
   {
    "id": "logoorig",
    "who": "dana",
-   "text": "For the square back, Change picture has Undo round cut-out."
+   "text": "To get the square back, tap Change picture.",
+   "taps": [
+    "Change picture"
+   ]
+  },
+  {
+   "id": "logouncut",
+   "who": "dana",
+   "text": "Undo round cut-out is here. The trio's badge stays round."
   },
   {
    "id": "logosave",
@@ -284,11 +287,6 @@
    "id": "padmin",
    "who": "dana",
    "text": "Only owners and admins can change roles. Tap the three dots by Pat's name."
-  },
-  {
-   "id": "padmore",
-   "who": "dana",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
   },
   {
    "id": "padmin2",
