@@ -56,11 +56,6 @@
    "menu": true
   },
   {
-   "id": "more",
-   "who": "pat",
-   "text": "You can explore the other options any time, or find lessons in Help & tutorials."
-  },
-  {
    "id": "pick",
    "who": "pat",
    "text": "To reach your photos, the tip says: tap Files, then the top-left menu, then Gallery."
@@ -76,7 +71,7 @@
   {
    "id": "fit",
    "who": "pat",
-   "text": "A new tip repeats the way to Gallery, and how to leave without picking."
+   "text": "This tip shows the way to Gallery, and how to leave without picking a photo."
   },
   {
    "id": "picked",
@@ -140,7 +135,7 @@
   {
    "id": "fit2",
    "who": "pat",
-   "text": "A green note says the photo is added. Nothing is kept until you Save."
+   "text": "A green note says the photo is added. Nothing is kept until you tap Save."
   },
   {
    "id": "look",

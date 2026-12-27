@@ -181,7 +181,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.tap(pat, usePhoto, null, 0.95);   // FLYER-B: an icon button (aria-label Change photo); the line calls it the photo button
   await p.waitForSelector('#oot-flyer-import[data-kind="photo"]');
   await R.settle();
-  R.say(pat, 'more');   // HARD RULE 1: the photo sheet is a chooser; the menu line is said over it, once in this video
+  // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   await R.until(1, 0.4);
   R.say(pat, 'pick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
