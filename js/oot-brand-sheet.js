@@ -691,20 +691,24 @@
       } else {
         saved = M.saveAsset({ db: db, bandId: bandId, memberId: me, kind: m.kind, image: m.img, slots: slots, rights: true, credit: m.credit || '', source: 'upload' });
       }
+      var savedAt = 0;
+      // SAVE-SHOWS-FIRST: the sheet closes once Home has drawn the new picture (js/oot-app.js _ootBrandDrawn).
+      var drawn = function (kind) { return typeof window._ootBrandDrawn === 'function' ? window._ootBrandDrawn(kind, savedAt) : null; };
       saved.then(function (res) {
-        if (!isLogo) return M.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: Date.now() } }, me).then(function () { return res; });
+        savedAt = Date.now();
+        if (!isLogo) return M.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: savedAt } }, me).then(function () { return drawn('homePhoto'); }).then(function () { return res; });
         var p = logoPlace();
         var pl = { s: Math.round(p.s * 1000) / 1000, x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 };
         var places = Object.assign({}, (br.logo && br.logo.places) || {});
         var prev = (window._ootBrand && window._ootBrand.branding && window._ootBrand.branding.logo) || null;
         if (prev && prev.assetId && prev.place && !places[prev.assetId]) places[prev.assetId] = prev.place;
         places[res.assetId] = pl;
-        var patch = { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: pl, places: places, at: Date.now() } };
+        var patch = { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: pl, places: places, at: savedAt } };
         // Out of Time's first logo save keeps r968's catchphrase under it, as the old sheet's prefilled tagline did;
         // a band that has set (or cleared) its words keeps them. They're edited in Home ⋮ → Words under the logo.
         var brNow = (window._ootBrand && window._ootBrand.branding) || {};
         if (typeof brNow.tagline !== 'string' && typeof window._ootBandTaglineForEditor === 'function') { var tg = window._ootBandTaglineForEditor(); if (tg) patch.tagline = tg; }
-        return M.setBranding(db, bandId, patch, me).then(function () { return res; });
+        return M.setBranding(db, bandId, patch, me).then(function () { return drawn('logo'); }).then(function () { return res; });
       }).then(function (res) {
         close();
         toastMsg(isLogo ? 'Band logo saved' : 'Band photo saved — it\'s on everyone\'s Home', { tone: 'success' });

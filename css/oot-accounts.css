@@ -2092,3 +2092,10 @@ body.light .onb-agree .lg-agree-row{background:#fff;border-color:#9db4d6;color:#
 body.light .onb-agree .lg-link{color:#7a5800;}
 body.light .onb-agree.is-needed .lg-agree-row{border-color:#b38600;box-shadow:0 0 0 2px rgba(179,134,0,.35);}
 body.light #oot-onboard .onb-error{background:#fdecee;border-color:#d9534f;color:#8a1f2b;}
+
+/* YOU-NAME-PILL (Dec 27, the bandleader chose option A): "You: <name>" sits on a dark pill, so it reads over any band's
+   logo while the logo keeps its full width. The same in dark and light, as the panel behind it is. */
+body.oot-band-mode #sc-home .hero.home-hero-with-controls #home-header-row #who-am-i:not(:empty){
+  background:rgba(6,14,32,.72) !important;background-color:rgba(6,14,32,.72) !important;border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:999px !important;padding:5px 11px !important;top:-7px !important;box-sizing:border-box;
+}
