@@ -36,6 +36,9 @@
 import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
+import { QA_PAGE, qaCollector, qaProblems, tapProblems, endHoldProblem, intoView, imagesReady } from './tutorial-qa.mjs';
+import { glide } from './tutorial-holddim.mjs';
+export { imagesReady };
 import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -219,6 +222,11 @@ export function recorder(L) {
   // Timing, measured as it records: how long each ring stayed up before its tap, and how long the screen a tap opened
   // stayed before the next line or the cut to the other phone.
   const holds = [], afters = []; let lastTap = null;
+  // TAKE-QA (request 480): each phone's fault log (tutorial-qa.mjs), read as the lesson runs; each narrated tap's time
+  // against its line's last word (F).
+  const qa = L.__qaC = qaCollector(), tapTimes = [];
+  let freeTap = false;
+  const freeNextTap = () => { freeTap = true; };
   const after = () => { if (lastTap) { afters.push({ line: lastTap.line, ms: Date.now() - lastTap.tapAt }); lastTap = null; } };
   // RING-THEN-SPEAK (Dec 14; reviewers often saw the ring arrive a line late): a line's voice starts when the ring
   // for what it names goes up, not when say() is called. Between the two the test may still be waiting (a toast
@@ -244,7 +252,7 @@ export function recorder(L) {
   // LABEL-DRIFT (request 480): the words on the screen's controls at every line, kept for the cut's stamp.
   const labelsSeen = L.__labels = new Set();
   const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c);
-    if (RECORD) s.page.evaluate(READ_LABELS).then((a) => a.forEach((t) => labelsSeen.add(t))).catch(() => {}); };
+    if (RECORD) { s.page.evaluate(READ_LABELS).then((a) => a.forEach((t) => labelsSeen.add(t))).catch(() => {}); qa.drain(s); } };
   /** Wait until the middle of the line's n-th pause (0-based), or `fallback` of the line when it has no such pause. */
   const untilPause = async (n, fallback) => { commit(); if (!RECORD) return; const ps = (L.pauses || (() => []))(cur.id); const t = ps[n] ? (ps[n][0] + ps[n][1]) / 2 : dur(cur.id) * fallback; const left = cur.t + t - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const until = async (frac = 1, pad = 0.5) => { commit(); if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
@@ -267,7 +275,7 @@ export function recorder(L) {
   const spot = async (s, loc) => {
     if (!RECORD) return;
     for (let k = 0; ; k++) {
-      try { await loc.scrollIntoViewIfNeeded({ timeout: 3000 }); await s.page.evaluate((x) => window.__spot(x), await loc.boundingBox({ timeout: 3000 })); commit(true); return; }
+      try { await intoView(s.page, loc, glide); await s.page.evaluate((x) => window.__spot(x), await loc.boundingBox({ timeout: 3000 })); commit(true); return; }
       catch (e) { if (k === 2) throw e; await s.page.waitForTimeout(400); }
     }
   };
@@ -287,8 +295,10 @@ export function recorder(L) {
     const early = nextEarly; nextEarly = 0;
     const finish = early ? async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - early - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); } : untilSpoken;
     // A toast tap (settleFn) isn't timed for the after-hold: its toast's line starts at once, over the new screen.
+    const free = freeTap; freeTap = false;
     const t = (r) => {
       holds.push({ line: cur.id, ms: r.tapAt - r.ringAt }); lastTap = settleFn ? null : { line: cur.id, tapAt: r.tapAt };
+      if (RECORD && cur.t != null) { const end = cur.t + spoken(cur.id); tapTimes.push({ line: cur.id, d: (r.tapAt - s.t0) / 1000 - end, ringUp: end - (r.ringAt - s.t0) / 1000, free }); }
       if (badgeAtTap && badgeAtTap.s === s) { (badgeAtTap.g.badges = badgeAtTap.g.badges || []).push({ t: (r.tapAt - s.t0) / 1000, text: badgeAtTap.text }); badgeAtTap = null; }
       return r;
     };
@@ -297,7 +307,7 @@ export function recorder(L) {
     // Lesson review (Dec 23): the press lands on the line's last words, not after them (it ran 0.5–1 s past the voice).
     if (!L.v2) return t(await performLessonTap(s.page, el, finish, settleFn, rung));
     await toastsGone(s.page);
-    await el.scrollIntoViewIfNeeded();
+    await intoView(s.page, el, glide);   // TAKE-QA D: wholly in view in its sheet before it's ringed
     const b = await el.boundingBox();
     const small = b && Math.min(b.width, b.height) < 32;
     const z = small ? { who: LINE[cur.id].who, a: at(s), z: Math.min(b.width, b.height) < 20 ? 2 : 1.6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : null;
@@ -365,13 +375,14 @@ export function recorder(L) {
   const seg = {
     start: (s, who) => {
       const g = { who, s: at(s) - 0.5 };
+      qa.whoOf.set(s, who);
       if (RECORD && !seen.has(who)) { seen.add(who); g.startMark = { kind: 'start', who }; flash(s, who, g.startMark, 0); }
       // SPLASH-PREROLL: is the app's opening screen still in the page, or did it leave less than the 0.5 s pre-roll ago?
       // Read now, checked in the cut (splashProblems). Not awaited, so callers stay unchanged.
       if (RECORD) s.page.evaluate(() => ({ up: !!document.getElementById('oot-splash'), ago: window.__splashGone == null ? null : Math.round(performance.now() - window.__splashGone) })).then((r) => { g.splash = r; }).catch(() => {});
       return g;
     },
-    end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); },
+    end: (g, s) => { commit(); after(); g.e = at(s); segs.push(g); if (RECORD) { qa.whoOf.set(s, g.who); qa.drain(s); flash(s, g.who, { kind: 'end', e: g.e }, ANCHOR_GAP_MS); } },
     /** BADGE-OVERRIDE (Rich, Dec 13): from now on in this segment the badge reads `text` (e.g. Sam is the bandleader of the
      *  band he just started: "BANDLEADER · Sam's phone"). Its colours are that role's (CAST). Call it once the new screen is up. An empty `text` shows no badge (the overview's GigLine logo card). */
     badge: (g, s, text) => { (g.badges = g.badges || []).push({ t: at(s), text }); },
@@ -395,6 +406,7 @@ export function recorder(L) {
     if (loc && await loc.first().isVisible().catch(() => false)) await show(s, loc.first());
     await settle();
     if (RECORD) await s.page.waitForTimeout(1200);   // the last screen stays a moment after the last word
+    if (RECORD) await qa.drain(s);
   };
   /** Every quoted label in the script was said by a line that tapped it (checked by sameLabel as it ran). */
   /** One line, one tap: every tap has its own line, said just before it. */
@@ -403,8 +415,11 @@ export function recorder(L) {
     console.log(`TAPS ${L.slug} taps=${n} narrated=${n - multi.reduce((a, [, k]) => a + k - 1, 0)}` + (multi.length ? ' shared: ' + multi.map(([id, k]) => id + '×' + k).join(' ') : ''));
     if (!process.env.OOT_TAPS_AUDIT) assert.deepEqual(multi, [], 'every tap has its own line');
   };
-  const allQuotedChecked = () => { commit(); narratedTaps(); timing(); for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
-  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap };
+  const allQuotedChecked = () => { commit(); narratedTaps(); timing();
+    if (RECORD) { for (const x of tapTimes) console.log(`TAP-TIME ${L.slug} ${x.line} ${x.d >= 0 ? '+' : ''}${x.d.toFixed(2)} s (ring up ${x.ringUp.toFixed(2)} s before the words ended)${x.free ? ' (free)' : ''}`); assert.deepEqual(tapProblems(tapTimes), [], 'TAKE-QA F: every narrated tap lands within 0.15 s of its line\'s last word'); } for (const l of L.SCRIPT.lines) for (const t of l.taps || []) assert.ok(l.text.includes(t), l.id + ' quotes ' + t); };
+  /** TAKE-QA: read every phone's fault log now (await it before a phone is closed early). */
+  const qaDrain = (s) => (RECORD ? qa.drain(s) : Promise.resolve());
+  return { at, say, commit, closing, until, untilWords, untilPause, sameLabel, spot, unspot, tap, quick, closeTap, show, showEach, settle, hold, type, seg, cues, segs, zooms, allQuotedChecked, afterNextTap, earlyNextTap, freeNextTap, qaDrain };
 }
 
 // ── Cutting the clip (footage only): phone segments in story order, a name label when the phone changes, a closing
@@ -560,12 +575,19 @@ window.__spot = function (r) {
   if (!r) { if (s) { s.style.borderColor = 'transparent'; window.__spotOff = setTimeout(function () { var x = document.getElementById('__spot'); if (x) x.remove(); }, 260); } return; }
   // Lesson review r10: a ring on something as wide as the screen (the band photo) is pulled inside the screen, 6 px in,
   // so all four sides show (it hugged the edges and only its bottom line was seen).
-  var vw = innerWidth, vh = innerHeight, L0 = Math.max(r.x, 13), T0 = Math.max(r.y, 13), R0 = Math.min(r.x + r.width, vw - 13), B0 = Math.min(r.y + r.height, vh - 13);
+  window.__ringR = { x: r.x, y: r.y, width: r.width, height: r.height };   // TAKE-QA D: the box as asked, before the pull-in
+  // TAKE-QA A (timing review, Dec 27): the 7 px padding covered the words above or below a one-line box (a label, a
+  // time, "Sent Dec 10"). Each side now shrinks to the free gap to the nearest words outside the box (0–7 px).
+  var pd = window.__ringPad ? window.__ringPad(r) : { l: 7, t: 7, r: 7, b: 7 };
+  // The ring's outer edge stays 4 px inside the screen (it was pulled 13 px in, which put a tab's ring through its own
+  // label, e.g. "Calendar" at the bottom).
+  var vw = innerWidth, vh = innerHeight, L0 = Math.max(r.x, pd.l + 4), T0 = Math.max(r.y, pd.t + 4), R0 = Math.min(r.x + r.width, vw - pd.r - 4), B0 = Math.min(r.y + r.height, vh - pd.b - 4);
   if (R0 > L0 && B0 > T0) r = { x: L0, y: T0, width: R0 - L0, height: B0 - T0 };
   if (!s) { s = document.createElement('div'); s.id = '__spot'; (document.body || document.documentElement).appendChild(s); }
-  s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:12px;border:3px solid #f5c518;box-shadow:0 0 0 2px rgba(13,32,80,.85),0 0 0 200vmax rgba(0,0,0,.3);left:' + (r.x - 7) + 'px;top:' + (r.y - 7) + 'px;width:' + (r.width + 14) + 'px;height:' + (r.height + 14) + 'px';
+  s.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;border-radius:' + Math.max(6, Math.min(12, Math.min(pd.l, pd.t, pd.r, pd.b) + 6)) + 'px;border:3px solid #f5c518;box-shadow:0 0 0 2px rgba(13,32,80,.85),0 0 0 200vmax rgba(0,0,0,.3);left:' + (r.x - pd.l) + 'px;top:' + (r.y - pd.t) + 'px;width:' + (r.width + pd.l + pd.r) + 'px;height:' + (r.height + pd.t + pd.b) + 'px';
 };
-window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };`;
+window.__clearToasts = function () { var t = document.getElementById('app-toast'); if (t) { t.style.opacity = '0'; t.style.display = 'none'; } };
+${QA_PAGE}`;
 
 /** The script rules, checked before anything is recorded. */
 /** Does a line say "calendar" without saying which? The app's tab, capitalised and used as the tab ("Tap Calendar",
@@ -843,6 +865,16 @@ export function splashProblems(plan) {
   });
   return out;
 }
+/** Seconds from the last sound louder than -45 dB to the file's end (null: no sound at all). */
+export function audioTail(file) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', 'silencedetect=noise=-45dB:d=0.2', '-vn', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const dur = Number(probe(file).format.duration), txt = r.stderr || '';
+  const starts = [...txt.matchAll(/silence_start: ([\d.]+)/g)].map((m) => +m[1]), ends = [...txt.matchAll(/silence_end: ([\d.]+)/g)].map((m) => +m[1]);
+  if (!starts.length) return 0;
+  const s = starts[starts.length - 1];
+  if (ends.length >= starts.length && ends[ends.length - 1] < dur - 0.1) return 0;   // sound up to the end
+  return s <= 0.01 ? null : dur - s;
+}
 export function cut2(L, src, cues, plan, zooms = []) {
   // VIDEO-DRIFT (Dec 13): on a busy machine a phone's recording drops frames, and the raw .webm also gets a tail pad
   // while the phones close, so its length says nothing. The cut assumes webm time == phone-clock time; if they part,
@@ -889,6 +921,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
     }
     for (const g of mine) assert.ok(got.every((t) => t <= g.s + 0.3 || t >= g.e - 0.3), `VIDEO-DRIFT ${who}: a marker (at ${got.map((t) => t.toFixed(2)).join(', ')} s) is inside the footage ${g.s.toFixed(2)}–${g.e.toFixed(2)} s`);
   }
+  // TAKE-QA A–D (request 480, timing review of Dec 27): nothing the reviewers flagged shows in the kept footage.
+  { const qp = qaProblems(L.__qaC, plan); for (const x of qp) console.log('# ' + x); assert.deepEqual(qp, [], `TAKE-QA ${L.slug}: the kept footage shows a fault (tutorial-qa.mjs)`); }
   // NO-ZOOM (Rich, Dec 12): "no zooming like that". The screen is never zoomed; the whole phone stays in view.
   if (zooms.length) console.log(`NO-ZOOM ${L.slug}: ignoring ${zooms.length} zoom(s)`);
   zooms = [];
@@ -1012,6 +1046,8 @@ export function cut2(L, src, cues, plan, zooms = []) {
   const p = probe(final), vs = p.streams.find((x) => x.codec_type === 'video');
   assert.deepEqual([vs.width, vs.height, vs.r_frame_rate], [T2.W, T2.H, `${T2.FPS}/1`], 'template 2 is 824×1780 at 30 fps');
   assert.ok(fastStart(final), '+faststart: the index comes first, so Help starts playing before the whole file arrives');
+  // TAKE-QA E (request 480): the picture holds 1.5–3 s after the last word, measured on the finished file's audio.
+  { const e = endHoldProblem(audioTail(final)); assert.equal(e, null, `TAKE-QA ${slug}: ${e}`); }
   const last = plan[plan.length - 1];
   const poster = path.join(OUT, 'posters', slug + '.jpg');
   // The payoff screen just before the UP NEXT card fades in (a poster of the card would show the next lesson's title).

@@ -151,7 +151,9 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   await gigTitle.waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#cal-drawer', 'drawer19');
   R.say(sam, 'name');
-  await P.quick(sam, gigTitle);
+  // Timing review (request 480, 47.6 s): the ring on the title covered half the GIG label above it; the whole card is
+  // ringed and tapped (the card itself opens the gig: "Tap to edit").
+  await P.quick(sam, gigTitle.locator('xpath=ancestor::*[contains(@class,"cal-event-detail-card")][1]'));
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   const modal = sp.locator('#gig-detail-modal.on');
   const field = (label) => modal.locator('.r366-gig-label', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=following-sibling::*[1]');
@@ -188,7 +190,8 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: MINE.title }).first();
   await persTitle.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'pers2');
-  await P.quick(sam, persTitle);
+  // Timing review (80.8 s): the ring sliced through "6:00 PM-9:00 PM"; the whole card is ringed and tapped.
+  await P.quick(sam, persTitle.locator('xpath=ancestor::*[contains(@class,"cal-event-detail-card")][1]'));
   const ps = sp.locator('#oot-personal');
   await ps.locator('.ps-title').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await ps.locator('.ps-title').inputValue(), MINE.title);
@@ -232,6 +235,12 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   await sp.waitForFunction(() => /Full band schedule/.test((document.getElementById('oot-schedshare') || {}).innerText || '') && document.querySelector('#oot-schedshare .ss-scope button[data-v="full"]').getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
   const once = sheet.locator('.ss-ics-note');
   assert.equal(flat(await once.innerText()), 'Calendar files: one-time copy. Future changes won’t update automatically.');
+  // Timing review polish (125.5 s): the one-time note is said while it's on the sheet, ringed from its line's start
+  // (the sheet closes itself on Download).
+  if (RECORD) await glide(sp, once, { margin: 24, ms: 700 });
+  R.say(sam, 'onetime');
+  await P.show(sam, once);
+  await P.settle(sam);
   const dl = sheet.locator('.ss-icsdl');
   if (RECORD) await glide(sp, dl, { margin: 24, ms: 700 });
   R.say(sam, 'dl');
@@ -241,8 +250,6 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   assert.ok(L.LINE.dl.text.includes('Download calendar file'));
   await toastTap(R, P, sam, dl, null, 'dlnote', /^Calendar file downloaded\. Open it to add these \d+ events\.$/);
   await sp.waitForFunction(() => !document.getElementById('oot-schedshare'), null, { timeout: 10000 });
-  R.say(sam, 'onetime');
-  await R.until(1, 0.3);
   // The sheet closes itself on Download; nothing is left open over the Calendar.
   assert.equal(await sp.locator('[data-oot-returned]').count(), 0, 'no menu left open after Download');
   await R.closing(sam, 'next');

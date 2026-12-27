@@ -1,6 +1,6 @@
 // Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles; new story in request 172):
 // "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. It starts from
-// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (keys); now Lee can't join.
+// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (trumpet); now Lee can't join.
 // Pat: Home (what it's for) → Mates → Mates ⋮ → Invite a musician → Lee Park's row (the story, told with Lee's name on
 // screen: Dec 24 wording pass) → its Pending → Cancel invitation
 // → the dialog → Cancel invitation (the toast). Lee Park's phone: the link now says "This invitation was canceled".
@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('cancel-invite', { v2: true });
-const WRONG = 'Lee Park, keys';   // request 172: the new keyboard player who can't join after all
+const WRONG = 'Lee Park, trumpet';   // request 172: the new player who can't join after all (truth review polish: Jo already plays keys)
 const LEE = { ...OUTSIDERS.lee, badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
 
 before(async () => {
@@ -133,7 +133,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   assert.equal(await p.locator(PENDING).count(), 1, 'one pending invitation: Lee Park\'s');
   const lee = p.locator(PENDING, { hasText: WRONG });
   await lee.waitFor({ timeout: 15000 });
-  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, keys/);
+  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, trumpet/);
   // Dec 24 wording pass (say it = show it): the story is told over Lee Park's row, so the name is on screen as it's
   // said. The sheet glides to the row first if it must (no one-frame jump), under the held dim. The ring stays up from
   // the row to its Pending to Cancel invitation, so the dim doesn't pulse between the lines (take-21 pattern).
@@ -153,7 +153,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await P.tap(pat, revoke, 'Cancel invitation');
   await frameStop(p, 'TUT-CANCELINV', 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, trumpet”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'confirm');
   // Take-2 frame review (44.80 s: the ring blinked off for 5 frames between the card and its button): the ring stays on

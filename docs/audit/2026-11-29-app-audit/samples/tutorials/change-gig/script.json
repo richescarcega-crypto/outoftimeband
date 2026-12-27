@@ -41,7 +41,7 @@
     {
       "id": "change3",
       "who": "pat",
-      "text": "To change the gig and tell the band, tap the three dots."
+      "text": "Owners and admins can change a gig and tell the band. Tap the three dots."
     },
     {
       "id": "change4",
@@ -106,7 +106,7 @@
     {
       "id": "acked2",
       "who": "pat",
-      "text": "Not opened lists the other 3. Follow up with 3 still waiting reminds them."
+      "text": "The other 3 are under Not opened. Follow up asks you first, then reminds them."
     },
     {
       "id": "cancel",

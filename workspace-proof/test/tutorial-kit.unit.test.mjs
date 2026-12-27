@@ -153,3 +153,29 @@ test('TK-SPLASH a section may not start with the app\'s opening screen up, or wi
   assert.deepEqual(splashProblems([{ who: 'lee', startMark: { kind: 'start' }, splash: { up: false, ago: 120 } }]), []);
   assert.equal(splashProblems([{ who: 'lee', startMark: { kind: 'start' }, splash: { up: true, ago: null } }]).length, 1);
 });
+
+// TAKE-QA (request 480): the take checks' rules, on made-up logs (the page side runs only while filming).
+import { qaProblems, tapProblems, endHoldProblem } from '../browser/tutorial-qa.mjs';
+test('TK-QA a fault fails a take only where the kept footage shows it, past its limit', () => {
+  const s = {}, qa = { items: new Map(), whoOf: new WeakMap([[s, 'pat']]) };
+  const plan = [{ who: 'pat', s: 10, e: 20 }, { who: 'sam', s: 5, e: 9 }, { who: 'pat', s: 30, e: 40 }];
+  qa.items.set('1', { k: 'ring', a: 21, b: 29, s, info: 'off camera, between segments' });
+  qa.items.set('2', { k: 'ring', a: 12, b: 12.05, s, info: 'a flicker under the limit' });
+  qa.items.set('3', { k: 'clip', a: 31, b: 32, s, info: 'clipped' });
+  qa.items.set('4', { k: 'dim', a: 33, b: 33.5, s, info: 'a short dim' });
+  qa.items.set('5', { k: 'swap', a: 19.9, b: 20.5, s, info: 'initials at the very end' });
+  const got = qaProblems(qa, plan);
+  assert.equal(got.length, 2, got.join('\n'));
+  assert.match(got[0], /^D RING-CLIPPED pat at film 15\.0–16\.0 s/);   // second pat segment starts at film 10 + 4 = 14
+  assert.match(got[1], /^C NOT-LOADED pat at film 9\.9–10\.0 s/);
+});
+test('TK-QA taps land within 0.15 s of the last word; the hold after the words is 1.5–3 s', () => {
+  assert.deepEqual(tapProblems([{ line: 'a', d: 0.1, ringUp: 2 }, { line: 'b', d: -0.15, ringUp: 2 }, { line: 'c', d: 0.9, ringUp: 2, free: true }]), []);
+  const late = tapProblems([{ line: 'gig', d: 0.95, ringUp: 0.05 }]);
+  assert.equal(late.length, 1); assert.match(late[0], /0\.95 s after.*ring it earlier/);
+  assert.match(tapProblems([{ line: 'x', d: -0.4, ringUp: 2 }])[0], /0\.40 s before/);
+  assert.equal(endHoldProblem(2.1), null);
+  assert.match(endHoldProblem(0.93), /0\.93 s/);
+  assert.match(endHoldProblem(3.2), /3\.20 s/);
+  assert.match(endHoldProblem(null), /no speech/);
+});

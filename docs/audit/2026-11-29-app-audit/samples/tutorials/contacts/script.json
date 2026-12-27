@@ -49,7 +49,12 @@
     {
       "id": "pref2",
       "who": "pat",
-      "text": "Marco likes texts, so choose Text here."
+      "text": "Marco likes texts, so tap this box."
+    },
+    {
+      "id": "pref3",
+      "who": "pat",
+      "text": "Then choose Text from the list."
     },
     {
       "id": "save",

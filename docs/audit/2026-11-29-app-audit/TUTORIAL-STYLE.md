@@ -37,6 +37,12 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    truth review (rule 12). Unit test REV1 fails while any lesson's current rev in js/oot-help.js lacks a pass for both, so
    a re-filmed video can't ship on an older review. Passes are entered only from the independent reviewers' verdicts,
    never by whoever filmed the lesson; lessons not yet reviewed this way are listed as "not reviewed under the gate".
+   **Checked while filming (TAKE-QA, request 480, from the Dec 27 timing review):** a take fails if its kept footage
+   shows (A) a ring crossing words outside what it rings, (B) a dimmed screen with nothing lit for over 0.7 s, (C) a
+   picture appearing late, a photo replacing its initials, or "Loading…" words, (D) a ringed control cut off by its
+   sheet's edge, a pinned bar or the screen; or if (E) the picture holds under 1.5 s or over 3 s after the last word
+   (on the file's audio), or (F) a tap lands more than 0.15 s from its line's last word (tutorial-qa.mjs, unit TK-QA).
+   These checks help the reviewers; they don't replace them.
 10. **Sending:** one video at a time, under 20 MB, shown inline.
 11. **Closing screens in the overview (request 322, Dec 19).** The overview has no "Tap the X…" lines: an X, Back or a
     second tap on the same pill closes the screen with no line of its own (`R.closeTap`, which shows the tap but isn't

@@ -252,7 +252,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   // already shows Invite a musician, from the Mates ⋮).
   R.say(pat, 'next');
   await P.settle(pat);
-  await P.hold(pat, 1000);
+  await P.hold(pat, 300);   // TAKE-QA E: 3.19 s after the last word was over the 3 s limit; about 2.3 s now
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-INVITE taps]', JSON.stringify(P.taps()));

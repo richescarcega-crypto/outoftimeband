@@ -24,20 +24,30 @@ video counts as correct only when its exact rev has passed both the timing revie
 ### Review gate state (request 480; a pass counts only for the exact video rev it names)
 
 Until the last lesson is filmed, the gate's record lives here (samples/tutorials/reviews.json and its red test REV1
-land with the last lesson). Verdicts are copied from the independent reviewers' reports, never set by whoever filmed.
+land with the last lesson). Verdicts are copied from the independent reviewers' reports, never set by whoever filmed. The timing review of the 14
+lessons at 7e430bd passed only book-gig and change-role. Its shared causes are now checked as each take is filmed
+(TAKE-QA A–F, tutorial-qa.mjs). The round-logo decision (A4: full-width logo, "You: <name>" on a dark pill) changes
+Home, which every lesson opens on, so every lesson gets another take after that commit.
 
 | Lesson | Rev reviewed | Timing review (rule 9) | Truth review (rule 12) | Next |
 |---|---|---|---|---|
-| phone-calendar | 90741a07 (7e430bd) | pending | **fail**: stops before the result (must-fix 1) | script fixed (Full band schedule → Download calendar file → its note); re-film after the timing review |
-| invite | fa0ca5c9 (7e430bd) | pending | **fail**: new link never sent; "first person" wording (must-fix 2) | script fixed (Copy link and its note; "It works for one person"; where Invite lives later); re-film after the timing review |
-| add-song | 6fb3aab6 (7e430bd) | pending | **fail**: implied the app looks up the key (must-fix 3) | line fixed; re-film after the timing review |
-| bandmate-busy | 86f3eaee (7e430bd) | pending | **fail**: "anyone can send a Gig offer" (subs can't) (must-fix 4) | line fixed ("any musician"); re-film after the timing review |
-| contacts | f6b2a1d4 (7e430bd) | pending | **fail**: "whole band"/"everyone" (subs can't see contacts) (must-fix 5) | lines fixed; re-film after the timing review |
-| gig-offer | 8ae36370 (7e430bd) | pending | **fail**: "anyone" (must-fix 4); Sat Dec 26 clashed with the Assistant's Winter Ball (must-fix 6) | moved to Sat Dec 12 (lesson-band BOOKED_IN_LESSONS, unit LF8); re-film after the timing review |
-| change-role | d7180db8 (7e430bd) | pending | film: no must-fix; Help card wrong (must-fix 7) | card now "Make someone an admin, and see what each role can do." |
-| assistant | 8386b8ed (7e430bd) | pending | **counted with the 6 fails**, as far as the summary shows: the Dec 26 clash (must-fix 6) | fixed by moving gig-offer, so the Assistant film is unchanged; its verdict to be confirmed from the report |
-| band-look, book-gig, cancel-invite, change-gig, fill-details, profile-photo, remove-member (+ change-role's film) | as in js/oot-help.js at 7e430bd | pending | pass (the 8 of 14) | polish noted for a later take only |
-| every other lesson | its current rev | not reviewed under the gate | not reviewed under the gate | |
+| phone-calendar | 90741a07 (7e430bd) | **fail**: rings cut the event time and the GIG label; Share named while off screen | **fail**: stops before the result (must-fix 1) | script and recorder fixed; another take after A4 |
+| invite | fa0ca5c9 (7e430bd) | **fail**: Sam's Home blank after Join band | **fail**: new link never sent; "first person" (must-fix 2) | script fixed; filmed after the app's join fix and A4 |
+| add-song | 6fb3aab6 (7e430bd) | **fail**: rings clip "3:29", "genius.com", "from MusicBrainz" | **fail**: implied the app looks up the key (must-fix 3) | line fixed; rings by the kit (TAKE-QA A); another take after A4 |
+| bandmate-busy | 86f3eaee (7e430bd) | **fail**: the tap on Gig ~1 s after the words | **fail**: "anyone can send a Gig offer" (must-fix 4) | line reordered so Gig is ringed early; another take after A4 |
+| contacts | f6b2a1d4 (7e430bd) | **fail**: Text chosen with no tap or list; ring cuts "Preferred"; list jumps after the tap; end 1.26 s | **fail**: "whole band"/"everyone" (must-fix 5) | all fixed in the recorder and script; another take after A4 |
+| assistant | 8386b8ed (7e430bd) | **fail**: a lit patch left floating at 15.7 s | Dec 26 clash (must-fix 6, fixed by moving gig-offer) | fixed, with polish; another take after A4 |
+| cancel-invite | e5bf2016 (7e430bd) | **fail**: ring covers "Sent Dec" | pass (polish: Lee now plays trumpet) | ring padding by the kit; another take after A4 |
+| profile-photo | fba13843 (7e430bd) | **fail**: "SO" and "Loading your photo…" after Save | pass | cut from Save to the drawn card; another take after A4 |
+| remove-member | 8af95446 (7e430bd) | **fail**: photos pop in on Mates; ends 0.94 s after the words | pass | cut to the drawn roster; 2 s end; another take after A4 |
+| band-look | 1536d1ce (7e430bd) | **fail**: old Home after Save (twice, app fix in testing); Zoom ring cuts its labels | pass (polish noted) | ring fixed; filmed after the app's editor fix and A4 |
+| change-gig | e3e46fe1 (7e430bd) | **fail**: rings on the preview, the red box and the GIG label; 5:30 typed before it's said | pass (polish noted) | all fixed, with polish; another take after A4 |
+| fill-details | d66aef03 (7e430bd) | **fail**: the BPM box cut off at the sheet's edge | pass (polish noted) | fixed, with polish; another take after A4 |
+| book-gig | 8223b5ac (7e430bd) | pass | pass | passed both, but shows Home: another take after A4 |
+| change-role | d7180db8 (7e430bd) | pass | film passes; Help card fixed (must-fix 7) | shows Home: another take after A4 |
+| gig-offer | 8ae36370 (7e430bd) | not reviewed | **fail**: "anyone"; Dec 26 clash (must-fixes 4, 6) | moved to Sat Dec 12 (LF8); another take after A4 |
+| publish-setlist, republish-setlist | 174ee587, 661ff898 (8806434) | not reviewed | not reviewed | filmed before the new checks; another take after A4 |
+| every other lesson | its current rev | not reviewed under the gate | not reviewed under the gate | every lesson opens on Home, so every lesson needs another take after A4 |
 
 
 | # | Lesson | Status | Why |

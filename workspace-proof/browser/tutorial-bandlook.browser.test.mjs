@@ -187,6 +187,8 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   }
   // The round cut-out is the app's own (silent: no note, no shape buttons); Undo round cut-out is under Change picture.
   const frame = p.locator('#oot-media .med2-frame'), change = p.locator('#oot-media .med2-change'), zoomRow = p.locator('#oot-media .med2-zoomrow');
+  const zoomEnds = p.locator('#oot-media .med2-ends').first();
+  const ringZoom = async () => { const [a, e] = [await zoomRow.boundingBox(), await zoomEnds.boundingBox()]; const x = Math.min(a.x, e.x), y = Math.min(a.y, e.y); await p.evaluate((r) => window.__spot(r), { x, y, width: Math.max(a.x + a.width, e.x + e.width) - x, height: Math.max(a.y + a.height, e.y + e.height) - y }); R.commit(true); };
   assert.equal(flat(await change.innerText()), 'Change picture');
   assert.equal(await p.getAttribute('#oot-media .med2-m-uncut', 'data-cut'), '1', 'the round logo is cut out round');
   await stillFor(p, frame);
@@ -203,7 +205,9 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   // here), with the ring kept and the finger dot following (gesture()).
   R.say(pat, 'size');
   const slider = p.locator('#oot-media .med-zoom');
-  if (RECORD) await R.spot(pat, zoomRow);
+  // Timing review (58.5 s, 98 s): the ring cut through "Smaller / Bigger" under the slider, the words that explain it;
+  // the slider and its end labels are ringed together.
+  if (RECORD) await ringZoom();
   const b = await slider.boundingBox(), at = (v) => b.x + 10 + (b.width - 20) * v / 1000;
   const v0 = Number(await slider.inputValue()), target = Math.round(1000 * Math.log(0.7 / 0.25) / Math.log(2.5 / 0.25));
   assert.ok(v0 > target + 60, 'the logo starts bigger than 0.7 of the panel: ' + v0);
@@ -239,7 +243,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   assert.equal(await slider.inputValue(), '0', 'the whole photo: the smallest zoom');
   assert.equal(flat(await p.innerText('#oot-media .med2-hint')), 'Slide Zoom to fill');
   R.say(pat, 'whole');
-  await RR.along(pat, 'whole', [[frame, 'It opens'], [zoomRow, 'You can slide']]);
+  await RR.along(pat, 'whole', [[frame, 'It opens'], [[zoomRow, zoomEnds], 'You can slide']]);
   R.say(pat, 'photosave');
   await savedTap('photosaved', /^Band photo saved/, '#oot-home-photo img.oot-home-photo-img');
   await p.waitForSelector('#oot-media', { state: 'detached' });
@@ -300,7 +304,7 @@ test('TUT-LOOK Make it your band: Pat adds the logo (HEIC turned away, cut out r
   // the band is still just Pat ("It's just you so far"), so the band's members aren't shown here.
   R.say(pat, 'next');   // TUT-RECUT: every video leads to the next lesson in Help
   await P.settle(pat);
-  await P.hold(pat, 1000);
+  await P.hold(pat, 300);   // TAKE-QA E: 3.07 s after the last word was over the 3 s limit
   R.seg.end(g, pat);
   const B = Object.keys(await listDocs(testEnv, 'bands'))[0];
   R.allQuotedChecked();

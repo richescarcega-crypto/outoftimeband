@@ -1782,3 +1782,20 @@ it in other places too: sentence structure and word choice.
   conflicts with the approved full-width round logo (homelogo LF1).
 - **Proof:** unit suite (HELP-U2 now checks lengths against the files; SP-U3b STAGE-WRAP); the browser tests named in
   the checklist entries.
+
+## 480 — Dec 27: Independent lesson reviews, Dec 27: fix the lesson films, then the timing review's shared causes (LESSON-REVIEW-DEC27)
+
+- **Asked:** fix the lessons the Dec 27 reviews failed and film each once more. The truth review of 7e430bd gave seven
+  must-fixes (phone-calendar stops before the result; invite never sends the new link; add-song implies a key lookup;
+  "anyone can send a gig offer"; subs can't see contacts; the Dec 26 clash between the Assistant's and the gig offer's
+  gigs; the change-role Help card). The timing review then failed 12 of 14 lessons, mostly for six shared causes. Fix
+  those causes in the kit, with checks while filming, before any more takes.
+- **Done:** script and recorder fixes for all seven must-fixes (gig offer moved to Sat Dec 12, unit LF8). Kit checks
+  TAKE-QA A–F (tutorial-qa.mjs): rings that cross nearby words (padding now shrinks to the free gap); a dim left with
+  nothing lit (the held dim now lifts once the new sheet is still); pictures loading on camera; ringed controls cut off
+  (the kit glides them into view first); the end hold (1.5–3 s, on the file's audio); taps 0.15 s from the words. Each
+  lesson's timing must-fixes, plus its polish items where it is re-filmed anyway. Every lesson opens on Home, so all
+  takes wait for the round-logo commit (A4); invite and band-look also wait for the app's join and editor fixes.
+- **Proof:** unit suite (TK-QA, LF8); trial takes with the checks (book-gig passes; fill-details' trial failed on exactly
+  the two faults the reviewers found); plain runs of every recorder touched. Review state per lesson in
+  LESSONS-STATUS.md.

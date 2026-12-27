@@ -27,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu, trimNextTap } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
@@ -140,16 +140,26 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Review r1 (Dec 17): the phone's own option list can't be filmed (SHORTCUT: selectOption), so the line says
   // "choose Text here" and the ring stays on the box as it changes to Text, until the line ends. The box takes the
   // focus first, as a finger's tap would, so Email's focus outline doesn't look like a second ring.
+  // Timing review (request 480, 40.7 s): the box flipped to Text with no tap and no list. Now the box is tapped (its own
+  // line), the band app's options show as a list, and Text is picked as "Text" is said. SHORTCUT (footage only): the
+  // phone's own option picker can't be filmed, so the select shows its real options as an open list in the page
+  // (size = the number of options) while the choice is made; selectOption picks it.
   R.say(pat, 'pref2');
   const prefSel = p.locator('#ct-pref');
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'No preference');
+  const opts = await prefSel.locator('option').allInnerTexts();
+  assert.ok(opts.map(flat).includes('Text'), 'Text is one of the options: ' + opts.join(' | '));
+  await prefSel.evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault(), { once: true }));
+  R.afterNextTap(async () => { if (RECORD) { await prefSel.evaluate((el) => { el.size = el.options.length; }); await p.waitForTimeout(400); } });
+  await P.quick(pat, prefSel);
+  R.say(pat, 'pref3');
   if (RECORD) await R.spot(pat, prefSel);
-  await RR.untilWord(pat, 'pref2', ' Text here');   // review: it changed on "so", before "Text"
+  await RR.untilWord(pat, 'pref3', ' Text');
   await prefSel.selectOption('text');   // SHORTCUT: selectOption
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
-  await prefSel.blur();   // take-2 review: its focus outline showed under the next ring
-  await R.until(1, 0.6);
+  await R.until(1, 0.5);
   await R.unspot(pat);
+  if (RECORD) { await prefSel.evaluate((el) => { el.size = 0; el.blur(); }); await p.waitForTimeout(500); } else await prefSel.blur();
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
   // Take-2 review: still 1.6 s late. The kit rings a tap at least 1.8 s, so the sheet's ring gives way once "To save
@@ -187,7 +197,14 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'open');
   // Request 480 (R2, 1:09): the ring round the name alone cut through the line under it; it takes in the name and
   // its subtitle (the tap still lands on the name).
-  await P.quick(sam, row.locator('[data-cid2] .ct-id').first());
+  // Timing review (71.4 s): the list jumped (Dana Reyes' row flashed in) and back as the card opened; the footage is cut
+  // from the tap to the settled card.
+  { const hold = { g }; trimNextTap(R, sam, hold, async () => {
+      await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
+      await row.evaluate((r) => new Promise((done) => { let last = '', still = 0; const f = () => { const b = r.getBoundingClientRect(), k = Math.round(b.top) + ',' + Math.round(b.height); still = k === last ? still + 1 : 0; last = k; if (still >= 6) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+    });
+    await P.quick(sam, row.locator('[data-cid2] .ct-id').first());
+    g = hold.g; }
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const card = flat(await row.innerText());
   assert.match(card, new RegExp('Sound engineer · ' + VENUE));
@@ -285,7 +302,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
     await rm.gone(); }
   R.say(sam, 'next');
   // Request 480 (R2): the closing screen was held only 0.2 s after the words; now about 1.2 s (rule 14 still holds).
-  await R.until(1, 0); if (RECORD) await sp.waitForTimeout(1200);
+  // Timing review (TAKE-QA E): 1.26 s after the last word was too short; held 2 s (1.5–3 s on the audio).
+  await R.until(1, 0); if (RECORD) await sp.waitForTimeout(2000);
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-CON taps]', JSON.stringify(P.taps()));

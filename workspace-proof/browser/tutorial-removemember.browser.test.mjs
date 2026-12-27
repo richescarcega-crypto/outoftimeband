@@ -36,7 +36,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2, trimNextTap, imagesReady } from './tutorial-kit.mjs';
 import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
@@ -67,6 +67,12 @@ after(async () => {
 });
 
 const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
+/** The roster drawn with its photos: no initials left in place of a photo, and every picture on screen loaded. */
+let rosterPage = null;
+const rosterReady = async () => {
+  await rosterPage.waitForFunction(() => document.querySelectorAll('#ml [data-mid]').length > 0 && !document.querySelector('#ml .oot-initials'), null, { timeout: 10000 });
+  await imagesReady(rosterPage);
+};
 
 test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, marked (left the band)', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -101,13 +107,16 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await homeHasArt(p);
   if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
 
-  const g = R.seg.start(pat, 'pat');
+  const h1 = { g: R.seg.start(pat, 'pat') };
   await P.hold(pat, 1200);
   R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
   await P.settle(pat);
   R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
   await P.settle(pat);
   R.say(pat, 'say1');
+  // Timing review (request 480, 17.6 s): Mates opened with initials, then the photos popped in one by one. The footage
+  // is cut from the tap to the roster with every photo drawn (TAKE-QA C).
+  rosterPage = p; trimNextTap(R, pat, h1, rosterReady);
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'jo1');
@@ -124,7 +133,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'bands');
   await P.show(pat, patBands);
   await P.settle(pat);
-  R.seg.end(g, pat);
+  R.seg.end(h1.g, pat);
   // Jo's phone: Switch lists Jo's three bands.
   if (RECORD) await jp.waitForTimeout(600);
   let gj = R.seg.start(jo, 'jo');
@@ -161,9 +170,10 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   // Request 480 (take of Dec 27): 3.7 s without words at this phone switch (audio check); the settle and the extra
   // 0.6 s before Pat's phone are gone (the ring's own 0.4 s hold stays).
   R.seg.end(gj, jo);
-  const g3 = R.seg.start(pat, 'pat');
+  const h3 = { g: R.seg.start(pat, 'pat') };
   await P.hold(pat, 300);
   R.say(pat, 'back');
+  trimNextTap(R, pat, h3, rosterReady);   // the same, back on Mates
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'removedots');
@@ -275,8 +285,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.settle(pat);
   R.say(pat, 'next');
   await R.until(1, 0);
-  await P.hold(pat, 900);   // request 480: the tail was 3.6 s without words (audio check)
-  R.seg.end(g3, pat);
+  await P.hold(pat, 2000);   // TAKE-QA E: 1.5–3 s after the last word (0.93 s was cut off; 3.6 s too long)
+  R.seg.end(h3.g, pat);
   R.allQuotedChecked();
   console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));
 

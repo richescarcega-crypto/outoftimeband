@@ -143,6 +143,11 @@
    ]
   },
   {
+   "id": "onetime",
+   "who": "sam",
+   "text": "A calendar file for your phone is a one-time copy. Changes won't update it."
+  },
+  {
    "id": "dl",
    "who": "sam",
    "text": "To save it on this phone, tap Download calendar file.",
@@ -154,11 +159,6 @@
    "id": "dlnote",
    "who": "sam",
    "text": "A green note says the file is downloaded. Open it to add the dates."
-  },
-  {
-   "id": "onetime",
-   "who": "sam",
-   "text": "A calendar file is a one-time copy. Future changes won't update automatically."
   },
   {
    "id": "next",

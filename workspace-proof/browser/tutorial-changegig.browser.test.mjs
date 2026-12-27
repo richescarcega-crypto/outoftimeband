@@ -129,7 +129,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'gig');
   // No dead air (Dec 13 review: 3.3 s of a still Gig details): the next line starts ~1.2 s after it opens.
   if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer', { state: 'visible' }); await p.waitForTimeout(400); });   // Dec 13 rehearsal: 3.7 s before the details walk at 1.2 s
-  await R.tap(pat, card.locator('.cal-event-title'), GIG);
+  // Timing review (request 480, 20.3 s): the ring on the title covered half the GIG label; the whole card is ringed
+  // and tapped (the card opens the gig), its title checked against the line.
+  await R.tap(pat, card, GIG, 0.85, card.locator('.cal-event-title'));
   await p.waitForSelector('#gig-detail-modal.on #r366-gig-flyer');
   const kebab = p.locator('#gig-detail-modal.on #r366-gig-menu-wrap .oot-detail-kebab');
   // GIG-DETAILS (Rich, Dec 13): what's on Gig details, in screen order, each ringed as it's named; then the action.
@@ -166,9 +168,13 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   R.say(pat, 'type');
   const lf = p.locator('#oot-gc .gc-f[data-k="loadin"]');
   await lf.fill('');
+  // Timing review (40.95 s): the box was ringed only once typed, and "5:30" typed before it was said. Ringed from the
+  // line's start; typed as "5:30" is said; held ringed after (Rich, Dec 13).
+  if (RECORD) await R.spot(pat, lf);
+  await RR.untilWord(pat, 'type', ' 5:30');
   await R.type(pat, lf, '5:30'); await lf.blur();
-  // Rich, Dec 13: hold on the finished entry, ringed, before moving on.
-  await R.showEach(pat, [lf]);
+  await R.until(1, 0.6);
+  await R.unspot(pat);
   await R.settle();
   // Before Save: ring and say what the preview shows, then who gets it (Rich, Dec 13).
   // Take-40 review: the ring on the preview jumped the form 187 px in a frame; it glides there first (footage only).
@@ -225,7 +231,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   // Change-gig review (Dec 23): "The new load-in is at the top" rings the change itself, then Got it for the tap.
   // Take-2 review: the change stayed ringed through "Sam taps Got it" and the tap came 3 s late; now the ring moves to
   // Got it as "To tell Pat" starts, and the tap lands as the line ends.
-  if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-line').first());
+  // Timing review (82.1 s): the ring cut the bottom off "GIG CHANGED · FROM PAT RIVERA"; the whole red box is ringed.
+  if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box'));
   await RR.untilWord(sam, 'ack', '. To tell Pat');   // take-3 review: the ring moves as the first sentence ends, so the tap's hold ends with the line
   if (RECORD) await R.spot(sam, sp.locator('#oot-gc-box .gc-ack'));
   await tapToast(R, sam, '#oot-gc-box .gc-ack', 'Got it', 'ackd', /^Acknowledged — Pat/);   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end
@@ -250,7 +257,8 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
   await R.settle();
   R.say(pat, 'acked2');
   assert.match(flat(await p.innerText('#oot-gc-box .gc-follow')), /^Follow up with 3 still waiting/, 'the follow-up button the line names');
-  await R.showEach(pat, [p.locator('#oot-gc-box .gc-group[data-group="waiting"]'), p.locator('#oot-gc-box .gc-follow')], 1400);
+  // Timing review polish (101.5 s): Follow up was ringed 0.7 s before its sentence; each is ringed as it's named.
+  await RR.along(pat, 'acked2', [[p.locator('#oot-gc-box .gc-group[data-group="waiting"]'), 'Not opened'], [p.locator('#oot-gc-box .gc-follow'), 'Follow up']]);
   await R.settle();
   // Cancel gig (the lesson is "Change or cancel a gig"). Take-3 review: "Cancel gig" was named but never on screen. The menu opens again (menuAgain: no menu line), Cancel
   // gig is tapped, its sheet is read, and the X keeps the gig.
@@ -276,6 +284,9 @@ test('TUT-CHG Change or cancel a gig: Pat sends a load-in change, Sam taps Got i
     R.say(pat, 'menuclose');
     await R.quick(pat, rm.x);
     await rm.gone(); }
+  // Timing review polish (129 s): it ended with Gig details still open; it closes (the X, no line of its own) first.
+  const gx = p.locator('#gig-detail-modal.on').getByRole('button', { name: /close/i }).first();
+  if (await gx.isVisible().catch(() => false)) { await R.closeTap(pat, gx); await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 }); if (RECORD) await p.waitForTimeout(500); }
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();

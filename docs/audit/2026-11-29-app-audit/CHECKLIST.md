@@ -7113,3 +7113,23 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   + Plan a rehearsal", inviting a second plan. Proposed: "NO REHEARSAL YET · Voting on 2 dates · 2 of 5 answered · see
   above" (option B: hide the tile and let Next gig take the row). Mockups A14-before / A14-after / A14-after-optionB.
   **Proof once built:** browser homevote checks the tile while a vote is open and after a date is picked.
+
+## LESSON-FILMS-DEC27: the lesson films after the Dec 27 truth and timing reviews (request 480)
+
+- [x] **TAKE-QA** (timing review of 14 lessons: 12 failed, mostly for the same six causes) A viewer saw rings cross the
+  words beside them, a dimmed screen with nothing lit, photos popping in, a named button cut off by its sheet, endings
+  cut short or held too long, and taps a second after their words. *Who gets stuck:* every viewer of every lesson.
+  *Fix:* the causes are fixed in the kit (ring padding shrinks to the free gap; the held dim lifts once the new sheet
+  is still; a ringed control is glided wholly into view first), and checks while filming fail any take whose kept
+  footage still shows one (tutorial-qa.mjs, A–F; TUTORIAL-STYLE rule 9). *Proof:* unit TK-QA; trial takes (book-gig
+  passes; fill-details' trial failed on the two faults its reviewer found, before its recorder fix). *Gaps:* the checks
+  can't see faults drawn by the app with no text or image (a blank panel), a picture that is already "loaded" but wrong,
+  and anything under 0.1 s; they help the reviewers, not replace them.
+- [ ] **LESSONS-AFTER-A4** Every lesson opens on Home, and the round-logo decision (A4) changes Home, so every lesson
+  needs another take once that commit is pushed. Invite and band-look also wait for the app's join and editor fixes.
+  *Who gets stuck:* a viewer whose Home doesn't look like the lesson's. *Proof:* each take passes TAKE-QA, then both
+  independent reviews, recorded per rev in LESSONS-STATUS.md (reviews.json with the last lesson).
+- [ ] **CHAT-SHARE-LAYOUT** (reviewer R4 on the chat lesson, Dec 27) In band chat, a shared gig's Share / Save and Open
+  gig buttons touch, with no gap between them. *Who gets stuck:* a bandmate tapping one of them on a phone and hitting
+  the other. *Fix:* a gap between the two (an app visual change: pictures first, the bandleader's yes); the lesson is
+  not restyled around it. *Proof:* a chat browser test measuring the gap between the two buttons at 412 px.

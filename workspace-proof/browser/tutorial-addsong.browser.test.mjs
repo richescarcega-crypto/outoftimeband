@@ -379,7 +379,7 @@ test('TUT-ADD Add a song with its recording and lyrics: Pat finds three versions
   const lenBoxAt = await lenBoxTop();
   R.say(pat, 'length');
   assert.equal(await p.inputValue('#si-dur'), '3:29', 'the Length box says 3:29, as said');
-  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'length']], { here: true });
+  await walk(R, pat, 'length', [[p.locator('#si-dur'), 'So the app']], { here: true });   // timing review polish (55.2 s): ringed from the line's start
   assert.ok(Math.abs(await lenBoxTop() - lenBoxAt) <= 2, 'the form does not move when Length is ringed');
   // Lead, Dec 13 (as request 110): a detail that isn't found leaves its box empty. The Key box is empty here
   // (no key is looked up); the BPM lines after it show an empty box being filled.
