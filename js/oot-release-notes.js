@@ -21,7 +21,11 @@
     { date: 'unreleased', notes: [
       'The app opens faster: your band\'s Home, logo and photo show straight away, and the newest details fill in behind them.',
       'What\'s new now starts with your version number. It goes up with every update, and it tells you if a newer one is ready.',
-      'Contacts is one plain list again, with more names on the screen. The A to Z down the right side still jumps to a letter.'
+      'Contacts is one plain list again, with more names on the screen. The A to Z down the right side still jumps to a letter.',
+      'Open a song and you see the song first: length, BPM, key, notes and links. Everything you can do with it is in its ⋮, with How lyrics work to explain each one.',
+      'Play along is now Practice this song, for learning it at home. Set the timing is now Set lyrics to scroll: tap along with a song once, and its lyrics scroll by themselves.',
+      'Stage mode is for gig night, so it\'s now a gold button at the top of an open setlist. If you edit songs, it also tells you how many still need their lyrics set to scroll.',
+      'One recording per song: the YouTube link is the version your band plays, and Practice uses it. Have another one, like your own in Google Drive? Tap Add another recording.'
     ] },
     { date: '2026-12-27', notes: [
       'Rehearsal votes are on Home now, in a blue card under any gig offer. Tap Yes, Maybe or Can\'t right there, or Choose dates when there are several. The card then shows your answer, with Change my answer.',

@@ -1811,10 +1811,25 @@ it in other places too: sentence structure and word choice.
 ## Requests 484 to 486 (Dec 27)
 
 - **484 (SONG-DETAILS-TOP)** Song details: every button at the top, Stage mode lyrics included, goes into one drop-down so the
-  song's details come first. Three independent designs done and shown side by side; waiting for the bandleader's choice. Not built.
+  song's details come first. Three independent designs done and shown side by side; the choice became 487 to 490. Built.
 - **485 (SONG-LYRICS-LAG)** the blank blue space for a second or more before Stage mode lyrics appear in Song details. The
-  phone's own copy now shows at once; otherwise the space says "Checking for lyrics…". Its look and place wait for 484.
+  phone's own copy now shows at once; otherwise the space says "Checking for lyrics…". It is now in the song's ⋮ (487).
 - **486 (CONTACT-LETTERS)** Contacts with the A–Z index: no letter headings in the list, only the A–Z on the right. Built.
+
+## Requests 487 to 490 (Dec 27)
+
+- **487 (SONG-PAGE)** "The song detail should start with the name of the song ... then the artist then probably the time the
+  beats per minute ... the notes can come below that and everything else should move to the menu"; "take add to setlist and add
+  to rehearsal out of the drop-down menu put that back on the detail page above notes but make the buttons a little smaller";
+  "play along sounds like if I'm going to be at a gig". The page, the ⋮ in two groups (Lyrics, This song), Practice this song
+  and Set lyrics to scroll. Built, not published.
+- **488 (ONE-RECORDING)** "that practice recording link again even I could get confused about that ... how does that differ from
+  the YouTube version". One link, one box; a different one is Another recording. Search says what each is. Built, not published.
+- **489 (HOW-LYRICS-WORK)** "there should be a lessons link in there. Because I don't really even understand the difference
+  between stage mode and play along and fix timing". One page in the song's ⋮. Built; its lessons are not filmed yet.
+- **490 (SETLIST-STAGE)** "you go to that setlist you bring it up and you select stage mode that's what makes sense to me and the
+  tap along timing should have been something that you set up for each song". Stage mode is a button on the open setlist, with
+  the number of songs whose lyrics still need setting. Built, not published.
 
 ## Request 492 (Dec 27)
 
@@ -1822,10 +1837,10 @@ it in other places too: sentence structure and word choice.
   pills are"; "three lines of info", the name on one line because "we'll tap it to get in and see the full name"; no more brown.
   Seven colour pairs shown on the whole Home; the bandleader picked number 1: navy rehearsal with a sky-blue edge, royal-blue gig with
   a gold edge and title. Both start at the same height, booked or empty; titles and dates always show whole on narrow phones.
-  Several events in one day now read NEXT GIG / "2 gigs" / "Tomorrow · Load-in 4:30 PM". Test: homepills.browser.test.mjs (HP1). Built, not published.
+  Several events in one day now read NEXT GIG / "2 gigs" / "Tomorrow · Load-in 4:30 PM". Test: homepills.browser.test.mjs (HP1). Live Dec 28 (version 1009).
 
 ## Request 493 (Dec 27)
 
 - **493 (MATES-MENU-ORDER)** Mates ⋮: "we want the most important most used stuff up front stuff that's not used as frequently goes down at
   the bottom"; then "I'll just go with the order of your team picked". Leaders: People, You, Band settings, then Lessons and Send feedback.
-  Bandmates: the same order without headings. Shorter second lines; an eye for Who sees the band's money. Built, not published.
+  Bandmates: the same order without headings. Shorter second lines; an eye for Who sees the band's money. Live Dec 28 (version 1009).

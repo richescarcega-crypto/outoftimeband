@@ -165,6 +165,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }

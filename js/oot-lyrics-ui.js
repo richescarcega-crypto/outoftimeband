@@ -147,7 +147,7 @@
     function noAnswer() { if (!answered && c0 === undefined) say('failed', null); }
     get(song.id, true).then(function (doc) { answered = true; say('ready', doc); }, noAnswer);
   }
-  function refreshCards(songId) { try { root.OOT_SONG_PAGE.lyricsChanged(songId); } catch (e) {} }
+  function refreshCards(songId) { try { root.OOT_SONG_PAGE.lyricsChanged(songId); } catch (e) {} try { root.OOT_SETLIST_STAGE.changed(); } catch (e) {} }
 
   // ── Editor ─────────────────────────────────────────────────────────────────────────────────────────────────
   function openEditor(song) {

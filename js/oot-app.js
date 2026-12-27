@@ -26256,7 +26256,7 @@ function toggleExpandedSetlistMenu(ev, setId, opts){
     if(_slEdit && !inEditor) sheet.appendChild(linkGigBtn);
     // `opens` (MENU-SHEET-GAP): the sheet the item opens after loading; the menu stays up until it's in the page.
     var _mk = function(label, sub, icon, fn, opens){ var b = document.createElement('button'); b.type = 'button'; b.className = 'songs-sheet-btn'; b.innerHTML = '<span class="songs-sheet-btn-icon">' + icon + '</span><span style="flex:1;"><span class="songs-sheet-btn-label">' + label + '</span><span class="songs-sheet-btn-sub">' + sub + '</span></span>'; b.onclick = function(e){ e.stopPropagation(); if(opens){ _ootSetlistMenuHandOff(opens, fn); return; } _ootSetlistMenuGo(fn); }; sheet.appendChild(b); };
-    if((s.songs || []).some(function(x){ return !x.divider; })) _mk('Stage mode', 'One song at a time in big text; swipe or tap Next; screen stays on', '▶', function(){ return _ootOpenStageMode(s); });
+    // Stage mode is the gold button under the setlist's title (js/oot-setlist-stage.js), not here as well.
     if((s.songs || []).some(function(x){ return !x.divider; }) && window.OOT_STAGE_SETTINGS) _mk('Stage settings', 'Click, text size and pedal buttons, for this phone or tablet', '⚙', function(){ OOT_STAGE_SETTINGS.open(); }, '#oot-stageset');
     // STAGE-GIG-DUPES (Dec 25 duplicates review): "Stage setlist" read as a twin of "Stage mode". It is the big-print
     // setlist for the floor or the monitor, so it says so. Find keeps "stage setlist" as a word for it.
@@ -27851,6 +27851,7 @@ function rSets() {
       expMenuBtn.style.cssText = 'width:30px;height:30px;border-radius:50%;border:1px solid rgba(245,197,24,.36);background:rgba(8,18,37,.58);color:#f5c518;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;flex-shrink:0;';
       expMenuBtn.onclick = function(e){ toggleExpandedSetlistMenu(e, s.id); };
       div.appendChild(expMenuBtn);
+      if(_ootIsBandMode() && _view.state !== 'loading' && window.OOT_SETLIST_STAGE){ try { OOT_SETLIST_STAGE.row(div, s, _shown); } catch(e){} }   // Stage mode, for gig night
     }
     div.onmouseover = function(){ this.style.transform = 'translateX(2px)'; this.style.boxShadow = '0 0 18px '+stripe+'22'; };
     div.onmouseout = function(){ this.style.transform = ''; this.style.boxShadow = ''; };

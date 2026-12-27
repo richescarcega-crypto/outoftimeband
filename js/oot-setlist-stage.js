@@ -1,0 +1,96 @@
+/**
+ * OOT_SETLIST_STAGE — Stage mode, on the setlist itself (the bandleader, Dec 27: "did you set up a set list for a gig and
+ * then on gig night you go to that setlist you bring it up and you select stage mode that's what makes sense to me").
+ *
+ *  - row(header, setlist, songs): the gold Stage mode button under an open setlist's title, with "For gig night." and, for
+ *    whoever edits lyrics, how many of its songs still need their lyrics set to scroll. The button never waits for that.
+ *  - Tapping the count lists those songs; each goes to its own setup (OOT_LYRICS.openTiming).
+ *
+ * What counts: a song that has words to sing and no timing, or a timing the words have since outgrown. A song with no lyrics,
+ * or an instrumental, isn't counted. Unknown (still loading, no signal, one song that didn't answer): no count.
+ *
+ * Uses (globals): library, _ootOpenStageMode, _ootIsBandMode, _ootCan, _ootCloseBtn, OOT_LYRICS. Look: css/oot-song-page.css.
+ */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function canSet() { try { return W._ootIsBandMode() && W._ootCan('library.create'); } catch (e) { return false; } }
+  function libSong(id) { return (W.library || []).find(function (x) { return String(x.id) === String(id); }) || null; }
+  function idsOf(songs) {
+    var out = [];
+    (songs || []).forEach(function (x) { if (x && !x.divider && x.libId != null && x.libId !== '' && libSong(x.libId) && out.indexOf(String(x.libId)) < 0) out.push(String(x.libId)); });
+    return out;
+  }
+  function needs(doc) { var L = W.OOT_LYRICS; return !!(doc && L.summary(doc.parts).lines && !L.timingFor(doc)); }
+
+  /** say(ids) with the songs that need it; never called when that isn't known. */
+  function find(ids, fresh, say) {
+    var L = W.OOT_LYRICS;
+    if (!L || !L.get || !ids.length || navigator.onLine === false) return;
+    var have = ids.map(function (id) { return L.cached(id); });
+    if (!fresh && have.every(function (d) { return d !== undefined; })) { say(ids.filter(function (id, i) { return needs(have[i]); })); return; }
+    Promise.all(ids.map(function (id) { return L.get(id, fresh); })).then(function (docs) { say(ids.filter(function (id, i) { return needs(docs[i]); })); }, function () {});
+  }
+
+  function row(header, setlist, songs) {
+    if (!(songs || []).some(function (x) { return x && !x.divider; })) return;   // an empty setlist has nothing to play
+    var r = el('div', 'sl-stage'), go = el('button', 'sl-stage-go'), side = el('div', 'sl-stage-say', 'For gig night.');
+    go.type = 'button'; go.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg><span>Stage mode</span>';
+    go.onclick = function () { W._ootOpenStageMode(setlist); };
+    r.onclick = function (e) { e.stopPropagation(); };   // the header around it closes the setlist
+    r.appendChild(go); r.appendChild(side); header.appendChild(r);
+    if (!canSet()) return;
+    var ids = idsOf(songs);
+    r._ootCheck = function () { find(ids, false, function (left) { count(r, left, ids); }); };
+    r._ootIds = ids;
+    r._ootCheck();
+  }
+  function count(r, left, ids) {
+    var old = r.querySelector('.sl-stage-say'), n = left.length, now;
+    if (!n) now = el('div', 'sl-stage-say', 'For gig night.');
+    else {
+      now = el('button', 'sl-stage-say sl-stage-need'); now.type = 'button';
+      now.appendChild(D.createTextNode('For gig night. ')); now.appendChild(el('b', '', n + (n === 1 ? ' song' : ' songs')));
+      now.appendChild(D.createTextNode(n === 1 ? ' still needs its lyrics set to scroll.' : ' still need their lyrics set to scroll.'));
+      now.onclick = function () { list(left, ids); };
+    }
+    if (old && old.className === now.className && old.textContent === now.textContent) { old.onclick = now.onclick; return; }
+    if (old) old.replaceWith(now);
+  }
+
+  // ── The songs that still need it ──────────────────────────────────────────────────────────────────────────
+  function list(left, ids) {
+    var was = D.getElementById('oot-scrollset'); if (was) was.remove();
+    var ov = el('div', 'oot-sheet-ov'), card = el('div', 'onb-card oot-sheet-card'), head = el('div'), body = el('div', 'ss-list');
+    ov.id = 'oot-scrollset'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Set lyrics to scroll');
+    head.appendChild(el('div', 'onb-brand', 'Set lyrics to scroll')); head.insertAdjacentHTML('beforeend', W._ootCloseBtn('ss-close', 'Close'));
+    card.appendChild(head); card.appendChild(el('p', 'ss-say')); card.appendChild(body); ov.appendChild(card);
+    var shut = function () { ov.remove(); };
+    head.querySelector('.ss-close').onclick = shut; ov.onclick = function (e) { if (e.target === ov) shut(); };
+    ov._ootDraw = function () {
+      var L = W.OOT_LYRICS, open = 0; body.textContent = '';
+      left.forEach(function (id) {
+        var s = libSong(id); if (!s) return;
+        var doc = L.cached(id), still = needs(doc); if (still) open++;
+        var b = el('button', 'ss-song' + (still ? '' : ' done')), t = el('span', 'ss-t'); b.type = 'button'; b.setAttribute('data-id', id);
+        t.appendChild(el('b', '', s.title)); if (s.artist) t.appendChild(el('small', '', s.artist));
+        if (still && doc.timing) t.appendChild(el('small', 'ss-why', 'The lyrics changed. Tap along again'));
+        b.appendChild(t); b.appendChild(el('span', 'ss-go', still ? '›' : '✓ Done'));
+        b.onclick = function () { L.openTiming(s); };
+        body.appendChild(b);
+      });
+      card.querySelector('.ss-say').textContent = open ? 'Tap a song, then tap along with it once. After that its lyrics scroll by themselves in Stage mode.' : 'All done. Every song with lyrics scrolls by itself in Stage mode.';
+    };
+    ov._ootDraw(); D.body.appendChild(ov);
+    // A bandmate may have done one since this phone looked: check again, and show what is left.
+    find(ids, true, function (now) { if (!ov.isConnected) return; left = left.concat(now.filter(function (id) { return left.indexOf(id) < 0; })); ov._ootDraw(); again(); });
+  }
+  function again() { Array.prototype.forEach.call(D.querySelectorAll('.sl-stage'), function (r) { if (r._ootCheck) r._ootCheck(); }); }
+  /** A song's lyrics or timing were saved on this phone. */
+  function changed() { again(); var ov = D.getElementById('oot-scrollset'); if (ov) ov._ootDraw(); }
+  W.addEventListener('online', again);
+  W.addEventListener('offline', function () { Array.prototype.forEach.call(D.querySelectorAll('.sl-stage'), function (r) { if (r._ootIds) count(r, [], r._ootIds); }); });
+
+  W.OOT_SETLIST_STAGE = { row: row, changed: changed, needs: needs };
+})();

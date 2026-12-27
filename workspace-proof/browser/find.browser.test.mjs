@@ -65,6 +65,7 @@ async function setlistMenu(page, name, label) {
   await J.openTab(page, 'sets', '#sll .slc');
   const card = page.locator('#sll .slc', { hasText: name }).first();
   if (!(await card.evaluate((el) => el.classList.contains('expanded-setlist-header')))) await card.click();
+  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -149,7 +150,7 @@ test('FIND1 a musician types "stage", "lyrics", "alerts" and a song name, and Ta
   const names = await featureNames(p);
   for (const n of ['Stage mode', 'Printable setlist: print or phone copy', 'On stage (quiet alerts)', 'Stage settings: click, count-in, text size, pedal']) assert.ok(names.includes(n), n + ' in ' + names);
   assert.equal(names[0], 'Stage mode');
-  assert.equal(await featureCard(p, 'Stage mode').locator('.fnd-where').innerText(), 'Setlists → a setlist → ⋮ → Stage mode');
+  assert.equal(await featureCard(p, 'Stage mode').locator('.fnd-where').innerText(), 'Setlists → a setlist → Stage mode');
   assert.equal(await featureCard(p, 'On stage (quiet alerts)').locator('.fnd-where').innerText(), 'Home → ⋮ → My notifications → On stage');
   assert.equal(await featureCard(p, 'Printable setlist: print or phone copy').locator('.fnd-how').count(), 1, 'Show me how where a lesson exists');
   // The lesson about it is its card's Show me how, and is not listed a second time under Lessons (FIND-RETURN).
@@ -263,7 +264,7 @@ test('FIND3 Help keeps one search box, and it finds features too: "stage" lists 
   const feats = await p.$$eval('#oot-help .hlp-feats .hlp-ff:not(.hlp-ff-lo) .hlp-ff-n', (els) => els.map((e) => e.textContent));
   assert.equal(feats[0], 'Stage mode', 'the feature first: ' + feats);
   const card = p.locator('#oot-help .hlp-ff[data-f="stage-mode"]');
-  assert.equal(await card.locator('.hlp-ff-w').innerText(), 'Setlists → a setlist → ⋮ → Stage mode');
+  assert.equal(await card.locator('.hlp-ff-w').innerText(), 'Setlists → a setlist → Stage mode');
   const lessons = await p.$$eval('#oot-help .hlp-topic:not([hidden]) .hlp-item:not([hidden]) b', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent));
   assert.ok(lessons.includes('Print or share a setlist'), 'and the lessons, in the same list: ' + lessons);
   assert.ok(await p.locator('#oot-help .hlp-nofind').isHidden());

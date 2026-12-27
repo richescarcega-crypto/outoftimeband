@@ -87,6 +87,7 @@ async function openSetlist(page, name) {
 }
 async function setlistMenu(page, name, label) {
   await openSetlist(page, name);
+  if (label === 'Stage mode') return page.locator('#sll .sl-stage-go').first().click();   // its own button, under the setlist's title
   await page.locator('.setlist-expanded-kebab').first().click();
   await page.locator('button.songs-sheet-btn', { hasText: label }).first().click();
 }
@@ -159,7 +160,7 @@ test('TMP1 the setlist line counts only songs that matter; dismiss; it comes bac
   // STAGE-GIG-DUPES: the ⋮ names the big-print setlist for what it is, not a twin of Stage mode.
   await k.locator('.setlist-expanded-kebab').first().click();
   const labels = await k.$$eval('.cal-ev-menu .songs-sheet-btn-label, #setlist-expanded-action-sheet .songs-sheet-btn-label', (e) => e.map((x) => x.textContent));
-  assert.ok(labels.includes('Printable setlist') && labels.includes('Stage mode') && !labels.includes('Stage setlist'), labels.join(', '));
+  assert.ok(labels.includes('Printable setlist') && !labels.includes('Stage mode') && !labels.includes('Stage setlist'), labels.join(', '));
   await shot(k, 'phone-tempo-1c-setlist-menu');
   await k.click('#setlist-expanded-action-sheet .songs-sheet-x');
   await k.waitForSelector('#setlist-expanded-action-sheet', { state: 'hidden' });

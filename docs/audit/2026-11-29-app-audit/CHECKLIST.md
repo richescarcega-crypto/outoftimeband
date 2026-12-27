@@ -7175,3 +7175,14 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   - TMP5 (stagetempo) failed once on GitHub because it ran across midnight UTC.
 
 - [ ] **HEIC-HELP-TRUE** (lesson review, Dec 28) When an iPhone photo is in HEIC format, the app's help says to tap Share → Save to Files. That probably keeps the photo as HEIC, so the same message comes back. *Who gets stuck:* a leader adding a logo or band photo on an iPhone. *Proof needed:* the steps on a real iPhone, or advice that doesn't depend on them.
+- [x] **SONG-DETAILS-TOP** (requests 484, 487): the song's facts, notes and links first; everything else in its ⋮. A musician had
+  scrolled past seven buttons to see the key and BPM. Proof: songpage SPG1 to SPG3, dark and light, 412 and 360 px.
+- [x] **ONE-RECORDING** (request 488): a picked version and an accepted suggestion are saved once, as the YouTube link (LOOK-4 copied it
+  into a second box). Songs saved before with the same link twice show it once; nothing is deleted. Proof: songpage SPG1, songlookup, sugsearch SUG2.
+- [x] **HOW-LYRICS-WORK** (request 489): add, set to scroll, practice, Stage mode, in order, ticked for this song. Proof: songpage SPG1, lyricsstory LST2 (a guest's wording).
+- [x] **SETLIST-STAGE** (request 490): Stage mode on the open setlist, once, with the songs still to set. A leader had found out at the
+  gig which songs don't scroll. No count while unknown or with no signal, and none for a guest. Proof: lyricsstory LST1 and LST2.
+- [ ] **LYRICS-LESSONS** Set lyrics to scroll, Practice this song and Stage mode have no filmed lesson, so How lyrics work shows no Watch
+  button: a new musician has words only. **Proof once filmed:** the three buttons show and play (they follow each lesson's file).
+- [ ] **FILL-DETAILS-REFILM** the Find missing details lesson shows the old song page's buttons. A bandleader following it looks for
+  buttons that have moved. **Proof:** the lesson re-filmed; unit TS-LABELS passes.

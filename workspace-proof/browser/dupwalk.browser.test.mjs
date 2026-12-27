@@ -322,7 +322,7 @@ async function walk(s, who, leader) {
   await look(p, who, 'setlists', '#sc-sets');
   if (await p.locator('#setlists-menu-btn:visible').count()) { await menu(p, '#setlists-menu-btn'); await look(p, who, 'setlists-menu', '.oot-action-backdrop'); await closeTop(p); }
   await setlistMenu(p, 'Dockside Set'); await look(p, who, 'setlist-kebab', '.oot-action-backdrop');
-  await p.locator('button.songs-sheet-btn', { hasText: 'Stage mode' }).first().click();
+  await closeTop(p); await p.locator('#sll .sl-stage-go').first().click();
   await p.waitForSelector('#oot-stagemode');
   await look(p, who, 'stagemode', '#oot-stagemode');
   await p.click('#oot-stagemode .sm-x'); await p.waitForSelector('#oot-stagemode', { state: 'detached' }); await settle(p);

@@ -475,13 +475,12 @@ test('CB4 screens from cards, lists and Help (gig details, the day panel, a song
   await page.locator('#sll .slc').first().click();
   await page.waitForTimeout(600);
   recs.push(await walkScreen(page, 'owner', 'A setlist card', 'The setlist’s ⋮ menu', () => page.locator('.setlist-expanded-kebab:visible').first().click()));
-  // Stage mode from the setlist's ⋮ (STAGE-GIG-FIXES; the one exception to the return): × and Back each land on the
+  // Stage mode from its button on the setlist (STAGE-GIG-FIXES): × and Back each land on the
   // setlist, and neither leaves the ⋮ sheet behind in the page (the duplicates walk found one, Dec 25).
   for (const how of ['x', 'back']) {
     if (!(await page.locator('.setlist-expanded-kebab:visible').count())) { await page.locator('#sll .slc').first().click(); await page.waitForTimeout(600); }
-    await page.locator('.setlist-expanded-kebab:visible').first().click();
-    const st = page.locator('.oot-action-sheet button.songs-sheet-btn:visible', { hasText: 'Stage mode' }).first();
-    if (!(await st.count())) { await phoneBack(page); break; }
+    const st = page.locator('#sll .sl-stage-go:visible').first();
+    if (!(await st.count())) break;   // no songs in it
     await st.click();
     await page.waitForSelector('#oot-stagemode', { timeout: 8000 });
     await page.waitForTimeout(1700);   // past the menu's hand-off (MENU-DIM-FLASH, at most 1.5 s)
