@@ -119,6 +119,13 @@ async function phoneOnA(label) {
   await page.click('#oot-onboard .onb-create-band');
   await onb(page, 'none');
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30000 }).catch(() => {});
+  // A person reopens the app later, not in the same instant the band is made: let the app's Back history settle first
+  // (PROBE, read-only: js/oot-back.js's counters). On GitHub's machines the band was made in about the 0.26 s
+  // oot-back.js waits before giving the onboarding's entry back, so its history.go(-1) went out within a millisecond
+  // of this reload; a reload asked for while that move is on its way is dropped by the browser (no request at all;
+  // Playwright then waits 30 s), and one asked for just before it is cancelled (ERR_ABORTED). UPDS8 proves the case a
+  // person can meet: a card closed and a refresh at once.
+  await page.waitForFunction(() => { const s = window.OOT_BACK && OOT_BACK._stats && OOT_BACK._stats(); return !s || (s.ignore === 0 && s.depth <= s.levels + 1); }, null, { timeout: 10000 }).catch(() => {});   // nothing still to give back, no move on its way
   await page.reload();
   await onb(page, 'none');
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30000 });

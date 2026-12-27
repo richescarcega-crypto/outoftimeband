@@ -6901,3 +6901,16 @@ real worker code in stub mode on localhost, and type the words instead of saying
   stuck:** nobody. A person sees both items on the day sheet and closes the editor with its ✕. **Fix:** test only. The
   important date, the vote dates and the away day are each placed on a day of their own, never on the gig's or the
   rehearsal's day. **Proof:** SAFE1 and SAFE2 pass locally on Dec 27. They failed before the change.
+- [x] **RELOAD-RACE-2** (CI browser-6 on 02acc48: UPDS3, UPDS5, UPDS6 now failed with `page.reload: Timeout 30000ms`
+  at the same line, phoneOnA's reload right after the band is made). **Cause:** the same history move, from the other
+  side. On GitHub's machines the band is made in about the 0.26 s js/oot-back.js waits before giving the onboarding's
+  entry back, so its `history.go(-1)` goes out within a millisecond of the test's reload. A probe page (no app) shows
+  Chrome's three outcomes: a go(-1) asked for a moment before the reload swallows it (no request reaches the
+  server; Playwright waits 30 s), one a few ms after cancels it (ERR_ABORTED, which RELOAD-RACE's beforeunload hold
+  now prevents), later ones are harmless. Neither the 02acc48 press count (it only decides which ⋮ menu a closed
+  screen returns to; it moves no history) nor network routing (updatestuck routes nothing) is involved. **Who gets
+  stuck:** in practice nobody: the window left is a millisecond after the app's own move, which no page can see
+  coming; a person who hits it pulls down again. **Fix (test):** phoneOnA waits, by a read-only probe of
+  OOT_BACK._stats(), until nothing is left to give back and no move is on its way before it reloads (a person reopens
+  the app later, not in the same instant). The proof a person can meet stays in UPDS8 (close a card, refresh at once).
+  **Proof:** updatestuck 7/7 and the browser-6 group locally; the next CI browser-6.
