@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Keep contact information for venues, sound techs and promoters, for the whole band."
+      "text": "Keep contact information for venues, sound techs and promoters, in one place."
     },
     {
       "id": "hook2",
@@ -57,7 +57,7 @@
       "taps": [
         "Add contact"
       ],
-      "text": "To save Marco for the whole band, tap Add contact."
+      "text": "To save Marco to the band's contacts, tap Add contact."
     },
     {
       "id": "added",
@@ -67,7 +67,7 @@
     {
       "id": "everyone",
       "who": "pat",
-      "text": "Everyone in the band sees Marco now."
+      "text": "Bandmates see Marco now. Subs don't see the band's contacts."
     },
     {
       "id": "sam",

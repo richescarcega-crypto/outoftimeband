@@ -35,7 +35,7 @@ import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, CTX2, returnedMenu } from './tutorial-kit.mjs';
 import { lessonBand, BUSY, PIER, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { keepCut } from './tutorial-recut.mjs';
+import { keepCut, toastTap } from './tutorial-recut.mjs';
 import { glide } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -224,26 +224,27 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const sheet = sp.locator('#oot-schedshare');
   await sheet.locator('.ss-chat').waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#oot-schedshare', 'schedshare');
-  R.say(sam, 'sendto');
-  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'Harbor Street Band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text message', () => glide(sp, sheet.locator('.ss-email'), { margin: 24, ms: 700 })], [sheet.locator('.ss-email'), 'email']]);
-  R.say(sam, 'files');
-  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'Share calendar file', () => glide(sp, sheet.locator('.ss-icsdl'), { margin: 24, ms: 700 })], [sheet.locator('.ss-icsdl'), 'Download calendar file']]);
+  // Truth review of 7e430bd (request 480, must-fix 1): the lesson stopped before the result. Now: Full band schedule,
+  // Download calendar file (the one for this phone), its green note, and what to do with the file.
+  const full = sheet.locator('.ss-scope button[data-v="full"]');
+  R.say(sam, 'full');
+  await P.tap(sam, full, 'Full band schedule');
+  await sp.waitForFunction(() => /Full band schedule/.test((document.getElementById('oot-schedshare') || {}).innerText || '') && document.querySelector('#oot-schedshare .ss-scope button[data-v="full"]').getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
   const once = sheet.locator('.ss-ics-note');
   assert.equal(flat(await once.innerText()), 'Calendar files: one-time copy. Future changes won’t update automatically.');
-  R.say(sam, 'onetime');
-  // Take-40 review (Dec 24): the kit's rings scrolled this sheet a row in one frame (148 px, 114 px); each part below
-  // the fold now glides up just before its word.
-  await RR.along(sam, 'onetime', [[once, 'one-time copy', () => glide(sp, once, { margin: 24, ms: 700 })]]);
-  await P.settle(sam);
-  R.say(sam, 'nclose');
-  await P.quick(sam, sheet.locator('.ss-close'));
+  const dl = sheet.locator('.ss-icsdl');
+  if (RECORD) await glide(sp, dl, { margin: 24, ms: 700 });
+  R.say(sam, 'dl');
+  sp.on('download', () => {});   // the phone saves the file; the test browser takes the download and drops it
+  // The button's own words come before its small print ("Save it on this phone"); checked here, as the line says them.
+  assert.equal(await dl.evaluate((b) => b.firstChild.textContent.trim()), 'Download calendar file');
+  assert.ok(L.LINE.dl.text.includes('Download calendar file'));
+  await toastTap(R, P, sam, dl, null, 'dlnote', /^Calendar file downloaded\. Open it to add these \d+ events\.$/);
   await sp.waitForFunction(() => !document.getElementById('oot-schedshare'), null, { timeout: 10000 });
-  // Request 480: closing the sheet put "Calendar options" back, and the lesson ended on it under the Up next card
-  // (the contacts lesson's R2 finding, the same here). It is closed on its own line, so it ends on the Calendar.
-  { const rm = await returnedMenu(sp);
-    R.say(sam, 'menuclose');
-    await P.quick(sam, rm.x);
-    await rm.gone(); }
+  R.say(sam, 'onetime');
+  await R.until(1, 0.3);
+  // The sheet closes itself on Download; nothing is left open over the Calendar.
+  assert.equal(await sp.locator('[data-oot-returned]').count(), 0, 'no menu left open after Download');
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

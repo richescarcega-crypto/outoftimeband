@@ -107,7 +107,7 @@
     'change-gig': 'Tell the band what changed and see who tapped Got it.',
     'propose-rehearsal': 'Offer a few dates, everyone votes, book the winner.',
     unavailable: 'Block out dates so nobody books you by mistake.',
-    'phone-calendar': 'Every gig and rehearsal in your phone\'s calendar app.',
+    'phone-calendar': 'Every upcoming gig and rehearsal, in your phone\'s calendar app.',
     'bandmate-busy': 'See who\'s busy before you book a gig that day.',
     'share-rehearsal': 'Send the rehearsal details by text or chat.',
     'propose-song': 'Suggest a song and the band votes on it.',
@@ -122,7 +122,7 @@
     flyer: 'A poster made from the gig, ready for socials.',
     announcement: 'A notice at the top of everyone\'s Home.',
     'band-look': 'Your logo and band photo, across the app.',
-    'change-role': 'Make someone an admin, or change them back.',
+    'change-role': 'Make someone an admin, and see what each role can do.',
     'remove-member': 'Take someone off the band\'s list.',
     'cancel-invite': 'Stop an invitation link nobody has used.',
     'sub-gig': 'A sub sees the gig, not the band\'s pay or contacts.',
@@ -220,8 +220,8 @@
       { id: 'sets', title: 'Setlists', lessons: [
         { id: 'build-setlist', title: 'Build a timed setlist', aud: LEADER, file: 'tutorials/build-setlist', len: '2:24', rev: 'eaf0c78d', burned: false },
         // Dec 14: the old "Share your setlist" became three lessons (TUT-RECUT). 'share-setlist' opens the first (ALIASES).
-        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:29', rev: '1fdece6e', burned: false },
-        { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:28', rev: 'fc3d4656', burned: false }
+        { id: 'publish-setlist', title: 'Send the setlist to the band', aud: LEADER, file: 'tutorials/publish-setlist', len: '1:26', rev: '174ee587', burned: false },
+        { id: 'republish-setlist', title: 'Change a setlist and send it again', aud: LEADER, file: 'tutorials/republish-setlist', len: '2:28', rev: '661ff898', burned: false }
       ] },
       { id: 'night', title: 'Gig night', lessons: [
         { id: 'gig-day', title: 'Find everything for tonight\'s gig', aud: ALL, file: 'tutorials/gig-day', len: '0:50', rev: '38651dd2', burned: false },

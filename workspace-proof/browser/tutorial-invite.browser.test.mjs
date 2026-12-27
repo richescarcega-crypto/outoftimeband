@@ -83,6 +83,10 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'justyou');
   await P.show(pat, p.locator('#oot-mates-invite'));
   await P.settle(pat);
+  // Truth review (must-fix 2, 0:14): where Invite lives once this card is gone: Mates, the three dots.
+  R.say(pat, 'later');
+  await P.show(pat, p.locator('#band-roster-menu-btn'));
+  await P.settle(pat);
   R.say(pat, 'invite');
   await P.tap(pat, '#oot-mates-invite .oot-invite-btn', 'Invite a musician');
   await p.waitForSelector('#oot-invite .inv-create');
@@ -165,6 +169,10 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await p.locator('#oot-invite .inv-row[data-status="pending"]').first().waitFor({ timeout: 15000 });
   // Silence gate (Dec 14 re-take: 4.5 s here): the tap's own hold shows the new link; then straight to the X.
   const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Sam's phone by the test
+  // Truth review of 7e430bd (request 480, must-fix 2): the new link was made and the sheet closed without sending it.
+  // Now Copy link is tapped and its green note said, before the X.
+  R.say(pat, 'sendnew');
+  await toastTap(R, P, pat, p.locator('#oot-invite .inv-copy'), 'Copy link', 'copied', /^Link copied — paste it into a text or email to your bandmate\.$/);
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   R.seg.end(g, pat);

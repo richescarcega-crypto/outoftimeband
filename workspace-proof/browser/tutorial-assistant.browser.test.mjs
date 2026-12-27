@@ -27,7 +27,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys, homeMenuItem } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, clearTapRing } from './tutorial-kit.mjs';
-import { lessonBand, D } from './lesson-band.mjs';
+import { lessonBand, D , BOOKED_IN_LESSONS } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { glide } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser, worker;
 const J = journeys(() => server);
 const L = lesson('assistant', { v2: true });
-const N = 16, DAY = D(N).day, YMD = D(N).ymd;   // Sat, Dec 26: nothing on the band's calendar that day
+const N = BOOKED_IN_LESSONS['assistant'], DAY = D(N).day, YMD = D(N).ymd;   // a Saturday with nothing on the band's calendar (lesson-band BOOKED_IN_LESSONS)
 const LIVE_ASSIST = 'https://oot-assist-live.lessons.workers.dev';
 const ASSIST_CFG = `window.OOT_ASSIST_LIVE = true; window.OOT_ASSIST_URL = ${JSON.stringify(LIVE_ASSIST)}; window.OOT_ASSIST_CONFIRM = true;`;
 const WORDS = 'Gig at the Lantern Room, Saturday December 26, load-in 6, start at 8';

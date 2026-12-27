@@ -1,5 +1,5 @@
 // Browser story TUT-OFFER (Dec 24, the coordinator's lesson list; TUTORIALS-REORG queue P2-1): "Send a gig offer, then
-// book it", in template 2, paced by tutorial-paced.mjs. GIG-OFFER is live. Pat (the bandleader): Calendar → Sat Dec 26 → Gig offer (any active bandmate may send one since GIG-OFFER-ANY-MEMBER, Dec 25, said so; Book it stays with owners and admins) →
+// book it", in template 2, paced by tutorial-paced.mjs. GIG-OFFER is live. Pat (the bandleader): Calendar → Sat Dec 12 → Gig offer (any active bandmate may send one since GIG-OFFER-ANY-MEMBER, Dec 25, said so; Book it stays with owners and admins) →
 // Willow Creek Barn, 9 Mill Lane, load-in 6:00 PM, set 7:30 PM, a fee for leaders only → Post to the band ("Gig offer
 // sent to 4 bandmates…") → the offer's own sheet (who has answered) → X. Sam: Home ("Gig offer — are you in?") → In
 // ("Answer sent: In. It isn't booked until Pat books it."). Pat: Home → the offer → Book it → New gig, filled in from
@@ -24,7 +24,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
-import { lessonBand, VENUES, D } from './lesson-band.mjs';
+import { lessonBand, VENUES, D , BOOKED_IN_LESSONS } from './lesson-band.mjs';
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { glide } from './tutorial-holddim.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
@@ -37,7 +37,7 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('gig-offer', { v2: true });
-const N = 16, DAY = D(N).day, YMD = D(N).ymd;   // Sat, Dec 26: nothing on the band's calendar that day
+const N = BOOKED_IN_LESSONS['gig-offer'], DAY = D(N).day, YMD = D(N).ymd;   // a Saturday with nothing on the band's calendar (lesson-band BOOKED_IN_LESSONS)
 const V = VENUES.barn;
 
 before(async () => {
@@ -72,7 +72,7 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   const cell = p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
   if (RECORD) await p.waitForTimeout(6500);   // the "saved" toasts have gone
   const before0 = Object.values(await listDocs(testEnv, `bands/${B}/events`)).filter((e) => e && e.date === YMD).length;
-  assert.equal(before0, 0, 'nothing on Dec 26 before the lesson');
+  assert.equal(before0, 0, 'nothing on the offered day before the lesson');
 
   // ── Pat sends the offer. ──
   let g = R.seg.start(pat, 'pat');
@@ -84,7 +84,7 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   await p.waitForSelector('#sc-cal .dc');
   if (await p.locator('#cal-drawer').isVisible()) await J.closeOverlays(p);
   R.say(pat, 'day');
-  await RR.along(pat, 'day', [[cell, 'Saturday, December 26']]);
+  await RR.along(pat, 'day', [[cell, 'Saturday, December 12']]);
   // Take-70 (Dec 25): the paced tap's 2 s hold on the new screen made 3.6 s without words before "Tap Gig offer"; the
   // day was already ringed through its line, so a plain press, and the next line starts as the sheet opens.
   // Take 1 (Dec 27, audio check): 4.0 s without words after this press (its 2 s hold, then the sheet); the next line
@@ -156,7 +156,7 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   await sp.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden])', { timeout: 20000 });
   const samCard = flat(await sp.innerText('#home-gigoffer'));
   assert.match(samCard, /^Gig offer — are you in\?/);
-  assert.match(samCard, new RegExp(V.venue + ' · Sat, Dec 26 · Set 7:30 PM'));
+  assert.match(samCard, new RegExp(V.venue + ' · Sat, Dec 12 · Set 7:30 PM'));
   assert.ok(!/\$|450/.test(flat(await sp.innerText('body'))), 'Sam never sees the fee');
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 900);
@@ -222,13 +222,13 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   await p.waitForSelector('#sc-cal .dc');
   if (await p.locator('#cal-drawer').isVisible()) await J.closeOverlays(p);
   R.say(pat, 'ticket');
-  await RR.along(pat, 'ticket', [[cell, 'December 26']]);
+  await RR.along(pat, 'ticket', [[cell, 'December 12']]);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-OFFER taps]', JSON.stringify(P.taps()));
 
-  // What it left behind: one gig on Dec 26 from the offer, the offer booked, the fee kept for leaders.
+  // What it left behind: one gig on the offered day from the offer, the offer booked, the fee kept for leaders.
   const gig = Object.entries(await listDocs(testEnv, `bands/${B}/events`)).find(([, e]) => e && e.date === YMD && e.type === 'gig');
   assert.ok(gig, 'the gig is on the calendar');
   const booked = (await listDocs(testEnv, `bands/${B}/gigOffers`))[OID];

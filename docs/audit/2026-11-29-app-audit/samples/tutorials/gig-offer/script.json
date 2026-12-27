@@ -24,12 +24,12 @@
     {
       "id": "day",
       "who": "pat",
-      "text": "The venue offered Saturday, December 26. Tap that day."
+      "text": "The venue offered Saturday, December 12. Tap that day."
     },
     {
       "id": "offer",
       "who": "pat",
-      "text": "Anyone in the band can send a gig offer. Tap Gig offer.",
+      "text": "Any musician in the band can send a gig offer. Tap Gig offer.",
       "taps": [
         "Gig offer"
       ]
@@ -157,7 +157,7 @@
     {
       "id": "ticket",
       "who": "pat",
-      "text": "December 26 now has a gold ticket: the gig is booked."
+      "text": "December 12 now has a gold ticket: the gig is booked."
     },
     {
       "id": "next",

@@ -134,3 +134,21 @@ test('LF7 instruments and owners named in scripts match lesson-band', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// LF8 (request 480, Dec 27: the Assistant lesson and the gig-offer lesson both booked Sat Dec 26): each day a lesson
+// books on camera is its own Saturday, clear of every Harbor Street gig and rehearsal, and the lesson's words name it.
+test('LF8 days booked on camera are free, distinct Saturdays, named as such in their scripts', () => {
+  const taken = new Map();
+  for (const e of LB.GIGS.concat(LB.REHEARSALS)) if (e.band === 'harbor') taken.set(e.n, e.rid);
+  const bad = [];
+  for (const [id, n] of Object.entries(LB.BOOKED_IN_LESSONS)) {
+    const d = LB.D(n);
+    if (d.weekday !== 'Saturday') bad.push(`${id}: ${d.pretty} is not a Saturday`);
+    if (taken.has(n)) bad.push(`${id}: ${d.pretty} is already ${taken.get(n)}`);
+    taken.set(n, id);
+    const sc = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/audit/2026-11-29-app-audit/samples/tutorials', id, 'script.json'), 'utf8'));
+    const said = sc.lines.map((l) => l.text).join(' ');
+    for (const m of said.matchAll(/December (\d+)/g)) if (Number(m[1]) !== d.day) bad.push(`${id}: says December ${m[1]}, books ${d.pretty}`);
+  }
+  assert.deepEqual(bad, []);
+});

@@ -19,6 +19,11 @@
       "text": "It's just you so far. Only owners and admins can invite musicians."
     },
     {
+      "id": "later",
+      "who": "pat",
+      "text": "Later, Invite a musician is in Mates, under these three dots."
+    },
+    {
       "id": "invite",
       "who": "pat",
       "taps": [
@@ -47,7 +52,7 @@
     {
       "id": "blur",
       "who": "pat",
-      "text": "Here's Sam's invitation link. The first person to open it can join."
+      "text": "Here's Sam's invitation link. It works for one person."
     },
     {
       "id": "copy",
@@ -67,7 +72,7 @@
     {
       "id": "days",
       "who": "pat",
-      "text": "The note says it works until Thursday, December 17, once, for one person."
+      "text": "The note says it works until Thursday, December 17."
     },
     {
       "id": "another",
@@ -107,6 +112,19 @@
       "taps": [
         "Create invitation link"
       ]
+    },
+    {
+      "id": "sendnew",
+      "who": "pat",
+      "text": "To send it to Sam, tap Copy link, then paste it in a message.",
+      "taps": [
+        "Copy link"
+      ]
+    },
+    {
+      "id": "copied",
+      "who": "pat",
+      "text": "A green note says the link is copied."
     },
     {
       "id": "close",

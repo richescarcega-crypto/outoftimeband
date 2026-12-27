@@ -222,6 +222,9 @@ export const ADDED = {
 
 // ── Events: gigs and rehearsals (rid = record id: a lesson removes the records it makes on camera by rid) ─────────
 // booked: when the band put it on the calendar (records booked after a lesson's clock are left out).
+// Days the lessons book on camera (request 480, Dec 27: the Assistant's Winter Ball and the gig offer were both on
+// Sat Dec 26). One day each, clear of every Harbor Street gig and rehearsal here; lesson-facts LF8 checks it.
+export const BOOKED_IN_LESSONS = { assistant: 16, 'gig-offer': 2 };   // Sat Dec 26 (Winter Ball), Sat Dec 12 (Willow Creek Barn)
 export const GIGS = [
   { rid: 'halloween', band: 'harbor', n: -40, name: 'Halloween Bash', ...VENUES.anchor, loadin: '7:00 PM', sc: '8:00 PM', settime: '9:00 PM', notes: 'Costumes on stage. Park in the back lot.', contact: 'Tess Nguyen, 555-0123', booked: [-75, '2:10 PM'] },
   { rid: 'wedding', band: 'harbor', n: -26, name: 'Riverside Wedding Reception', ...VENUES.barn, loadin: '4:00 PM', sc: '5:00 PM', settime: '6:00 PM', notes: 'First dance is Wonderful Tonight. PA from the rental shop.', contact: 'Priya Shah, 555-0167', booked: [-70, '11:30 AM'] },

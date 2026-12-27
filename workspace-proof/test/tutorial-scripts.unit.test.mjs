@@ -200,7 +200,7 @@ test('TS-QUIET no lesson is quiet for more than 3.5 s', () => {
 // unmeasured.
 // Videos measured over the limit and already queued for a re-film in request 480, each at the exact rev measured.
 // The list only shrinks: a lesson leaves it when its new take passes; nothing is added without a re-film queued.
-const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '8ae36370', 'sub-gig': '31c09f44', 'build-setlist': 'eaf0c78d', 'publish-setlist': '1fdece6e', 'republish-setlist': 'fc3d4656', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126' };
+const AUDIO_PENDING = { 'overview': '5edb8405', 'gig-offer': '8ae36370', 'sub-gig': '31c09f44', 'build-setlist': 'eaf0c78d', 'stage-setlist': '8c6a076f', 'second-band': 'fad5d126' };
 test('TS-QUIET-AUDIO no lesson\'s sound is silent for more than 3.5 s', () => {
   const ff = spawnSync('ffmpeg', ['-version']);
   assert.equal(ff.status, 0, 'ffmpeg is needed to measure the videos\' sound');

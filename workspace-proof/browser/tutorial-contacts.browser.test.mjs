@@ -154,7 +154,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
   // Take-2 review: still 1.6 s late. The kit rings a tap at least 1.8 s, so the sheet's ring gives way once "To save
   // Marco" is said and the button's ring carries the rest of the line.
-  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await RR.untilWord(pat, 'save', ' for the whole band'); }
+  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await RR.untilWord(pat, 'save', " to the band's"); }
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
   await toastTap(R, P, pat, '#contact-save-btn', 'Add contact', 'added', /^Marco added to band contacts\.$/);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
