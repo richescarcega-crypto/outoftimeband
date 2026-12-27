@@ -23,7 +23,12 @@ test('HELP-U1 the menu (TUTORIALS-REORG, Dec 25): Start here and nine headings; 
   assert.deepEqual(T.topics[0].lessons.map((l) => l.id), ['phone-setup', 'profile-photo', 'unavailable', 'pay-me']);
   assert.deepEqual(T.topics[0].lessons.map((l) => l.title), ['Get GigLine on your phone', 'Add your profile photo', 'Mark the dates you can\'t make', 'Tell the band how to pay you']);
   assert.equal(T.topics.find((t) => t.id === 'account').lessons[0].id, 'notifications', 'Read reminders and choose your alerts is under Your bands & account');
-  for (const gone of ['install', 'alerts', 'find-anything', 'assistant']) assert.ok(!all.some((l) => l.id === gone), gone + ' is not a row (merged, Help\'s search box, or not live yet)');
+  for (const gone of ['install', 'alerts', 'find-anything']) assert.ok(!all.some((l) => l.id === gone), gone + ' is not a row (merged, or Help\'s search box)');
+  // ASSIST-LESSON-HELP-ROW (Dec 27): the Assistant lesson is last under Your bands & account, listed only where the
+  // Assistant is offered (no window here: not offered, so not listed).
+  const asl = T.topics.find((t) => t.id === 'account').lessons.find((l) => l.id === 'assistant');
+  assert.ok(asl && asl.file === 'tutorials/assistant' && typeof asl.when === 'function', 'the Assistant lesson, with its switch');
+  assert.equal(H.lessonShown ? H.lessonShown(asl, {}) : false, false, 'not listed where the Assistant is off');
   assert.deepEqual(T.topics[1].lessons.filter((l) => l.file).map((l) => l.title), ['Add your band\'s logo and photo', 'Invite your musicians', 'Make someone an admin', 'Remove someone from the band', 'Cancel an invitation', 'Call, text or email from band contacts']);
   const ids = all.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
@@ -51,7 +56,7 @@ test('HELP-U2 every recorded lesson: its length, a rev that changes with the vid
     assert.equal(typeof l.burned, 'boolean', l.id + ' says whether its captions are burned in');
   }
   // Lessons in template 2 (and the overview) have no captions in the picture; the rest still do until re-recorded.
-  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id).sort(), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'bandmate-busy', 'share-rehearsal', 'gig-offer', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band'].sort());
+  assert.deepEqual(all.filter((l) => l.file && !l.burned).map((l) => l.id).sort(), ['overview', 'notifications', 'profile-photo', 'invite', 'gig-day', 'book-gig', 'change-gig', 'propose-rehearsal', 'phone-calendar', 'bandmate-busy', 'share-rehearsal', 'gig-offer', 'propose-song', 'add-song', 'import-songs', 'fill-details', 'build-setlist', 'publish-setlist', 'republish-setlist', 'stage-setlist', 'chat', 'flyer', 'announcement', 'band-look', 'change-role', 'remove-member', 'cancel-invite', 'sub-gig', 'pay', 'pay-me', 'settle-up', 'contacts', 'second-band', 'assistant'].sort());
 });
 
 test('HELP-U3 Next follows the listed order (TUTORIALS-REORG keeps the filmed lessons\' order, so every video\'s Next line stays true); planned ones never play', () => {
@@ -67,7 +72,7 @@ test('HELP-U3 Next follows the listed order (TUTORIALS-REORG keeps the filmed le
   assert.equal(H.nextOf(T, 'republish-setlist', {}).id, 'gig-day', 'Gig night follows Setlists');
   assert.equal(H.nextOf(T, 'gig-day', {}).id, 'stage-setlist');
   assert.equal(H.nextOf(T, 'stage-setlist', {}).id, 'chat');
-  assert.equal(H.nextOf(T, 'second-band', {}), null);
+  assert.equal(H.nextOf(T, 'second-band', {}), null, 'where the Assistant is off, second-band is the last video');
   for (const [old, now] of [['photos', 'band-look'], ['photos-images', 'band-look'], ['mates', 'invite'], ['members-roles', 'invite'], ['roles', 'change-role'], ['share-setlist', 'publish-setlist'], ['find-recording', 'add-song'], ['install', 'phone-setup'], ['alerts', 'phone-setup']]) assert.equal(H.byId(T, old).id, now, 'the retired ' + old + ' id opens ' + now);
   assert.ok(!all.some((l) => l.id === 'photos' || l.id === 'mates'), 'photos and mates are no longer listed');
   // The old by-tab list is still there behind env.layout 'tabs'.
@@ -78,7 +83,7 @@ test('HELP-U5 HELP-JOBS (TUTORIALS-REORG, Dec 25): ten headings; every lesson li
   assert.deepEqual(H.JOB_GROUPS.map((g) => g.title), ['Start here', 'Your band & members', 'Calendar & rehearsals', 'Gigs', 'Songs', 'Setlists', 'Gig night', 'Chat & announcements', 'Getting paid', 'Your bands & account']);
   const shown = H.groups(T, { planned: true });
   assert.equal(shown.some((g) => g.id === 'more'), false, 'every lesson, recorded or planned, is in a group: ' + JSON.stringify((shown.find((g) => g.id === 'more') || { lessons: [] }).lessons.map((l) => l.id)));
-  assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 1, 'each lesson is listed once (no role: no Set up in Start here)');
+  assert.equal(shown.flatMap((g) => g.lessons).length, all.length - 2, 'each lesson is listed once (no role: no Set up in Start here; no Assistant here: it is off without a page)');
   const ids = H.JOB_GROUPS.flatMap((g) => g.ids);
   // The one repeat on purpose: Set up your band leads Start here for owners and admins, and stays under Your band.
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), ['quick-start'], 'no lesson id is listed under two headings, but Set up your band');

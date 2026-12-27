@@ -457,6 +457,7 @@ test('HELP4 Start here: a musician sees four rows, a bandleader five with Set up
   await sp.click('#oot-help .hlp-all');   // Open all
   assert.deepEqual(repeats(await listed(sp)), [], 'a musician: no lesson listed twice');
   assert.ok((await listed(sp)).includes('quick-start'), 'Set up your band is still under Your band & members for everyone');
+  // 'assistant': this build doesn't offer the Assistant, so its lesson isn't listed (ASSIST-LESSON-HELP-ROW; listed in assist's own story).
   for (const gone of ['install', 'alerts', 'find-anything', 'assistant']) assert.equal(await sp.locator(`#oot-help [data-l="${gone}"], #oot-help [data-g="${gone}"]`).count(), 0, gone + ' has no row');
   assert.equal(await sp.locator('#hlp-p-account [data-l="notifications"]').count(), 1, 'Read reminders and choose your alerts is under Your bands & account');
   assert.equal(await sp.locator('#hlp-p-pay [data-l="pay-me"], #hlp-p-cal [data-g="unavailable"]').count(), 0, 'pay-me and Mark the dates moved (listed once)');

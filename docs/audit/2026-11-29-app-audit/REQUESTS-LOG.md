@@ -1684,3 +1684,13 @@ it in other places too: sentence structure and word choice.
 - **Proof:** browser/tutwelcome TW3 (Sam: three opens then gone; Lee: watching ends it), TW1/TW2 updated. The test's
   start-up script now keeps what the app saved across reloads, so the "never again" checks are real. CHECKLIST
   WELCOME-3-OPENS.
+
+## 472 — Dec 27: the bandleader: the Assistant lesson goes in Help; "check with your designers… where it should fall in the order" (ASSIST-LESSON-HELP-ROW)
+
+- **Asked:** put the Assistant lesson in Help without asking; have the designers decide its heading and its place in the
+  order, then put it there.
+- **Done:** three designers, each covering every point. Placed last under Your bands & account, after Your other bands
+  (A and C; B preferred Gigs after Book a gig). Bandleader pill kept. Not in Start here. Shown only where the Assistant is
+  offered, in Help and in Find.
+- **Proof:** unit suite 514 pass; browser/assist-ai AI1; help.browser HELP1–3. CHECKLIST ASSIST-LESSON-HELP-ROW;
+  follow-up ASSIST-LESSON-NEXT-LINE (second-band's closing line).

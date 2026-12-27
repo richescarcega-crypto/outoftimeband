@@ -218,7 +218,7 @@
     { id: 'band-activity', name: 'Band activity', where: 'Home → ⋮ → Band activity', tab: 'home',
       words: 'activity log history who changed what', go: { menu: 'home', item: 'Band activity', missing: 'Band activity is for the band\u2019s owners and admins.' } },
     { id: 'assistant', name: 'Assistant', where: 'Home → ⋮ → Assistant', tab: 'home',
-      words: 'assistant ai ask smart voice fill form type it', go: { menu: 'home', item: 'Assistant', missing: 'The Assistant isn\u2019t switched on for this band yet.' } },
+      words: 'assistant ai ask smart voice fill form type it', lesson: 'assistant', go: { menu: 'home', item: 'Assistant', missing: 'The Assistant isn\u2019t switched on for this band yet.' } },
     { id: 'display', name: 'Light or dark mode', where: 'Home → ⋮ → Display mode', tab: 'home',
       words: 'dark light theme display mode night colors colours bright', go: { menu: 'home', item: 'Display mode' } },
     { id: 'arrange-tabs', name: 'Arrange tabs', where: 'Home → ⋮ → Arrange tabs', tab: 'home',
@@ -606,6 +606,7 @@
   function lessonById(id) {
     var H = W && W.OOT_HELP; if (!H || !id) return null;
     var l = H.byId(H.TUTORIALS, id); if (!l) return null;
+    if (l.when) { try { if (!l.when()) return null; } catch (e) { return null; } }   // e.g. the Assistant lesson where it's off
     var g = false; try { g = !!(W.OOT_GUIDE && W.OOT_GUIDE.has(l.id)); } catch (e) {}
     return (l.file || g) ? { id: l.id, title: l.title, len: l.len || '', file: !!l.file, guide: g, aud: l.aud } : null;
   }

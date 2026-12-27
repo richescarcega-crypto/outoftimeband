@@ -6807,7 +6807,15 @@ between phones, art through setInputFiles, the phones' clock set by an init scri
 the overview and the Assistant lesson also inject the live build's Assistant switch and route its worker address to the
 real worker code in stub mode on localhost, and type the words instead of saying them.
 
-- [ ] **ASSIST-LESSON-HELP-ROW** (needs the bandleader's yes: a Help change) The new **Ask the Assistant** lesson
+- [x] **ASSIST-LESSON-HELP-ROW** (done Dec 27, request 472: the bandleader wants it in Help; three designers placed it
+  independently. Two of three said last under Your bands & account, after Your other bands (B said Gigs, after Book a
+  gig); all three said not in Start here. It keeps the Bandleader pill (C proposed Everyone; the film books a gig, which
+  musicians can't do). Listed only where the Assistant is offered (`when`, the same switch as Home ⋮ → Assistant), in
+  Help and in Find. Proof: help.unit HELP-U1/U2/U3/U5, find.unit FIND1, browser/assist-ai AI1 (listed, 1:39, last
+  playable row under its heading), help.browser HELP1 (not listed where it's off). **Still open (ASSIST-LESSON-NEXT-LINE):**
+  second-band's closing line still says "That's the last lesson" where the Assistant lesson now follows it; one
+  re-voiced line ("Next: Ask the Assistant."). **Who gets stuck:** no one is blocked; the line is just untrue where the
+  Assistant is on. **Proof:** TS1 with the new line.) The new **Ask the Assistant** lesson
   (samples/tutorials/assistant, tutorial-assistant.browser.test.mjs: Pat types a booked gig, the New gig form fills
   itself, Pat names it Winter Ball and adds it; Sam sees it on the Calendar) is filmed but not in Help: Help still keeps
   the Assistant out of the catalogue "until it's live" (js/oot-help.js; HELP-U1 and the Help browser test assert no
