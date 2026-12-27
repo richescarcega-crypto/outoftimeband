@@ -144,6 +144,21 @@ test('LF1 Rich’s round logo fills the Home panel like the original: tap it →
   const seen1 = await visibleArt(page, '#oot-band-logo', '#sc-home .hero');
   assert.ok(seen1.width >= 0.96 && seen1.width <= 0.995, 'visible artwork spans ' + seen1.width + ' of the panel (r968 ~0.97)');
   assert.ok(seen1.cornerShare < 0.002, 'no white corners showing (' + seen1.corners + ')');
+  // YOU-NAME-PILL: "You: Rich" on its own dark pill over the full-width logo, dark and light, clear of ⋮ and inside the
+  // panel; a long name shortens with … inside the pill. SHORTCUT: page.evaluate sets the theme and the long name.
+  for (const light of [false, true]) for (const name of ['', 'You: Maximiliana Featherstonehaugh-Montgomery']) {
+    const y = await page.evaluate(([l, n]) => {
+      const w = document.getElementById('who-am-i'), was = w.innerHTML; const had = document.body.classList.contains('light');
+      document.body.classList.toggle('light', l); if (n) w.textContent = n;
+      const c = getComputedStyle(w), b = w.getBoundingClientRect(), m = document.getElementById('home-menu-btn').getBoundingClientRect(), h = document.querySelector('#sc-home .hero').getBoundingClientRect();
+      const out = { text: w.textContent, bg: c.backgroundColor, color: c.color, gap: b.left - m.right, right: h.right - b.right, top: b.top - h.top, over: c.textOverflow };
+      w.innerHTML = was; document.body.classList.toggle('light', had); return out;
+    }, [light, name]);
+    assert.match(y.text, /^You: /);
+    assert.equal(y.bg, 'rgba(6, 14, 32, 0.72)', 'the dark pill: ' + JSON.stringify(y)); assert.equal(y.color, 'rgb(255, 255, 255)');
+    assert.ok(y.gap >= 8 && y.right >= 4 && y.top >= 0, 'clear of the menu and inside the panel: ' + JSON.stringify(y));
+    assert.equal(y.over, 'ellipsis');
+  }
   // Order and proportions: nothing below moves.
   for (const k of ['hero', 'gig', 'photo', 'tabs']) assert.deepEqual(after1[k], before[k], k + ' unchanged by reframing');
   assert.ok(after1.photo.h >= REF.photo.h - 2, 'group photo at least as tall as the original (' + after1.photo.h + ' vs ' + REF.photo.h + ')');

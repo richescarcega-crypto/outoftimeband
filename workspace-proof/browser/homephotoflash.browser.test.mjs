@@ -27,6 +27,17 @@ const BAND = 'Harbor Street Band';
 const FALSE_NOTE = 'once the bandleader adds one';
 
 // Records every moment the Home photo slot or logo slot shows an "empty" state, and the false note's text.
+// SAVE-SHOWS-FIRST: what Home shows at the moment "Band logo saved" / "Band photo saved" comes up.
+const SAVEWATCH = `(() => {
+  window.__saves = [];
+  new MutationObserver(() => {
+    const t = document.getElementById('app-toast'), m = t && /Band (logo|photo) saved/.exec(t.textContent || '');
+    if (!m || window.__saves.some((x) => x.t === m[1])) return;
+    const el = document.getElementById(m[1] === 'logo' ? 'oot-home-logo' : 'oot-home-photo');
+    window.__saves.push({ t: m[1], state: el && el.getAttribute('data-state') });
+  }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+})();`;
+
 const WATCH = `(() => {
   window.__homeSeen = { note: 0, photoEmpty: 0, logoEmpty: 0, noGig: 0, noReh: 0, states: [] };
   const look = () => {
@@ -42,6 +53,18 @@ const WATCH = `(() => {
     if (tw && /NO REHEARSAL/.test(tw.textContent)) window.__homeSeen.noReh++;
     if (ls === 'empty' || (lg && ls === 'none' && document.querySelector('#sc-home .hero:not(.oot-logo-loading):not(.oot-has-logo)'))) window.__homeSeen.logoEmpty++;
   };
+  // JOIN-OPENS-READY: every drawn frame where Home is in view (no join screen over it) but its pictures or tiles are loading.
+  window.__bare = { home: [], opening: 0 };
+  (function frame() {
+    const ov = document.getElementById('oot-onboard'), up = ov && ov.style.display !== 'none' && getComputedStyle(ov).display !== 'none';
+    const lg = document.getElementById('oot-home-logo'), ph = document.getElementById('oot-home-photo');
+    if (up && ov.getAttribute('data-onb') === 'opening') window.__bare.opening++;
+    if (lg && document.body.classList.contains('oot-band-mode') && !up && !document.getElementById('oot-splash')) {
+      const w = [lg.getAttribute('data-state'), ph && ph.getAttribute('data-state'), document.querySelector('#sc-home .oot-pill-loading') ? 'loading' : 'ok'];
+      if (w.includes('loading')) window.__bare.home.push(w.join('/'));
+    }
+    requestAnimationFrame(frame);
+  })();
   new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
 })();`;
 
@@ -60,9 +83,12 @@ after(async () => {
 
 test('HOME-PHOTO-FLASH-1 a musician joining a band with a photo, logo, gig and rehearsal never sees "will appear here", NO GIG YET, NO REHEARSAL or an empty Home', { timeout: 240000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
-  const pat = await J.phone('HPF-pat');
+  const pat = await J.phone('HPF-pat', [], SAVEWATCH);
   await J.startBand(pat, 'Pat Rivera', 'pat@example.test', BAND);
   await bandArt(J, pat.page);
+  const saves = await pat.page.evaluate(() => window.__saves);   // SHORTCUT: reads what the watcher saw
+  assert.deepEqual(saves.map((x) => x.t), ['logo', 'photo'], 'both saved notes were seen: ' + JSON.stringify(saves));
+  for (const x of saves) assert.equal(x.state, x.t, 'SAVE-SHOWS-FIRST: the new ' + x.t + ' is on Home when its saved note comes up: ' + JSON.stringify(saves));
   await J.addGig(pat.page, { months: 1, day: 15, name: 'Pier Street Social', venue: 'Pier Street Hall', settime: '8:00 PM' });
   await J.closeOverlays(pat.page);
   await J.addRehearsal(pat.page, { months: 1, day: 12, start: '7:00 PM', end: '9:00 PM' });
@@ -81,6 +107,9 @@ test('HOME-PHOTO-FLASH-1 a musician joining a band with a photo, logo, gig and r
   assert.equal(seen.logoEmpty, 0, 'Home never shows a bare, logo-less hero while the logo loads: ' + JSON.stringify(seen.states));
   assert.equal(seen.noGig, 0, 'HOME-GIG-FLASH: "NO GIG YET" never shows for a band with a gig: ' + JSON.stringify(seen.states));
   assert.equal(seen.noReh, 0, 'HOME-GIG-FLASH: "NO REHEARSAL" never shows for a band with a rehearsal: ' + JSON.stringify(seen.states));
+  const bare = await sp.evaluate(() => window.__bare);
+  assert.equal(bare.opening > 0, true, 'JOIN-OPENS-READY: "Opening Harbor Street Band…" covers Home while it loads: ' + JSON.stringify(bare));
+  assert.deepEqual(bare.home, [], 'JOIN-OPENS-READY: a new musician never sees a Home that is still loading');
   assert.match(await sp.innerText('#oot-twin .oot-pill-gig'), /NEXT GIG\s+Pier Street Social/);
   assert.equal(await sp.getAttribute('#oot-home-photo', 'data-state'), 'photo');
   assert.equal(await sp.getAttribute('#oot-home-logo', 'data-state'), 'logo');

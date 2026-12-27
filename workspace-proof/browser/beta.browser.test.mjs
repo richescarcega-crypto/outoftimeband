@@ -167,6 +167,14 @@ test('BETA1 an outside band\'s first day: a new leader creates the band, invites
   const t1 = Date.now();
   const d = dayKey(1, 14);
   await J.addGig(page, { months: 1, day: 14, name: 'Harbor Street Opener', venue: 'The Copper Kettle', street: '12 Dock St', city: 'Bayview', settime: '8' });
+  // FLYER-SEEN-LATE: Sam looks at the new gig on the Calendar before it has a flyer; the button must still come once it does.
+  await J.openTab(sp, 'cal', '#sc-cal .dc');
+  await J.toMonth(sp, 1);
+  await sp.locator('#sc-cal .dc', { has: sp.locator('.dn', { hasText: /^14$/ }) }).first().click();
+  await sp.waitForFunction(() => /Harbor Street Opener/.test((document.getElementById('cal-drawer') || {}).innerText || ''), null, { timeout: 15000 });
+  await sp.waitForFunction(() => (document.querySelector('#cal-drawer .r633-flyer-member') || { getAttribute() {} }).getAttribute('data-flyer-state') === 'make', null, { timeout: 15000 });
+  assert.equal(await sp.isVisible('#cal-drawer .r633-flyer-member'), false, 'no flyer yet: a musician has no flyer button');
+  await J.closeOverlays(sp);
   await J.openTab(page, 'cal', '#sc-cal .dc');
   await J.toMonth(page, 1);
   await page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: /^14$/ }) }).first().click();

@@ -7023,6 +7023,17 @@ real worker code in stub mode on localhost, and type the words instead of saying
 
 ## LESSON-REVIEW-DEC27: app truth fixes from the independent lesson review (request 479, Dec 27)
 
+- [x] **JOIN-OPENS-READY** (found Dec 27, lesson timing review) who gets stuck: a musician who just joined saw a blank
+  blue Home for a second or more. The join screen now says "Opening <band>…" until Home is drawn (at most 6 seconds; the
+  bandleader approved the screen Dec 27). Proven: homephotoflash HOME-PHOTO-FLASH-1, every drawn frame.
+- [x] **SAVE-SHOWS-FIRST** (found Dec 27, same review) after saving a logo or band photo, Home showed "+ Add your logo"
+  or "Add a band photo" while the saved note came up. The editor now closes once Home has the picture (at most 3
+  seconds). Proven: HOME-PHOTO-FLASH-1; the old code fails it.
+- [x] **YOU-NAME-PILL** (closes ROUND-LOGO-FIT; the bandleader chose option A, Dec 27) "You: <name>" sits on a dark pill,
+  so it reads over any logo and a round logo keeps its full width. Proven: homelogo LF1, dark and light, a long name.
+- [x] **FLYER-SEEN-LATE** (found Dec 27) who gets stuck: anyone who looked at a gig before its flyer was saved on another
+  phone kept "no flyer" until the app restarted, so a musician never got View flyer. "None" is now asked again. Proven:
+  beta BETA1 (Sam looks first, Pat saves, Sam gets View flyer); the old code fails it.
 - [x] **PAY-DOT-READ-FAIL** (found Dec 27, paydot failed once) who gets stuck: a musician whose app can't read "last
   opened Pay" as it starts (weak signal) saw two weeks of payments they had already seen turn red again, and stay red.
   A failed read now shows no dot and is asked for again. Proven: paydot PD1 forces the failed first read (it failed on
@@ -7050,7 +7061,7 @@ theme and to show the import toast, the reminder banner and the suggestion notic
   red count; with real to-dos, they come first and only they are counted (the bell's label too). The NEEDS YOU fold
   (HOME-CROWDED) no longer counts a news-only card either: before, a receipt plus one song suggestion read "NEEDS YOU 2".
   **Proof:** browser paydot (header, data-info, no count), homevote, lesson-band; pictures A3 (dark and light), A17.
-- [ ] **ROUND-LOGO-FIT** (A4, needs the bandleader's choice; not shipped) A round logo saved at the sheet's own size
+- [x] **ROUND-LOGO-FIT** (A4, needs the bandleader's choice; not shipped) A round logo saved at the sheet's own size
   fills the Home panel edge to edge, and its top (the Low Tide Trio's ♪) runs under "You: Dana Reyes". A fix that caps
   a round logo to the panel's height clears the name but makes the logo about 0.63 of the panel's width, against the
   approved "round logo fills the Home panel like the original" (homelogo LF1/LF4, ~0.97). Choice for the bandleader:

@@ -5664,7 +5664,9 @@ function _ootFlyerNeeds(ev){
     var det = gigDetails[String(ev.id)] || {};
     return _ootFlyerVenue(det, f).then(function(v){ var nowT = window.OOT_BAND_FLYER.gigText(ev, det, _ootBandName(), v); _ootFlyerRecordSource(ev, f, nowT); return _ootFlyerStale(f, nowT, det.canceled); });
   };
-  if(c !== undefined && c !== null) return Promise.resolve(calc(c)).catch(function(){ return []; });
+  // FLYER-SEEN-LATE (Dec 27): "no flyer" is only true for now: someone who looked at the gig before its flyer was saved on
+  // another phone never got View flyer until the app restarted. A saved flyer is kept; "none" is asked again.
+  if(c) return Promise.resolve(calc(c)).catch(function(){ return []; });
   return _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){
     // OFFLINE-SHOW (Dec 25): while the app is still reaching the server, the answer can come from the phone's copy,
     // which may not hold a flyer saved elsewhere (another phone, the r968 move: migration MIG3). "None here" from the
@@ -12609,6 +12611,28 @@ function _ootOnbInviteProblem(state, inv){
 function _ootOnbStripParams(){
   try { var u = new URL(window.location.href); u.searchParams.delete('join'); u.searchParams.delete('band'); history.replaceState(null, '', u.toString()); } catch(e){}
 }
+/** JOIN-OPENS-READY: Home was a blank blue panel for a second or more while the band's logo, photo, gig and rehearsal
+ *  loaded. The join screen stays up, saying what it's doing, until they're drawn (never more than 6 seconds). */
+function _ootOnbOpening(bandName){
+  var ov = _ootOnbScreen('opening', 'Opening ' + (bandName || 'your band') + '…', '<p class="onb-muted" role="status">Getting the band\'s Home ready.</p>');
+  ov.setAttribute('aria-busy', 'true');
+}
+function _ootHomeDrawn(bandId){
+  if(!_ootIsBandMode() || _ootBandIdNow() !== String(bandId) || !_ootBrand.ready) return false;
+  var logo = document.getElementById('oot-home-logo'), photo = document.getElementById('oot-home-photo');
+  var done = function(el){ var st = el && el.getAttribute('data-state'); return !!st && st !== 'loading'; };
+  if(!done(logo) || !done(photo) || document.querySelector('#sc-home .oot-pill-loading')) return false;
+  return Array.prototype.every.call(document.querySelectorAll('#oot-band-logo, #oot-home-photo .oot-home-photo-img'), function(i){ return i.complete; });
+}
+function _ootOnbArrived(bandId, then){
+  var t0 = Date.now();
+  (function tick(){
+    var ov = document.getElementById('oot-onboard'), mine = ov && ov.style.display !== 'none' && ov.getAttribute('data-onb') === 'opening';
+    if(mine && !_ootHomeDrawn(bandId) && Date.now() - t0 < 6000){ setTimeout(tick, 80); return; }
+    if(mine) _ootOnbHide();
+    setTimeout(then, 300);
+  })();
+}
 /** Enter a band the account belongs to (verified membership). */
 function _ootOnbEnterBand(bandId, membership, bandName, info){
   if(membership && membership.status === 'active' && !_ootBetaGateCleared(bandId)) return _ootBetaGate(bandId, bandName, function(){ _ootOnbEnterBand(bandId, membership, bandName, info); });
@@ -12624,7 +12648,9 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   _ootOnbStripParams();
   ME = String(membership.memberId);
   myName = String(membership.displayName || (OOT_ONB.user && OOT_ONB.user.displayName) || 'Me');
-  _ootOnbHide();
+  // JOIN-OPENS-READY (Dec 27): someone who just joined or started a band keeps this screen until that band's Home is drawn.
+  var arriving = !!(info.joined || info.rejoined || info.raised || info.claimed || info.claimTaken || info.created);
+  if(arriving) _ootOnbOpening(bandName); else _ootOnbHide();
   if(!OOT_ONB.appStarted){
     OOT_ONB.appStarted = true;
     window.OOT_DATA_CONFIG = { setlists: { mode: 'band', bandId: bandId } };
@@ -12636,12 +12662,12 @@ function _ootOnbEnterBand(bandId, membership, bandName, info){
   try { _ootWatchMyMembership(bandId); } catch(e){}   // LEAVE-DELETE-ERRORS: removed or band deleted while open
   // Keep the account's band list current (a band just created or joined; Switch band and the band bar use it).
   try { if(OOT_ONB.user) window.OOT_BAND_SETUP.myBands(db, OOT_ONB.user.uid).then(function(bands){ OOT_ONB.bands = bands; try { _ootRenderBandBar(); } catch(e){} try { _ootDraftsForgetLostBands(); } catch(e){} try { _ootListenNotices(); _ootRenderNoticeBadges(); } catch(e){} }, function(){}); } catch(e){}
-  if(info.claimed) setTimeout(function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); }, 600);
-  else if(info.claimTaken) setTimeout(function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); }, 600);
-  else if(info.created) setTimeout(function(){ toast('Welcome to ' + bandName + '! Start with your logo and band photo.', {tone:'success', duration:6000}); }, 600);
-  else if(info.rejoined) setTimeout(function(){ toast('Welcome back to ' + bandName + '.', {tone:'success', duration:4000}); }, 600);   // REJOIN-REMOVED
-  else if(info.raised) setTimeout(function(){ toast('You\'re now a musician in ' + bandName + '.', {tone:'success', duration:4000}); }, 600);
-  else if(info.joined) setTimeout(function(){ toast('You joined ' + bandName + (membership.role === 'guest' ? ' as a sub (Guest).' : '.'), {tone:'success', duration:4000}); }, 600);
+  if(info.claimed) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + '. Your bandleader will confirm you\'re ' + info.claimed + '; your earlier messages and notes come to your account at the band\'s next copy from the original app.', {tone:'success', duration:7000}); });
+  else if(info.claimTaken) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + '. Someone already said they\'re ' + info.claimTaken + ' — your bandleader will sort it out.', {tone:'info', duration:7000}); });
+  else if(info.created) _ootOnbArrived(bandId, function(){ toast('Welcome to ' + bandName + '! Start with your logo and band photo.', {tone:'success', duration:6000}); });
+  else if(info.rejoined) _ootOnbArrived(bandId, function(){ toast('Welcome back to ' + bandName + '.', {tone:'success', duration:4000}); });   // REJOIN-REMOVED
+  else if(info.raised) _ootOnbArrived(bandId, function(){ toast('You\'re now a musician in ' + bandName + '.', {tone:'success', duration:4000}); });
+  else if(info.joined) _ootOnbArrived(bandId, function(){ toast('You joined ' + bandName + (membership.role === 'guest' ? ' as a sub (Guest).' : '.'), {tone:'success', duration:4000}); });
 }
 function _ootAccountSignOut(){
   try { localStorage.removeItem('oot_last_band'); } catch(e){}
@@ -12963,8 +12989,12 @@ function _ootListenBranding(){
   if(!_ootIsBandMode() || _ootBrand.gen === _ootBandListenerGen) return;
   var gen = _ootBrand.gen = _ootBandListenerGen;
   _ootBrand.branding = {}; _ootBrand.homeSrc = ''; _ootBrand.logoSrc = ''; _ootBrand.portraits = {}; _ootBrand.loading = {};
-  _ootBrand.ready = false;
-  var brandReady = function(){ if(gen !== _ootBandListenerGen) return; _ootBrand.ready = true; _ootRenderBandHomeImages(); _ootMediaSheetCatchUp(); };
+  _ootBrand.ready = false; _ootBrand.shown = {};
+  var brandReady = function(b){
+    if(gen !== _ootBandListenerGen) return;
+    _ootBrand.ready = true; _ootRenderBandHomeImages(); _ootMediaSheetCatchUp();
+    b = b || {}; _ootBrand.shown = { homePhoto: Number((b.homePhoto || {}).at) || 0, logo: Number((b.logo || {}).at) || 0 };
+  };
   var st; try { st = _ootSetlistStore(); } catch(e){ _ootBrand.ready = true; return; }
   st.ready.then(function(){
     if(gen !== _ootBandListenerGen) return;
@@ -12976,11 +13006,19 @@ function _ootListenBranding(){
       jobs.push(b.homePhoto && b.homePhoto.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.homePhoto.assetId, 'home').then(function(u){ _ootBrand.homeSrc = u; }, function(){ _ootBrand.homeSrc = ''; }) : Promise.resolve(_ootBrand.homeSrc = ''));
       jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'logo').then(function(u){ _ootBrand.logoSrc = u; }, function(){ _ootBrand.logoSrc = ''; }) : Promise.resolve(_ootBrand.logoSrc = ''));
       jobs.push(b.logo && b.logo.assetId ? window.OOT_MEDIA.loadAsset(db, st.bandId, b.logo.assetId).then(function(a){ return (a.renditions || {}).icon ? window.OOT_MEDIA.loadRendition(db, st.bandId, b.logo.assetId, 'icon') : ''; }).then(function(u){ _ootBrand.iconSrc = u || ''; }, function(){ _ootBrand.iconSrc = ''; }) : Promise.resolve(_ootBrand.iconSrc = ''));
-      Promise.all(jobs).then(brandReady);
-    }, brandReady);
+      Promise.all(jobs).then(function(){ if(_ootBrand.branding === b) brandReady(b); });   // a newer change is on its way: it draws
+    }, function(){ brandReady(); });
     _ootBandListenerUnsubs.push(unsub);
-  }, brandReady);
+  }, function(){ brandReady(); });
   _ootRenderBandHomeImages();
+}
+/** SAVE-SHOWS-FIRST (Dec 27): after a logo or band photo is saved, resolves once Home has drawn it (at most 3 seconds), so
+ *  the editor doesn't close onto the old "+ Add your logo" while "Band logo saved" comes up. kind: 'logo' | 'homePhoto'. */
+function _ootBrandDrawn(kind, at){
+  var t0 = Date.now();
+  return new Promise(function(done){
+    (function tick(){ if(((_ootBrand.shown || {})[kind] || 0) >= at || Date.now() - t0 > 3000) return done(); setTimeout(tick, 50); })();
+  });
 }
 /**
  * The six tab headers (Calendar, Songs, Setlists, Chat, Mates, Pay): the active band's small logo, or its initials
@@ -17055,7 +17093,8 @@ function _ootMediaSave(){
   }
   saved.then(function(res){
     var next = Promise.resolve();
-    if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: Date.now() } }, ME);
+    var savedAt = Date.now();
+    if(m.slot === 'home') next = window.OOT_MEDIA.setBranding(db, bandId, { homePhoto: { assetId: res.assetId, fit: !!crop.fit, at: savedAt } }, ME).then(function(){ return _ootBrandDrawn('homePhoto', savedAt); });
     if(m.slot === 'logo'){
       if(!m.place) _ootMediaEnsurePlace();
       var pl = { s: Math.round(m.place.s * 1000) / 1000, x: Math.round(m.place.x * 1000) / 1000, y: Math.round(m.place.y * 1000) / 1000 };
@@ -17065,9 +17104,9 @@ function _ootMediaSave(){
       if(prev && prev.assetId && prev.place && !places[prev.assetId]) places[prev.assetId] = prev.place;
       places[res.assetId] = pl;
       var tg = ov.querySelector('.med-tagline');
-      var patch = { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: pl, places: places, at: Date.now() } };
+      var patch = { logo: { assetId: res.assetId, shape: crop.shape || 'original', place: pl, places: places, at: savedAt } };
       if(tg) patch.tagline = String(tg.value || '').replace(/\s+/g, ' ').trim().slice(0, 48);
-      next = window.OOT_MEDIA.setBranding(db, bandId, patch, ME);
+      next = window.OOT_MEDIA.setBranding(db, bandId, patch, ME).then(function(){ return _ootBrandDrawn('logo', savedAt); });
     }
     if(m.slot === 'portrait') next = db.doc('bands/' + bandId + '/members/' + (m.memberId || ME)).update({ portraitAssetId: res.assetId });
     return next.then(function(){ return res; });
