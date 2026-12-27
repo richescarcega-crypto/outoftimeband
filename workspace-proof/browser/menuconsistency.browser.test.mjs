@@ -192,7 +192,7 @@ test('MC1: every ⋮ menu and main form on Home, Calendar, Songs, Setlists, Chat
       { sheet: '#reh-sheet .reh-sheet-box', title: '.reh-sheet-title', close: 'button[aria-label="Close"]', labels: 'label, .oot-form-label' }],
     // Songs
     ['Songs ⋮', tabMenu('songs', '#songs-menu-btn', '#songs-menu-btn'), MENU, { action: true }],
-    ['Song editor ⋮', async () => { await J.openTab(page, 'songs', '#song-search'); await page.fill('#song-search', 'Valerie'); await page.waitForTimeout(600); if (!(await page.locator('#song-info-modal.on').count())) await page.locator('#library-list .song-lib-card', { hasText: 'Valerie' }).first().locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on .sd-summary'); await page.click('#si-more'); },
+    ['Song editor ⋮', async () => { await J.openTab(page, 'songs', '#song-search'); await page.fill('#song-search', 'Valerie'); await page.waitForTimeout(600); if (!(await page.locator('#song-info-modal.on').count())) await page.locator('#library-list .song-lib-card', { hasText: 'Valerie' }).first().locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on #si-facts'); await page.click('#si-more'); },
       MENU, { action: true, danger: ['Delete song…'] }],
     ['Songs ⋮ → Import or paste songs', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Import or paste songs'), MO('import-songs-modal')],
     ['Songs ⋮ → Suggest a song', fromMenu('songs', '#songs-menu-btn', '#songs-menu-btn', '#songs-action-sheet', 'Suggest a song'), CARD],

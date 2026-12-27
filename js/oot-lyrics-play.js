@@ -1,13 +1,13 @@
 /**
- * ▶ Play along (LYR-PLAYALONG, Rich Dec 25): what Songbook gives him at home. Open a song, press play, hear the
+ * Practice this song, first called Play along (LYR-PLAYALONG, Rich Dec 25): what Songbook gives him at home. Open a song, press play, hear the
  * recording and watch the lyrics scroll with it.
  *
  *  - From Song details, on a song with lyrics and a YouTube recording. The recording plays in the app's own YouTube
- *    player (the one Set the timing uses); the gold line follows the recording's time through play, pause, seek and
+ *    player (the one Set lyrics to scroll uses); the gold line follows the recording's time through play, pause, seek and
  *    replay, using the saved timing. A tap on a line plays from there.
- *  - No timing tapped to this recording yet: Set the timing first (tap along once; whoever edits songs), or play with
+ *  - No timing tapped to this recording yet: Set lyrics to scroll first (tap along once; whoever edits songs), or play with
  *    the words moving at an even pace through the recording, said plainly ("they won't match the singer exactly").
- *  - Always dark, like Stage mode and Set the timing. Phone: the player small at the top, the words big below.
+ *  - Always dark, like Stage mode and Set lyrics to scroll. Phone: the player small at the top, the words big below.
  *    A tablet held sideways: the player and the buttons on the left, the words on the right.
  *  Pure (unit-tested): times(doc, ytId, durationSec) and lineAt(times, t).
  */
@@ -98,10 +98,10 @@
       var ls = L.lines(doc.parts), n = ls.length;
       var st = { clock: null, player: null, ts: times(doc, yt, 0), even: false, cur: -2, timer: null };
 
-      var ov = el('div'); ov.id = 'oot-playalong'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Play along');
+      var ov = el('div'); ov.id = 'oot-playalong'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Practice this song');
       var top = el('div', 'pa-top');
-      var x = btn('pa-x', '✕', 'Close play along');
-      var tt = el('div', 'pa-title'); tt.appendChild(el('b', '', 'Play along')); tt.appendChild(document.createTextNode(' · ' + song.title));
+      var x = btn('pa-x', '✕', 'Close practice');
+      var tt = el('div', 'pa-title'); tt.appendChild(el('b', '', 'Practice')); tt.appendChild(document.createTextNode(' · ' + song.title));
       top.appendChild(x); top.appendChild(tt); ov.appendChild(top);
       var main = el('div', 'pa-main'), side = el('div', 'pa-side');
       var player = el('div', 'pa-player', 'Loading the recording…'); side.appendChild(player);
@@ -128,17 +128,17 @@
       function noteFor() {
         if (!st.ts) return '';
         if (st.ts.synced) return '';
-        var why = st.ts.why === 'live' ? 'The timing was tapped live at rehearsal, not to this recording, so ' : (st.ts.why === 'other' ? 'The timing was tapped to another recording, so ' : 'No timing yet, so ');
-        return why + 'the words move at an even pace through the recording. They won\'t match the singer exactly.' + (canEdit() ? ' Set the timing once to make them follow.' : '');
+        var why = st.ts.why === 'live' ? 'These lyrics were set to scroll live at rehearsal, not to this recording, so ' : (st.ts.why === 'other' ? 'These lyrics were set to scroll with another recording, so ' : 'Not set to scroll yet, so ');
+        return why + 'the words move at an even pace through the recording. They won\'t match the singer exactly.' + (canEdit() ? ' Set them to scroll once to make them follow.' : '');
       }
       function askFirst() {
         ask.textContent = '';
-        ask.appendChild(el('b', '', 'The words aren\'t timed to this recording yet'));
-        ask.appendChild(el('p', '', canEdit() ? 'Tap along once (Set the timing) and the gold line follows the singer from then on, here and in Stage mode. Or play now with the words moving at an even pace: they won\'t match exactly.'
-          : 'Whoever edits songs can tap the timing in once. Until then the words move at an even pace through the recording: they won\'t match the singer exactly.'));
+        ask.appendChild(el('b', '', 'These lyrics aren\'t set to scroll with this recording yet'));
+        ask.appendChild(el('p', '', canEdit() ? 'Tap along once and the gold line follows the singer from then on, here and in Stage mode. Or play now with the words moving at an even pace: they won\'t match exactly.'
+          : 'Whoever edits songs can set them to scroll once. Until then the words move at an even pace through the recording: they won\'t match the singer exactly.'));
         var row = el('div', 'pa-ask-row');
         if (canEdit() && L.openTiming) {
-          var setT = btn('pa-settime', '⏱ Set the timing');
+          var setT = btn('pa-settime', '⏱ Set lyrics to scroll');
           setT.onclick = function () { close(); L.openTiming(song); };
           row.appendChild(setT);
         }

@@ -159,7 +159,7 @@
     var card = el('div', 'ss-card'); ov.appendChild(card);
     var head = el('div', 'ss-head'); head.appendChild(el('b', '', 'Stage settings'));
     var done = button('ss-done', 'Done'); head.appendChild(done); card.appendChild(head);
-    card.appendChild(el('div', 'ss-help', 'For this phone or tablet only. A song\u2019s own count-in is in its Set the timing.'));
+    card.appendChild(el('div', 'ss-help', 'For this phone or tablet only. A song\u2019s own count-in is in its Set lyrics to scroll.'));
     var changed = function () { try { if (opts.onChange) opts.onChange(); } catch (e) {} };
 
     // Click
@@ -213,7 +213,7 @@
     var cs = el('div', 'ss-step');
     var cm = button('ss-count-minus', '\u2212', 'Shorter count-in'), cv = el('span', 'ss-val ss-count'), cp = button('ss-count-plus', '+', 'Longer count-in');
     cs.appendChild(cm); cs.appendChild(cv); cs.appendChild(cp); card.appendChild(cs);
-    card.appendChild(el('div', 'ss-help', 'Bars of 1 2 3 4 after READY SET, before the song. A song set to 2 bars on its timing screen gets at least 2.'));
+    card.appendChild(el('div', 'ss-help', 'Bars of 1 2 3 4 after READY SET, before the song. A song set to 2 bars in Set lyrics to scroll gets at least 2.'));
     var cb = C ? C.prefs().countBars : null;
     if (cb == null) cb = (root.OOT_LYRICS && root.OOT_LYRICS.COUNT_BARS) || 3;
     function paintCount() { cv.textContent = cb + ' bar' + (cb === 1 ? '' : 's'); cm.disabled = cb <= 1; cp.disabled = cb >= 4; }

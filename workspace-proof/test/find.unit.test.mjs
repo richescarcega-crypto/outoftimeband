@@ -181,3 +181,19 @@ test('FIND6 which setlist: the next gig\'s (with songs), else the only one with 
   assert.equal(F.pickSetlist([sets[0], { id: 'd', songs: [{ libId: 3 }] }], [], today), null, 'two and no gig: ask');
   assert.equal(F.nextGig(evs, today).id, 'g1', 'the next gig, not a canceled one');
 });
+
+test('FIND-MEANS the song words the bandleader asked about each find an answer that says what the thing is', () => {
+  const top = (q) => F.search(q, member).features[0] || {};
+  for (const [q, id] of [['practice recording', 'practice-recording'], ['play along', 'play-along'], ['practice this song', 'play-along'], ['fix the timing', 'lyrics-timing'],
+    ['match lyrics', 'lyrics-timing'], ['youtube link', 'youtube-link'], ['stage mode lyrics', 'stage-mode']]) {
+    assert.equal(top(q).id, id, q);
+    assert.ok(top(q).what && top(q).what.length > 20, q + ': says what it means');
+  }
+  assert.ok(ids(F.search('our version', member)).includes('youtube-link'));
+  // The path each one gives ends with the ⋮ item's own name (js/oot-song-page.js WORDS): rename one, rename both.
+  const words = read('js/oot-song-page.js');
+  for (const [id, key] of [['play-along', 'play'], ['lyrics-timing', 'time']]) {
+    const name = new RegExp('\\n    ' + key + ': +\\[\'([^\']+)\'').exec(words)[1];
+    assert.ok(F.FEATURES.find((f) => f.id === id).where.endsWith('⋮ → ' + name), id + ' ends with ' + name);
+  }
+});

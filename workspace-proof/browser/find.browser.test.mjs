@@ -169,13 +169,14 @@ test('FIND1 a musician types "stage", "lyrics", "alerts" and a song name, and Ta
   await openFind(p);
   await search(p, 'lyrics');
   assert.equal((await featureNames(p))[0], 'Song lyrics');
-  assert.equal(await featureCard(p, 'Song lyrics').locator('.fnd-where').innerText(), 'Songs → a song → Song details → Lyrics');
+  assert.equal(await featureCard(p, 'Song lyrics').locator('.fnd-where').innerText(), 'Songs → a song → ⋮ → Add lyrics or Edit lyrics');
   await featureCard(p, 'Song lyrics').locator('.fnd-go').click();
-  await waitForToast(p, (t) => /Tap a song: its lyrics are on Song details/.test(t.text));
+  await waitForToast(p, (t) => /Tap a song, and its lyrics show here/.test(t.text));
   await p.waitForSelector('#sc-songs.on');
   await p.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first().click();
-  await p.waitForSelector('#song-info-modal.on .sd-lyr-wrap.oot-find-spot', { timeout: 6000 });
-  assert.ok(await p.isVisible('#song-info-modal.on .sd-lyr-wrap'), 'the Lyrics card, in view');
+  await p.waitForSelector('.song-menu .sd-lyr-item.oot-find-spot', { timeout: 6000 });
+  assert.ok(await p.isVisible('.song-menu .oot-find-spot'), 'its ⋮ is open with the lyrics ringed, in view');
+  await p.click('.song-menu .songs-sheet-x');
   await p.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
 
   // "alerts": her notification settings; "on stage" rings the On stage row.

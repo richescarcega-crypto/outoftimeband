@@ -93,7 +93,7 @@ async function openSongDetails(page, title) {
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', title); await page.waitForTimeout(400);
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
 }
 async function addToSetlist(page, title, setlist) {
   await openSongDetails(page, title);
@@ -288,7 +288,7 @@ test('ST1 Song timing: picking a recording fills minutes and seconds, it is save
   await closeDetails.click();
   for (const row of [paperRow, ferryRow]) {
     await row.click();
-    await songModal.locator('.sd-summary').waitFor();
+    await songModal.locator('#si-facts').waitFor();
     assert.equal(await songBody.evaluate((el) => el.scrollTop), 0, 'details opens at the top');
     assert.equal(await songModal.locator('.sd-fact').count(), 0, 'SONG-EDITOR-ONE: no read-only summary repeating the fields');
     await closeDetails.click();

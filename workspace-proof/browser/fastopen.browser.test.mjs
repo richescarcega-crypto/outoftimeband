@@ -24,6 +24,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness } from './app-page.mjs';
 import { journeys, homeMenuItem, openHomeMenu } from './journeys.mjs';
 import { bandArt } from './tutorial-paced.mjs';
+import { songMenu, songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -131,7 +132,7 @@ test('FO4 a song\'s lyrics come from the phone\'s own copy at once; an unanswere
     await page.waitForSelector('#song-info-modal.on');
   };
   await open('Harbor Lights');
-  await page.waitForSelector('#si-body .sd-lyr-sum');
+  assert.match(await songMenuText(page, '.sd-lyr-edit'), /^Edit lyrics/);
   await page.click('#song-info-modal [aria-label="Close song details"]');
   await page.waitForTimeout(6000);
   await page.goto('about:blank'); await page.waitForTimeout(3000);
@@ -139,17 +140,23 @@ test('FO4 a song\'s lyrics come from the phone\'s own copy at once; an unanswere
   await J.homeShows(page, BAND);
   const held = await holdServer(sam.ctx);
   await open('Harbor Lights');
-  await page.waitForSelector('#si-body .sd-lyr-sum', { timeout: 3000 });
-  assert.equal(await page.innerText('#si-body .sd-lyr-sum'), 'Verse 1 · 2 lines');
+  await songMenu(page);
+  await page.waitForSelector('.song-menu .sd-lyr-edit', { timeout: 3000 });
+  await page.click('.song-menu .songs-sheet-x');
   await page.click('#song-info-modal [aria-label="Close song details"]');
   await open('Salt and Rain');
-  await page.waitForSelector('#si-body .sd-lyr-add', { timeout: 3000 });
-  assert.match(await page.innerText('#si-body .sd-lyr-add'), /Checking for lyrics/);
-  assert.equal(await page.isDisabled('#si-body .sd-lyr-add'), true, 'nothing to type into until it is known');
+  await songMenu(page);
+  await page.waitForSelector('.song-menu .sd-lyr-wait', { timeout: 3000 });
+  assert.match(await page.innerText('.song-menu .sd-lyr-wait'), /Checking for lyrics/);
+  assert.equal(await page.isDisabled('.song-menu .sd-lyr-wait'), true, 'nothing to type into until it is known');
+  const tall = await page.$eval('.song-menu', (m) => m.offsetHeight);   // measures the menu (page.evaluate)
   if (process.env.OOT_VER_SHOTS) await page.screenshot({ path: process.env.OOT_VER_SHOTS + '/lyrics-checking.png' });
-  await page.waitForFunction(() => /Tap to try again/.test((document.querySelector('#si-body .sd-lyr-add') || {}).textContent || ''), null, { timeout: 40000 });
+  await page.waitForFunction(() => /Tap to try again/.test((document.querySelector('.song-menu .sd-lyr-again') || {}).textContent || ''), null, { timeout: 40000 });
+  assert.equal(await page.locator('.song-menu .sd-lyr-add').count(), 0, 'no answer is never "no lyrics"');
   await held.release();
-  await page.click('#si-body .sd-lyr-add');
-  await page.waitForSelector('#si-body .sd-lyr-sum', { timeout: 40000 });
+  await page.waitForSelector('.song-menu .sd-lyr-edit, .song-menu .sd-lyr-again', { timeout: 5000 });
+  if (await page.locator('.song-menu .sd-lyr-again').count()) await page.click('.song-menu .sd-lyr-again');   // the answer may arrive by itself first
+  await page.waitForSelector('.song-menu .sd-lyr-edit', { timeout: 40000 });
+  assert.equal(await page.$eval('.song-menu', (m) => m.offsetHeight), tall, 'the menu keeps its size when the answer comes');
   await pat.ctx.close(); await sam.ctx.close();
 });

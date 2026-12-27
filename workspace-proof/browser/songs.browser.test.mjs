@@ -22,6 +22,7 @@ import {
   configureHarness, openEditor, editorSongIds, dragSong, waitForToast, isSuccess, isError,
   shot, blockedHosts, assertCleanRun, startWatchedPage, forbiddenSeen, openApp, visibleText
 } from './app-page.mjs';
+import { songMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -447,8 +448,10 @@ test('SG5b a musician isn\'t offered library delete (the rules refuse it), sees 
   await goSongs(s.page);
   await s.page.waitForSelector('#library-list .song-lib-card');
   await openSongEditor(s.page, 'Glass Harbor');
-  // No Delete song… for a musician (it used to be offered and then refused): the editor's ⋮ isn't there.
-  assert.equal(await s.page.isVisible('#si-more'), false, 'no Delete song… for a musician');
+  // No Delete song… for a musician (it used to be offered and then refused): the ⋮ has the rest.
+  await songMenu(s.page);
+  assert.equal(await s.page.locator('.song-menu .si-delete-item').count(), 0, 'no Delete song… for a musician');
+  await s.page.click('.song-menu .songs-sheet-x');
   assert.equal(await s.page.isVisible('#si-delete-btn'), false);
   await s.page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click();
   await s.page.waitForTimeout(600);

@@ -23,7 +23,7 @@
  * Hands-free (STAGE-GIG-FIXES, Rich Dec 25: "there will hardly ever be a time during a live gig when i'll be able to
  * reach for the screen to tap it"): the gold line moves by itself from the song's beat 1 to its last line and the song
  * ends by itself. A timed song follows its timing; a song with no timing yet moves at an even pace from its length (or
- * 2 bars a line at its BPM), with "Not timed yet · scrolling at an even pace" under the words. Nothing ever waits for a
+ * 2 bars a line at its BPM), with "Not set to scroll yet · moving at an even pace" under the words. Nothing ever waits for a
  * tap, and the line never turns into a "Tap your line" box. Taps, swipes and the pedal stay as optional corrections.
  *
  * Catching up, with no buttons (the design team's review, Dec 24):
@@ -225,7 +225,7 @@
     if (it.note) pre.appendChild(el('div', 'sl-note', 'Band note: ' + it.note));
     if (it.cue) pre.appendChild(el('div', 'sl-note cue', 'My cue: ' + it.cue));
     // One notice, never two (STAGE-GIG-DUPES): a song with no tempo says it all in its no-tempo line.
-    if (even && !(ctx.tempoLine && ctx.tempoLine.getAttribute('data-says') === 'words')) pre.appendChild(el('div', 'sl-even', 'Not timed yet · the words will scroll at an even pace.'));
+    if (even && !(ctx.tempoLine && ctx.tempoLine.getAttribute('data-says') === 'words')) pre.appendChild(el('div', 'sl-even', 'Not set to scroll yet · the words will move at an even pace.'));
     if (ctx.tempoLine) pre.appendChild(ctx.tempoLine);
     wrap.appendChild(pre);
     // The click: the two boxes, one in each top corner of Stage mode (hidden unless the click is Visual or Both).
@@ -256,7 +256,7 @@
     wrap.appendChild(view);
     var hint = el('div', 'sl-hint', 'Drag to look · tap your line to catch up'); hint.hidden = true;
     wrap.appendChild(hint);
-    var evenRun = el('div', 'sl-evenrun', 'Not timed yet · scrolling at an even pace'); evenRun.hidden = true;
+    var evenRun = el('div', 'sl-evenrun', 'Not set to scroll yet · moving at an even pace'); evenRun.hidden = true;
     wrap.appendChild(evenRun);
     var ctl = el('div', 'sl-ctl');
     var cCancel = button('sl-cancel', 'Cancel', 'Cancel: back to Start');

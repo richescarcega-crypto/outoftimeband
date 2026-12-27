@@ -26,6 +26,7 @@ import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys, openHomeMenu, PW } from './journeys.mjs';
 import { lessonBand, CLOCK, PIER, BANDS, CAST } from './lesson-band.mjs';
 import { clockScript } from './tutorial-kit.mjs';
+import { songMenu } from './journeys.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const OUT = process.argv[2]; fs.mkdirSync(OUT, { recursive: true });
@@ -436,16 +437,15 @@ await p.waitForFunction(() => Array.from(document.querySelectorAll('#library-lis
 await p.locator('#library-list .song-lib-card', { hasText: 'Tablet Tide' }).first().click();
 await p.waitForSelector('#song-info-modal.on #si-body');
 await look(p, 'song-details-ipad-pro11');
-await p.click('#si-body .sd-lyr-add');
+await songMenu(p, '.sd-lyr-add');
 await p.waitForSelector('#oot-lyred .lyr-text');
 await look(p, 'lyrics-editor-ipad-pro11');
 await p.fill('#oot-lyred .lyr-text', '[Verse 1]\nThe tide comes in along the pier\nThe gulls are calling, summer\'s here\n\n[Chorus]\nHold the line, hold the light\nHarbor Street on a Friday night');
 await p.click('#oot-lyred .lyr-save');
 await waitForToast(p, (t) => /^Lyrics saved/.test(t.text));
-await p.waitForSelector('#si-body .sd-lyr-play');
 for (const [kp, kl] of [['ipad-pro11', 'ipad-pro11-land'], ['ipad-mini', 'ipad-mini-land']]) {
   await size(p, kl);
-  await p.click('#si-body .sd-lyr-play');
+  await songMenu(p, '.sd-lyr-play');
   await p.waitForSelector('#oot-playalong .yt-stub');
   if (await p.locator('#oot-playalong .pa-even:visible').count()) await p.click('#oot-playalong .pa-even');
   await p.waitForTimeout(800);

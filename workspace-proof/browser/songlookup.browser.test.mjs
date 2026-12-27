@@ -31,6 +31,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs, seed } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast, toasts } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { songMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -243,10 +244,12 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
   BPMS['Manic Monday'] = { search: { error: 'no result' } };
   await openSong(rp, 'Manic Monday');
   // Every detail is filled, so the song's own Find missing details is hidden (STILL-MISSING); emptying a field shows it.
-  assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), false, 'nothing blank: no Find missing details');
+  await songMenu(rp);
+  assert.equal(await rp.locator('.song-menu .sd-findmissing').count(), 0, 'nothing blank: no Find missing details');
+  await rp.click('.song-menu .songs-sheet-x');
   await rp.fill('#si-yt', '');
   await rp.fill('#si-lyrics', '');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.match(await rowText(rp, '#si-lkone', 'dur'), /^Length – Not found Yours 3:10 No studio recording of this song found in MusicBrainz · yours is kept$/);
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM – Not found Yours 128 .* · yours is kept$/);
@@ -336,7 +339,7 @@ test('LOOK1 one song lookup: Add new song (three versions, sources, video runtim
 
   // ── 4. One song: Find missing details → choose the version → "Save 1 ticked detail" saves it (LOOK-ONESAVE). ──
   await openSong(rp, 'Hero Takes a Fall');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 20000 });
   assert.match(flat(await rp.innerText('#si-lkone .lk-head')), /^Found it 🙂 Check what to add, then save$/);
   assert.equal(flat(await rp.innerText('#si-lkone .lk-fill')), 'Nothing to add');
@@ -693,7 +696,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
 
   // One linked page: "Save this lyrics link" saves it at once (LOOK-ONESAVE); reopened, Lyrics opens it.
   await openSong(rp, 'Eternal Flame');
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Find lyrics page');
+  assert.equal(await rp.getAttribute('#song-info-modal .sd-lyrics', 'aria-label'), 'Find a lyrics page');
   const popups = []; rich.ctx.on('page', (p) => popups.push(p));
   await rp.click('#song-info-modal .sd-lyrics');
   await rp.waitForSelector('#si-lyrfind .lyr-save', { timeout: 15000 });
@@ -704,13 +707,13 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await rp.waitForSelector('#si-lyrfind[data-state="saved"]', { timeout: 15000 });
   assert.equal(flat(await rp.innerText('#si-lyrfind .lk-saved')), '✓ Saved: lyrics page added');
   await waitForToast(rp, (t) => t.text === 'Saved to Eternal Flame: lyrics page added');
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page', 'the button opens the page now');
+  assert.equal(await rp.getAttribute('#song-info-modal .sd-lyrics', 'aria-label'), 'Open the lyrics page', 'the button opens the page now');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
   assert.equal(await lyricsOf('Eternal Flame'), 'https://lyrics.example.test/the-bangles/eternal-flame', 'saved without Save at the top');
   await rp.waitForTimeout(800);
   if (await rp.locator('#song-info-modal.on').count()) await closeSong(rp);
   await openSong(rp, 'Eternal Flame');
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page', 'reopened: the link is there');
+  assert.equal(await rp.getAttribute('#song-info-modal .sd-lyrics', 'aria-label'), 'Open the lyrics page', 'reopened: the link is there');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/the-bangles/eternal-flame');
   await closeSong(rp);
 
@@ -753,7 +756,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   await thumb.waitFor({ state: 'visible' });
   assert.equal(await thumb.getAttribute('src'), coverBefore);
   await openSong(rp, 'Paper Moon Waltz');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]');
   assert.equal(await rowText(rp, '#si-lkone', 'lyrics'), 'Lyrics = Already set lyrics.example.test ↗ already linked, so not looked up again');
   assert.equal(await rp.inputValue('#si-lyrics'), 'https://lyrics.example.test/paper-moon-waltz');
@@ -762,7 +765,7 @@ test('LYR1 Find lyrics on an existing song: one linked page fills Lyrics, severa
   // Sam's phone: Eternal Flame's Lyrics opens the saved page.
   const sp = sam.page;
   await openSong(sp, 'Eternal Flame');
-  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page');
+  assert.equal(await sp.getAttribute('#song-info-modal .sd-lyrics', 'aria-label'), 'Open the lyrics page');
   const [pop] = await Promise.all([sam.ctx.waitForEvent('page', { timeout: 8000 }), sp.click('#song-info-modal .sd-lyrics')]);
   await pop.waitForLoadState('domcontentloaded').catch(() => {});
   assert.equal(pop.url(), 'https://lyrics.example.test/the-bangles/eternal-flame');
@@ -840,7 +843,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   // ── LOOK-APOS + BPM-DEEZER + LOOK-ONESAVE: Find missing details on the song typed without apostrophes. ──
   await openSong(rp, 'Aint Talkin Bout Love');
   await rp.fill('#si-key', 'E');   // typed, not saved yet
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
   assert.match(await rowText(rp, '#si-lkone', 'title'), /^Title ≠ Different Yours Aint Talkin Bout Love Found Ain't Talkin' 'Bout Love from MusicBrainz · yours is kept Replace with Ain't Talkin' 'Bout Love$/);
   assert.equal(await rp.locator('#si-lkone .lk-row[data-f="title"] input').isChecked(), false, 'the record\'s spelling is offered, not ticked');
@@ -858,7 +861,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   assert.equal(flat(await rp.innerText('#si-lkone .lk-saved')), "✓ Saved: title updated, length added, BPM added, lyrics page added Your other edits aren't saved yet: tap Save at the top to keep them.");
   await waitForToast(rp, (t) => t.text === "Saved to Ain't Talkin' 'Bout Love: title updated, length added, BPM added, lyrics page added");
   assert.deepEqual([await rp.inputValue('#si-bpm'), await rp.inputValue('#si-dur')], ['140', '3:49']);
-  assert.equal(flat(await rp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page');
+  assert.equal(await rp.getAttribute('#song-info-modal .sd-lyrics', 'aria-label'), 'Open the lyrics page');
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM ✓ Saved 140 from Deezer · the record's tempo; your band's own wins$/);
   await shot(rp, 'look-9-saved-at-once');
   let VH = await song(B, "Ain't Talkin' 'Bout Love");
@@ -873,7 +876,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
 
   // ── LYR-GENIUS-BTN + LOOK-ONEPANEL on Don't Stop Believin' (no MusicBrainz recording here). ──
   await openSong(rp, "Don't Stop Believin'");
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
   // FIND-POLISH: the band's 118 and Deezer's 119 are the same feel (within 2 BPM), so nothing is offered to replace it.
   assert.match(await rowText(rp, '#si-lkone', 'bpm'), /^BPM = Already set 118 matches Deezer$/, 'the band\'s tempo wins');
@@ -883,7 +886,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   assert.equal(await rp.locator('#si-lkone').count(), 0, 'one panel at a time: the details panel closed');
   assert.equal(flat(await rp.innerText('#si-lyrfind')), "Lyrics for Don't Stop Believin' · Journey Lyrics page genius.com ↗ from Genius Save this lyrics link Found with MusicBrainz and Genius.");
   await shot(rp, 'look-10-find-lyrics-genius');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel');
   assert.equal(await rp.locator('#si-lyrfind').count(), 0, 'and the other way round');
   await rp.click('#song-info-modal .sd-lyrics');
@@ -903,7 +906,7 @@ test('LOOK3 Rich\'s Dec 8 check: apostrophes in titles, tempo from Deezer, Save 
   assert.doesNotMatch(await sp.innerText('#library-list'), /Don'T|Aint Talkin/);
   await openSong(sp, "Ain't Talkin' 'Bout Love");
   assert.deepEqual([await sp.inputValue('#si-key'), await sp.inputValue('#si-bpm'), await sp.inputValue('#si-dur')], ['E', '140', '3:49']);
-  assert.equal(flat(await sp.innerText('#song-info-modal .sd-lyrics')), '♪ Lyrics page');
+  assert.equal(await sp.getAttribute('#song-info-modal .sd-lyrics', 'aria-label'), 'Open the lyrics page');
   await shot(sp, 'look-11-bandmate-sees');
   await closeSong(sp);
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient|ERR_ABORTED/i.test(e)), [], 'no page errors');

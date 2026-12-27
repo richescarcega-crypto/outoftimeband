@@ -125,7 +125,7 @@ videos ending on an old title until they're re-filmed.
 | | Add a song with its recording and lyrics | ✓ |
 | | Fill in missing song details (autofill and Tap tempo) → **Fill in missing song details** | ✓ |
 | | Import a folder of lyrics files | ○ new |
-| | Set the timing for scrolling lyrics | ○ new |
+| | Set lyrics to scroll | ○ new |
 | | Suggest a song (the Songs ⋮ label) | ✓ |
 | | Vote on a suggested song | ○ new |
 | **Setlists** | Build a timed setlist (B) | ✓ |
@@ -133,7 +133,7 @@ videos ending on an old title until they're re-filmed.
 | | Change a sent setlist and send it again → **Change a setlist and send it again** (B) | ✓ |
 | **Gig night** | It's gig day: what do I open? → **Find everything for tonight's gig** | ✓ |
 | | Use Stage mode: count-in and stomp box | ○ new |
-| | Play along with scrolling lyrics | ○ new |
+| | Practice a song with scrolling lyrics | ○ new |
 | | Print or share a setlist | ✓ |
 | | Play the show with no signal | ○ new |
 | **Chat & announcements** | Band chat and direct messages → **Message the band or one bandmate** | ✓ |

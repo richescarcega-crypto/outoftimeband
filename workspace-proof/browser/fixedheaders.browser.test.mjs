@@ -65,7 +65,7 @@ async function gigMenu(page, G) { await openDay(page, G, GIG); await page.click(
 async function openSong(p, title) {
   await J.openTab(p, 'songs', '#song-search'); await p.fill('#song-search', title); await p.waitForTimeout(600);
   if (!(await p.locator('#song-info-modal.on').count())) await p.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await p.waitForSelector('#song-info-modal.on .sd-summary');
+  await p.waitForSelector('#song-info-modal.on #si-facts');
 }
 async function addContactSheet(p) {
   await J.openTab(p, 'band', '#band-roster-menu-btn');

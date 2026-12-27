@@ -113,8 +113,8 @@ test('DA1 design audit: every tab, its menus and selected states, as leader and 
     await step('s', async () => { await J.openTab(page, 'songs', '#songs-menu-btn'); await snap(P, 'pat', 'songs'); });
     await step('s', async () => { await page.click('#songs-menu-btn'); await snap(P, 'pat', 'songs-menu'); await close(page); });
     await step('x', async () => { await page.locator('.song-card-title').first().click(); await page.waitForSelector('#song-info-modal.on'); await snap(P, 'pat', 'song-details');
-      // Further down the same screen (Find missing details moved the recording link's controls below the fold).
-      await page.locator('#song-info-modal .si-clear-link').scrollIntoViewIfNeeded(); await snap(P, 'pat', 'song-details-links');
+      // Further down the same screen (the links).
+      await page.locator('#song-info-modal  #si-practice').scrollIntoViewIfNeeded(); await snap(P, 'pat', 'song-details-links');
     await page.locator('#song-info-modal.on [aria-label="Close song details"]').first().click(); });
     await step('s', async () => { await J.openTab(page, 'sets', '#sll'); await snap(P, 'pat', 'setlists'); });
     await step('x', async () => { await page.locator('#sll .slc').first().click(); await snap(P, 'pat', 'setlist-open');

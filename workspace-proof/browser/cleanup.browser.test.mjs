@@ -249,12 +249,14 @@ test('CL1 cleanup: the rehearsal day card, Details and the editor; gigs alike; C
   await page.locator('#library-list .song-lib-card', { hasText: 'Midnight Ferry' }).first().click();
   await page.waitForSelector('#song-info-modal.on #si-key');   // the title opens Song details (the approved Songs workflow)
   // Song details leads with the band's key, BPM, lead vocal and length, not r968's read-only rows repeating the fields below.
-  assert.equal(await page.locator('#si-body .sd-summary').count(), 1);
+  assert.equal(await page.locator('#song-info-modal.on #si-facts').count(), 1);
   assert.doesNotMatch(await page.innerText('#si-body'), /Keyboards/, 'no read-only copy of the fields below');
   assert.equal(await page.isVisible('#si-delete-btn'), false, 'no Delete beside Save');
   assert.equal(await page.innerText('#si-save-btn'), 'Save');
   await page.click('#si-more');
-  assert.deepEqual(await popItems(page), ['Delete song…', 'Send feedback']);   // request 277: Send feedback in every band
+  await page.waitForSelector('.song-menu .sd-lyr-add');
+  const sheetLabels = await page.$$eval('.song-menu .songs-sheet-btn-label', (els) => els.map((e) => e.textContent.trim()));
+  assert.deepEqual(await sheetLabels, ['Add lyrics', 'Import a chord file', 'Practice this song', 'Find missing details', 'Edit name or artist', 'Send feedback', 'Delete song…']);   // request 277: Send feedback in every band
   await page.click('.cal-ev-menu .songs-sheet-x');   // the ⋮ sheet's × (POP-MENUS-NAVY)
   await page.evaluate(() => document.getElementById('si-action-row').scrollIntoView({ block: 'end' }));
   await shot(page, 'h-song-editor');

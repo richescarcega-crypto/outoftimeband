@@ -3,7 +3,7 @@
  *
  *  - Store: bands/{b}/lyrics/{songId}, read when needed (Song details, Stage mode), kept in memory for the session;
  *    Firestore's copy on the device (OOT_OFFLINE, phase 0) keeps what was read for no signal.
- *  - card(song): the "Lyrics for Stage mode" block in Song details: what's there, who edited it, Edit, Set the timing.
+ *  - look(song, say): does this song have lyrics? For Song details' ⋮ (js/oot-song-page.js).
  *  - openEditor(song): paste or type; parts and labels are found as you type and shown in a preview; "x2" offered
  *    written out; an instrumental line added at the cursor; Preview in Stage mode; Save.
  *  - openTiming(song): play the song's saved YouTube recording in the app's own player (or tap along live at
@@ -24,7 +24,6 @@
   function key(songId) { return bandId() + '/' + String(songId); }
   function me() { return String(root.ME); }
   function canEdit() { try { return root._ootCan ? root._ootCan('library.create') : true; } catch (e) { return false; } }
-  function memberName(id) { var m = (root.members || []).find(function (x) { return String(x.id) === String(id); }); return m ? (m.name || '') : ''; }
   function toast(t, tone) { try { root.toast(t, { tone: tone || 'info' }); } catch (e) {} }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, aria) { var b = el('button', cls, text); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); return b; }
@@ -83,15 +82,6 @@
     if (document.getElementById('oot-lyrics-css')) return;
     var s = document.createElement('style'); s.id = 'oot-lyrics-css';
     s.textContent = [
-      '.sd-lyr{margin:10px 0 2px;padding:12px;border-radius:12px;border:1.5px solid var(--sh-secondary-line,#5b7fb6);}',
-      '.sd-lyr-h{display:flex;align-items:center;gap:8px;font-family:"Russo One",sans-serif;font-size:11px;letter-spacing:1.5px;color:var(--sh-label,#f5c518);text-transform:uppercase;}',
-      '.sd-lyr-sum{margin-top:6px;font-size:15px;font-weight:600;color:var(--sh-value,#fff);line-height:1.35;overflow-wrap:anywhere;}',
-      '.sd-lyr-by{margin-top:2px;font-size:13px;color:var(--sh-muted,#d8e4f8);}',
-      '.sd-lyr-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}',
-      '.sd-lyr-row button{flex:1 1 140px;min-height:44px;border-radius:12px;font:600 15px "Exo 2",sans-serif;border:1.5px solid var(--sh-secondary-line,#5b7fb6);background:transparent;color:var(--sh-secondary-ink,#e6f0ff);cursor:pointer;}',
-      '.sd-lyr-row .sd-lyr-edit{background:var(--sh-primary-bg,#f5c518);color:var(--sh-primary-ink,#0b1a36);border-color:transparent;}',
-      '.sd-lyr-add{display:block;width:100%;margin:10px 0 2px;padding:12px;border-radius:12px;border:1.5px dashed var(--sh-secondary-line,#5b7fb6);background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 15px "Exo 2",sans-serif;text-align:left;cursor:pointer;}',
-      '.sd-lyr-add small{display:block;font-weight:400;font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:2px;}',
       // Editor sheet
       '#oot-lyred .lyr-text{width:100%;box-sizing:border-box;min-height:220px;resize:vertical;font-size:16px;line-height:1.45;}',
       '#oot-lyred .lyr-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0;}',
@@ -118,7 +108,6 @@
       '.lyr-pnote.nh{color:var(--sh-value,#fff);background:rgba(245,197,24,.18);border-radius:4px;padding:1px 6px;font-style:normal;}',
       '#oot-lyred .lyr-cp{margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--sh-secondary-line,#5b7fb6);font-size:14px;line-height:1.4;}',
       '#oot-lyred .lyr-cp button{margin-top:8px;width:100%;}',
-      '.sd-lyr-imp{display:block;width:100%;margin:6px 0 2px;min-height:44px;padding:8px 12px;border-radius:12px;border:none;background:transparent;color:var(--sh-secondary-ink,#e6f0ff);font:600 14px "Exo 2",sans-serif;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}',
       '#oot-chopro .cp-file{width:100%;margin:10px 0 6px;}',
       '#oot-chopro .cp-text{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;}',
       '#oot-chopro .cp-src{font-size:13px;color:var(--sh-muted,#d8e4f8);margin-top:4px;min-height:1.2em;}',
@@ -140,99 +129,25 @@
     document.head.appendChild(s);
   }
 
-  // ── Song details: the Lyrics block ─────────────────────────────────────────────────────────────────────────
-  /** The block for Song details, filled in when the song's lyrics arrive. */
-  function card(song) {
-    css();
-    var box = el('div', 'sd-lyr-wrap');
-    box.setAttribute('data-song', String(song.id));
-    var paint = function (doc) {
-      box.textContent = '';
-      var edit = canEdit();
-      if (!doc) {
-        if (!edit) return;   // a sub: nothing to show yet
-        var add = btn('sd-lyr-add', '🎤 Add lyrics for Stage mode');
-        add.appendChild(el('small', '', 'Paste them once; the band sees them line by line on stage.'));
-        add.onclick = function () { openEditor(song); };
-        box.appendChild(add);
-        if (root.OOT_CHORDPRO) {
-          var imp = btn('sd-lyr-imp', '📄 Import a ChordPro file (Songbook and other chord apps)');
-          imp.onclick = function () { openImport(song); };
-          box.appendChild(imp);
-        }
-        return;
-      }
-      var c = el('div', 'sd-lyr');
-      c.appendChild(el('div', 'sd-lyr-h', '🎤 Lyrics for Stage mode'));
-      var sm = L.summary(doc.parts), labels = doc.parts.map(function (p) { return p.label; });
-      var short = labels.slice(0, 5).join(' · ') + (labels.length > 5 ? ' …' : '');
-      c.appendChild(el('div', 'sd-lyr-sum', short + ' · ' + sm.lines + ' line' + (sm.lines === 1 ? '' : 's')));
-      var t = L.timingFor(doc), who = memberName(doc.updatedBy), when = whenText(doc.updatedAt);
-      var by = (who ? 'Edited by ' + who + (when ? ' · ' + when : '') : (when ? 'Edited ' + when : ''));
-      var timed = t ? 'Timing set' + (memberName(t.by) ? ' by ' + memberName(t.by) : '') + ': the line moves by itself' : (doc.timing ? 'The lines changed: set the timing again' : 'No timing yet: the line moves at an even pace');
-      c.appendChild(el('div', 'sd-lyr-by', by));
-      c.appendChild(el('div', 'sd-lyr-by sd-lyr-timed', timed));
-      var row = el('div', 'sd-lyr-row');
-      var e = btn('sd-lyr-edit', edit ? 'Edit lyrics' : 'View lyrics');
-      e.onclick = function () { openEditor(song); };
-      row.appendChild(e);
-      if (edit) {
-        var tm = btn('sd-lyr-time', t ? '⏱ Fix the timing' : '⏱ Set the timing');
-        tm.onclick = function () { openTiming(song); };
-        row.appendChild(tm);
-      }
-      // LYR-PLAYALONG (Rich Dec 25): hear the recording and watch the words scroll with it (js/oot-lyrics-play.js).
-      if (L.openPlayAlong && ytIdFor(song)) {
-        var pa = btn('sd-lyr-play', '▶ Play along');
-        pa.onclick = function () { L.openPlayAlong(song); };
-        row.appendChild(pa);
-      }
-      c.appendChild(row);
-      box.appendChild(c);
-    };
-    var wait = function (title, line) {
-      paint(null);
-      var add0 = box.querySelector('.sd-lyr-add'), imp0 = box.querySelector('.sd-lyr-imp');
-      if (add0) { add0.disabled = true; add0.firstChild.textContent = '🎤 ' + title; 
-        // The card's own line keeps the height, so nothing below moves when the answer comes.
-        var sm = add0.querySelector('small');
-        if (sm) { sm.innerHTML = '<span style="visibility:hidden" aria-hidden="true"></span><span style="position:absolute;left:0;top:0"></span>'; sm.style.position = 'relative'; sm.firstChild.textContent = 'Paste them once; the band sees them line by line on stage.'; sm.lastChild.textContent = line; }
-      }
-      if (imp0) imp0.style.visibility = 'hidden';
-    };
+  // ── Song details' ⋮ (js/oot-song-page.js): does this song have lyrics? ─────────────────────────────────────────
+  /**
+   * say(state, doc): 'checking', then 'ready' (doc, or null for none yet) or 'failed'. SONG-LYRICS-LAG: the phone's own
+   * copy answers at once; the server's answer follows (LYR-FOLDER: a bandmate's import or edit since this phone last
+   * looked). No answer isn't "no lyrics": offering an empty editor there could write over a bandmate's lyrics, and a weak
+   * signal can leave the question hanging, so after 10 seconds it is 'failed'; a late answer still fills it in.
+   */
+  function look(song, say) {
     var c0 = cached(song.id), answered = false;
-    if (c0 !== undefined) paint(c0);
-    // TUT-P: the card sits above Length, BPM and the recording, so filling it in when the read came back pushed those
-    // fields down under the person's finger. While it loads, the empty card (Add lyrics) holds its place unseen, so
-    // a song without lyrics (the usual case) doesn't move at all.
-    // SONG-LYRICS-LAG (the bandleader, Dec 27: a "big blue space for about a second"): the space says what it is waiting
-    // for, and the phone's own copy fills it without waiting for the server.
+    if (c0 !== undefined) say('ready', c0);
     else {
-      wait('Lyrics for Stage mode', 'Checking for lyrics…');
-      copy(song.id).then(function (d) { if (d && c0 === undefined && !answered) { c0 = d; cache[key(song.id)] = d; paint(d); } });
+      say('checking', null);
+      copy(song.id).then(function (d) { if (d && c0 === undefined && !answered) { c0 = d; cache[key(song.id)] = d; say('ready', d); } });
+      setTimeout(noAnswer, 10000);
     }
-    var same = function (a, b) { return a === b || (!!a && !!b && a.text === b.text && JSON.stringify(a.timing || null) === JSON.stringify(b.timing || null) && a.updatedBy === b.updatedBy); };
-    var shown = function (doc) { answered = true; if (c0 !== undefined && same(c0, doc)) return; paint(doc); };
-    // Read afresh each time the song is opened (LYR-FOLDER: a bandmate's import or edit since this phone last looked
-    // shows, and the editor starts from it); the phone's copy is shown meanwhile.
-    // No answer isn't "no lyrics": offering an empty editor there could write over a bandmate's lyrics. A weak signal
-    // can leave the question hanging, so after a while the card says so; a late answer still fills it in.
-    var noAnswer = function () {
-      if (answered || c0 !== undefined) return;
-      wait('Couldn\'t check for lyrics', 'Tap to try again');
-      var again = box.querySelector('.sd-lyr-add');
-      if (again) { again.disabled = false; again.onclick = function () { refreshCards(song.id); }; }
-    };
-    if (c0 === undefined) setTimeout(noAnswer, 10000);
-    get(song.id, true).then(shown, noAnswer);
-    return box;
+    function noAnswer() { if (!answered && c0 === undefined) say('failed', null); }
+    get(song.id, true).then(function (doc) { answered = true; say('ready', doc); }, noAnswer);
   }
-  function refreshCards(songId) {
-    document.querySelectorAll('.sd-lyr-wrap[data-song="' + String(songId).replace(/"/g, '') + '"]').forEach(function (b) {
-      var s = (root.library || []).find(function (x) { return String(x.id) === String(songId); });
-      if (s && b.parentNode) b.parentNode.replaceChild(card(s), b);
-    });
-  }
+  function refreshCards(songId) { try { root.OOT_SONG_PAGE.lyricsChanged(songId); } catch (e) {} }
 
   // ── Editor ─────────────────────────────────────────────────────────────────────────────────────────────────
   function openEditor(song) {
@@ -373,7 +288,7 @@
       saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
       save(song.id, ps, keep, doc ? { countBars: doc.countBars, countBy: doc.countBy, countSec: doc.countSec, settleBars: doc.settleBars } : null).then(function () {
         close();
-        toast(ps.length ? 'Lyrics saved for ' + song.title + (dropped ? '. The lines changed, so set the timing again.' : '') : 'Lyrics removed from ' + song.title, ps.length ? 'success' : 'info');
+        toast(ps.length ? 'Lyrics saved for ' + song.title + (dropped ? '. The lines changed, so set them to scroll again.' : '') : 'Lyrics removed from ' + song.title, ps.length ? 'success' : 'info');
         refreshCards(song.id);
       }, function (err) {
         saveBtn.disabled = false; saveBtn.textContent = 'Save';
@@ -444,8 +359,8 @@
   function askReplace(list) {
     if (!list.length) return Promise.resolve(true);
     var one = list.length === 1 ? list[0] : null;
-    var msg = one ? one.title + ' already has lyrics (' + one.what + '). The import replaces them' + (one.timed ? ', and the timing has to be set again.' : '.')
-      : list.length + ' songs already have lyrics: ' + list.map(function (x) { return x.title; }).join(', ') + '. The import replaces them' + (list.some(function (x) { return x.timed; }) ? ', and their timing has to be set again.' : '.');
+    var msg = one ? one.title + ' already has lyrics (' + one.what + '). The import replaces them' + (one.timed ? ', and they have to be set to scroll again.' : '.')
+      : list.length + ' songs already have lyrics: ' + list.map(function (x) { return x.title; }).join(', ') + '. The import replaces them' + (list.some(function (x) { return x.timed; }) ? ', and they have to be set to scroll again.' : '.');
     return Promise.resolve(root.appConfirm ? root.appConfirm({ title: one ? 'Replace the lyrics?' : 'Replace their lyrics?', message: msg, okLabel: 'Replace', cancelLabel: one ? 'Keep them' : 'Keep theirs' }) : true);
   }
   function existingSummary(doc) {
@@ -610,7 +525,7 @@
       lookup: function () { return { artist: song.artist || '', key: det.key || song.key || '', bpm: det.bpm || song.bpm || '', dur: det.dur || song.dur || '', ts: det.ts || '', lyrics: doc }; } });   // ts: the cue and count follow the song's time
   }
 
-  // ── Set the timing ─────────────────────────────────────────────────────────────────────────────────────────
+  // ── Set lyrics to scroll (the timing) ─────────────────────────────────────────────────────────────────────────────────────────
   function ytApi() {
     if (root.YT && root.YT.Player) return Promise.resolve(root.YT);
     return new Promise(function (res, rej) {
@@ -740,10 +655,10 @@
       function mtr() { return CLK ? CLK.meter(ts, st.countBy) : { ts: ts, compound: false, pulses: 4, note: '♩' }; }
       if (st.src === 'yt' && !yt) st.src = 'live';
 
-      var ov = el('div'); ov.id = 'oot-lyrtime'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Set the timing');
+      var ov = el('div'); ov.id = 'oot-lyrtime'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Set lyrics to scroll');
       var top = el('div', 'lt-top');
-      var x = btn('lt-x', '✕', 'Close the timing');
-      var tt = el('div', 'lt-title'); tt.appendChild(el('b', '', 'Set the timing')); tt.appendChild(document.createTextNode(' · ' + song.title));
+      var x = btn('lt-x', '✕', 'Close Set lyrics to scroll');
+      var tt = el('div', 'lt-title'); tt.appendChild(el('b', '', 'Set lyrics to scroll')); tt.appendChild(document.createTextNode(' · ' + song.title));
       top.appendChild(x); top.appendChild(tt); ov.appendChild(top);
       var srcRow = el('div', 'lt-src');
       var srcYt = btn('lt-src-yt', '▶ The recording'), srcLive = btn('lt-src-live', '♪ Live at rehearsal');
@@ -783,7 +698,7 @@
         var aUse = btn('lt-ask-use', 'Use this tempo'), aSkip = btn('lt-ask-skip', 'Skip');
         arow.appendChild(aIn); arow.appendChild(aTap); arow.appendChild(aUse); arow.appendChild(aSkip);
         ask.appendChild(arow);
-        ask.appendChild(el('div', 'lt-ask-note', 'Skip: the timing is kept in seconds, with no click or count-in.'));
+        ask.appendChild(el('div', 'lt-ask-note', 'Skip: the lyrics still scroll, with no click or count-in.'));
         ov.appendChild(ask);
         aUse.onclick = function () {
           var v = Math.round(Number(aIn.value)) || 0;
@@ -799,7 +714,7 @@
       var back = btn('lt-back', '‹ Back one'), play = btn('lt-play', '▶ Play'), next = btn('lt-next', 'Song starts');
       nav.appendChild(back); nav.appendChild(play); nav.appendChild(next); ov.appendChild(nav);
       var foot = el('div', 'lt-foot');
-      var check = btn('lt-check', '▶ Check it'), saveB = btn('lt-save', 'Save timing');
+      var check = btn('lt-check', '▶ Check it'), saveB = btn('lt-save', 'Save');
       foot.appendChild(check); foot.appendChild(saveB); ov.appendChild(foot);
       document.body.appendChild(ov);
 
@@ -986,9 +901,9 @@
           // A corrected BPM is the song's BPM (Stage mode's click and the setlist use it too).
           if (bpmChanged) { try { var d2 = Object.assign({}, (root.songDetails || {})[String(song.id)] || {}, { bpm: st.bpm }); root._ootSongDetailsWrite(song.id, d2); root.songDetails[String(song.id)] = d2; var lib = (root.library || []).find(function (q) { return String(q.id) === String(song.id); }); if (lib) { lib.bpm = st.bpm; if (root._saveLibrarySong) root._saveLibrarySong(lib); } var bf = document.getElementById('si-bpm'); if (bf && root.editingSongId === song.id) bf.value = String(st.bpm); } catch (e) {} }
           close();
-          toast('Timing saved for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + ': in Stage mode, Start counts the band in and the line follows', 'success');
+          toast('Lyrics set to scroll for ' + song.title + (bpmChanged ? ' (BPM ' + st.bpm + ')' : '') + ', for practice and for Stage mode at the gig', 'success');
           refreshCards(song.id);
-        }, function () { saveB.disabled = false; saveB.textContent = 'Save timing'; setMsg('Not saved. Check the connection and try again.'); });
+        }, function () { saveB.disabled = false; saveB.textContent = 'Save'; setMsg('Not saved. Check the connection and try again.'); });
       };
       function onKey(e) {
         if (!document.body.contains(ov)) return;
@@ -1011,7 +926,7 @@
         // The question sits above this full-screen view (the app's confirm is under it otherwise).
         var ac = document.getElementById('app-confirm'), z = ac ? ac.style.zIndex : '';
         if (ac) ac.style.zIndex = '100001';
-        Promise.resolve(root.appConfirm ? root.appConfirm({ title: 'Discard the timing?', message: 'The times you tapped aren\'t saved.', okLabel: 'Discard', cancelLabel: 'Keep going' }) : true).then(function (ok) { if (ac) ac.style.zIndex = z; if (ok) close(); });
+        Promise.resolve(root.appConfirm ? root.appConfirm({ title: 'Discard your taps?', message: 'The times you tapped aren\'t saved.', okLabel: 'Discard', cancelLabel: 'Keep going' }) : true).then(function (ok) { if (ac) ac.style.zIndex = z; if (ok) close(); });
       }
       x.onclick = tryClose;
       document.addEventListener('keydown', onKey, true);
@@ -1021,7 +936,7 @@
     }, function () { toast('The lyrics couldn\'t load. Check the connection and try again.', 'error'); return null; });
   }
 
-  Object.assign(L, { get: get, cached: cached, many: many, save: save, removeFor: removeFor, card: card, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
+  Object.assign(L, { get: get, cached: cached, many: many, save: save, removeFor: removeFor, look: look, hasRecording: function (s) { return !!ytIdFor(s); }, openEditor: openEditor, openTiming: openTiming, previewStage: previewStage,
     openImport: openImport, importMany: importMany,
     _liveClock: liveClock, _ytApi: ytApi, _ytIdFor: ytIdFor });
 })(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,69 @@
+/* SONG-PAGE (Dec 27): a song's own page (Song details) and its ⋮ menu. Markup: index.html #song-info-modal; behaviour:
+   js/oot-song-page.js. Colours come from the sheet tokens (css/oot-sheets.css), so dark and light both follow. The
+   repeated :not(#_n) outranks the older sheet rules, as in oot-sheets.css. */
+
+/* Header: the song's name and artist on the left, Save, ⋮ and × beside them, one line. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .moh{ flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 8px !important; padding: 12px 12px 10px 16px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .moh > div:first-child{ order: 0 !important; flex: 1 1 0 !important; min-width: 0 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .mot{ display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; font-size: 21px !important; line-height: 1.15 !important; overflow-wrap: anywhere; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-artist-display:not(:empty){ display: block !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .moh :is(#si-more, [aria-label="Close song details"]){ width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; flex: 0 0 44px !important; }
+
+/* The fields. */
+#si-names[hidden], #si-links .si-linkbtn[hidden]{ display: none !important; }
+#si-names{ display: grid; gap: 12px; margin: 0 0 14px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-scroll-body{ padding-top: 14px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal .si-head-save{ align-self: center !important; height: 44px !important; min-height: 44px !important; }
+#si-facts{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* Length, BPM, then the note about the length across both, then the rest. */
+#si-facts > .si-f{ order: 3; } #si-facts > .si-f-dur, #si-facts > .si-f-bpm{ order: 1; }
+#si-facts > #si-dur-note{ order: 2; grid-column: 1 / -1; margin: -6px 0 0; font-size: 13px; }
+#si-facts > #si-dur-note[hidden]{ display: none; }
+#song-info-modal .si-f{ min-width: 0; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal .si-flabel{ display: block !important; margin: 0 0 5px !important; font-size: 14px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; line-height: 1.2 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal :is(#si-names, #si-facts, #si-links) :is(input.mi, select){ width: 100% !important; box-sizing: border-box !important; margin: 0 !important; height: 48px !important; padding: 0 12px !important; text-align: left !important; text-overflow: ellipsis; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal :is(#si-names, #si-facts) :is(input.mi, select){ font-size: 18px !important; font-weight: 600 !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal :is(#si-names, #si-facts) input.mi::placeholder{ font-size: 16px; font-weight: 400; }
+#si-ts-row .si-ts-wrap{ display: flex; gap: 6px; } #si-ts-row #si-ts-other{ flex: 1 1 0; min-width: 0; } #si-ts-row #si-ts{ flex: 1 1 0; min-width: 0; }
+/* Tap tempo sits inside the BPM box, at its right end. */
+#song-info-modal .si-bpm-wrap{ position: relative; display: block; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-bpm{ padding-right: 66px !important; appearance: textfield; -moz-appearance: textfield; }
+#si-bpm::-webkit-inner-spin-button, #si-bpm::-webkit-outer-spin-button{ -webkit-appearance: none; margin: 0; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-info-modal #si-tap-tempo{ position: absolute; top: 1px; right: 1px; height: 46px; min-height: 44px; min-width: 60px; padding: 0 8px; border: 0; border-left: 1px solid var(--sh-input-line); border-radius: 0 9px 9px 0; background: transparent; color: var(--sh-secondary-ink); font: 600 15px 'Exo 2', sans-serif; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4) #song-info-modal #si-tap-tempo.on{ background: var(--sh-quiet-bg); }
+#song-info-modal .si-keys-cell{ display: flex; align-items: center; gap: 14px; min-height: 48px; cursor: pointer; }
+#si-keys-toggle{ width: 36px; height: 20px; border-radius: 10px; background: #1a3a8a; position: relative; transition: background .2s; transform: scale(1.4); margin: 0 8px; flex: 0 0 auto; }
+#si-keys-knob{ width: 16px; height: 16px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: left .2s; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-keys-lbl{ font-size: 18px !important; }
+
+/* + Setlist and + Rehearsal: small, at the left, just above Notes. */
+#si-adds{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+#si-adds[hidden]{ display: none; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-adds button{ flex: 0 0 auto !important; width: auto !important; min-height: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 14px !important; border-radius: 10px !important; font-size: 15px !important; }
+
+/* Notes. */
+#song-info-modal .si-notes-sec{ margin-top: 14px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #si-notes-toggle button{ min-height: 42px !important; min-width: 62px !important; font-size: 15px !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #si-notes-toggle#si-notes-toggle button[aria-pressed="true"]{ background: var(--sh-icon) !important; color: var(--sh-bg) !important; -webkit-text-fill-color: var(--sh-bg) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-notes{ min-height: 104px !important; line-height: 1.45 !important; padding: 12px 14px !important; }
+
+/* Links: the box, and what opens it. */
+#si-links{ display: grid; gap: 12px; margin-top: 16px; }
+#si-links .si-linkrow{ display: flex; gap: 8px; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-links .si-linkrow > input.mi{ flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; font-size: 16px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal#song-info-modal #si-links .si-linkbtn:not([hidden]){ position: static !important; flex: 0 0 52px !important; width: 52px !important; height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 !important; display: inline-flex !important; align-items: center; justify-content: center; border: 1.5px solid var(--sh-secondary-line) !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: var(--sh-secondary-ink) !important; -webkit-text-fill-color: currentColor !important; transform: none !important; cursor: pointer; }
+#si-links .si-linkbtn[data-has="0"]#si-yt-icon svg{ opacity: .6; }
+#si-links .si-hint{ font-size: 14px; line-height: 1.4; margin-top: 6px; color: var(--sh-muted); }
+
+/* The ⋮: the app's own menu sheet, with drawn icons. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) #song-info-modal #si-adds .si-flabel{ margin: 0 4px 0 0 !important; }
+.song-menu .sm-group{ font: 700 14px/1.2 'Exo 2', sans-serif; color: var(--sh-title); padding: 12px 8px 4px; }
+.song-menu .songs-sheet-btn ~ .sm-group{ border-top: 1px solid var(--sh-line); margin-top: 6px; }
+.song-menu .songs-sheet-btn-icon svg{ display: block; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu{ max-height: min(88vh, 720px) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn{ min-height: 56px !important; padding: 7px 8px !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn-sub{ font-size: 14px !important; min-height: 1.3em; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn:disabled{ opacity: 1 !important; cursor: default; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn:disabled .songs-sheet-btn-label{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; }
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5) .oot-action-sheet.song-menu .songs-sheet-btn:disabled .songs-sheet-btn-icon{ opacity: .55; }

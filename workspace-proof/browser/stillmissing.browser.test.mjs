@@ -37,6 +37,7 @@ import { startTestAppServer, REPO_ROOT } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -94,7 +95,7 @@ async function openSong(page, title) {
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', title); await page.waitForTimeout(400);
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
 }
 const libRow = async (B, title) => Object.values(await listDocs(testEnv, `bands/${B}/library`)).find((s) => s.title === title);
 
@@ -198,11 +199,12 @@ for (const mode of ['dark', 'light']) {
     await rp.waitForFunction(() => document.getElementById('songs-find-missing')?.textContent === 'Find missing details (2)');
     assert.match(flat(await rp.innerText('#lib-count')), /· 2 need details$/);
     await openSong(rp, 'Paper Moon Waltz');
-    assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), false, 'nothing blank: no Find missing details');
+    await songMenu(rp);
+    assert.equal(await rp.locator('.song-menu .sd-findmissing').count(), 0, 'nothing blank: no Find missing details');
+    await rp.click('.song-menu .songs-sheet-x');
     assert.equal(await rp.locator('#song-info-modal .sd-fact').count(), 0, 'SONG-EDITOR-ONE: values shown once, in the fields');
-    assert.equal(flat(await rp.innerText('#song-info-modal .sd-nopractice')), 'No practice recording yet');
-    assert.equal(await rp.locator('#song-info-modal button.sd-practice').count(), 0, 'a status line, not a button');
-    assert.deepEqual((await rp.locator('#song-info-modal .sd-adds button').allInnerTexts()).map(flat), ['＋ Setlist', '＋ Rehearsal']);
+    assert.equal(await rp.isVisible('#song-info-modal .sd-practice'), false, 'no practice recording: no button to open one');
+    assert.deepEqual((await rp.locator('#song-info-modal .sd-adds button').allInnerTexts()).map(flat), ['+ Setlist', '+ Rehearsal']);
     for (const sel of ['.sd-add-setlist', '.sd-add-reh', '.sd-lyrics']) {
       const cut = await rp.$eval('#song-info-modal ' + sel, (b) => b.scrollWidth > b.clientWidth + 1);   // measures the label (page.evaluate)
       assert.equal(cut, false, sel + ' is not cut off at 390 px');
@@ -210,7 +212,7 @@ for (const mode of ['dark', 'light']) {
     await shot(rp, mode + '-6-song-editor');
     await rp.click('#song-info-modal button[aria-label="Close song details"]');
     await openSong(rp, 'Harbor Lights');
-    assert.equal(await rp.isVisible('#song-info-modal .sd-findmissing'), true, 'a blank: Find missing details is offered');
+    assert.match(await songMenuText(rp, '.sd-findmissing'), /^Find missing details/, 'a blank: Find missing details is offered');
     await rp.click('#song-info-modal button[aria-label="Close song details"]');
 
     // ── 5. A setlist with its own copy of the old title. ──

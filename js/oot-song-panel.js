@@ -17,7 +17,7 @@
  *     video's runtime inside the Length card. The button says what it does ("Save 2 details to the song"; nothing
  *     ticked: a quiet "Nothing to add"). The same report in Add Song, Suggest a Song and Find missing details.
  * Uses the app's globals: _ootE, toast, db, library, songDetails, editingSongId, _ootBandScopedCollection, _ootSiField,
- * _ootSiLkCtx, _ootSiMeta, _ootLkSuggest, _ootLkKeys, _ootBulkCur, _ootSongSummary, _openExternalUrl, …
+ * _ootSiLkCtx, _ootSiMeta, _ootLkSuggest, _ootLkKeys, _ootBulkCur, OOT_SONG_PAGE, _openExternalUrl, …
  */
 var _ootSiOne = null;
 var _OOT_LK_CREDIT = { MusicBrainz: 'https://musicbrainz.org', YouTube: 'https://www.youtube.com', Deezer: 'https://www.deezer.com', GetSongBPM: 'https://getsongbpm.com', Genius: 'https://genius.com', Wikidata: 'https://www.wikidata.org' };
@@ -303,8 +303,7 @@ function _ootSiSaveFound(songId, take, res){
     Object.keys(theirs).forEach(function(f){ var el = _ootSiField(f); if(el) el.value = theirs[f]; });
     var open = String(editingSongId) === String(songId) && s;
     if(open){
-      var sum = document.querySelector('#si-body .sd-summary');
-      if(sum) try { sum.replaceWith(_ootSongSummary(s, det)); } catch(e){}
+      try { OOT_SONG_PAGE.links(); } catch(e){}
     }
     try { rLib(); } catch(e){}
     try { var sc = document.getElementById('sc-sets'); if(sc && sc.classList.contains('on')){ if(setsViewState === 'edit' && aSL) rEd(); else rSets(); } } catch(e){}
@@ -323,11 +322,11 @@ function _ootSiFindLyrics(s, det, ret){
   var body = document.getElementById('si-body'); if(!body || !window.OOT_SONG_LOOKUP) return;
   _ootSiOne = null; var other = document.getElementById('si-lkone'); if(other) other.remove();   // one panel at a time
   var wrap = document.getElementById('si-lyrfind');
-  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var sum = body.querySelector('.sd-summary'); body.insertBefore(wrap, sum ? sum.nextSibling : body.firstChild); }
+  if(!wrap){ wrap = document.createElement('div'); wrap.id = 'si-lyrfind'; wrap.className = 'lk-panel'; var lr = document.getElementById('si-lyrics-row'); lr.parentNode.insertBefore(wrap, lr.nextSibling); }   // under the Lyrics link box
   var title = String((_ootSiField('title') || {}).value || s.title || '').trim(), artist = String((_ootSiField('artist') || {}).value || s.artist || '').trim();
   var sid = editingSongId, canSave = _ootSiCanSave(), fld = _ootSiField('lyrics'), job = wrap._job = {};
   var show = function(html, state){ wrap.setAttribute('data-state', state || 'done'); wrap.innerHTML = '<div class="lk-head">Lyrics <small>for ' + _ootE(title) + (artist ? ' · ' + _ootE(artist) : '') + '</small></div>' + html; };
-  var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics below, then Save.</div>';
+  var webBtn = '<button type="button" class="onb-secondary lyr-web">Search the web for lyrics</button><div class="lk-note">Found the page yourself? Copy its address from the browser, come back and paste it into Lyrics link above, then Save.</div>';
   var site = function(u){ return String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''); };
   var fill = function(pg){
     if(!fld) return;
@@ -337,7 +336,7 @@ function _ootSiFindLyrics(s, det, ret){
   };
   var use = function(pg){
     fill(pg);
-    if(!canSave){ show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(site(pg.url)) + '</b><span class="lk-why">Filled in Lyrics below · tap Save to keep it</span></div>'); toast('Lyrics link filled — tap Save to keep it', {tone:'success'}); return; }
+    if(!canSave){ show('<div class="lk-row" data-act="filled"><span class="lk-l">Lyrics page</span><b class="lk-v">' + _ootE(site(pg.url)) + '</b><span class="lk-why">Filled in above · tap Save to keep it</span></div>'); toast('Lyrics link filled — tap Save to keep it', {tone:'success'}); return; }
     show('<div class="lk-saved" role="status" data-ok="true">Saving…</div>', 'busy');
     _ootSiSaveFound(sid, [{ field: 'lyrics', value: pg.url, source: pg.source, onlyIfBlank: true }], null).then(function(out){
       if(wrap._job !== job) return;

@@ -48,7 +48,7 @@ async function songDetails(page, title) {
   await page.fill('#song-search', title); await page.waitForTimeout(600);
   if (await page.locator('#song-info-modal.on').count()) return;
   await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-summary');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
 }
 
 test('ADD1 Add to setlist and Add to rehearsal: the destination shown, nothing saved until Add; ×, Back and outside cancel; one Add says where it went; the musician sees it', { timeout: 300000 }, async () => {

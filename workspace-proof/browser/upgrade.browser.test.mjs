@@ -555,7 +555,7 @@ test('UPG8 song suggestions on the upgraded band: Rachel\'s r968 suggestion with
   await openSugg(rich); await openSugg(laptop.page);
   await rowOf(rich, 'Northbound Train').waitFor(); await rowOf(laptop.page, 'Northbound Train').waitFor();
   await Promise.all([rowOf(rich, 'Northbound Train').locator('.sg-accept').click(), rowOf(laptop.page, 'Northbound Train').locator('.sg-accept').click()]);
-  for (const p of [rich, laptop.page]) await p.waitForSelector('#song-info-modal.on .sd-summary', { timeout: 15000 }).catch(async (e) => { throw new Error('no Song details: ' + JSON.stringify(await p.evaluate(() => window.__toasts.map((t) => t.text).slice(-4))) + ' ' + JSON.stringify(pageErrors.slice(-3))); });
+  for (const p of [rich, laptop.page]) await p.waitForSelector('#song-info-modal.on #si-facts', { timeout: 15000 }).catch(async (e) => { throw new Error('no Song details: ' + JSON.stringify(await p.evaluate(() => window.__toasts.map((t) => t.text).slice(-4))) + ' ' + JSON.stringify(pageErrors.slice(-3))); });
   const lib = Object.values(await listDocs(testEnv, `bands/${S.band}/library`)).filter((x) => x.title === 'Northbound Train');
   assert.equal(lib.length, 1, 'one song, not two');
   assert.equal(lib[0].yt, 'https://www.youtube.com/watch?v=northDemo1', 'the reference recording came along');
@@ -655,8 +655,8 @@ test('UPG11 one story on the upgraded band (Amy, then Zach): the familiar gig â†
   const first = amy.locator('#sll .setlist-expanded-song').first();
   const title = (await first.getAttribute('data-title')) || '';
   await first.locator('.setlist-expanded-info').click();
-  await amy.waitForSelector('#song-info-modal.on .sd-summary');
-  const practice = await amy.locator('#song-info-modal .sd-nopractice').count() ? 'none on record' : 'available';
+  await amy.waitForSelector('#song-info-modal.on #si-facts');
+  const practice = await amy.isVisible('#song-info-modal .sd-practice') ? 'available' : 'none on record';
   note('the setlist song and its practice recording', { title, practice });
   await shot(amy, 'story-2-amy-song-details');
   // Into the rehearsal with a cue, from Song details.

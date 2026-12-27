@@ -28,6 +28,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast } from './app-page.mjs';
 import { journeys, openHomeMenu, openInvite } from './journeys.mjs';
+import { songMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -205,7 +206,7 @@ test('DUP1 Kit starts a band from nothing: invites, songs with lyrics, a gig wit
   await addSong(k, 'Harbor Lights', 'Mira Holt', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   await addSong(k, 'Salt and Rain', 'The Fictionals');
   await openSong(k, 'Harbor Lights');
-  await k.click('#si-body .sd-lyr-add');
+  await songMenu(k, '.sd-lyr-add');
   await k.fill('#oot-lyred .lyr-text', '[Verse 1]\nThe harbor lights are low tonight\nThe boats are coming in\n[Chorus]\nSing it out, sing it out\nUntil the tide comes in');
   await k.click('#oot-lyred .lyr-save');
   await waitForToast(k, (t) => /Lyrics saved/.test(t.text));
@@ -312,8 +313,9 @@ async function walk(s, who, leader) {
   await J.openTab(p, 'songs', '#library-list');
   await look(p, who, 'songs', '#sc-songs');
   await menu(p, '#songs-menu-btn:visible, #song-search-filter-btn:visible'); await look(p, who, 'songs-menu', '.oot-action-backdrop'); await closeTop(p);
-  await openSong(p, 'Harbor Lights'); await p.waitForSelector('#si-body .sd-lyr', { timeout: 10000 }).catch(() => {});
+  await openSong(p, 'Harbor Lights'); await p.waitForSelector('#si-facts');
   await look(p, who, 'song-details', '#song-info-modal.on');
+  await songMenu(p); await look(p, who, 'song-menu', '.oot-action-backdrop'); await closeTop(p);
   await closeSong(p);
   // Setlists, its ⋮, the setlist ⋮, Stage mode
   await J.openTab(p, 'sets', '#sll .slc');

@@ -14,7 +14,7 @@
  *    (so only what the musician can already see, and it works with no signal).
  *
  * The feature index is FEATURES below: one entry per thing a musician might look for. To add one, give it an id, a name,
- * `where` (the breadcrumb), `words` (the everyday words people type: synonyms, loose words), optionally `who` (who can
+ * `where` (the breadcrumb), optionally `what` (one plain sentence: what it is), `words` (the everyday words people type: synonyms, loose words), optionally `who` (who can
  * use it), `lesson` (a Help lesson id), and `go` (how Take me there gets there; see run()). The unit test
  * (workspace-proof/test/find.unit.test.mjs) fails when a ⋮ menu item or a Help lesson has no entry, or an entry's
  * menu label, function or lesson no longer exists.
@@ -39,6 +39,7 @@
   var FEATURES = [
     // ── Setlists ──
     { id: 'stage-mode', name: 'Stage mode', where: 'Setlists → a setlist → ⋮ → Stage mode', tab: 'sets',
+      what: 'Big lyrics on your phone at the gig, while the band plays.',
       words: 'stage live perform performance play show gig night big text one song at a time teleprompter prompter lyrics scrolling scroll words pedal page turner swipe next song', go: { setlist: 'stage', item: 'Stage mode' } },
     { id: 'stage-settings', name: 'Stage settings: click, count-in, text size, pedal', where: 'Setlists → a setlist → ⋮ → Stage settings', tab: 'sets',
       words: 'stage click metronome count in countin cue ready set beat tempo bpm text size font bigger smaller pedal page turner bluetooth airturn stomp box screen awake sleep headphones audio visual volume', go: { call: 'OOT_STAGE_SETTINGS.open', item: 'Stage settings' } },
@@ -72,8 +73,23 @@
       words: 'delete remove setlist trash', go: { setlist: 'menu', item: 'Delete setlist', show: true } },
 
     // ── Songs ──
-    { id: 'song-lyrics', name: 'Song lyrics', where: 'Songs → a song → Song details → Lyrics', tab: 'songs', lesson: 'add-song',
-      words: 'lyrics lyric words teleprompter prompter scroll scrolling karaoke sing chords chordpro stage', go: { song: 'lyrics' } },
+    // SONG-PAGE (request 487): the bandleader, Dec 27: "if somebody does a search ... is it going to come up and say what
+    // that means". `what` is that one plain sentence, shown under the name.
+    { id: 'song-lyrics', name: 'Song lyrics', where: 'Songs → a song → ⋮ → Add lyrics or Edit lyrics', tab: 'songs', lesson: 'add-song',
+      what: 'The words your band sings. Add them once; they scroll when you practice, and show big on stage in Stage mode.',
+      words: 'lyrics lyric words teleprompter prompter scroll scrolling karaoke sing chords chordpro stage mode', go: { song: 'lyrics' } },
+    { id: 'play-along', name: 'Practice this song', where: 'Songs → a song → ⋮ → Practice this song', tab: 'songs', lesson: 'play-along',
+      what: 'Practice at home: the lyrics scroll with the recording. At a gig, use Stage mode.',
+      words: 'play along practice practise home learn rehearse scroll scrolling lyrics karaoke recording words', go: { song: 'play' } },
+    { id: 'lyrics-timing', name: 'Set lyrics to scroll', where: 'Songs → a song → ⋮ → Set lyrics to scroll', tab: 'songs', who: 'can:library.create', lesson: 'lyrics-timing',
+      what: 'Tap along with the song once. After that its lyrics scroll in time, at practice and at the gig.',
+      words: 'match fix set timing time sync scroll scrolling speed tap along lines move lyrics', go: { song: 'time' } },
+    { id: 'youtube-link', name: 'YouTube link', where: 'Songs → a song → YouTube link', tab: 'songs', lesson: 'add-song',
+      what: 'The version your band plays. Practice uses it.',
+      words: 'youtube link video recording our version band original listen', go: { song: 'yt' } },
+    { id: 'practice-recording', name: 'Practice recording link', where: 'Songs → a song → Practice recording link', tab: 'songs',
+      what: 'A second recording to listen to, like your band’s own. If your version is in the YouTube link, you don’t need it.',
+      words: 'practice practise recording link our version own rehearsal take google drive dropbox listen audio', go: { song: 'practice' } },
     { id: 'import-lyrics', name: 'Import lyrics files', where: 'Songs → ⋮ → Import lyrics files', tab: 'songs', who: 'can:library.create',
       words: 'import lyrics files folder chordpro word pdf text dropbox drive upload', go: { menu: 'songs', item: 'Import lyrics files' } },
     { id: 'add-song', name: 'Add a song', where: 'Songs → ⋮ → Add new song', tab: 'songs', who: 'can:library.create', lesson: 'add-song',
@@ -523,7 +539,7 @@
    *  - { setlist: 'stage'|'print'|'menu', item }  the next gig's setlist (or the only one), opened on Setlists, then
    *                                 Stage mode / Stage setlist / its ⋮ item; with no clear choice, Setlists and a hint;
    *  - { gig: 'open'|'menu'|'call', item, call }  the next gig's details (its ⋮ item, or a function given the gig id);
-   *  - { song: 'lyrics'|'details' } Songs, with a hint; the next Song details opened rings its Lyrics;
+   *  - { song: 'details' or a SONG_GO name } Songs, with a hint; the next Song details opened shows that part;
    *  - { call }                     a function, then `focus`.
    * `missing`: what to say when the ⋮ item isn't there for you.
    */
@@ -570,8 +586,9 @@
     }
     if (g.song) {
       tabTo('songs');
-      pendingLyrics(g.song === 'lyrics');
-      toast(g.song === 'lyrics' ? 'Tap a song: its lyrics are on Song details, under Lyrics.' : 'Tap a song to open Song details.');
+      var sg = SONG_GO[g.song];
+      pendingSong(sg || null);
+      toast(sg ? sg.hint : 'Tap a song to open Song details.');
       return Promise.resolve();
     }
     if (g.menu) return openTabMenu(g.menu, g.item, g.show).then(done);
@@ -585,18 +602,32 @@
     if (g.tab) { tabTo(g.tab); done(true); }
     return Promise.resolve();
   }
-  // Lyrics: Take me there lands on Songs; the next Song details opened (within a minute) rings its Lyrics card.
-  var lyrWatch = null;
-  function pendingLyrics(on) {
-    if (lyrWatch) { lyrWatch.disconnect(); lyrWatch = null; }
-    if (!on || !W.MutationObserver) return;
+  // A part of one song: Take me there lands on Songs; the next Song details opened (within a minute) shows it: its ⋮ opened
+  // with the item ringed, or its box on the page ringed.
+  var SONG_GO = {
+    lyrics: { hint: 'Tap a song, and its lyrics show here.', menu: true, sel: '.song-menu .sd-lyr-edit, .song-menu .sd-lyr-add' },
+    play: { hint: 'Tap a song to practice it.', menu: true, sel: '.song-menu .sd-lyr-play, .song-menu .sd-lyr-nolink' },
+    time: { hint: 'Tap a song that has lyrics.', menu: true, sel: '.song-menu .sd-lyr-time' },
+    yt: { hint: 'Tap a song to see its YouTube link.', sel: '#song-info-modal.on #si-yt' },
+    practice: { hint: 'Tap a song to see its practice recording link.', sel: '#song-info-modal.on #si-practice' }
+  };
+  var songWatch = null;
+  function pendingSong(sg) {
+    if (songWatch) { songWatch.disconnect(); songWatch = null; }
+    var m = document.getElementById('song-info-modal');
+    if (!sg || !m || !W.MutationObserver) return;
     var until = Date.now() + 60000;
-    lyrWatch = new MutationObserver(function () {
-      if (Date.now() > until) { lyrWatch.disconnect(); lyrWatch = null; return; }
-      var el = document.querySelector('#song-info-modal.on .sd-lyr-wrap');
-      if (el && el.offsetParent !== null) { lyrWatch.disconnect(); lyrWatch = null; spot('#song-info-modal.on .sd-lyr-wrap'); }
+    songWatch = new MutationObserver(function () {
+      if (Date.now() > until) { songWatch.disconnect(); songWatch = null; return; }
+      if (!m.classList.contains('on')) return;
+      songWatch.disconnect(); songWatch = null;
+      setTimeout(function () {
+        if (!m.classList.contains('on')) return;
+        if (sg.menu && !document.querySelector('.song-menu')) { var k = document.getElementById('si-more'); if (k) k.click(); }
+        spot(sg.sel);
+      }, 250);
     });
-    lyrWatch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    songWatch.observe(m, { attributes: true, attributeFilter: ['class'] });
   }
   function showMe(l) {
     if (!l) return;
@@ -674,6 +705,7 @@
     '#oot-find .fnd-chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid rgba(143,194,255,.55);background:rgba(255,255,255,.07);color:#fff;font:600 15px/1.2 system-ui,sans-serif;cursor:pointer;}',
     '#oot-find .fnd-res{margin:0 0 10px;padding:12px;border-radius:14px;background:#13254a;border:1.5px solid rgba(143,194,255,.35);}',
     '#oot-find .fnd-name{display:block;font:700 17px/1.25 "Exo 2",system-ui,sans-serif;color:#fff;}',
+    '#oot-find .fnd-what{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:#fff;}','body.light #oot-find .fnd-what{color:#14213d;}',
     '#oot-find .fnd-where{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:#cfe0ff;}',
     '#oot-find .fnd-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}',
     '#oot-find .fnd-go{min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid #f5c518;background:#f5c518;color:#14213d;font:700 15px/1.1 "Exo 2",system-ui,sans-serif;cursor:pointer;}',
@@ -735,7 +767,7 @@
     }
     var card = function (f, i, max) {
       var l = lessonById(f.lesson);
-      return '<div class="fnd-res" data-f="' + esc(f.id) + '"' + (i >= max ? ' hidden' : '') + '><span class="fnd-name">' + esc(f.name) + '</span><span class="fnd-where">' + esc(f.where) + '</span>' +
+      return '<div class="fnd-res" data-f="' + esc(f.id) + '"' + (i >= max ? ' hidden' : '') + '><span class="fnd-name">' + esc(f.name) + '</span>' + (f.what ? '<span class="fnd-what">' + esc(f.what) + '</span>' : '') + '<span class="fnd-where">' + esc(f.where) + '</span>' +
         '<div class="fnd-acts"><button type="button" class="fnd-go" data-f="' + esc(f.id) + '">Take me there</button>' +
         (l ? '<button type="button" class="fnd-how" data-l="' + esc(l.id) + '"' + (l.file ? '' : ' data-guide="1"') + '><span aria-hidden="true">' + (l.file ? '▶' : '☝') + '</span> Show me how</button>' : '') + '</div></div>';
     };
@@ -756,7 +788,7 @@
     if (r.leaderOnly.length) {
       h += '<h3 class="fnd-sec">Bandleader only</h3>';
       r.leaderOnly.forEach(function (f) {
-        h += '<div class="fnd-res fnd-lo" data-f="' + esc(f.id) + '"><span class="fnd-name">' + esc(f.name) + '</span><span class="fnd-where">' + esc(f.where) + '</span><span class="fnd-pill">Bandleader only</span></div>';
+        h += '<div class="fnd-res fnd-lo" data-f="' + esc(f.id) + '"><span class="fnd-name">' + esc(f.name) + '</span>' + (f.what ? '<span class="fnd-what">' + esc(f.what) + '</span>' : '') + '<span class="fnd-where">' + esc(f.where) + '</span><span class="fnd-pill">Bandleader only</span></div>';
       });
     }
     var b = r.band, MAXB = 5, grp = function (title, list, fn) {

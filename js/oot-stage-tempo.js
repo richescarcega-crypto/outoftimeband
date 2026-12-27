@@ -10,8 +10,8 @@
  *    (A song with no tempo still scrolls its lyrics: by its timing, or at an even pace. Only the click needs a BPM.)
  *  - Fix: Find tempos first (the app's own tempo lookup, _ootLkSuggest bpmOnly, with its honest wording), then a BPM field
  *    and Tap tempo for each song. Saving needs the song-edit permission; anyone else is asked to tell the bandleader.
- *  - Stage mode, before Start: one line, "No tempo saved: no click or count-in; the words scroll at an even pace (not timed yet)"
- *    (or "follow their timing"), and Tap tempo for tonight (this device only, nothing saved to the band).
+ *  - Stage mode, before Start: one line, "No tempo saved: no click or count-in; the words move at an even pace (not set to scroll yet)"
+ *    (or "still scroll in time"), and Tap tempo for tonight (this device only, nothing saved to the band).
  *  - The gig's show view: the same count, with Fix.
  * User text goes in through textContent only (SAFE-TEXT).
  */
@@ -270,11 +270,11 @@
   }
   function tonightSet(id, bpm) { var o = read(TONIGHT); if (bpm) o[band() + '|' + id] = { bpm: Math.round(bpm), at: Date.now() }; else delete o[band() + '|' + id]; write(TONIGHT, o); }
 
-  /** STAGE-GIG-DUPES: the one true line for a lyrics song with no tempo (it replaces Stage mode's "Not timed yet" line
+  /** STAGE-GIG-DUPES: the one true line for a lyrics song with no tempo (it replaces Stage mode's "Not set to scroll yet" line
    *  for such a song): how the words move. Start's own line already says the countdown. */
   function lyricsLine(doc) {
     var L = root.OOT_LYRICS, timed = !!(L && L.timingFor && L.timingFor(doc));
-    return 'No tempo saved: no click or count-in; the words ' + (timed ? 'follow their timing.' : 'scroll at an even pace (not timed yet).');
+    return 'No tempo saved: no click or count-in; the words ' + (timed ? 'still scroll in time.' : 'move at an even pace (not set to scroll yet).');
   }
   /** Stage mode's line for a song with no saved tempo. it: the song card; onSet(): repaint with the new tempo. */
   function stageLine(it, onSet) {
@@ -288,7 +288,7 @@
       return box;
     }
     box.appendChild(el('span', 'st-say', it.lyrics ? lyricsLine(it.lyrics) : 'No tempo saved: no click for this song.'));
-    if (it.lyrics) box.setAttribute('data-says', 'words');   // Stage lyrics then shows no separate "Not timed yet" line
+    if (it.lyrics) box.setAttribute('data-says', 'words');   // Stage lyrics then shows no separate "Not set to scroll yet" line
     if (id) {
       var tap = btn('st-tap', 'Tap tempo for tonight', 'Tap tempo for tonight: tap on the beat, this phone only');
       tapper(tap, function (b, end) { if (end) { tonightSet(id, b); onSet(); } });

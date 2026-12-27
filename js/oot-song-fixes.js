@@ -168,7 +168,7 @@
     var D = W.document;
     var CSS =
       '#songs-missing-note{flex:0 0 auto;align-self:flex-end;margin:2px 8px 6px;font:500 12.5px/1.35 Arial,sans-serif;color:#b9cbe8;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}' +
-      '#songs-missing-note[hidden],.sd-findmissing[hidden]{display:none!important;}' +
+      '#songs-missing-note[hidden]{display:none!important;}' +
       '#songs-missing-note .smn-done{color:#39d98a;font-weight:700;} body.light #songs-missing-note .smn-done{color:#11733f;}' +
       '#songs-missing-note .smn-review{background:none;border:0;padding:6px 2px;min-height:32px;color:#f5c518;font:700 12.5px Arial,sans-serif;text-decoration:underline;cursor:pointer;}' +
       'body.light #songs-missing-note{color:#46597a;} body.light #songs-missing-note .smn-review{color:#143c84;}' +
@@ -192,12 +192,7 @@
       '.fc-row .fc-after{font-weight:700;}' +
       '.fc-row .fc-where{display:block;color:var(--sh-muted,#c3d3ec);font-size:12px;margin-top:3px;}' +
       '.fc-note{margin:6px 0 10px;font-size:12.5px;}' +
-      '.si-bpm-wrap{display:flex;align-items:center;gap:8px;}' +
-      '#si-tap-tempo{min-height:36px;min-width:112px;text-align:center;padding:0 12px;border-radius:9px;border:1.5px solid rgba(169,201,242,.75);background:transparent;color:#e6f0ff;font:700 12.5px Arial,sans-serif;cursor:pointer;white-space:nowrap;touch-action:manipulation;user-select:none;-webkit-user-select:none;}' +
-      '#si-tap-tempo.on{border-color:#f5c518;color:#f5c518;}' +
-      'body.light #si-tap-tempo{color:#143c84;border-color:#6f8fbf;} body.light #si-tap-tempo.on{color:#7a5a00;border-color:#b58a00;}' +
-      '.sd-nopractice{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;font-size:13px;color:var(--sh-muted,#c3d3ec);font-style:italic;text-align:center;}' +
-      'body.light .sd-nopractice{color:#46597a;}';
+      '#si-tap-tempo{cursor:pointer;white-space:nowrap;touch-action:manipulation;user-select:none;-webkit-user-select:none;}';   // its look: css/oot-song-page.css
     function injectCss() {
       if (D.getElementById('oot-song-fixes-css')) return;
       var st = D.createElement('style'); st.id = 'oot-song-fixes-css'; st.textContent = CSS; (D.head || D.documentElement).appendChild(st);
@@ -353,9 +348,10 @@
       // song (before its first paint); the step below runs as before and, with the layout unchanged, keeps it there.
       // Opening a song any other way is untouched.
       // The header check (FILL-SCROLL-CLEAN) runs in the same step, so that first frame has no box cut under it either.
+      if (!online && (field === 'artist' || field === 'title')) { try { W.OOT_SONG_PAGE.names(true, true); } catch (e) {} }   // SONG-PAGE: those boxes are behind Edit name or artist
       if (!online) { var el0 = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (el0) { try { el0.scrollIntoView({ block: 'center' }); } catch (e) {} cleanUnder(el0); } }
       setTimeout(function () {
-        if (online) { var fm = D.querySelector('#song-info-modal.on .sd-findmissing'); if (fm && !fm.hidden) { try { fm.scrollIntoView({ block: 'center' }); } catch (e) {} fm.click(); } return; }
+        if (online) { if (D.querySelector('#song-info-modal.on') && fn('_ootSiFindMissing')) W._ootSiFindMissing(); return; }
         var el = D.getElementById(FIELD_EL[field] || 'si-bpm'); if (!el) return;
         try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
         // FILL-SCROLL-CLEAN (fill-details frame review, Dec 23): a box cut in half under the sheet's header (Title, when
@@ -501,9 +497,9 @@
       var input = D.getElementById('si-bpm'); if (!input || D.getElementById('si-tap-tempo')) return;
       var wrap = D.createElement('span'); wrap.className = 'si-bpm-wrap';
       input.parentNode.insertBefore(wrap, input); wrap.appendChild(input);
-      var b = D.createElement('button'); b.type = 'button'; b.id = 'si-tap-tempo'; b.textContent = 'Tap tempo';
+      var b = D.createElement('button'); b.type = 'button'; b.id = 'si-tap-tempo'; b.textContent = 'Tap';
       b.setAttribute('aria-label', 'Tap tempo: tap on the beat to set the BPM');
-      wrap.insertBefore(b, input);
+      wrap.appendChild(b);
       var times = [], reset = null;
       b.addEventListener('click', function () {
         var now = Date.now();
@@ -511,28 +507,13 @@
         times.push(now); if (times.length > 9) times.shift();
         var bpm = tapBpm(times);
         b.classList.add('on');
-        if (bpm) { input.value = String(bpm); try { input.dispatchEvent(new W.Event('input', { bubbles: true })); } catch (e) {} b.textContent = 'Tap · ' + bpm; }
-        else b.textContent = 'Keep tapping';
-        clearTimeout(reset); reset = setTimeout(function () { times = []; b.classList.remove('on'); b.textContent = 'Tap tempo'; try { input.dispatchEvent(new W.Event('oot-taptempo-end')); } catch (e) {} }, 2500);
+        if (bpm) { input.value = String(bpm); try { input.dispatchEvent(new W.Event('input', { bubbles: true })); } catch (e) {} b.textContent = 'Tap'; }
+        else b.textContent = 'Again';
+        clearTimeout(reset); reset = setTimeout(function () { times = []; b.classList.remove('on'); b.textContent = 'Tap'; try { input.dispatchEvent(new W.Event('oot-taptempo-end')); } catch (e) {} }, 2500);
       });
     }
 
-    /** The song editor's Find missing details shows while one of artist, length, BPM or lyrics page is blank. */
-    function findButtonFollowsFields() {
-      var ids = { artist: 'si-artist-edit', dur: 'si-dur', bpm: 'si-bpm', lyrics: 'si-lyrics' };
-      var sync = function () {
-        var b = D.querySelector('#si-body .sd-findmissing'); if (!b) return;
-        var cur = {}; Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); cur[f] = el ? el.value : ''; });
-        var show = blanks(cur).length > 0;
-        if (!show && D.getElementById('si-lkone')) show = true;   // a lookup already open stays reachable
-        // Lesson review (Dec 23): hiding it mid-Tap tempo moved the form up under the tapping finger (the next tap hit
-        // Lead vocal). While Tap tempo is in use it stays; it goes once the tapping stops.
-        if (!show && D.querySelector('#si-tap-tempo.on')) return;
-        b.hidden = !show;
-      };
-      Object.keys(ids).forEach(function (f) { var el = D.getElementById(ids[f]); if (el) { el.addEventListener('input', sync); el.addEventListener('oot-taptempo-end', sync); } });
-    }
-    function boot() { injectCss(); tapTempo(); watchSongModal(); findButtonFollowsFields(); }
+    function boot() { injectCss(); tapTempo(); watchSongModal(); }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
   };
   return api;

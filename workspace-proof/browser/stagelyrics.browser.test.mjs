@@ -47,6 +47,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { songMenu, songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -210,10 +211,9 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
 
   // ── Harbor Lights' lyrics, pasted in Song details ──
   await openSong(k, 'Harbor Lights');
-  await k.waitForSelector('#si-body .sd-lyr-add:not([disabled])');
-  assert.match(await k.innerText('#si-body .sd-lyr-add'), /Add lyrics for Stage mode/);
+  assert.equal(await songMenuText(k, '.sd-lyr-add'), 'Add lyrics Paste them in once for everyone');
   await shot(k, 'phone-1-song-details-empty');
-  await k.click('#si-body .sd-lyr-add');
+  await songMenu(k, '.sd-lyr-add');
   await k.waitForSelector('#oot-lyred .lyr-text');
   assert.match(await k.innerText('#oot-lyred .lyr-rights'), /private to your band/);
   await k.fill('#oot-lyred .lyr-text', HARBOR);
@@ -231,14 +231,12 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   assert.equal(await k.innerText('#oot-lyred .lyr-count'), '5 parts · 9 lines');
   await k.click('#oot-lyred .lyr-save');
   await waitForToast(k, (t) => t.text === 'Lyrics saved for Harbor Lights');
-  await k.waitForSelector('#si-body .sd-lyr');
-  assert.equal(await k.innerText('#si-body .sd-lyr-sum'), 'Verse 1 · Chorus · Chorus · Guitar solo · Last verse · 9 lines');
-  assert.match(await k.innerText('#si-body .sd-lyr'), /Edited by Kit Lane/);
-  assert.match(await k.innerText('#si-body .sd-lyr-timed'), /No timing yet/);
+  assert.equal(await songMenuText(k, '.sd-lyr-edit'), 'Edit lyrics Change the words the band sees');
+  assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Tap along once, ready for the gig');
   await shot(k, 'phone-3-song-details-lyrics');
 
   // ── The timing: Song starts on beat 1 of the recording, then each line ──
-  await k.click('#si-body .sd-lyr-time');
+  await songMenu(k, '.sd-lyr-time');
   await k.waitForSelector('#oot-lyrtime .yt-stub');
   assert.equal(await k.getAttribute('#oot-lyrtime .lt-src-yt', 'aria-pressed'), 'true', 'the song\'s recording');
   assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '120');
@@ -276,13 +274,14 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   await k.waitForFunction(() => /Under a borrowed paper moon/.test((document.querySelector('#oot-lyrtime .lt-row.lit') || {}).textContent || ''));
   await k.click('#oot-lyrtime .lt-check');
   await k.click('#oot-lyrtime .lt-save');
-  await waitForToast(k, (t) => /^Timing saved for Harbor Lights/.test(t.text));
-  await k.waitForFunction(() => /Timing set by Kit Lane/.test((document.querySelector('#si-body .sd-lyr-timed') || {}).textContent || ''));
+  await waitForToast(k, (t) => /^Lyrics set to scroll for Harbor Lights/.test(t.text));
+  await k.waitForSelector('#oot-lyrtime', { state: 'detached' });
+  assert.equal(await songMenuText(k, '.sd-lyr-time'), 'Set lyrics to scroll Done. Tap to redo it');
   await k.click('#song-info-modal [aria-label="Close song details"]');
 
   // ── Salt and Rain: lyrics, no timing (symbols stay plain text) ──
   await openSong(k, 'Salt and Rain');
-  await k.click('#si-body .sd-lyr-add');
+  await songMenu(k, '.sd-lyr-add');
   await k.fill('#oot-lyred .lyr-text', SALT);
   assert.deepEqual(await labels(), ['Chorus', 'Verse 1', 'Chorus'], 'a block sung twice is the Chorus');
   await k.click('#oot-lyred .lyr-save');
@@ -290,7 +289,7 @@ test('LYR1 setup from nothing: paste and split lyrics, tap-along timing from the
   await k.click('#song-info-modal [aria-label="Close song details"]');
   for (const [t, w] of [['Lantern Waltz', 'One two three, the lantern sways\nRound the room on a summer\'s day'], ['Tide Jig', 'In comes the tide and out goes the boat\nSing it high and keep afloat']]) {
     await openSong(k, t);
-    await k.click('#si-body .sd-lyr-add');
+    await songMenu(k, '.sd-lyr-add');
     await k.fill('#oot-lyred .lyr-text', w);
     await k.click('#oot-lyred .lyr-save');
     await waitForToast(k, (x) => x.text === 'Lyrics saved for ' + t);
@@ -630,9 +629,9 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await J.openTab(k, 'songs', '#library-list');
   await addSong(k, 'Lantern Road', 'The Fictionals');
   await openSong(k, 'Lantern Road');
-  await k.waitForSelector('#si-body .sd-lyr-imp');
+  assert.match(await songMenuText(k, '.sd-lyr-imp'), /^Import a chord file/);
   await shot(k, 'phone-10-chordpro-card');
-  const [chooser] = await Promise.all([k.waitForEvent('filechooser'), (async () => { await k.click('#si-body .sd-lyr-imp'); await k.click('#oot-chopro .cp-file'); })()]);
+  const [chooser] = await Promise.all([k.waitForEvent('filechooser'), (async () => { await songMenu(k, '.sd-lyr-imp'); await k.click('#oot-chopro .cp-file'); })()]);
   await chooser.setFiles(CHO('lantern-road.cho'));   // shortcut: the file is handed to the picker (named above)
   await k.waitForFunction(() => document.querySelectorAll('#oot-chopro .lyr-part').length === 8, null, { timeout: 10000 });
   assert.equal(await k.innerText('#oot-chopro .cp-src'), 'lantern-road.cho');
@@ -647,8 +646,8 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await shot(k, 'phone-11-chordpro-preview');
   await k.click('#oot-chopro .cp-use');
   await waitForToast(k, (t) => t.text === 'Imported Lantern Road: 8 parts · 11 lines · key, BPM, time added');
-  await k.waitForSelector('#si-body .sd-lyr-sum');
-  assert.match(await k.innerText('#si-body .sd-lyr-sum'), /^Intro · Verse 1 · Chorus · Verse 2 · Chorus … · 11 lines$/);
+  await k.waitForSelector('#oot-chopro', { state: 'detached' });
+  assert.match(await songMenuText(k, '.sd-lyr-edit'), /^Edit lyrics/);
   assert.deepEqual([await k.inputValue('#si-key'), await k.inputValue('#si-bpm')], ['D', '96'], 'the song now has the file\'s key and BPM');
   const band = await k.evaluate(() => String(window._ootBandIdNow()));
   const libId = await k.evaluate(() => String((window.library || []).find((x) => x.title === 'Lantern Road').id));
@@ -664,8 +663,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   const j = jo.page;
   await J.closeOverlays(j);
   await openSong(j, 'Lantern Road');
-  await j.waitForSelector('#si-body .sd-lyr-edit');
-  await j.click('#si-body .sd-lyr-edit');
+  await songMenu(j, '.sd-lyr-edit');
   await j.waitForSelector('#oot-lyred .lyr-pline.lf-b');
   await j.click('#oot-lyred .lyr-stage');
   await j.waitForSelector(SM + ' .sl');
@@ -680,7 +678,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
 
   // A paste into the editor that looks like ChordPro offers the import; importing over lyrics that are there asks first.
   await openSong(k, 'Harbor Lights');
-  await k.click('#si-body .sd-lyr-edit');
+  await songMenu(k, '.sd-lyr-edit');
   await k.waitForSelector('#oot-lyred .lyr-text');
   const harbor = await k.inputValue('#oot-lyred .lyr-text');
   await k.fill('#oot-lyred .lyr-text', fs.readFileSync(CHO('lantern-road.cho'), 'utf8'));
@@ -691,7 +689,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await k.click('#oot-chopro .cp-use');
   await k.waitForSelector('#app-confirm-title');
   await k.waitForFunction(() => document.getElementById('app-confirm-title').textContent === 'Replace the lyrics?');
-  assert.match(await k.innerText('#app-confirm'), /Harbor Lights already has lyrics \(5 parts · \d+ lines\)\. The import replaces them, and the timing has to be set again\./);
+  assert.match(await k.innerText('#app-confirm'), /Harbor Lights already has lyrics \(5 parts · \d+ lines\)\. The import replaces them, and they have to be set to scroll again\./);
   await k.click('#app-confirm-cancel');   // Keep them
   await k.waitForTimeout(300);
   assert.ok(await k.isVisible('#oot-chopro'), 'nothing saved; the import is still open');
@@ -700,9 +698,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await k.click('#oot-lyred .lyr-close');
   await k.click('#song-info-modal [aria-label="Close song details"]');
   await openSong(k, 'Harbor Lights');
-  await k.waitForSelector('#si-body .sd-lyr-sum');
-  assert.match(await k.innerText('#si-body .sd-lyr-sum'), /^Verse 1 · Chorus/, 'Harbor Lights keeps its lyrics');
-  assert.match(await k.innerText('#si-body .sd-lyr-timed'), /^Timing set/);
+  assert.match(await songMenuText(k, '.sd-lyr-time'), /Done\. Tap to redo it/, 'Harbor Lights keeps its lyrics and their timing');
   await k.click('#song-info-modal [aria-label="Close song details"]');
 
   // Many songs at once: Songs ⋮ → Import or paste songs → Choose a file, with a file holding two songs.
@@ -721,8 +717,7 @@ test('LYR4 ChordPro: import a Songbook file from the lyrics card with a preview;
   await k.click('#import-songs-commit-btn');
   await lyrToast;
   await openSong(k, 'Quiet Pier');
-  await k.waitForSelector('#si-body .sd-lyr-sum');
-  assert.equal(await k.innerText('#si-body .sd-lyr-sum'), 'Verse 1 · Chorus · Chorus · 6 lines');
+  assert.match(await songMenuText(k, '.sd-lyr-edit'), /^Edit lyrics/);
   await k.click('#song-info-modal [aria-label="Close song details"]');
   const saltId = await k.evaluate(() => String((window.library || []).find((x) => x.title === 'Salt Road').id));
   await testEnv.withSecurityRulesDisabled(async (c) => {

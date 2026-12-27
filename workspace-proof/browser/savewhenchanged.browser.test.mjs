@@ -165,7 +165,7 @@ test('SWC1: every editor of something that exists keeps Save dimmed until a chan
       await J.openTab(page, 'songs', '#song-search');
       await page.fill('#song-search', 'Paper Lantern'); await page.waitForTimeout(400);
       await page.locator('#library-list .song-lib-card', { hasText: 'Paper Lantern' }).first().locator('.song-card-title').click();
-      await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+      await page.waitForSelector('#song-info-modal.on #si-facts');
     },
     close: () => page.click(songX),
     isOpen: async () => (await page.locator('#song-info-modal.on').count()) > 0,

@@ -106,7 +106,7 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   const song = await findSong(page, 'Valerie');
   const scroll0 = await page.evaluate(() => document.getElementById('sc-songs').scrollTop);
   await song.locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-summary');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
   // SONG-EDITOR-ONE: key, BPM, lead vocal and length are the editor's fields, shown once.
   assert.equal(await page.locator('#song-info-modal .sd-fact').count(), 0, 'no read-only summary repeating the fields');
   for (const id of ['#si-key', '#si-bpm', '#si-vocal', '#si-dur']) assert.equal(await page.locator(id).count(), 1, id);
@@ -114,10 +114,10 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   const lib = Object.entries(await listDocs(testEnv, `bands/${B}/library`)).find(([, s]) => s.title === 'Valerie');
   const sd = (await listDocs(testEnv, `bands/${B}/songdetails`))[lib[0]] || {};
   if (sd.practice) assert.equal(await askedFor(rich.ctx, page, () => page.click('#song-info-modal .sd-practice')), sd.practice, 'the exact practice recording');
-  else assert.equal((await page.innerText('#song-info-modal .sd-nopractice')).trim(), 'No practice recording yet', 'no practice recording yet: said so (status text, not a button)');
+  else assert.equal(await page.isVisible('#song-info-modal .sd-practice'), false, 'no practice recording: no button to open one');
   if (sd.lyrics) assert.equal(await askedFor(rich.ctx, page, () => page.click('#song-info-modal .sd-lyrics')), sd.lyrics, 'its lyrics link');
   await page.waitForTimeout(1500);
-  if (!(await page.locator('#song-info-modal.on').count())) { await song.locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on .sd-summary'); }
+  if (!(await page.locator('#song-info-modal.on').count())) { await song.locator('.song-card-title').click(); await page.waitForSelector('#song-info-modal.on #si-facts'); }
   // Band notes and my notes are two different notes.
   assert.ok(await page.isVisible('#si-notes-tab-band') && await page.isVisible('#si-notes-tab-mine'), 'band notes and my notes are separate');
 
@@ -158,7 +158,7 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   assert.match(line, /Valerie Cue: Work on the ending|Valerie.*Work on the ending/);
   await shot(dp, 'band1-c-dana-rehearsal-cue');
   await dp.click('#gig-detail-modal .reh-song');
-  await dp.waitForSelector('#song-info-modal.on .sd-summary');
+  await dp.waitForSelector('#song-info-modal.on #si-facts');
   // Request 277: the song screen's ⋮ holds Send feedback for everyone; a musician gets no Delete song… in it.
   await dp.click('#si-more');
   await dp.locator('.cal-ev-menu[data-for="song-editor"] .oot-fb-entry').waitFor({ state: 'visible' });
@@ -175,7 +175,7 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   assert.ok((await dp.$$eval('.setlist-expanded-panel .setlist-expanded-song', (r) => r.map((x) => x.getAttribute('data-title')))).includes('Valerie'));
   // A setlist song opens the same Song details; Back → the same expanded setlist.
   await dp.locator('.setlist-expanded-panel .setlist-expanded-song[data-title="Valerie"] .setlist-expanded-info').click();
-  await dp.waitForSelector('#song-info-modal.on .sd-summary');
+  await dp.waitForSelector('#song-info-modal.on #si-facts');
   await phoneBack(dp);
   await dp.waitForSelector('.setlist-expanded-panel');
   await shot(dp, 'band1-d-dana-setlist');
@@ -188,7 +188,7 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   for (const t of ['September', 'Superstition', 'Proud Mary']) {
     const c = await findSong(page, t);
     await c.locator('.song-card-title').click();
-    await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+    await page.waitForSelector('#song-info-modal.on #si-facts');
     await page.click('#song-info-modal .sd-add-setlist');
     await page.locator('#oot-song-pick .sp-row', { hasText: 'Harbor Night set' }).click();
     await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add
@@ -210,7 +210,7 @@ test('BAND1 a leader finds a song, checks the version, adds it to a rehearsal wi
   // Dana adds Brown Eyed Girl to the same setlist.
   const d1 = await findSong(dp, 'Brown Eyed Girl');
   await d1.locator('.song-card-title').click();
-  await dp.waitForSelector('#song-info-modal.on .sd-add-setlist');
+  await dp.waitForSelector('#song-info-modal.on #si-facts');
   await dp.click('#song-info-modal .sd-add-setlist');
   await dp.locator('#oot-song-pick .sp-row', { hasText: 'Harbor Night set' }).click();
   await dp.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add

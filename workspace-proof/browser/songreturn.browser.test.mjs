@@ -163,7 +163,7 @@ test('SR2 Song details → YouTube icon → back on the same song\'s details →
   await J.addRehearsal(page, { months: d.getMonth() - new Date().getMonth() + 12 * (d.getFullYear() - new Date().getFullYear()), day: d.getDate(), title: 'Tuesday run-through' });
   let v = await toValerie(page);
   await v.locator('.song-lib-title, .song-title').first().click({ timeout: 3000 }).catch(() => v.click());
-  await page.waitForSelector('#song-info-modal.on .sd-add-reh');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
   await page.click('#song-info-modal .sd-add-reh');
   await page.locator('#oot-song-pick .sp-row', { hasText: 'Tuesday run-through' }).click();
   await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add

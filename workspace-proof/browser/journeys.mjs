@@ -503,3 +503,19 @@ export async function shareSchedule(page) {
   if (!(await page.locator('#cal-more-menu[data-oot-returned]').count())) await page.click('#cal-viewbar .cal-more');
   await page.click('#cal-more-menu [data-k="share"]');
 }
+
+/** Song details' own ⋮ (SONG-PAGE): opens it if it isn't open, then taps the item, as a person does. sel: the item's
+ *  class ('.sd-findmissing', '.sd-lyr-play', …); without one the menu is left open to read. */
+export async function songMenu(page, sel) {
+  if (!(await page.locator('.song-menu').count())) await page.click('#song-info-modal.on #si-more');
+  await page.waitForSelector('.song-menu');
+  if (sel) await page.click('.song-menu ' + sel);
+}
+/** An item's words once the lyrics are known ("Edit lyrics Change the words the band sees"), then the menu closed. */
+export async function songMenuText(page, sel) {
+  await songMenu(page);
+  const t = (await page.innerText('.song-menu ' + sel)).replace(/\s+/g, ' ').trim();
+  await page.click('.oot-action-backdrop .song-menu .songs-sheet-x');
+  await page.waitForFunction(() => !document.querySelector('.song-menu'));
+  return t;
+}

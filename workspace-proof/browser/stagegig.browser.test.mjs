@@ -15,7 +15,7 @@
 //        boxes gold on each bar's beat 1), Play; every line, the solo included, lights by itself exactly at its time
 //        after the longer count-in, never a "Tap your line" box, and the song ends by itself. Stage settings → Count-in
 //        2 bars moves the words with it.
-//   GIG4 (a song with no timing): "Not timed yet", then an even pace from its length (10 s a line) to the end with no
+//   GIG4 (a song with no timing): "Not set to scroll yet", then an even pace from its length (10 s a line) to the end with no
 //        input; a tap is only a correction.
 // Shortcuts a musician can't take: emulator accounts; the song's YouTube player is a stand-in whose playback time the
 // test sets (page.evaluate on window.__ytT), because the test machine can't reach YouTube; Stage mode's clock is
@@ -34,6 +34,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { songMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -155,17 +156,17 @@ test('GIG1 setup from nothing: two songs at 120 BPM, Harbor Lights timed to its 
 
   for (const [t, words] of [['Harbor Lights', HARBOR], ['Salt and Rain', SALT]]) {
     await openSong(k, t);
-    await k.click('#si-body .sd-lyr-add');
+    await songMenu(k, '.sd-lyr-add');
     await k.fill('#oot-lyred .lyr-text', words);
     await k.click('#oot-lyred .lyr-save');
     await waitForToast(k, (x) => x.text === 'Lyrics saved for ' + t);
     if (t === 'Harbor Lights') {
-      await k.click('#si-body .sd-lyr-time');
+      await songMenu(k, '.sd-lyr-time');
       await k.waitForSelector('#oot-lyrtime .yt-stub');
       if (!BEFORE) assert.equal(await k.innerText('#oot-lyrtime .lt-cin'), 'Device', 'the count-in is each player\'s Stage setting');
       for (const at of TAPS) { await k.evaluate((x) => { window.__ytT = x; }, at); await k.click('#oot-lyrtime .lt-next'); }
       await k.click('#oot-lyrtime .lt-save');
-      await waitForToast(k, (x) => /^Timing saved for Harbor Lights/.test(x.text));
+      await waitForToast(k, (x) => /^Lyrics set to scroll for Harbor Lights/.test(x.text));
     }
     await k.click('#song-info-modal [aria-label="Close song details"]');
   }
@@ -345,14 +346,14 @@ if (BEFORE) {
   test('GIG4 a song with no timing scrolls by itself at an even pace from its length, says so, and ends by itself; a tap only corrects it', async () => {
     const p = jo.page;
     await stageAt(p, 'Salt and Rain');
-    assert.equal(await p.innerText(SM + ' .sl-even'), 'Not timed yet · the words will scroll at an even pace.');
+    assert.equal(await p.innerText(SM + ' .sl-even'), 'Not set to scroll yet · the words will move at an even pace.');
     await p.clock.install(); await p.clock.pauseAt(Date.now() + 1000);
     await p.click(SM + ' .sl-start');
     const st = await lyr(p);
     assert.deepEqual(st.even, { from: 'length', unit: 10 }, 'a 1:00 song with 6 lines: 10 s a line');
     await p.clock.runFor(10000 + 30);
     assert.equal(await cur(p), 0, 'the first line on beat 1');
-    assert.equal(await p.innerText(SM + ' .sl-evenrun'), 'Not timed yet · scrolling at an even pace');
+    assert.equal(await p.innerText(SM + ' .sl-evenrun'), 'Not set to scroll yet · moving at an even pace');
     for (let i = 1; i < 6; i++) {
       await p.clock.runFor(10000);
       assert.equal(await cur(p), i, 'line ' + (i + 1) + ' by itself');

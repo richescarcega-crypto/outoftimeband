@@ -8,7 +8,7 @@
 //         to the band; Start is never blocked.
 //   TMP3: Fix: Find tempos (the app's own tempo lookup) suggests one, says "Not found" for the other; Tap tempo and the
 //         BPM field are the fallback; Save tempos; the line goes.
-//   TMP4: Set the timing asks for the tempo first; Skip keeps the timing in seconds; Use this tempo fills the BPM.
+//   TMP4: Set lyrics to scroll asks for the tempo first; Skip keeps the timing in seconds; Use this tempo fills the BPM.
 // Shortcuts a musician can't take: emulator accounts; the tempo service is a stand-in (page.route on api.getsong.co) and
 // its key is set by an init script, because the test machine can't reach it; Playwright's fake clock times the taps;
 // the check that tonight's tempo wasn't saved reads the band's database directly (rules-unit-testing, rules off).
@@ -26,6 +26,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors, gigMenu } from './app-page.mjs';
 import { journeys, openInvite, menuCameBack } from './journeys.mjs';
+import { songMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -72,7 +73,7 @@ async function openSong(page, title) {
 }
 async function addLyrics(page, title, words) {
   await openSong(page, title);
-  await page.click('#si-body .sd-lyr-add');
+  await songMenu(page, '.sd-lyr-add');
   await page.fill('#oot-lyred .lyr-text', words);
   await page.click('#oot-lyred .lyr-save');
   await waitForToast(page, (t) => t.text === 'Lyrics saved for ' + title);
@@ -176,8 +177,8 @@ test('TMP2 Stage mode before Start: the no-tempo line; Tap tempo for tonight giv
   await setlistMenu(k, 'Mill Set', 'Stage mode');
   await k.waitForSelector(SM + ' .sl');
   assert.match(await k.innerText(SM + ' .sm-where'), /^Quiet Pier\b/);
-  // STAGE-GIG-DUPES: one true line, not "Not timed yet…" above a stale "the lyrics move only when you tap".
-  assert.match(await k.innerText(SM + ' .st-notempo'), /^No tempo saved: no click or count-in; the words scroll at an even pace \(not timed yet\)\./);
+  // STAGE-GIG-DUPES: one true line, not "Not set to scroll yet…" above a stale "the lyrics move only when you tap".
+  assert.match(await k.innerText(SM + ' .st-notempo'), /^No tempo saved: no click or count-in; the words move at an even pace \(not set to scroll yet\)\./);
   assert.equal(await k.locator(SM + ' .sl-even').count(), 0, 'no second notice');
   assert.doesNotMatch(await k.innerText(SM), /only when you tap/);
   assert.equal(await k.locator(SM + ' .sc-bar').count(), 0, 'no click without a tempo');
@@ -234,10 +235,10 @@ test('TMP3 Fix: Find tempos suggests one and says Not found for the other; Tap t
   assert.deepEqual(bpms, [84, 96]);
 });
 
-test('TMP4 Set the timing asks for the tempo first; Skip keeps seconds; Use this tempo fills the BPM', async () => {
+test('TMP4 Set lyrics to scroll asks for the tempo first; Skip keeps seconds; Use this tempo fills the BPM', async () => {
   const k = kit.page;
   await openSong(k, 'Night Ferry');
-  await k.click('#si-body .sd-lyr-time');
+  await songMenu(k, '.sd-lyr-time');
   await k.waitForSelector('#oot-lyrtime .lt-ask');
   assert.equal(await k.innerText('#oot-lyrtime .lt-ask-h'), 'First, the song\'s tempo');
   await shot(k, 'phone-tempo-5-timing-asks', ['dark']);
@@ -245,14 +246,14 @@ test('TMP4 Set the timing asks for the tempo first; Skip keeps seconds; Use this
   assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0);
   assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '', 'no BPM: the timing is kept in seconds');
   await k.click('#oot-lyrtime .lt-x');
-  await k.click('#si-body .sd-lyr-time');
+  await songMenu(k, '.sd-lyr-time');
   await k.waitForSelector('#oot-lyrtime .lt-ask');
   await k.fill('#oot-lyrtime .lt-ask-bpm', '88');
   await k.click('#oot-lyrtime .lt-ask-use');
   assert.equal(await k.locator('#oot-lyrtime .lt-ask').count(), 0);
   assert.equal(await k.inputValue('#oot-lyrtime .lt-bpm'), '88');
   await k.click('#oot-lyrtime .lt-x');
-  await k.click('#app-confirm-ok');   // Discard the timing? (it sits above the full-screen timing view)
+  await k.click('#app-confirm-ok');   // Discard your taps? (it sits above the full-screen timing view)
   await k.waitForSelector('#oot-lyrtime', { state: 'detached' });
   assert.deepEqual(pageErrors.filter((e) => !/permission|insufficient/i.test(e)), [], 'no page errors');
 });

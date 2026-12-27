@@ -8,8 +8,8 @@
 //        (added), one to skip, one left unpicked, ChordPro, Word (.docx), a text PDF, a picture-only PDF, an old .doc,
 //        an empty file and one too long. The review respects every choice; the finish says exactly what happened; Tam
 //        sees the words on her own phone, and on it (412 px, touch) Choose files takes two files at once.
-//   LYI2 (play along): Harbor Lights has no timing yet: Play along offers Set the timing or even scrolling (said
-//        plainly); even scrolling moves with the recording; Set the timing from there; then Play along follows the
+//   LYI2 (Practice this song): Harbor Lights has no timing yet: Play along offers Set lyrics to scroll or even scrolling (said
+//        plainly); even scrolling moves with the recording; Set lyrics to scroll from there; then Play along follows the
 //        recording's time through play, a seek, pause and Start over; a tap on a line plays from it. A tablet (820 x
 //        1180, then sideways) shows the player beside the words.
 //   LYI3 (Open lyrics page): a song with a lyrics page has ↗ Open lyrics page in Add lyrics; a song without has none.
@@ -31,6 +31,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, waitForToast, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
+import { songMenu, songMenuText } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -199,7 +200,7 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   for (const [t, a] of [['Salt and Rain', 'The Fictionals'], ['Northbound Train', 'Mira Holt'], ['Lantern Road', 'Dee Vance'], ['Copper Sky', 'Mira Holt'], ['Tide Jig', 'The Fictionals'], ['Paper Moon', 'Dee Vance']]) await addSong(d, t, a);
   // Harbor Lights already has words, pasted by hand.
   await openSong(d, 'Harbor Lights');
-  await d.click('#si-body .sd-lyr-add');
+  await songMenu(d, '.sd-lyr-add');
   await d.fill('#oot-lyred .lyr-text', '[Verse 1]\nThe harbor hums a quiet tune\nUnder a borrowed paper moon\n\n[Chorus]\nCopper lights on the water\nHold on, hold on');
   await d.click('#oot-lyred .lyr-save');
   await waitForToast(d, (t) => t.text === 'Lyrics saved for Harbor Lights');
@@ -295,8 +296,11 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   await J.openTab(t, 'songs', '#library-list');
   await t.waitForFunction(() => Array.from(document.querySelectorAll('#library-list .song-lib-card')).some((r) => r.innerText.includes('Midnight Ferry')), null, { timeout: 15000 });
   await openSong(t, 'Tide Jig');
-  await t.waitForSelector('#si-body .sd-lyr-sum');
-  assert.equal(await t.innerText('#si-body .sd-lyr-sum'), 'Verse 1 · Chorus · 3 lines');
+  await songMenu(t, '.sd-lyr-edit');
+  await t.waitForFunction(() => /\d lines/.test((document.querySelector('#oot-lyred .lyr-count') || {}).textContent || ''));
+  assert.equal(await t.innerText('#oot-lyred .lyr-count'), '2 parts · 3 lines');
+  await t.click('#oot-lyred .lyr-close');
+  await t.click('.song-menu .songs-sheet-x');
   await closeSong(t);
 
   // ── Tam, on her phone (touch): Choose files, two at once; no folder button ──
@@ -320,7 +324,7 @@ test('LYI1 a folder of lyrics files, from nothing: each matched to a song, every
   assert.match((await lyricsDoc(bandId, 'Harbor Lights')).lyrics.text, /A different harbor song from the file/, 'ticked: replaced');
   // Put Harbor Lights' own words back for the play-along test (by hand, in the editor).
   await openSong(d, 'Harbor Lights');
-  await d.click('#si-body .sd-lyr-edit');
+  await songMenu(d, '.sd-lyr-edit');
   await d.fill('#oot-lyred .lyr-text', '[Verse 1]\nThe harbor hums a quiet tune\nUnder a borrowed paper moon\n\n[Chorus]\nCopper lights on the water\nHold on, hold on');
   await d.click('#oot-lyred .lyr-save');
   await waitForToast(d, (x) => x.text === 'Lyrics saved for Harbor Lights');
@@ -335,46 +339,46 @@ async function at(p, t, want) {
   await p.waitForFunction((w) => { const c = document.querySelector('#oot-playalong .pa-line.cur'); return (c ? c.textContent : null) === w; }, want, { timeout: 3000 });
 }
 
-test('LYI2 play along: no timing offers Set the timing or even scrolling; then the gold line follows the recording through play, seek, pause and Start over', async () => {
+test('LYI2 Practice this song: no timing offers Set lyrics to scroll or even scrolling; then the gold line follows the recording through play, seek, pause and Start over', async () => {
   assert.ok(dell, 'LYI1 ran');
   const d = dell.page;
   await d.setViewportSize({ width: 412, height: 915 });
   await openSong(d, 'Harbor Lights');
-  await d.waitForSelector('#si-body .sd-lyr-play');
-  assert.equal(await d.innerText('#si-body .sd-lyr-play'), '▶ Play along');
+  assert.equal(await songMenuText(d, '.sd-lyr-play'), 'Practice this song Lyrics scroll with the recording');
   await closeSong(d);
   await openSong(d, 'Salt and Rain');
-  await d.waitForSelector('#si-body .sd-lyr-sum');
-  assert.equal(await d.locator('#si-body .sd-lyr-play').count(), 0, 'no recording: no Play along');
+  assert.equal(await songMenuText(d, '.sd-lyr-nolink'), 'Practice this song Add a YouTube link first. Tap to add it', 'no recording: it says what it needs');
+  await songMenu(d, '.sd-lyr-nolink');
+  await d.waitForFunction(() => document.activeElement && document.activeElement.id === 'si-yt');   // …and goes there
   await closeSong(d);
   await openSong(d, 'Harbor Lights');
-  await d.click('#si-body .sd-lyr-play');
+  await songMenu(d, '.sd-lyr-play');
   await d.waitForSelector(PA + ' .yt-stub');
   await d.waitForSelector(PA + ' .pa-ask:not([hidden])');
-  assert.match(await d.innerText(PA + ' .pa-ask'), /The words aren't timed to this recording yet/);
+  assert.match(await d.innerText(PA + ' .pa-ask'), /These lyrics aren't set to scroll with this recording yet/);
   assert.ok(await d.isVisible(PA + ' .pa-settime'));
   await shot(d, 'phone-playalong-1-ask', ['dark']);
   // Play with even scrolling: 4 lines over the 100 s recording, one every 25 s; said plainly.
   await d.click(PA + ' .pa-even');
-  assert.match(await d.innerText(PA + ' .pa-note'), /No timing yet, so the words move at an even pace through the recording\. They won't match the singer exactly\./);
+  assert.match(await d.innerText(PA + ' .pa-note'), /Not set to scroll yet, so the words move at an even pace through the recording\. They won't match the singer exactly\./);
   assert.equal(await d.evaluate(() => window.__ytPlayer.state), 1, 'playing');
   await at(d, 0, 'The harbor hums a quiet tune');
   await at(d, 26, 'Under a borrowed paper moon');
   await at(d, 51, 'Copper lights on the water');
   await d.click(PA + ' .pa-x');
 
-  // Set the timing from Play along (whoever edits songs), tapped to the recording.
-  await d.click('#si-body .sd-lyr-play');
+  // Set lyrics to scroll from Play along (whoever edits songs), tapped to the recording.
+  await songMenu(d, '.sd-lyr-play');
   await d.waitForSelector(PA + ' .pa-ask:not([hidden])');
   await d.click(PA + ' .pa-settime');
   await d.waitForSelector('#oot-lyrtime .yt-stub');
   for (const tt of [10, 14, 18, 22, 26]) { await d.evaluate((x) => { window.__ytT = x; }, tt); await d.click('#oot-lyrtime .lt-next'); }
   await d.click('#oot-lyrtime .lt-save');
-  await waitForToast(d, (x) => /^Timing saved for Harbor Lights/.test(x.text));
+  await waitForToast(d, (x) => /^Lyrics set to scroll for Harbor Lights/.test(x.text));
 
   // Play along, synced: Song starts at 10 s, the lines at 14, 18, 22 and 26.
   await d.evaluate(() => { window.__ytT = 0; });
-  await d.click('#si-body .sd-lyr-play');
+  await songMenu(d, '.sd-lyr-play');
   await d.waitForSelector(PA + ' .yt-stub');
   await d.waitForFunction(() => !document.querySelector('#oot-playalong .pa-play').disabled);
   assert.equal(await d.locator(PA + ' .pa-ask:not([hidden])').count(), 0, 'timed: no question');
@@ -425,7 +429,7 @@ test('LYI3 Open lyrics page: beside the paste box when the song has a lyrics pag
   await J.openTab(d, 'songs', '#library-list');
   await addSong(d, 'Quay Street Waltz', 'Dee Vance', { lyrics: 'https://lyrics.example.test/dee-vance/quay-street-waltz' });
   await openSong(d, 'Quay Street Waltz');
-  await d.click('#si-body .sd-lyr-add');
+  await songMenu(d, '.sd-lyr-add');
   await d.waitForSelector('#oot-lyred .lyr-openpage');
   await dell.ctx.route('https://lyrics.example.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>(the lyrics page)</p>' }));
   await shot(d, 'phone-openpage');
@@ -437,7 +441,7 @@ test('LYI3 Open lyrics page: beside the paste box when the song has a lyrics pag
   await d.click('#oot-lyred .lyr-close');
   await closeSong(d);
   await openSong(d, 'Paper Moon');
-  await d.click('#si-body .sd-lyr-edit');
+  await songMenu(d, '.sd-lyr-edit');
   await d.waitForSelector('#oot-lyred .lyr-text');
   assert.equal(await d.locator('#oot-lyred .lyr-openpage').count(), 0, 'no lyrics page: no button');
   await d.click('#oot-lyred .lyr-close');

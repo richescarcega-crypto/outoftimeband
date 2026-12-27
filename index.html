@@ -437,7 +437,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <link rel="stylesheet" href="css/oot-accounts.css">
 <link rel="stylesheet" href="css/oot-sheets.css">
 <link rel="stylesheet" href="css/oot-colour-e.css"><link rel="stylesheet" href="css/oot-menu-consistency.css"><link rel="stylesheet" href="css/oot-splash.css">
-<link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css"><link rel="stylesheet" href="css/oot-sideways.css">
+<link rel="stylesheet" href="css/oot-contacts-card.css"><link rel="stylesheet" href="css/oot-tab-icons.css"><link rel="stylesheet" href="css/oot-setlist-perms.css"><link rel="stylesheet" href="css/oot-song-page.css"><link rel="stylesheet" href="css/oot-sideways.css">
 </head>
 <body>
 <!-- Request 279: the opening screen (css/oot-splash.css). Filled from what this phone last showed: the band's logo and
@@ -857,7 +857,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
   <div class="mo">
     <div class="moh" style="position:sticky;top:-18px;background:var(--n2);z-index:5;margin:-18px -14px 12px -14px;padding:14px 14px 10px 14px;border-bottom:1px solid var(--n3);align-items:flex-start;">
       <div style="flex:1;min-width:0;">
-        <div class="si-title-row"><div class="mot" id="si-title" style="white-space:normal;line-height:1.15;">Song info</div><button type="button" id="si-yt-icon" hidden aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button></div>
+        <div class="si-title-row"><div class="mot" id="si-title" style="white-space:normal;line-height:1.15;">Song info</div></div>
         <div id="si-artist-display" style="font-size:14px;color:#f5c518;margin-top:4px;font-family:'Exo 2',sans-serif;font-weight:400;"></div>
       </div>
       <button type="button" id="si-save-btn" class="si-head-save" onclick="saveSongInfo()">Save</button>
@@ -865,79 +865,61 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
       <button style="background:none;border:none;color:#8aa8d6;font-size:18px;cursor:pointer;padding:2px 6px;flex-shrink:0;line-height:1;" onclick="try{_cancelSongResourcesExternalRestore('song-details-closed');}catch(e){}clM('song-info-modal')" aria-label="Close song details">&#10005;</button>
     </div>
     <div id="si-body"></div>
-    <div class="mdi"></div>
-    <div id="si-edit-label" style="font-family:Russo One,sans-serif;font-size:9px;letter-spacing:2px;color:#4a6a9a;margin-bottom:10px;">Edit details</div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Title</div>
-      <input id="si-title-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
+    <!-- SONG-PAGE (Dec 27): the song first (name and artist in the header), then its facts, its notes and its links.
+         Everything you do with a song is in its ⋮ (js/oot-song-page.js). -->
+    <div id="si-names">
+      <div class="si-f"><label class="si-flabel" for="si-title-edit">Title</label>
+        <input id="si-title-edit" class="mi" placeholder="Song title" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)"></div>
+      <div class="si-f"><label class="si-flabel" for="si-artist-edit">Artist</label>
+        <input id="si-artist-edit" class="mi" placeholder="Artist name" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)"></div>
     </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Artist</div>
-      <input id="si-artist-edit" class="mi" style="width:100%;margin:0;font-size:13px;" placeholder="Artist name" autocapitalize="words" oninput="_ootTitleCaseLater(this)" onblur="_ootSuggestTitleCommit(this)">
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Keyboards / keys</span>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-        <span style="font-size:12px;color:#4a6a9a;" id="si-keys-lbl">No</span>
-        <div id="si-keys-toggle" onclick="toggleSongKeys()" style="width:36px;height:20px;border-radius:10px;background:#1a3a8a;position:relative;cursor:pointer;transition:background .2s;">
-          <div id="si-keys-knob" style="width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left .2s;"></div>
-        </div>
-      </label>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Key</span>
-      <input id="si-key" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. Am">
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">BPM</span>
-      <input id="si-bpm" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 120" type="number">
-    </div>
-    <div id="si-ts-row" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Time signature</span>
-      <span style="display:flex;align-items:center;gap:6px;">
-        <input id="si-ts-other" class="mi" style="display:none;width:64px;margin:0;padding:6px 8px;text-align:center;" placeholder="e.g. 7/4" maxlength="5" aria-label="Time signature, for example 7/4">
-        <select id="si-ts" aria-label="Time signature" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
+    <div id="si-facts">
+      <div class="si-f si-f-dur"><label id="si-dur-label" class="si-flabel" for="si-dur">Length</label>
+        <input id="si-dur" class="mi" placeholder="e.g. 3:30" inputmode="text" oninput="fmtDuration(this)" maxlength="5"></div>
+      <div class="si-f si-f-bpm"><label class="si-flabel" for="si-bpm">BPM</label>
+        <input id="si-bpm" class="mi" placeholder="e.g. 120" type="number"></div>
+      <div class="si-f"><label class="si-flabel" for="si-key">Key</label>
+        <input id="si-key" class="mi" placeholder="e.g. Am"></div>
+      <div class="si-f" id="si-ts-row"><span class="si-flabel">Time signature</span>
+        <span class="si-ts-wrap"><input id="si-ts-other" class="mi" style="display:none;" placeholder="e.g. 7/4" maxlength="5" aria-label="Time signature, for example 7/4">
+        <select id="si-ts" aria-label="Time signature">
           <option value="4/4">4/4</option><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="5/4">5/4</option>
           <option value="6/8">6/8</option><option value="7/8">7/8</option><option value="9/8">9/8</option><option value="12/8">12/8</option>
           <option value="other">Other…</option>
-        </select>
-      </span>
+        </select></span></div>
+      <div class="si-f"><label class="si-flabel" for="si-vocal">Lead vocal</label>
+        <select id="si-vocal"><option value="">Choose</option><option value="All">All</option></select></div>
+      <div class="si-f"><span class="si-flabel">Keyboards</span>
+        <label class="si-keys-cell">
+          <div id="si-keys-toggle" onclick="toggleSongKeys()"><div id="si-keys-knob"></div></div>
+          <span id="si-keys-lbl">No</span>
+        </label></div>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span class="si-flabel" style="color:#aaa;font-size:13px;">Lead vocal</span>
-      <select id="si-vocal" style="background:#060e1c;border:1px solid #1a3a8a;border-radius:6px;padding:6px 8px;color:#e8f0ff;font-family:Exo 2,sans-serif;font-size:12px;">
-        <option value="">-- Select --</option>
-        <option value="All">All</option>
-      </select>
-    </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <span id="si-dur-label" class="si-flabel" style="color:#aaa;font-size:13px;">Duration</span>
-      <input id="si-dur" class="mi" style="width:80px;margin:0;padding:6px 8px;text-align:center;" placeholder="3:30" oninput="fmtDuration(this)" maxlength="5">
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">YouTube link</div>
-      <input id="si-yt" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste YouTube URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <button onclick="clearYTLink()" class="si-clear-link" style="background:none;border:none;color:#ff9aa5;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px;padding:6px 0;font-family:Russo One,sans-serif;">&#10005; Clear saved link</button>
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Lyrics link</div>
-      <input id="si-lyrics" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="Paste lyrics URL here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
-      <div class="si-flabel" style="color:#aaa;font-size:13px;margin-bottom:6px;">Practice recording link</div>
-      <input id="si-practice" class="mi" style="width:100%;margin:0;font-size:11px;" placeholder="YouTube, Google Drive or Dropbox link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <div id="si-practice-hint" class="si-hint" style="font-size:13px;line-height:1.4;margin-top:6px;opacity:.8;">Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div>
-    </div>
-    <div style="padding:10px 0;border-bottom:1px solid #0d1f3a;">
+    <div class="sd-adds" id="si-adds" hidden><span class="si-flabel"></span><button type="button" class="sd-add-setlist"></button><button type="button" class="sd-add-reh"></button></div>
+    <div class="si-notes-sec">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;">
-        <div class="si-flabel" style="color:#aaa;font-size:13px;">Notes</div>
+        <div class="si-flabel">Notes</div>
         <div id="si-notes-toggle" style="display:flex;background:#0a1628;border:1px solid #1a3a8a;border-radius:6px;overflow:hidden;flex-shrink:0;">
-          <button type="button" id="si-notes-tab-band" onclick="setNotesMode('band')" style="background:#1a3a8a;border:none;color:#fff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">BAND</button>
-          <button type="button" id="si-notes-tab-mine" onclick="setNotesMode('mine')" style="background:transparent;border:none;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">MINE</button>
+          <button type="button" id="si-notes-tab-band" aria-pressed="true" onclick="setNotesMode('band')" style="background:#1a3a8a;border:none;color:#fff;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">Band</button>
+          <button type="button" id="si-notes-tab-mine" aria-pressed="false" onclick="setNotesMode('mine')" style="background:transparent;border:none;color:#8aa8d6;font-family:Russo One,sans-serif;font-size:10px;letter-spacing:1px;padding:5px 10px;cursor:pointer;">Mine</button>
         </div>
       </div>
       <div id="si-notes-hint" style="font-size:10px;color:#4a6a9a;margin-bottom:6px;font-style:italic;">Visible to everyone in the band.</div>
       <textarea id="si-notes" class="mi" style="width:100%;margin:0;font-size:13px;resize:vertical;min-height:64px;" placeholder="Anything to remember about this song..." rows="3" autocapitalize="sentences"></textarea>
+    </div>
+    <div id="si-links">
+      <div class="si-f"><label class="si-flabel" for="si-yt">YouTube link</label>
+        <div class="si-linkrow"><input id="si-yt" class="mi" placeholder="Paste YouTube link here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" id="si-yt-icon" class="si-linkbtn" hidden aria-label="Play on YouTube" title="Play on YouTube"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" focusable="false"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0000"/><polygon points="10,9 16,12 10,15" fill="#fff"/></svg></button></div>
+        <div class="si-hint">The version your band plays. Practice uses it.</div></div>
+      <div class="si-f" id="si-lyrics-row"><label class="si-flabel" for="si-lyrics">Lyrics link</label>
+        <div class="si-linkrow"><input id="si-lyrics" class="mi" placeholder="Paste lyrics link here" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" class="si-linkbtn sd-lyrics" hidden></button></div>
+        <div class="si-hint">A web page with the words.</div></div>
+      <div class="si-f"><label class="si-flabel" for="si-practice">Practice recording link</label>
+        <div class="si-linkrow"><input id="si-practice" class="mi" placeholder="YouTube, Google Drive or Dropbox link" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" class="si-linkbtn sd-practice" hidden></button></div>
+        <div id="si-practice-hint" class="si-hint">Your own recording? Put it in Google Drive or Dropbox, share it as "Anyone with the link", and paste the link here.</div></div>
     </div>
     <div id="si-action-row" style="display:flex;gap:7px;margin-top:14px;align-items:center;justify-content:flex-end;">
       <button id="si-yt-btn" title="Open YouTube" aria-label="Open YouTube" style="flex:0 0 auto;min-width:82px;background:linear-gradient(135deg,rgba(12,31,65,.92),rgba(7,18,39,.95));border:1px solid rgba(245,197,24,.34);border-radius:10px;padding:7px 8px;color:#fff;font-family:Russo One,sans-serif;font-size:9px;letter-spacing:.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 0 1px rgba(74,158,255,.12), inset 0 1px 0 rgba(255,255,255,.06);">
@@ -1254,7 +1236,7 @@ r305 adds scoped CSS-only non-Calendar header height normalization.
 <script src="js/oot-gig-store.js"></script><script src="js/oot-setlist-plan.js"></script><script src="js/oot-find-times.js"></script>
 <script src="js/oot-song-store.js"></script>
 <script src="js/oot-suggestions.js"></script><script src="js/oot-alert-tag.js"></script>
-<script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script><script src="js/oot-song-fixes.js"></script>
+<script src="js/oot-text-case.js"></script><script src="js/oot-song-lookup.js"></script><script src="js/oot-song-panel.js"></script><script src="js/oot-song-fixes.js"></script><script src="js/oot-song-page.js"></script>
 <script src="js/oot-chat-search.js"></script><script src="js/oot-profile-photo.js"></script><script src="js/oot-bandview.js"></script>
 <script src="js/oot-chat-store.js"></script>
 <script src="js/oot-beta-study.js"></script>

@@ -33,6 +33,7 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
 import { measure, ratios } from './contrast.mjs';
+import { songMenu } from './journeys.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -187,7 +188,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
 
   // ── a. Rich's "Now": length differs, BPM found, lyrics already linked. ──
   await openSong(rp, 'Now');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
   await shoot(rp, dec, '#si-lkone', 'a-now', low);
   if (!OLD) {
@@ -225,7 +226,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
 
   // ── b. BPM not found: still a card, with the reason. ──
   await openSong(rp, 'Back on the Chain Gang');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
   await shoot(rp, dec, '#si-lkone', 'b-no-bpm', low);
   if (!OLD) {
@@ -238,7 +239,7 @@ test('FR1 the Found online report: a card per field, Length, BPM and Lyrics firs
 
   // ── c. Everything new found; the title saved from a video's title is offered clean (not ticked). ──
   await openSong(rp, 'Since U Been Gone ( 4K | 60 Fps )');
-  await rp.click('#song-info-modal .sd-findmissing');
+  await songMenu(rp, '.sd-findmissing');
   await rp.waitForSelector('#si-lkone .lk-panel[data-state="done"]', { timeout: 30000 });
   await shoot(rp, dec, '#si-lkone', 'c-all-new', low);
   if (!OLD) {

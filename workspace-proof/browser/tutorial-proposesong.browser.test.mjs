@@ -468,7 +468,7 @@ test('TUT-P Suggest a song: Sam finds a version (length and lyrics page filled) 
   R.say(pat, 'accept');
   // TOAST LINE (Rich, Dec 13): "Neon Tide was added to the song list." is said while it's up, ringed (toastTap).
   await toastTap(R, P, pat, row.locator('.sg-accept'), 'Accept into Songs', 'added', /^Neon Tide was added to the song list\.$/);
-  await pp.waitForSelector('#song-info-modal.on .sd-add-setlist', { timeout: 10000 });
+  await pp.waitForSelector('#song-info-modal.on #si-facts', { timeout: 10000 });
   // Frame review (Dec 23): Length was ringed ~4 frames after an instant scroll. The page glides to Length..recording
   // while "Here's the song's page" is said, Length is ringed and held through "length", then BPM and the recording on
   // their words, with nothing scrolling.

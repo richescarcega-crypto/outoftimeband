@@ -162,7 +162,7 @@ test('CX1 one close everywhere: same size and X, top right, still there after sc
     ['song-editor', '#song-info-modal > .mo', async (p) => {
       await J.openTab(p, 'songs', '#song-search'); await p.fill('#song-search', 'Billie Jean'); await p.waitForTimeout(600);
       if (!(await p.locator('#song-info-modal.on').count())) await p.locator('#library-list .song-lib-card', { hasText: 'Billie Jean' }).first().locator('.song-card-title').click();
-      await p.waitForSelector('#song-info-modal.on .sd-summary');
+      await p.waitForSelector('#song-info-modal.on #si-facts');
     }],
     ['add-event', '#evm > .mo', async (p) => {
       await J.openTab(p, 'cal', '#sc-cal .dc'); await J.toMonth(p, E.months);

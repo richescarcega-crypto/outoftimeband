@@ -245,7 +245,7 @@ test('PK2 Add a song to two rehearsals and two setlists at once: tick boxes, a c
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', SONG); await page.waitForTimeout(600);
   await page.locator('#library-list .song-lib-card', { hasText: SONG }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-summary');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
 
   // ── ＋ Rehearsal: two tick boxes, none ticked ──
   await page.click('#song-info-modal .sd-add-reh');
@@ -310,7 +310,7 @@ test('PK2 Add a song to two rehearsals and two setlists at once: tick boxes, a c
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', SONG); await page.waitForTimeout(600);
   await page.locator('#library-list .song-lib-card', { hasText: SONG }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-summary');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
   await page.click('#song-info-modal .sd-add-reh');
   await page.waitForSelector('#oot-song-pick .sp-add');
   await shot(page, 'pk2-add-to-rehearsal-already-in-light');

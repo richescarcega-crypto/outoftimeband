@@ -208,7 +208,7 @@ test('GR1 Galaxy review: Import or paste songs preview, Add Song → Find, needs
   for (const t of ['Valerie', 'Harbor Lights', 'Paper Moon Waltz']) {
     const c = await findSong(page, t);
     await c.locator('.song-card-title').click();
-    await page.waitForSelector('#song-info-modal.on .sd-add-setlist');
+    await page.waitForSelector('#song-info-modal.on #si-facts');
     await page.click('#song-info-modal .sd-add-setlist');
     await page.locator('#oot-song-pick .sp-row', { hasText: 'November Party set' }).click();
     await page.click('#oot-song-pick .sp-add');   // ADD-DRAWER: nothing is written until Add

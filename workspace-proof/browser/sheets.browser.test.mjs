@@ -56,7 +56,7 @@ async function openSong(page, title) {
   await J.openTab(page, 'songs', '#song-search');
   await page.fill('#song-search', title); await page.waitForTimeout(600);
   if (!(await page.locator('#song-info-modal.on').count())) await page.locator('#library-list .song-lib-card', { hasText: title }).first().locator('.song-card-title').click();
-  await page.waitForSelector('#song-info-modal.on .sd-summary');
+  await page.waitForSelector('#song-info-modal.on #si-facts');
 }
 
 /** In the page: computed colours of the labels and titles inside the open sheet. */
