@@ -1,0 +1,137 @@
+{
+  "title": "Ask the Assistant",
+  "template": "2 (tutorial-kit.mjs: 824×1780, no burned captions, gold ring, whose-phone badge from CAST, Thu 6:20 PM, Harbor Street Band of five with its logo, band photo and profile photos)",
+  "voice": "af_bella (voice two)",
+  "band": "Harbor Street Band (fictional): Pat Rivera, Sam Okafor, Eli Brooks, Jo Marsh, Dana Reyes",
+  "leader": "Pat Rivera (fictional bandleader)",
+  "musician": "Sam Okafor (fictional bass player)",
+  "rules": "One tap per line, and every tap has its own line, said as it happens, at most 15 words, the button named as it reads on screen, no banned words (tutorial-kit.mjs checkScript). The last lesson in Help: its last line points to Help & tutorials (TS1), said over the app, not a card.",
+  "note": "ASSIST-LESSON-SCRIPT (Dec 26; the bandleader asked for a standalone Assistant lesson with the overview's Assistant section). Pat: Home ⋮ → Assistant → types a booked gig (the words are typed: a phone's speech recognition can't be filmed) → Best match New gig → Open New gig → Here's what I understood (Not quite: change type named) → Open the form → New gig, filled in (Tap any field to edit., gold empty fields) → Gig name edited → Add gig. Sam: Calendar → Sat Dec 26. Wording from js/oot-assist-ui.js; the live build's confirm card (OOT_ASSIST_CONFIRM) is on.",
+  "lines": [
+    {
+      "id": "hook",
+      "who": "pat",
+      "text": "Tell GigLine what you need, and it fills in the right form for you."
+    },
+    {
+      "id": "dots",
+      "who": "pat",
+      "text": "On Home, tap the three dots."
+    },
+    {
+      "id": "menu",
+      "who": "pat",
+      "text": "You can explore the other options any time, or find lessons in Help & tutorials."
+    },
+    {
+      "id": "open",
+      "who": "pat",
+      "text": "From the menu, tap Assistant.",
+      "taps": [
+        "Assistant"
+      ]
+    },
+    {
+      "id": "bar",
+      "who": "pat",
+      "text": "Tap the mic and say it, or type it, like you'd tell a bandmate."
+    },
+    {
+      "id": "type",
+      "who": "pat",
+      "text": "Here, Pat types a gig the band just booked."
+    },
+    {
+      "id": "best",
+      "who": "pat",
+      "text": "The best match is a new gig, with each detail it understood."
+    },
+    {
+      "id": "others",
+      "who": "pat",
+      "text": "If it guessed wrong, pick one of these instead."
+    },
+    {
+      "id": "opengig",
+      "who": "pat",
+      "text": "Tap Open New gig.",
+      "taps": [
+        "Open New gig"
+      ]
+    },
+    {
+      "id": "check",
+      "who": "pat",
+      "text": "It shows what it understood, before anything is filled in."
+    },
+    {
+      "id": "notquite",
+      "who": "pat",
+      "text": "If that's wrong, Not quite lets you pick another form."
+    },
+    {
+      "id": "openform",
+      "who": "pat",
+      "text": "It's right, so tap Open the form.",
+      "taps": [
+        "Open the form"
+      ]
+    },
+    {
+      "id": "form",
+      "who": "pat",
+      "text": "The New gig form is filled in. Tap any field to edit."
+    },
+    {
+      "id": "gold",
+      "who": "pat",
+      "text": "The gold fields are still empty. Fill them in, or leave them."
+    },
+    {
+      "id": "name",
+      "who": "pat",
+      "text": "To give the gig its own name, tap Gig name."
+    },
+    {
+      "id": "nametype",
+      "who": "pat",
+      "text": "Then type its name, Winter Ball."
+    },
+    {
+      "id": "add",
+      "who": "pat",
+      "text": "Nothing goes to the band until you tap Add gig.",
+      "taps": [
+        "Add gig"
+      ]
+    },
+    {
+      "id": "sam",
+      "who": "sam",
+      "text": "On Sam's phone, Sam taps Calendar at the bottom.",
+      "taps": [
+        "Calendar"
+      ]
+    },
+    {
+      "id": "sam2",
+      "who": "sam",
+      "text": "The Winter Ball is on Saturday, December 26, for the whole band."
+    },
+    {
+      "id": "sam3",
+      "who": "sam",
+      "text": "To see the details, Sam taps the 26th."
+    },
+    {
+      "id": "sam4",
+      "who": "sam",
+      "text": "Load-in 6:00 PM, show 8:00 PM, at the Lantern Room, just as Pat typed it."
+    },
+    {
+      "id": "last",
+      "who": "sam",
+      "text": "That's the last lesson. You'll find them all in Help & tutorials."
+    }
+  ]
+}

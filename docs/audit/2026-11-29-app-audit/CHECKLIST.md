@@ -6140,14 +6140,21 @@ again locally on a 390 × 844 phone and a 360-wide Android (emulators, a fiction
 - [ ] **ASSIST-POST-LINE-OTHER-FORMS** Only the Gig offer's button has the line saying who gets a phone alert; the
   rehearsal's Post proposal, an announcement's Post to the band and I'm busy's Mark unavailable don't say it yet.
   **Who gets stuck:** someone unsure whether bandmates are told. **Proof:** each form's line checked in its browser story.
-- [ ] **ASSIST-LESSON-REFILM** (re-film batch, with GIG-OFFER-LESSON-REFILM and OVERVIEW-ASSISTANT) Any lesson or
+- [x] **ASSIST-LESSON-REFILM** (re-film batch, with GIG-OFFER-LESSON-REFILM and OVERVIEW-ASSISTANT) Any lesson or
   overview take that shows the Assistant shows the old "What are you looking to do?" list, "Done — fill it in" and the
   old note. Re-film on the search bar: say it into the mic, Best match, Open <form>, the gold "+ Add …" fields, "Tap any
   field to edit.". **Proof:** the re-filmed takes' contact sheets show the bar and the Best match card.
-- [ ] **ASSIST-LESSON-SCRIPT** No lesson films the Assistant yet (LESSONS-STATUS 20, "Ask the Assistant", is out of the
+  - [x] Done Dec 27: the overview (rev 85ec1887) and the new Ask the Assistant lesson (rev b4b3c4df) film the search bar,
+    the Best match card, Open <form>, the gold "+ Add …" fields and "Tap any field to edit."
+- [x] **ASSIST-LESSON-SCRIPT** No lesson films the Assistant yet (LESSONS-STATUS 20, "Ask the Assistant", is out of the
   catalogue until it's live); its script must use the new screen (the list, "Prepare <form>", the gold "+ Add …"
   fields, "Tap any field to edit."; ASSIST-FIELDS-C and C2, Dec 26).
   **Proof:** the lesson's script.json taps checked by the kit against the screen.
+  - [x] Filmed Dec 27 (1:39, rev b4b3c4df, 10.2 MB): samples/tutorials/assistant, tutorial-assistant.browser.test.mjs (TUT-
+    ASSIST). Home ⋮ → Assistant, the search bar, Best match New gig, Or did you mean, Open New gig, Here's what I
+    understood, Not quite, Open the form, "Tap any field to edit.", the gold "+ Add …" fields, Gig name → Winter Ball,
+    Add gig; Sam's Calendar shows it on the 26th. Kit checks, TS-QUIET and the test pass; frames watched. Not in Help
+    yet: ASSIST-LESSON-HELP-ROW needs the bandleader's yes.
 - [ ] **ASSIST-REAL-ANDROID** The keyboard going down and the question at the top are proven in desktop Chromium at
   phone sizes only. **Proof:** the bandleader (or a beta tester) on Android Chrome dictates a gig, taps Fill the form,
   and sees the card and its buttons without scrolling; then Not quite → the choices in view.

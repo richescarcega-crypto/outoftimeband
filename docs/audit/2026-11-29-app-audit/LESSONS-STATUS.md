@@ -296,3 +296,24 @@ a re-film on an old fixture would pass every check. A cheap check: the kit stamp
 `tutorials/<id>.json` like the logo pack, and TS-LOGO's twin fails on a lesson filmed with another photo. (3) The
 "Play the show with no signal" lesson (Priority 3, item 15) films the test build; until 64f620c the live build's
 offline copy kept no scripts (OFFLINE-LIVE-STAMP), so what that lesson shows didn't happen on the live app.
+
+## Re-film batch Dec 26–27 (LESSON-REFILM-DEC26 in CHECKLIST)
+
+Filmed with the kit (template 2, Kokoro af_bella) on the branch build after the edae6ac publish, on local emulators
+with fictional bands. Each take passed the kit's checks, TS-QUIET and its lesson test, and its frames were watched.
+
+| Lesson (file) | Length | rev | What changed on screen |
+|---|---|---|---|
+| Start or join another band (`second-band`) | 5:02 | b650d25b | Bands label; the simple Band logo and Band photo sheets |
+| Split the gig pay (`pay`) | 2:04 | 78e07286 | New transaction; year totals; Pay ⋮ → Pay log |
+| Send a gig offer, then book it (`gig-offer`) | 1:50 | 33735d29 | Post to the band; Book it · Decline pair |
+| Remove someone from the band (`remove-member`) | 2:20 | 6a3c1f63 | Bands label |
+| Mark people paid, or report a pay mistake (`settle-up`) | 3:20 | 0b3fb258 | "4 bandmates to pay"; Pay ⋮ → Pay log |
+| Make and share a gig flyer (`flyer`) | 3:40 | 94c616ab | One Share; the Share flyer sheet; Band chat asks first |
+| Tell the band how to pay you (`pay-me`) | 1:15 | 05d542ce | "4 bandmates to pay" |
+| Call, text or email… (`contacts`) | 2:11 | 24e2301f | Compact strip; + Add contact at the top |
+| Add your band's logo and photo (`band-look`) | 2:40 | d0d657c7 | The simple Band logo and Band photo sheets |
+| Watch the overview (`overview`) | 9:23 | 85ec1887 | A featured Assistant section; gig offer and rehearsal vote cards; Bands; Contacts; Pay |
+| Read reminders and choose your alerts (`notifications`) | 2:19 | c936318d | The blue rehearsal vote card |
+| Find a rehearsal date everyone can make (`propose-rehearsal`) | 2:47 | de9af917 | Calendar ⋮ → Rehearsal proposals; tap the card (REH-CARD-TAP); the pinned delete can |
+| Ask the Assistant (`assistant`, new; not in Help until the bandleader says yes: ASSIST-LESSON-HELP-ROW) | 1:39 | b4b3c4df | Pat types a booked gig; Best match New gig; Open the form; names it Winter Ball; Add gig; Sam's Calendar |
