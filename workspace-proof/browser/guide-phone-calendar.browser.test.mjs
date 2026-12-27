@@ -56,7 +56,7 @@ test('GD-CAL Show me: Sam puts Pat\'s gig in his phone\'s calendar, tap by tap, 
   await sp.waitForFunction(() => /Pier Street Social/.test(document.getElementById('sc-home').innerText), null, { timeout: 20000 });
 
   await openGuide(J, sp, 'cal', 'phone-calendar', DIR);
-  assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^GIG IN YOUR NATIVE CALENDAR · STEP 1 OF 5$/);
+  assert.match((await sp.innerText('#oot-guide .gd-step')).trim().toUpperCase(), /^GIG IN YOUR PHONE’S CALENDAR APP · STEP 1 OF 5$/);
   await onStep(sp, 1, S[0], '#cgrid-wrap', DIR);
   if (when.months) await J.toMonth(sp, when.months);   // a swipe inside the ring
   await sp.click(`#cgrid-wrap .dc.has-gig[onclick="oDy(${when.day})"]`);

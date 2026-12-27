@@ -90,8 +90,8 @@ Watch the cut as a musician who has never seen the app. At every second you must
   ("Not sure what the marks mean?").
 - Name things precisely, every time:
   - **Calendar**: always say which one: "GigLine's Calendar" or "your phone's calendar app" (request 477, Dec 27: never
-    "native calendar"). On first mention, name the apps as a plain sentence, never in brackets: "That's the iPhone's
-    Calendar app or Google Calendar." The kits lint this.
+    "native calendar"). Where the phone's apps are named, name them once, as a plain sentence, never in brackets:
+    "That's the iPhone's Calendar app or Google Calendar." The kits lint this.
   - **Notices**: "On Sam's phone, a banner shows up on Home. Tap it." Never "Home says/shows". The kits lint this.
   - **Closing**: "Tap the X to close this screen." (Leave out "at the top right": the voice stumbles on it. Rich, Dec 14.) Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
   - **Button rows**: name every button in a row, in on-screen order, ringing each as it is named ("Copy link copies it…", "Text it opens…", "Share opens…").
