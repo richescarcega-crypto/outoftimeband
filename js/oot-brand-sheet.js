@@ -644,9 +644,12 @@
         x.drawImage(img, c.x * iw, c.y * ih, c.w * iw, c.h * ih, 0, 0, S, S); x.restore();
         x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 2 * dpr, 0, Math.PI * 2); x.lineWidth = 2 * dpr; x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
         var b2 = bar.getContext('2d'); b2.clearRect(0, 0, 84, 84); b2.drawImage(window._ootLogoCanvas(img, f), 0, 0, 84, 84);
-        var v = zoomToSlider(f.zoom, 1, ICON_MAX); iz.value = v; iz.style.setProperty('--v', (v / STEPS * 100) + '%');
-        match.hidden = !separate;
+        syncIconZoom();
       };
+      // ICON-ZOOM-AT-OPEN: the slider shows the icon's own zoom the moment the page opens; only the pictures wait for
+      // layout (a frame later). Left to that frame, a quick tap or a slow phone met the slider at its middle (2x).
+      function syncIconZoom() { var v = zoomToSlider(f.zoom, 1, ICON_MAX); iz.value = v; iz.style.setProperty('--v', (v / STEPS * 100) + '%'); match.hidden = !separate; }
+      syncIconZoom();
       iz.oninput = function () { f.zoom = sliderToZoom(iz.value, 1, ICON_MAX); separate = true; drawIcon(); };
       gestures(wrap, function (dx, dy) {
         var iw = m.img.naturalWidth, ih = m.img.naturalHeight, c = M.cropFromZoom(1, iw, ih, f.zoom, f.cx, f.cy);

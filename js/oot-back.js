@@ -35,7 +35,7 @@
 (function (root) {
   if (root.OOT_BACK) return;
   var H = root.history, doc = root.document;
-  var cfg = null, lastHref = '', cur = 0, ignore = 0, lowSince = 0, timer = null, lastIntent = 0, intentOn = null, stats = { pushes: 0, gestureFree: 0, pops: 0, ignored: 0, gone: 0 };
+  var cfg = null, lastHref = '', cur = 0, ignore = 0, lowSince = 0, timer = null, lastIntent = 0, intentOn = null, heldUntil = 0, stats = { pushes: 0, gestureFree: 0, pops: 0, ignored: 0, gone: 0 };
 
   function now() { return Date.now(); }
   function levels() { try { return Math.max(0, cfg.levels() | 0); } catch (e) { return 0; } }
@@ -45,10 +45,11 @@
     stats.pushes += 1; if (!activeTap()) stats.gestureFree += 1;
     try { H.pushState({ ootD: cur }, '', root.location.href); } catch (e) {}
   }
+  function held() { return heldUntil > now(); }
   /** Bring the history depth to (levels + 1 guard). Up at once (a tap is in progress); down only once the lower
       count has held for a moment, so a sheet that hands over to the next one doesn't give its entry away. */
   function sync(fromTap) {
-    if (!cfg) return;
+    if (!cfg || held()) return;
     lastHref = root.location.href;
     watchReturn();
     var want = levels() + 1;
@@ -70,6 +71,7 @@
   function later(ms) { if (timer) return; timer = setTimeout(function () { timer = null; sync(false); }, Math.max(20, ms | 0)); }
 
   function onPop(e) {
+    if (held()) return;
     var d = e && e.state && typeof e.state.ootD === 'number' ? e.state.ootD : 0;
     // Every entry is the same page: the address stays what the app last made it. An entry pushed while an invitation
     // or a notice link was in the address must not bring it back (BACK-URL: after joining, the invitation reappeared
@@ -148,6 +150,9 @@
   /** Start over (the person went somewhere, or finished a job): everything above a running walkthrough goes. */
   function dropAll() { var g = guideRunning(); rets = g >= 0 ? rets.slice(0, g + 1) : []; }
 
+  // Each press of a finger, mouse button or key: a click from a new press is a new tap, however soon it comes.
+  var presses = 0;
+  ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(function (k) { doc.addEventListener(k, function (e) { if (e.isTrusted) presses += 1; }, true); });
   doc.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -165,12 +170,15 @@
     // A tab in the tab bar, or the trail's ‹ Back to …: the person went somewhere; nothing to come back to.
     if (!reopening && t.closest('[id^="tb-"], #oot-trail-back')) dropAll();
     // A tap elsewhere before the row's screen came up (the row opened a panel in the tab, and the person carried on
-    // from there): that row isn't where the next screen came from.
+    // from there): that row isn't where the next screen came from. Any later press counts, however quick (MENU-RETURN-
+    // FAST: it waited 50 ms, so a tap that soon kept the row, and a ⋮ menu opened in the panel then brought the
+    // Calendar ⋮ back over the list when it closed); only a click from the row's own press is passed over.
     var lastR = rets[rets.length - 1];
-    if (lastR && !lastR.child && now() - lastR.at > 50 && !(lastR.bd.isConnected && lastR.bd.contains(t))) rets.pop();
+    if (lastR && !lastR.child && lastR.press !== presses && !(lastR.bd.isConnected && lastR.bd.contains(t))) rets.pop();
     var row = t.closest(ROW), bd = row && row.closest('.oot-action-backdrop');
     if (bd) {
-      pushRet(bd, bd._ootReopen ? function () { bd._ootReopen(); var all = doc.querySelectorAll('.oot-action-backdrop'); return all.length ? all[all.length - 1] : null; } : function () { doc.body.appendChild(bd); return bd; }, '.oot-action-sheet');
+      var nr = pushRet(bd, bd._ootReopen ? function () { bd._ootReopen(); var all = doc.querySelectorAll('.oot-action-backdrop'); return all.length ? all[all.length - 1] : null; } : function () { doc.body.appendChild(bd); return bd; }, '.oot-action-sheet');
+      nr.press = presses;
     }
     // FIND-BACK: Find anything → Take me there (or a song, gig, mate or lesson it found) → close it → Find, same words.
     var fgo = t.closest('#oot-find .fnd-go, #oot-find .fnd-body [data-l], #oot-find .fnd-body [data-k]');
@@ -308,10 +316,37 @@
     var mo = new MutationObserver(function () { var r = rets[rets.length - 1]; if (r && r.child && !reopening && !shown(r.child)) watchReturn(); later(60); });
     var start = function () { mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] }); later(60); };
     if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
+    // UPD-STUCK: a page load started here (location.replace, reload, a link to another page): leave the history alone
+    // until it arrives. Phone, mail and download links don't count; a load that never leaves frees it after 15 s, a page
+    // restored from the back-forward cache at once.
+    var navSeenAt = 0;
+    try {
+      if (root.navigation && root.navigation.addEventListener) {
+        root.navigation.addEventListener('navigate', function (e) {
+          if (e && e.destination && !e.destination.sameDocument) navSeenAt = now();
+          if (e && e.destination && !e.destination.sameDocument && e.navigationType !== 'traverse' && !e.downloadRequest && /^https?:/.test(e.destination.url || '')) hold(15000);
+        });
+      }
+    } catch (e) {}
+    // RELOAD-RACE (Dec 27): a load the browser starts itself (pull down to refresh, the reload button) sends no navigate
+    // event, only beforeunload. Closing a card and pulling down at once lost the refresh: the card's entry was given back
+    // with history.go(-1) 0.26 s later, which cancels the load still on its way. A navigate event just before (a page
+    // load, or a phone, mail or text link that leaves the page here) has already decided. Coming back to the page still
+    // here (a link another app opened, where the browser has no navigate event) frees it at once.
+    var unloadHold = 0;
+    root.addEventListener('beforeunload', function () { if (!navSeenAt || now() - navSeenAt > 1000) { hold(15000); unloadHold = heldUntil; } });
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden || !unloadHold) return; if (heldUntil === unloadHold) heldUntil = 0; unloadHold = 0; });
+    root.addEventListener('pageshow', function (e) { if (e && e.persisted && heldUntil !== Infinity) heldUntil = 0; });
+  }
+  /** Leave the history alone: for good (no ms: the page is leaving), or for ms. */
+  function hold(ms) {
+    heldUntil = ms ? Math.max(heldUntil, now() + ms) : Infinity;
+    if (timer) { clearTimeout(timer); timer = null; }
+    lowSince = 0;
   }
 
   root.OOT_BACK = {
-    install: install, sync: function () { sync(false); }, depth: function () { return cur; },
+    install: install, sync: function () { sync(false); }, depth: function () { return cur; }, hold: function () { hold(0); },
     /** The app said a job finished (its note: Posted, Saved, Sent, Copied…) on a screen opened from a menu: closing
         that screen afterwards goes on from the tab, not back to the menu (the job is done, as after a Save). */
     finished: function (msg) {

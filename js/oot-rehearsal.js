@@ -507,7 +507,7 @@
     'proposal.confirm': 'Confirmed rehearsal',
     'proposal.remind': 'Reminded',
     'proposal.repropose': 'Re-proposed',
-    'proposal.delete': 'Deleted expired proposal',
+    'proposal.delete': 'Deleted proposal',
     'proposal.autoremind': 'Automatic reminder',
     'rehearsal.cancel': 'Canceled rehearsal',
     'notice.cancel': 'Cancellation notice',
@@ -919,6 +919,27 @@
         });
       },
 
+      /**
+       * REH-DELETE (approved Dec 26): delete a proposal for the whole band, votes and all (they are on it), with an
+       * activity line naming it, in one transaction. The proposer, an owner or an admin; open (expired too) or canceled;
+       * a confirmed one stays (its rehearsal is canceled from the Calendar). Resolves { already, voted } where voted is
+       * everyone else who had answered (the question names them before this runs).
+       */
+      remove: function (id) {
+        return inTx(function (tx) {
+          var ref = db().doc(P + '/proposals/' + requireId(id));
+          return tx.get(ref).then(function (snap) {
+            if (!snap.exists) return { already: true, voted: [] };
+            var fresh = Object.assign({}, snap.data() || {}, { id: snap.id });
+            if (!isManager(fresh)) throw rehError('permission-denied', 'Only the person who proposed it, an owner or an admin can delete this proposal');
+            if (fresh.status === 'confirmed') throw rehError('closed', 'This rehearsal is confirmed: cancel it from the Calendar');
+            tx.delete(ref);
+            activityDoc(tx, 'proposal.delete', fresh.id, 'deleted ' + (fresh.title || 'Rehearsal'));
+            return { already: false, voted: Object.keys(fresh.responses || {}).filter(function (m) { return hasResponded(fresh, m) && m !== str(session.memberId); }).sort() };
+          });
+        });
+      },
+
       /** Delete an expired proposal from history (the proposer, an owner or an admin). */
       removeExpired: function (id) {
         return inTx(function (tx) {
@@ -973,7 +994,7 @@
       isManager: function () { return false; }, canPropose: function () { return false; }, list: function () { return []; },
       get: function () { return null; }, reminders: function () { return []; }, activity: function () { return []; },
       listen: function () { return function () {}; }, create: rej, vote: rej, edit: rej, cancel: rej, confirm: rej,
-      cancelConfirmed: rej, cancelRehearsal: rej, logActivity: rej, notices: function () { return []; }, markNoticeSeen: rej, remind: rej, sweep: function () { return Promise.resolve([]); }, dispose: function () {}
+      cancelConfirmed: rej, cancelRehearsal: rej, remove: rej, logActivity: rej, notices: function () { return []; }, markNoticeSeen: rej, remind: rej, sweep: function () { return Promise.resolve([]); }, dispose: function () {}
     };
   }
   function resolveBandId(config) {

@@ -18,7 +18,7 @@
   'use strict';
 
   var RELEASES = [
-    { date: '2026-12-26-2', notes: [
+    { date: '2026-12-27', notes: [
       'Rehearsal votes are on Home now, in a blue card under any gig offer. Tap Yes, Maybe or Can\'t right there, or Choose dates when there are several. The card then shows your answer, with Change my answer.',
       'Whoever proposed a rehearsal, and the band\'s owner and admins, see on Home who\'s still to answer, with See who\'s in and a link to nudge them.',
       'Pay is calmer: one card with the band\'s pay and your pay this year, and one button, + New transaction, for Split gig pay, Reimbursement or Other income (tips and merch). Who\'s owed is one short line you tap to open, and the Pay log is in Pay ⋮.',

@@ -312,6 +312,8 @@
         if (web) c.web = web.slice(0, 200);
       }
       try { win._knownContactIds[String(id)] = true; } catch (e) {}   // added here: no "New contact added" banner on your own phone
+      // ADD-AT-TOP: the list brings a new contact into view once it arrives (the button stays up top, so the row may be far down).
+      if (!wasEditing) { justAdded = String(id); win.clearTimeout(addedT); addedT = win.setTimeout(function () { justAdded = ''; }, 15000); }
       var saved = win._ootBandWrite(function () { return win._ootBandScopedCollection('contacts').doc(String(id)).set(c); }, 'contact');
       // Private bands: like every other save, a green note once the band has it (Dec 13: Add contact showed nothing).
       if (bandMode() && win._ootAfterWrite) {
@@ -336,7 +338,7 @@
     var CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>';
     var MAG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
     var AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
-    var query = '', seq = [];
+    var query = '', seq = [], justAdded = '', addedT = 0;
     /** The Contacts strip on Mates (MATES-CONTACTS-COMPACT, option A): CONTACTS and a 40px round chevron button, like
      *  the roster's ⋮ (gold while open). No role chips and no count (the bandleader, Dec 26). A band with no contacts
      *  yet still gets one line saying what Contacts is for. */
@@ -366,8 +368,8 @@
     /** Scroll Mates so `y` (a point on screen) sits just under the stuck Contacts strip and search box. */
     function scrollToY(y, extra) {
       var body = bandBody(), el = $('contacts-list'); if (!body || !el) return;
-      var s = el.querySelector('.ct-search');
-      var want = body.getBoundingClientRect().top + stickTop() + (s ? s.offsetHeight + 10 : 0) + (extra || 0);
+      var s = el.querySelector('.ct-strip');
+      var want = body.getBoundingClientRect().top + stickTop() + (s ? s.offsetHeight : 0) + (extra || 0);
       body.scrollTop = Math.max(0, body.scrollTop + y - want);
     }
     /** The A–Z fits the part of the screen below the search box: 27 letters, at most 20px each. */
@@ -445,15 +447,41 @@
     }
     function searchBox() {
       var s = doc.createElement('div'); s.className = 'ct-search'; s.setAttribute('role', 'search');
-      s.innerHTML = '<span class="ct-search-ico">' + MAG + '</span><input id="ct-search-input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search contacts" placeholder="Search name, role, phone, email">' +
+      s.innerHTML = '<span class="ct-search-ico">' + MAG + '</span><input id="ct-search-input" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search contacts" placeholder="Search contacts">' +
         '<button type="button" class="ct-search-x" aria-label="Clear search" hidden>\u00d7</button>';
       var inp = s.querySelector('input'); inp.value = query;
       inp.addEventListener('input', function () { query = inp.value; applyQuery(true); });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Escape' && inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; query = ''; applyQuery(); } else if (e.key === 'Enter') inp.blur(); });
       s.querySelector('.ct-search-x').addEventListener('click', function (e) { e.stopPropagation(); inp.value = ''; query = ''; applyQuery(); inp.focus(); });
       // The wrap is what sticks: a solid strip of the list's own colour, so no card shows round the box's corners.
-      var w = doc.createElement('div'); w.className = 'ct-search-wrap'; w.appendChild(s);
+      var w = doc.createElement('div'); w.className = 'ct-strip ct-search-wrap'; w.appendChild(s);
       return w;
+    }
+    /** ADD-AT-TOP (the bandleader, Dec 26: "the add contacts button needs to be and remain at the top no matter how many
+     *  contacts you have"): + Add contact moves from the foot of the list into the strip that sticks under CONTACTS.
+     *  Under SEARCH_FROM contacts it is a full-width row; from SEARCH_FROM a compact "+ Add" beside the search box. The
+     *  one #contacts-add-btn from index.html is moved here, so there is never a second one at the bottom. */
+    function addInto(strip, compact) {
+      var wrap = $('contacts-add-btn'); if (!wrap) return strip;
+      var b = wrap.querySelector('button');
+      if (b) { b.textContent = compact ? '+ Add' : '+ Add contact'; b.setAttribute('aria-label', 'Add contact'); }
+      wrap.classList.toggle('is-compact', !!compact);
+      strip.appendChild(wrap);
+      return strip;
+    }
+    function addStrip() { var w = doc.createElement('div'); w.className = 'ct-strip ct-add-only'; return addInto(w, false); }
+    /** A contact just added on this phone: scroll it into view below the strip (the list may be long). */
+    function showJustAdded() {
+      if (!justAdded) return;
+      var el = $('contacts-list'), body = bandBody(); if (!el || !body) return;
+      var card = el.querySelector('[data-contact-id="' + justAdded + '"]'); if (!card) return;
+      justAdded = '';
+      win.setTimeout(function () {
+        var s = el.querySelector('.ct-strip'), b = body.getBoundingClientRect(), r = card.getBoundingClientRect();
+        var top = b.top + stickTop() + (s ? s.offsetHeight : 0) + 8, bottom = b.bottom - 8;
+        if (r.top >= top && r.bottom <= bottom) return;
+        body.scrollTop = Math.max(0, body.scrollTop + r.top - top);
+      }, 60);
     }
     win.rContacts = function () {
       var el = $('contacts-list'); if (!el) return;
@@ -461,20 +489,23 @@
       win._ootContactsPillText();
       // Typing in the search box survives a new contact arriving or a row opening (both draw the list again).
       var act = doc.activeElement, typing = act && act.id === 'ct-search-input', caret = typing ? act.selectionStart : 0;
+      var keep = $('contacts-add-btn'); if (keep && el.contains(keep)) el.parentNode.insertBefore(keep, el.nextSibling);   // not wiped with the list
       el.innerHTML = ''; seq = [];
       el.classList.remove('has-az');
       el.style.setProperty('--ct-stick', stickTop() + 'px');
       if (!contacts.length) {
         query = '';
-        el.innerHTML = bandMode()
+        el.appendChild(addStrip());
+        el.insertAdjacentHTML('beforeend', bandMode()
           ? '<div class="oot-first" data-contacts-state="empty"><b>No contacts yet.</b> Venues, sound techs, promoters — people you call. Contacts don\'t join the band; to add a bandmate, use <b>Mates ⋮ → Invite a musician</b>. Tap <b>+ Add contact</b> to save one.</div>'
-          : '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>';
+          : '<div style="color:#aaa;font-style:italic;padding:8px;font-size:13px;">No contacts yet.</div>');
         return;
       }
       var list = sorted(contacts), n = list.length, many = n >= AZ_FROM;
-      if (n < SEARCH_FROM) query = '';
+      if (justAdded && list.some(function (c) { return String(c.id) === justAdded; })) query = '';   // a search would hide it
+      if (n < SEARCH_FROM) { query = ''; el.appendChild(addStrip()); }
       else {
-        el.appendChild(searchBox());
+        el.appendChild(addInto(searchBox(), true));
         var found = doc.createElement('div'); found.className = 'ct-found'; found.setAttribute('role', 'status'); found.hidden = true; el.appendChild(found);
       }
       if (many) { var have = {}; list.forEach(function (c) { have[letterOf(c.name)] = 1; }); el.appendChild(azNav(have)); }
@@ -554,6 +585,7 @@
       applyQuery();
       if (many) fitAz();
       if (typing) { var inp = $('ct-search-input'); if (inp) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(caret, caret); } catch (e) {} } }
+      showJustAdded();
     };
     win.addEventListener('resize', function () { if ($('ct-az')) fitAz(); });
 

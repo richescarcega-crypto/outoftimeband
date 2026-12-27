@@ -9,8 +9,17 @@
  *   Voted         The same card, the same size: "✓ You said Yes · N of M have answered" and "Change my answer" (the vote
  *                 sheet). No red. About a day (24 h) after the vote it folds into the small rehearsal tile, which reads
  *                 "You said Yes · N of M answered" (js/oot-app.js _ootVoteHome).
- *   Proposer,     "Rehearsal vote · N of M answered" · "Still to answer: Jo and Alex" (A to Z) · See who's in › (the
- *   owner, admin  proposal's status) · a small "Nudge Jo and Alex" link (the existing Nudge sheet).
+ *   Proposer,     "Rehearsal vote · N of M answered" · "Still to answer: Jo and Alex" (A to Z) · a small "Nudge Jo and
+ *   owner, admin  Alex" link (the existing Nudge sheet).
+ *
+ * REH-CARD-TAP (Dec 26, the bandleader: "When I tap the rehearsal proposal ... nothing opens up there's no way to delete it
+ * view it edit it"): the whole card opens the proposal (its status sheet, as Calendar ⋮ → Rehearsal proposals → the title
+ * does): the votes per date, Vote / Change vote, and for the proposer, an owner or an admin the proposal's ⋮ (Edit,
+ * Re-propose), Confirm and the red Delete can pinned at the sheet's foot (REH-DELETE). A › in the card's top line says so (a real button, for keyboards and screen readers) and
+ * the card lightens a little while pressed. The leader's "See who's in ›" row opened the same sheet; the bandleader
+ * (Dec 26): "I think we don't need the [See who's in] part I think we just need to be able to tap anywhere on that
+ * proposal and have that screen show up", so it is gone: one way in. Yes · Maybe · Can't, Choose dates, Change my
+ * answer, Nudge and "N more open" keep their own jobs (their taps never also open the proposal).
  *
  * One card, like the gig offer card: the proposal that asks me first (owed, soonest date), then one I manage, then one I
  * voted on in the last day. Other open proposals show as "N more open ›" (Calendar ⋮ → Rehearsal proposals).
@@ -40,6 +49,11 @@
   var css = [
     '#home-rehvote{box-sizing:border-box;width:100%;margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(79,155,255,.6);border-left:3px solid #4f9bff;background:linear-gradient(135deg,rgba(79,155,255,.20),rgba(6,14,28,.92));color:#fff;font:500 14px/1.35 "Exo 2",sans-serif;flex-shrink:0;}',
     '#home-rehvote[hidden]{display:none!important;}',
+    '#home-rehvote{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:filter .12s;}',
+    '#home-rehvote:active:not(:has(button:active)){filter:brightness(1.18);}',
+    '#home-rehvote .rvc-k>span:first-child{flex:1;min-width:0;}',
+    '#home-rehvote .rvc-go{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px -2px;padding:0;border:0;border-radius:50%;background:none;color:#b3d8ff;font:400 24px/1 "Exo 2",sans-serif;cursor:pointer;}',
+    '#home-rehvote .rvc-go::before{content:"\\203A";}',
     '#home-rehvote[data-mode="owe"]{border-left-color:#ff5a78;}',
     '#home-rehvote .rvc-k{display:flex;justify-content:space-between;align-items:center;gap:8px;font:400 13px/1.2 "Russo One",sans-serif;letter-spacing:.6px;color:#b3d8ff;}',   // DA1: 5:1 on the card's blue where it meets Home's blue (#8cc4ff read 4.1:1)
     '#home-rehvote .rvc-tag{flex:0 0 auto;font:800 11px/1.2 "Exo 2",sans-serif;letter-spacing:.3px;color:#fff;background:#d62839;border-radius:10px;padding:2px 8px;}',
@@ -70,7 +84,9 @@
     'body.light #home-rehvote .rvc-done{color:#0b2a5c;background:#f5f9ff;border-color:#9dbdf0;}',
     'body.light #home-rehvote .rvc-tick{color:#047a5a;}',
     'body.light #home-rehvote .rvc-cnt{color:#4a5a78;}',
-    'body.light #home-rehvote .rvc-lnk{color:#1a56b0;}'
+    'body.light #home-rehvote .rvc-lnk{color:#1a56b0;}',
+    'body.light #home-rehvote .rvc-go{color:#1a56b0;}',
+    'body.light #home-rehvote:active:not(:has(button:active)){filter:brightness(.95);}'
   ].join('\n');
   function inject() {
     if (doc.getElementById('oot-rvc-style')) return;
@@ -132,24 +148,24 @@
     if (!v) { el.hidden = true; el.removeAttribute('data-mode'); el.removeAttribute('data-html'); el.innerHTML = ''; return null; }
     var p = v.p, s = v.s, html = '', single = (s.options || []).length === 1;
     var what = '<div class="rvc-what">' + esc(whatLine(p, s)) + '</div>';
+    var go = '<button type="button" class="rvc-go" aria-label="Open proposal: ' + esc(p.title || 'Rehearsal') + '"></button>';   // the › is drawn by CSS, so the card's words stay its words
     var more = v.more ? '<button type="button" class="rvc-lnk rvc-more">' + v.more + ' more open ›</button>' : '';
     if (v.mode === 'owe') {
-      html = '<div class="rvc-k"><span>Rehearsal vote — can you make it?</span><span class="rvc-tag">Vote needed</span></div>' + what +
+      html = '<div class="rvc-k"><span>Rehearsal vote — can you make it?</span><span class="rvc-tag">Vote needed</span>' + go + '</div>' + what +
         '<div class="rvc-sub">From ' + esc(first(p.proposedBy)) + ' · ' + (p.answerBy && R().prettyDate ? '<span class="rvc-by">vote by ' + esc(R().prettyDate(p.answerBy)) + '</span>' : esc(count(s)) + ' answered') + '</div>' +
         (single
           ? '<div class="rvc-btns">' + ['yes', 'maybe', 'no'].map(function (a) { return '<button type="button" class="rvc-ans" data-answer="' + a + '">' + LABEL[a] + '</button>'; }).join('') + '</div>'
           : '<button type="button" class="rvc-open rvc-choose">Choose dates <span aria-hidden="true">›</span></button>') +
         (more ? '<div class="rvc-links">' + more + '</div>' : '');
     } else if (v.mode === 'voted') {
-      html = '<div class="rvc-k"><span>Rehearsal vote — can you make it?</span></div>' + what +
+      html = '<div class="rvc-k"><span>Rehearsal vote — can you make it?</span>' + go + '</div>' + what +
         '<div class="rvc-sub">From ' + esc(first(p.proposedBy)) + '</div>' +
         '<div class="rvc-done" role="status"><span class="rvc-tick" aria-hidden="true">✓</span><span class="rvc-mine">' + esc(call('_ootMyRehAnswer', p, s) || '') + '</span><span class="rvc-cnt">· ' + esc(count(s)) + ' have answered</span></div>' +
         '<div class="rvc-links">' + more + '<button type="button" class="rvc-lnk rvc-change">Change my answer</button></div>';
     } else {
       var nudge = s.owed.filter(function (id) { return String(id) !== me(); });
-      html = '<div class="rvc-k"><span>Rehearsal vote · ' + esc(count(s)) + ' answered</span></div>' + what +
+      html = '<div class="rvc-k"><span>Rehearsal vote · ' + esc(count(s)) + ' answered</span>' + go + '</div>' + what +
         '<div class="rvc-sub">' + (s.owed.length ? 'Still to answer: ' + esc(andList(s.owed)) : 'Everyone has answered: confirm a date.') + '</div>' +
-        '<button type="button" class="rvc-open rvc-see">See who’s in <span aria-hidden="true">›</span></button>' +
         (more || nudge.length ? '<div class="rvc-links">' + more + (nudge.length ? '<button type="button" class="rvc-lnk rvc-nudge">Nudge ' + esc(nudge.length <= 3 ? andList(nudge) : nudge.length + ' bandmates') + '</button>' : '') + '</div>' : '');
     }
     var key = v.mode + ':' + p.id + ':' + html;
@@ -172,7 +188,10 @@
       });
       on('.rvc-choose', function () { call('_ootRehOpenVote', id); });
       on('.rvc-change', function () { call('_ootRehOpenVote', id); });
-      on('.rvc-see', function () { call('_ootOpenProposalStatus', id); });
+      on('.rvc-go', function () { call('_ootOpenProposalStatus', id); });
+      // REH-CARD-TAP: anywhere else on the card (the title, the date, the names) opens the same proposal; the card's own
+      // buttons stop their taps, so a vote or a nudge never also opens it.
+      el.onclick = function (e) { if (e.target && e.target.closest && e.target.closest('button')) return; call('_ootOpenProposalStatus', id); };
       on('.rvc-nudge', function () { call('_ootRehOpenRemind', id); });
       on('.rvc-more', function () { call('_ootOpenProposals'); });
     }
