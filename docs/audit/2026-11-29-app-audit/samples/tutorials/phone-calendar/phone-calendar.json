@@ -1,36 +1,20 @@
 {
- "seconds": 147.2,
+ "seconds": 141.8,
  "voices": [
   "af_bella"
  ],
- "len": "2:27",
- "rev": "90741a07",
+ "len": "2:21",
+ "rev": "e17bba48",
  "logo": "786adb65",
  "photo": "ae908326",
- "cues": 31,
+ "cues": 30,
  "zooms": 0,
  "segments": [
   {
    "who": "sam",
    "off": 0,
-   "len": 147.2,
+   "len": 141.8,
    "zooms": 0
   }
- ],
- "labels": [
-  "+ Add event",
-  "A bandmate…",
-  "Agenda",
-  "Bands",
-  "Date",
-  "From",
-  "Full band schedule",
-  "Mates",
-  "Month",
-  "Musician",
-  "Note (only you)",
-  "Open in Maps",
-  "Save",
-  "What"
  ]
 }

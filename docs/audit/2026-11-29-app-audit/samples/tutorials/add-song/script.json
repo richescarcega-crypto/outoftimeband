@@ -84,7 +84,7 @@
   {
    "id": "miss",
    "who": "pat",
-   "text": "The app doesn't look up a song's key, so its box stays empty."
+   "text": "If a detail isn't found, its box stays empty, like this key."
   },
   {
    "id": "typein",

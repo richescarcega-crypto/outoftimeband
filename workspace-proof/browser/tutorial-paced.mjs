@@ -68,7 +68,7 @@ export function paced(R) {
     const el = typeof sel === 'string' ? s.page.locator(sel).first() : sel;
     note();
     await el.waitFor({ state: 'visible', timeout: 15000 });
-    if (label) { if (R.saveCheck) R.saveCheck(label); await R.sameLabel(s, labelSel || el, label); }
+    if (label) await R.sameLabel(s, labelSel || el, label);
     // The kit's tap (tutorial-action.mjs) already rings the target until the line is said and at least 1.8 s, and
     // holds the new screen 2 s after it; adding this file's own holds on top doubled them (4 s after every tap).
     await toastsGone(s.page);

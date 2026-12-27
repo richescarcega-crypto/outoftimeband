@@ -122,9 +122,7 @@ export function richRules(R, L) {
       // A pair's optional third item runs just before its word (e.g. a glide to a part below the fold, chat take-41
       // review: the kit's ring jumped the sheet 272 px in a frame), so the ring still starts as the word starts.
       for (let k = 0; k < pairs.length; k++) {
-        // TAKE-QA G (book-gig review, Dec 27): the first thing is ringed as the line starts, not at its word, so no line
-        // about something on screen runs unringed (a line's opening words lead into what it rings).
-        const ws = k === 0 ? 0 : Math.max(0, L.wordStart(id, at[k]) - 0.05);
+        const ws = Math.max(0, L.wordStart(id, at[k]) - 0.05);
         if (pairs[k][2]) { await R.until(Math.max(0, ws - (pairs[k][3] || 0.8)) / d); await pairs[k][2](); }
         await R.until(ws / d); await ring(pairs[k][0]);
       }

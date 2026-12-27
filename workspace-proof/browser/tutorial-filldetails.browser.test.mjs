@@ -87,12 +87,10 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await songStandIns(sam.ctx, NO_TEMPO);
   const sp = sam.page;
   void init;
-  // Request 480 (T1): Add a song with its recording and lyrics comes just before this lesson in Help and ends with
-  // Saltwater Shuffle as song 45, so the band has it here too (seeded as that lesson's Save leaves it).
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: [...NEW_BATCH.map((x) => 'harbor-song:' + x), 'set-pier'], added: ['saltshuffle'] });
-  // TRUTH: the band has its other 40 songs and Saltwater Shuffle, every detail filled, and none of the four yet.
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: [...NEW_BATCH.map((x) => 'harbor-song:' + x), 'set-pier'] });
+  // TRUTH: the band has its other 40 songs, every detail filled, and none of the four yet.
   { const lib0 = Object.values(await listDocs(testEnv, `bands/${bands.harbor}/library`));
-    assert.equal(lib0.length, HARBOR_SONGS.length - NEW_BATCH.length + 1);
+    assert.equal(lib0.length, HARBOR_SONGS.length - NEW_BATCH.length);
     assert.ok(!lib0.some((x) => SONGS.some((s) => s.title === x.title)), 'the four are new'); }
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
@@ -152,9 +150,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await RR.along(pat, 'searchagain', [[again, 'Find missing details']]);
   // Each blank is its own button: BPM opens the song at its empty BPM box (no Setlists → Songs → song detour).
   R.say(pat, 'fillin');
-  // Timing review polish (35.7 s): the ring covered half of the "BPM · Tap tempo" button; the whole button is ringed and
-  // tapped, its word BPM checked against the line.
-  { const chip = smRow.locator('.sm-chip[data-f="bpm"]'); await P.tap(pat, chip, 'BPM', chip.locator('.sm-cl')); }   // review: the mark on the chip's word BPM (same button)   // the chip's own word; "· Tap tempo" beside it is a hint
+  await P.tap(pat, smRow.locator('.sm-chip[data-f="bpm"] .sm-cl'), 'BPM');   // review: the mark on the chip's word BPM (same button)   // the chip's own word; "· Tap tempo" beside it is a hint
   await p.waitForSelector('#song-info-modal.on #si-bpm');
   const bpm = p.locator('#song-info-modal #si-bpm');
   assert.equal(await bpm.inputValue(), '', 'the BPM box is empty');
@@ -275,18 +271,18 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
-  await sp.waitForFunction((n) => new RegExp('\\b' + n + ' songs').test(document.getElementById('sc-songs').innerText), HARBOR_SONGS.length + 1, { timeout: 20000 });
+  await sp.waitForFunction((n) => new RegExp('\\b' + n + ' songs').test(document.getElementById('sc-songs').innerText), HARBOR_SONGS.length, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   // Take-9 review: the cut switched to Sam's phone 0.7 s before this line. The footage starts 0.1 s after the start
   // marker is gone (cut2), and the line must come at least 0.3 s into it: it now comes 0.45 s after the marker goes.
   if (RECORD && g.startMark) { while (g.startMark.off == null) await sp.waitForTimeout(25); await P.hold(sam, 450); } else await P.hold(sam, 1200);
-  // Timing review polish (75.2 s): the whole list was ringed with no added detail in view; the list glides to Harbor
-  // Lights first, which is ringed at "Here they are".
-  const sCard = sp.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first();
-  if (RECORD) await glide(sp, sCard, { margin: 120, ms: 700 });
   R.say(sam, 'sam');
-  await RR.along(sam, 'sam', [[sCard, 'Here they are']]);
+  await RR.along(sam, 'sam', [[sp.locator('#library-list'), 'Here they are']]);
   await P.settle(sam);
+  // Review r1 (Dec 17): the tempo Pat tapped is shown on Sam's phone, not only claimed.
+  const sCard = sp.locator('#library-list .song-lib-card', { hasText: 'Harbor Lights' }).first();
+  // Take-40 review: Harbor Lights was scrolled into view in one frame (80.7 s) before its ring; it glides there first.
+  if (RECORD) await glide(sp, sCard, { margin: 24, ms: 600 });
   R.say(sam, 'samopen');
   await P.quick(sam, sCard);
   await sp.waitForSelector('#song-info-modal.on', { timeout: 15000 });
@@ -295,18 +291,11 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.say(sam, 'sambpm');
   // Take-4 review: the box only, not Tap tempo beside it. Take-9 review: ringed where it is (R.spot scrolled the form
   // ~120 px in one frame), held as P.show does: to the line's end and at least 1.5 s.
-  // Timing review (85.3 s): the BPM box sat cut off at the sheet's bottom edge; it glides to mid-screen first.
-  if (RECORD) await glide(sp, sBpm, { margin: 260, ms: 700 });
-  else await sBpm.scrollIntoViewIfNeeded();
   const sBpmAt = await sBpm.boundingBox();
   assert.ok(await ringHere(sam, sBpm), "the BPM box is in view on Sam's phone");
   if (RECORD) { await Promise.all([R.until(1, 0), sp.waitForTimeout(1500)]); await R.unspot(sam); await sp.waitForTimeout(300); }
   assert.ok(Math.abs((await sBpm.boundingBox()).y - sBpmAt.y) < 2, "Sam's form held still while the BPM box was ringed");
   await P.settle(sam);
-  // Timing review polish (88.7 s): it ended with the song sheet open; it closes (the X, no line of its own) first.
-  await R.closeTap(sam, sp.locator('#song-info-modal.on [aria-label="Close song details"]'));
-  await sp.waitForFunction(() => !document.querySelector('#song-info-modal.on'), null, { timeout: 10000 });
-  if (RECORD) await sp.waitForTimeout(500);
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();
@@ -316,7 +305,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const B = bands.harbor;
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const det = await listDocs(testEnv, `bands/${B}/songdetails`);
-  assert.equal(lib.length, HARBOR_SONGS.length + 1, 'the 40, the four and Saltwater Shuffle');
+  assert.equal(lib.length, HARBOR_SONGS.length, 'the 40 and the four');
   for (const s of SONGS) {
     const row = lib.find((x) => x.title === s.title);
     assert.ok(row, s.title + ' added');

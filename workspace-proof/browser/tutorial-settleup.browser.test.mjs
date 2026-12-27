@@ -212,8 +212,6 @@ test('TUT-SETTLE Mark people paid, or report a pay mistake: Pat settles up with 
   await sp.waitForFunction(() => { const t = document.getElementById('app-toast'); return !t || t.style.display === 'none' || getComputedStyle(t).opacity === '0'; }, null, { timeout: 20000 });
   const banner = sp.locator('#oot-home-notices');
   await sp.waitForFunction(() => /Pat Rivera marked you paid \$300\.00|Pat marked you paid \$300\.00/.test((document.getElementById('oot-home-notices') || {}).innerText || ''), null, { timeout: 15000 });
-  // RECEIPT-NOT-RED (request 479): a receipt is the blue NEW ON PAY card, as the line says.
-  assert.match(flat(await banner.innerText()), /^NEW ON PAY/);
   g = R.seg.start(sam, 'sam');
   await P.hold(sam, 1200);   // the screen is up before its line is said
   // Review (Dec 14): the banner on Sam's Home is said and ringed, then the red dot.

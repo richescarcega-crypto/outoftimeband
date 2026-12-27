@@ -1,10 +1,10 @@
 {
- "seconds": 90.2,
+ "seconds": 92.6,
  "voices": [
   "af_bella"
  ],
- "len": "1:30",
- "rev": "8386b8ed",
+ "len": "1:32",
+ "rev": "00846328",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 21,
@@ -13,42 +13,14 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 65,
+   "len": 66.6,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 65,
-   "len": 25.2,
+   "off": 66.6,
+   "len": 26,
    "zooms": 0
   }
- ],
- "labels": [
-  "+ Add another date",
-  "+ Add event",
-  "+ Add payment terms",
-  "+ Create another band",
-  "Add gig",
-  "Agenda",
-  "Bands",
-  "Change",
-  "Confirmed",
-  "Date",
-  "Gig name",
-  "Load-in",
-  "Mates",
-  "Month",
-  "Musician",
-  "Not quite: change type",
-  "On hold",
-  "Open in Maps",
-  "Open the form",
-  "Owner",
-  "Paid",
-  "Played here before?",
-  "Set time",
-  "Show everything I can do ›",
-  "Venue",
-  "👥 Pick from Contacts"
  ]
 }

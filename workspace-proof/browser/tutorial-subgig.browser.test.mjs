@@ -39,14 +39,13 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CTX2, freshenInvites, trimNextTap } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2, freshenInvites } from './tutorial-kit.mjs';
 import { lessonBand, CAST, BANDS, PIER, SETLISTS } from './lesson-band.mjs';
 const BAND = BANDS.harbor.name;
 import { rollCamera, checkRoll, keepTake } from './tutorial-roll.mjs';
 import { gigDetails, tapToast } from './tutorial-calfind.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { toastLine } from './tutorial-recut.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -189,7 +188,8 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   R.say(rosa, 'open');
   await P.show(rosa, rp.locator('#oot-onboard .onb-card').first());
   await R.until(1, 0.3);
-  // Request 480 (S1): no pointer to Invite your musicians here; the sign-up was off camera and 'open' says so.
+  R.say(rosa, 'open2');   // section 7 (no jumps): the steps that reach this screen are another lesson's, named by its Help title
+  await R.until(1, 0.3);
   R.say(rosa, 'join');
   // TOAST LINE (Rich, Dec 13): said while it is up, ringed, asserted still up at the line's end.
   await freshenInvites(link);   // INVITE-CLOCK (kit): only this invitation, not expired by the real clock
@@ -199,17 +199,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // behind it before the tap; the screen counts as up while it has a box and isn't display:none.
   await rp.evaluate(() => { window.__paySeen = false; const f = () => { const ob = document.getElementById('oot-onboard'), t = document.getElementById('tb-pay');
     if (!(ob && ob.getClientRects().length && getComputedStyle(ob).display !== 'none') && t && t.offsetParent && !window.__paySeen) { window.__paySeen = true; window.__payWhy = JSON.stringify({cant: document.body.getAttribute('data-cant'), role: document.body.getAttribute('data-band-role'), band: typeof _ootIsBandMode==='function' && _ootIsBandMode(), entering: window._ootEnteringBand, my: typeof _ootIsBandMode==='function' && _ootIsBandMode() && typeof _ootMyBandRole==='function' && _ootMyBandRole(), disp: getComputedStyle(t).display, inl: t.style.cssText}); } if (!window.__payStop) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-  // Request 480 (S9, 1:11): Home's blank first frames after Join band are cut; the film picks up on the drawn Home with
-  // its note, which is then said.
-  const joinedRe = /^You joined Harbor Street Band as a sub \(Guest\)\.$/;
-  { const hold = { g }; trimNextTap(R, rosa, hold, async () => { await J.waitOnb(rp, 'none'); await J.homeShows(rp, BAND); await artShows(rp).catch(() => {}); });
-    await P.tap(rosa, '#oot-onboard .onb-join', 'Join band');
-    g = hold.g; }
-  // Takes 1–2 (Dec 27): after the trim the join note had gone before its line ended (TOAST-HELD), so the line names
-  // what stays on screen instead: the band, and Rosa's role on its bar. The note itself is checked, not said.
-  void joinedRe;
-  R.say(rosa, 'joined');
-  await P.show(rosa, rp.locator('#oot-band-bar'));
+  await tapToast(R, rosa, '#oot-onboard .onb-join', 'Join band', 'joined', /^You joined Harbor Street Band as a sub \(Guest\)\.$/, P);
   await J.waitOnb(rp, 'none');
   await J.homeShows(rp, BAND);
   await rp.waitForSelector('#tabs #tb-pay', { state: 'hidden', timeout: 10000 });
@@ -217,9 +207,7 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   assert.deepEqual(tabs, ['Home', 'Calendar', 'Songs', 'Setlists', 'Chat', 'Mates'], 'a guest has no Pay tab (GUEST-UI)');
   assert.equal(await rp.evaluate(() => { window.__payStop = true; return window.__paySeen; }), false, 'GUEST-PAY-FLASH: Pay was never shown to the sub after Join band ' + await rp.evaluate(() => window.__payWhy));
   // Review (Dec 14): checked against the app above: Home, Calendar, Songs, Setlists, Chat and Mates; no Pay.
-  // Request 480 (S10): "Rosa doesn't see Pay…" is said over Rosa's tab bar, ringed, where Pay is missing (it was said
-  // over the show view). Rich's approved pointer to Split the gig pay (rule 15), word for word.
-  R.say(rosa, 'pay');   // the whole tab bar, ringed
+  R.say(rosa, 'sees');   // the whole tab bar, ringed
   if (RECORD) {
     // The bar runs edge to edge at the bottom, so a ring around it fell off the screen (only its top edge showed,
     // review Dec 14): drawn 8 px inside the screen's sides and bottom instead.
@@ -290,6 +278,8 @@ test('TUT-SUB Bring in a sub for a gig: Pat invites Rosa as a Sub; Rosa joins as
   // Review (Dec 23): "no three dots here" was true for everyone on the show view, so it proved nothing about subs. The
   // line now says who can change a gig (only owners and admins have Edit gig in its ⋮, asserted above).
   R.say(rosa, 'never2');
+  await P.settle(rosa);
+  R.say(rosa, 'pay');
   await P.settle(rosa);
   await R.closing(rosa, 'next');
   R.seg.end(g, rosa);

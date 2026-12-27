@@ -27,7 +27,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, toastsGone, returnedMenu, trimNextTap } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, toastsGone } from './tutorial-kit.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { homeHasArt, keepCut, toastTap, toastLine } from './tutorial-recut.mjs';
@@ -77,9 +77,6 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await J.openTab(sp, 'band', '#band-roster-menu-btn');
   for (const n of ['pat', 'dana', 'eli', 'jo'].map((k) => CAST[k].name)) await sp.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(sp, 'home', '#home-menu-btn');
-  // Request 480 (R2, 0:10.7): Pat's Mates drew initials, then the photos; they're loaded once off camera, as Sam's are.
-  await J.openTab(p, 'band', '#band-roster-menu-btn');
-  for (const n of ['sam', 'dana', 'eli', 'jo'].map((k) => CAST[k].name)) await p.locator('#ml [data-mid]', { hasText: n }).first().locator('.band-member-photo-tap img').waitFor({ state: 'visible', timeout: 20000 });
   await J.openTab(p, 'home', '#home-menu-btn');
   await homeHasArt(p); await homeHasArt(sp);
   if (RECORD) await p.waitForTimeout(6500);   // off camera: the toasts from setting up have finished
@@ -140,31 +137,21 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   // Review r1 (Dec 17): the phone's own option list can't be filmed (SHORTCUT: selectOption), so the line says
   // "choose Text here" and the ring stays on the box as it changes to Text, until the line ends. The box takes the
   // focus first, as a finger's tap would, so Email's focus outline doesn't look like a second ring.
-  // Timing review (request 480, 40.7 s): the box flipped to Text with no tap and no list. Now the box is tapped (its own
-  // line), the band app's options show as a list, and Text is picked as "Text" is said. SHORTCUT (footage only): the
-  // phone's own option picker can't be filmed, so the select shows its real options as an open list in the page
-  // (size = the number of options) while the choice is made; selectOption picks it.
   R.say(pat, 'pref2');
   const prefSel = p.locator('#ct-pref');
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'No preference');
-  const opts = await prefSel.locator('option').allInnerTexts();
-  assert.ok(opts.map(flat).includes('Text'), 'Text is one of the options: ' + opts.join(' | '));
-  await prefSel.evaluate((el) => el.addEventListener('mousedown', (e) => e.preventDefault(), { once: true }));
-  R.afterNextTap(async () => { if (RECORD) { await prefSel.evaluate((el) => { el.size = el.options.length; }); await p.waitForTimeout(400); } });
-  await P.quick(pat, prefSel);
-  R.say(pat, 'pref3');
   if (RECORD) await R.spot(pat, prefSel);
-  await RR.untilWord(pat, 'pref3', ' Text');
+  await RR.untilWord(pat, 'pref2', ' Text here');   // review: it changed on "so", before "Text"
   await prefSel.selectOption('text');   // SHORTCUT: selectOption
   assert.equal(flat(await prefSel.locator('option:checked').innerText()), 'Text');
-  await R.until(1, 0.5);
+  await prefSel.blur();   // take-2 review: its focus outline showed under the next ring
+  await R.until(1, 0.6);
   await R.unspot(pat);
-  if (RECORD) { await prefSel.evaluate((el) => { el.size = 0; el.blur(); }); await p.waitForTimeout(500); } else await prefSel.blur();
   R.say(pat, 'save');   // Rich: before saving, ring what's about to be added and hold it
   // Review: the 1.8 s hold pushed the tap 0.8 s past the line; the ring now gives way in time for the tap.
   // Take-2 review: still 1.6 s late. The kit rings a tap at least 1.8 s, so the sheet's ring gives way once "To save
   // Marco" is said and the button's ring carries the rest of the line.
-  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await RR.untilWord(pat, 'save', " to the band's"); }
+  if (RECORD) { await R.spot(pat, p.locator('#contact-save-btn').locator('xpath=ancestor::*[.//*[@id="ct-em"]][1]')); await RR.untilWord(pat, 'save', ' for the whole band'); }
   // The green note ("Marco added to band contacts.") is said while it's up, ringed (TOAST-HELD).
   await toastTap(R, P, pat, '#contact-save-btn', 'Add contact', 'added', /^Marco added to band contacts\.$/);
   await p.waitForFunction((n) => document.getElementById('contacts-list').innerText.includes(n), CONTACT, { timeout: 15000 });
@@ -195,16 +182,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   await P.show(sam, row);
   await P.settle(sam);
   R.say(sam, 'open');
-  // Request 480 (R2, 1:09): the ring round the name alone cut through the line under it; it takes in the name and
-  // its subtitle (the tap still lands on the name).
-  // Timing review (71.4 s): the list jumped (Dana Reyes' row flashed in) and back as the card opened; the footage is cut
-  // from the tap to the settled card.
-  { const hold = { g }; trimNextTap(R, sam, hold, async () => {
-      await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
-      await row.evaluate((r) => new Promise((done) => { let last = '', still = 0; const f = () => { const b = r.getBoundingClientRect(), k = Math.round(b.top) + ',' + Math.round(b.height); still = k === last ? still + 1 : 0; last = k; if (still >= 6) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
-    });
-    await P.quick(sam, row.locator('[data-cid2] .ct-id').first());
-    g = hold.g; }
+  await P.quick(sam, row.locator('[data-cid2] .ct-id > span').first());   // take-3 review: the mark on the name itself
   await sp.waitForFunction(() => /Prefers: a text/.test(document.getElementById('contacts-list').innerText), null, { timeout: 10000 });
   const card = flat(await row.innerText());
   assert.match(card, new RegExp('Sound engineer · ' + VENUE));
@@ -221,8 +199,7 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   assert.match(order[0][0], /is-pref/, 'Text is the preferred one');
   // Review r1 (Dec 17): one ring round all three buttons while "Text, call or email" is said (footage only).
   if (RECORD) {
-    // Request 480 (R2, 1:14): the ring cut through the "Preferred" tag under Text; the tag is inside the ring now.
-    const bs = await Promise.all([...['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k)), row.locator('.ct-pref-tag')].map((l) => l.boundingBox()));
+    const bs = await Promise.all(['text', 'call', 'email'].map((k) => row.locator('.ct-act-' + k).boundingBox()));
     const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y));
     await sp.evaluate((r) => window.__spot(r), { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y });
     await sp.waitForTimeout(1500); await R.until(1, 0.2);
@@ -294,16 +271,8 @@ test('TUT-CON Band contacts: Pat adds the sound engineer with phone, email and "
   R.say(sam, 'cardx');
   await P.quick(sam, sp.locator('#contact-modal.on .inv-close'));
   await sp.waitForFunction(() => !document.querySelector('#contact-modal.on'), null, { timeout: 10000 });
-  // Request 480 (R2): closing Edit contact put "Contact options" back, and the lesson ended on it, half under the UP
-  // NEXT card. It is closed on its own line, so the lesson ends on Marco's card.
-  { const rm = await returnedMenu(sp);
-    R.say(sam, 'menuclose');
-    await P.quick(sam, rm.x);
-    await rm.gone(); }
   R.say(sam, 'next');
-  // Request 480 (R2): the closing screen was held only 0.2 s after the words; now about 1.2 s (rule 14 still holds).
-  // Timing review (TAKE-QA E): 1.26 s after the last word was too short; held 2 s (1.5–3 s on the audio).
-  await R.until(1, 0); if (RECORD) await sp.waitForTimeout(2000);
+  await R.until(1, 0.8);   // review: 3.6 s of still end card
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-CON taps]', JSON.stringify(P.taps()));

@@ -1,10 +1,10 @@
 {
- "seconds": 105.9,
+ "seconds": 104.3,
  "voices": [
   "af_bella"
  ],
- "len": "1:45",
- "rev": "6fb3aab6",
+ "len": "1:44",
+ "rev": "3f810a64",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 24,
@@ -13,30 +13,14 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 94.5,
+   "len": 93,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 94.5,
+   "off": 93,
    "len": 11.3,
    "zooms": 0
   }
- ],
- "labels": [
-  "BAND",
-  "Bands",
-  "Change recording",
-  "Find",
-  "MINE",
-  "Mates",
-  "MusicBrainz",
-  "Musician",
-  "Owner",
-  "Save",
-  "Search",
-  "Tap tempo",
-  "YouTube",
-  "\u25b6 Listen"
  ]
 }

@@ -83,10 +83,6 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   R.say(pat, 'justyou');
   await P.show(pat, p.locator('#oot-mates-invite'));
   await P.settle(pat);
-  // Truth review (must-fix 2, 0:14): where Invite lives once this card is gone: Mates, the three dots.
-  R.say(pat, 'later');
-  await P.show(pat, p.locator('#band-roster-menu-btn'));
-  await P.settle(pat);
   R.say(pat, 'invite');
   await P.tap(pat, '#oot-mates-invite .oot-invite-btn', 'Invite a musician');
   await p.waitForSelector('#oot-invite .inv-create');
@@ -110,7 +106,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');
   R.say(pat, 'blur');   // Rich: before sending, ring what's ready and who it's for, and hold it
-  // Take-4 review: the ring stays on the link through "The first person…" (request 480, T10: the line no longer talks about the video) (it dropped after the first sentence).
+  // Take-4 review: the ring stays on the link through "We blurred it…" (it dropped after the first sentence).
   if (RECORD) { await R.spot(pat, p.locator('#oot-invite .inv-link')); await R.until(1, 0); await p.waitForTimeout(300); await R.unspot(pat); }
   await P.settle(pat);
   // The link's button row, left to right, each ringed as it's named (Rich, Dec 13: every button, in on-screen order).
@@ -169,10 +165,6 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await p.locator('#oot-invite .inv-row[data-status="pending"]').first().waitFor({ timeout: 15000 });
   // Silence gate (Dec 14 re-take: 4.5 s here): the tap's own hold shows the new link; then straight to the X.
   const link = await p.inputValue('#oot-invite .inv-link');   // SHORTCUT: handed to Sam's phone by the test
-  // Truth review of 7e430bd (request 480, must-fix 2): the new link was made and the sheet closed without sending it.
-  // Now Copy link is tapped and its green note said, before the X.
-  R.say(pat, 'sendnew');
-  await toastTap(R, P, pat, p.locator('#oot-invite .inv-copy'), 'Copy link', 'copied', /^Link copied — paste it into a text or email to your bandmate\.$/);
   R.say(pat, 'close');
   await P.quick(pat, p.locator('#oot-invite .inv-close'));
   R.seg.end(g, pat);
@@ -252,7 +244,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   // already shows Invite a musician, from the Mates ⋮).
   R.say(pat, 'next');
   await P.settle(pat);
-  await P.hold(pat, 300);   // TAKE-QA E: 3.19 s after the last word was over the 3 s limit; about 2.3 s now
+  await P.hold(pat, 1500);
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-INVITE taps]', JSON.stringify(P.taps()));

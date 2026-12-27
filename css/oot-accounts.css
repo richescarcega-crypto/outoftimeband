@@ -484,10 +484,6 @@ body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) #
   transform: none !important;
 }
 @media (max-width: 480px) {
-  body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) :is(.oot-hero-logo, .oot-hero-mark) {
-    width: clamp(44px, 14vw, 65px) !important;
-    height: clamp(44px, 14vw, 65px) !important;
-  }
   body.oot-band-mode #sc-cal #calendar-hero:has(.cal-next-compact:not([hidden])) .oot-hero-title {
     font-size: clamp(23px, 7vw, 33px) !important;
   }

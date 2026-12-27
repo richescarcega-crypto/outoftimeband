@@ -36,12 +36,22 @@
     {
       "id": "det1",
       "who": "pat",
-      "text": "Here are the gig's details, with the venue and the times."
+      "text": "Here are the gig's details: its flyer and setlist, then the date and venue."
+    },
+    {
+      "id": "det2",
+      "who": "pat",
+      "text": "Then street address, city, load-in, sound check and set time."
+    },
+    {
+      "id": "det3",
+      "who": "pat",
+      "text": "Then the booking contact and payment terms, for leaders only, and notes."
     },
     {
       "id": "change3",
       "who": "pat",
-      "text": "Owners and admins can change a gig and tell the band. Tap the three dots."
+      "text": "To change the gig and tell the band, tap the three dots."
     },
     {
       "id": "change4",
@@ -106,7 +116,7 @@
     {
       "id": "acked2",
       "who": "pat",
-      "text": "The other 3 are under Not opened. Follow up asks you first, then reminds them."
+      "text": "Not opened lists the other 3. Follow up with 3 still waiting reminds them."
     },
     {
       "id": "cancel",
@@ -134,11 +144,6 @@
       "id": "cancel4",
       "who": "pat",
       "text": "We're keeping this gig, so tap the X to close this screen."
-    },
-    {
-      "id": "menuclose",
-      "who": "pat",
-      "text": "The menu is back. Tap the X to close it too."
     },
     {
       "id": "next",

@@ -15,8 +15,7 @@
 //     seedHistory, without busy-sam-dec18); join stamps and colours rewritten (joinOrder);
 //   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
 //     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
-//   - off camera through the app's own screens: Pat adds a personal entry on Dec 22, shared as busy (as the overview has
-//     it; request 480, F2); Sam adds a personal
+//   - off camera through the app's own screens: Pat marks a blackout date (Calendar → Blackout); Sam adds a personal
 //     event (Cousin's birthday dinner) through the day's Personal sheet, left as it starts (shared as busy with Harbor
 //     Street Band); times are typed with fill();
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -32,10 +31,10 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CTX2, returnedMenu } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CTX2 } from './tutorial-kit.mjs';
 import { lessonBand, BUSY, PIER, D } from './lesson-band.mjs';
 import { artShows, paced } from './tutorial-paced.mjs';
-import { keepCut, toastTap } from './tutorial-recut.mjs';
+import { keepCut } from './tutorial-recut.mjs';
 import { glide } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 
@@ -78,20 +77,17 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // Off camera: the lesson band, without Sam's busy time (Sam adds it off camera below).
   await lessonBand(J, testEnv, { pat, sam }, { without: [MINE.rid] });
   await J.closeOverlays(p);
-  // Off camera: Pat's own Personal entry on Dec 22 (Calendar → the date → Personal), shared as busy as new entries start,
-  // exactly as the overview makes it (request 480, F2: one world; it was a red blackout here and a busy badge there).
+  // Off camera: Pat can't play on Dec 22 (Calendar → the day → Blackout → Mark unavailable).
   await J.openTab(p, 'cal', '#sc-cal .dc');
   const cellOf = (page, n) => page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + n + '$') }) }).first();
   await cellOf(p, 22).click();
-  await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 });
-  if (!(await p.locator('#evm.on').count())) { await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await p.waitForSelector('#evm.on'); }
-  await p.click('#evm button[data-type="personal"]');
-  await p.waitForSelector('#oot-personal .ps-save');
-  await p.fill('#oot-personal .ps-title', 'Dentist');
-  await p.fill('#oot-personal .ps-start', '10:00 AM'); await p.fill('#oot-personal .ps-end', '11:00 AM');
-  await p.click('#oot-personal .ps-save');
-  await p.waitForSelector('#oot-personal', { state: 'detached' });
-  await waitForToast(p, (t) => /only you see it/.test(t.text) && /only that you/.test(t.text));
+  await p.waitForSelector('#evm.on');
+  await p.locator('#evm button[data-type="blackout"]').click();
+  const ED = '#gd-body[data-av-editor] ';
+  await p.waitForSelector(ED + '.av-note');
+  await p.fill(ED + '.av-note', 'Out of town');
+  await p.click(ED + '.av-save');
+  await waitForToast(p, (t) => t.text === 'Saved — you\'re marked unavailable');
   await J.closeOverlays(p);
   await pat.ctx.close();
   // Off camera: Sam's own personal event on Dec 18, through the day's Personal sheet (sharing left as it starts).
@@ -108,7 +104,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // TRUTH (BUSY-MARK default): a new personal event starts shared as busy with the band.
   await waitForToast(sp, (t) => /^Saved — only you see it\. Harbor Street Band sees only that you're busy\.$/.test(t.text));
   await J.closeOverlays(sp);
-  await cellOf(sp, 22).locator('.cal-pip-busy').waitFor({ state: 'attached', timeout: 20000 });   // Pat's busy time has reached Sam's phone
+  await sp.waitForSelector('#sc-cal .dc.has-blackout', { timeout: 20000 });   // Pat's date has reached Sam's phone
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForFunction((g) => (document.getElementById('sc-home') || {}).innerText.includes(g), GIG, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo
@@ -151,9 +147,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   await gigTitle.waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#cal-drawer', 'drawer19');
   R.say(sam, 'name');
-  // Timing review (request 480, 47.6 s): the ring on the title covered half the GIG label above it; the whole card is
-  // ringed and tapped (the card itself opens the gig: "Tap to edit").
-  await P.quick(sam, gigTitle.locator('xpath=ancestor::*[contains(@class,"cal-event-detail-card")][1]'));
+  await P.quick(sam, gigTitle);
   await sp.waitForSelector('#gig-detail-modal.on #gd-body .r366-gig-title');
   const modal = sp.locator('#gig-detail-modal.on');
   const field = (label) => modal.locator('.r366-gig-label', { hasText: new RegExp('^' + label + '$') }).first().locator('xpath=following-sibling::*[1]');
@@ -190,8 +184,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const persTitle = sp.locator('#cal-drawer .cal-event-detail-card .cal-event-title', { hasText: MINE.title }).first();
   await persTitle.waitFor({ state: 'visible', timeout: 10000 });
   R.say(sam, 'pers2');
-  // Timing review (80.8 s): the ring sliced through "6:00 PM-9:00 PM"; the whole card is ringed and tapped.
-  await P.quick(sam, persTitle.locator('xpath=ancestor::*[contains(@class,"cal-event-detail-card")][1]'));
+  await P.quick(sam, persTitle);
   const ps = sp.locator('#oot-personal');
   await ps.locator('.ps-title').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await ps.locator('.ps-title').inputValue(), MINE.title);
@@ -227,31 +220,20 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   const sheet = sp.locator('#oot-schedshare');
   await sheet.locator('.ss-chat').waitFor({ state: 'visible', timeout: 10000 });
   await dump(sp, '#oot-schedshare', 'schedshare');
-  // Truth review of 7e430bd (request 480, must-fix 1): the lesson stopped before the result. Now: Full band schedule,
-  // Download calendar file (the one for this phone), its green note, and what to do with the file.
-  const full = sheet.locator('.ss-scope button[data-v="full"]');
-  R.say(sam, 'full');
-  await P.tap(sam, full, 'Full band schedule');
-  await sp.waitForFunction(() => /Full band schedule/.test((document.getElementById('oot-schedshare') || {}).innerText || '') && document.querySelector('#oot-schedshare .ss-scope button[data-v="full"]').getAttribute('aria-pressed') === 'true', null, { timeout: 8000 });
+  R.say(sam, 'sendto');
+  await RR.along(sam, 'sendto', [[sheet.locator('.ss-chat'), 'Harbor Street Band chat'], [sheet.locator('.ss-member'), 'a bandmate'], [sheet.locator('.ss-text'), 'text message', () => glide(sp, sheet.locator('.ss-email'), { margin: 24, ms: 700 })], [sheet.locator('.ss-email'), 'email']]);
+  R.say(sam, 'files');
+  await RR.along(sam, 'files', [[sheet.locator('.ss-ics'), 'Share calendar file', () => glide(sp, sheet.locator('.ss-icsdl'), { margin: 24, ms: 700 })], [sheet.locator('.ss-icsdl'), 'Download calendar file']]);
   const once = sheet.locator('.ss-ics-note');
   assert.equal(flat(await once.innerText()), 'Calendar files: one-time copy. Future changes won’t update automatically.');
-  // Timing review polish (125.5 s): the one-time note is said while it's on the sheet, ringed from its line's start
-  // (the sheet closes itself on Download).
-  if (RECORD) await glide(sp, once, { margin: 24, ms: 700 });
   R.say(sam, 'onetime');
-  await P.show(sam, once);
+  // Take-40 review (Dec 24): the kit's rings scrolled this sheet a row in one frame (148 px, 114 px); each part below
+  // the fold now glides up just before its word.
+  await RR.along(sam, 'onetime', [[once, 'one-time copy', () => glide(sp, once, { margin: 24, ms: 700 })]]);
   await P.settle(sam);
-  const dl = sheet.locator('.ss-icsdl');
-  if (RECORD) await glide(sp, dl, { margin: 24, ms: 700 });
-  R.say(sam, 'dl');
-  sp.on('download', () => {});   // the phone saves the file; the test browser takes the download and drops it
-  // The button's own words come before its small print ("Save it on this phone"); checked here, as the line says them.
-  assert.equal(await dl.evaluate((b) => b.firstChild.textContent.trim()), 'Download calendar file');
-  assert.ok(L.LINE.dl.text.includes('Download calendar file'));
-  await toastTap(R, P, sam, dl, null, 'dlnote', /^Calendar file downloaded\. Open it to add these \d+ events\.$/);
+  R.say(sam, 'nclose');
+  await P.quick(sam, sheet.locator('.ss-close'));
   await sp.waitForFunction(() => !document.getElementById('oot-schedshare'), null, { timeout: 10000 });
-  // The sheet closes itself on Download; nothing is left open over the Calendar.
-  assert.equal(await sp.locator('[data-oot-returned]').count(), 0, 'no menu left open after Download');
   await R.closing(sam, 'next');
   R.seg.end(g, sam);
   R.allQuotedChecked();

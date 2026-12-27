@@ -1,9 +1,8 @@
 // Stand-ins for the song lookup in the lesson "Import your song list" (named shortcut, per CLAUDE.md): MusicBrainz,
 // GetSongBPM and YouTube are answered by the test (context.route) with fictional songs by fictional artists, and the
 // lookup keys are injected (addInitScript) as a build configures them. Nothing leaves the machine.
-// Request 480 (F4): each length is the lesson band's own (lesson-band.mjs ORIGINALS: Harbor Lights 4:12), so no lesson shows another.
 export const SONGS = [
-  { title: 'Harbor Lights', artist: 'The Tidewaters', ms: 252000, bpm: '96', work: 'harbor-lights', vid: 'sws4H4ELXD3' },
+  { title: 'Harbor Lights', artist: 'The Tidewaters', ms: 251000, bpm: '96', work: 'harbor-lights', vid: 'sws4H4ELXD3' },
   { title: 'Paper Moon Waltz', artist: 'The Tidewaters', ms: 198000, bpm: '84', work: 'paper-moon-waltz', vid: '4L2hbw8nuYL' },
   { title: 'Lighthouse Road', artist: 'June Calloway', ms: 224000, bpm: '118', work: 'lighthouse-road', vid: 'hdad4gVS54X' },
   { title: 'Saltwater Radio', artist: 'The Gulls', ms: 187000, bpm: '132', work: 'saltwater-radio', vid: 'nw6GcrXNeia' }

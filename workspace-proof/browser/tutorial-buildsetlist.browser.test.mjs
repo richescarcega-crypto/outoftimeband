@@ -1,9 +1,10 @@
 // Browser story TUT-S (TUT-RECUT lesson 12, Dec 12): "Build a timed setlist", in template 2, paced by
 // tutorial-paced.mjs. It starts from the lesson band (lesson-band.mjs) without the NYE setlist: Harbor Street Band with
 // its 44 songs and history; the four newest songs (Harbor Lights, Paper Moon Waltz, Lighthouse Road, Saltwater Radio)
-// have their lengths, as the song lessons before it leave them (request 480, F4); New Year's Eve at The Anchor (Dec 31) needs a setlist (Pier Street Social already
+// have recordings but no lengths yet; New Year's Eve at The Anchor (Dec 31) needs a setlist (Pier Street Social already
 // has its Pier Street Set). On Pat's phone: Setlists → the gig's Add setlist → name → Create setlist → Add songs → four
-// songs in playing order → Add selected songs → Done → the setlist opened: each song's length and the total playing time → ⋮ (MENU-RULE line) → Add set break → After Paper
+// songs in playing order → Add selected songs → Done → the card says lengths are needed → Find missing lengths (from the
+// songs' recordings) → the card shows songs and total playing time → ⋮ (MENU-RULE line) → Add set break → After Paper
 // Moon Waltz → SET 2 divider. Ends: "Next: Send the setlist to the band."
 //
 // OOT_RECORD_TUTORIAL=1 records it (tutorial-kit.mjs) into docs/.../samples/tutorials/build-setlist/ and tutorials/.
@@ -13,7 +14,9 @@
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube is answered by the test (context.route) with made-up recordings and lengths; the search key is injected;
 //   - SEEDED DATA: the bands' history (songs, gigs, setlists, pay, chat, contacts) is written straight to the emulator
-//     database with admin access (lesson-band.mjs seedHistory); join stamps and colours rewritten (joinOrder);
+//     database with admin access (lesson-band.mjs seedHistory), with the four newest songs' details blank, and each of
+//     those songs given its (made-up) recording link with the rules off, standing in for a band whose songs have
+//     recordings but no lengths yet; join stamps and colours rewritten (joinOrder);
 //   - the invitation links are handed between phones by the test, off camera; Sam, Eli, Jo, Dana and Maya join on
 //     phones that are closed straight after; the logos and photos are handed to the pickers with setInputFiles;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -60,7 +63,7 @@ after(async () => {
   if (testEnv) await testEnv.cleanup();
 });
 
-test('TUT-S Build a timed setlist: from the gig that needs one, four songs in playing order, each length and the total playing time, a set break', { timeout: 480000 }, async () => {
+test('TUT-S Build a timed setlist: from the gig that needs one, four songs in playing order, Find missing lengths, total playing time, a set break', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
@@ -70,11 +73,24 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   const p = pat.page;
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   void init;
-  // Off camera: the lesson band, without the NYE setlist. Request 480 (F4): the four newest songs keep the lengths Import
-  // or paste songs and Fill in missing song details gave them (those lessons come first in Help), so nothing here is
-  // "lengths needed".
-  const { bands } = await lessonBand(J, testEnv, { pat }, { without: ['set-nye'], added: ['saltshuffle'] });
+  // Off camera: the lesson band, without the NYE setlist, the four newest songs' details blank.
+  const { bands } = await lessonBand(J, testEnv, { pat }, { without: ['set-nye', ...NEW_BATCH.map((x) => 'details:' + x)] });
   const B = bands.harbor;
+  // SHORTCUT (named above): each of the four songs has its recording linked (rules off).
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const fs = ctx.firestore(), lib = await fs.collection('bands/' + B + '/library').get();
+    for (const d of lib.docs) {
+      const i = SONGS.findIndex(([t]) => t === d.data().title);
+      if (i < 0) continue;
+      const yt = 'https://www.youtube.com/watch?v=' + YT[i].list[0].id;
+      await d.ref.update({ yt, dur: '' });
+      await fs.doc('bands/' + B + '/songdetails/' + d.id).update({ yt, practice: yt, dur: '' });
+    }
+  });
+  await p.reload();
+  await reopened(J, p, BANDS.harbor.name);
+  await J.openTab(p, 'songs', '#song-search');
+  await p.waitForFunction((ts) => ts.every((t) => (window.library || []).some((x) => x.title === t && !x.dur)), SONGS.map((x) => x[0]), { timeout: 15000 });
   await J.openTab(p, 'sets', '#sll');
   await p.waitForSelector('#sll .oot-needsl .nsl-row');
   await J.openTab(p, 'home', '#home-menu-btn');
@@ -150,12 +166,27 @@ test('TUT-S Build a timed setlist: from the gig that needs one, four songs in pl
   await J.openTab(p, 'sets', '#sll');
   const card = p.locator('#sll .slc', { hasText: SET }).first();
   await card.waitFor();
-  assert.match(flat(await card.innerText()), new RegExp('4 songs · ' + TOTAL));
+  assert.match(flat(await card.innerText()), /4 songs · lengths needed/);
   R.say(pat, 'card');
   await P.quick(pat, card);
+  const ft = p.locator('.sl-findtimes').first();
+  await ft.waitFor({ state: 'visible', timeout: 10000 });
+  R.say(pat, 'times');
+  // Rule 16: the "4 songs need a length" bar is ringed before the button is tapped.
+  const bar = p.locator('#sll .sl-findtimes-bar > span').first();
+  await bar.waitFor({ state: 'visible' });
+  assert.match(flat(await bar.innerText()), /4 songs need a length/);
+  await R.spot(pat, bar); await P.hold(pat, 1800); await R.until(); await R.unspot(pat);   // "times" is said in full first (it ran 4.8 s over a 1.9 s ring: two voices at once)
+  R.say(pat, 'find');
+  await P.tap(pat, ft, 'Find missing lengths');
+  await p.waitForFunction(() => /Found 4 of 4/.test((document.querySelector('#oot-findtimes .ft-sum') || {}).textContent || ''), null, { timeout: 20000 });
+  R.say(pat, 'found');
+  await P.show(pat, p.locator('#oot-findtimes .ft-sum'));
+  await P.settle(pat);
+  R.say(pat, 'total');
+  await P.quick(pat, p.locator('#oot-findtimes .ft-close'));
   const head = p.locator('#sll').getByText(new RegExp('4 songs · ' + TOTAL)).first();
   await head.waitFor({ timeout: 10000 });
-  await p.locator('#sll .sr, #sll .setlist-song-row').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   R.say(pat, 'total2');
   await P.show(pat, head);
   await P.settle(pat);

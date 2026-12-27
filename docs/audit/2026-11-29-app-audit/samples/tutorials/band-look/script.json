@@ -69,6 +69,24 @@
    ]
   },
   {
+   "id": "shape",
+   "who": "pat",
+   "text": "Your round logo came on a background, so the app trimmed it to a circle."
+  },
+  {
+   "id": "circle",
+   "who": "pat",
+   "text": "To get the square back, tap Change picture.",
+   "taps": [
+    "Change picture"
+   ]
+  },
+  {
+   "id": "uncut",
+   "who": "pat",
+   "text": "Undo round cut-out is here. This logo stays round."
+  },
+  {
    "id": "preview",
    "who": "pat",
    "text": "The preview is your logo on Home. Blurry here means blurry everywhere."
@@ -77,11 +95,6 @@
    "id": "size",
    "who": "pat",
    "text": "Your logo starts big, like a poster. To show more, slide Zoom down."
-  },
-  {
-   "id": "shape",
-   "who": "pat",
-   "text": "Your round logo came on a background, so the app trimmed it to a circle."
   },
   {
    "id": "save",
@@ -110,11 +123,6 @@
    ]
   },
   {
-   "id": "tip",
-   "who": "pat",
-   "text": "A sharp, well-lit photo of the band works best."
-  },
-  {
    "id": "addpic3",
    "who": "pat",
    "text": "To pick the photo, tap Add picture.",
@@ -125,7 +133,7 @@
   {
    "id": "choose3",
    "who": "pat",
-   "text": "To pick it, tap Choose from phone.",
+   "text": "A sharp, well-lit photo of the band works best. Tap Choose from phone.",
    "taps": [
     "Choose from phone"
    ]
@@ -133,7 +141,7 @@
   {
    "id": "whole",
    "who": "pat",
-   "text": "It opens showing the whole band. You can slide Zoom up to fill the frame."
+   "text": "It opens showing the whole band. To fill the frame instead, slide Zoom up."
   },
   {
    "id": "photosave",
@@ -161,7 +169,7 @@
   {
    "id": "changelogo",
    "who": "pat",
-   "text": "To resize your logo, tap Change logo.",
+   "text": "Change band photo works the same way. To resize your logo, tap Change logo.",
    "taps": [
     "Change logo"
    ]
@@ -177,13 +185,13 @@
    "text": "Tap the X to close this screen."
   },
   {
-   "id": "menuclose",
-   "who": "pat",
-   "text": "The menu is back. Tap the X to close it too."
+   "id": "sam",
+   "who": "sam",
+   "text": "Everyone in the band sees both. Here they are on your bandmate Sam's phone."
   },
   {
    "id": "next",
-   "who": "pat",
+   "who": "sam",
    "text": "Next: Invite your musicians."
   }
  ]

@@ -8,7 +8,7 @@
     {
       "id": "hook",
       "who": "pat",
-      "text": "Keep contact information for venues, sound techs and promoters, in one place."
+      "text": "Keep contact information for venues, sound techs and promoters, for the whole band."
     },
     {
       "id": "hook2",
@@ -49,12 +49,7 @@
     {
       "id": "pref2",
       "who": "pat",
-      "text": "Marco likes texts, so tap this box."
-    },
-    {
-      "id": "pref3",
-      "who": "pat",
-      "text": "Then choose Text from the list."
+      "text": "Marco likes texts, so choose Text here."
     },
     {
       "id": "save",
@@ -62,7 +57,7 @@
       "taps": [
         "Add contact"
       ],
-      "text": "To save Marco to the band's contacts, tap Add contact."
+      "text": "To save Marco for the whole band, tap Add contact."
     },
     {
       "id": "added",
@@ -72,7 +67,7 @@
     {
       "id": "everyone",
       "who": "pat",
-      "text": "Bandmates see Marco now. Subs don't see the band's contacts."
+      "text": "Everyone in the band sees Marco now."
     },
     {
       "id": "sam",
@@ -152,11 +147,6 @@
       "id": "cardx",
       "who": "sam",
       "text": "Sam taps the X to close it without changes."
-    },
-    {
-      "id": "menuclose",
-      "who": "sam",
-      "text": "The contact's menu is back. Sam taps the X to close it too."
     },
     {
       "id": "next",

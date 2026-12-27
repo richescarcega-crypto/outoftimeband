@@ -135,30 +135,24 @@
    ]
   },
   {
-   "id": "full",
+   "id": "sendto",
    "who": "sam",
-   "text": "To get every upcoming gig and rehearsal, tap Full band schedule.",
-   "taps": [
-    "Full band schedule"
-   ]
+   "text": "Send it to Harbor Street Band chat, a bandmate, or by text message or email."
+  },
+  {
+   "id": "files",
+   "who": "sam",
+   "text": "Share calendar file and Download calendar file are for your phone's calendar app."
   },
   {
    "id": "onetime",
    "who": "sam",
-   "text": "A calendar file for your phone is a one-time copy. Changes won't update it."
+   "text": "A calendar file is a one-time copy. Future changes won't update automatically."
   },
   {
-   "id": "dl",
+   "id": "nclose",
    "who": "sam",
-   "text": "To save it on this phone, tap Download calendar file.",
-   "taps": [
-    "Download calendar file"
-   ]
-  },
-  {
-   "id": "dlnote",
-   "who": "sam",
-   "text": "A green note says the file is downloaded. Open it to add the dates."
+   "text": "Tap the X to close this screen."
   },
   {
    "id": "next",

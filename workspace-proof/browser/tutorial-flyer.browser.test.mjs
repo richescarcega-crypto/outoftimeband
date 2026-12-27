@@ -26,9 +26,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
-import { configureHarness, pageErrors, waitForToast, gigMenu } from './app-page.mjs';
+import { configureHarness, pageErrors, waitForToast } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, BAND, trimNextTap } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, BAND } from './tutorial-kit.mjs';
 import { lessonBand, PIER, CITY } from './lesson-band.mjs';
 import { editFromCard } from './journeys.mjs';
 
@@ -111,23 +111,7 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   const sam = await J.phone('TUTFLY-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);   // its clock starts at its first frame (tutorial-roll.mjs)
   const sp = sam.page;
-  // Request 480 (F6): Change or cancel a gig comes before this lesson in Help, so the gig's latest change is its load-in
-  // moving from 6:00 to 5:30 PM, as there: booked at 6:00, then moved off camera through Send a gig change, and Sam
-  // says Got it, as in that lesson.
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { gigs: { pier: { loadin: PIER.bookedLoadin } } });
-  await J.openGig(p, { months: 0, day: PIER.day });
-  await gigMenu(p, 'Send a gig change');
-  await p.fill('#oot-gc .gc-f[data-k="loadin"]', '5:30');
-  await p.locator('#oot-gc .gc-f[data-k="loadin"]').blur();
-  await p.click('#oot-gc .gc-save');
-  await waitForToast(p, (t) => /^Change saved — notice sent to 4/.test(t.text));
-  await J.closeOverlays(p);
-  await J.openTab(sp, 'home', '#home-menu-btn');
-  await sp.locator('#oot-home-notices').click({ timeout: 20000 });
-  await sp.click('#oot-notice-sheet .ns-open');
-  await sp.click('#oot-gc-box .gc-ack');
-  await waitForToast(sp, (t) => /^Acknowledged/.test(t.text));
-  await J.closeOverlays(sp);
+  const { bands } = await lessonBand(J, testEnv, { pat, sam });
   // TRUTH: no flyer yet for the gig, and the gig is in Harbor City (content audit: "Port Fiction" on the old flyer).
   assert.equal(Object.keys(await listDocs(testEnv, `bands/${bands.harbor}/flyers`)).length, 0);
   assert.equal(PIER.city, CITY);
@@ -170,15 +154,9 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   if (RECORD) R.afterNextTap(async () => { await make.waitFor({ state: 'visible', timeout: 10000 }); await p.waitForTimeout(400); });
   await R.quick(pat, card.locator('.cal-event-title'));
   await make.waitFor({ state: 'visible', timeout: 10000 });
-  // MIG3-FLYER-FLAKE (Dec 27): the button reads "Flyer" until the app knows whether one is saved; nothing is said or
-  // tapped on it before then.
-  await p.waitForFunction(() => { const b = document.querySelector('#gig-detail-modal.on #r366-gig-flyer'); return b && b.getAttribute('data-flyer-state') === 'make'; }, null, { timeout: 15000 });
   R.say(pat, 'details');   // "This page has all the gig's details. Tap Make flyer." (Rich's review, Dec 14: one line)
   // Review r9: Make flyer is ringed from the line's start (the page is the whole screen), so its press lands on "Tap it".
-  // Request 480 (S9, 0:26): the editor's blank first frames are cut; the film picks up on the drawn flyer.
-  { const hold = { g }; trimNextTap(R, pat, hold, async () => { await p.waitForSelector('#oot-flyer .fly-piece[data-piece="details"]', { state: 'visible', timeout: 15000 }); await p.waitForFunction(() => [...document.querySelectorAll('#oot-flyer img')].every((i) => i.complete), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(400); });
-    await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
-    g = hold.g; }
+  await R.tap(pat, make, 'Make flyer', 0.85, make.locator('b'));
   await p.waitForSelector('#oot-flyer .fly-canvas');
   await R.settle();
   R.say(pat, 'start');
@@ -205,10 +183,11 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   await R.settle();
   // HARD RULE 1 (request 477): nothing is said over the open menu; the tap's own 2 s hold shows it, then the item is tapped.
   await R.until(1, 0.4);
-  // Request 480 (T8): Choose a photo is tapped first; the tip is said once, over the note the tap shows ('fit').
+  R.say(pat, 'pick');
   const choose = p.locator('#oot-flyer-import .pc-pick-choose');
   // The phone's own picker can't be filmed: Playwright takes the file chooser the tap opens (SHORTCUT: fileChooser.setFiles).
   assert.match(flat(await choose.innerText()), /Tap Files, then ☰ at the top left, then Gallery/);
+  if (RECORD) { await R.spot(pat, choose); await R.until(1, 0.2); await R.unspot(pat); }   // review r3/r5: the on-screen note, said in full
   R.say(pat, 'pick2');
   let chooser = p.waitForEvent('filechooser');
   // Review r12: the hint hides itself 5 s after the tap, so its line starts as soon as it shows (no 2 s hold first).
@@ -266,10 +245,8 @@ test('TUT-FLY Make and share a gig flyer: Pat makes one from the gig with a phot
   assert.deepEqual(await fmts.locator('.fly-flabel').evaluateAll((e) => e.map((x) => x.firstChild.textContent)), ['Social post', 'Full-screen story', 'Print poster']);
   await centerIn(p, fmts.first());
   if (RECORD) await p.waitForTimeout(300);
-  // Request 480 (T8): the size isn't listed; the one it's set to is named and ringed (the flyer started as a Story).
-  assert.equal(await fmts.nth(1).getAttribute('aria-pressed'), 'true', 'Full-screen story is the size chosen');
   R.say(pat, 'sizes');
-  if (RECORD) { await R.spot(pat, fmts.nth(1)); await R.until(1, 0.2); await R.unspot(pat); }
+  if (RECORD) { await R.until(0.25, 0); for (const k of [0, 1, 2]) { await R.spot(pat, fmts.nth(k)); await p.waitForTimeout(k < 2 ? 900 : 0); } await R.until(1, 0.2); await R.unspot(pat); }
   const fc = p.locator('#oot-flyer-import .fim-canvas');
   await centerIn(p, fc);   // SHORTCUT (a finger scroll), before the line: the picture clear of the sticky bar
   if (RECORD) await p.waitForTimeout(400);

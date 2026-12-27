@@ -16,7 +16,8 @@
 //   - the bands are made off camera through the app's screens (lessonBand): the invitation links are handed between
 //     phones by the test; Sam, Eli, Dana and Maya join on phones closed straight after; the art and profile photos go
 //     to the app's pickers with setInputFiles;
-//   - Jo's texts to the band and to Pat are part of the seeded history (Thursday afternoon; request 480, F3);
+//   - Jo's texts to the band and to Pat are sent off camera on Jo's phone, through Band Chat and Jo's chat with Pat
+//     (the app's own screens), before filming;
 //   - Jo's two other bands (Northside Swing Collective, Copper Kettle Quartet: lesson-band.mjs) are started off camera on Jo's phone through
 //     Home ⋮ → Create another band, then Jo switches back to Harbor Street Band;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -36,7 +37,7 @@ import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2, trimNextTap, imagesReady } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, FOOTAGE2 } from './tutorial-kit.mjs';
 import { frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof } from './tutorial-holddim.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { paced } from './tutorial-paced.mjs';
@@ -49,8 +50,8 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('remove-member', { v2: true });
 // Content audit (Dec 24): no "tonight" on an evening with nothing booked; Jo's text is about the gig that's on.
-const JO_TEXT = `I'll bring the spare keyboard stand on the ${PIER.day}th.`;   // as lesson-band.mjs CHAT has it
-const JO_DM = 'Pat, I left the setlist binder in your trunk.';   // as lesson-band.mjs DMS has it
+const JO_TEXT = `I'll bring the spare keyboard stand on the ${PIER.day}th.`;
+const JO_DM = 'Pat, I left the setlist binder in your trunk.';
 const JO_BANDS = JO_OTHER_BANDS;
 
 before(async () => {
@@ -67,12 +68,6 @@ after(async () => {
 });
 
 const mate = (page, name) => page.locator('#ml [data-mid]', { hasText: name }).first();
-/** The roster drawn with its photos: no initials left in place of a photo, and every picture on screen loaded. */
-let rosterPage = null;
-const rosterReady = async () => {
-  await rosterPage.waitForFunction(() => document.querySelectorAll('#ml [data-mid]').length > 0 && !document.querySelector('#ml .oot-initials'), null, { timeout: 10000 });
-  await imagesReady(rosterPage);
-};
 
 test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, marked (left the band)', { timeout: 480000 }, async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
@@ -85,8 +80,16 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   jo.t0 = Date.now();
   const { bands } = await lessonBand(J, testEnv, { pat, jo });
   const B = bands.harbor;
-  // Request 480 (F3): Jo's text to the band and Jo's message to Pat are in the lesson band's history (lesson-band.mjs CHAT
-  // and DMS, Thursday afternoon), as the overview shows them; nothing is sent on this evening.
+  // Off camera: Jo texts the band from Band Chat.
+  await J.openBandChat(jo.page);
+  await jo.page.fill('#cin', JO_TEXT);
+  await jo.page.click('#send-btn');
+  await jo.page.locator('#chat-thread-screen', { hasText: JO_TEXT }).waitFor({ timeout: 15000 });
+  await jo.page.locator('#chat-thread-screen .chat-back-btn').first().click();
+  await J.openDm(jo.page, 'Pat Rivera');   // request 170: a direct message that stays on Pat's phone
+  await jo.page.fill('#cin', JO_DM);
+  await jo.page.click('#send-btn');
+  await jo.page.locator('#chat-thread-screen', { hasText: JO_DM }).waitFor({ timeout: 15000 });
   // Off camera: Jo starts two more bands (any member can), then goes back to Harbor Street Band.
   const jp = jo.page;
   for (const name of JO_BANDS) {
@@ -107,16 +110,13 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await homeHasArt(p);
   if (RECORD) await p.waitForTimeout(6500);   // the setup toasts have gone
 
-  const h1 = { g: R.seg.start(pat, 'pat') };
+  const g = R.seg.start(pat, 'pat');
   await P.hold(pat, 1200);
   R.say(pat, 'hook');   // review (Dec 24): an opening line that names no control rings nothing
   await P.settle(pat);
   R.say(pat, 'lead');   // review (Dec 24): a leader-only step says so
   await P.settle(pat);
   R.say(pat, 'say1');
-  // Timing review (request 480, 17.6 s): Mates opened with initials, then the photos popped in one by one. The footage
-  // is cut from the tap to the roster with every photo drawn (TAKE-QA C).
-  rosterPage = p; trimNextTap(R, pat, h1, rosterReady);
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'jo1');
@@ -133,7 +133,7 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   R.say(pat, 'bands');
   await P.show(pat, patBands);
   await P.settle(pat);
-  R.seg.end(h1.g, pat);
+  R.seg.end(g, pat);
   // Jo's phone: Switch lists Jo's three bands.
   if (RECORD) await jp.waitForTimeout(600);
   let gj = R.seg.start(jo, 'jo');
@@ -167,13 +167,13 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
     }
     await R.unspot(jo);
   }
-  // Request 480 (take of Dec 27): 3.7 s without words at this phone switch (audio check); the settle and the extra
-  // 0.6 s before Pat's phone are gone (the ring's own 0.4 s hold stays).
+  await P.settle(jo);
   R.seg.end(gj, jo);
-  const h3 = { g: R.seg.start(pat, 'pat') };
+  // Back on Pat's phone.
+  if (RECORD) await p.waitForTimeout(600);
+  const g3 = R.seg.start(pat, 'pat');
   await P.hold(pat, 300);
   R.say(pat, 'back');
-  trimNextTap(R, pat, h3, rosterReady);   // the same, back on Mates
   await P.tap(pat, '#tb-band', 'Mates');
   await mate(p, 'Jo Marsh').waitFor({ timeout: 20000 });
   R.say(pat, 'removedots');
@@ -284,9 +284,9 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.show(pat, msg);
   await P.settle(pat);
   R.say(pat, 'next');
-  await R.until(1, 0);
-  await P.hold(pat, 2000);   // TAKE-QA E: 1.5–3 s after the last word (0.93 s was cut off; 3.6 s too long)
-  R.seg.end(h3.g, pat);
+  await P.settle(pat);
+  await P.hold(pat, 1500);
+  R.seg.end(g3, pat);
   R.allQuotedChecked();
   console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));
 

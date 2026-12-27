@@ -30,9 +30,9 @@ import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, co
 import { configureHarness, pageErrors } from './app-page.mjs';
 import { lessonBand } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS, FOOTAGE2, trimNextTap, imagesReady } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, CAST, ART, PORTRAITS, FOOTAGE2 } from './tutorial-kit.mjs';
 import { paced } from './tutorial-paced.mjs';
-import { homeHasArt, keepCut, held, toastTap, toastLine } from './tutorial-recut.mjs';
+import { homeHasArt, keepCut, held, toastTap } from './tutorial-recut.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { glide, glideStep, inView, holdDim, holdDimPrep, holdDimProof, stillFor } from './tutorial-holddim.mjs';
 import { gesture } from './tutorial-action.mjs';
@@ -251,15 +251,7 @@ test('TUT-PROFILE Add your profile photo: Sam sets their photo from Mates ⋮, a
     assert.ok(sheetStill, 'TAKE-3: the sheet is still before the ring moves to Save');
     await R.until(1, 0); }
   R.say(sam, 'savetap');   // its own line, Save ringed and tapped (review, Dec 14)
-  // Timing review (request 480, 40.27 s): after Save, Sam's pictures showed "SO" and "Loading your photo…" for ~5 frames
-  // before the photo. The footage is cut from the tap to the drawn card (every picture loaded, no "Loading"), and the
-  // note's line starts there, while it's still up (TAKE-QA C).
-  { const hold = { g };
-    const note = sp.locator('#app-toast').filter({ hasText: /^Profile photo saved$/ });
-    trimNextTap(R, sam, hold, async () => { await note.waitFor({ state: 'visible', timeout: 10000 }); await sp.locator('#oot-bv-card .bv-photo img').waitFor({ state: 'visible', timeout: 20000 }); await imagesReady(sp); });
-    await P.tap(sam, save, 'Save');
-    g = hold.g;
-    await toastLine(R, P, sam, 'saved', /^Profile photo saved$/); }   // Rich: the toast is said while it's up
+  await toastTap(R, P, sam, save, 'Save', 'saved', /^Profile photo saved$/);   // Rich: the toast is said while it's up
   await sp.waitForSelector('#oot-media', { state: 'detached', timeout: 20000 });
   // After Save, Mates shows "How your bandmates see you" (BANDVIEW): their card with the new photo.
   const bv = sp.locator('#oot-bv-card');

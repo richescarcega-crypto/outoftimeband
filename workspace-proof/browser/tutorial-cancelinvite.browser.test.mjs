@@ -1,6 +1,6 @@
 // Browser story TUT-CANCELINV (request 141, Dec 13: one of three lessons split from roles; new story in request 172):
 // "Cancel a pending invitation", in template 2, paced by tutorial-paced.mjs, on Pat's phone and Lee Park's. It starts from
-// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (trumpet); now Lee can't join.
+// the lesson band (lesson-band.mjs): Harbor Street Band with its history, and Pat invited Lee Park (keys); now Lee can't join.
 // Pat: Home (what it's for) → Mates → Mates ⋮ → Invite a musician → Lee Park's row (the story, told with Lee's name on
 // screen: Dec 24 wording pass) → its Pending → Cancel invitation
 // → the dialog → Cancel invitation (the toast). Lee Park's phone: the link now says "This invitation was canceled".
@@ -31,9 +31,9 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { lessonBand, OUTSIDERS } from './lesson-band.mjs';
+import { lessonBand } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone, returnedMenu } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone } from './tutorial-kit.mjs';
 import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -44,8 +44,8 @@ const { chromium } = require('playwright');
 let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('cancel-invite', { v2: true });
-const WRONG = 'Lee Park, trumpet';   // request 172: the new player who can't join after all (truth review polish: Jo already plays keys)
-const LEE = { ...OUTSIDERS.lee, badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
+const WRONG = 'Lee Park, keys';   // request 172: the new keyboard player who can't join after all
+const LEE = { name: 'Lee Park', email: 'lee@leeparkkeys.com', badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -133,7 +133,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   assert.equal(await p.locator(PENDING).count(), 1, 'one pending invitation: Lee Park\'s');
   const lee = p.locator(PENDING, { hasText: WRONG });
   await lee.waitFor({ timeout: 15000 });
-  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, trumpet/);
+  assert.match(flat(await lee.innerText()), /^Pending · for Lee Park, keys/);
   // Dec 24 wording pass (say it = show it): the story is told over Lee Park's row, so the name is on screen as it's
   // said. The sheet glides to the row first if it must (no one-frame jump), under the held dim. The ring stays up from
   // the row to its Pending to Cancel invitation, so the dim doesn't pulse between the lines (take-21 pattern).
@@ -153,7 +153,7 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   await P.tap(pat, revoke, 'Cancel invitation');
   await frameStop(p, 'TUT-CANCELINV', 'Cancel invitation');
   await p.waitForSelector('#app-confirm', { state: 'visible' });
-  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, trumpet”\./);
+  assert.match(flat(await p.innerText('#app-confirm')), /Cancel this invitation\? Nobody will be able to join with the link for “Lee Park, keys”\./);
   assert.equal(flat(await p.innerText('#app-confirm-ok')), 'Cancel invitation', 'the dialog button the line names');
   R.say(pat, 'confirm');
   // Take-2 frame review (44.80 s: the ring blinked off for 5 frames between the card and its button): the ring stays on
@@ -205,12 +205,6 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   // Take-21 pattern: the sheet is at its top before the X is ringed, and doesn't move while it's ringed and tapped.
   await xStill(p, x, () => P.quick(pat, x), { record: RECORD, tag: 'TUT-CANCELINV' });
   await p.waitForSelector('#oot-invite', { state: 'detached' });
-  // Request 480 (S5): Mates' menu comes back when the screen closes; it is closed on its own line, so the lesson never
-  // ends on an open menu.
-  { const rm = await returnedMenu(p);
-    R.say(pat, 'menuclose');
-    await P.quick(pat, rm.x);
-    await rm.gone(); }
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
   R.say(pat, 'next');
   await R.untilWords(2.5);   // take-2 review: 3.66 s of silence on the Up Next card; ~2.5 s after the words (as contacts)
