@@ -203,7 +203,13 @@ test('GO1 Pat sends a gig offer for Jan 15 at the Elks Lodge; Sam answers In and
   const [OID, O] = Object.entries(offers)[0];
   assert.deepEqual(O.dates, [JAN15.ymd]);
   assert.equal(O.venue, 'Elks Lodge'); assert.equal(O.settime, '8:00 PM'); assert.equal(O.loadin, '6:30 PM'); assert.equal(O.status, 'open');
-  assert.ok(!/600|fee|terms/i.test(JSON.stringify(O)), 'no money on the offer bandmates read');
+  // No money on the offer bandmates read: only these fields, and no fee in any of its words. (Random ids and
+  // clock times are left out of the word check: they can hold "600" or "fee" by chance, the likely cause of a Dec 27 failure.)
+  const OFFER_FIELDS = ['id', 'title', 'venue', 'street', 'city', 'loadin', 'sc', 'settime', 'notes', 'options', 'dates', 'answerBy',
+    'date', 'answers', 'answeredAt', 'expectedResponderIds', 'status', 'createdBy', 'createdAt', 'reminderState'];
+  assert.deepEqual(Object.keys(O).filter((k) => !OFFER_FIELDS.includes(k)), [], 'no other field on the offer bandmates read');
+  const words = JSON.stringify([O.title, O.venue, O.street, O.city, O.loadin, O.sc, O.settime, O.notes, O.options, O.dates, O.answerBy, O.date, O.status, O.reminderState]);
+  assert.ok(!/600|fee|terms|\$/i.test(words), 'no money on the offer bandmates read: ' + words);
   const priv = await bandDocs(B, 'gigOfferPrivate');
   assert.equal(priv[OID].terms.cents, 60000, 'the fee is kept for leaders only');
   // The offer's own sheet opens: who's in, and Book it / Decline.

@@ -1204,13 +1204,27 @@
     if (seenPay.unsub) { try { seenPay.unsub(); } catch (e) {} }
     seenPay = { key: k, at: 0, ready: false, unsub: null };
     if (!k) return;
+    readSeen(k, 0);
+  }
+  /** PAY-DOT-READ-FAIL (Dec 27): a failed read isn't "never opened Pay": that turned two weeks of seen pay red again. It
+   *  stays unknown (no dot) and is asked for again, a little later each time. */
+  function readSeen(k, tries) {
+    var again = function () {
+      if (seenPay.key !== k) return;
+      seenPay.unsub = null;
+      setTimeout(function () { if (seenPay.key === k) readSeen(k, tries + 1); }, Math.min(60000, 2000 * Math.pow(2, tries)));
+    };
     try {
-      seenPay.unsub = seenRef().onSnapshot(function (d) {
+      seenPay.unsub = seenRef().onSnapshot({ includeMetadataChanges: true }, function (d) {
+        if (seenPay.key !== k) return;
+        // "Nothing here" from the phone's own copy while online isn't an answer yet: wait for the server's.
+        if (!d.exists && d.metadata && d.metadata.fromCache && navigator.onLine !== false) return;
         var v = d.exists ? Number((d.data() || {}).pay) || 0 : 0;
-        if (v > seenPay.at || !seenPay.ready) seenPay.at = Math.max(seenPay.at, v);
+        if (seenPay.ready && v <= seenPay.at) return;   // nothing new (a metadata-only change)
+        seenPay.at = Math.max(seenPay.at, v);
         seenPay.ready = true; changed();
-      }, function () { seenPay.ready = true; changed(); });
-    } catch (e) { seenPay.ready = true; }
+      }, again);
+    } catch (e) { again(); }
   }
   function changed() { try { if (typeof _ootRenderNoticeBadges === 'function') _ootRenderNoticeBadges(); } catch (e) {} }
   function seenSince() { return seenPay.at || Date.now() - 14 * 864e5; }   // never opened Pay: the last two weeks are new

@@ -143,6 +143,26 @@ test('PD1 the red dot on Pay: a new payout and a payment reach the musician (dot
     await J.openTab(sp, 'home', '#home-menu-btn');
     await sp.waitForTimeout(1500);
     assert.equal(await dot(sp).count(), 0, 'still clear after a reload');
+
+    // PAY-DOT-READ-FAIL (Dec 27): the first read of "last seen" fails as the app starts (forced here by a changed copy of
+    // the app's own file; on a phone it is a slow or refused first read). What Sam already saw must not turn red again.
+    const failFirst = async (route) => {
+      const res = await route.fetch(), body = await res.text();
+      assert.ok(body.includes('seenRef().onSnapshot('), 'the forced failure still fits the app');
+      await route.fulfill({ response: res, body: body.replace('seenRef().onSnapshot(', "(window.__seenReads = (window.__seenReads || 0) + 1, window.__seenReads > 1 ? seenRef() : { onSnapshot: function () { var f = [].slice.call(arguments).filter(function (x) { return typeof x === 'function'; })[1]; setTimeout(function () { f(new Error('forced')); }, 0); return function () {}; } }).onSnapshot(") });
+    };
+    await sp.context().route(/\/js\/oot-pay\.js/, failFirst);
+    await sp.goto(J.appUrl());
+    await J.openTab(sp, 'home', '#home-menu-btn');
+    await sp.waitForFunction(() => window.__seenReads >= 1, null, { timeout: 15000 });
+    await sp.waitForTimeout(1500);
+    assert.equal(await dot(sp).count(), 0, 'a failed first read never turns seen pay red again');
+    await sp.waitForFunction(() => window.__seenReads >= 2, null, { timeout: 15000 });   // and the app asks again
+    await sp.waitForTimeout(1500);
+    assert.equal(await dot(sp).count(), 0, 'still clear once the read works');
+    await sp.context().unroute(/\/js\/oot-pay\.js/, failFirst);
+    await sp.goto(J.appUrl());
+    await J.openTab(sp, 'home', '#home-menu-btn');
     assert.equal(await sp.locator('#oot-home-notices').count(), 0, 'the notice went with it');
 
     // 3. Sam reports a problem with the payout → Pat's Pay dot.

@@ -123,7 +123,10 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   const [OID, O] = Object.entries(offers)[0];
   assert.deepEqual(O.dates, [YMD]);
   assert.equal(O.venue, V.venue); assert.equal(O.loadin, '6:00 PM'); assert.equal(O.settime, '7:30 PM');
-  assert.ok(!/450|fee|terms/i.test(JSON.stringify(O)), 'no money on the offer bandmates read');
+  // Its fields and words only: random ids and clock times can hold "450" or "fee" by chance (see gigoffer GO1).
+  assert.deepEqual(['fee', 'terms', 'cents', 'pay', 'price'].filter((k) => k in O), [], 'no money field on the offer bandmates read');
+  const words = JSON.stringify([O.title, O.venue, O.street, O.city, O.loadin, O.sc, O.settime, O.notes, O.options, O.dates, O.answerBy, O.date, O.status, O.reminderState]);
+  assert.ok(!/450|fee|terms|\$/i.test(words), 'no money on the offer bandmates read: ' + words);
   const status0 = flat(await box.innerText());
   assert.match(status0, /1 of 5 answered/);
   assert.match(status0, /Still to answer: Dana Reyes, Eli Brooks, Jo Marsh, Sam Okafor/);

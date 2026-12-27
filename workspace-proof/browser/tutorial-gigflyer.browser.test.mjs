@@ -83,6 +83,8 @@ test('TUT-Y Make and share a gig flyer: Pat makes one from the gig, changes its 
   await R.quick(pat, p.locator('#sc-cal .dc', { has: p.locator('.dn', { hasText: new RegExp('^' + day + '$') }) }).first());
   const make = p.locator('#cal-drawer .cal-event-detail-card .r633-flyer-pill').first();
   await make.waitFor({ state: 'visible', timeout: 10000 });
+  // The button says "Flyer" until the app knows whether one is saved (MIG3-FLYER-FLAKE), then what a tap does.
+  await p.waitForFunction(() => (document.querySelector('#cal-drawer .r633-flyer-pill') || { getAttribute() {} }).getAttribute('data-flyer-state') === 'make', null, { timeout: 15000 });
   await R.settle();
   R.say(pat, 'open2');
   await R.tap(pat, make, 'Make flyer', 0.95);

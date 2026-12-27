@@ -7022,6 +7022,14 @@ real worker code in stub mode on localhost, and type the words instead of saying
   header (seeded lesson band, links handed by the test, footage-only page.evaluate rings).
 
 ## LESSON-REVIEW-DEC27: app truth fixes from the independent lesson review (request 479, Dec 27)
+
+- [x] **PAY-DOT-READ-FAIL** (found Dec 27, paydot failed once) who gets stuck: a musician whose app can't read "last
+  opened Pay" as it starts (weak signal) saw two weeks of payments they had already seen turn red again, and stay red.
+  A failed read now shows no dot and is asked for again. Proven: paydot PD1 forces the failed first read (it failed on
+  the old code). Shortcut: the failure is forced by a changed copy of js/oot-pay.js served to the test phone.
+- [x] **GOF-MONEY-CHECK** (found Dec 27, CI browser-8) the gig-offer tests searched random ids and clock times for the
+  fee, so they could fail by chance. They now check the offer's fields and words, and print them on a failure. The
+  rules already refuse any other field on an offer. Likely cause only: the failed run didn't print the record.
 Independent reviewers watched every lesson on a phone and listed what the app itself got wrong. Fixed in the app (the
 look stays the same apart from each fix: same colours, cards and fonts). Before/after phone pictures (412 px, dark, and
 light for the payout and logo) in one labelled sheet. Shortcuts in the picture run: the seeded lesson band

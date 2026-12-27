@@ -238,7 +238,10 @@ test('AI1 the bandleader tells the Assistant about a gig offer (two possible nig
   let sent = null;
   for (let i = 0; i < 40 && !sent; i++) { sent = Object.values(await listDocs(testEnv, 'bands/' + B + '/gigOffers'))[0]; if (!sent) await p.waitForTimeout(250); }
   assert.ok(sent && sent.venue === 'Maple Hall Social Club' && sent.dates[0] === D.fri);
-  assert.ok(!/900|terms|fee/.test(JSON.stringify(sent)), 'no money on the offer bandmates read');
+  // Its fields and words only: random ids and clock times can hold "900" or "fee" by chance (see gigoffer GO1).
+  assert.deepEqual(['fee', 'terms', 'cents', 'pay', 'price'].filter((k) => k in sent), [], 'no money field on the offer bandmates read');
+  const sentWords = JSON.stringify([sent.title, sent.venue, sent.street, sent.city, sent.loadin, sent.sc, sent.settime, sent.notes, sent.options, sent.dates, sent.answerBy, sent.date, sent.status, sent.reminderState]);
+  assert.ok(!/900|fee|terms|\$/i.test(sentWords), 'no money on the offer bandmates read: ' + sentWords);
   for (const x of [sam, eli]) {
     await J.openTab(x.page, 'home', '#home-menu-btn');
     await x.page.waitForSelector('#home-gigoffer[data-mode="answer"]:not([hidden])', { timeout: 15000 });
