@@ -36,7 +36,17 @@
     {
       "id": "det1",
       "who": "pat",
-      "text": "Here are the gig's details, with the venue and the times."
+      "text": "Here are the gig's details: its flyer and setlist, then the date and venue."
+    },
+    {
+      "id": "det2",
+      "who": "pat",
+      "text": "Then street address, city, load-in, sound check and set time."
+    },
+    {
+      "id": "det3",
+      "who": "pat",
+      "text": "Then the booking contact and payment terms, for leaders only, and notes."
     },
     {
       "id": "change3",
@@ -134,11 +144,6 @@
       "id": "cancel4",
       "who": "pat",
       "text": "We're keeping this gig, so tap the X to close this screen."
-    },
-    {
-      "id": "menuclose",
-      "who": "pat",
-      "text": "The menu is back. Tap the X to close it too."
     },
     {
       "id": "next",

@@ -119,13 +119,6 @@ test('TUT-BUSY See when a bandmate is busy: the silver mark, the day\'s busy lin
   const gigBtn = p.locator('#evm button', { hasText: 'Show, performance' }).first();
   assert.match(flat(await gigBtn.innerText()), /^gig show, performance, paid event$/i, 'the option reads Gig');
   R.say(pat, 'gig');
-  // Rev9a minor (request 480): "Gig offer" is ringed as it's named (it was said unringed), then Gig for the tap.
-  const offerBtn = p.locator('#evm button', { hasText: 'A venue offered this date' }).first();
-  if (RECORD && await offerBtn.isVisible()) {
-    const i = L.LINE.gig.text.indexOf(' Gig offer'), t = L.wordEnd ? L.wordEnd('gig', i) : null;
-    await R.until((t != null ? t : L.dur('gig') * i / L.LINE.gig.text.length) / L.dur('gig'), 0);
-    await R.spot(pat, offerBtn); await p.waitForTimeout(1000); await R.unspot(pat);
-  }
   await P.tap(pat, gigBtn, 'Gig', gigBtn.locator('xpath=.//*[normalize-space(text())="Gig"]').first());
   const dlg = p.locator('#app-confirm-card');
   await dlg.waitFor({ state: 'visible', timeout: 10000 });

@@ -33,7 +33,6 @@
 // so the Share button a Galaxy shows appears. Template 2 also sets the phones' clock with an init script (both runs).
 // Seeding: template 2's phones (L.INIT) start with Home's "New here?" banner already dismissed (localStorage
 // oot_newhere_off, as its ✕ leaves it), so it never covers a lesson; a lesson that shows the banner opts out with L.INIT_NEWHERE.
-import { READ_LABELS, isAppLabel } from './tutorial-labels.mjs';
 import { brandStamp, photoStamp } from './tutorial-logo.mjs';   // TS-LOGO, TS-PHOTO: the logo pack and band photos this take was filmed with
 import { performLessonTap, pointerStyle, tapRipple, HOLD_MS } from './tutorial-action.mjs';
 import fs from 'node:fs';
@@ -176,41 +175,6 @@ export async function toastsGone(page) {
   if (!RECORD) return;
   await page.waitForFunction(() => { const t = document.getElementById('app-toast'); const c = t && getComputedStyle(t); return !t || c.display === 'none' || c.visibility === 'hidden' || c.opacity === '0' || !t.isConnected; }, null, { timeout: 12000 }).catch(() => {});
 }
-/** Request 480 (Dec 27 review S5): closing a screen opened from a menu puts that menu back (CLOSE-BACK-ALL, js/oot-back.js
- *  marks it data-oot-returned). A lesson that says "Tap the X to close this screen" then closes the menu on its own line,
- *  so it never ends on an open menu. Returns the menu and its X, or throws when none came back. */
-export async function returnedMenu(page, timeout = 6000) {
-  const m = page.locator('[data-oot-returned]').last();
-  await m.waitFor({ state: 'visible', timeout });
-  return { menu: m, x: m.locator('.songs-sheet-x, .oot-close, [aria-label^="Close"]').first(),
-    // Take 1 (change-role): the returned menu's node went, but a menu stayed drawn for ~6 s. Gone means no menu sheet
-    // is drawn at all, checked for 0.5 s; it fails the take otherwise.
-    gone: async () => {
-      await m.waitFor({ state: 'detached', timeout: 10000 });
-      const drawn = () => page.evaluate(() => [...document.querySelectorAll('.oot-action-backdrop, [data-oot-returned]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.05).map((e) => e.id || e.className).join(' | '));
-      await page.waitForFunction(() => ![...document.querySelectorAll('.oot-action-backdrop, [data-oot-returned]')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.05), null, { timeout: 8000 }).catch(async () => { throw new Error('a menu is still drawn after its X: ' + await drawn()); });
-      await page.waitForTimeout(500);
-      const left = await drawn(); if (left) throw new Error('a menu came back after its X: ' + left);
-    } };
-}
-/** Request 480 (Dec 27 review S9, the trims): the next tap's loading frames (a blank editor, a half-drawn Home after a
- *  band switch) are cut. Just after the tap the phone's segment ends; `ready` is awaited off camera; then a new segment
- *  starts on the finished screen (after the kit's end marker has gone). `holder.g` is the segment, replaced in place.
- *  Footage only: a plain run just waits for `ready`. */
-export function trimNextTap(R, s, holder, ready) {
-  R.afterNextTap(async () => {
-    if (!RECORD) { await ready(); return; }
-    await s.page.waitForTimeout(120);
-    R.seg.end(holder.g, s);
-    const endAt = Date.now();
-    await ready();
-    // The end marker shows 0.3–0.7 s after the end, and a segment starts 0.5 s before seg.start: 1.25 s keeps it out.
-    const left = 1250 - (Date.now() - endAt);
-    if (left > 0) await s.page.waitForTimeout(left);
-    holder.g = R.seg.start(s, holder.g.who);
-    await s.page.waitForTimeout(300);
-  });
-}
 export function recorder(L) {
   const { LINE, dur } = L; const spoken = L.spoken || dur;
   const cues = [], segs = [];
@@ -241,10 +205,7 @@ export function recorder(L) {
   // Until the line's last word has been said (its measured end, not the clip's quiet tail).
   const untilWords = async (pad = 0) => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) + pad - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const untilSpoken = async () => { commit(); if (!RECORD) return; const left = cur.t + spoken(cur.id) - TAP_EARLY - 0.18 - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
-  // LABEL-DRIFT (request 480): the words on the screen's controls at every line, kept for the cut's stamp.
-  const labelsSeen = L.__labels = new Set();
-  const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c);
-    if (RECORD) s.page.evaluate(READ_LABELS).then((a) => a.forEach((t) => labelsSeen.add(t))).catch(() => {}); };
+  const say = (s, id) => { assert.ok(LINE[id], 'script has line ' + id); commit(); after(); const c = { id, who: LINE[id].who, t: null }; cur = { id, s, said: at(s), t: null, c }; cues.push(c); };
   /** Wait until the middle of the line's n-th pause (0-based), or `fallback` of the line when it has no such pause. */
   const untilPause = async (n, fallback) => { commit(); if (!RECORD) return; const ps = (L.pauses || (() => []))(cur.id); const t = ps[n] ? (ps[n][0] + ps[n][1]) / 2 : dur(cur.id) * fallback; const left = cur.t + t - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
   const until = async (frac = 1, pad = 0.5) => { commit(); if (!RECORD) return; const left = cur.t + dur(cur.id) * frac + (frac === 1 ? pad : 0) - at(cur.s); if (left > 0) await cur.s.page.waitForTimeout(left * 1000); };
@@ -521,15 +482,15 @@ export function anchors(set) {
  *  segments ends (so it is never inside a cut), then found again in the raw recording by cut2. */
 const ANCHOR_MS = 400, ANCHOR_PX = 24, ANCHOR_GAP_MS = 300;
 export const CAST = {
-  pat: { name: 'Pat Rivera', email: 'pat@example.com', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
-  sam: { name: 'Sam Okafor', email: 'sam@example.com', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  ed: { name: 'Ed Brooks', email: 'ed@example.com', badge: "BANDMATE · Ed's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  jo: { name: 'Jo Marsh', email: 'jo@example.com', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.com', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  rosa: { name: 'Rosa Diaz', email: 'rosa@example.com', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' },
+  pat: { name: 'Pat Rivera', email: 'pat@example.test', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
+  sam: { name: 'Sam Okafor', email: 'sam@example.test', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  ed: { name: 'Ed Brooks', email: 'ed@example.test', badge: "BANDMATE · Ed's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  jo: { name: 'Jo Marsh', email: 'jo@example.test', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  dana: { name: 'Dana Reyes', email: 'dana@example.test', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa@example.test', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' },
   // The lesson band's names (lesson-band.mjs CAST): a script's "who" may be eli or maya, for the whose-phone badge.
-  eli: { name: 'Eli Brooks', email: 'eli@example.com', badge: "BANDMATE · Eli's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  maya: { name: 'Maya Torres', email: 'maya@example.com', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' }
+  eli: { name: 'Eli Brooks', email: 'eli@harborstreetband.com', badge: "BANDMATE · Eli's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  maya: { name: 'Maya Torres', email: 'maya@lowtidetrio.com', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' }
 };
 export const BANNED = [[/\brevs?\b/i, 'rev'], [/musicbrainz/i, 'MusicBrainz'], [/\bsync/i, 'sync'], [/\bconsole\b/i, 'console'], [/copy from the original app/i, 'copy from the original app'], [/\bcross\b/i, 'cross (say "the X")'], [/\bHome (says|shows|has)\b/i, 'Home says/shows/has (Rich: say "a banner shows up on Home", or what is on Home, plainly)'],
   // TUTORIAL-STYLE 8 (request 174): the voice reads "live"/"lives" as the adjective (rhymes with five), even where it's the verb.
@@ -1021,9 +982,7 @@ export function cut2(L, src, cues, plan, zooms = []) {
   const fileSec = Math.floor(Number(p.format && p.format.duration) || off);
   const summary = { seconds: Math.round(off * 10) / 10, voices: VOICES, len: Math.floor(fileSec / 60) + ':' + String(fileSec % 60).padStart(2, '0'),
     rev: crypto.createHash('sha1').update(fs.readFileSync(final)).digest('hex').slice(0, 8), logo: brandStamp(), photo: photoStamp(), cues: caps.length, zooms: zooms.length,
-    segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })),
-    // LABEL-DRIFT: the app's own fixed words seen on screen while filming (TS-LABELS checks they're still in the app).
-    labels: [...(L.__labels || [])].filter((t) => isAppLabel(t)).sort() };
+    segments: plan.map((g) => ({ who: g.who, off: Math.round(g.off * 10) / 10, len: Math.round(g.len * 10) / 10, zooms: g.zooms })) };
   fs.writeFileSync(path.join(OUT, slug + '.json'), JSON.stringify(summary, null, 1));
   // With narration, and not a trial: the app plays it from tutorials/ (then copy len and rev into js/oot-help.js).
   if (VOICES.length && !process.env.OOT_TUTORIAL_OUT) {

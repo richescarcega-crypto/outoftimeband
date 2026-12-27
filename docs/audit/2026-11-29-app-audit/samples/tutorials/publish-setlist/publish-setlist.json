@@ -1,10 +1,10 @@
 {
- "seconds": 89.5,
+ "seconds": 87.8,
  "voices": [
   "af_bella"
  ],
- "len": "1:29",
- "rev": "1fdece6e",
+ "len": "1:27",
+ "rev": "75aa0f74",
  "logo": "786adb65",
  "photo": "ae908326",
  "cues": 16,
@@ -13,28 +13,14 @@
   {
    "who": "pat",
    "off": 0,
-   "len": 52.5,
+   "len": 51.5,
    "zooms": 0
   },
   {
    "who": "sam",
-   "off": 52.5,
-   "len": 37.1,
+   "off": 51.5,
+   "len": 36.3,
    "zooms": 0
   }
- ],
- "labels": [
-  "Agenda",
-  "Bands",
-  "Got it",
-  "Mates",
-  "Month",
-  "Musician",
-  "Open in Maps",
-  "Owner",
-  "Sam Okafor",
-  "Select all",
-  "Select none",
-  "‹ Setlists"
  ]
 }

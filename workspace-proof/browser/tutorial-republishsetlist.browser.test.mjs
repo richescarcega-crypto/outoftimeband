@@ -16,8 +16,7 @@
 //     the invitation links are handed between phones by the test; Eli, Jo, Dana and Maya join on phones that are
 //     closed straight after; the logos and photos are handed to the pickers with setInputFiles;
 //   - the reorder is a touch drag on the grip sent through the browser's DevTools protocol (fingerDrag: a finger on a phone);
-//   - the phones' clock is set by an init script, in the plain run too: to a minute before the revision's time in the
-//     shared history (lesson-band.mjs PUBS; request 480, F1), and the band's history is cut there;
+//   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples, toasts hidden before a tap (page.evaluate), badges in the cut.
 import { test, before, after } from 'node:test';
@@ -32,7 +31,7 @@ import { artShows, paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
 import { toastTap, keepCut, scrollMenuThrough } from './tutorial-recut.mjs';
 import { fingerDrag } from './tutorial-setlistband.mjs';
-import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST, PUBS, PIER } from './lesson-band.mjs';
+import { lessonBand, SETLISTS, setRows, setTitles, BANDS, CAST } from './lesson-band.mjs';
 
 const SET = SETLISTS.find((x) => x.rid === 'set-pier').name;   // Pier Street Set
 const REV1 = setRows('set-pier', 1), REV2 = setRows('set-pier', 2);   // 12 songs and the break; Last Call sixth, then first
@@ -61,15 +60,15 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const R = recorder(L), P = paced(R), RR = richRules(R, L);
   const init = L.INIT;   // every phone, filmed or not: the kit's clock and the New here? banner dismissed (kit 8a1f457)
-  const pat = await J.phone('TUTREPUB-pat', [], L.INIT + '\n' + clockScript(PUBS.rev2), L.VCTX);   // request 480 (F1): filmed at revision 2's time
+  const pat = await J.phone('TUTREPUB-pat', [], L.INIT, L.VCTX);
   pat.t0 = Date.now();
   const p = pat.page;
   p.on('dialog', (x) => x.dismiss().catch(() => {}));
-  const sam = await J.phone('TUTREPUB-sam', [], L.INIT + '\n' + clockScript(PUBS.rev2), L.VCTX);   // request 480 (F1): filmed at revision 2's time
+  const sam = await J.phone('TUTREPUB-sam', [], L.INIT, L.VCTX);
   sam.t0 = Date.now();
   const sp = sam.page;
   void init;
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['set-pier:pub2'], at: PUBS.rev2, gigs: { pier: { loadin: PIER.bookedLoadin } } });   // revision 1 sent
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: ['set-pier:pub2'] });   // revision 1 sent
   const B = bands.harbor;
   await artShows(sp);
   // Off camera: Sam has the setlist open on Setlists, as it was sent.
@@ -110,8 +109,6 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   await R.until(1, 0); R.say(pat, 'reorder'); R.commit();   // TS-QUIET (request 477): with the menu line gone, the voice starts now and the menu is scrolled through while the tap line is said
   await scrollMenuThrough(p, ro, null, RECORD, { quick: true });
   await R.sameLabel(pat, ro.locator('.songs-sheet-btn-label'), 'Reorder songs');
-  // Request 480 (audio check): 4.0 s without words after this tap; the drag line starts 0.4 s after the list is up.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#ssl .sr .grip', { state: 'visible' }); await p.waitForTimeout(400); });
   await P.quick(pat, ro);
   await p.waitForSelector('#ssl .sr .grip', { state: 'visible' });
   // Review (Dec 14): the drag itself is shown. Last Call's handle is ringed, then the row lifts and slides up past
@@ -170,8 +167,6 @@ test('TUT-REPUB Change the order and send it again: Pat moves the closer to the 
   // Take-2/3 reviews: the menu sat still 5.1 s, then 4.2 s. The tap's own hold (P.tap rings the item 1.7 s before
   // tapping) is the moment the menu stays; no settle on top.
   R.say(pat, 'publish');
-  // Request 480 (audio check): 4.0 s without words after this tap; the next line starts 0.4 s after the summary is up.
-  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#oot-pub .pub-summary'); await p.waitForTimeout(400); });
   await P.tap(pat, pub, 'Publish for the gig', pub.locator('.songs-sheet-btn-label'));
   await p.waitForSelector('#oot-pub .pub-summary');
   assert.match(flat(await p.innerText('#oot-pub .pub-summary')), /Last Call moved to the opener/);

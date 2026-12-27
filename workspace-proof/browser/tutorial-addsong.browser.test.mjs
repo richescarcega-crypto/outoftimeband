@@ -12,7 +12,7 @@
 // lyrics page and the recording, which is also the practice reference (LOOK-4).
 //
 // Demo data only: The Tidewaters and their songs are made up, and so is every video, length and lyrics address (the
-// lyrics page is on the lyrics site Import or paste songs also finds: genius.com, request 480).
+// lyrics page is on the band's own fictional site, as lesson-band.mjs gives every song's: harborstreetband.com/charts/…).
 //
 // Shortcuts a musician can't take (named, per CLAUDE.md):
 //   - YouTube and MusicBrainz are answered by the test (context.route) with made-up recordings; nothing leaves the
@@ -57,9 +57,9 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('add-song', { v2: true });
 const ART = 'The Tidewaters';
-// Request 480 (Dec 27 review F5): the lyrics page is on a lyrics site, the same one Import or paste songs finds for the
-// band's other fictional songs (tutorial-songfakes.mjs: genius.com/<Artist>-<song>-lyrics), not the band's own domain.
-const LYRICS = 'https://genius.com/The-tidewaters-saltwater-shuffle-lyrics';
+// Content audit (Dec 24): no real lyrics site for a made-up song. Take-20 review: thetidewaters.com could be a real
+// site; the lyrics page is the band's own chart page on its own fictional site, as lesson-band.mjs gives every song's.
+const LYRICS = 'https://harborstreetband.com/charts/saltwater-shuffle';
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');

@@ -31,9 +31,9 @@ import { createRequire } from 'node:module';
 import { startTestAppServer } from './test-app-server.mjs';
 import { PROJECT_ID, FIRESTORE, AUTH, initTestEnv, clearAuthUsers, loadRules, composeBrowserRules, listDocs } from './emulator-helpers.mjs';
 import { configureHarness, pageErrors } from './app-page.mjs';
-import { lessonBand, OUTSIDERS } from './lesson-band.mjs';
+import { lessonBand } from './lesson-band.mjs';
 import { journeys } from './journeys.mjs';
-import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone, returnedMenu } from './tutorial-kit.mjs';
+import { RECORD, lesson, recorder, cut2, flat, CAST, FOOTAGE2, toastsGone } from './tutorial-kit.mjs';
 import { glide, glideStep, inView, frameWatch, frameStop, holdDim, holdDimPrep, holdDimProof, xStill } from './tutorial-holddim.mjs';
 import { paced } from './tutorial-paced.mjs';
 import { richRules } from './tutorial-richrules.mjs';
@@ -45,7 +45,7 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('cancel-invite', { v2: true });
 const WRONG = 'Lee Park, keys';   // request 172: the new keyboard player who can't join after all
-const LEE = { ...OUTSIDERS.lee, badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
+const LEE = { name: 'Lee Park', email: 'lee@leeparkkeys.com', badge: "INVITED · Lee Park's phone", bg: '0x8a94a6', ink: '0xffffff' };
 
 before(async () => {
   if (!PROJECT_ID.startsWith('demo-')) throw new Error('demo project only');
@@ -205,12 +205,6 @@ test('TUT-CANCELINV Pat cancels Lee Park\'s pending invitation after plans chang
   // Take-21 pattern: the sheet is at its top before the X is ringed, and doesn't move while it's ringed and tapped.
   await xStill(p, x, () => P.quick(pat, x), { record: RECORD, tag: 'TUT-CANCELINV' });
   await p.waitForSelector('#oot-invite', { state: 'detached' });
-  // Request 480 (S5): Mates' menu comes back when the screen closes; it is closed on its own line, so the lesson never
-  // ends on an open menu.
-  { const rm = await returnedMenu(p);
-    R.say(pat, 'menuclose');
-    await P.quick(pat, rm.x);
-    await rm.gone(); }
   await R.until(1, 0.3);   // silence gate (Dec 14 take: 4.4 s before Next)
   R.say(pat, 'next');
   await R.untilWords(2.5);   // take-2 review: 3.66 s of silence on the Up Next card; ~2.5 s after the words (as contacts)

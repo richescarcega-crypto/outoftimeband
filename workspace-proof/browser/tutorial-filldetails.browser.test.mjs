@@ -87,12 +87,10 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   await songStandIns(sam.ctx, NO_TEMPO);
   const sp = sam.page;
   void init;
-  // Request 480 (T1): Add a song with its recording and lyrics comes just before this lesson in Help and ends with
-  // Saltwater Shuffle as song 45, so the band has it here too (seeded as that lesson's Save leaves it).
-  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: [...NEW_BATCH.map((x) => 'harbor-song:' + x), 'set-pier'], added: ['saltshuffle'] });
-  // TRUTH: the band has its other 40 songs and Saltwater Shuffle, every detail filled, and none of the four yet.
+  const { bands } = await lessonBand(J, testEnv, { pat, sam }, { without: [...NEW_BATCH.map((x) => 'harbor-song:' + x), 'set-pier'] });
+  // TRUTH: the band has its other 40 songs, every detail filled, and none of the four yet.
   { const lib0 = Object.values(await listDocs(testEnv, `bands/${bands.harbor}/library`));
-    assert.equal(lib0.length, HARBOR_SONGS.length - NEW_BATCH.length + 1);
+    assert.equal(lib0.length, HARBOR_SONGS.length - NEW_BATCH.length);
     assert.ok(!lib0.some((x) => SONGS.some((s) => s.title === x.title)), 'the four are new'); }
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
@@ -273,7 +271,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   R.seg.end(g, pat);
 
   // ── Sam's phone. ──
-  await sp.waitForFunction((n) => new RegExp('\\b' + n + ' songs').test(document.getElementById('sc-songs').innerText), HARBOR_SONGS.length + 1, { timeout: 20000 });
+  await sp.waitForFunction((n) => new RegExp('\\b' + n + ' songs').test(document.getElementById('sc-songs').innerText), HARBOR_SONGS.length, { timeout: 20000 });
   g = R.seg.start(sam, 'sam');
   // Take-9 review: the cut switched to Sam's phone 0.7 s before this line. The footage starts 0.1 s after the start
   // marker is gone (cut2), and the line must come at least 0.3 s into it: it now comes 0.45 s after the marker goes.
@@ -307,7 +305,7 @@ test('TUT-FILL Fill in missing details: Find missing details fills length, BPM a
   const B = bands.harbor;
   const lib = Object.values(await listDocs(testEnv, `bands/${B}/library`));
   const det = await listDocs(testEnv, `bands/${B}/songdetails`);
-  assert.equal(lib.length, HARBOR_SONGS.length + 1, 'the 40, the four and Saltwater Shuffle');
+  assert.equal(lib.length, HARBOR_SONGS.length, 'the 40 and the four');
   for (const s of SONGS) {
     const row = lib.find((x) => x.title === s.title);
     assert.ok(row, s.title + ' added');

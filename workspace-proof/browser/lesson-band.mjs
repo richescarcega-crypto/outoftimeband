@@ -76,19 +76,16 @@ export const CLOCK_MS = Date.parse(CLOCK);
 const chatTime = (time) => time.replace(/^(\d):/, '0$1:');
 
 // ── People ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// Emails are on example.com, one style for every lesson, members and contacts alike (request 480, F7): first name @example.com, never a real-looking
-// band domain.
+// Emails are believable addresses on the bands' own (fictional) domains: never example.test or example.com.
 export const CAST = {
-  pat: { name: 'Pat Rivera', email: 'pat@example.com', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
-  sam: { name: 'Sam Okafor', email: 'sam@example.com', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  eli: { name: 'Eli Brooks', email: 'eli@example.com', badge: "BANDMATE · Eli's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  jo: { name: 'Jo Marsh', email: 'jo@example.com', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  dana: { name: 'Dana Reyes', email: 'dana@example.com', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
-  rosa: { name: 'Rosa Diaz', email: 'rosa@example.com', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' },
-  maya: { name: 'Maya Torres', email: 'maya@example.com', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' }
+  pat: { name: 'Pat Rivera', email: 'pat@harborstreetband.com', badge: "BANDLEADER · Pat's phone", bg: '0xf5c518', ink: '0x0d2050' },
+  sam: { name: 'Sam Okafor', email: 'sam@harborstreetband.com', badge: "BANDMATE · Sam's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  eli: { name: 'Eli Brooks', email: 'eli@harborstreetband.com', badge: "BANDMATE · Eli's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  jo: { name: 'Jo Marsh', email: 'jo@harborstreetband.com', badge: "BANDMATE · Jo's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  dana: { name: 'Dana Reyes', email: 'dana@harborstreetband.com', badge: "BANDMATE · Dana's phone", bg: '0x4a9eff', ink: '0xffffff' },
+  rosa: { name: 'Rosa Diaz', email: 'rosa.diaz@lowtidetrio.com', badge: "SUB · Rosa's phone", bg: '0xc47dff', ink: '0xffffff' },
+  maya: { name: 'Maya Torres', email: 'maya@lowtidetrio.com', badge: "BANDMATE · Maya's phone", bg: '0x4a9eff', ink: '0xffffff' }
 };
-/** People outside the bands who appear in a lesson (cancel-invite's Lee Park, invited by mistake), from the same source. */
-export const OUTSIDERS = { lee: { name: 'Lee Park', email: 'lee@example.com' } };
 /** The portraits (overview/art). Eli uses the drummer's portrait file (named ed-portrait.jpg before the rename).
  *  Maya's portrait was added Dec 24. */
 export const PORTRAITS = { pat: 'pat-portrait.jpg', sam: 'sam-portrait.jpg', eli: 'ed-portrait.jpg', jo: 'jo-portrait.jpg', dana: 'dana-portrait.jpg', rosa: 'rosa-portrait.jpg', maya: 'maya-portrait.jpg' };
@@ -213,12 +210,6 @@ export const HARBOR_SONGS = COVERS.map((c) => c[0]).concat(ORIGINALS.map((o) => 
 export const TRIO_SONGS = TRIO_SHARED.concat(TRIO_COVERS.map((c) => c[0]), TRIO_ORIGINALS);              // 24
 /** The new batch the import-songs lesson brings in on camera (Group B in the plan). */
 export const NEW_BATCH = ['harborlights', 'papermoon', 'lighthouse', 'saltwater'];
-/** Request 480 (T1): the song Add a song with its recording and lyrics adds on camera (song 45). A lesson later in Help
- *  order passes { added: ['saltshuffle'] } so its library has it too, with what that lesson saved. */
-export const ADDED = {
-  saltshuffle: { title: 'Saltwater Shuffle', artist: 'The Tidewaters', key: 'A', bpm: 96, dur: '3:29', vocal: 'pat', made: at(0, '6:10 PM'),
-    yt: 'https://www.youtube.com/watch?v=J0LZUAevhoh', ytLen: '3:41', lyrics: 'https://genius.com/The-tidewaters-saltwater-shuffle-lyrics' }
-};
 
 // ── Events: gigs and rehearsals (rid = record id: a lesson removes the records it makes on camera by rid) ─────────
 // booked: when the band put it on the calendar (records booked after a lesson's clock are left out).
@@ -258,17 +249,13 @@ export const SETLISTS = [
     // Revision 2 is revision 1 with Last Call dragged to the top (republish-setlist does it on camera): the break stays
     // where it was, after Brown Eyed Girl, so Set 1 has 7 songs and Set 2 has 5.
     songs: ['lastcall', 'september', 'harborlights', 'valerie', 'midnightferry', 'superstition', 'browneyed', '|', 'saltroad', 'uptown', 'proudmary', 'mustang', 'dontstop'],
-    pubs: [[-1, '8:00 PM'], [0, '12:30 PM']] },   // request 480 (F1): the times publish-setlist and republish-setlist are filmed at (PUBS)
+    pubs: [[-1, '8:00 PM'], [0, '12:30 PM']] },
   { rid: 'set-nye', band: 'harbor', gig: 'nye', name: 'NYE Countdown Set', made: [-3, '9:15 PM'], songs: ['celebration', 'september', 'uptown', 'shutup', 'getlucky', '|', 'mountain', 'twist', 'shout', 'prayer', 'dontstop'] },
   { rid: 'set-trio-dec6', band: 'trio', gig: 'brunch-dec6', name: 'Dec 6 Brunch', made: [-5, '6:00 PM'], songs: ['landslide', 'valerie', 'fastcar', 'browneyed', 'pancakes', 'riptide', '|', 'flyme', 'records', 'standbyme', 'hohey', 'moondance', 'wagonwheel'] },
   { rid: 'set-market', band: 'trio', gig: 'market', name: 'Winter Market Set', made: [-2, '7:45 PM'], songs: ['rain', 'landslide', 'harborlights', 'jolene', 'riptide', '|', 'fastcar', 'wagonwheel', 'freefallin', 'hohey', 'browneyed'] },
   { rid: 'set-brunch', band: 'trio', gig: 'brunch-dec20', name: 'Sunday Brunch Set', made: [-3, '8:20 PM'], songs: ['sundaymorning', 'pancakes', 'waylook', 'papermoon', 'flyme', 'records', 'sunshine', '|', 'dreams', 'wonderful', 'lighthouse', 'standbyme', 'rhiannon', 'moondance', 'valerie'] }
 ];
 
-/** Request 480 (F1): the film clocks of publish-setlist (revision 1) and republish-setlist (revision 2): a minute before
- *  each revision's time in SETLISTS (set-pier pubs), so the published time and Sam's Got it on camera are the ones every
- *  other lesson shows. */
-export const PUBS = { rev1: '2026-12-09T19:59:00-06:00', rev2: '2026-12-10T12:29:00-06:00' };
 /** A setlist's rows as the app shows them: titles, with 'Set 2' (…) where a break falls. rev: 1 for revision 1's order. */
 export function setRows(rid, rev = 2, mode = SONG_TITLES) {
   const sl = SETLISTS.find((x) => x.rid === rid), cat = catalogue(mode);
@@ -291,20 +278,20 @@ export const PAY = [
 const METHOD = { pat: 'cash', sam: 'venmo', eli: 'zelle', jo: 'venmo', dana: 'venmo', maya: 'venmo' };
 
 // ── Contacts ─────────────────────────────────────────────────────────────────────────────────────────────────────
-// Every phone number is unique (no 555-0142 shared by two people); emails on example.com (request 480, F7).
+// Every phone number is unique (no 555-0142 shared by two people); emails on the venues' own fictional domains.
 export const CONTACTS = [
-  { rid: 'ct-jordan', band: 'harbor', name: 'Jordan Vale', role: 'Bookings', org: 'Pier Street Hall', ph: '555-0186', em: 'jordan@example.com', made: [-2, '9:05 PM'] },
-  { rid: 'ct-tess', band: 'harbor', name: 'Tess Nguyen', role: 'Talent buyer', org: 'The Anchor Taproom', ph: '555-0123', em: 'tess@example.com', made: [-76, '1:00 PM'] },
-  { rid: 'ct-priya', band: 'harbor', name: 'Priya Shah', role: 'Events', org: 'Willow Creek Barn', ph: '555-0167', em: 'priya@example.com', made: [-71, '11:00 AM'] },
-  { rid: 'ct-marco', band: 'harbor', name: 'Marco Ruiz', role: 'Sound engineer', org: 'Pier Street Hall', ph: '555-0142', em: 'marco@example.com', made: [-2, '9:20 PM'] },
+  { rid: 'ct-jordan', band: 'harbor', name: 'Jordan Vale', role: 'Bookings', org: 'Pier Street Hall', ph: '555-0186', em: 'jordan@pierstreethall.com', made: [-2, '9:05 PM'] },
+  { rid: 'ct-tess', band: 'harbor', name: 'Tess Nguyen', role: 'Talent buyer', org: 'The Anchor Taproom', ph: '555-0123', em: 'tess@anchortaproom.com', made: [-76, '1:00 PM'] },
+  { rid: 'ct-priya', band: 'harbor', name: 'Priya Shah', role: 'Events', org: 'Willow Creek Barn', ph: '555-0167', em: 'priya@willowcreekbarn.com', made: [-71, '11:00 AM'] },
+  { rid: 'ct-marco', band: 'harbor', name: 'Marco Ruiz', role: 'Sound engineer', org: 'Pier Street Hall', ph: '555-0142', em: 'marco@pierstreethall.com', made: [-2, '9:20 PM'] },
   // The bandleader (Dec 24): a fuller list, so the Contacts drop-down shows a working band's people (7 and 4).
-  { rid: 'ct-andre', band: 'harbor', name: 'Andre Wallace', role: 'Photographer', org: 'Wallace Photo, Harbor City', ph: '555-0131', em: 'andre@example.com', made: [-45, '4:40 PM'] },
-  { rid: 'ct-kim', band: 'harbor', name: 'Kim Alvarez', role: 'Sub keys player', org: 'Freelance, Harbor City', ph: '555-0149', em: 'kim@example.com', made: [-60, '8:15 PM'] },
-  { rid: 'ct-grace', band: 'harbor', name: 'Grace Holloway', role: 'Wedding planner', org: 'Bayside Events', ph: '555-0195', em: 'grace@example.com', made: [-72, '10:30 AM'] },
-  { rid: 'ct-nora', band: 'trio', name: 'Nora Quinn', role: 'Café manager', org: 'Driftwood Café', ph: '555-0158', em: 'nora@example.com', made: [-35, '2:30 PM'] },
-  { rid: 'ct-gus', band: 'trio', name: 'Gus Ortega', role: 'Stage manager', org: 'Harbor City Winter Market', ph: '555-0174', em: 'gus@example.com', made: [-10, '6:20 PM'] },
-  { rid: 'ct-theo', band: 'trio', name: 'Theo Lin', role: 'Sub bass player', org: 'Freelance, Harbor City', ph: '555-0113', em: 'theo@example.com', made: [-30, '5:50 PM'] },
-  { rid: 'ct-ivy', band: 'trio', name: 'Ivy Moreno', role: 'Booking agent', org: 'Tideline Agency', ph: '555-0162', em: 'ivy@example.com', made: [-25, '11:45 AM'] }
+  { rid: 'ct-andre', band: 'harbor', name: 'Andre Wallace', role: 'Photographer', org: 'Wallace Photo, Harbor City', ph: '555-0131', em: 'andre@wallacephoto.com', made: [-45, '4:40 PM'] },
+  { rid: 'ct-kim', band: 'harbor', name: 'Kim Alvarez', role: 'Sub keys player', org: 'Freelance, Harbor City', ph: '555-0149', em: 'kim@kimalvarezmusic.com', made: [-60, '8:15 PM'] },
+  { rid: 'ct-grace', band: 'harbor', name: 'Grace Holloway', role: 'Wedding planner', org: 'Bayside Events', ph: '555-0195', em: 'grace@baysideevents.com', made: [-72, '10:30 AM'] },
+  { rid: 'ct-nora', band: 'trio', name: 'Nora Quinn', role: 'Café manager', org: 'Driftwood Café', ph: '555-0158', em: 'nora@driftwoodcafe.com', made: [-35, '2:30 PM'] },
+  { rid: 'ct-gus', band: 'trio', name: 'Gus Ortega', role: 'Stage manager', org: 'Harbor City Winter Market', ph: '555-0174', em: 'gus@harborcitymarket.com', made: [-10, '6:20 PM'] },
+  { rid: 'ct-theo', band: 'trio', name: 'Theo Lin', role: 'Sub bass player', org: 'Freelance, Harbor City', ph: '555-0113', em: 'theo@theolinmusic.com', made: [-30, '5:50 PM'] },
+  { rid: 'ct-ivy', band: 'trio', name: 'Ivy Moreno', role: 'Booking agent', org: 'Tideline Agency', ph: '555-0162', em: 'ivy@tidelineagency.com', made: [-25, '11:45 AM'] }
 ];
 
 // ── Chat (txt may name a song: {slug} is replaced by its title in the current mode) ──────────────────────────────
@@ -330,9 +317,6 @@ export const CHAT = [
   ['harbor', 'sam', -2, '8:14 PM', 'Love that room. Count me in.'],
   ['harbor', 'jo', -1, '9:02 AM', 'Same. Can we try {valerie} in the first set?'],
   ['harbor', 'pat', -1, '9:20 AM', "Good call. I'll start the setlist."],
-  // Request 480 (F3): Jo's last word to the band and to Pat, in the shared history, so the overview and remove-member
-  // show the same chats (remove-member used to send them on the lesson's own evening).
-  ['harbor', 'jo', 0, '2:40 PM', "I'll bring the spare keyboard stand on the 19th."],
   ['trio', 'dana', -34, '3:10 PM', 'Driftwood wants us every other Sunday through the holidays!'],
   ['trio', 'maya', -34, '3:24 PM', 'Yes! Brunch sets are my favorite.'],
   ['trio', 'pat', -34, '4:02 PM', "I'm in. I'll bring the small amp."],
@@ -349,9 +333,8 @@ export const CHAT = [
   ['trio', 'maya', -3, '7:30 PM', "I'll be there."],
   ['trio', 'pat', -1, '8:10 PM', 'Me too. Heads up: Harbor Street plays Pier Street Social at 8 on the 19th. The market ends at 3, so I’m good.']
 ];
-// Direct messages: [band, from, to, n, time, text]. All read, so a lesson's new message still counts from zero. Jo
-// mostly keeps to Band Chat: Jo's only direct message is to Pat (Thursday afternoon, the one remove-member shows kept;
-// request 480, F3), so Jo's rows on Sam's phone, and Eli's and Dana's, read "No messages yet", as on a real band.
+// Direct messages: [band, from, to, n, time, text]. All read, so a lesson's new message still counts from zero. Jo keeps
+// to Band Chat, so her rows (and only hers) read "No messages yet" on Pat's and Sam's phones, as on a real band.
 export const DMS = [
   ['harbor', 'dana', 'pat', -7, '2:10 PM', 'Can you send me the horn chart for {pieces}?'],
   ['harbor', 'pat', 'dana', -7, '2:26 PM', "Added it to the song's notes."],
@@ -363,7 +346,6 @@ export const DMS = [
   ['harbor', 'sam', 'dana', -13, '5:52 PM', 'Yes please! I can be ready by 6:45.'],
   ['harbor', 'sam', 'pat', -7, '6:30 PM', 'Can I borrow your DI box for Harbor Fest?'],
   ['harbor', 'pat', 'sam', -7, '6:44 PM', "Sure, it's in the trailer. I'll bring it Saturday."],
-  ['harbor', 'jo', 'pat', 0, '3:05 PM', 'Pat, I left the setlist binder in your trunk.'],   // request 480 (F3)
   ['harbor', 'eli', 'sam', -20, '12:41 PM', "I've got a spare XLR cable. I'll bring it Tuesday."],
   ['harbor', 'sam', 'eli', -20, '12:47 PM', 'Lifesaver, thanks!'],
   ['trio', 'maya', 'pat', -33, '10:20 AM', 'Do you have the capo chart for {landslide}?'],
@@ -417,14 +399,6 @@ export function historyDocs(ctx) {
       put(`${B(band)}/songdetails/${id}`, det);
     });
   }
-  // Request 480 (T1): songs a lesson earlier in Help adds on camera (ctx.added), as that lesson's Save leaves them.
-  if (ctx.bands.harbor) for (const k of ctx.added || []) {
-    const a = ADDED[k]; if (!a) throw new Error('unknown added song ' + k);
-    const id = a.made, vocal = CAST[a.vocal].name;
-    const det = { keys: false, key: a.key, bpm: a.bpm, vocal, dur: a.dur, yt: a.yt, ytLen: a.ytLen, lyrics: a.lyrics, discog: '', practice: a.yt, notes: '', ts: '4/4' };
-    put(`${B('harbor')}/library/${id}`, { id, title: a.title, artist: a.artist, ...pick(det, ['key', 'bpm', 'vocal', 'dur', 'keys', 'yt', 'lyrics', 'discog', 'practice', 'notes']) });
-    put(`${B('harbor')}/songdetails/${id}`, det);
-  }
   // Gigs: events + gigdetails (+ the leaders-only booking contact in gigPrivate), as Calendar → Show, performance writes them.
   const evId = {};
   for (const g0 of GIGS) {
@@ -476,9 +450,7 @@ export function historyDocs(ctx) {
       put(`${B(s.band)}/setlistPubs/${id}__r${rev}`, { setlistId: id, gigId: String(evId[s.gig]), rev, name: s.name, songs: snap, summary, by, byName, at: t, changeId });
       put(`${B(s.band)}/gigChanges/${changeId}`, { changeId, gigId: String(evId[s.gig]), kind: 'setlist', changes: [{ field: 'setlist', label: 'Setlist', audience: 'band', from: rev === 1 ? '' : 'revision ' + (rev - 1), to: 'revision ' + rev }], recipients: recips.map(U), note: '', by, at: t, supersedes: null, sourceMessageId: null, gigTitle: g.name, gigDate: D(g.n).ymd });
       recips.forEach((k, j) => {
-        // Request 480 (F1): Sam says Got it a minute after each revision, as publish-setlist and republish-setlist film it
-        // (rev 1 Wed 8:00 → 8:01 PM, rev 2 Thu 12:30 → 12:31 PM); the others follow through the afternoon.
-        const seen = Math.min(t + (1 + j * 17) * 60000, cut - 60000);
+        const seen = Math.min(t + (25 + j * 17) * 60000, cut - 60000);
         put(`${B(s.band)}/gigNotices/${changeId}__${U(k)}`, { changeId, gigId: String(evId[s.gig]), to: U(k), by, at: t, kind: 'setlist', title: (rev === 1 ? 'New setlist: ' : 'Setlist updated: ') + s.name + ' (revision ' + rev + ')', lines: summary, note: '', byName, gigTitle: g.name, gigDate: D(g.n).ymd, readAt: seen, ackAt: seen, remindedAt: null, reminders: 0, supersededBy: null });
       });
       // The gig remembers its latest change (as publishing writes it onto gigdetails).
@@ -574,10 +546,6 @@ export async function seedHistory(testEnv, ctx) {
 export const COLOURS = { pat: '#4a9eff', sam: '#06d6a0', eli: '#f5c518', jo: '#c47dff', dana: '#ff8a5c', maya: '#5ce1e6', rosa: '#ff6b9a' };
 /** SHORTCUT (named): the members' join stamps rewritten in join order (a test's per-phone clock shuffles them), and
  *  each member given their colour (COLOURS). Both are admin writes; a real band's come out this way by themselves. */
-/** Request 480 (F8): when each founding member joined, in days from the film clock (the bands have months of history, so
- *  nobody's invitation reads "Accepted · Dec 10"). Harbor Street formed before its first songs (day -100); the trio
- *  before its first (day -36). */
-export const JOINED = { harbor: { pat: -112, sam: -110, eli: -109, jo: -108, dana: -107 }, trio: { dana: -40, pat: -39, maya: -38 } };
 export async function joinOrder(testEnv, bands) {
   await testEnv.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
@@ -587,26 +555,6 @@ export async function joinOrder(testEnv, bands) {
       for (const m of ms.docs) {
         const i = order.indexOf(m.data().name), k = BANDS[b].members[i];
         if (i >= 0) await m.ref.update(Object.assign(i > 0 ? { order: 1000 + i } : {}, { color: COLOURS[k] }));
-      }
-      // SHORTCUT (named, F8): each founder's join stamp and the invitation they joined with are backdated to the band's
-      // start (JOINED), as a band that has played together for months has them.
-      const when = {};
-      const mships = await db.collection(`bands/${id}/memberships`).get();
-      for (const m of mships.docs) {
-        const k = BANDS[b].members[order.indexOf(m.data().displayName)];
-        if (!k || JOINED[b][k] == null) continue;
-        const t = at(JOINED[b][k], '7:00 PM');
-        when[m.data().inviteToken || ''] = t;
-        await m.ref.update({ joinedAt: t });
-      }
-      const inv = await db.collection(`bands/${id}/invites`).get();
-      for (const d of inv.docs) {
-        const t = when[d.id] || when[d.data().token || ''];
-        if (t == null || !d.data().acceptedBy) continue;
-        const up = { createdAt: t - 3600000 };
-        if (d.data().acceptedAt != null) up.acceptedAt = t;
-        if (d.data().expiresAt != null) up.expiresAt = t - 3600000 + (Number(d.data().expiresAt) - Number(d.data().createdAt || d.data().expiresAt));
-        await d.ref.update(up);
       }
     }
   });
@@ -752,7 +700,7 @@ export async function lessonBand(J, testEnv, phones, opts = {}) {
   const uid = await uidsByName(testEnv, bands.harbor);
   if (bands.trio) Object.assign(uid, await uidsByName(testEnv, bands.trio));
   await joinOrder(testEnv, bands);
-  const written = await seedHistory(testEnv, { bands, uid, at: Date.parse(opts.at || CLOCK), without: opts.without, mode: opts.mode, gigs: opts.gigs, added: opts.added });
+  const written = await seedHistory(testEnv, { bands, uid, at: Date.parse(opts.at || CLOCK), without: opts.without, mode: opts.mode, gigs: opts.gigs });
   // The phones reopen the app, so the history arrives as history (never a "new message" banner).
   for (const s of Object.values(phones)) {
     await s.page.reload();

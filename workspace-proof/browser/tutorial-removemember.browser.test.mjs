@@ -16,7 +16,8 @@
 //   - the bands are made off camera through the app's screens (lessonBand): the invitation links are handed between
 //     phones by the test; Sam, Eli, Dana and Maya join on phones closed straight after; the art and profile photos go
 //     to the app's pickers with setInputFiles;
-//   - Jo's texts to the band and to Pat are part of the seeded history (Thursday afternoon; request 480, F3);
+//   - Jo's texts to the band and to Pat are sent off camera on Jo's phone, through Band Chat and Jo's chat with Pat
+//     (the app's own screens), before filming;
 //   - Jo's two other bands (Northside Swing Collective, Copper Kettle Quartet: lesson-band.mjs) are started off camera on Jo's phone through
 //     Home ⋮ → Create another band, then Jo switches back to Harbor Street Band;
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -49,8 +50,8 @@ let testEnv, server, browser;
 const J = journeys(() => server);
 const L = lesson('remove-member', { v2: true });
 // Content audit (Dec 24): no "tonight" on an evening with nothing booked; Jo's text is about the gig that's on.
-const JO_TEXT = `I'll bring the spare keyboard stand on the ${PIER.day}th.`;   // as lesson-band.mjs CHAT has it
-const JO_DM = 'Pat, I left the setlist binder in your trunk.';   // as lesson-band.mjs DMS has it
+const JO_TEXT = `I'll bring the spare keyboard stand on the ${PIER.day}th.`;
+const JO_DM = 'Pat, I left the setlist binder in your trunk.';
 const JO_BANDS = JO_OTHER_BANDS;
 
 before(async () => {
@@ -79,8 +80,16 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   jo.t0 = Date.now();
   const { bands } = await lessonBand(J, testEnv, { pat, jo });
   const B = bands.harbor;
-  // Request 480 (F3): Jo's text to the band and Jo's message to Pat are in the lesson band's history (lesson-band.mjs CHAT
-  // and DMS, Thursday afternoon), as the overview shows them; nothing is sent on this evening.
+  // Off camera: Jo texts the band from Band Chat.
+  await J.openBandChat(jo.page);
+  await jo.page.fill('#cin', JO_TEXT);
+  await jo.page.click('#send-btn');
+  await jo.page.locator('#chat-thread-screen', { hasText: JO_TEXT }).waitFor({ timeout: 15000 });
+  await jo.page.locator('#chat-thread-screen .chat-back-btn').first().click();
+  await J.openDm(jo.page, 'Pat Rivera');   // request 170: a direct message that stays on Pat's phone
+  await jo.page.fill('#cin', JO_DM);
+  await jo.page.click('#send-btn');
+  await jo.page.locator('#chat-thread-screen', { hasText: JO_DM }).waitFor({ timeout: 15000 });
   // Off camera: Jo starts two more bands (any member can), then goes back to Harbor Street Band.
   const jp = jo.page;
   for (const name of JO_BANDS) {
@@ -158,9 +167,10 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
     }
     await R.unspot(jo);
   }
-  // Request 480 (take of Dec 27): 3.7 s without words at this phone switch (audio check); the settle and the extra
-  // 0.6 s before Pat's phone are gone (the ring's own 0.4 s hold stays).
+  await P.settle(jo);
   R.seg.end(gj, jo);
+  // Back on Pat's phone.
+  if (RECORD) await p.waitForTimeout(600);
   const g3 = R.seg.start(pat, 'pat');
   await P.hold(pat, 300);
   R.say(pat, 'back');
@@ -274,8 +284,8 @@ test('TUT-REMOVE Pat removes Jo from Harbor Street Band; Jo\'s past text stays, 
   await P.show(pat, msg);
   await P.settle(pat);
   R.say(pat, 'next');
-  await R.until(1, 0);
-  await P.hold(pat, 900);   // request 480: the tail was 3.6 s without words (audio check)
+  await P.settle(pat);
+  await P.hold(pat, 1500);
   R.seg.end(g3, pat);
   R.allQuotedChecked();
   console.log('[TUT-REMOVE taps]', JSON.stringify(P.taps()));

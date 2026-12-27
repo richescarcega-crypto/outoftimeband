@@ -107,8 +107,7 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   assert.equal(await bar.getAttribute('placeholder'), 'What do you want to do?');
   assert.equal(flat(await p.innerText('#oot-assist .as-mic-hint')), 'Tap the mic and say it, or type it.');
   R.say(pat, 'bar');   // the screen's own words: the mic, then the bar, each ringed as it's named
-  // Request 480 (T3): the mic is ringed from the line's first word until "or type it", then the bar.
-  await RR.along(pat, 'bar', [[mic, 'Tap'], [bar, 'or type it']]);
+  await RR.along(pat, 'bar', [[mic, 'mic'], [bar, 'type it']]);
   // No ring while typing (overview take-2 review: a ring on the bar stayed behind when the sheet shrank).
   R.say(pat, 'type');
   await R.type(pat, bar, WORDS, 28);   // SHORTCUT: typed, not spoken
@@ -124,10 +123,8 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   await R.settle();
   const others = p.locator('#oot-assist .as-results button.as-rcard');
   assert.ok(await others.count() >= 1, 'Or did you mean lists another form');
-  // Request 480 (T3): "pick one of these" rings every other form listed, together, not only the first.
-  const otherList = await others.all();
   R.say(pat, 'others');
-  await RR.along(pat, 'others', [[otherList, 'one of these']]);
+  await R.showEach(pat, [others.first()], 1500);
   await R.settle();
   R.say(pat, 'opengig');
   const conf = p.locator('#oot-assist .as-confirm');
@@ -187,14 +184,13 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   assert.equal(gigs.length, 1, 'the gig is on the band\'s Calendar');
   console.log('[TUT-ASSIST gig]', JSON.stringify(gigs[0]).slice(0, 400));
   const cell = (pg) => pg.locator('#sc-cal .dc', { has: pg.locator('.dn', { hasText: new RegExp('^' + DAY + '$') }) }).first();
-  // Request 480 take 1: 4.1 s without words across the change to Sam's phone. Pat's Calendar is seen in the tap's own
-  // 0.9 s after-hold (no extra settle), and Sam's phone is held 1.0 s before its line.
+  await P.settle(pat);
   R.seg.end(g, pat);
 
   // ── Sam's phone: the Calendar. The new gig's banner (5 s) has gone before Sam's part is filmed. ──
   await sp.locator('#app-banner').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
   g = R.seg.start(sam, 'sam');
-  await P.hold(sam, 1000);
+  await P.hold(sam, 1200);
   R.say(sam, 'sam');
   await P.tap(sam, '#tb-cal', 'Calendar');
   await sp.waitForSelector('#sc-cal .dc');
@@ -213,7 +209,7 @@ test('TUT-ASSIST Ask the Assistant: Pat types a booked gig, the New gig form fil
   R.say(sam, 'sam4');
   await R.show(sam, card);
   await R.settle();
-  await R.closing(sam, 'last');   // request 480 (S2): ends on the result, "Now the gig is on the band's Calendar, for everyone."
+  await R.closing(sam, 'last');
   R.seg.end(g, sam);
   R.allQuotedChecked();
   console.log('[TUT-ASSIST taps]', JSON.stringify(P.taps()));

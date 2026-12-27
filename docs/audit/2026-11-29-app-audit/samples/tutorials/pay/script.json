@@ -112,6 +112,11 @@
       "text": "A green note says Pier Street Hall logged."
     },
     {
+      "id": "logged2",
+      "who": "pat",
+      "text": "Marking people paid has its own lesson."
+    },
+    {
       "id": "log",
       "who": "pat",
       "text": "Pay shows the band's pay this year, your own pay, and who's still owed."

@@ -78,11 +78,6 @@
    "text": "Back on Pat's phone, tap the X to close this screen."
   },
   {
-   "id": "menuclose",
-   "who": "pat",
-   "text": "The menu is back. Tap the X to close it too."
-  },
-  {
    "id": "next",
    "who": "pat",
    "text": "Next: Call, text or email from band contacts."
