@@ -48,7 +48,7 @@ const J = journeys(() => server);
 const FIX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'media');
 const phoneCtx = (width, height, scale) => ({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
 const GALAXY = phoneCtx(412, 892, 2.625), IPHONE = phoneCtx(390, 844, 3), IPHONE_SAFARI = phoneCtx(390, 664, 3);
-const PILL_MAX = 66, PILL_MAX_EMPTY = 66, PILL_REF = 86;   // HOME-PILLS-FILL: px (Galaxy and iPhone widths); PILL_REF: before
+const PILL_MAX = 79, PILL_MAX_EMPTY = 79, PILL_REF = 86;   // px (Galaxy and iPhone widths): 66 from HOME-PILLS-FILL until HOME-PILL-TITLES (request 492) made the title the biggest line; PILL_REF: before both
 const OUT = process.env.OOT_WRITE_GAPS_SAMPLES === '1' ? path.join(REPO_ROOT, 'docs', 'audit', '2026-11-29-app-audit', 'samples', 'homegaps') : fs.mkdtempSync(path.join(os.tmpdir(), 'oot-homegaps-'));
 
 before(async () => {
@@ -213,7 +213,7 @@ test('HG1 Rich’s band on his Galaxy (dark): thin gaps and slim full-width pill
   assert.ok(ra.ann && ra.ann.top <= 42.5 && ra.ann.bottom <= ra.hero[1], 'the announcement first, under the band bar: ' + JSON.stringify(ra.ann));
   // Request 252 (Dec 15, approved): the announcement's border went from 1 px to 4 px, 6 px taller in all.
   assert.ok(ra.event[1] <= 408.8 + 6 + 0.5, 'the pills no lower under the announcement (408.8 px before, + 6 px for the thicker red border): ' + ra.event[1]);
-  assert.ok(ra.photoPanel[1] <= 496.8 - 20 + 6 && ra.photoPanel[3] >= 333.2 + 20, 'the photo starts higher and shows more (496.8 px, 333.2 px tall before; + 6 px for the thicker red border): ' + ra.photoPanel);
+  assert.ok(ra.photoPanel[1] <= 496.8 - (PILL_REF - PILL_MAX) + 6 && ra.photoPanel[3] >= 333.2 + (PILL_REF - PILL_MAX), 'the photo starts higher and shows more (496.8 px, 333.2 px tall before; + 6 px for the thicker red border): ' + ra.photoPanel);
   await shot(page, 'hg1-4-galaxy-announcement');
   await dana.page.waitForSelector('#announce-card .ann-b-card', { timeout: 15000 }); await settle(dana.page);
   const da = await checkHome(dana.page, 'Dana, announcement', { logo: true, photo: true, wholeHeight: false });

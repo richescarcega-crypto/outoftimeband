@@ -4169,6 +4169,7 @@ Found by independent reviewers watching every lesson. These are app changes, so 
 - [ ] **TR-GUEST-SUB-LABEL** A sub is "(guest)" in Edit payout but "(sub)" on the payout. *Proof:* one word in both.
 - [ ] **TR-CONFIRM-DARK** The Confirm rehearsal dialog sits on an almost-black backdrop. *Proof:* the same dim as other sheets.
 - [x] **TR-HOME-TILE-CUT** The Home rehearsal tile cuts the title ("Run-through for Pier …"). *Proof:* two lines or a shorter layout at 360 wide.
+  Replaced Dec 27 by HOME-PILL-TITLES (request 492): one line, cut with … when long; tapping opens the whole name.
 - Shortcut named: **INVITE-CLOCK** — tutorial filming moves an emulator invite's expiry forward before a join, because the story's clock (Dec 10) is behind the real clock the database rules use. A customer can't do this; it only keeps fictional invites open on camera.
 
 ### Dec 19: feedback alerts (request 325)

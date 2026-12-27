@@ -1815,3 +1815,11 @@ it in other places too: sentence structure and word choice.
 - **485 (SONG-LYRICS-LAG)** the blank blue space for a second or more before Stage mode lyrics appear in Song details. The
   phone's own copy now shows at once; otherwise the space says "Checking for lyrics…". Its look and place wait for 484.
 - **486 (CONTACT-LETTERS)** Contacts with the A–Z index: no letter headings in the list, only the A–Z on the right. Built.
+
+## Request 492 (Dec 27)
+
+- **492 (HOME-PILL-TITLES)** Home's shortcuts: "the title of each pill should be bigger ... the biggest text because that's what these
+  pills are"; "three lines of info", the name on one line because "we'll tap it to get in and see the full name"; no more brown.
+  Seven colour pairs shown on the whole Home; the bandleader picked number 1: navy rehearsal with a sky-blue edge, royal-blue gig with
+  a gold edge and title. Both start at the same height, booked or empty; titles and dates always show whole on narrow phones.
+  Several events in one day now read NEXT GIG / "2 gigs" / "Tomorrow · Load-in 4:30 PM". Test: homepills.browser.test.mjs (HP1). Built, not published.

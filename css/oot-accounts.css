@@ -1485,28 +1485,29 @@ body.light #cal-agenda .ag-day{border-color:#d0daf0;}
 body.oot-band-mode #cal-agenda .ag-day{margin:0 0 12px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,rgba(14,28,52,.97),rgba(8,18,37,.97));border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 14px rgba(0,0,0,.22);}body.oot-band-mode #cal-agenda .ag-dhead{position:static;align-items:center;min-height:0;padding:4px 12px;border:0;border-radius:0;background:#3a4f73;color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;}body.oot-band-mode #cal-agenda .ag-dhead b{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:900;letter-spacing:.2px;}body.oot-band-mode #cal-agenda .ag-dhead .ag-rel{font-size:13px;font-weight:700;opacity:.9;}body.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#0b1a33;}body.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#4a9eff;color:#06142b;}body.oot-band-mode #cal-agenda .ag-dhead.ag-blackout{background:#ff6b7a;color:#2a0509;}
 body.oot-band-mode #cal-agenda .ag-dhead.ag-personal{background:#b9a3ff;color:#1a0f3a;}body.oot-band-mode #cal-agenda .ag-dhead[data-today] .ag-rel{color:inherit;text-decoration:underline;text-underline-offset:3px;}body.oot-band-mode #cal-agenda .ag-row{min-height:58px;padding:10px 12px;grid-template-columns:5.4em minmax(0,1fr) auto;}body.oot-band-mode #cal-agenda .ag-t b{font-size:16px;}body.oot-band-mode #cal-agenda .ag-t small{font-size:12.5px;}body.oot-band-mode #cal-agenda .ag-n b{font-size:17.5px;}body.oot-band-mode #cal-agenda .ag-type{font-size:13px;font-weight:700;}body.light.oot-band-mode #cal-agenda .ag-day{background:#fff;border-color:#d0daf0;box-shadow:0 4px 12px rgba(20,40,80,.10);}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-gig{background:#f5c518;color:#1d1400;}body.light.oot-band-mode #cal-agenda .ag-dhead.ag-rehearsal{background:#2f7fe0;color:#fff;}
 
-/* Home twin pills (private bands): one row, blue rehearsal left, gold gig right; two rows when text is large. */
+/* Home twin pills (private bands): one row, navy rehearsal left, royal-blue gig with a gold edge right; two rows when text is large. */
 body.oot-twin #next-gig-countdown,body.oot-twin #no-gigs-card,body.oot-twin #home-rehearsal-cue{display:none !important;}
-/* Rich, Dec 8 (HOME-PILLS-FILL): the pills line up with the panels' 2 px edge strip, 2 px above and below, 4 px apart, and are slimmer:
-   64 px whether booked or empty (the two-line no-gig line is 12 px in a tighter pill), so booking a gig moves nothing. */
+/* Rich, Dec 8 (HOME-PILLS-FILL): the pills line up with the panels' 2 px edge strip, 2 px above and below, 4 px apart.
+   HOME-PILL-TITLES (request 492, Dec 27): what the shortcut is, NEXT REHEARSAL or NEXT GIG, is the biggest text; under it
+   the event's name on one line ("we don't need the full name"), then when. Booked or empty, both start at the same
+   height and take the same room, so booking a gig moves nothing. The title shrinks with a narrow screen, never past the edge. */
 #oot-twin{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;}
 /* Rich, Dec 8: the band photo ends above the tab bar (not under it), so the Facebook / Instagram buttons show whole.
    Rich, Dec 9 (HOME-PHOTO-BOTTOM): the gap above the tab bar matches the other Home gaps (the 2 px edge strip), not 8 px. */
 body.oot-band-mode #sc-home:has(#home-social-row) #home-social-row{margin-bottom:2px !important;}
-#oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:7px 12px;border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:64px;box-sizing:border-box;}
-#oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#081a3d);border:1.5px solid #4f9bff;color:#e6f0ff;}
-#oot-twin .oot-pill-gig{background:linear-gradient(135deg,#3a2a06,#1a1303);border:1.5px solid #f5c518;color:#fff6d6;}
-#oot-twin .oot-pill-empty{opacity:.92;border-style:dashed;padding-top:4px;padding-bottom:4px;gap:0;}
+#oot-twin .oot-pill{flex:1 1 12em;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;padding:7px clamp(7px,2.7vw,12px);border-radius:16px;text-align:left;cursor:pointer;touch-action:manipulation;font-family:inherit;min-height:64px;box-sizing:border-box;}
+#oot-twin .oot-pill-reh{background:linear-gradient(135deg,#0d2c66,#071736);border:1.5px solid #4f9bff;color:#e6f0ff;}
+#oot-twin .oot-pill-gig{background:linear-gradient(135deg,#1c45c4,#0b2476);border:1.5px solid #f5c518;color:#fff;}
+#oot-twin .oot-pill-empty{border-style:dashed;}
 #oot-twin .oot-pill-loading{opacity:.45;cursor:default;}   /* HOME-GIG-FLASH: quiet until the first events snapshot */
-#oot-twin .op-k{font-family:'Russo One',sans-serif;font-size:10px;letter-spacing:1.4px;line-height:1.1;}
+#oot-twin .op-k{font-size:clamp(16px,4.7vw,20px);font-weight:800;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #oot-twin .oot-pill-reh .op-k{color:#8cc4ff;}
-#oot-twin .oot-pill-gig .op-k{color:#f5c518;}
-#oot-twin .op-m{font-size:15px;font-weight:800;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#oot-twin .op-s{font-size:12px;line-height:1.2;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-/* TR-HOME-TILE-CUT (lesson reviews, Dec 24): a long event name was cut to one line ("New Year's Eve at The…", "Run-through
-   for Pier …"). It may take two lines, split evenly; the twin pills stay the same height side by side. */
-#oot-twin .oot-pill:not(.oot-pill-empty) .op-m{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;text-wrap:balance;overflow-wrap:anywhere;}
-#oot-twin .oot-pill-empty .op-m{white-space:normal;font-size:12px;line-height:1.1;min-height:2.2em;overflow:visible;text-overflow:clip;}
+#oot-twin .oot-pill-gig .op-k{color:#ffd84a;}
+#oot-twin .op-m{font-size:15px;font-weight:600;line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#oot-twin .op-s{font-size:clamp(11.7px,3.2vw,13.2px);font-weight:500;line-height:1.35;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* The rotating no-gig line reads like a name ("The stage awaits"), so it fits the same line at the same size. */
+#oot-twin .oot-pill-gig.oot-pill-empty .op-m{text-transform:lowercase;}
+#oot-twin .oot-pill-gig.oot-pill-empty .op-m::first-letter{text-transform:uppercase;}
 #oot-twin .op-x{font-size:11px;color:#ff9aa8;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 body.light #oot-twin .op-x{color:#b4123a;}
 /* REHEARSAL-VOTE-HOME: the vote in the rehearsal pill (nothing booked) or a strip under the pills (one booked). */
@@ -1523,12 +1524,13 @@ body.light #oot-twin .oot-pill-vote[data-kind="owe"],body.light #oot-vote-strip[
 body.light #oot-vote-strip{background:#e6f0ff;color:#0b2a5c;border-color:#2f6fd0;}
 body.light #oot-vote-strip[data-kind="owe"]{border-color:#d0204a;}
 body.light #oot-vote-strip .vs-k{color:#1a56b0;}
-body.light #oot-twin .oot-pill-reh{background:#e6f0ff;color:#0b2a5c;border-color:#2f6fd0;}
-body.light #oot-twin .oot-pill-gig{background:#fff6d6;color:#3d2c00;border-color:#c99a00;}
+body.light #oot-twin .oot-pill-reh{background:linear-gradient(135deg,#fff,#eaf2ff);color:#0b2a5c;border-color:#2f6fd0;}
+body.light #oot-twin .oot-pill-gig{background:linear-gradient(135deg,#cfdfff,#aecaff);color:#071f57;border-color:#e0a800;}
 body.light #oot-twin .oot-pill-reh .op-k{color:#1a56b0;}
-body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00;}
+body.light #oot-twin .oot-pill-gig .op-k{color:#12388f;}
 /* Request 248 (Dec 15): REHEARSAL VOTE reads red and bold on Home, in the pill and in the strip, so members don't miss it. */
-#oot-twin .oot-pill-vote .op-k,#oot-vote-strip .vs-k{color:#ff5a78;font-size:12px;letter-spacing:1.2px;-webkit-text-stroke:.5px currentColor;}
+#oot-twin .oot-pill-vote .op-k{color:#ff7a92;}
+#oot-vote-strip .vs-k{color:#ff5a78;font-size:12px;letter-spacing:1.2px;-webkit-text-stroke:.5px currentColor;}
 body.light #oot-twin .oot-pill-vote .op-k,body.light #oot-vote-strip .vs-k{color:#c0103a;}
 /* REH-VOTE-HOME-CARD: a day after voting the card folds into this tile, whose line leads with my answer ("You said Yes ·
    2 of 3 answered"): it may take two lines, as in the approved picture, instead of being cut off at 360 px. */
@@ -1681,7 +1683,7 @@ body.light #oot-fb .fb-done{background:#e6f9f1;color:#0b4a33;}
 body.light #oot-fb .fb-done b{color:#0b6b48;}
 body.light .si-clear-link{color:#b0101e !important;}
 body.light #sll .sl-nogig{color:#3d4d6b !important;}
-body.light #oot-twin .oot-pill-gig .op-k{color:#6b4b00 !important;}
+body.light #oot-twin .oot-pill-gig .op-k{color:#12388f !important;}
 .cal-ev-menu .mbr-remove .cal-ev-sub{opacity:1;color:#f0a3ae;}
 body.light .cal-ev-menu .mbr-remove .cal-ev-sub{color:#8f1f2e !important;}
 body.light #r366-gig-flyer small{color:#5e4a12 !important;}

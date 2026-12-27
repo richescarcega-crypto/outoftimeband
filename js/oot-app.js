@@ -6081,6 +6081,27 @@ function _ootRenderVoteStrip(el, v, showStrip){
   strip.setAttribute('aria-label', 'Rehearsal vote, ' + v.when + ': ' + (v.need ? v.need + ', ' : '') + v.status);
   strip.onclick = function(evt){ evt.stopPropagation(); _ootVoteTap(_ootVoteHome()); };
 }
+/** HOME-PILL-TITLES (request 492): the shortcuts' titles, and their date lines, always show whole. When one is too wide for
+ *  its box (a narrow phone, large text, a wider stand-in font), that line gets a little smaller in both, so they still match. */
+function _ootTwinFit(el){
+  if(!el || !el.clientWidth) return;
+  ['.op-k', '.op-s'].forEach(function(sel){
+    var lines = Array.prototype.slice.call(el.querySelectorAll(sel)), over = 1, size = 0;
+    lines.forEach(function(x){ x.style.fontSize = ''; });
+    lines.forEach(function(x){
+      if(sel === '.op-s' && x.parentNode.hasAttribute('data-mine')) return;   // my vote's line may take two lines
+      var cs = getComputedStyle(x.parentNode), room = x.parentNode.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var rg = document.createRange(); rg.selectNodeContents(x);
+      size = parseFloat(getComputedStyle(x).fontSize);
+      if(room > 0) over = Math.max(over, rg.getBoundingClientRect().width / (room - 1));
+    });
+    if(over > 1) lines.forEach(function(x){ x.style.fontSize = (Math.floor(size / over * 10) / 10) + 'px'; });
+  });
+  if(!el._fitWatch && window.ResizeObserver){
+    var w = 0; el._fitWatch = new ResizeObserver(function(){ if(el.clientWidth !== w){ w = el.clientWidth; _ootTwinFit(el); } }); el._fitWatch.observe(el);
+    try { document.fonts.addEventListener('loadingdone', function(){ _ootTwinFit(document.getElementById('oot-twin')); }); } catch(e){}
+  }
+}
 function _ootRenderTwin(){
   if(!_ootTwinEnabled()){ try { document.body.classList.remove('oot-vote-cue-aside'); } catch(e){} return; }
   document.body.classList.add('oot-twin');
@@ -6138,13 +6159,14 @@ function _ootRenderTwin(){
         '<span class="op-x">' + cx + ' canceled · see the day</span></button>';
     }
     return '<button type="button" class="' + cls + '" data-type="' + type + '" data-state="many" data-date="' + _ootE(g.date) + '">' +
-      '<span class="op-k">' + (gig ? 'GIGS' : 'REHEARSALS') + ' · ' + _ootE(when.toUpperCase()) + '</span>' +
-      '<span class="op-m">' + n + ' ' + noun + ' ' + (g.date === _ootTodayIso() ? 'today' : (when === 'Tomorrow' ? 'tomorrow' : 'on ' + _ootE(when))) + '</span>' +
-      '<span class="op-s">' + _ootE('Next ' + (gig ? (first.arrive.indexOf('Load-in') === 0 ? 'load-in · ' + first.arrive.slice(8) : first.arrive.toLowerCase()) : 'start · ' + first.arrive)) + '</span>' +
+      '<span class="op-k">' + (g.date === _ootTodayIso() ? (gig ? 'TONIGHT' : 'REHEARSAL TODAY') : (gig ? 'NEXT GIG' : 'NEXT REHEARSAL')) + '</span>' +   // how many, then which day, on the next lines
+      '<span class="op-m">' + n + ' ' + noun + (g.date === _ootTodayIso() ? ' today' : '') + '</span>' +
+      '<span class="op-s">' + _ootE(g.date !== _ootTodayIso() ? when + ' · ' + (gig ? first.arrive : first.arrive.split('–')[0]) : 'Next ' + (gig ? (first.arrive.indexOf('Load-in') === 0 ? 'load-in · ' + first.arrive.slice(8) : first.arrive.toLowerCase()) : 'start · ' + first.arrive)) + '</span>' +
       (cx ? '<span class="op-x">' + cx + ' canceled</span>' : '') + '</button>';
   };
   el.innerHTML = pill('rehearsal') + pill('gig');
   try { OOT_EVENT_CANCEL.twinExtra(el); } catch(e){}
+  try { _ootTwinFit(el); } catch(e){}
   try { _ootRenderVoteStrip(el, vote, !el.querySelector('.oot-pill-reh[data-state="vote"]')); } catch(e){}
   // HOME-VOTE-TWICE (audit Dec 25): while Home's REHEARSAL VOTE row (the pill or the strip) says "Your vote needed",
   // the older "N rehearsal response needed" cue over the logo steps aside: one ask, in the rehearsal's own place, with

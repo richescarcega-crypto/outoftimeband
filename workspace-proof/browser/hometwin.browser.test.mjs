@@ -94,7 +94,7 @@ const home = (page) => page.evaluate(() => {
     oldCard: getComputedStyle(document.getElementById('next-gig-countdown')).display, homeRows: document.querySelectorAll('#oot-twin .oot-pill').length };
 });
 
-test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; same-day groups show a count and open that day’s list; the right event opens from every tap; Back retraces; a cancellation and a date change move gigs in and out of a group; before, between and after the day', async () => {
+test('HW1 a busy week on Home: one blue rehearsal pill and one royal-blue, gold-edged gig pill; same-day groups show a count and open that day’s list; the right event opens from every tap; Back retraces; a cancellation and a date change move gigs in and out of a group; before, between and after the day', async () => {
   await loadRules(composeBrowserRules()); await testEnv.clearFirestore(); await clearAuthUsers();
   const rich = await J.phone('HW1-rich', [], null, CTX);
   const dana = await J.phone('HW1-dana', [], null, CTX);
@@ -118,7 +118,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   let d1 = await danaAt(dana, eve, bandId);
   let H = await home(d1);
   assert.deepEqual([H.reh.state, H.reh.k, H.reh.m, H.reh.s], ['one', 'NEXT REHEARSAL', 'Sectional', 'Tomorrow · 3:00 PM']);
-  assert.deepEqual([H.gig.state, H.gig.k, H.gig.m, H.gig.s], ['many', 'GIGS · TOMORROW', '2 gigs tomorrow', 'Next load-in · 4:30 PM']);
+  assert.deepEqual([H.gig.state, H.gig.k, H.gig.m, H.gig.s], ['many', 'NEXT GIG', '2 gigs', 'Tomorrow · Load-in 4:30 PM']);
   assert.equal(H.homeRows, 2, 'seven bookings, still two pills'); assert.equal(H.rows, 1, 'one row');
   assert.equal(H.oldCard, 'none');
   assert.ok(H.logo[2] > 60 && H.tagline && H.photo[2] > 150, 'logo, catchphrase and photo stay visible: ' + JSON.stringify(H));
@@ -170,7 +170,7 @@ test('HW1 a busy week on Home: one blue rehearsal pill and one gold gig pill; sa
   d1 = await danaAt(dana, morning, bandId);
   H = await home(d1);
   assert.deepEqual([H.reh.k, H.reh.m, H.reh.s], ['REHEARSAL TODAY', 'Sectional', '3:00 PM–5:00 PM']);
-  assert.deepEqual([H.gig.k, H.gig.m, H.gig.s, H.gig.x], ['GIGS · TONIGHT', '3 gigs today', 'Next load-in · 10:00 AM', '1 canceled']);
+  assert.deepEqual([H.gig.k, H.gig.m, H.gig.s, H.gig.x], ['TONIGHT', '3 gigs today', 'Next load-in · 10:00 AM', '1 canceled']);
   assert.equal(H.reh.clipped || H.gig.clipped, false, 'nothing cut off: ' + (H.reh.clipped || H.gig.clipped));
   await shot(d1, 'hw1-3-day-morning');
   await d1.click('#oot-twin .oot-pill-gig');
