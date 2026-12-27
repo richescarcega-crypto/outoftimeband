@@ -744,8 +744,8 @@
       (single ? '<label class="onb-label">Amount ($)<input class="onb-input pm-amt" type="number" inputmode="decimal" step="0.01" min="0" value="' + M().plain(Math.abs(p0.cents)) + '"></label>'
         : '<div class="ps-rows">' + people.map(function (x) { return '<div class="ps-row" data-member="' + esc(x.id) + '"><div class="ps-who">' + esc(x.name) + (x.id === me() ? ' (you)' : '') + '</div><b>' + fmt(x.cents) + '</b></div>'; }).join('') +
           '<div class="ps-row"><div class="ps-who">Total</div><b>' + fmt(people.reduce(function (a, x) { return a + x.cents; }, 0)) + '</b></div></div>' +
-          '<div class="onb-muted" style="margin-top:6px">To pay someone with Venmo, Cash App or PayPal from here, use Mark paid on their own line.</div>') +
-      (links.length || h.zelle ? '<div class="onb-label">Pay with a tap</div><div class="pm-links">' + links.map(function (l) { return '<button type="button" class="onb-secondary pm-link" data-url="' + esc(l.url) + '" data-m="' + l.method + '">Pay ' + fmt(p0.cents) + ' with ' + l.label + '</button>'; }).join('') +
+          '<div class="onb-muted" style="margin-top:6px">To open Venmo, Cash App or PayPal for someone, use Mark paid on their own line.</div>') +
+      (links.length || h.zelle ? '<div class="onb-label">Pay in your own app</div><div class="pm-links">' + links.map(function (l) { return '<button type="button" class="onb-secondary pm-link" data-url="' + esc(l.url) + '" data-m="' + l.method + '">Open ' + l.label + ' to pay ' + fmt(p0.cents) + '</button>'; }).join('') +
         (h.zelle ? '<div class="pm-zelle"><span>Zelle: <b>' + esc(h.zelle) + '</b></span><button type="button" class="ps-mini pm-copy">Copy</button></div>' : '') +
         '<div class="onb-muted pm-never" style="margin-top:6px">Opens the app with ' + esc(String(p0.name).split(' ')[0]) + ', the amount and a note filled in. ' + esc(window.OOT_BRAND.name) + ' never moves money and can’t see whether it went through.</div></div>' : '') +
       // PAY-NOTICE-DIRECT: with no pay link, say what the How buttons do (and, once loaded, that no details were saved).
@@ -943,7 +943,7 @@
     if (!w || !w.ov.isConnected || w.ov.querySelector('.pm-form').hidden || w.ov.querySelector('.pm-go:disabled, .pm-yes:disabled')) return;   // closed, or already being saved
     var p0 = w.people[0], h = handles[p0.id] || {};
     if (!h.venmo && !h.cashapp && !h.paypal && !h.zelle) {
-      // Nothing to pay with a tap: only the line saying so is added, in place.
+      // No payment app to open: only the line saying so is added, in place.
       var why = w.ov.querySelector('.pm-how-why');
       if (why && !w.ov.querySelector('.pm-no-handles')) why.insertAdjacentHTML('afterend', '<div class="onb-muted pm-no-handles" style="font-size:12.5px;opacity:.85">' + esc(String(p0.name).split(' ')[0]) + ' hasn’t added Venmo or other payment details yet.</div>');
       return;
@@ -999,7 +999,7 @@
     ensureHandles();
     var h = handles[me()] || {};
     var f = function (cls, label, ph, val, mode) { return '<label class="onb-label">' + label + '<input class="onb-input ' + cls + '" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false"' + (mode ? ' inputmode="' + mode + '"' : '') + ' placeholder="' + ph + '" value="' + esc(val || '') + '"></label>'; };
-    var body = '<div class="onb-muted" style="margin:0 0 4px">So the bandleader can pay you with a tap. Only you and the band’s owners and admins can see this.</div>' +
+    var body = '<div class="onb-muted" style="margin:0 0 4px">So your bandleader knows where to send your pay. The money goes through Venmo, Cash App, PayPal or Zelle; ' + esc(window.OOT_BRAND.name) + ' only keeps track. Only you and the band’s owners and admins can see this.</div>' +
       f('hp-venmo', 'Venmo', '@your-username', h.venmo) + f('hp-cashapp', 'Cash App', '$yourcashtag', h.cashapp) + f('hp-paypal', 'PayPal.me', 'your PayPal.me name', h.paypal) +
       f('hp-zelle', 'Zelle phone or email', 'e.g. 555-0101 or you@example.com', h.zelle, 'email') +
       '<div class="onb-label">I prefer</div><div class="fly-seg hp-prefer" role="group" aria-label="Preferred way to be paid">' + PREFER.map(function (m) { return '<button type="button" data-m="' + m[0] + '" aria-pressed="' + (h.prefer === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
@@ -1303,7 +1303,7 @@
     if (!lead) return [{ cls: 'pm-ask-btn', ico: '🧾', t: 'Ask to be paid back', sub: 'You bought something for the band. Ask for it back.', go: askSheet }];
     return [
       { cls: 'pay-new-split', ico: '💵', t: 'Split gig pay', sub: 'The venue paid the band. Divide it between who played.', go: function () { if (typeof _ootPayOpenForm === 'function') _ootPayOpenForm(); } },
-      { cls: 'pm-ask-btn', ico: '🧾', t: 'Reimbursement', sub: 'Someone bought something for the band. Pay them back.', go: askSheet },
+      { cls: 'pm-ask-btn', ico: '🧾', t: 'Reimbursement', sub: 'Someone bought something for the band. Record paying them back.', go: askSheet },
       { cls: 'pay-new-income', ico: '💰', t: 'Other income', sub: 'Tips, merch or other money that isn’t gig pay. Split it the same way.', go: openIncome }
     ];
   }

@@ -13,24 +13,24 @@
       { tab: 'songs', target: '#songs-find-missing', text: 'Tap Find missing details.',
         done: function () { return vis('#oot-bulk') || vis('#oot-still'); },
         endIf: { target: '#lib-count', clip: 'tutorials/guide/fill-details/none.mp3',
-          text: 'Every song has its details, so there’s nothing to fill in. When one needs a detail, Songs shows how to add it.',
+          text: 'Every song already has its details, so there’s nothing to fill in.',
           test: function () { var b = document.getElementById('songs-find-missing'), n = document.getElementById('songs-missing-note'), sc = document.getElementById('sc-songs'); return !!(sc && sc.classList.contains('on') && b && b.hidden && (!n || n.hidden)); } } },
-      { target: '#oot-bulk .bk-prog', text: 'Each song with a blank is looked up online. Keep the app open.', optional: true },
+      { target: '#oot-bulk .bk-prog', text: 'The app looks up each missing detail online. Keep the app open.', optional: true },
       // BULK-SAVE-AS-YOU-GO (request 327): what's found for a blank is saved as each song is checked.
-      { target: '#oot-bulk .bk-list', text: 'A green check means that detail is already saved in the song. Then tap Next step.', next: true, optional: true },
+      { target: '#oot-bulk .bk-list', text: 'A green check means that detail is already saved. Tap Next step.', next: true, optional: true },
       { target: ['#oot-bulk .bk-still', '#oot-bulk .bk-fill:not([disabled])'], text: 'Tap See what’s left.',
         alt: { target: '#oot-bulk .bk-fill:not([disabled])', text: 'Tap Fill to save the versions you picked.' },
         done: function () { return vis('#oot-still') || !vis('#oot-bulk'); } },
       { target: ['#oot-still .sm-chip', '#oot-still .sm-ok'], text: 'What the lookup couldn’t find is listed here, song by song. Tap a detail to add it yourself.', optional: true,
         alt: { target: '#oot-still .sm-ok', text: 'Every song has its details now. Tap Done.' },
         done: function () { return vis(SONG) || (!vis('#oot-still') && !vis('#oot-bulk')); } },
-      { target: '#si-save-btn', text: 'Type the detail in, or for BPM use Tap tempo. Then tap Save.', optional: true,
+      { target: '#si-save-btn', text: 'Type the detail in. For BPM, you can use Tap tempo. Then tap Save.', say: 'Type the detail in. For the tempo, you can use Tap tempo. Then tap Save.', optional: true,
         done: function () { return !vis(SONG); } },
       { target: ['#oot-still .sm-ok', '#oot-still .sm-chip'], text: 'Tap Done.', optional: true,
-        alt: { target: '#oot-still .sm-chip', text: 'Other songs still have a detail to add. Tap one, or the X to finish later.' },
+        alt: { target: '#oot-still .sm-chip', text: 'Other songs still have a detail to add. Tap one, or tap the X to close this screen.' },
         backIf: function () { return vis(SONG); },
         done: function () { return !vis('#oot-still') && !vis(SONG); } },
-      { target: '#library-list .song-lib-card', text: 'Done. Your songs now have their lengths, BPM and lyrics pages.', final: true }
+      { target: '#library-list .song-lib-card', text: 'Done. Your songs now have their lengths, BPM and lyrics pages.', say: 'Done. Your songs now have their lengths, tempos and lyrics pages.', final: true }
     ]
   });
 })();

@@ -37,13 +37,13 @@
         text: 'Now turn on alerts. Tap ⋮ for the menu.', say: 'Now turn on alerts. Tap the three dots for the menu.' },
       { target: '#home-menu-popup .hm-notif', skip: function () { return !alertsHere(); }, text: 'Tap My notifications.' },
       { target: '#oot-prefs .np-phone', skip: function () { return !alertsHere(); }, next: true,
-        text: 'Tap Turn on phone alerts, then Allow. If it already says On, alerts are on.' },
+        text: 'Tap Turn on phone alerts, then Allow. If it already says On, you’re set.' },
       { target: '#oot-prefs .np-test', skip: function () { return !alertsHere(); }, text: 'Tap Test my alerts.',
         done: function () { var o = document.querySelector('#oot-prefs .np-test-out'); return !!(o && o.textContent.trim()); } },
       { target: '#oot-prefs .np-test-out', skip: function () { return !alertsHere(); }, final: true,
         text: 'Done. The test shows which alerts reach this phone.' },
       { tab: 'home', target: '#sc-home .hero-tagline', skip: function () { return !(push() && iosTab()); }, final: true,
-        text: 'Done. Open the app from its new Home Screen icon, then run this Show me there to turn on alerts.' },
+        text: 'Done. Open the app from its new Home Screen icon, then play this Show me again there to turn on alerts.' },
       { tab: 'home', target: '#sc-home .hero-tagline', skip: push, final: true,
         text: 'Done. From now on, open the app from its icon on your Home Screen.' }
     ]

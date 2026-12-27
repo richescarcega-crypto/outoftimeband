@@ -27,7 +27,7 @@
         enter: function () { if (!document.querySelector('.songs-options-sheet')) click('songs-menu-btn'); },
         leave: function () { if (window.closeSongsMenu) window.closeSongsMenu(); } },
       { tab: 'cal', target: '#sc-cal .dc.td', text: 'Then book your first gig: on Calendar, tap its date, then Gig.' },
-      { tab: 'home', target: '#sc-home .hero-tagline', text: 'That’s the start. Your band’s Home shows everyone what’s next. Help has a Show me for each step.', final: true }
+      { tab: 'home', target: '#sc-home .hero-tagline', text: 'That’s it. Home shows everyone what’s coming up. Help has a Show me for each task.', final: true }
     ]
   });
 })();
