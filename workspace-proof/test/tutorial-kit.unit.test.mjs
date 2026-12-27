@@ -54,6 +54,9 @@ test('TK-MENU opening a menu: the next line taps one item; listing options or th
   assert.throws(() => checkScript(script('Tap the three dots.', 'It can rename, reorder, share or delete.', 'Tap Share.')), /taps the one item/);
   assert.throws(() => checkScript(script('Tap the three dots.', MENU_INTRO, 'Tap Share.')), /menu line is retired/);
   assert.throws(() => checkScript(script('Tap Share.', MENU_INTRO)), /menu line is retired/);
+  // A lesson still waiting for its re-film keeps the line until then (the recorder passes its slug); no other lesson may.
+  assert.doesNotThrow(() => checkScript(script('Tap the three dots.', MENU_INTRO, 'Tap Share.'), [...MENU_LINE_PENDING][0]));
+  assert.throws(() => checkScript(script('Tap the three dots.', MENU_INTRO, 'Tap Share.'), 'add-song'), /menu line is retired/);
   assert.throws(() => checkScript(script('Tap the three dots.', 'Tap the X to close this screen.')), /not close the menu/);
   const s = script('Tap Mates options.', 'Tap Invite.'); s.lines[0].menu = true;
   assert.doesNotThrow(() => checkScript(s));

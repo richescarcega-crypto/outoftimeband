@@ -59,7 +59,7 @@ export function lesson(slug, opts = {}) {
   const v2 = !!opts.v2;
   const OUT = v2 && process.env.OOT_TUTORIAL_OUT ? path.join(process.env.OOT_TUTORIAL_OUT, slug) : path.join(SAMPLES, slug);
   const SCRIPT = JSON.parse(fs.readFileSync(path.join(SAMPLES, slug, 'script.json'), 'utf8'));
-  if (v2) checkScript(SCRIPT);
+  if (v2) checkScript(SCRIPT, slug);
   const root = process.env.OOT_TUTORIAL_NARRATION_ROOT || '';
   const NARR = root ? path.join(root, slug) : '';
   const DURS = NARR && fs.existsSync(path.join(NARR, 'durations.json')) ? JSON.parse(fs.readFileSync(path.join(NARR, 'durations.json'), 'utf8')) : {};
@@ -568,10 +568,13 @@ export const MENU_LINE_PENDING = new Set([
 const MENU_LINE_RE = /\bexplore the other options\b/i;
 export const MENU_LINE_RETIRED = 'the menu line is retired (request 477): leave the menu on screen and tap the item on the next line';
 const opensMenu = (l) => l.menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(l.text);
-export function menuRuleProblems(lines) {
+/** id: the lesson's slug. A lesson still in MENU_LINE_PENDING (its video, not yet re-filmed, says the line) may keep it
+ *  until its re-film; every other check still runs on it. */
+export function menuRuleProblems(lines, id) {
   const bad = [];
+  const pending = id != null && MENU_LINE_PENDING.has(id);
   lines.forEach((l, i) => {
-    if (MENU_LINE_RE.test(l.text)) { bad.push(`${l.id}: ${MENU_LINE_RETIRED}`); return; }
+    if (MENU_LINE_RE.test(l.text)) { if (!pending) bad.push(`${l.id}: ${MENU_LINE_RETIRED}`); return; }
     if (!opensMenu(l) || l.menuOneItem === true) return;
     const next = lines[i + 1];
     if (next && next.menuTour === true) return;
@@ -582,8 +585,8 @@ export function menuRuleProblems(lines) {
   });
   return bad;
 }
-export function checkScript(SCRIPT) {
-  const bad = SCRIPT.retired ? [] : menuRuleProblems(SCRIPT.lines);
+export function checkScript(SCRIPT, id) {
+  const bad = SCRIPT.retired ? [] : menuRuleProblems(SCRIPT.lines, id);
   // The viewer is whoever the opener is said to (the first line's phone). On anyone else's phone the narration says
   // who does what ("Sam taps Join band."): a bare "Tap …/Type …/Pick …" there tells the viewer to do it (Dec 13).
   const viewer = (SCRIPT.lines[0] || {}).who;
