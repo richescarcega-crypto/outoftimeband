@@ -530,11 +530,12 @@ window.__clearToasts = function () { var t = document.getElementById('app-toast'
 
 /** The script rules, checked before anything is recorded. */
 /** Does a line say "calendar" without saying which? The app's tab, capitalised and used as the tab ("Tap Calendar",
- *  "Calendar at the bottom", "the Calendar tab"), names itself; otherwise "the band app's Calendar", "your phone's
- *  native calendar", the iPhone's or Google Calendar, "your phone's calendar" (phone-calendar's Help title), or a calendar file; "your personal calendar" (the band app used
- *  personally, Rich's phrase for Personal events) names it too. Lowercase "calendar" alone fails. */
+ *  "Calendar at the bottom", "the Calendar tab"), names itself; otherwise "GigLine's Calendar" (request 477, Dec 27; the
+ *  older "the band app's Calendar" still names it), "your phone's calendar app" (request 477: never "native calendar"),
+ *  the iPhone's or Google Calendar, or a calendar file; "your personal calendar" (the band app used personally, Rich's
+ *  phrase for Personal events) names it too. Lowercase "calendar" alone fails. */
 export function calendarUnqualified(text) {
-  if (/band app|band's|native|iPhone|Google|calendar file|phone's calendar/i.test(text)) return false;
+  if (/GigLine|band app|band's|native|iPhone|Google|calendar file|phone's calendar/i.test(text)) return false;
   const rest = text.replace(/\btap Calendar\b/gi, '').replace(/\bCalendar at the bottom\b/g, '').replace(/\b(the )?Calendar tab\b/g, '').replace(/\bpersonal calendar\b/gi, '');
   return /calendar/i.test(rest);
 }
@@ -549,30 +550,37 @@ export function closeXWrong(text) {
   }
   return '';
 }
-/** HARD RULE (the bandleader, request 317, Dec 17): a lesson never lists or rings a menu's options. Every time it opens a
- *  menu (a line that taps the three dots, or any line marked "menu": true), the very next line is MENU_INTRO, said over
- *  the open menu so the viewer can see the options, and the line after that taps the one item the lesson needs. */
+/** HARD RULE 1 (the bandleader, request 317, Dec 17; changed by request 477, Dec 27: "For the menu line delete it."): a
+ *  lesson never lists or rings a menu's options. A line opens the menu (it taps the three dots, or is marked "menu": true),
+ *  the menu stays on screen a moment so the viewer sees every option, and the very next line taps the one item the lesson
+ *  needs. Nothing is said about the other options: the old menu line (MENU_INTRO, "You can explore the other options any
+ *  time, or find lessons in Help & tutorials.") is retired and fails wherever it is said. The overview's menu tour (lines
+ *  marked "menuTour": true, request 322) names what a menu holds instead of tapping straight away.
+ *  A menu with a single item (its opener marked "menuOneItem": true, Dec 18) may first say what that item allows, as the
+ *  contacts lesson does. The old "menuAgain" mark (request 345: the menu line once per video) no longer changes anything. */
 export const MENU_INTRO = 'You can explore the other options any time, or find lessons in Help & tutorials.';
+/** Lessons whose video still says the retired menu line until they are re-filmed (request 477). Each re-film removes the
+ *  line from its script and its id from here; unit test TK-MENU-PENDING fails on an id whose script no longer says it. */
+export const MENU_LINE_PENDING = new Set([
+  'add-song', 'announcement', 'assistant', 'band-look', 'beta-invite', 'build-setlist', 'cancel-invite', 'change-gig',
+  'change-role', 'flyer', 'import-songs', 'notifications', 'overview', 'pay-me', 'pay', 'phone-calendar',
+  'propose-rehearsal', 'propose-song', 'publish-setlist', 'remove-member', 'republish-setlist', 'second-band',
+  'settle-up', 'stage-setlist', 'sub-gig'
+]);
+const MENU_LINE_RE = /\bexplore the other options\b/i;
+export const MENU_LINE_RETIRED = 'the menu line is retired (request 477): leave the menu on screen and tap the item on the next line';
+const opensMenu = (l) => l.menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(l.text);
 export function menuRuleProblems(lines) {
   const bad = [];
-  let said = false;
   lines.forEach((l, i) => {
-    // Request 345 (Dec 20): the menu line is said once per video. When a menu opens again after it was said, the opener
-    // is marked "menuAgain": true and the next line taps the item straight away; the line is never said twice.
-    if (l.menuAgain === true) {
-      if (!said) bad.push(`${l.id}: "menuAgain" is only for a menu opened after the menu line was already said in this video`);
-      else if (lines[i + 1] && lines[i + 1].text === MENU_INTRO) bad.push(`${lines[i + 1].id}: the menu line was already said in this video; go straight to the tap`);
-      else if (!lines[i + 1] || !/\btaps?\b/i.test(lines[i + 1].text)) bad.push(`${l.id}: after a menu opened again, the next line taps the one item the lesson needs`);
-      return;
-    }
-    if (l.text === MENU_INTRO) said = true;
-    // A menu with a single item has no other options to explore: its opener is marked "menuOneItem": true (Dec 18).
-    const opens = l.menuOneItem !== true && (l.menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(l.text));
-    if (!opens) { if (l.text.includes(MENU_INTRO.slice(0, 30)) && !(i > 0 && (lines[i - 1].menu === true || /\btaps?\b[^.]*\bthree dots\b/i.test(lines[i - 1].text)))) bad.push(`${l.id}: the menu line comes right after the line that opens the menu`); return; }
-    const intro = lines[i + 1], tap = lines[i + 2];
-    if (!intro || intro.text !== MENU_INTRO) bad.push(`${l.id}: opens a menu, so the next line must be exactly "${MENU_INTRO}" (never list the options)`);
-    else if (!tap || !/\btaps?\b/i.test(tap.text)) bad.push(`${intro.id}: after the menu line, the next line taps the one item the lesson needs`);
-    else if (/\b(close|closes|dismiss(es)?)\b|\bthe X\b/i.test(tap.text)) bad.push(`${tap.id}: after the menu line, tap one of the menu's items, not close the menu`);
+    if (MENU_LINE_RE.test(l.text)) { bad.push(`${l.id}: ${MENU_LINE_RETIRED}`); return; }
+    if (!opensMenu(l) || l.menuOneItem === true) return;
+    const next = lines[i + 1];
+    if (next && next.menuTour === true) return;
+    // The menu line still in a pending script: the tap is checked on the line after it.
+    const tap = next && MENU_LINE_RE.test(next.text) ? lines[i + 2] : next;
+    if (!tap || !/\btaps?\b/i.test(tap.text)) bad.push(`${l.id}: opens a menu, so the next line taps the one item the lesson needs (never list the options)`);
+    else if (/\b(close|closes|dismiss(es)?)\b|\bthe X\b/i.test(tap.text)) bad.push(`${tap.id}: after a menu opens, tap one of the menu's items, not close the menu`);
   });
   return bad;
 }
@@ -587,7 +595,7 @@ export function checkScript(SCRIPT) {
     const words = l.text.split(/\s+/).filter(Boolean).length;
     if (words > T2.WORDS) bad.push(`${l.id}: ${words} words (at most ${T2.WORDS})`);
     for (const [re, w] of BANNED) if (re.test(l.text)) bad.push(`${l.id}: says "${w}"`);
-    if (calendarUnqualified(l.text)) bad.push(`${l.id}: says "calendar" without saying which (the band app's Calendar, or the iPhone's Calendar app / Google Calendar)`);
+    if (calendarUnqualified(l.text)) bad.push(`${l.id}: says "calendar" without saying which (GigLine's Calendar, or your phone's calendar app)`);
     const x = closeXWrong(l.text); if (x) bad.push(`${l.id}: ${x}`);
     for (const t of l.taps || []) if (!l.text.includes(t)) bad.push(`${l.id}: quotes "${t}" but doesn't say it`);
   });

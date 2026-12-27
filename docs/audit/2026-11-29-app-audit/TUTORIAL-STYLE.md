@@ -5,12 +5,13 @@
 The bandleader's standing rules for every lesson video. Where a rule says *checked*, the kit or a unit test fails
 the lesson automatically; the rest are checked by hand in every review, every time.
 
-1. **Menus (request 317, Dec 17).** Never list or ring a menu's options. Open the menu; the next line, said over
-   the open menu so the viewer sees every option, is exactly: *"You can explore the other options any time, or find lessons in Help & tutorials."* Then the next line taps the one item the lesson needs. Every menu, every time, except a menu with only one item (nothing else to explore): mark its opener "menuOneItem": true.
-   **Once per video (request 345, Dec 20, the bandleader: "delete the duplicative language").** The menu line is said
-   the first time a menu opens in a video, never again in that video. A later opener is marked "menuAgain": true, the
-   menu stays on screen a moment, and the next line taps the item.
-   *Checked:* tutorial-kit.mjs `menuRuleProblems` (in checkScript) and unit test TK-MENU.
+1. **Menus (request 317, Dec 17; changed by request 477, Dec 27).** Never list or ring a menu's options. Open the menu,
+   leave it on screen a moment so the viewer sees every option, and the next line taps the one item the lesson needs.
+   **No menu line (request 477, the bandleader, Dec 27: "For the menu line delete it.").** The old line *"You can explore
+   the other options any time, or find lessons in Help & tutorials."* is retired: it is never said, after a menu or
+   anywhere else. A menu with only one item may first say what that item allows (opener marked "menuOneItem": true).
+   *Checked:* tutorial-kit.mjs `menuRuleProblems` (in checkScript) and unit tests TK-MENU and TK-MENU-PENDING (the lessons
+   still filmed with the old line are listed in `MENU_LINE_PENDING` until each is re-filmed).
    **Overview exception (request 322, Dec 19, the bandleader's own ask):** in the overview only, the setlist ⋮ and
    + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked
    "menuTour": true). Every other lesson keeps this rule.
@@ -53,6 +54,13 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    The closing hold on the last screen or the logo is at most 3 s after the last words. Nothing, the overview included,
    is exempt. *Checked:* unit test TS-QUIET (each lesson's captions and length; the lessons filmed before the rule are
    listed as pending until re-filmed).
+15. **No talk about the walkthrough or the app's lessons; every line teaches a step or a result (request 477, the
+   bandleader, Dec 27, on the Show me card "It moves on by itself. Tap Pause any time.": "some of the worst use of the
+   English language I've ever seen… just play the thing").** A Show me card or lesson line never explains how the
+   walkthrough or video works (that it moves on by itself, that you can pause it) and never points to other lessons as
+   filler; the opening card says only what it will show (a hands-on one adds, once, that the member does each step). Every
+   wording change goes past language reviewers (a radio-script editor, a UX writer and a plain-language musician) before
+   it is filmed. *Checked:* unit test TS-NOMETA (every Show me card as the member sees it, and every lesson line).
 
 Distilled from his notes on Videos 1–12 (REQUESTS-LOG items 18–60). The rules in TUT-RECUT.md still apply. This page is
 the *judgment* behind them: read it before writing a script, and review every cut against it before it's sent.
@@ -78,11 +86,12 @@ Watch the cut as a musician who has never seen the app. At every second you must
   (requests 143, 159, 160, 163). No "own", no stacked possessives, no app jargon ("role" → "make someone an admin").
 - Don't read a list of fields or options aloud ("name, date, venue, set time…"), unless the button-row rule below requires it
   (menus: never, HARD RULE 1). Anything you do name, ring on screen while it's named.
-- Introduce things the way you'd show a friend: "Let me show you the band app's calendar key." Never a quiz
+- Introduce things the way you'd show a friend: "Let me show you the calendar key in GigLine's Calendar." Never a quiz
   ("Not sure what the marks mean?").
 - Name things precisely, every time:
-  - **Calendar**: always say which one: "the band app's Calendar" or "your phone's native calendar"
-    (the iPhone's Calendar app or Google Calendar, named on first mention). The kits lint this.
+  - **Calendar**: always say which one: "GigLine's Calendar" or "your phone's calendar app" (request 477, Dec 27: never
+    "native calendar"). On first mention, name the apps as a plain sentence, never in brackets: "That's the iPhone's
+    Calendar app or Google Calendar." The kits lint this.
   - **Notices**: "On Sam's phone, a banner shows up on Home. Tap it." Never "Home says/shows". The kits lint this.
   - **Closing**: "Tap the X to close this screen." (Leave out "at the top right": the voice stumbles on it. Rich, Dec 14.) Saying where it goes is fine ("…to go back to the card"); "to finish", "to leave", "to be done" are wrong (the X closes the screen). The kit lints this (TK-CLOSEX).
   - **Button rows**: name every button in a row, in on-screen order, ringing each as it is named ("Copy link copies it…", "Text it opens…", "Share opens…").
@@ -100,12 +109,12 @@ Watch the cut as a musician who has never seen the app. At every second you must
 
 ## 3. Walk menus the same way every time
 
-See HARD RULE 1: "To share this rehearsal, tap the three dots." → (menu open) "You can explore the other options any time, or find lessons in Help & tutorials." → "Tap Share." Never list or ring the options (this replaces the older
-full-tour rule).
+See HARD RULE 1: "To share this rehearsal, tap the three dots." → (the menu stays open a moment, nothing said about it)
+→ "From the menu, tap Share rehearsal." Never list or ring the options, and never say the retired menu line (request 477).
 
 ## 4. When there are choices, say so, then pick one
 
-- Two routes to the same place: "Let me show you two ways to open a gig from the band app's calendar. One is the Next gig
+- Two routes to the same place: "Let me show you two ways to open a gig from GigLine's Calendar. One is the Next gig
   shortcut. The other is to tap its date." Ring both, tap one, then "Either way, you land here: the gig's details."
 - Defaults the viewer can change: say the default and show changing it (e.g. who gets a notice: everyone's ticked;
   untick someone, and the count changes).
@@ -133,7 +142,7 @@ full-tour rule).
 - **Button rows:** when a lesson narrates a row or list of buttons or options, name every one, in on-screen order (left to right, top to bottom), ringing each as it is named. Never skip one, and say what each does. (Rich, request 65.)
 - **Closing a screen:** say "Tap the X to close this screen." or name where it returns ("…to go back to the card"). Never "to finish" or "to leave". (Rich, request 67.)
 - **No phone-switch splash:** the top badge alone says whose phone it is. (Rich, request 66.)
-- **Menus (⋮):** HARD RULE 1 (above). Never list or ring the options.
+- **Menus (⋮):** HARD RULE 1 (above). Never list or ring the options; no menu line.
 
 ## 7. Rich's notes from Videos 29–38, applied to every remaining lesson
 

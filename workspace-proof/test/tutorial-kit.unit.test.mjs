@@ -12,7 +12,8 @@ test('TK-CAL "calendar" must say which: the tab by name passes, a bare lowercase
   assert.equal(calendarUnqualified('Open the Calendar tab.'), false);
   // Qualified.
   assert.equal(calendarUnqualified("The band app's Calendar has it."), false);
-  assert.equal(calendarUnqualified("Save it to your phone's native calendar."), false);
+  assert.equal(calendarUnqualified("Save it to your phone's calendar app."), false);
+  assert.equal(calendarUnqualified("It's on GigLine's Calendar."), false);
   assert.equal(calendarUnqualified('Add it to Google Calendar.'), false);
   // "personal calendar": the band app's Calendar used personally (Rich's phrase for Personal events).
   assert.equal(calendarUnqualified('Personal events turn it into your personal calendar too: doctor, day job, family.'), false);
@@ -43,38 +44,41 @@ test('TK-CLOSEX a "Tap the X" line says it closes or goes back; "to finish" and 
   assert.throws(() => checkScript(script('Tap the X at the top right to finish.')), /to close this screen/);
 });
 
-// HARD RULE (the bandleader, request 317): open the menu, say MENU_INTRO over it (never list the options), then tap one item.
-import { MENU_INTRO, menuRuleProblems } from '../browser/tutorial-kit.mjs';
+// HARD RULE 1 (the bandleader, request 317; request 477, Dec 27: "For the menu line delete it."): open the menu, leave it
+// on screen, and the next line taps the one item. Listing the options fails, and so does the retired menu line.
+import { MENU_INTRO, MENU_LINE_PENDING, menuRuleProblems } from '../browser/tutorial-kit.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-test('TK-MENU opening a menu: the next line is the menu line, then one tap; listing options fails', () => {
-  assert.doesNotThrow(() => checkScript(script('To share it, tap the three dots.', MENU_INTRO, 'Tap Share.')));
-  assert.throws(() => checkScript(script('Tap the three dots.', 'It can rename, reorder, share or delete.', 'Tap Share.')), /must be exactly/);
-  assert.throws(() => checkScript(script('Tap the three dots.', MENU_INTRO, 'Share sends it.')), /taps the one item/);
-  assert.throws(() => checkScript(script('Tap Share.', MENU_INTRO)), /right after the line that opens/);
-  const s = script('Tap Mates options.', MENU_INTRO, 'Tap Invite.'); s.lines[0].menu = true;
+test('TK-MENU opening a menu: the next line taps one item; listing options or the old menu line fails', () => {
+  assert.doesNotThrow(() => checkScript(script('To share it, tap the three dots.', 'From the menu, tap Share.')));
+  assert.throws(() => checkScript(script('Tap the three dots.', 'It can rename, reorder, share or delete.', 'Tap Share.')), /taps the one item/);
+  assert.throws(() => checkScript(script('Tap the three dots.', MENU_INTRO, 'Tap Share.')), /menu line is retired/);
+  assert.throws(() => checkScript(script('Tap Share.', MENU_INTRO)), /menu line is retired/);
+  assert.throws(() => checkScript(script('Tap the three dots.', 'Tap the X to close this screen.')), /not close the menu/);
+  const s = script('Tap Mates options.', 'Tap Invite.'); s.lines[0].menu = true;
   assert.doesNotThrow(() => checkScript(s));
+  const again = script('Tap the three dots.', 'Tap Help.', 'Tap the three dots.', 'Then tap Send feedback.');
+  assert.doesNotThrow(() => checkScript(again));
+  const one = script('Tap the three dots.', 'Musicians get Edit contact.', 'Tap Edit contact.'); one.lines[0].menuOneItem = true;
+  assert.doesNotThrow(() => checkScript(one));
+  const tour = script('Tap the three dots.', "Here's what the menu holds."); tour.lines[1].menuTour = true;
+  assert.doesNotThrow(() => checkScript(tour));
 });
-test('TK-MENU-ONCE the menu line is said once per video; a menu opened again goes straight to the tap (request 345)', () => {
-  const twice = script('Tap the three dots.', MENU_INTRO, 'Tap Help.', 'Tap the three dots.', MENU_INTRO, 'Tap Send feedback.');
-  twice.lines[3].menuAgain = true;
-  assert.throws(() => checkScript(twice), /already said in this video/);
-  const once = script('Tap the three dots.', MENU_INTRO, 'Tap Help.', 'Tap the three dots.', 'Then tap Send feedback.');
-  once.lines[3].menuAgain = true;
-  assert.doesNotThrow(() => checkScript(once));
-  const first = script('Tap the three dots.', 'Then tap Send feedback.'); first.lines[0].menuAgain = true;
-  assert.throws(() => checkScript(first), /only for a menu opened after/);
-});
-test('TK-MENU every lesson in Help & tutorials follows the menu rule', () => {
-  const dir = path.join(import.meta.dirname, '../../docs/audit/2026-11-29-app-audit/samples/tutorials');
+const TUT_DIR = path.join(import.meta.dirname, '../../docs/audit/2026-11-29-app-audit/samples/tutorials');
+const saysMenuLine = (id) => { const f = path.join(TUT_DIR, id, 'script.json'); return fs.existsSync(f) && /explore the other options/i.test(fs.readFileSync(f, 'utf8')); };
+test('TK-MENU every lesson in Help & tutorials follows the menu rule (lessons still to be re-filmed excepted)', () => {
   const bad = [];
-  for (const id of fs.readdirSync(dir)) {
-    const f = path.join(dir, id, 'script.json');
+  for (const id of fs.readdirSync(TUT_DIR)) {
+    const f = path.join(TUT_DIR, id, 'script.json');
     if (!fs.existsSync(f)) continue;
     const s = JSON.parse(fs.readFileSync(f, 'utf8'));
-    if (!s.retired) for (const b of menuRuleProblems(s.lines || [])) bad.push(id + ' ' + b);
+    if (!s.retired) for (const b of menuRuleProblems(s.lines || [])) if (!(MENU_LINE_PENDING.has(id) && /menu line is retired/.test(b))) bad.push(id + ' ' + b);
   }
   assert.deepEqual(bad, []);
+});
+test('TK-MENU-PENDING a lesson leaves the pending list once its re-film drops the menu line (request 477)', () => {
+  assert.deepEqual([...MENU_LINE_PENDING].filter((id) => !saysMenuLine(id)), [], 're-filmed: take these ids out of MENU_LINE_PENDING');
+  assert.deepEqual(fs.readdirSync(TUT_DIR).filter((id) => saysMenuLine(id) && !MENU_LINE_PENDING.has(id)), [], 'a script says the retired menu line');
 });
 
 // TK-ALL (Dec 23): every lesson's saved script passes the kit's lint now, not only when it is next filmed (a reworded
@@ -87,7 +91,11 @@ test('TK-ALL every lesson in Help has a script.json that passes checkScript', as
   const bad = [];
   for (const id of fs.readdirSync(dir)) {
     const f = path.join(dir, id, 'script.json'); if (!fs.existsSync(f) || !help.includes("id: '" + id + "'")) continue;
-    try { checkScript(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { bad.push(id + ': ' + (e.actual ? JSON.stringify(e.actual) : e.message)); }
+    try { checkScript(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) {
+      // Request 477: a lesson still to be re-filmed keeps the retired menu line until then (TK-MENU-PENDING).
+      const left = Array.isArray(e.actual) ? e.actual.filter((x) => !(MENU_LINE_PENDING.has(id) && /menu line is retired/.test(x))) : null;
+      if (!left || left.length) bad.push(id + ': ' + (left ? JSON.stringify(left) : e.message));
+    }
   }
   assert.deepEqual(bad, []);
 });
