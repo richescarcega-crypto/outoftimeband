@@ -132,6 +132,9 @@
   color: var(--sh-value) !important; -webkit-text-fill-color: var(--sh-value) !important; font-family: 'Exo 2', sans-serif !important; font-size: 16px !important; min-height: 44px !important;
 }
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#oot-invite .onb-input, #oot-onboard .onb-input, #reh-sheet .fi2, #r636-setlist-create-backdrop .mi, #import-songs-textarea)::placeholder{ color: var(--sh-muted) !important; -webkit-text-fill-color: var(--sh-muted) !important; opacity: 1 !important; }
+/* IMPORT-BOX-FIT (independent lesson review, Dec 27): the 44 px input floor above shrank the paste box to two lines, so
+   its third example line was hidden. The box shows at least four lines (its own 150 px), within the sheet's 30dvh cap. */
+:root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) #import-songs-modal #import-songs-textarea{ min-height: min(150px, 30dvh) !important; }
 /* Primary: the one gold button (Create setlist was green; Post proposal, Create invitation link, Choose a band's Create). */
 :root:not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8):not(#_9):not(#_10):not(#_11) :is(#r636-create-save, #reh-sheet .sb, #oot-invite .onb-primary, #oot-onboard .onb-primary, #oot-beta-notice .bn-primary, #version-modal-body > button + button){
   background: var(--sh-primary-bg) !important; background-image: none !important; color: var(--sh-primary-ink) !important; -webkit-text-fill-color: var(--sh-primary-ink) !important;

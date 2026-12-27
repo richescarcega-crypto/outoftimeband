@@ -143,7 +143,7 @@
     '.oot-pay-sheet .ps-how,.oot-pay-sheet .ps-back{font-size:13px;color:var(--sh-muted);margin-top:2px;}',
     '.oot-pay-sheet .ps-right{text-align:right;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;}',
     '.oot-pay-sheet .ps-st{font-size:13px;font-weight:600;}',
-    '.oot-pay-sheet .ps-st.paid{color:var(--sh-ok);} .oot-pay-sheet .ps-st.owed{color:var(--sh-warn);} .oot-pay-sheet .ps-st.neg{color:var(--sh-bad);}',
+    '.oot-pay-sheet .ps-st.paid{color:var(--sh-ok);} .oot-pay-sheet .ps-st.owed{color:var(--sh-warn);} .oot-pay-sheet .ps-st.neg{color:var(--sh-bad);} .oot-pay-sheet .ps-st.self{color:var(--sh-muted);}',
     '.oot-pay-sheet .ps-mini{min-height:36px;padding:0 12px;border-radius:10px;border:1.5px solid var(--sh-secondary-line);background:transparent;color:var(--sh-secondary-ink);font:600 13px "Exo 2",sans-serif;cursor:pointer;}',
     '.oot-pay-sheet .ps-quiet{background:none;border:0;color:var(--sh-quiet-ink);font:600 13px "Exo 2",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 0;}',
     '.oot-pay-sheet .ps-basis{font-size:13.5px;color:var(--sh-muted);margin:4px 0 8px;line-height:1.4;}',
@@ -429,7 +429,7 @@
         var amt = p.on ? fmt(c.by[p.id] || 0) : '';
         var row = '<div class="psx-p" data-i="' + i + '" data-on="' + (p.on ? 1 : 0) + '" data-person="' + esc(p.id) + '"><div class="psx-row">' +
           '<label class="psx-name">' + (p.sub ? '' : '<input type="checkbox" class="psx-on"' + (p.on ? ' checked' : '') + ' aria-label="' + esc(p.name) + ' played">') +
-          (p.sub && p.picked ? '<span>' + esc(p.name) + ' <small class="psx-unit">(sub)</small></span>' : p.sub ? '<input class="psx-in psx-subname" maxlength="60" list="psx-subs" placeholder="Sub’s name" value="' + esc(p.name === 'Sub' ? '' : p.name) + '" style="flex:1;min-width:0">' : '<span>' + esc(p.name) + (p.unavailable ? ' <small class="psx-unit">(marked unavailable)</small>' : '') + (p.guest ? ' <small class="psx-unit">(guest)</small>' : '') + '</span>') + '</label>' +
+          (p.sub && p.picked ? '<span>' + esc(p.name) + ' <small class="psx-unit">(sub)</small></span>' : p.sub ? '<input class="psx-in psx-subname" maxlength="60" list="psx-subs" placeholder="Sub’s name" value="' + esc(p.name === 'Sub' ? '' : p.name) + '" style="flex:1;min-width:0">' : '<span>' + esc(p.name) + (p.unavailable ? ' <small class="psx-unit">(marked unavailable)</small>' : '') + (p.guest ? ' <small class="psx-unit">(sub)</small>' : '') + '</span>') + '</label>' +
           '<span class="psx-amt">' + amt + '</span>' + (p.sub ? '<button type="button" class="psx-x psx-drop" aria-label="Remove this sub">×</button>' : '') + '</div>';
         if (p.on && lead) {
           row += '<div class="psx-ctl">' + (p.mode === 'flat'
@@ -553,7 +553,7 @@
     var noFlat = c.playing.find(function (x) { return x.mode === 'flat' && x.flat == null; });
     if (noFlat) return bad('Add the flat amount for ' + (noFlat.name || 'the sub'));
     if (c.split.unallocated) return bad('Give at least one person a share');
-    var noWhy = c.playing.find(function (x) { return !x.sub && uneven(x) && !String(x.note || '').trim(); });
+    var noWhy = c.playing.find(function (x) { return !x.sub && !x.guest && uneven(x) && !String(x.note || '').trim(); });
     if (noWhy) {
       noWhy.whyNeed = true; form.open = true; drawForm();
       var sel = document.querySelector('#pay-split [data-i="' + form.people.indexOf(noWhy) + '"] .psx-why');
@@ -565,7 +565,7 @@
     if (!admin()) {
       // A musician's payout: who played, one share each, no amounts and no costs (see compute()).
       var plain = Object.assign({}, p, { gross: c.gross / 100, exp: c.other / 100, v: 2, createdBy: me(), createdByName: (typeof myName !== 'undefined' && myName) || '', createdAt: Date.now(),
-        lineup: c.playing.map(function (x) { var o = { id: x.id, name: String(x.name || '').slice(0, 80), shares: 1 }; if (x.sub) o.sub = true; return o; }) });
+        lineup: c.playing.map(function (x) { var o = { id: x.id, name: String(x.name || '').slice(0, 80), shares: 1 }; if (x.sub || x.guest) o.sub = true; return o; }) });
       form = null;
       var h0 = document.getElementById('pay-split'); if (h0) h0.innerHTML = '';
       return plain;
@@ -574,7 +574,7 @@
       var o = { id: x.id, name: x.name, cents: c.by[x.id] };
       if (x.mode === 'flat') o.flat = x.flat; else o.shares = Math.round(Number(x.shares) * 100) / 100;
       if (x.note && (x.mode === 'flat' || o.shares !== 1)) o.note = x.note.trim();
-      if (x.sub) o.sub = true;
+      if (x.sub || x.guest) o.sub = true;   // A2: a sub who joined the band (a guest) stays "(sub)" after Edit payout
       return o;
     });
     var costs = [];
@@ -654,19 +654,26 @@
     var costs = (g.costs || []).filter(function (k) { return k && k.cents; });
     var people = lu.rows.map(function (r) { return r.id; });
     Object.keys(back).forEach(function (id) { if (people.indexOf(id) < 0) people.push(id); });
+    // A1 (Dec 27): the owner or admin looking is the one paying everyone (PAY-OWED-SELF), so their own line is their
+    // share: "Your share", never "Owed" with its own Mark paid, and it isn't counted in "N to pay".
+    var payer = canPay ? me() : '';
     var rows = people.map(function (id) {
       var r = lu.rows.find(function (x) { return x.id === id; });
       var s = stBy[id] || { status: 'none', due: 0, paid: 0 };
+      var self = id === payer && (s.status === 'owed' || s.status === 'none');
       var bk = (back[id] || []).reduce(function (a, k) { return a + (k.cents || 0); }, 0);
       var name = r ? r.name : ((back[id][0] && back[id][0].paidByName) || 'Bandmate');
       var how = r ? (M().shareLabel(r) + (r.note ? '</div><div class="ps-how ps-why">Why: ' + esc(r.note) : '')) : 'Didn’t play';
       var stx = Object.assign({}, s, { method: s.status === 'paid' ? methodFor(g.id, id) : '' });
-      return '<div class="ps-row" data-member="' + esc(id) + '"><div><div class="ps-who">' + esc(name) + (id === me() ? ' (you)' : '') + (r && r.sub ? ' (sub)' : '') + '</div><div class="ps-how">' + how + '</div>' +
+      return '<div class="ps-row" data-member="' + esc(id) + '"' + (self ? ' data-self="1"' : '') + '><div><div class="ps-who">' + esc(name) + (id === me() ? ' (you)' : '') + (r && (r.sub || isGuest(id, rost)) ? ' (sub)' : '') + '</div><div class="ps-how">' + how + '</div>' +
         (bk ? '<div class="ps-back">+ ' + fmt(bk) + ' paid back (' + esc((back[id] || []).map(function (k) { return k.label; }).join(', ')) + ')</div>' : '') + '</div>' +
-        '<div class="ps-right"><b>' + fmt(r ? r.cents : 0) + '</b>' + (editHook('rowStatus', g, id, s) || statusHtml(stx)) +
-        (canPay && (s.status === 'owed' || s.status === 'part') ? '<button type="button" class="ps-mini ps-mark">Mark paid</button>' : '') + '</div></div>';
+        '<div class="ps-right"><b>' + fmt(r ? r.cents : 0) + '</b>' + (self ? (r ? '<span class="ps-st self">Your share</span>' : '') : (editHook('rowStatus', g, id, s) || statusHtml(stx))) +
+        (canPay && !self && (s.status === 'owed' || s.status === 'part') ? '<button type="button" class="ps-mini ps-mark">Mark paid</button>' : '') + '</div></div>';
     }).join('');
-    var unpaid = st.people.filter(function (x) { return x.status === 'owed' || x.status === 'part'; });
+    // Mark all paid also records your own share as taken, so the Pay report adds up (its sheet lists "<you> (you)");
+    // once everyone else is paid, the one button left says it is your share.
+    var unpaidAll = st.people.filter(function (x) { return x.status === 'owed' || x.status === 'part'; });
+    var unpaid = unpaidAll.filter(function (x) { return x.id !== payer; });
     var body = '<div class="onb-muted" style="margin:4px 0 8px">' + esc(dateLabel(g.date || '')) + ' · Gross ' + fmt(M().toCents(g.gross)) + ' − expenses ' + fmt(M().toCents(g.exp)) + ' = <b>' + fmt(row.netCents) + '</b></div>' +
       (editHook('bannerHtml', g) || '') +
       '<div class="ps-basis" data-basis="lineup">' + esc(basis) + '</div>' +
@@ -676,7 +683,7 @@
       '<div class="ps-rows">' + rows + (editHook('extraRows', g, people) || '') + '</div><div class="ps-actions oot-acts">' +
       // SHEET-ACTIONS: a centred pair, the one solid primary on the left; Share as text is a quiet link.
       // PAY-EDIT-HISTORY (Dec 11): owners and admins correct a payout in place; a musician who played reports a problem.
-      (canPay && unpaid.length ? '<button type="button" class="onb-primary ps-markall">' + (unpaid.length === 1 ? 'Mark paid' : 'Mark all paid') + '</button>' : '') +
+      (canPay && unpaidAll.length ? '<button type="button" class="onb-primary ps-markall">' + (!unpaid.length ? 'Mark your share paid' : unpaidAll.length === 1 ? 'Mark paid' : 'Mark all paid') + '</button>' : '') +
       (canPay ? '<button type="button" class="onb-secondary ps-edit">Edit payout</button>' : '') +
       '</div><div class="ps-links"><button type="button" class="ps-quiet ps-link ps-share">Share as text</button></div>' +
       (editHook('reportHtml', g) || '');
@@ -690,7 +697,7 @@
       };
     });
     var all = ov.querySelector('.ps-markall');
-    if (all) all.onclick = function () { markPaid(unpaid.map(function (x) { return { id: x.id, name: nameOf(x.id, lu, g), cents: x.due - x.paid }; }), g); };
+    if (all) all.onclick = function () { markPaid(unpaidAll.map(function (x) { return { id: x.id, name: nameOf(x.id, lu, g), cents: x.due - x.paid }; }), g); };
     ov.querySelector('.ps-share').onclick = function () { shareText((g.venue || 'Payout') + '.txt', L().gigText(g, rost, { dateLabel: dateLabel(g.date) })); };
     // Remove this payout… (asks first, wording unchanged): the standard red can, centred at the bottom (SHEET-ACTIONS).
     if (canPay) trashInFoot(ov, _ootTrashBtn('Remove this payout', function () { removePayout(g, row, ov); }, 'ps-remove'));
@@ -826,6 +833,15 @@
     if (r && r.basis === 'lineup') breakdown(r, rost);
   }
 
+  /**
+   * A16 (Dec 27): what the balance counts. It used to say "from Dec 9, 2026", the day tracking was built, beside Oct and
+   * Nov gigs: any payout split by who played counts, whatever its date; only payouts logged without who played don't.
+   */
+  function countsNote() {
+    var older = entries().some(function (e) { return e && M().isGig(e) && !M().hasLineup(e); });
+    return 'Counts payouts split by who played and payments recorded here.' + (older ? ' Older payouts logged without who played aren’t counted.' : '');
+  }
+  function isGuest(id, rost) { return (rost || []).some(function (m) { return String(m.id) === String(id) && m.role === 'guest'; }); }
   /** One person: their balance, what they were owed and paid; settle up and add a reimbursement (owners and admins). */
   function personSheet(id, back) {
     if (arguments.length > 1) personBack = back || null;   // a refresh of the open sheet keeps where it goes back to
@@ -837,7 +853,7 @@
       .concat(p.payments.map(function (pm) { return { date: pm.date, html: '<div class="ps-row" data-payment="' + esc(pm.payId) + '"><div><div class="ps-who">' + (pm.cents < 0 ? 'Paid the band' : 'Paid') + ' · ' + esc(L().methodLabel(pm.method)) + '</div><div class="ps-how">' + esc(dateLabel(pm.date)) + (pm.label ? ' · ' + esc(pm.label) : '') + (editHook('paymentEdited', pm.payId) ? ' · edited' : '') + '</div></div><div class="ps-right"><b>' + fmt(-pm.cents) + '</b>' + (canPay ? '<span class="pp-pm-acts"><button type="button" class="ps-quiet pp-edit" data-doc="' + esc(pm.payId) + '">Edit</button><button type="button" class="ps-quiet pp-undo" data-doc="' + esc(pm.payId) + '" data-what="payment">Undo</button></span>' : '') + '</div></div>' }; }))
       .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).map(function (x) { return x.html; }).join('');
     var body = '<div class="ps-big ' + cls + '" data-balance="' + p.balance + '">' + esc(L().balanceText(p, you)) + '</div>' +
-      '<div class="onb-muted" style="margin-bottom:8px">Pay ' + fmt(p.pay) + ' · paid back ' + fmt(p.reimb) + ' · paid ' + fmt(p.paid) + '. Counts pay logged with who played (from Dec 9, 2026) and payments recorded here.</div>' +
+      '<div class="onb-muted" style="margin-bottom:8px">Pay ' + fmt(p.pay) + ' · paid back ' + fmt(p.reimb) + ' · paid ' + fmt(p.paid) + '. ' + esc(countsNote()) + '</div>' +
       '<div class="ps-rows">' + (items || '<div class="onb-muted">Nothing yet.</div>') + '</div>' +
       '<div class="ps-actions">' + (canPay && p.balance ? '<button type="button" class="onb-primary pp-settle">' + (p.balance > 0 ? 'Settle up ' + fmt(p.balance) : 'Record ' + esc(p.name) + '’s payment') + '</button>' : '') +
       (canPay ? '<button type="button" class="onb-secondary pp-adjust">Record reimbursement</button>' : '') +
@@ -1188,13 +1204,27 @@
     if (seenPay.unsub) { try { seenPay.unsub(); } catch (e) {} }
     seenPay = { key: k, at: 0, ready: false, unsub: null };
     if (!k) return;
+    readSeen(k, 0);
+  }
+  /** PAY-DOT-READ-FAIL (Dec 27): a failed read isn't "never opened Pay": that turned two weeks of seen pay red again. It
+   *  stays unknown (no dot) and is asked for again, a little later each time. */
+  function readSeen(k, tries) {
+    var again = function () {
+      if (seenPay.key !== k) return;
+      seenPay.unsub = null;
+      setTimeout(function () { if (seenPay.key === k) readSeen(k, tries + 1); }, Math.min(60000, 2000 * Math.pow(2, tries)));
+    };
     try {
-      seenPay.unsub = seenRef().onSnapshot(function (d) {
+      seenPay.unsub = seenRef().onSnapshot({ includeMetadataChanges: true }, function (d) {
+        if (seenPay.key !== k) return;
+        // "Nothing here" from the phone's own copy while online isn't an answer yet: wait for the server's.
+        if (!d.exists && d.metadata && d.metadata.fromCache && navigator.onLine !== false) return;
         var v = d.exists ? Number((d.data() || {}).pay) || 0 : 0;
-        if (v > seenPay.at || !seenPay.ready) seenPay.at = Math.max(seenPay.at, v);
+        if (seenPay.ready && v <= seenPay.at) return;   // nothing new (a metadata-only change)
+        seenPay.at = Math.max(seenPay.at, v);
         seenPay.ready = true; changed();
-      }, function () { seenPay.ready = true; changed(); });
-    } catch (e) { seenPay.ready = true; }
+      }, again);
+    } catch (e) { again(); }
   }
   function changed() { try { if (typeof _ootRenderNoticeBadges === 'function') _ootRenderNoticeBadges(); } catch (e) {} }
   function seenSince() { return seenPay.at || Date.now() - 14 * 864e5; }   // never opened Pay: the last two weeks are new
@@ -1237,7 +1267,7 @@
       var g = e.forPay ? entries().find(function (x) { return String(x.id) === String(e.forPay); }) : null;
       var who = String(e.createdByName || '').trim().split(/\s+/)[0] || 'Your bandleader';
       return { id: 'paid-' + e.id, bandName: band, title: who + ' marked you paid ' + fmt(e.cents), gigTitle: (g && g.venue ? g.venue : (e.note || 'Settle up')) + ' · ' + L().methodLabel(e.method) + ' · ' + dateLabel(e.date),
-        gigDate: '', button: 'Open it on Pay', at: e.createdAt || 0, open: function () { var ns = document.getElementById('oot-notice-sheet'); if (ns) ns.remove(); try { window._ootUserNavAt = Date.now(); _gotoTab('pay'); } catch (x) {} } };
+        gigDate: '', button: 'Open it on Pay', at: e.createdAt || 0, info: true, open: function () { var ns = document.getElementById('oot-notice-sheet'); if (ns) ns.remove(); try { window._ootUserNavAt = Date.now(); _gotoTab('pay'); } catch (x) {} } };
     });
   }
   var attnOpen = {};   // notice id → what a tap opens (edit and report notices: js/oot-pay-edit.js)
@@ -1428,7 +1458,8 @@
       var x = st.people.find(function (q) { return q.id === mine; });
       var tag = '';
       var toPay = st.people.filter(function (q) { return q.id !== mine && (q.status === 'owed' || q.status === 'part'); }).length;   // PAY-OWED-SELF
-      if (canPay) tag = toPay ? '<span class="pl-status pl-owed"><span class="pl-dot"></span>' + toPay + ' to pay</span>' : (st.status === 'paid' ? '<span class="pl-status pl-paid"><span class="pl-dot"></span>All paid</span>' : '');
+      var othersPaid = st.people.some(function (q) { return q.id !== mine && q.status === 'paid'; });   // A1: your own share isn't "to pay"
+      if (canPay) tag = toPay ? '<span class="pl-status pl-owed"><span class="pl-dot"></span>' + toPay + ' to pay</span>' : (st.status === 'paid' || othersPaid ? '<span class="pl-status pl-paid"><span class="pl-dot"></span>All paid</span>' : '');
       else if (x && x.status !== 'none') tag = x.status === 'paid' ? '<span class="pl-status pl-paid"><span class="pl-dot"></span>You’re paid</span>' : '<span class="pl-status pl-owed"><span class="pl-dot"></span>Owed ' + fmt(x.due - x.paid) + '</span>';
       if (tag) sub.innerHTML = esc(dateLabel(row.entry.date)) + ' · ' + tag;
     });

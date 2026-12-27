@@ -12701,7 +12701,7 @@ function _ootOpenInviteSheet(tries, first){
           (created.r968 ? '<div class="onb-muted inv-r968note" style="margin-top:6px">When ' + _ootOnbEsc(FU ? FU.shortName(created.forName).split(' ')[0] : created.forName) + ' joins, they\'re asked <b>Are you ' + _ootOnbEsc(created.forName) + '?</b> You confirm it on Mates, and their history from the original app stays theirs.</div>' : '') +
           // INVITE-ANOTHER: each link is for one person, so the next bandmate's link starts here.
           (created.again ? '<button type="button" class="onb-secondary inv-another inv-done">Done</button>' : '<button type="button" class="onb-secondary inv-another">Invite another</button>')
-          : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. Dana (drums)"></label>' +
+          : '<label class="onb-label">Who is it for? (optional)<input class="onb-input inv-for" maxlength="60" placeholder="e.g. The new drummer"></label>' +
             // INVITE-SUB (Rich, request 75): a sub joins as a Guest. Musician is picked unless the leader picks Sub.
             '<div class="fly-seg inv-roleseg" role="group" aria-label="Joins as"><button type="button" class="inv-role" data-v="member" aria-pressed="' + (role === 'member') + '">Musician</button><button type="button" class="inv-role" data-v="guest" aria-pressed="' + (role === 'guest') + '">Sub</button></div>' +
             '<div class="onb-muted inv-subnote"' + (role === 'guest' ? '' : ' hidden') + '>Subs join as Guests: they see gigs, setlists and chat, not proposals or pay.</div>' +
@@ -14474,7 +14474,9 @@ function _ootAnnUntilHtml(ov){
   var opt = function(val, label){ return '<option value="' + _ootE(val) + '"' + (v === val ? ' selected' : '') + '>' + _ootE(label) + '</option>'; };
   return '<label class="onb-label">Show until<select class="onb-input ann-until">' +
     opt('week', 'A week, through ' + _ootNoticeDate(wk)) +
-    evs.map(function(e){ return opt('ev:' + e.id, 'The day of ' + (e.kind === 'gig' ? e.title : 'rehearsal') + ', ' + _ootNoticeDate(e.date)); }).join('') +
+    // ANN-UNTIL-FIT (independent lesson review, Dec 27): "The day of Pier Street Social, Sat, Dec…" was cut in the box;
+    // under "Show until" the event and its day say it, short enough for a phone: "Pier Street Social, Dec 19".
+    evs.map(function(e){ return opt('ev:' + e.id, (e.kind === 'gig' ? e.title : 'Rehearsal') + ', ' + _ootShortDate(e.date)); }).join('') +
     opt('date', 'A date I pick') + opt('none', 'Until I take it down') + '</select></label>' +
     '<label class="onb-label ann-until-pick"' + (v === 'date' ? '' : ' hidden') + '>Last day it shows<input class="onb-input ann-until-date" type="date" min="' + today + '" value="' + _ootE(keep.d || wk) + '"></label>' +
     '<div class="onb-muted ann-until-note">It comes down by itself the day after. You can take it down sooner.</div>';
@@ -14765,14 +14767,18 @@ function _ootRenderNoticeBadges(){
   // Request 167: the red dot on Pay: something new there since I last opened it (on any of my phones).
   try { tabActivity.pay = (window.OOT_PAY_UI && _ootIsBandMode()) ? window.OOT_PAY_UI.newOnPay().length : 0; rTabBadges(); } catch(e){}
   // INVITE-FOLLOWUP: one line can stand for several things ("3 invitations not accepted yet"): the count says 3.
-  var nOpen = open.reduce(function(a, n){ return a + (Number(n && n.count) > 1 ? Number(n.count) : 1); }, 0);
+  // RECEIPT-NOT-RED (Dec 27): a receipt ("Pat marked you paid $200", info: true) needs nothing from me, so it is never
+  // under the red NEEDS MY ATTENTION count: what needs me comes first and is all the count counts; receipts alone read
+  // NEW ON PAY on a blue card, with no red number.
+  open = open.filter(function(n){ return n && !n.info; }).concat(open.filter(function(n){ return n && n.info; }));
+  var nOpen = open.reduce(function(a, n){ return a + (n.info ? 0 : (Number(n.count) > 1 ? Number(n.count) : 1)); }, 0);
   var bar = document.getElementById('oot-band-bar');
   if(bar){
     var bell = bar.querySelector('.bb-bell');
     if(!bell){ bell = document.createElement('button'); bell.type = 'button'; bell.className = 'bb-bell'; var sw = bar.querySelector('.bb-switch'); bar.insertBefore(bell, sw || null); bell.onclick = _ootOpenNoticeSheet; }
     bell.innerHTML = '<span aria-hidden="true">🔔</span>' + (nOpen ? '<b>' + nOpen + '</b>' : '');
     try { _ootRenderAnnMegaphone(); } catch(e){}
-    bell.setAttribute('aria-label', open.length ? open.length + ' gig change' + (open.length === 1 ? '' : 's') + ' need your attention' : 'Needs my attention: nothing new');
+    bell.setAttribute('aria-label', nOpen ? nOpen + ' gig change' + (nOpen === 1 ? '' : 's') + ' need your attention' : 'Needs my attention: nothing new');
   }
   var row = document.getElementById('home-social-row');
   var card = document.getElementById('oot-home-notices');
@@ -14782,7 +14788,8 @@ function _ootRenderNoticeBadges(){
     // PAY-NOTICE-DIRECT: a paid-back request to decide opens on Pay with its sheet up; other notices open the list.
     card.onclick = n0.open ? n0.open : (n0.decide && n0.payRequest ? function(){ window.OOT_PAY_UI.openRequest(n0.payRequest); } : _ootOpenNoticeSheet);   // n0.open: a payout edit or report (js/oot-pay-edit.js)
     var t0 = OOT_EVENT_CANCEL.noticeText(n0, { bandName: n0.bandName, otherBand: String(n0.bandId) !== String(_ootBandIdNow()), date: _ootNoticeDate(n0.gigDate) });
-    card.innerHTML = '<b>NEEDS MY ATTENTION <span class="oot-count" style="margin-left:2px">' + nOpen + '</span></b><span>' + _ootE(t0.head) + '</span><span class="hn-sub">' + _ootE(t0.sub) + '</span>';
+    if(nOpen) card.removeAttribute('data-info'); else card.setAttribute('data-info', '1');
+    card.innerHTML = (nOpen ? '<b>NEEDS MY ATTENTION <span class="oot-count" style="margin-left:2px">' + nOpen + '</span></b>' : '<b>NEW ON PAY</b>') + '<span>' + _ootE(t0.head) + '</span><span class="hn-sub">' + _ootE(t0.sub) + '</span>';
   } else if(card) card.remove();
   var sheet = document.getElementById('oot-notice-sheet');
   if(sheet) _ootOpenNoticeSheet(true);
@@ -15251,7 +15258,12 @@ function _ootFlyerReviewReasons(ev){
   var f = _ootFlyerCache[String(ev.id)];
   if(f === undefined){
     _ootFlyerCache[String(ev.id)] = null;
-    _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){ _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; _ootRefreshOpenGig(); }, function(){});
+    _ootBandScopedCollection('flyers').doc('gig-' + ev.id).get().then(function(s){
+      // MIG3-FLYER-FLAKE: "none" from the phone's own copy while online isn't known yet (a flyer saved elsewhere may not
+      // have arrived): leave it unknown so the button keeps asking, as _ootFlyerNeeds does, instead of saying "Make flyer".
+      if(!s.exists && s.metadata && s.metadata.fromCache && navigator.onLine !== false){ _ootFlyerCache[String(ev.id)] = undefined; return; }
+      _ootFlyerCache[String(ev.id)] = s.exists ? s.data() : false; _ootRefreshOpenGig();
+    }, function(){ _ootFlyerCache[String(ev.id)] = undefined; });
     return null;
   }
   if(!f) return null;
@@ -15935,6 +15947,7 @@ function _ootOpenStage(s){
     function songs(){ return st.source === 'published' && pub ? pub.songs : _ootPlaySongs(s.songs); }
     function opts(){
       return { band: _ootBandName(), gig: ev ? (ev.title || 'Gig') : s.name, date: ev ? _ootNoticeDate(ev.date) : '', revLabel: st.source === 'published' && pub ? _ootPubLabel(pub) : 'WORKING DRAFT — not published', format: st.format, include: st.include,
+        span: function(r){ return _ootStageSongLines(r, st.format).length; },   // STAGE-WRAP: a long title takes two rows
         lookup: function(x){ var lid = x.libId != null ? String(x.libId) : ''; var d = lid && songDetails[lid] ? songDetails[lid] : {}; return { key: d.key, bpm: d.bpm, dur: d.dur, bandNote: d.notes || '', myCue: lid && personalNotes[lid] ? personalNotes[lid] : '' }; } };
     }
     function file(ext, page){ var safe = function(v){ return String(v || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return safe(_ootBandName()) + '-' + safe(s.name) + '-' + (st.source === 'published' && pub ? 'revision-' + pub.rev : 'DRAFT') + (st.include.myCues ? '-MY-COPY' : '') + (page ? '-' + st.format + '-p' + page : '') + '.' + ext; }
@@ -16047,9 +16060,40 @@ function _ootStagePrintDone(){
   document.body.classList.remove('oot-stage-printing');
   if(_ootStagePrint.title){ document.title = _ootStagePrint.title; _ootStagePrint.title = ''; }
 }
+/** A stage page's measures (the same for laying out and drawing). */
+function _ootStageMetrics(format){
+  var W = format === 'phone' ? 1080 : 2550, H = format === 'phone' ? 1920 : 3300, k = W / 1080, m = Math.round(60 * k);
+  var top = m + Math.round(110 * k), bottom = H - m - Math.round(50 * k);
+  return { W: W, H: H, k: k, m: m, top: top, bottom: bottom, perRow: (bottom - top) / (format === 'phone' ? 14 : 22) };
+}
+/**
+ * STAGE-WRAP (independent lesson review, Dec 27: the phone layout cut "12. Don't Stop Beli…"): a song's title as it
+ * goes on the page. One line when it fits beside its number and key; a little smaller (down to 72 %, lines.scale) when
+ * that makes it fit, so the set doesn't spill onto another page; otherwise two lines (broken between words; only a
+ * title too long even for two lines ends in "…"). x: a canvas context to measure with (one is made when absent).
+ */
+function _ootStageSongLines(r, format, x){
+  var M = _ootStageMetrics(format), size = Math.round(M.perRow * 0.62);
+  x = x || (_ootStageSongLines.cx = _ootStageSongLines.cx || document.createElement('canvas').getContext('2d'));
+  x.font = '700 ' + size + 'px "Russo One",Arial,sans-serif';
+  var nx = M.m + x.measureText('00.').width + Math.round(28 * M.k);
+  var sub = r.sub || '';
+  x.font = '700 ' + Math.round(size * 0.8) + 'px "Russo One",Arial,sans-serif';
+  var sw = sub ? x.measureText(sub).width : 0;
+  x.font = '700 ' + size + 'px "Russo One",Arial,sans-serif';
+  var full = M.W - M.m - nx, avail = full - (sw ? sw + Math.round(24 * M.k) : 0), t = String(r.text || '');
+  var cut = function(s, w){ while(x.measureText(s).width > w && s.length > 3) s = s.slice(0, -2).replace(/\s+$/, '') + '…'; return s; };
+  var tw = x.measureText(t).width;
+  if(tw <= avail) return [t];
+  if(avail / tw >= 0.72){ var one = [t]; one.scale = Math.floor(avail / tw * 100) / 100; return one; }
+  var words = t.split(/\s+/), first = '';
+  while(words.length && x.measureText((first ? first + ' ' : '') + words[0]).width <= avail) first = (first ? first + ' ' : '') + words.shift();
+  if(!first) return [cut(t, avail)];   // one word longer than the line: as before
+  return [first, cut(words.join(' '), full)];
+}
 /** One stage page: large numbered songs, sections in gold, header and version on every page. */
 function _ootDrawStagePage(c, page, format){
-  var W = format === 'phone' ? 1080 : 2550, H = format === 'phone' ? 1920 : 3300, k = W / 1080;
+  var SM = _ootStageMetrics(format), W = SM.W, H = SM.H, k = SM.k;
   c.width = W; c.height = H;
   var x = c.getContext('2d');
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
@@ -16075,10 +16119,17 @@ function _ootDrawStagePage(c, page, format){
       x.font = '700 ' + Math.round(size * 0.8) + 'px "Russo One",Arial,sans-serif';
       var sw = sub ? x.measureText(sub).width : 0;
       x.font = '700 ' + size + 'px "Russo One",Arial,sans-serif';
-      var avail = W - m - nx - (sw ? sw + Math.round(24 * k) : 0), t = r.text;
-      while(x.measureText(t).width > avail && t.length > 3) t = t.slice(0, -2).replace(/\s+$/, '') + '…';
-      x.fillText(t, nx, y + perRow * 0.12);
+      var lines = _ootStageSongLines(r, format, x);
+      x.font = '700 ' + size + 'px "Russo One",Arial,sans-serif'; x.fillStyle = '#111';
+      if(lines.length > 1 && !(r.span > 1)){   // laid out without a second row: one line, cut as before
+        var avail = W - m - nx - (sw ? sw + Math.round(24 * k) : 0), t1 = r.text;
+        while(x.measureText(t1).width > avail && t1.length > 3) t1 = t1.slice(0, -2).replace(/\s+$/, '') + '…';
+        lines = [t1];
+      }
+      if(lines.scale){ x.font = '700 ' + Math.floor(size * lines.scale) + 'px "Russo One",Arial,sans-serif'; x.fillText(lines[0], nx, y + perRow * 0.12 + (size - Math.floor(size * lines.scale)) * 0.8); }
+      else lines.forEach(function(t, i){ x.fillText(t, nx, y + perRow * (0.12 + 0.82 * i)); });
       if(sub){ x.font = '700 ' + Math.round(size * 0.8) + 'px "Russo One",Arial,sans-serif'; x.fillStyle = '#222'; x.fillText(sub, W - m - sw, y + perRow * 0.17); }
+      if(lines.length > 1) y += perRow;   // STAGE-WRAP: the second line is the row the layout kept for it
     } else {
       x.font = (r.kind === 'cue' ? 'italic ' : '') + '500 ' + Math.round(perRow * 0.38) + 'px "Exo 2",Arial,sans-serif';
       x.fillStyle = r.kind === 'cue' ? '#7b2cbf' : '#444';
@@ -18194,7 +18245,13 @@ function _ootFlyerShareSheet(){
   var orig = _ootFlyerIsOriginal(F.saved);
   var saved = ''; try { saved = localStorage.getItem('oot.flyer.madeFor') || ''; } catch(e){}
   var caption = window.OOT_BAND_FLYER.caption(F.text, F.extras);
-  var st = { dest: _ootFlyerDest(saved).key, caption: caption };
+  // MADEFOR-FOLLOWS-SIZE (independent lesson review, Dec 27): a Full-screen story said "Made for: Instagram post" on a
+  // phone that had never chosen. With no place picked on this phone, the first choice is the place for the size being
+  // made (Full-screen story → Instagram or Facebook story); a place picked before is still remembered.
+  var fmt0 = F.format && window.OOT_BAND_FLYER.FORMATS[F.format] ? F.format : '';
+  var d0 = OOT_FLYER_DESTS.filter(function(d){ return d.key === saved; })[0];
+  if(!d0 && fmt0) d0 = OOT_FLYER_DESTS.filter(function(d){ return d.fmt === fmt0; })[0];
+  var st = { dest: (d0 || OOT_FLYER_DESTS[0]).key, caption: caption };
   var fmtNow = function(){ return orig ? 'phone' : _ootFlyerDest(st.dest).fmt; };
   var ov = document.getElementById('oot-flyer-share'); if(ov) ov.remove();
   ov = document.createElement('div'); ov.id = 'oot-flyer-share'; ov.className = 'oot-sheet-ov'; document.body.appendChild(ov);
@@ -26935,7 +26992,7 @@ function commitImportSongs(){
 function _ootPasteLookup(list, found, then, added, stopped){
   var key = window.OOT_YT_SEARCH_KEY || '', s0 = list.shift();
   if(!s0 || !key){
-    if(found) toast((added ? added + ' · found ' + found + ' recording' + (found === 1 ? '' : 's') : 'Found recordings for ' + found + ' song' + (found === 1 ? '' : 's')) + (then ? '. Now their details…' : '. Check them in Song details.'), {tone:'success', duration:4000});
+    if(found) toast((added ? added + ' · found ' + found + ' recording' + (found === 1 ? '' : 's') : 'Found recordings for ' + found + ' song' + (found === 1 ? '' : 's')) + (then ? '. Now looking up their details.' : '. Check them in Song details.'), {tone:'success', duration:4000});
     else if(added) toast(added, {tone:'success', duration:4000});
     if(then) then();
     return;
@@ -27786,10 +27843,10 @@ function _r633SetlistGigSelectHtml(sl){
     '<select id="sl-linked-gig" class="mi" style="width:100%;margin:0;font-size:12px;">'+
     '<option value="">No linked gig</option>';
   window.OOT_GIG_STORE.sortForPicker(_ootSetlistGigs()).forEach(function(g){
-    var label = window.OOT_GIG_STORE.pickerLabel(g, _ootNoticeDate);   // GIG-DATE-WORDS
+    var label = _ootLinkedGigOption(g, window.OOT_GIG_STORE.pickerLabel(g, _ootNoticeDate));   // GIG-DATE-WORDS
     // SETLIST-ONE-PER-GIG: a gig shows one setlist, so say when another setlist already has it.
-    label += _ootGigHasSetlistNote(g.id, sl && sl.id);
-    html += '<option value="'+_r366Esc(g.id)+'" '+(String(g.id)===selected?'selected':'')+'>'+_r366Esc(label)+'</option>';
+    var note = _ootGigHasSetlistNote(g.id, sl && sl.id);
+    html += '<option value="'+_r366Esc(g.id)+'" data-label="'+_r366Esc(label)+'" data-note="'+_r366Esc(note)+'" '+(String(g.id)===selected?'selected':'')+'>'+_r366Esc(label + note)+'</option>';
   });
   html += '</select>'+
     '<div style="font-size:10px;color:#8aa8d6;margin-top:5px;line-height:1.35;">On Calendar, this gig’s card shows a Setlist button that opens this setlist here in Setlists.</div>'+
@@ -27819,7 +27876,7 @@ function _r633SaveLinkedGigForActiveSetlist(){
   };
   _ootReplaceGigSetlist(val, s.id).then(function(ok){
     if(ok) link();
-    else { var cur = document.getElementById('sl-linked-gig'); if(cur) cur.value = prev; }
+    else { var cur = document.getElementById('sl-linked-gig'); if(cur){ cur.value = prev; _ootGigSelectFit(cur); } }
   });
 }
 /** SETLIST-ONE-PER-GIG: a gig shows one setlist. When another setlist already has this gig, ask; on Replace that one is
@@ -27903,7 +27960,7 @@ function _r633CalendarGigActionRowHtml(ev){
   var setAccent = sl ? _slGradientForId(sl.id).stripe : '#4a9eff';
   return '<div class="r633-gig-action-row" style="display:flex;gap:8px;width:100%;margin-top:2px;">'+
     '<button type="button" class="r633-gig-action-pill r633-flyer-pill" data-flyer-gig="'+_escAttr(ev.id)+'" style="flex:1;min-width:0;background:rgba(245,197,24,.12);border:1px solid #f5c518;border-radius:8px;padding:8px 6px;color:#f5c518;font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;">'+
-      '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>Make flyer</span></button>'+
+      '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 5h14v9.59l-3.29-3.3a1 1 0 0 0-1.42 0L10 15.59l-2.29-2.3a1 1 0 0 0-1.42 0L5 14.59V5z" fill="currentColor"/></svg><span>' + (_ootIsBandMode() ? _ootFlyerLabel(_ootFlyerStateNow(ev)) : 'Make flyer') + '</span></button>'+
     '<button type="button" class="r633-gig-action-pill r633-setlist-pill"' + _ootSetlistPillAttrs(sl) + ' style="flex:1;min-width:0;background:rgba(74,158,255,.12);border:1px solid '+setAccent+';border-radius:8px;padding:8px 6px;color:'+setAccent+';font-family:Russo One,sans-serif;font-size:9.5px;letter-spacing:.7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation;box-shadow:0 0 12px '+setAccent+'22;text-align:center;">'+
       '<span style="font-size:12px;line-height:1;" aria-hidden="true">&#9835;</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_r366Esc(setLabel)+'</span></button>'+
   '</div>';
@@ -27924,6 +27981,34 @@ function _r636TodayKey(){
   var m = String(d.getMonth()+1).padStart(2,'0');
   var day = String(d.getDate()).padStart(2,'0');
   return d.getFullYear() + '-' + m + '-' + day;
+}
+/**
+ * LINKED-GIG-FIT (independent lesson review, Dec 27): a Linked gig box showed "Thu, Dec 31 · New Year's Eve at The Anch…",
+ * cut before the gig's own name ended. In a band's app the choice is the gig's name, then its short date ("New Year's Eve
+ * at The Anchor · Dec 31"); the venue only for a gig with no name of its own. Out of Time's r968 screens keep `legacy`.
+ */
+function _ootLinkedGigOption(g, legacy){
+  if(!_ootIsBandMode() || !g) return legacy;
+  var t = String(g.title || '').trim(), v = String(g.venue || (g.details && g.details.venue) || '').trim();
+  var name = t && t !== 'Gig' ? t : (v ? 'Gig at ' + v : 'Gig');
+  return [name, g.date ? _ootShortDate(g.date) : ''].filter(Boolean).join(' · ');
+}
+/**
+ * LINKED-GIG-FIT (Dec 27): a closed select shows one line, so the chosen gig shows its name and date alone; its
+ * "has a setlist" note moves to a line under the box. The open list still shows the note on every gig that has one.
+ */
+function _ootGigSelectFit(sel){
+  if(!sel || !_ootIsBandMode()) return;
+  var note = '';
+  Array.prototype.forEach.call(sel.options, function(o){
+    if(!o.hasAttribute('data-label')) return;
+    var on = o.selected, n = o.getAttribute('data-note') || '';
+    o.textContent = o.getAttribute('data-label') + (on ? '' : n);
+    if(on && n) note = o.getAttribute('data-label').split(' · ')[0] + ' already has a setlist. Linking it here asks first.';
+  });
+  var hint = sel.parentNode.querySelector('.oot-gig-note');
+  if(!hint){ hint = document.createElement('div'); hint.className = 'oot-gig-note'; hint.style.cssText = 'font-size:11px;font-weight:600;color:#8aa8d6;margin-top:5px;line-height:1.35;'; sel.parentNode.insertBefore(hint, sel.nextSibling); }
+  hint.textContent = note; hint.hidden = !note;
 }
 function _r636GigLabel(gig){
   return window.OOT_GIG_STORE.bannerLabel(gig, _ootNoticeDate);   // GIG-DATE-WORDS: "Sat, Dec 19", not 2026-12-19
@@ -27979,7 +28064,8 @@ function _r636CreateSetlistModal(prefillGigId){
   var options = '<option value="">No linked gig yet</option>';
   gigs.forEach(function(g){
     var selected = (prefillGigId && String(g.id) === String(prefillGigId)) ? ' selected' : '';
-    options += '<option value="'+_escAttr(g.id)+'"'+selected+'>'+_r366Esc(_r636GigLabel(g) + _ootGigHasSetlistNote(g.id, null))+'</option>';
+    var lb = _ootLinkedGigOption(g, _r636GigLabel(g)), nt = _ootGigHasSetlistNote(g.id, null);
+    options += '<option value="'+_escAttr(g.id)+'" data-label="'+_escAttr(lb)+'" data-note="'+_escAttr(nt)+'"'+selected+'>'+_r366Esc(lb + nt)+'</option>';
   });
   card.innerHTML =
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">'+
@@ -28003,6 +28089,7 @@ function _r636CreateSetlistModal(prefillGigId){
   document.body.appendChild(wrap);
   var nameInput = document.getElementById('r636-setlist-name');
   var gigSel = document.getElementById('r636-setlist-gig');
+  if(gigSel){ gigSel.addEventListener('change', function(){ _ootGigSelectFit(gigSel); }); _ootGigSelectFit(gigSel); }
   var pref = prefillGigId ? _ootSetlistGig(prefillGigId) : null;
   if(pref){
     var det = pref.details || {};
@@ -28178,7 +28265,7 @@ function rEd() {
     '</div>';
 
   var linkedGigSel = document.getElementById('sl-linked-gig');
-  if(linkedGigSel){ linkedGigSel.onchange = _r633SaveLinkedGigForActiveSetlist; }
+  if(linkedGigSel){ linkedGigSel.onchange = function(){ _ootGigSelectFit(linkedGigSel); _r633SaveLinkedGigForActiveSetlist(); }; _ootGigSelectFit(linkedGigSel); }
   // Private bands: the editor's one primary sits at the foot of the screen, like every other editor.
   var foot = document.getElementById('sl-reorder-foot');
   if(_ootIsBandMode() && reorderMode){

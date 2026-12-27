@@ -35,6 +35,9 @@
     return SRC.map(function (s) {
       var el = document.getElementById(s.id);
       if (!el || el.hidden || el.style.display === 'none' || !clean(el.textContent)) return null;
+      // RECEIPT-NOT-RED (Dec 27): a card of news only ("Pat marked you paid", NEW ON PAY) waits for nobody: it stays
+      // its own card and isn't counted in NEEDS YOU.
+      if (s.id === 'oot-home-notices' && el.hasAttribute('data-info')) return null;
       // HOME-VOTE-TWICE: the rehearsal cue steps aside while Home's REHEARSAL VOTE row asks for the same vote.
       if (s.id === 'home-proposal-micro-cue' && document.body.classList.contains('oot-vote-cue-aside')) return null;
       return { src: s, el: el, n: countOf(el), text: clean(s.text(el)) };
@@ -44,7 +47,7 @@
 
   var css =
     'body.oot-vote-cue-aside #home-proposal-micro-cue{display:none !important;}' +
-    'body.oot-needs-fold #oot-home-notices,body.oot-needs-fold #oot-cal-stale,body.oot-needs-fold #home-suggestion-notice,body.oot-needs-fold #home-leaver-notice,body.oot-needs-fold #home-verify-notice,body.oot-needs-fold #home-proposal-micro-cue{display:none !important;}' +
+    'body.oot-needs-fold #oot-home-notices:not([data-info]),body.oot-needs-fold #oot-cal-stale,body.oot-needs-fold #home-suggestion-notice,body.oot-needs-fold #home-leaver-notice,body.oot-needs-fold #home-verify-notice,body.oot-needs-fold #home-proposal-micro-cue{display:none !important;}' +
     '#oot-home-needs{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:2px 0;padding:9px 12px;border-radius:12px;border:1px solid #f5c518;background:linear-gradient(135deg,#3a2a06,#0a1628);color:#fff;text-align:left;cursor:pointer;font-family:"Exo 2",sans-serif;font-size:13px;}' +
     '#oot-home-needs .nd-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}' +
     '#oot-home-needs b{font-family:"Russo One",sans-serif;font-size:10.5px;letter-spacing:1px;color:#f5c518;}' +
@@ -115,7 +118,7 @@
       // Our own row changing is not news.
       if (muts.every(function (m) { var t = m.target; return t && t.closest && t.closest('#oot-home-needs'); })) return;
       soon();
-    }).observe(sc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style'] });
+    }).observe(sc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'style', 'data-info'] });
     new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     soon();
   }
