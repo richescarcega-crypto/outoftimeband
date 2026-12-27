@@ -6806,3 +6806,16 @@ real worker code in stub mode on localhost, and type the words instead of saying
   test with a controlled clock.
 - [ ] Open: stored per phone, not per account (an account flag needs a rules change); someone with two phones sees it
   up to 3 times on each.
+
+## ICON-ZOOM-AT-OPEN: the Small icon page opened with its Zoom slider in the middle (CI browser-3, LF1, Dec 27)
+- [x] **ICON-ZOOM-AT-OPEN** **Who got stuck:** a bandleader who framed the small icon on its own and opens Band logo →
+  Change picture → Small icon again: for a frame or more (longer on a slow phone) the Zoom slider sat at its middle
+  (2×) instead of his saved zoom, then jumped. CI's browser-3 group failed LF1 ("the icon keeps its own zoom") on
+  9bf8672 and 49c5ebc and passed on edae6ac, though nothing between them touches the logo sheet (9bf8672 is Contacts
+  only; the same files ran in the same group): those runs were faster (LF1 18 s against 23 s) and read the slider before that frame. **Cause:**
+  js/oot-brand-sheet.js set the slider's value only inside drawIcon, which first runs in requestAnimationFrame (it
+  needs the page's layout to size the canvas), so until then the range input held the browser's default, its middle.
+  **Fix:** the slider (and Match Home again) is set from the saved zoom the moment the page opens; only the two
+  pictures wait for the frame. The test is unchanged. **Proof:** with drawIcon held back 250 ms LF1 fails the same way
+  on the old code and passes with the fix; homelogo, homelayout, mediasheet, homephoto and contacts browser tests and
+  the unit suite pass locally. Shortcuts: accounts from the test build's `?accounts=1`, an emulated phone.
