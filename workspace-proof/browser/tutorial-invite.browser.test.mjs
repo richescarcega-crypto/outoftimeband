@@ -106,7 +106,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   await P.tap(pat, '#oot-invite .inv-create', 'Create invitation link');
   await p.waitForSelector('#oot-invite .inv-link');
   R.say(pat, 'blur');   // Rich: before sending, ring what's ready and who it's for, and hold it
-  // Take-4 review: the ring stays on the link through "We blurred it…" (it dropped after the first sentence).
+  // Take-4 review: the ring stays on the link through "The first person…" (request 480, T10: the line no longer talks about the video) (it dropped after the first sentence).
   if (RECORD) { await R.spot(pat, p.locator('#oot-invite .inv-link')); await R.until(1, 0); await p.waitForTimeout(300); await R.unspot(pat); }
   await P.settle(pat);
   // The link's button row, left to right, each ringed as it's named (Rich, Dec 13: every button, in on-screen order).
@@ -244,7 +244,7 @@ test('TUT-INVITE Invite your musicians: Pat makes Sam\'s invitation from Mates, 
   // already shows Invite a musician, from the Mates ⋮).
   R.say(pat, 'next');
   await P.settle(pat);
-  await P.hold(pat, 1500);
+  await P.hold(pat, 1000);
   R.seg.end(g, pat);
   R.allQuotedChecked();
   console.log('[TUT-INVITE taps]', JSON.stringify(P.taps()));

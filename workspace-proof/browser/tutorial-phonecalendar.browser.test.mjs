@@ -15,7 +15,8 @@
 //     seedHistory, without busy-sam-dec18); join stamps and colours rewritten (joinOrder);
 //   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
 //     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
-//   - off camera through the app's own screens: Pat marks a blackout date (Calendar → Blackout); Sam adds a personal
+//   - off camera through the app's own screens: Pat adds a personal entry on Dec 22, shared as busy (as the overview has
+//     it; request 480, F2); Sam adds a personal
 //     event (Cousin's birthday dinner) through the day's Personal sheet, left as it starts (shared as busy with Harbor
 //     Street Band); times are typed with fill();
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
@@ -77,17 +78,20 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // Off camera: the lesson band, without Sam's busy time (Sam adds it off camera below).
   await lessonBand(J, testEnv, { pat, sam }, { without: [MINE.rid] });
   await J.closeOverlays(p);
-  // Off camera: Pat can't play on Dec 22 (Calendar → the day → Blackout → Mark unavailable).
+  // Off camera: Pat's own Personal entry on Dec 22 (Calendar → the date → Personal), shared as busy as new entries start,
+  // exactly as the overview makes it (request 480, F2: one world; it was a red blackout here and a busy badge there).
   await J.openTab(p, 'cal', '#sc-cal .dc');
   const cellOf = (page, n) => page.locator('#sc-cal .dc', { has: page.locator('.dn', { hasText: new RegExp('^' + n + '$') }) }).first();
   await cellOf(p, 22).click();
-  await p.waitForSelector('#evm.on');
-  await p.locator('#evm button[data-type="blackout"]').click();
-  const ED = '#gd-body[data-av-editor] ';
-  await p.waitForSelector(ED + '.av-note');
-  await p.fill(ED + '.av-note', 'Out of town');
-  await p.click(ED + '.av-save');
-  await waitForToast(p, (t) => t.text === 'Saved — you\'re marked unavailable');
+  await p.waitForSelector('#evm.on, #cal-drawer .cal-drawer-add-btn', { timeout: 5000 });
+  if (!(await p.locator('#evm.on').count())) { await p.locator('#cal-drawer .cal-drawer-add-btn').first().click(); await p.waitForSelector('#evm.on'); }
+  await p.click('#evm button[data-type="personal"]');
+  await p.waitForSelector('#oot-personal .ps-save');
+  await p.fill('#oot-personal .ps-title', 'Dentist');
+  await p.fill('#oot-personal .ps-start', '10:00 AM'); await p.fill('#oot-personal .ps-end', '11:00 AM');
+  await p.click('#oot-personal .ps-save');
+  await p.waitForSelector('#oot-personal', { state: 'detached' });
+  await waitForToast(p, (t) => /only you see it/.test(t.text) && /only that you/.test(t.text));
   await J.closeOverlays(p);
   await pat.ctx.close();
   // Off camera: Sam's own personal event on Dec 18, through the day's Personal sheet (sharing left as it starts).
@@ -104,7 +108,7 @@ test('TUT-CAL Your band\'s calendar: the key, a gig, a personal event shared as 
   // TRUTH (BUSY-MARK default): a new personal event starts shared as busy with the band.
   await waitForToast(sp, (t) => /^Saved — only you see it\. Harbor Street Band sees only that you're busy\.$/.test(t.text));
   await J.closeOverlays(sp);
-  await sp.waitForSelector('#sc-cal .dc.has-blackout', { timeout: 20000 });   // Pat's date has reached Sam's phone
+  await cellOf(sp, 22).locator('.cal-pip-busy').waitFor({ state: 'attached', timeout: 20000 });   // Pat's busy time has reached Sam's phone
   await J.openTab(sp, 'home', '#home-menu-btn');
   await sp.waitForFunction((g) => (document.getElementById('sc-home') || {}).innerText.includes(g), GIG, { timeout: 20000 });
   await artShows(sp);   // rule 7: the filmed Home has its logo and photo

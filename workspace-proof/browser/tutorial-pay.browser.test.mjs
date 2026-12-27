@@ -372,9 +372,8 @@ test('TUT-PAY Split the gig pay: Pat splits last Saturday\'s gig (Eli sat out, S
   }
   // Take-8 film: the note left while its long line was still being said; the quote is now its own line, and this one
   // follows it.
-  R.say(pat, 'logged2');
+  // Request 480 (S1): "Marking people paid has its own lesson." is cut (a pointer, with a ring on nothing it named).
   await p.waitForSelector('#oot-pay-new', { state: 'detached' });
-  await R.until(1, 0.2);
   await p.waitForFunction((n) => document.querySelectorAll('#pl .pay-log-row').length === n, LOG0 + 1, { timeout: 15000 });
   const logPill = p.locator('#pay-menu-btn');   // PAY-REWORK: the Pay log is in Pay ⋮
   R.say(pat, 'log');

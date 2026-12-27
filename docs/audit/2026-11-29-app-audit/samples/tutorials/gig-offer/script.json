@@ -108,7 +108,7 @@
     {
       "id": "who",
       "who": "pat",
-      "text": "Sam is in. Three bandmates still have to answer."
+      "text": "Sam, Eli and Dana are in. Jo still has to answer."
     },
     {
       "id": "pair",
@@ -118,7 +118,7 @@
     {
       "id": "book",
       "who": "pat",
-      "text": "When enough are in, tap Book it.",
+      "text": "With most of the band in, tap Book it.",
       "taps": [
         "Book it"
       ]
@@ -140,6 +140,19 @@
       "id": "booked",
       "who": "pat",
       "text": "A green note says it’s booked, and the band has the new gig."
+    },
+    {
+      "id": "oncal",
+      "who": "pat",
+      "text": "To see it, tap Calendar at the bottom.",
+      "taps": [
+        "Calendar"
+      ]
+    },
+    {
+      "id": "ticket",
+      "who": "pat",
+      "text": "December 26 now has a gold ticket: the gig is booked."
     },
     {
       "id": "next",

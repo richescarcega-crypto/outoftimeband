@@ -149,6 +149,11 @@
       "text": "Sam taps the X to close it without changes."
     },
     {
+      "id": "menuclose",
+      "who": "sam",
+      "text": "The contact's menu is back. Sam taps the X to close it too."
+    },
+    {
       "id": "next",
       "who": "sam",
       "text": "Next: Put band dates in your phone's calendar."

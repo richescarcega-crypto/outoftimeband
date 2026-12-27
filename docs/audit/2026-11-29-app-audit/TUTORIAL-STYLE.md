@@ -16,6 +16,10 @@ the lesson automatically; the rest are checked by hand in every review, every ti
    + New pay entry are opened and what they hold is named, each item ringed as it's said (lines marked
    "menuTour": true). Every other lesson keeps this rule.
 2. **Endings.** Each lesson ends "Next: <the next lesson's title in Help order>." *Checked:* unit test TS1.
+   **The last lessons (Rich, Dec 27, request 480: "Fix the endings as proposed, let's go get this done"):** the lessons
+   last in Help order (second-band, and the Assistant where it's offered) end on what the viewer can now do, such as
+   "Now you can run both bands from one phone." They never end on talk about lessons ("That's the last lesson…",
+   "You'll find them all in Help & tutorials"). *Checked:* TS1.
    The **overview** is the exception (request 316): it ends on the GigLine logo with the welcome close — "Welcome to
    GigLine, built for bandleaders like you…", that every task has its own video below it in Help & tutorials, and
    to begin with Start here. Send feedback comes before that close.
@@ -28,7 +32,11 @@ the lesson automatically; the rest are checked by hand in every review, every ti
 7. **People:** fictional, they/them, nobody named Rich. **Voice:** Kokoro af_bella.
 8. **Red** means delete, danger or needs-you, nothing else.
 9. **Review before sending:** every lesson's frames checked line by line by an independent reviewer, fixed, and
-   checked again (request 315).
+   checked again (request 315). **The review gate (request 480, Dec 27):** each pass is recorded against the exact video
+   in `samples/tutorials/reviews.json` (the lesson's rev, the reviewer, the date), for this timing review and for the
+   truth review (rule 12). Unit test REV1 fails while any lesson's current rev in js/oot-help.js lacks a pass for both, so
+   a re-filmed video can't ship on an older review. Passes are entered only from the independent reviewers' verdicts,
+   never by whoever filmed the lesson; lessons not yet reviewed this way are listed as "not reviewed under the gate".
 10. **Sending:** one video at a time, under 20 MB, shown inline.
 11. **Closing screens in the overview (request 322, Dec 19).** The overview has no "Tap the X…" lines: an X, Back or a
     second tap on the same pill closes the screen with no line of its own (`R.closeTap`, which shows the tap but isn't
@@ -76,6 +84,11 @@ the *judgment* behind them: read it before writing a script, and review every cu
    a count that doesn't match its list, a promised result that never happens); no test-looking or broken text. A known
    app problem that shows on camera is fixed in the app or kept out of the shot; "already logged" is never a reason to
    send. The timing review (rule 9) and this truth review both say "send", or the lesson isn't sent.
+   **One source for shared facts (request 480, Dec 27):** song lengths and counts, gig times, setlist revision times,
+   names, roles, instruments and emails come from lesson-band.mjs alone; a recorder or script never restates its own.
+   Unit tests LF1–LF7 (lesson-facts.unit.test.mjs) fail when a script or recorder states a different value. They can't
+   see facts that are only on screen, paraphrases ("about 45 minutes"), dates and weekdays, pay amounts, addresses,
+   values a recorder builds in code, or the invented-titles mode: the truth review still checks those.
 
 ## The test: a first-time viewer is never lost
 

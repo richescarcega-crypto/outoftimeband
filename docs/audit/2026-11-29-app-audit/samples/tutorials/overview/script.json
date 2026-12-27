@@ -85,11 +85,6 @@
    "text": "Post announcements to the whole band. They show here, across the top."
   },
   {
-   "id": "as1",
-   "who": "pat",
-   "text": "GigLine's Assistant turns what you say into the right form, filled in."
-  },
-  {
    "id": "as2",
    "who": "pat",
    "text": "Say a venue offers you a date. From Home, tap the three dots."
@@ -101,6 +96,11 @@
    "taps": [
     "Assistant"
    ]
+  },
+  {
+   "id": "as1",
+   "who": "pat",
+   "text": "GigLine's Assistant turns what you say into the right form, filled in."
   },
   {
    "id": "as5",
@@ -241,11 +241,6 @@
    "text": "The purple mark on December 22 is Pat's personal event."
   },
   {
-   "id": "personal",
-   "who": "pat",
-   "text": "Personal events are covered in the lesson Your band's calendar."
-  },
-  {
    "id": "samlook",
    "who": "pat",
    "text": "Let's look at the Calendar tab on Sam's phone."
@@ -361,11 +356,6 @@
    "text": "Band admins add songs from the three dots menu, up here."
   },
   {
-   "id": "songs4",
-   "text": "Add songs in bulk from a CSV file, or one at a time.",
-   "who": "pat"
-  },
-  {
    "id": "songs5",
    "who": "pat",
    "text": "Here's a scenario you might be familiar with."
@@ -387,11 +377,6 @@
    "taps": [
     "Mustang Sally"
    ]
-  },
-  {
-   "id": "songs8",
-   "who": "pat",
-   "text": "Explore song details in the dedicated song lessons."
   },
   {
    "id": "sets",
@@ -443,11 +428,6 @@
    "who": "pat"
   },
   {
-   "id": "sets8",
-   "text": "For a deeper dive, see the setlist lessons.",
-   "who": "pat"
-  },
-  {
    "id": "chat",
    "who": "pat",
    "text": "Start a chat with the whole band, or with any one member."
@@ -477,11 +457,6 @@
    "taps": [
     "Band Chat"
    ]
-  },
-  {
-   "id": "chatmore",
-   "text": "See the chat lessons for more.",
-   "who": "pat"
   },
   {
    "id": "mates",
@@ -637,7 +612,7 @@
   {
    "id": "end1",
    "who": "pat",
-   "text": "That's the tour. For step-by-step help, there's a short video for every task."
+   "text": "For step-by-step help, there's a short video for every task."
   },
   {
    "id": "end2",
@@ -656,7 +631,7 @@
   {
    "id": "end4",
    "who": "pat",
-   "text": "This overview comes first, then the lessons, sorted by task."
+   "text": "Help & tutorials starts with this overview, then lessons sorted by task."
   },
   {
    "id": "end5",

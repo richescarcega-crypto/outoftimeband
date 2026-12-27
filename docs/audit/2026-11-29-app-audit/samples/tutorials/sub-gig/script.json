@@ -69,11 +69,6 @@
       "text": "On Rosa's phone, Rosa has opened the link and made an account."
     },
     {
-      "id": "open2",
-      "who": "rosa",
-      "text": "The lesson Invite your musicians shows those steps."
-    },
-    {
       "id": "join",
       "who": "rosa",
       "text": "To join as a sub, Rosa taps Join band."
@@ -84,9 +79,9 @@
       "text": "A green note says: You joined Harbor Street Band as a sub (Guest)."
     },
     {
-      "id": "sees",
+      "id": "pay",
       "who": "rosa",
-      "text": "Rosa gets every tab except Pay."
+      "text": "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."
     },
     {
       "id": "cal",
@@ -136,11 +131,6 @@
       "id": "never2",
       "who": "rosa",
       "text": "Rosa can read all of this, but only owners and admins change a gig."
-    },
-    {
-      "id": "pay",
-      "who": "rosa",
-      "text": "Rosa doesn't see Pay. To add Rosa's fee, watch Split the gig pay."
     },
     {
       "id": "next",

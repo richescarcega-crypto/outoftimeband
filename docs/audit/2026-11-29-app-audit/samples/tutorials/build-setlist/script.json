@@ -102,37 +102,12 @@
   },
   {
    "id": "card",
-   "text": "The card says lengths are needed. To open it, tap NYE Countdown Set.",
-   "who": "pat"
-  },
-  {
-   "id": "times",
-   "text": "The bar says 4 songs need a length, so there's no playing time yet.",
-   "who": "pat",
-   "speed": 0.9
-  },
-  {
-   "id": "find",
-   "text": "To get each length from the song's recording, tap Find missing lengths.",
-   "who": "pat",
-   "taps": [
-    "Find missing lengths"
-   ],
-   "speed": 0.9
-  },
-  {
-   "id": "found",
-   "text": "All 4 lengths were found, and each one is saved to its song.",
-   "who": "pat"
-  },
-  {
-   "id": "total",
-   "text": "To go back to the setlist, tap the X.",
+   "text": "To see the songs with their lengths, tap NYE Countdown Set.",
    "who": "pat"
   },
   {
    "id": "total2",
-   "text": "Under the setlist's name, you now see 4 songs and the total playing time.",
+   "text": "Each song shows its length, and the total playing time is under the name.",
    "who": "pat"
   },
   {

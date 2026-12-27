@@ -12,6 +12,7 @@
 //   - the invitation links are handed between phones by the test, off camera; Eli, Jo, Dana and Maya join on phones
 //     that are closed straight after; the art and profile photos go to the app's pickers with setInputFiles;
 //   - the times and the fee are typed with fill() (the phone's time picker isn't filmed);
+//   - Eli's and Dana's In answers are written to the offer with admin access, off camera (request 480, R5);
 //   - the phones' clock is set to Thursday 6:20 PM by an init script (template 2), in the plain run too;
 //   - the band-start approval is off for Pat (composeBrowserRules default);
 //   - footage only: the gold ring and dim, tap ripples (page.evaluate), badges in the cut.
@@ -62,7 +63,7 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   const sam = await J.phone('TUTOFF-sam', [], L.INIT, L.VCTX);
   await rollCamera(sam);
   const sp = sam.page;
-  const { bands } = await lessonBand(J, testEnv, { pat, sam });
+  const { bands, uid } = await lessonBand(J, testEnv, { pat, sam });
   const B = bands.harbor;
   await J.openTab(sp, 'home', '#home-menu-btn');
   await artShows(sp);
@@ -95,6 +96,8 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   await p.waitForSelector('#evm.on');
   const offerBtn = p.locator('#evm button[data-type="gigoffer"]');
   assert.match(flat(await offerBtn.innerText()), /^(?:\? )?Gig offer A venue offered this date: ask the band first$/);
+  // Request 480 (R5, 0:14–0:18: 4.1 s without words): the next line starts as soon as the form is up.
+  if (RECORD) R.afterNextTap(async () => { await p.waitForSelector('#reh-sheet .gof-form'); await p.waitForTimeout(500); });
   await P.tap(pat, offerBtn, 'Gig offer', offerBtn.locator('xpath=.//*[normalize-space(text())="Gig offer"]'));
   await p.waitForSelector('#reh-sheet .gof-form');
   const box = p.locator('#reh-sheet .reh-sheet-box');
@@ -102,8 +105,11 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   R.say(pat, 'date');
   await RR.along(pat, 'date', [[p.locator('#reh-sheet .gof-date'), 'The date']]);
   R.say(pat, 'venue');
+  // Request 480 (R5, 0:26): the venue and street boxes are ringed together while they're typed.
+  if (RECORD) await R.spot(pat, p.locator('#reh-sheet .gof-f-venue').locator('xpath=ancestor::*[.//*[contains(@class,"gof-f-street")]][1]'));
   await typeInLine(R, L, pat, '#reh-sheet .gof-f-venue', V.venue, 0.5);
   await typeInLine(R, L, pat, '#reh-sheet .gof-f-street', V.street, 1);
+  if (RECORD) { await R.until(1, 0); await R.unspot(pat); }
   await P.settle(pat);
   R.say(pat, 'times');
   if (RECORD) await glide(p, p.locator('#reh-sheet .gof-f-settime'), { margin: 24, ms: 600 });
@@ -153,11 +159,19 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   // least); the line now says why Sam taps In, which is also longer.
   await toastTap(R, P, sam, sp.locator('#home-gigoffer .gof-ans[data-answer="in"]'), 'In', 'ans', /^Answer sent: In\. It isn’t booked until Pat books it\.$/);
   R.seg.end(g, sam);
+  // Request 480 (R5, 1:28): "When enough are in" was said with 2 of 5 answered. Off camera, Eli and Dana answer In too
+  // (SHORTCUT: their answers are written to the offer with admin access, in the shape the app writes, Pat's own answer
+  // copied; on their phones it is the same In button Sam taps), so Pat books with 4 of 5 in and Jo still to answer.
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const ref = ctx.firestore().doc(`bands/${B}/gigOffers/${OID}`);
+    const o = (await ref.get()).data(), mine = o.answers[uid.pat], now = Date.now();
+    await ref.update({ [`answers.${uid.eli}`]: mine, [`answers.${uid.dana}`]: mine, [`answeredAt.${uid.eli}`]: now - 120000, [`answeredAt.${uid.dana}`]: now - 60000 });
+  });
 
   // ── Pat books it. ──
   await J.openTab(p, 'home', '#home-menu-btn');
   await p.waitForSelector('#home-gigoffer[data-mode="lead"]:not([hidden])', { timeout: 20000 });
-  await p.waitForFunction(() => /2 of 5 answered/.test((document.getElementById('home-gigoffer') || {}).innerText || ''), null, { timeout: 20000 });
+  await p.waitForFunction(() => /4 of 5 answered/.test((document.getElementById('home-gigoffer') || {}).innerText || ''), null, { timeout: 20000 });
   g = R.seg.start(pat, 'pat');
   await P.hold(pat, 300);
   R.say(pat, 'pat');
@@ -166,11 +180,12 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   await P.quick(pat, p.locator('#home-gigoffer .gof-what'));   // GOF-CARD-TAP: the card itself ("tap the card"); the See who's in row is gone
   await p.waitForSelector('#reh-sheet .gof-status .gof-card');
   const status1 = flat(await box.innerText());
-  assert.match(status1, /2 of 5 answered/);
+  assert.match(status1, /4 of 5 answered/);
   assert.match(status1, /✓ In\s*Pat\s*Sam/);
+  assert.match(status1, /Still to answer: Jo Marsh/);
   assert.match(status1, /Book it\s*Decline/);
   R.say(pat, 'who');
-  await RR.along(pat, 'who', [[p.locator('#reh-sheet .gof-status').first(), 'Sam is in']]);
+  await RR.along(pat, 'who', [[p.locator('#reh-sheet .gof-status').first(), 'Sam, Eli and Dana']]);
   // DELETE-CENTRED (Dec 26): Book it and a grey Decline are an equal pair; the row is named in full, in its order
   // (button rows, request 65), each ringed as it's said.
   R.say(pat, 'pair');
@@ -188,6 +203,14 @@ test('TUT-OFFER Send a gig offer, then book it: Pat sends it, Sam answers In, Pa
   const addBtn = p.locator('#gig-detail-modal #gd-body button.oot-add-gig-save');
   if (RECORD) await glide(p, addBtn, { margin: 16, ms: 600 });
   await toastTap(R, P, pat, addBtn, 'Add gig', 'booked', /^Booked\. The gig offer is closed; the band has the new gig\.$/);
+  // Request 480 (R5): the booked gig is shown on the Calendar, its date ringed (Add gig closes the form).
+  await p.waitForFunction(() => !document.querySelector('#gig-detail-modal.on'), null, { timeout: 10000 });
+  R.say(pat, 'oncal');
+  await P.tap(pat, '#tb-cal', 'Calendar');
+  await p.waitForSelector('#sc-cal .dc');
+  if (await p.locator('#cal-drawer').isVisible()) await J.closeOverlays(p);
+  R.say(pat, 'ticket');
+  await RR.along(pat, 'ticket', [[cell, 'December 26']]);
   await R.closing(pat, 'next');
   R.seg.end(g, pat);
   R.allQuotedChecked();

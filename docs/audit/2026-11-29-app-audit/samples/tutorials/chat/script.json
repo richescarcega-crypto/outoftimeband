@@ -66,7 +66,7 @@
   {
    "id": "react",
    "who": "sam",
-   "text": "On Sam's phone, a banner shows up on Home. The gig's load-in: 5:30 PM."
+   "text": "On Sam's phone, Needs my attention shows the change: load-in 5:30 PM."
   },
   {
    "id": "dot",
@@ -176,7 +176,7 @@
   {
    "id": "sam4",
    "who": "sam",
-   "text": "The red dot on Chat means Pat replied."
+   "text": "The red dot on Chat means your reply is here."
   },
   {
    "id": "sam5",
@@ -191,7 +191,7 @@
   {
    "id": "gotit",
    "who": "sam",
-   "text": "Here's Pat's reply: sure, it's in my gig bag."
+   "text": "Here's your reply: sure, it's in my gig bag."
   },
   {
    "id": "next",

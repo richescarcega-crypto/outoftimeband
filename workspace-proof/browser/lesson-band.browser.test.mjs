@@ -187,7 +187,7 @@ test('LB1 the written history has the shapes the app itself writes', { timeout: 
   await J.openTab(p, 'band', '#band-roster-menu-btn');
   await p.click('#contacts-pill');
   await p.click('#contacts-add-btn button');
-  await p.fill('#ct-name', 'Tess Nguyen'); await p.fill('#ct-org', 'The Anchor Taproom'); await p.fill('#ct-ph', '555-0123'); await p.fill('#ct-em', 'tess@anchortaproom.com'); await p.fill('#ct-role', 'Talent buyer');
+  await p.fill('#ct-name', 'Tess Nguyen'); await p.fill('#ct-org', 'The Anchor Taproom'); await p.fill('#ct-ph', '555-0123'); await p.fill('#ct-em', 'tess@example.com'); await p.fill('#ct-role', 'Talent buyer');
   await p.click('#contact-save-btn');
   await waitForToast(p, (t) => /added to band contacts/.test(t.text));
   // Sam: Calendar → Dec 18 → Personal → shared as busy with the band.
